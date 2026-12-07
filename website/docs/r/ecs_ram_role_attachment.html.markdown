@@ -133,6 +133,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Ram Role Attachment.
 * `delete` - (Defaults to 5 mins) Used when delete the Ram Role Attachment.
+* `update` - (Defaults to 5 mins) Used when update the Ram Role Attachment.
 
 ## Import
 

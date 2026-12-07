@@ -49,8 +49,8 @@ resource "alicloud_pai_workspace_workspace" "default" {
 The following arguments are supported:
 
 * `description` - (Required) Workspace description, no more than 80 characters.
-* `display_name` - (Optional) It is recommended that you name the workspace based on the business attribute to identify the purpose of the workspace. If not configured, the default value is the workspace name.
-* `env_types` - (Required, ForceNew, List) Environments contained in the workspace:
+* `display_name` - (Optional, Computed) It is recommended that you name the workspace based on the business attribute to identify the purpose of the workspace. If not configured, the default value is the workspace name.
+* `env_types` - (Required, ForceNew, Set) Environments contained in the workspace:
   - Simple mode only production environment (prod).
   - Standard mode includes development environment (dev) and production environment (prod).
 * `resource_group_id` - (Optional, Computed, Available since v1.277.0) The ID of the resource group.
@@ -83,7 +83,7 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Workspace.
+* `create` - (Defaults to 6 mins) Used when create the Workspace.
 * `delete` - (Defaults to 5 mins) Used when delete the Workspace.
 * `update` - (Defaults to 5 mins) Used when update the Workspace.
 

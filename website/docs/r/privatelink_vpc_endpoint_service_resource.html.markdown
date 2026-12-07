@@ -108,6 +108,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Vpc Endpoint Service Resource.
 * `delete` - (Defaults to 5 mins) Used when delete the Vpc Endpoint Service Resource.
+* `update` - (Defaults to 5 mins) Used when update the Vpc Endpoint Service Resource.
 
 ## Import
 

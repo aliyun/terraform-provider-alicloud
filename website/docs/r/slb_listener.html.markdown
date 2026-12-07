@@ -125,7 +125,7 @@ The HTTP Listener supports the following:
 * `backend_port` - (Optional, Int, ForceNew) The backend port that is used by the CLB instance. Valid values: `1` to `65535`.
 
   -> **NOTE:** If `server_group_id` is not set, `backend_port` is required.
-* `bandwidth` - (Optional, Int) The maximum bandwidth of the listener. Unit: Mbit/s. Valid values:
+* `bandwidth` - (Optional, Computed, Int) The maximum bandwidth of the listener. Unit: Mbit/s. Valid values:
   - `-1`: If you set `bandwidth` to `-1`, the bandwidth of the listener is unlimited.
   - `1` to `1000`: The sum of the maximum bandwidth that you specify for all listeners of the CLB instance cannot exceed the maximum bandwidth of the CLB instance.
 
@@ -138,7 +138,7 @@ The HTTP Listener supports the following:
 * `acl_type` - (Optional) The type of the network ACL. Valid values: `black`, `white`.
 
   -> **NOTE:** If `acl_status` is set to `on`, `acl_type` is required. Otherwise, it will be ignored.
-* `acl_ids` - (Optional, List, Available since v1.249.0) The IDs of the network ACL that is associated with the listener.
+* `acl_ids` - (Optional, Computed, Set, Available since v1.249.0) The IDs of the network ACL that is associated with the listener.
 
   -> **NOTE:** If `acl_status` is set to `on`, `acl_ids` is required. Otherwise, it will be ignored.
 * `sticky_session` - (Optional) Specifies whether to enable session persistence. Default value: `off`. Valid values: `on`, `off`.
@@ -154,7 +154,7 @@ The HTTP Listener supports the following:
 * `health_check` - (Optional) Specifies whether to enable the health check feature. Default value: `on`. Valid values: `on`, `off`.
 
   -> **NOTE:** `TCP` and `UDP` listener's HealthCheck is always on, so it will be ignored when launching `TCP` or `UDP` listener.
-* `health_check_method` - (Optional, Available since v1.70.0) The health check method used in HTTP health checks. Valid values: `head`, `get`.
+* `health_check_method` - (Optional, Computed, Available since v1.70.0) The health check method used in HTTP health checks. Valid values: `head`, `get`.
 
   -> **NOTE:** `health_check_method` takes effect only if `health_check` is set to `on`.
 * `health_check_domain` - (Optional) The domain name that is used for health checks.
@@ -163,7 +163,7 @@ The HTTP Listener supports the following:
 * `health_check_uri` - (Optional) The URI that is used for health checks. The `health_check_uri` must be `1` to `80` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), and ampersands (&). The URI must start with a forward slash (/) but cannot be a single forward slash (/).
 
   -> **NOTE:** `health_check_uri` takes effect only if `health_check` is set to `on`.
-* `health_check_connect_port` - (Optional, Int) The backend port that is used for health checks. Valid values: `0` to `65535`.
+* `health_check_connect_port` - (Optional, Computed, Int) The backend port that is used for health checks. Valid values: `0` to `65535`.
 
   -> **NOTE:** `health_check_connect_port` takes effect only if `health_check` is set to `on`.
 * `healthy_threshold` - (Optional, Int) The number of times that an unhealthy backend server must consecutively pass health checks before it is declared healthy. Default value: `3`. Valid values: `2` to `10`.
@@ -178,15 +178,15 @@ The HTTP Listener supports the following:
 * `health_check_interval` - (Optional, Int) The interval between two consecutive health checks. Unit: seconds. Default value: `2`. Valid values: `1` to `50`.
 
   -> **NOTE:** `health_check_interval` takes effect only if `health_check` is set to `on`.
-* `health_check_http_code` - (Optional) The HTTP status code for a successful health check. Separate multiple HTTP status codes with commas (`,`). Default value: `http_2xx`. Valid values: `http_2xx`, `http_3xx`, `http_4xx` and `http_5xx`.
+* `health_check_http_code` - (Optional, Computed) The HTTP status code for a successful health check. Separate multiple HTTP status codes with commas (`,`). Default value: `http_2xx`. Valid values: `http_2xx`, `http_3xx`, `http_4xx` and `http_5xx`.
 
   -> **NOTE:** `health_check_http_code` takes effect only if `health_check` is set to `on`.
 * `gzip` - (Optional, Bool, Available since v1.13.0) Specifies whether to enable GZIP compression to compress specific types of files. Default value: `true`. Valid values: `true`, `false`.
 * `idle_timeout` - (Optional, Int) The timeout period of an idle connection. Unit: seconds. Default value: `15`. Valid values: `1` to `60`.
 * `request_timeout` - (Optional, Int) The timeout period of a request. Unit: seconds. Default value: `60`. Valid values: `1` to `180`.
 * `forward_port` - (Optional, ForceNew, Int, Available since v1.40.0) The listening port that is used to redirect HTTP requests to HTTPS.
-* `listener_forward` - (Optional, ForceNew, Available since v1.40.0) Specifies whether to enable HTTP-to-HTTPS redirection. Default value: `off`. Valid values: `on`, `off`.
-* `x_forwarded_for` - (Optional, Set, Available since v1.13.0) Whether to set additional HTTP Header field "X-Forwarded-For". See [`x_forwarded_for`](#x_forwarded_for) below.
+* `listener_forward` - (Optional, ForceNew, Computed, Available since v1.40.0) Specifies whether to enable HTTP-to-HTTPS redirection. Default value: `off`. Valid values: `on`, `off`.
+* `x_forwarded_for` - (Optional, Computed, Set, Available since v1.13.0) Whether to set additional HTTP Header field "X-Forwarded-For". See [`x_forwarded_for`](#x_forwarded_for) below.
 * `description` - (Optional, Available since v1.69.0) The name of the listener. The name must be 1 to 256 characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), and underscores (_).
 * `delete_protection_validation` - (Optional, Bool, Available since v1.63.0) Checking DeleteProtection of SLB instance before deleting. If true, this resource will not be deleted when its SLB instance enabled DeleteProtection. Default value: `false`.
 * `acl_id` - (Deprecated since v1.249.0) The ID of the network ACL that is associated with the listener.
@@ -218,7 +218,7 @@ The HTTPS Listener supports the following:
 * `acl_type` - (Optional) The type of the network ACL. Valid values: `black`, `white`.
 
   -> **NOTE:** If `acl_status` is set to `on`, `acl_type` is required. Otherwise, it will be ignored.
-* `acl_ids` - (Optional, List, Available since v1.249.0) The IDs of the network ACL that is associated with the listener.
+* `acl_ids` - (Optional, Computed, Set, Available since v1.249.0) The IDs of the network ACL that is associated with the listener.
 
   -> **NOTE:** If `acl_status` is set to `on`, `acl_ids` is required. Otherwise, it will be ignored.
 * `sticky_session` - (Optional) Specifies whether to enable session persistence. Default value: `off`. Valid values: `on`, `off`.
@@ -261,7 +261,7 @@ The HTTPS Listener supports the following:
 * `health_check_http_code` - (Optional) The HTTP status code for a successful health check. Separate multiple HTTP status codes with commas (`,`). Default value: `http_2xx`. Valid values: `http_2xx`, `http_3xx`, `http_4xx` and `http_5xx`.
 
   -> **NOTE:** `health_check_http_code` takes effect only if `health_check` is set to `on`.
-* `server_certificate_id` - (Optional, Available since v1.59.0) The ID of the server certificate.
+* `server_certificate_id` - (Optional, Computed, Available since v1.59.0) The ID of the server certificate.
 
   -> **NOTE:** `server_certificate_id` is also required when the value of the `ssl_certificate_id` is Empty.
 * `ca_certificate_id` - (Optional, Available since v1.104) The ID of the certification authority (CA) certificate.
@@ -314,7 +314,7 @@ The TCP Listener supports the following:
 * `acl_type` - (Optional) The type of the network ACL. Valid values: `black`, `white`.
 
   -> **NOTE:** If `acl_status` is set to `on`, `acl_type` is required. Otherwise, it will be ignored.
-* `acl_ids` - (Optional, List, Available since v1.249.0) The IDs of the network ACL that is associated with the listener.
+* `acl_ids` - (Optional, Computed, Set, Available since v1.249.0) The IDs of the network ACL that is associated with the listener.
 
   -> **NOTE:** If `acl_status` is set to `on`, `acl_ids` is required. Otherwise, it will be ignored.
 * `persistence_timeout` - (Optional, Int) The timeout period of session persistence. Unit: seconds. Default value: `0`. Valid values: `0` to `3600`.
@@ -332,10 +332,10 @@ The TCP Listener supports the following:
 * `health_check_interval` - (Optional, Int) The interval between two consecutive health checks. Unit: seconds. Default value: `2`. Valid values: `1` to `50`.
 * `health_check_http_code` - (Optional) The HTTP status code for a successful health check. Separate multiple HTTP status codes with commas (`,`). Default value: `http_2xx`. Valid values: `http_2xx`, `http_3xx`, `http_4xx` and `http_5xx`.
 * `established_timeout` - (Optional, Int) The timeout period of a connection. Unit: seconds. Default value: `900`. Valid values: `10` to `900`.
-* `connection_drain` - (Optional, String, Available since v2.5.0) Specifies whether to enable connection drain. Valid values: `on`, `off`. If omitted, the current value is retained. Set `off` explicitly to disable connection drain. **NOTE:** Only TCP listeners support this field.
-* `connection_drain_timeout` - (Optional, Int, Available since v2.5.0) The timeout period of connection drain. Unit: seconds. Valid values: `10` to `900`. **NOTE:** This field is required when `connection_drain` is set to `on`. On a new listener, configuring this field without `connection_drain` is invalid; set `connection_drain = "on"` explicitly. On an existing listener, this field can be changed without repeating `connection_drain`; the current switch value is retained. Omitting or removing this field on an existing listener retains the last applied timeout rather than resetting it. When connection drain is `off`, Describe can omit the timeout, so an import cannot restore the previously configured value; configure both fields explicitly before enabling drain again. Only TCP listeners support this field.
-* `syn_proxy` - (Optional, String, Available since v2.5.0) Specifies whether to enable SYN proxy. Valid values: `enable`, `disable`. If you do not set this field, the value is managed by the CLB service. **NOTE:** Only TCP listeners support this field. Removing this field from the configuration keeps the last configured value; the value does not return to service management.
-* `proxy_protocol_v2_enabled` - (Optional, Bool, Available since v1.187.0) Specifies whether to use the Proxy protocol to pass client IP addresses to backend servers. Default value: `false`. Valid values: `true`, `false`.
+* `connection_drain` - (Optional, Computed, String, Available since v2.5.0) Specifies whether to enable connection drain. Valid values: `on`, `off`. If omitted, the current value is retained. Set `off` explicitly to disable connection drain. **NOTE:** Only TCP listeners support this field.
+* `connection_drain_timeout` - (Optional, Computed, Int, Available since v2.5.0) The timeout period of connection drain. Unit: seconds. Valid values: `10` to `900`. **NOTE:** This field is required when `connection_drain` is set to `on`. On a new listener, configuring this field without `connection_drain` is invalid; set `connection_drain = "on"` explicitly. On an existing listener, this field can be changed without repeating `connection_drain`; the current switch value is retained. Omitting or removing this field on an existing listener retains the last applied timeout rather than resetting it. When connection drain is `off`, Describe can omit the timeout, so an import cannot restore the previously configured value; configure both fields explicitly before enabling drain again. Only TCP listeners support this field.
+* `syn_proxy` - (Optional, Computed, String, Available since v2.5.0) Specifies whether to enable SYN proxy. Valid values: `enable`, `disable`. If you do not set this field, the value is managed by the CLB service. **NOTE:** Only TCP listeners support this field. Removing this field from the configuration keeps the last configured value; the value does not return to service management.
+* `proxy_protocol_v2_enabled` - (Optional, Computed, Bool, Available since v1.187.0) Specifies whether to use the Proxy protocol to pass client IP addresses to backend servers. Default value: `false`. Valid values: `true`, `false`.
 * `description` - (Optional, Available since v1.69.0) The name of the listener. The name must be 1 to 256 characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), and underscores (_).
 * `delete_protection_validation` - (Optional, Bool, Available since v1.63.0) Checking DeleteProtection of SLB instance before deleting. If true, this resource will not be deleted when its SLB instance enabled DeleteProtection. Default value: `false`.
 * `acl_id` - (Deprecated since v1.249.0) The ID of the network ACL that is associated with the listener.
@@ -375,7 +375,7 @@ The UDP Listener supports the following:
 * `acl_type` - (Optional) The type of the network ACL. Valid values: `black`, `white`.
 
   -> **NOTE:** If `acl_status` is set to `on`, `acl_type` is required. Otherwise, it will be ignored.
-* `acl_ids` - (Optional, List, Available since v1.249.0) The IDs of the network ACL that is associated with the listener.
+* `acl_ids` - (Optional, Computed, Set, Available since v1.249.0) The IDs of the network ACL that is associated with the listener.
 
   -> **NOTE:** If `acl_status` is set to `on`, `acl_ids` is required. Otherwise, it will be ignored.
 * `health_check_connect_port` - (Optional, Int) The backend port that is used for health checks. Valid values: `0` to `65535`.
@@ -385,8 +385,8 @@ The UDP Listener supports the following:
 * `unhealthy_threshold` - (Optional, Int) The number of times that a healthy backend server must consecutively fail health checks before it is declared unhealthy. Default value: `3`. Valid values: `2` to `10`.
 * `health_check_timeout` - (Optional, Int) The maximum timeout period of a health check response. Unit: seconds. Default value: `5`. Valid values: `1` to `300`.
 * `health_check_interval` - (Optional, Int) The interval between two consecutive health checks. Unit: seconds. Default value: `2`. Valid values: `1` to `50`.
-* `health_check_req` - (Optional, String, Available since v2.5.0) The request string for UDP health checks. The value must be `1` to `64` characters in length and can contain only letters and digits. **NOTE:** Only UDP listeners support this field. Removing this field from the configuration does not reset the value on the server; the previously configured value is retained. To change it, set a new value.
-* `health_check_exp` - (Optional, String, Available since v2.5.0) The expected response string for UDP health checks. The value must be `1` to `64` characters in length and can contain only letters and digits. **NOTE:** Only UDP listeners support this field. Removing this field from the configuration does not reset the value on the server; the previously configured value is retained. To change it, set a new value.
+* `health_check_req` - (Optional, Computed, String, Available since v2.5.0) The request string for UDP health checks. The value must be `1` to `64` characters in length and can contain only letters and digits. **NOTE:** Only UDP listeners support this field. Removing this field from the configuration does not reset the value on the server; the previously configured value is retained. To change it, set a new value.
+* `health_check_exp` - (Optional, Computed, String, Available since v2.5.0) The expected response string for UDP health checks. The value must be `1` to `64` characters in length and can contain only letters and digits. **NOTE:** Only UDP listeners support this field. Removing this field from the configuration does not reset the value on the server; the previously configured value is retained. To change it, set a new value.
 * `proxy_protocol_v2_enabled` - (Optional, Bool, Available since v1.187.0) Specifies whether to use the Proxy protocol to pass client IP addresses to backend servers. Default value: `false`. Valid values: `true`, `false`.
 * `description` - (Optional, Available since v1.69.0) The name of the listener. The name must be 1 to 256 characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), and underscores (_).
 * `delete_protection_validation` - (Optional, Bool, Available since v1.63.0) Checking DeleteProtection of SLB instance before deleting. If true, this resource will not be deleted when its SLB instance enabled DeleteProtection. Default value: `false`.
@@ -407,8 +407,8 @@ The x_forwarded_for mapping supports the following:
 * `retrive_slb_ip` - (Optional, Bool) Indicates whether the SLB-IP header is used to retrieve the virtual IP address (VIP) requested by the client. Default value: `false`. Valid values: `true`, `false`.
 * `retrive_slb_id` - (Optional, Bool) Indicates whether the SLB-ID header is used to retrieve the ID of the CLB instance. Default value: `false`. Valid values: `true`, `false`.
 * `retrive_slb_proto` - (Optional, Bool) Specifies whether to use the X-Forwarded-Proto header to retrieve the listener protocol. Default value: `false`. Valid values: `true`, `false`.
-* `retrive_slb_port` - (Optional, Bool, Available since v2.5.0) Specifies whether to use the `X-Forwarded-Port` header to retrieve the listener port. Valid values: `true`, `false`. If omitted, the current value is retained. Set `false` explicitly to disable it. **NOTE:** Only HTTP and HTTPS listeners support this field. It is supported only in China (Hangzhou), China (Shanghai), China (Qingdao), China (Beijing), China (Zhangjiakou), China (Shenzhen), China (Hong Kong), and Singapore. See the [HTTP listener guide](https://help.aliyun.com/zh/slb/classic-load-balancer/user-guide/add-an-http-listener-1) and [HTTPS listener guide](https://help.aliyun.com/zh/slb/classic-load-balancer/user-guide/add-an-https-listener-1). The API parameter is `XForwardedFor_SLBPORT`.
-* `retrive_client_src_port` - (Optional, Bool, Available since v2.5.0) Specifies whether to use the `X-Forwarded-Client-srcport` header to retrieve the source port of the client. Valid values: `true`, `false`. If omitted, the current value is retained. Set `false` explicitly to disable it. **NOTE:** Only HTTP and HTTPS listeners support this field. It is supported only in China (Hangzhou), China (Shanghai), China (Qingdao), China (Beijing), China (Zhangjiakou), China (Shenzhen), China (Hong Kong), and Singapore. See the [HTTP listener guide](https://help.aliyun.com/zh/slb/classic-load-balancer/user-guide/add-an-http-listener-1) and [HTTPS listener guide](https://help.aliyun.com/zh/slb/classic-load-balancer/user-guide/add-an-https-listener-1). The API parameter is `XForwardedFor_ClientSrcPort`.
+* `retrive_slb_port` - (Optional, Computed, Bool, Available since v2.5.0) Specifies whether to use the `X-Forwarded-Port` header to retrieve the listener port. Valid values: `true`, `false`. If omitted, the current value is retained. Set `false` explicitly to disable it. **NOTE:** Only HTTP and HTTPS listeners support this field. It is supported only in China (Hangzhou), China (Shanghai), China (Qingdao), China (Beijing), China (Zhangjiakou), China (Shenzhen), China (Hong Kong), and Singapore. See the [HTTP listener guide](https://help.aliyun.com/zh/slb/classic-load-balancer/user-guide/add-an-http-listener-1) and [HTTPS listener guide](https://help.aliyun.com/zh/slb/classic-load-balancer/user-guide/add-an-https-listener-1). The API parameter is `XForwardedFor_SLBPORT`.
+* `retrive_client_src_port` - (Optional, Computed, Bool, Available since v2.5.0) Specifies whether to use the `X-Forwarded-Client-srcport` header to retrieve the source port of the client. Valid values: `true`, `false`. If omitted, the current value is retained. Set `false` explicitly to disable it. **NOTE:** Only HTTP and HTTPS listeners support this field. It is supported only in China (Hangzhou), China (Shanghai), China (Qingdao), China (Beijing), China (Zhangjiakou), China (Shenzhen), China (Hong Kong), and Singapore. See the [HTTP listener guide](https://help.aliyun.com/zh/slb/classic-load-balancer/user-guide/add-an-http-listener-1) and [HTTPS listener guide](https://help.aliyun.com/zh/slb/classic-load-balancer/user-guide/add-an-https-listener-1). The API parameter is `XForwardedFor_ClientSrcPort`.
 
 ## Attributes Reference
 

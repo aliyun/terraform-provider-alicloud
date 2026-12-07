@@ -289,10 +289,10 @@ The following arguments are supported:
 * `alert_description` - (Optional) Alert description.
 * `condition` - (Optional, Deprecated) Conditional expression, such as: count> 100, Deprecated from 1.161.0+.
 * `dashboard` - (Optional, Deprecated) The name of the dashboard associated with the alarm. The name of the instrument cluster associated with the alarm. If there is no such instrument cluster, terraform will help you create an empty instrument cluster, Deprecated from 1.161.0+.
-* `mute_until` - (Optional) Timestamp, notifications before closing again.
+* `mute_until` - (Optional, Computed) Timestamp, notifications before closing again.
 * `throttling` - (Optional, Deprecated) Notification interval, default is no interval. Support number + unit type, for example 60s, 1h, Deprecated from 1.161.0+.
 * `notify_threshold` - (Optional, Deprecated) Notification threshold, which is not notified until the number of triggers is reached. The default is 1, Deprecated from 1.161.0+.
-* `threshold` - (Optional, Available in 1.161.0+) Evaluation threshold, alert will not fire until the number of triggers is reached. The default is 1.
+* `threshold` - (Optional, Computed, Available in 1.161.0+) Evaluation threshold, alert will not fire until the number of triggers is reached. The default is 1.
 * `no_data_fire` - (Optional, Available in 1.161.0+) Switch for whether new alert fires when no data happens, default is false.
 * `no_data_severity` - (Optional, Available in 1.161.0+) when no data happens, the severity of new alert.
 * `send_resolved` - (Optional, Available in 1.161.0+) when new alert is resolved, whether to notify, default is false.

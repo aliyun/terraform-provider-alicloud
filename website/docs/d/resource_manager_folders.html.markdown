@@ -39,7 +39,7 @@ output "resource_manager_folder_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Folders IDs.
+* `ids` - (Optional, Computed, List) A list of Folders IDs.
 * `name_regex` - (Optional) A regex string to filter results by Folder name.
 * `parent_folder_id` - (Optional) The ID of the parent folder.
 

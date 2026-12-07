@@ -56,7 +56,7 @@ The following arguments are supported:
 * `delete_snapshot` - (Optional) Whether to delete the original snapshot after creating DBFS using the snapshot.
 * `enable_raid` - (Optional, ForceNew) Whether to create DBFS in RAID mode. If created in RAID mode, the capacity is at least 66GB.Valid values: `true` or `false`. Default value: `false`.
 * `encryption` - (Optional, ForceNew) Whether to encrypt DBFS.Valid values: `true` or `false`. Default value: `false`.
-* `fs_name` - (Optional, Available since v1.212.0) Database file system name.
+* `fs_name` - (Optional, Computed, Available since v1.212.0) Database file system name.
 * `instance_type` - (Optional, Available since v1.212.0) Instance type. Value range:
   - dbfs.small
   - dbfs.medium

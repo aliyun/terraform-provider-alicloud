@@ -66,7 +66,7 @@ output "express_connect_router_vpc_associations_id_0" {
 
 The following attributes are exported:
 
-* `ids` - (Optional, List) A list of Vpc Association IDs.
+* `ids` - (Optional, Computed, List) A list of Vpc Association IDs.
 * `ecr_id` - (Required) The ID of the Express Connect Router instance.
 * `association_id` - (Optional) The ID of the association between the Express Connect Router and the VPC.
 * `vpc_id` - (Optional) The ID of the VPC instance.

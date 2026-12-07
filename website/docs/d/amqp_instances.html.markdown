@@ -48,7 +48,7 @@ output "amqp_instance_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Instance IDs.
+* `ids` - (Optional, Computed, List) A list of Instance IDs.
 * `name_regex` - (Optional) A regex string to filter results by Instance name.
 * `status` - (Optional) The status of the resource. Valid values: `DEPLOYING`, `SERVING`, `EXPIRED`, `RELEASED`.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.

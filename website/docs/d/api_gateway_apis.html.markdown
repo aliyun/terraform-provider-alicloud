@@ -73,7 +73,7 @@ output "api_gateway_apis_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List, Available since v1.52.2) A list of API IDs.
+* `ids` - (Optional, Computed, List, Available since v1.52.2) A list of API IDs.
 * `name_regex` - (Optional) A regex string to filter results by API name.
 * `group_id` - (Optional) The ID of the API group.
 * `api_id` - (Optional) The ID of the API.

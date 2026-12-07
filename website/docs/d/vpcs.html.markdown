@@ -38,7 +38,7 @@ The following arguments are supported:
 * `vswitch_id` - (Optional) Filter results by the specified vSwitch.
 * `tags` - (Optional, Available in v1.55.3+) A mapping of tags to assign to the resource.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `ids` - (Optional, Available in 1.52.0+) A list of VPC IDs.
+* `ids` - (Optional, Computed, Available in 1.52.0+) A list of VPC IDs.
 * `resource_group_id` - (Optional, Available in 1.60.0+) The Id of resource group which VPC belongs.
 * `dhcp_options_set_id` - (Optional, Available in v1.119.0+) The ID of dhcp options set.
 * `dry_run` - (Optional, Available in v1.119.0+) Indicates whether to check this request only. Valid values: `true` and `false`.

@@ -73,7 +73,7 @@ The following arguments are supported:
 * `vswitch_id` - (Required, ForceNew) The ID of VSwitch.
 * `kms_encrypted_password` - (Optional, Available since v1.57.1) An KMS encrypts password used to an instance. If the `password` is filled in, this field will be ignored. You have to specify one of `password`, `kms_encrypted_password` and `password_wo` fields when creating the instance. An in-place update does not require a password source unless you want to change the password, and removing `password` or `kms_encrypted_password` from the configuration does not reset the instance password.
 * `kms_encryption_context` - (Optional, MapString, Available since v1.57.1) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating instance with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
-* `period` - (Optional) The duration that you will buy Elasticsearch instance (in month). It is valid when PaymentType is `Subscription`. Valid values: `1~9`, 12, 24, 36. Default to `1`. From version 1.69.2, when to modify this value, the resource can renewal a `PrePaid` instance.
+* `period` - (Optional, Computed) The duration that you will buy Elasticsearch instance (in month). It is valid when PaymentType is `Subscription`. Valid values: `1~9`, 12, 24, 36. Default to `1`. From version 1.69.2, when to modify this value, the resource can renewal a `PrePaid` instance.
 * `auto_renew_duration` - (Optional, Int) Number of auto-renewal periods.
 * `client_node_configuration` - (Optional, Computed, Set, Available since v1.267.0) Configuration of dedicated coordinating nodes in the Elasticsearch cluster.   See [`client_node_configuration`](#client_node_configuration) below.
 * `data_node_configuration` - (Optional, Computed, Set, Available since v1.267.0) Elasticsearch data node information. See [`data_node_configuration`](#data_node_configuration) below.
@@ -99,8 +99,8 @@ The following arguments are supported:
 * `index_node_configuration` - (Optional, Computed, Set, Available since v1.295.0) Configuration of index nodes for the Elasticsearch cluster. Search (query) and index nodes are supported only on Elasticsearch `9.99` instances and cannot coexist with data nodes, cold nodes, or coordinator nodes; a `9.99` instance is composed of these node roles and they are set at creation. **Note: The `spec` parameter is immutable after resource creation.** See [`index_node_configuration`](#index_node_configuration) below.
 * `kibana_configuration` - (Optional, Computed, Set, Available since v1.267.0) The configuration of Elasticsearch Kibana nodes. See [`kibana_configuration`](#kibana_configuration) below.
 * `kibana_private_security_group_id` - (Optional) List of security groups.
-* `kibana_private_whitelist` - (Optional, Computed, List, Available since v1.87.0) List of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and is used to modify the default group's whitelist.
-* `kibana_whitelist` - (Optional, Computed, List) The list of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and modifies the default group's whitelist.
+* `kibana_private_whitelist` - (Optional, Computed, Set, Available since v1.87.0) List of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and is used to modify the default group's whitelist.
+* `kibana_whitelist` - (Optional, Computed, Set) The list of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and modifies the default group's whitelist.
 * `master_configuration` - (Optional, Computed, Set, Available since v1.267.0) Configuration information for Elasticsearch dedicated master nodes. See [`master_configuration`](#master_configuration) below.
 * `order_action_type` - (Optional, Available since v1.267.0) Configuration change type. Valid values:
   - upgrade (default): Upgrade configuration
@@ -108,17 +108,17 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter only takes effect when other resource properties are also modified. Changing this parameter alone will not trigger a resource update.
 
-* `password` - (Optional) The access password for the instance. It must be 8 to 32 characters in length and contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters (!@#$%^&*()_+-=). One of `password`, `kms_encrypted_password` and `password_wo` is required when creating the instance. Removing `password` from the configuration does not reset the instance password on later in-place updates.
+* `password` - (Optional, Sensitive) The access password for the instance. It must be 8 to 32 characters in length and contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters (!@#$%^&*()_+-=). One of `password`, `kms_encrypted_password` and `password_wo` is required when creating the instance. Removing `password` from the configuration does not reset the instance password on later in-place updates.
 * `password_wo` - (Optional, Available since v2.2.0) The write-only password of the account. It is only sent to the server when the resource is created or the `password_wo_version` changes and is never stored in the state or plan.
 * `password_wo_version` - (Optional, Available since v2.2.0) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `password_wo` changes.
 * `payment_type` - (Optional, Computed, Available since v1.267.0) The billing method of the instance. Supported values:
   - `PayAsYouGo`: Pay-as-you-go
   - `Subscription`: Subscription
-* `private_whitelist` - (Optional, Computed, List) The list of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and modifies the default group's whitelist.
+* `private_whitelist` - (Optional, Computed, Set) The list of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and modifies the default group's whitelist.
 * `protocol` - (Optional, Computed, Available since v1.101.0) The access protocol. Supported protocols: HTTP and HTTPS.
 
   -> **NOTE:** For instances of version 7.10 and earlier (region-dependent for 7.10), setting `protocol` to `HTTPS` requires dedicated coordinating nodes. Without them, the creation fails with the `HttpsNeedClientNode` error, and coordinating nodes purchased on these versions cannot be disabled or removed afterwards. Set `client_node_configuration` (or the deprecated `client_node_spec` and `client_node_amount`) together with `protocol` on affected versions. Instances of version 7.16 and later do not require coordinating nodes for `HTTPS`. For more information, see [FAQ about Alibaba Cloud Elasticsearch clusters](https://www.alibabacloud.com/help/en/es/support/faq-about-alibaba-cloud-elasticsearch-clusters).
-* `public_whitelist` - (Optional, Computed, List) The IP address whitelist. This parameter is available when whiteIpGroup is empty and is used to modify the default group's whitelist.
+* `public_whitelist` - (Optional, Computed, Set) The IP address whitelist. This parameter is available when whiteIpGroup is empty and is used to modify the default group's whitelist.
 * `renew_status` - (Optional, Computed) The renewal status. Valid values:
   - AutoRenewal: Auto-renewal.
   - ManualRenewal: Manual renewal.
@@ -132,7 +132,7 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, Computed, Available since v1.86.0) The ID of the resource group to which the instance belongs. Updating this field moves the instance to the target resource group via ResourceManager MoveResources.
 * `search_node_configuration` - (Optional, Computed, Set, Available since v1.295.0) Configuration of search (query) nodes for the Elasticsearch cluster. Search (query) and index nodes are supported only on Elasticsearch `9.99` instances and cannot coexist with data nodes, cold nodes, or coordinator nodes; a `9.99` instance is composed of these node roles and they are set at creation. **Note: The `spec` parameter is immutable after resource creation.** See [`search_node_configuration`](#search_node_configuration) below.
 * `setting_config` - (Optional, Computed, Map, Available since v1.125.0) YML configuration file settings for the instance.
-* `tags` - (Optional, Computed, Map, Available since v1.73.0) Instance tag group.
+* `tags` - (Optional, Map, Available since v1.73.0) Instance tag group.
 * `update_strategy` - (Optional, Available since v1.267.0) Elasticsearch update strategy (for example, index updates, cluster upgrades, or service deployments). Valid values:
   - blue_green: Blue-green deployment, which enables seamless switching by running two identical environments (blue and green) in parallel.
   - normal: In-place update, which applies changes directly in the current environment (for example, upgrades or scaling) without requiring additional resources.

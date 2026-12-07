@@ -87,7 +87,7 @@ resource "alicloud_esa_load_balancer" "default" {
 
 The following arguments are supported:
 
-* `adaptive_routing` - (Optional, List) Cross-pool origin configuration. See [`adaptive_routing`](#adaptive_routing) below.
+* `adaptive_routing` - (Optional, Computed, List) Cross-pool origin configuration. See [`adaptive_routing`](#adaptive_routing) below.
 * `default_pools` - (Required, List) List of default pool IDs.
 * `description` - (Optional) The detailed description of the load balancer for easy management and identification.
 * `enabled` - (Optional) Whether the load balancer is enabled.
@@ -106,7 +106,7 @@ The following arguments are supported:
 * `site_id` - (Required, ForceNew) The site ID.
 * `steering_policy` - (Required) Load balancing policy.
 * `sub_region_pools` - (Optional) Address pools corresponding to secondary regions. When multiple secondary regions share a set of address pools, the keys can be concatenated with commas.
-* `ttl` - (Optional, Int) TTL value, the time-to-live for DNS records. The default value is 30. The value range is 10-600.
+* `ttl` - (Optional, Computed, Int) TTL value, the time-to-live for DNS records. The default value is 30. The value range is 10-600.
 
 ---
 

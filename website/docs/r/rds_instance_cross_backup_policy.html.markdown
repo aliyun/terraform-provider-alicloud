@@ -86,11 +86,11 @@ resource "alicloud_rds_instance_cross_backup_policy" "default" {
 The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew) The ID of the instance.
-* `log_backup_enabled` - (Optional)The status of the cross-region log backup feature on the instance. Valid values:
+* `log_backup_enabled` - (Optional, Computed) The status of the cross-region log backup feature on the instance. Valid values:
   - Enable: Enables the feature.
   - Disabled: Disables the feature.
 * `cross_backup_region` - (Required) The ID of the destination region where the cross-region backup files of the instance are stored.
-* `retention` - (Optional) The number of days for which the cross-region backup files of the instance are retained. Valid values: `7` to `1825`. Default value: `7`.
+* `retention` - (Optional, Computed) The number of days for which the cross-region backup files of the instance are retained. Valid values: `7` to `1825`. Default value: `7`.
 
 ## Attributes Reference
 
@@ -117,8 +117,8 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 10 mins) Used when the database instance is set for remote disaster recovery.
+* `delete` - (Defaults to 20 mins) Used when the database instance shuts down remote disaster recovery.
 * `update` - (Defaults to 10 mins) Used when the database instance modifies the remote disaster recovery settings.
-* `delete` - (Defaults to 10 mins) Used when the database instance shuts down remote disaster recovery.
 
 ## Import
 

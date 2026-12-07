@@ -68,7 +68,7 @@ resource "alicloud_express_connect_router_vbr_child_instance" "default" {
 The following arguments are supported:
 
 * `child_instance_id` - (Required, ForceNew) The ID of the leased line gateway subinstance.
-* `child_instance_owner_id` - (Optional, ForceNew, Computed, Int) The ID of the Alibaba Cloud account (primary account) to which the VBR instance belongs.
+* `child_instance_owner_id` - (Optional, ForceNew, Computed, String) The ID of the Alibaba Cloud account (primary account) to which the VBR instance belongs.
 
   -> **NOTE:**  This parameter is required if you want to load a cross-account network instance.
 

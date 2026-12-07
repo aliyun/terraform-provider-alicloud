@@ -76,8 +76,8 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Snapshot.
-* `delete` - (Defaults to 5 mins) Used when delete the Snapshot.
+* `create` - (Defaults to 10 mins) Used when create the Snapshot.
+* `delete` - (Defaults to 10 mins) Used when delete the Snapshot.
 
 ## Import
 

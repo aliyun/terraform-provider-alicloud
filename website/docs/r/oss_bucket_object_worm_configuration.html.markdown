@@ -69,7 +69,7 @@ The following arguments are supported:
 
 * `bucket_name` - (Required, ForceNew) Bucket name
 * `object_worm_enabled` - (Required) Specifies whether to enable the object-level compliance retention policy configuration.
-* `rule` - (Optional, Set) Container that stores the list of retention policies.   See [`rule`](#rule) below.
+* `rule` - (Optional, Computed, Set) Container that stores the list of retention policies.   See [`rule`](#rule) below.
 
 ---
 
@@ -100,6 +100,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Bucket Object Worm Configuration.
+* `delete` - (Defaults to 5 mins) Used when delete the Bucket Object Worm Configuration.
 * `update` - (Defaults to 5 mins) Used when update the Bucket Object Worm Configuration.
 
 ## Import

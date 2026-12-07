@@ -51,7 +51,7 @@ output "first_group_name" {
 The following arguments are supported:
 
 * `instance_id` - (Required) ID of the ONS Instance that owns the groups.
-* `ids` - (Optional) A list of group IDs to filter results.
+* `ids` - (Optional, Computed) A list of group IDs to filter results.
 * `group_id_regex` - (Optional) A regex string to filter results by the group name.
 * `name_regex` - (Optional, Available in v1.98.0+) A regex string to filter results by the group name.
 * `group_type` - (Optional, Available in v1.98.0+) Specify the protocol applicable to the created Group ID. Valid values: `tcp`, `http`. Default to `tcp`.

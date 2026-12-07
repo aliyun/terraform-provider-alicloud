@@ -56,7 +56,7 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `status` - (Optional) The certificate status. Valid values: `revoked`, `active`.
+* `status` - (Optional, Computed) The certificate status. Valid values: `revoked`, `active`.
 
 ## Attributes Reference
 

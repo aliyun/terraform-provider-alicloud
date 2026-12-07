@@ -72,11 +72,11 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `category` - (Optional) EAIS instance category, valid values: `eais`, `jupyter`, `ei`, default is `eais`.
+* `category` - (Optional, Computed) EAIS instance category, valid values: `eais`, `jupyter`, `ei`, default is `eais`.
 * `environment_var` - (Optional, List, Available since v1.246.0) Setting environment variables in eais instance on Initialization See [`environment_var`](#environment_var) below.
 * `force` - (Optional, Deprecated since v1.246.0) Whether to force the deletion when the instance status does not meet the deletion conditions.
 * `image` - (Optional, Available since v1.246.0) EAIS instance image.
-* `instance_name` - (Optional, ForceNew) Name of the instance
+* `instance_name` - (Optional, ForceNew, Computed) Name of the instance
 * `instance_type` - (Required, ForceNew) EAIS instance type
 * `resource_group_id` - (Optional, Computed, Available since v1.246.0) The ID of the resource group
 * `security_group_id` - (Required, ForceNew) Security group ID

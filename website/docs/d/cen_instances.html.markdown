@@ -30,7 +30,7 @@ output "first_cen_instance_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of CEN instances IDs.
+* `ids` - (Optional, Computed) A list of CEN instances IDs.
 * `name_regex` - (Optional) A regex string to filter CEN instances by name.
 * `tags` - (Optional, Available since v1.81.0) A mapping of tags to assign to the resource.
 * `status` - (Optional, Available since v1.98.0) The status of CEN instance. Valid value: `Active`, `Creating` and `Deleting`.

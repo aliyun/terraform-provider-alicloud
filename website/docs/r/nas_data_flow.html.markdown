@@ -98,7 +98,7 @@ The following arguments are supported:
 * `dry_run` - (Optional) The dry run.
 * `file_system_id` - (Required, ForceNew) The ID of the file system.
 * `fset_id` - (Required, ForceNew) The ID of the Fileset.
-* `source_security_type` - (Optional, ForceNew) The security protection type of the source storage. If the source storage must be accessed through security protection, specify the security protection type of the source storage. Value:
+* `source_security_type` - (Optional, ForceNew, Computed) The security protection type of the source storage. If the source storage must be accessed through security protection, specify the security protection type of the source storage. Value:
   - `NONE` (default): Indicates that the source storage does not need to be accessed through security protection.
   - `SSL`: Protects access through SSL certificates.
 * `source_storage` - (Required, ForceNew) The access path of the source store. Format: `<storage type>://<path>`. Among them:
@@ -108,7 +108,7 @@ The following arguments are supported:
     - `8` to `128` English characters in length.
     - Use UTF-8 coding.
     - Cannot start with `http://` and `https://`.
-* `status` - (Optional) The status of the Data flow. Valid values: `Running`, `Stopped`.
+* `status` - (Optional, Computed) The status of the Data flow. Valid values: `Running`, `Stopped`.
 * `throughput` - (Required) The maximum transmission bandwidth of data flow, unit: `MB/s`. Valid values: `1200`, `1500`, `600`.
 
   -> **NOTE:** The transmission bandwidth of data flow must be less than the IO bandwidth of the file system.

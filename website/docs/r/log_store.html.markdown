@@ -161,11 +161,11 @@ The following arguments are supported:
 * `encrypt_conf` - (Optional, Computed, List, Available since 1.124.0) Encrypted storage of data, providing data static protection capability, `encrypt_conf` can be updated since 1.188.0 (only enable change is supported when updating logstore). See [`encrypt_conf`](#encrypt_conf) below.
 * `hot_ttl` - (Optional, Int, Available since 1.202.0) The ttl of hot storage. Default to `30`, at least 30, hot storage ttl must be less than ttl.
 * `infrequent_access_ttl` - (Optional, Int, Available since v1.229.0) Low frequency storage time
-* `logstore_name` - (Optional, ForceNew, Available since v1.215.0) The log store, which is unique in the same project. You need to specify one of the attributes: `logstore_name`, `name`.
+* `logstore_name` - (Optional, ForceNew, Computed, Available since v1.215.0) The log store, which is unique in the same project. You need to specify one of the attributes: `logstore_name`, `name`.
 * `max_split_shard_count` - (Optional, Int) The maximum number of shards for automatic split, which is in the range of 1 to 256. You must specify this parameter when autoSplit is true.
 * `metering_mode` - (Optional, Computed, Available since v1.215.0) Metering mode. The default metering mode of ChargeByFunction, ChargeByDataIngest traffic mode.
 * `mode` - (Optional, Computed, Available since 1.202.0) The mode of storage. Default to `standard`, must be `standard` or `query`, `lite`.
-* `project_name` - (Optional, ForceNew, Available since v1.215.0) The project name to the log store belongs. You need to specify one of the attributes: `project_name`, `project`.
+* `project_name` - (Optional, ForceNew, Computed, Available since v1.215.0) The project name to the log store belongs. You need to specify one of the attributes: `project_name`, `project`.
 * `retention_period` - (Optional, Int) The data retention period in days. Valid values: `1` to `3650`. Defaults to `30`. A value of `3650` retains data permanently.
 * `shard_count` - (Optional, ForceNew, Int) The initial number of shards. Defaults to `2`. Use the [shard split or merge operations](https://www.alibabacloud.com/help/zh/sls/product-overview/shard) to change the shard count.
 * `telemetry_type` - (Optional, ForceNew, Available since 1.179.0) Determines whether store type is metric. `Metrics` means metric store, empty means log store.

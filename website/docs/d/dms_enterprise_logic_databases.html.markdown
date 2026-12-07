@@ -24,7 +24,7 @@ data "alicloud_dms_enterprise_instances" "dms_enterprise_instances_ds" {
 }
 
 data "alicloud_dms_enterprise_logic_databases" "default" {
-  instance_id = data.alicloud_dms_enterprise_instances.dms_enterprise_instances_ds.instances.0.instance_id
+  output_file = "logic_databases.json"
 }
 
 output "alicloud_dms_enterprise_logic_database_example_id" {

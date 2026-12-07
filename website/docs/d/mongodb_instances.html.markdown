@@ -62,7 +62,7 @@ output "mongodb_instances_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List, Available since v1.53.0) A list of Instance IDs.
+* `ids` - (Optional, Computed, List, Available since v1.53.0) A list of Instance IDs.
 * `name_regex` - (Optional) A regex string to filter results by Instance name.
 * `instance_type` - (Optional) The instance architecture. Default value: `replicate`. Valid values: `replicate`, `sharding`.
 * `instance_class` - (Optional) The instance type.

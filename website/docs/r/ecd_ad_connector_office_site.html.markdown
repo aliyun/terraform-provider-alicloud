@@ -74,7 +74,7 @@ The following arguments are supported:
   - `ANY`: connects clients to cloud desktops over the Internet or a VPC. You can select a connection method when you use a client to connect to the cloud desktop.
 * `dns_address` - (Required) The IP address N of the DNS server of the enterprise AD system. You can specify only one IP address.
 * `domain_name` - (Required) The domain name of the enterprise AD system. You can register each domain name only once.
-* `domain_password` - (Optional) The password of the domain administrator. The password can be up to 64 characters in length.
+* `domain_password` - (Optional, Sensitive) The password of the domain administrator. The password can be up to 64 characters in length.
 * `domain_user_name` - (Optional) The username of the domain administrator. The username can be up to 64 characters in length.
 * `enable_admin_access` - (Optional, ForceNew, Computed) Specifies whether to grant the permissions of the local administrator to the desktop users. Default value: `true`.
 * `enable_internet_access` - (Optional, ForceNew, Computed) Specifies whether to enable Internet access.

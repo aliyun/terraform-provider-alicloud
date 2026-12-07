@@ -33,7 +33,7 @@ output "first_key_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of KMS key IDs.
+* `ids` - (Optional, Computed) A list of KMS key IDs.
 * `description_regex` - (Optional) A regex string to filter the results by the KMS key description.
 * `status` - (Optional) Filter the results by status of the KMS keys. Valid values: `Enabled`, `Disabled`, `PendingDeletion`.
 * `filters` - (Optional) The CMK filter. The filter consists of one or more key-value pairs.

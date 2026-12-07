@@ -51,7 +51,7 @@ resource "alicloud_cms_dynamic_tag_group" "default" {
 The following arguments are supported:
 
 * `tag_key` - (Required, ForceNew) The tag keys of the cloud resources.
-* `match_express_filter_relation` - (Optional, ForceNew) The relationship between the conditional expressions for the tag values of the cloud resources. Valid values: `and`, `or`.
+* `match_express_filter_relation` - (Optional, ForceNew, Computed) The relationship between the conditional expressions for the tag values of the cloud resources. Valid values: `and`, `or`.
 * `contact_group_list` - (Required, ForceNew, List) The alert contact groups. The alert notifications of the application group are sent to the alert contacts that belong to the specified alert contact groups.
 * `template_id_list` - (Optional, ForceNew, List) The IDs of the alert templates.
 * `match_express` - (Required, ForceNew, Set) The conditional expressions used to create an application group based on the tag. See [`match_express`](#match_express) below.

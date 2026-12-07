@@ -22,7 +22,7 @@ The following arguments are supported:
 * `line` - (Optional) The ISP line of the record.
 * `status` - (Optional) The status of the record. Valid values: `enable` and `disable`.
 * `is_locked` - (Optional) Whether the record is locked.
-* `ids` - (Optional) A list of record IDs.
+* `ids` - (Optional, Computed) A list of record IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

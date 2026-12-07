@@ -60,21 +60,21 @@ The following arguments are supported:
 * `application_name` - (Optional) The application type supported by the access control policy. Valid values: `ANY`, `HTTP`, `HTTPS`, `MQTT`, `Memcache`, `MongoDB`, `MySQL`, `RDP`, `Redis`, `SMTP`, `SMTPS`, `SSH`, `SSL`, `VNC`.
 
   -> **NOTE:** If `proto` is set to `TCP`, you can set `application_name` to any valid value. If `proto` is set to `UDP`, `ICMP`, or `ANY`, you can only set `application_name` to `ANY`.
-* `dest_port` - (Optional) The destination port in the access control policy.
+* `dest_port` - (Optional, Computed) The destination port in the access control policy.
 
   -> **NOTE:** If `dest_port_type` is set to `port`, you must specify `dest_port`.
 * `dest_port_group` - (Optional) The name of the destination port address book in the access control policy.
 
   -> **NOTE:** If `dest_port_type` is set to `group`, you must specify `dest_port_group`.
-* `dest_port_type` - (Optional) The type of the destination port in the access control policy. Valid values: `port`, `group`.
-* `ip_version` - (Optional, ForceNew) The IP version supported by the access control policy. Default value: `4`. Valid values:
+* `dest_port_type` - (Optional, Computed) The type of the destination port in the access control policy. Valid values: `port`, `group`.
+* `ip_version` - (Optional, ForceNew, Computed) The IP version supported by the access control policy. Default value: `4`. Valid values:
   - `4`: IPv4.
   - `6`: IPv6.
 * `domain_resolve_type` - (Optional, Available since v1.232.0) The domain name resolution method of the access control policy. Valid values:
   - `FQDN`: Fully qualified domain name (FQDN)-based resolution.
   - `DNS`: DNS-based dynamic resolution.
   - `FQDN_AND_DNS`: FQDN and DNS-based dynamic resolution.
-* `repeat_type` - (Optional, Available since v1.232.0) The recurrence type for the access control policy to take effect. Default value: `Permanent`. Valid values:
+* `repeat_type` - (Optional, Computed, Available since v1.232.0) The recurrence type for the access control policy to take effect. Default value: `Permanent`. Valid values:
   - `Permanent`: The policy always takes effect.
   - `None`: The policy takes effect for only once.
   - `Daily`: The policy takes effect on a daily basis.
@@ -96,7 +96,7 @@ The following arguments are supported:
 * `application_name_list` - (Optional, List, Available since v1.232.0) The application types supported by the access control policy.
 
   -> **NOTE:** If `proto` is set to `TCP`, you can set `application_name_list` to any valid value. If `proto` is set to `UDP`, `ICMP`, or `ANY`, you can only set `application_name_list` to `["ANY"]`. From version 1.232.0, You must specify at least one of the `application_name_list` and `application_name`. If you specify both `application_name_list` and `application_name`, only the `application_name_list` takes effect.
-* `release` - (Optional) The status of the access control policy. Valid values: `true`, `false`.
+* `release` - (Optional, Computed) The status of the access control policy. Valid values: `true`, `false`.
 * `source_ip` - (Optional) The source IP address of the request.
 * `lang` - (Optional) The language of the content within the request and response. Valid values: `zh`, `en`.
 

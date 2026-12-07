@@ -99,7 +99,7 @@ The following arguments are supported:
 * `compact_topic` - (Optional, ForceNew, Bool) The cleanup policy for the topic. This parameter is available only if you set the storage engine of the topic to Local storage. Valid values:
   - false: The delete cleanup policy is used.
   - true: The compact cleanup policy is used.
-* `configs` - (Optional, String, Available since v1.262.1) The advanced configurations of the topic, as a JSON encoded object. The service carries every value as a string; a value declared as a number or a boolean is compared through its literal text, so it matches the string the service reports for it. The keys the service accepts and their value ranges depend on the instance:
+* `configs` - (Optional, Computed, String, Available since v1.262.1) The advanced configurations of the topic, as a JSON encoded object. The service carries every value as a string; a value declared as a number or a boolean is compared through its literal text, so it matches the string the service reports for it. The keys the service accepts and their value ranges depend on the instance:
   - Serverless instance: `retention.hours` (the retention period in hours, from `24` to `8760`), `max.message.bytes` (the maximum message size in bytes, from `1048576` to `10485760`), `message.timestamp.type` (`CreateTime` or `LogAppendTime`) and `message.timestamp.difference.max.ms` (the maximum allowed difference between the timestamp carried by a message and the time the server receives it).
   - Reserved instance: only a topic that uses the Local storage engine can be configured, and the supported keys include `retention.ms` (the retention period in milliseconds, from `3600000` to `31536000000`), `max.message.bytes`, `message.timestamp.type`, `message.timestamp.difference.max.ms`, `min.insync.replicas` and `message.format.version`.
 
@@ -114,7 +114,7 @@ The following arguments are supported:
 * `local_topic` - (Optional, ForceNew, Bool) The storage engine of the topic. Valid values:
   - false: Cloud storage.
   - true: Local storage.
-* `partition_num` - (Optional, Int) The number of partitions in the topic.
+* `partition_num` - (Optional, Computed, Int) The number of partitions in the topic.
 * `remark` - (Required) The description of the topic.
 * `tags` - (Optional, Map, Available since v1.63.0) A mapping of tags to assign to the resource.
 * `topic` - (Required, ForceNew) The topic name.

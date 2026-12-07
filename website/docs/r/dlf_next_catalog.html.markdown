@@ -74,7 +74,14 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block supports `create`, `read`, `update` and `delete`. Each value uses Go duration format, such as `30s`, `5m` or `2h45m`. Defaults are `5m` for create, update and delete, and `1m` for read. The configured budget covers the corresponding API retries and catalog waits, including the post-update remote-option verification. Best-effort cleanup after a failed create uses a separate fixed 2-minute budget and is not configurable. SDK grace handling and a trailing in-flight request can make elapsed wall time exceed the configured budget.
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 5 mins) Used when create the catalog.
+* `read` - (Defaults to 1 min) Used when read the catalog.
+* `update` - (Defaults to 5 mins) Used when update the catalog.
+* `delete` - (Defaults to 5 mins) Used when delete the catalog.
+
+Each value uses Go duration format, such as `30s`, `5m` or `2h45m`. The configured budget covers the corresponding API retries and catalog waits, including the post-update remote-option verification. Best-effort cleanup after a failed create uses a separate fixed 2-minute budget and is not configurable. SDK grace handling and a trailing in-flight request can make elapsed wall time exceed the configured budget.
 
 ## Import
 

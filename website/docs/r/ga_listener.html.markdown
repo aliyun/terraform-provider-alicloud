@@ -66,7 +66,7 @@ The following arguments are supported:
 * `proxy_protocol` - (Optional, Bool) The proxy protocol of the listener. Default value: `false`. Valid values:
   - `true`: Turn on the keep client source IP function. After it is turned on, the back-end service is supported to view the original IP address of the client.
   - `false`: Keep client source IP function is not turned on.
-* `security_policy_id` - (Optional, Available since v1.183.0) The ID of the security policy.
+* `security_policy_id` - (Optional, Computed, Available since v1.183.0) The ID of the security policy.
 
   -> **NOTE:** Only `HTTPS` listeners support this parameter. Valid values:
 
@@ -88,14 +88,14 @@ The following arguments are supported:
 * `listener_type` - (Optional, ForceNew, Available since v1.196.0) The routing type of the listener. Default Value: `Standard`. Valid values:
   - `Standard`: intelligent routing.
   - `CustomRouting`: custom routing.
-* `http_version` - (Optional, Available since v1.220.0) The maximum version of the HTTP protocol. Default Value: `http2`. Valid values: `http1.1`, `http2`, `http3`.
+* `http_version` - (Optional, Computed, Available since v1.220.0) The maximum version of the HTTP protocol. Default Value: `http2`. Valid values: `http1.1`, `http2`, `http3`.
 
   -> **NOTE:** `http_version` is only valid when `protocol` is `HTTPS`.
-* `idle_timeout` - (Optional, Int, Available since v1.227.0) The timeout period of idle connections. Unit: seconds. Valid values:
+* `idle_timeout` - (Optional, Computed, Int, Available since v1.227.0) The timeout period of idle connections. Unit: seconds. Valid values:
   - If you set `protocol` to `TCP`. Default Value: `900`. Valid values: `10` to `900`.
   - If you set `protocol` to `UDP`. Default Value: `20`. Valid values: `10` to `20`.
   - If you set `protocol` to `HTTP` or `HTTPS`. Default Value: `15`. Valid values: `1` to `60`.
-* `request_timeout` - (Optional, Int, Available since v1.227.0) The timeout period for HTTP or HTTPS requests. Unit: seconds. Default Value: `60`. Valid values: `1` to `180`.
+* `request_timeout` - (Optional, Computed, Int, Available since v1.227.0) The timeout period for HTTP or HTTPS requests. Unit: seconds. Default Value: `60`. Valid values: `1` to `180`.
 
   -> **NOTE:** `request_timeout` is only valid when `protocol` is `HTTP` or `HTTPS`.
 * `client_affinity` - (Optional) The clientAffinity of the listener. Default value: `NONE`. Valid values:

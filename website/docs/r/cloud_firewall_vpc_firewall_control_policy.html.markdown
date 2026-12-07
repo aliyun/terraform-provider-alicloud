@@ -90,7 +90,7 @@ The following arguments are supported:
 * `destination_type` - (Required) The type of the destination address in the access control policy. Valid values: `net`, `group`, `domain`.
 * `proto` - (Required) The type of the protocol in the access control policy. Valid values: `ANY`, `TCP`, `UDP`, `ICMP`.
 * `order` - (Optional, Computed, Int) The priority of the access control policy. The priority value starts from 1. A smaller priority value indicates a higher priority.
-* `dest_port` - (Optional) The destination port in the access control policy.
+* `dest_port` - (Optional, Computed) The destination port in the access control policy.
 
   -> **NOTE:** If `dest_port_type` is set to `port`, `dest_port` is mandatory.
 
@@ -98,13 +98,13 @@ The following arguments are supported:
 
   -> **NOTE:** If `dest_port_type` is set to `group`, `dest_port_group` is mandatory.
 
-* `dest_port_type` - (Optional) The type of the destination port in the access control policy. Valid values: `port`, `group`.
-* `release` - (Optional) The enabled status of the access control policy. The policy is enabled by default after it is created.. Valid values:
+* `dest_port_type` - (Optional, Computed) The type of the destination port in the access control policy. Valid values: `port`, `group`.
+* `release` - (Optional, Computed) The enabled status of the access control policy. The policy is enabled by default after it is created.. Valid values:
   - `true`: Enable access control policies.
   - `false`: does not enable access control policies.
-* `member_uid` - (Optional, ForceNew) The UID of the member account of the current Alibaba cloud account.
-* `domain_resolve_type` - (Optional, Available since v1.267.0) The domain name resolution method for the access control policy. Valid values: `FQDN`, `DNS`, `FQDN_AND_DNS`.
-* `repeat_type` - (Optional, Available since v1.267.0) The recurrence type for the policy validity period. Default value: `Permanent`. Valid values: `Permanent`, `None`, `Daily`, `Weekly`, `Monthly`.
+* `member_uid` - (Optional, ForceNew, Computed) The UID of the member account of the current Alibaba cloud account.
+* `domain_resolve_type` - (Optional, Computed, Available since v1.267.0) The domain name resolution method for the access control policy. Valid values: `FQDN`, `DNS`, `FQDN_AND_DNS`.
+* `repeat_type` - (Optional, Computed, Available since v1.267.0) The recurrence type for the policy validity period. Default value: `Permanent`. Valid values: `Permanent`, `None`, `Daily`, `Weekly`, `Monthly`.
 * `repeat_days` - (Optional, List, Available since v1.267.0) The days of the week or month on which the policy is recurrently active. Valid values:
   - If `repeat_type` is set to `Weekly`. Valid values: `0` to `6`.
   - If `repeat_type` is set to `Monthly`. Valid values: `1` to `31`.

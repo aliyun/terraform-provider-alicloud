@@ -55,6 +55,12 @@ The following attributes are exported:
 
 * `id` - The resource ID in terraform of Template. Value as `template_id`.
 
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 5 mins) Used when create the resource.
+
 ## Import
 
 ROS Template can be imported using the id, e.g.

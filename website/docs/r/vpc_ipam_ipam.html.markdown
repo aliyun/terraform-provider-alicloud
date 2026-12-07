@@ -54,7 +54,7 @@ The following arguments are supported:
 * `ipam_description` - (Optional) The description of IPAM.
 It must be 2 to 256 characters in length and must start with an uppercase letter or a Chinese character, but cannot start with `http://` or `https`. If the description is not filled in, it is blank. The default value is blank.
 * `ipam_name` - (Optional) The name of the resource.
-* `operating_region_list` - (Required, List) List of IPAM effective regions.
+* `operating_region_list` - (Required, Set) List of IPAM effective regions.
 * `resource_group_id` - (Optional, Computed) The ID of the resource group.
 * `tags` - (Optional, Map) The tag of the resource.
 

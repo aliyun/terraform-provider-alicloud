@@ -42,7 +42,7 @@ output "express_connect_router_express_connect_routers_id_0" {
 
 The following attributes are exported:
 
-* `ids` - (Optional, List) A list of Express Connect Router IDs.
+* `ids` - (Optional, Computed, List) A list of Express Connect Router IDs.
 * `name_regex` - (Optional) A regex string to filter results by Express Connect Router name.
 * `ecr_id` - (Optional) The ID of ECR.
 * `ecr_name` - (Optional) The name of ECR.

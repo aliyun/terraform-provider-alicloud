@@ -144,9 +144,9 @@ resource "alicloud_dts_migration_job" "example" {
 The following arguments supported:
 
 * `dts_instance_id` - (Required, ForceNew) The Migration instance ID. The ID of `alicloud_dts_migration_instance`.
-* `dts_job_name` - (Optional, ForceNew) The name of migration job.
-* `instance_class` - (Optional) The instance class. Valid values: `large`, `medium`, `small`, `xlarge`, `xxlarge`.
-* `checkpoint` - (Optional, ForceNew) Start time in Unix timestamp format.
+* `dts_job_name` - (Optional, ForceNew, Computed) The name of migration job.
+* `instance_class` - (Optional, Computed) The instance class. Valid values: `large`, `medium`, `small`, `xlarge`, `xxlarge`.
+* `checkpoint` - (Optional, ForceNew, Computed) Start time in Unix timestamp format.
 * `data_initialization` - (Required, ForceNew) Whether to execute DTS supports schema migration.
 * `structure_initialization` - (Required, ForceNew) Whether to perform a database table structure to migrate.
 * `data_synchronization` - (Required, ForceNew) Whether to perform incremental data migration.
@@ -199,6 +199,13 @@ The following arguments supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Migration Job.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 10 mins) Used when create the resource.
+* `update` - (Defaults to 10 mins) Used when update the resource.
 
 ## Import
 

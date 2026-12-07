@@ -125,11 +125,11 @@ The following arguments are supported:
 * `local_database` - (Required, ForceNew) The database of the local instance which connection data.
 * `local_db_instance_id` - (Required, ForceNew) The instanceId of the local instance which connection data.
 * `manager_user_name` - (Required, ForceNew) The Management user name of the local instance.
-* `manager_user_password` - (Required) Password of the Manager user of the local instance
+* `manager_user_password` - (Required, Sensitive) Password of the Manager user of the local instance
 * `remote_database` - (Required, ForceNew) The database of the remote instance which provide data.
 * `remote_db_instance_id` - (Required, ForceNew) The instanceId of the remote instance which provide data.
 * `user_name` - (Required) The user name used to connect to the remote instance
-* `user_password` - (Required) The user password used to connect to the remote instance
+* `user_password` - (Required, Sensitive) The user password used to connect to the remote instance
 
 ## Attributes Reference
 

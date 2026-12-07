@@ -27,7 +27,7 @@ data "alicloud_cms_alarm_contact_groups" "example" {
 
 The following arguments are supported:
 
-* `ids` - (Optional)  A list of Alarm Contact Group IDs.
+* `ids` - (Optional, Computed)  A list of Alarm Contact Group IDs.
 * `name_regex` - (Optional) A regex string to filter results by Alarm Contact Group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

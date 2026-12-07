@@ -199,7 +199,7 @@ Value range: 1~3600. Default value: `5`.
   - `iphash`
   - `roundRobin`
   - `leastTime`: This value is available only if you set `ProtectionResource` to `gslb`.
-* `max_body_size` - (Optional, Int, Available since v1.269.0) The maximum size of a request body. Valid values: `2` to `10`. Default value: `2`. Unit: GB.
+* `max_body_size` - (Optional, Computed, Int, Available since v1.269.0) The maximum size of a request body. Valid values: `2` to `10`. Default value: `2`. Unit: GB.
 
   -> **NOTE:** This parameter is supported only by the Ultimate edition.
 * `read_timeout` - (Optional, Int) The timeout period of write connections. Unit: seconds. Valid values: `1` to `3600`. Default value: `120`.
@@ -254,7 +254,7 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Domain.
+* `create` - (Defaults to 25 mins) Used when create the Domain.
 * `delete` - (Defaults to 5 mins) Used when delete the Domain.
 * `update` - (Defaults to 5 mins) Used when update the Domain.
 

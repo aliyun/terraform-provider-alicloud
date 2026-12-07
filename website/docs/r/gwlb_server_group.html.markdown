@@ -250,7 +250,7 @@ The servers supports the following:
 
   - If the server group is of the `Instance` type, set this parameter to the IDs of servers of the `Ecs`, `Eni`, or `Eci` type.
   - If the server group is of the `Ip` type, set ServerId to IP addresses.
-* `server_ip` - (Optional) The IP address of the backend server.
+* `server_ip` - (Optional, Computed) The IP address of the backend server.
 * `server_type` - (Required) The type of the backend server. Valid values:
 
   - `Ecs`: Elastic Compute Service (ECS) instance

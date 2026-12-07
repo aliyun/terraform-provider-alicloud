@@ -129,7 +129,7 @@ The following arguments are supported:
 
 * `category` - (Optional) EAIS instance category, valid values: `eais`, `ei`, default is `eais`.
 * `client_instance_id` - (Required, ForceNew) The ID of the ECS or ECI instance bound to the EAIS instance.
-* `ei_instance_type` - (Optional, ForceNew) The Ei instance specification, which is used to filter matching specifications for updating.
+* `ei_instance_type` - (Optional, ForceNew, Computed) The Ei instance specification, which is used to filter matching specifications for updating.
 * `instance_id` - (Required, ForceNew) The EAIS instance ID.
 * `status` - (Optional, Computed) The status of the resource
 

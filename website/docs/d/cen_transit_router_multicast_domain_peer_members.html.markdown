@@ -31,7 +31,7 @@ output "alicloud_cen_transit_router_multicast_domain_peer_member_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Cen Transit Router Multicast Domain Peer Member IDs.
+* `ids` - (Optional, Computed) A list of Cen Transit Router Multicast Domain Peer Member IDs.
 * `transit_router_multicast_domain_id` - (Required) The ID of the multicast domain to which the multicast member belongs.
 * `peer_transit_router_multicast_domains` - (Optional) The IDs of the inter-region multicast domains.
 * `resource_id` - (Optional) The ID of the resource associated with the multicast resource.

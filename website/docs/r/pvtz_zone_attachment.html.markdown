@@ -133,8 +133,8 @@ resource "alicloud_pvtz_zone_attachment" "zone-attachment" {
 The following arguments are supported:
 
 * `zone_id` - (Required, ForceNew) The name of the Private Zone Record.
-* `vpc_ids` - (Optional, Conflict with `vpcs`) The id List of the VPC with the same region, for example:["vpc-1","vpc-2"].
-* `vpcs` - (Optional, Conflict with `vpc_ids`, Available since v1.62.1) See [`vpcs`](#vpcs) below.Recommend to use `vpcs`.
+* `vpc_ids` - (Optional, Computed, Conflict with `vpcs`) The id List of the VPC with the same region, for example:["vpc-1","vpc-2"].
+* `vpcs` - (Optional, Computed, Conflict with `vpc_ids`, Available since v1.62.1) See [`vpcs`](#vpcs) below.Recommend to use `vpcs`.
 * `lang` - (Optional, ForceNew, Available since v1.62.1) The language of code.
 * `user_client_ip` - (Optional, ForceNew, Available since v1.62.1) The user custom IP address.
 
@@ -145,7 +145,7 @@ The following arguments are supported:
 The vpcs support the following:
 
 * `vpc_id` - (Required) The Id of the vpc.
-* `region_id` - (Optional) The region of the vpc. If not set, the current region will instead of.
+* `region_id` - (Optional, Computed) The region of the vpc. If not set, the current region will instead of.
 
 ## Timeouts
 

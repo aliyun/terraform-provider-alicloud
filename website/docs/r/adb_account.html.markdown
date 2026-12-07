@@ -67,11 +67,11 @@ The following arguments are supported:
   - Contain only lowercase letters, digits, and underscores (_).
   - Its length must be between 2 and 16 characters.
   - Cannot be a reserved name, such as root, admin, or opsadmin.
-* `account_password` - (Optional) The password of the database account. The password must meet the following requirements:
+* `account_password` - (Optional, Sensitive) The password of the database account. The password must meet the following requirements:
   - It must consist of uppercase letters, lowercase letters, digits, and special characters.
   - The allowed special characters are: (!), (@), (#), ($), (%), (^), (&), (*), (()), (_), (+), (-), (=).
   - Its length must be between 8 and 32 characters.
-* `account_type` - (Optional, ForceNew, Available since v1.273.0) The type of the account. Valid values:
+* `account_type` - (Optional, ForceNew, Computed, Available since v1.273.0) The type of the account. Valid values:
   - `Super` (default): A privileged account. You can create only one privileged account for a cluster.
 * `db_cluster_id` - (Required, ForceNew) The cluster ID of the data warehouse edition.
 * `kms_encrypted_password` - (Optional) An KMS encrypts password used to a db account. If the `account_password` is filled in, this field will be ignored.

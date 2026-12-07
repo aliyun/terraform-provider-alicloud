@@ -78,7 +78,7 @@ The following arguments are supported:
 * `rule_name` - (Optional) The rule name.
 * `sequence` - (Optional, Computed, Int) The order in which the rule is executed. A smaller value gives priority to the rule.
 * `site_id` - (Required, ForceNew) The website ID, which can be obtained by calling the [ListSites](https://www.alibabacloud.com/help/en/doc-detail/2850189.html) operation.
-* `site_version` - (Optional, ForceNew, Int) The version number of the website configurations. You can use this parameter to specify a version of your website to apply the feature settings. By default, version 0 is used.
+* `site_version` - (Optional, ForceNew, Computed, Int) The version number of the website configurations. You can use this parameter to specify a version of your website to apply the feature settings. By default, version 0 is used.
 
 ## Attributes Reference
 

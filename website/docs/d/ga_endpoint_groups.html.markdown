@@ -105,7 +105,7 @@ output "first_ga_endpoint_group_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Endpoint Group IDs.
+* `ids` - (Optional, Computed, List) A list of Endpoint Group IDs.
 * `name_regex` - (Optional) A regex string to filter results by Endpoint Group name.
 * `accelerator_id` - (Required) The ID of the Global Accelerator instance to which the endpoint group will be added.
 * `listener_id` - (Optional) The ID of the listener that is associated with the endpoint group.

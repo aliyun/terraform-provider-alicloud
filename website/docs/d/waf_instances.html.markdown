@@ -35,7 +35,7 @@ output "the_first_waf_instance_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of WAF instance IDs.
+* `ids` - (Optional, Computed) A list of WAF instance IDs.
 * `status` - (Optional) The status of WAF instance to filter results. Optional value: `0`: The instance has expired, `1` : The instance has not expired and is working properly.
 * `resource_group_id` - (Optional) The ID of resource group to which WAF instance belongs.
 * `instance_source` - (Optional) The source of the WAF instance.

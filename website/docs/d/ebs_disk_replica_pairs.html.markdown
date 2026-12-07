@@ -29,7 +29,7 @@ output "alicloud_ebs_disk_replica_pair_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Disk Replica Pair IDs.
+* `ids` - (Optional, Computed) A list of Disk Replica Pair IDs.
 * `replica_group_id` - (Optional) Consistent Replication Group ID, you can specify a consistent replication group ID to query the replication pairs within the group.
 * `site` - (Optional) Get data for replication pairs where this Region is the production site or the disaster recovery site.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

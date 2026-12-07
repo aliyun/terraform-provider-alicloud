@@ -33,7 +33,7 @@ output "first_execution_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of OOS Execution ids.
+* `ids` - (Optional, Computed) A list of OOS Execution ids.
 * `category` - (Optional) The category of template. Valid: `AlarmTrigger`, `EventTrigger`, `Other` and `TimerTrigger`.
 * `end_date` - (Optional) The time when the execution was ended.
 * `end_date_after` - (Optional) Execution whose end time is less than or equal to the specified time.

@@ -121,7 +121,7 @@ output "first_slb_server_group_id" {
 The following arguments are supported:
 
 * `load_balancer_id` - (Required) ID of the SLB.
-* `ids` - (Optional) A list of master slave server group IDs to filter results.
+* `ids` - (Optional, Computed) A list of master slave server group IDs to filter results.
 * `name_regex` - (Optional) A regex string to filter results by master slave server group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

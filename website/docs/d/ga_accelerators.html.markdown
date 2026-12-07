@@ -31,7 +31,7 @@ output "first_ga_accelerator_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List)  A list of Accelerator IDs.
+* `ids` - (Optional, Computed, List)  A list of Accelerator IDs.
 * `name_regex` - (Optional) A regex string to filter results by Accelerator name.
 * `status` - (Optional) The status of the GA instance. Valid values: `active`, `binding`, `configuring`, `deleting`, `finacialLocked`, `init`, `unbinding`.
 * `bandwidth_billing_type` - (Optional, Available since v1.217.1) The bandwidth billing method. Default value: `BandwidthPackage`. Valid values:

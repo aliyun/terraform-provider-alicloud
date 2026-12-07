@@ -45,7 +45,7 @@ resource "alicloud_dms_enterprise_proxy_access" "default" {
 The following arguments are supported:
 
 * `indep_account` - (ForceNew, Optional) Database account.
-* `indep_password` - (ForceNew, Optional) Database password.
+* `indep_password` - (ForceNew, Optional, Sensitive) Database password.
 * `proxy_id` - (Required, ForceNew) The ID of the security agent.
 * `user_id` - (Required, ForceNew) The user ID.
 
@@ -55,7 +55,7 @@ The following attributes are exported:
 
 * `id` - The `key` of the proxy access resource.
 * `access_id` - The authorized account of the security agent.
-* `access_secret` - Secure access agent authorization password.
+* `access_secret` - (Sensitive) Secure access agent authorization password.
 * `create_time` - The authorization time of the security access agent permission.
 * `instance_id` - The ID of the instance.
 * `origin_info` - The source information of the security access agent permission is enabled, and the return value is as follows:

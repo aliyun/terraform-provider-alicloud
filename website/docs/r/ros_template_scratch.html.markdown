@@ -53,9 +53,9 @@ The following arguments are supported:
 
 * `description` - (Optional) The Description of the Template Scratch.
 * `execution_mode` - (Optional) The execution mode. Valid Values: `Async` or `Sync`.
-* `logical_id_strategy` - (Optional) Logical ID generation strategy. Valid Values: `LongTypePrefixAndIndexSuffix`, `LongTypePrefixAndHashSuffix` and `ShortTypePrefixAndHashSuffix`.
-* `preference_parameters` - (Optional) Priority parameter. See [`preference_parameters`](#preference_parameters) below.
-* `source_tag` - (Optional) Source tag. See [`source_tag`](#source_tag) below.
+* `logical_id_strategy` - (Optional, Computed) Logical ID generation strategy. Valid Values: `LongTypePrefixAndIndexSuffix`, `LongTypePrefixAndHashSuffix` and `ShortTypePrefixAndHashSuffix`.
+* `preference_parameters` - (Optional, Computed) Priority parameter. See [`preference_parameters`](#preference_parameters) below.
+* `source_tag` - (Optional) Source tag. See [`source_tag`](#source_tag) below. Exactly one of `source_resource_group`, `source_tag` and `source_resources` must be specified.
 * `source_resource_group` - (Optional) Source resource grouping. See [`source_resource_group`](#source_resource_group) below.
 * `source_resources` - (Optional) Source resource. See [`source_resources`](#source_resources) below.
 * `template_scratch_type` - (Required, ForceNew) The type of the Template scan. Valid Values: `ResourceImport` or `ArchitectureReplication`.
@@ -113,9 +113,9 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 1 mins) Used when create the Template Scratch.
+* `create` - (Defaults to 3 mins) Used when create the Template Scratch.
 * `delete` - (Defaults to 1 mins) Used when delete the Template Scratch.
-* `update` - (Defaults to 1 mins) Used when update the Template Scratch.
+* `update` - (Defaults to 3 mins) Used when update the Template Scratch.
 
 ## Import
 

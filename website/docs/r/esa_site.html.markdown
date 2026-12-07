@@ -83,14 +83,14 @@ The following arguments are supported:
   - `level30`: Loose.
   - `level60`: Normal.
   - `level90`: Strict.
-* `automatic_frequency_control_action_type` - (Optional, Available since v1.276.0) AutomaticFrequencyControl Disposal action.Valid values:
+* `automatic_frequency_control_action_type` - (Optional, Computed, Available since v1.276.0) AutomaticFrequencyControl Disposal action.Valid values:
   - `observe`: Observe.
   - `deny`: Block.
   - `js`: Js verification.
-* `automatic_frequency_control_enable` - (Optional, Available since v1.276.0) AutomaticFrequencyControl Switch.Valid values:
+* `automatic_frequency_control_enable` - (Optional, Computed, Available since v1.276.0) AutomaticFrequencyControl Switch.Valid values:
   - `on`: on.
   - `off`: off.
-* `automatic_frequency_control_level` - (Optional, Available since v1.276.0) AutomaticFrequencyControl Protection Level.Valid values:
+* `automatic_frequency_control_level` - (Optional, Computed, Available since v1.276.0) AutomaticFrequencyControl Protection Level.Valid values:
   - `loose`: Loose.
   - `normal`: Normal.
   - `strict`: Strict.
@@ -147,7 +147,7 @@ The following arguments are supported:
   - `on`
   - `off`
 * `site_version` - (Optional, Int, Available since v1.244.0) The version number of the site. For sites with version management enabled, you can use this parameter to specify the site version for which the configuration will take effect, defaulting to version 0.
-* `site_waf_settings` - (Optional, Set, Available since v1.276.0) Site WAF Configuration Details. See [`site_waf_settings`](#site_waf_settings) below.
+* `site_waf_settings` - (Optional, Computed, Set, Available since v1.276.0) Site WAF Configuration Details. See [`site_waf_settings`](#site_waf_settings) below.
 * `tag_name` - (Optional, Available since v1.251.0) Custom CacheTag name.
 * `tags` - (Optional, Map) Resource tags
 * `version_management` - (Optional) Version management enabled. When true, version management is turned on for the table site.
@@ -163,7 +163,7 @@ The site_waf_settings supports the following:
 * `bandwidth_abuse_protection` - (Optional, Set, Available since v1.276.0) Anti-theft brush. See [`bandwidth_abuse_protection`](#site_waf_settings-bandwidth_abuse_protection) below.
 * `bot_management` - (Optional, Set, Available since v1.276.0) Bot Management. See [`bot_management`](#site_waf_settings-bot_management) below.
 * `client_ip_identifier` - (Optional, Set, Available since v1.276.0) Client IP Identification. See [`client_ip_identifier`](#site_waf_settings-client_ip_identifier) below.
-* `security_level` - (Optional, Set, Available since v1.276.0) Security Level. See [`security_level`](#site_waf_settings-security_level) below.
+* `security_level` - (Optional, Computed, Set, Available since v1.276.0) Security Level. See [`security_level`](#site_waf_settings-security_level) below.
 
 ---
 
@@ -222,7 +222,7 @@ The site_waf_settings-client_ip_identifier supports the following:
 
 The site_waf_settings-security_level supports the following:
 
-* `value` - (Optional, Available since v1.276.0) Security level value. Valid values:
+* `value` - (Optional, Computed, Available since v1.276.0) Security level value. Valid values:
   - `high`: High.
   - `low`: Low.
   - `under_attack`: I'm under attack.

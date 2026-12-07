@@ -75,7 +75,7 @@ resource "alicloud_bastionhost_host" "default" {
 
 The following arguments are supported:
 
-* `active_address_type` - (Required) Specify the new create a host of address types. Valid values: `Public`: the IP address of a Public network. `Private`: Private network address.
+* `active_address_type` - (Required) Specify the new create a host of address types. Valid values: `Private`, `Public`. `Private`: Private network address.
 * `comment` - (Optional) Specify a host of notes, supports up to 500 characters.
 * `host_name` - (Required) Specify the new create a host name of the supports up to 128 characters.
 * `host_private_address` - (Optional) Specify the new create a host of the private network address, it is possible to use the domain name or IP ADDRESS.

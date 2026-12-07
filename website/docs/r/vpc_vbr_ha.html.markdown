@@ -109,6 +109,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 8 mins) Used when create the Vbr Ha.
 * `delete` - (Defaults to 8 mins) Used when delete the Vbr Ha.
+* `update` - (Defaults to 5 mins) Used when update the Vbr Ha.
 
 ## Import
 

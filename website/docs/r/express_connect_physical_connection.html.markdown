@@ -75,7 +75,7 @@ The following arguments are supported:
   - `CO`: Other connectivity providers in the Chinese mainland.
   - `Equinix`: Equinix.
   - `Other`: Other connectivity providers outside the Chinese mainland.
-* `type` - (Optional, ForceNew) The type of Express Connect circuit. Default value: `VPC`. Valid values: `VPC`.
+* `type` - (Optional, ForceNew, Computed) The type of Express Connect circuit. Default value: `VPC`. Valid values: `VPC`.
 * `port_type` - (Optional, ForceNew) The port type of the Express Connect circuit. Valid values:
   - `100Base-T`: 100 Mbit/s copper Ethernet port.
   - `1000Base-T`: 1000 Mbit/s copper Ethernet port.
@@ -86,15 +86,15 @@ The following arguments are supported:
   - `100GBase-LR`: 100000 Mbit/s single-mode optical port.
 
   -> **NOTE:** From version 1.185.0, `port_type` can be set to `40GBase-LR`, `100GBase-LR`. From version 1.230.1, `port_type` cannot be modified.
-* `bandwidth` - (Optional) The maximum bandwidth of the hosted connection.
+* `bandwidth` - (Optional, Computed) The maximum bandwidth of the hosted connection.
 * `circuit_code` - (Optional) The circuit code of the Express Connect circuit.
-* `peer_location` - (Optional) The geographical location of the data center.
+* `peer_location` - (Optional, Computed) The geographical location of the data center.
 * `redundant_physical_connection_id` - (Optional, ForceNew) The ID of the redundant Express Connect circuit.
 
   -> **NOTE:** From version 1.230.1, `redundant_physical_connection_id` cannot be modified.
 * `physical_connection_name` - (Optional) The name of the Express Connect circuit.
 * `description` - (Optional) The description of the Express Connect circuit.
-* `status` - (Optional) The status of the Express Connect circuit. Valid values: `Confirmed`, `Enabled`, `Canceled`, `Terminated`.
+* `status` - (Optional, Computed) The status of the Express Connect circuit. Valid values: `Confirmed`, `Enabled`, `Canceled`, `Terminated`.
 
   -> **NOTE:** From version 1.230.1, `status` can be set to `Confirmed`. If you want to set `status` to `Enabled`, `period` must be set.
 * `period` - (Optional, Int, Available since v1.230.1) The subscription duration. Valid values:

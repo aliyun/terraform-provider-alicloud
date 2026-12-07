@@ -31,7 +31,7 @@ The following arguments supported:
 
 * `ids` - (Optional, Computed)  A list of Synchronization Job IDs.
 * `name_regex` - (Optional) A regex string to filter results by synchronization job name.
-* `status` - (Optional) The status of the resource. Valid values: `Synchronizing`, `Suspending`. `Downgrade`, `Failed`, `Finished`, `InitializeFailed`, `Locked`, `Modifying`, `NotConfigured`, `NotStarted`, `PreCheckPass`, `PrecheckFailed`, `Prechecking`, `Retrying`, `Upgrade`.
+* `status` - (Optional) The status of the resource. Valid values: `Downgrade`, `Failed`, `Finished`, `InitializeFailed`, `Initializing`, `Locked`, `Modifying`, `NotConfigured`, `NotStarted`, `PreCheckPass`, `PrecheckFailed`, `Prechecking`, `Retrying`, `Suspending`, `Synchronizing`, `Upgrade`. `Downgrade`, `Failed`, `Finished`, `InitializeFailed`, `Locked`, `Modifying`, `NotConfigured`, `NotStarted`, `PreCheckPass`, `PrecheckFailed`, `Prechecking`, `Retrying`, `Upgrade`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `enable_details` - (Optional) Default to `false`. Set it to `true` to fetch detailed attributes for each synchronization job, including `source_endpoint_owner_id` and `source_endpoint_role`.
 

@@ -102,8 +102,8 @@ The machine_types supports the following:
 
 The user_access_param supports the following:
 
-* `access_id` - (Required) Access keys are important credentials for authentication.
-* `access_key` - (Required) A Secret Key is a Secret credential paired with an access Key to verify a user's identity and protect the security of an interface.
+* `access_id` - (Required, Sensitive) Access keys are important credentials for authentication.
+* `access_key` - (Required, Sensitive) A Secret Key is a Secret credential paired with an access Key to verify a user's identity and protect the security of an interface.
 * `endpoint` - (Required) An Endpoint is a network address for accessing a service or API, usually a URL to a specific service instance.
 * `workspace_id` - (Required) A Workspace generally refers to a separate space created by a user on a particular computing environment or platform.
 

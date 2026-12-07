@@ -88,8 +88,8 @@ The following arguments are supported:
 
 * `db_instance_id` - (Required, ForceNew) The instance ID.
 * `role_id` - (Required, ForceNew) The role ID in the replica set.
-* `connection_prefix` - (Optional) The prefix of the connection string, will be computed if not specified.
-* `connection_port` - (Optional) The port of the connection string, will be computed if not specified.`
+* `connection_prefix` - (Optional, Computed) The prefix of the connection string, will be computed if not specified.
+* `connection_port` - (Optional, Computed) The port of the connection string, will be computed if not specified.`
 * `network_type` - (Required, ForceNew) The network type of the connection string. Valid values:
   - `VPC`: private network address.
   - `Public`: public network address.

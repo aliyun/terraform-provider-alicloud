@@ -62,9 +62,9 @@ The following arguments are supported:
 * `key_id` - (Optional, ForceNew) The Customer Master Key (CMK) of Key Management Service (KMS) that is used to encrypt the parameter.
 * `resource_group_id` - (Optional, Computed) The ID of the Resource Group.
 * `secret_parameter_name` - (Required, ForceNew) The name of the encryption parameter.  The name must be `2` to `180` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/) and underscores (_). It cannot start with `ALIYUN`, `ACS`, `ALIBABA`, `ALICLOUD`, or `OOS`.
-* `type` - (Optional, ForceNew) The data type of the encryption parameter. Valid values: `Secret`.
+* `type` - (Optional, ForceNew, Computed) The data type of the encryption parameter. Valid values: `Secret`.
 * `value` - (Required, Sensitive) The value of the encryption parameter. The value must be `1` to `4096` characters in length.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
+* `tags` - (Optional, Computed) A mapping of tags to assign to the resource.
 * `dkms_instance_id` - (Optional, ForceNew, Available since v1.241.0) The ID of the KMS instance.
 
 ## Attributes Reference

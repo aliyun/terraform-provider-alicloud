@@ -75,16 +75,16 @@ The following arguments are supported:
 
 The certificate_config supports the following:
 
-* `cert_id` - (Optional, Available since v1.206.0) The ID of the certificate. It takes effect only when CertType = cas.
-* `cert_name` - (Optional) Certificate name, only flyer names are supported.
-* `cert_region` - (Optional, Available since v1.206.0) The certificate region, which takes effect only when CertType = cas, supports cn-hangzhou (domestic) and ap-southeast-1 (International), and is cn-hangzhou by default.
-* `cert_type` - (Optional) Certificate type. Value:
+* `cert_id` - (Optional, Computed, Available since v1.206.0) The ID of the certificate. It takes effect only when CertType = cas.
+* `cert_name` - (Optional, Computed) Certificate name, only flyer names are supported.
+* `cert_region` - (Optional, Computed, Available since v1.206.0) The certificate region, which takes effect only when CertType = cas, supports cn-hangzhou (domestic) and ap-southeast-1 (International), and is cn-hangzhou by default.
+* `cert_type` - (Optional, Computed) Certificate type. Value:
   - **upload**: upload certificate.
   - **cas**: Cloud Shield certificate.
   - **free**: free certificate.
   > If the certificate type is **cas**, **PrivateKey** does not need to pass parameters.
-* `private_key` - (Optional) The content of the private key. If the certificate is not enabled, you do not need to enter the content of the private key. To configure the certificate, enter the content of the private key.
-* `server_certificate` - (Optional) The content of the security certificate. If the certificate is not enabled, you do not need to enter the content of the security certificate. Please enter the content of the certificate to configure the certificate.
+* `private_key` - (Optional, Sensitive) The content of the private key. If the certificate is not enabled, you do not need to enter the content of the private key. To configure the certificate, enter the content of the private key.
+* `server_certificate` - (Optional, Computed, Sensitive) The content of the security certificate. If the certificate is not enabled, you do not need to enter the content of the security certificate. Please enter the content of the certificate to configure the certificate.
 * `server_certificate_status` - (Optional) Whether the HTTPS certificate is enabled. Value:
   - **on**(default): enabled.
   - **off** : not enabled.
@@ -96,10 +96,10 @@ The certificate_config supports the following:
 The sources supports the following:
 
 * `content` - (Optional) The address of source. Valid values can be ip or doaminName. Each item's `content` can not be repeated.
-* `port` - (Optional, Computed, Int) The port of source. Valid values are `443` and `80`. Default value is `80`.
-* `priority` - (Optional, Computed, Int) Priority of the source. Valid values are `0` and `100`. Default value is `20`.
-* `type` - (Optional) The type of the source. Valid values are `ipaddr`, `domain` and `oss`.
-* `weight` - (Optional, Computed, Int) Weight of the source. Valid values are from `0` to `100`. Default value is `10`, but if type is `ipaddr`, the value can only be `10`.
+* `port` - (Optional, Int) The port of source. Valid values are `443` and `80`. Default value is `80`.
+* `priority` - (Optional, Int) Priority of the source. Valid values are `0` and `100`. Default value is `20`.
+* `type` - (Optional) The type of the source. Valid values are `common`, `domain`, `ipaddr`, `oss`.
+* `weight` - (Optional, Int) Weight of the source. Valid values are from `0` to `100`. Default value is `10`, but if type is `ipaddr`, the value can only be `10`.
 
 ## Attributes Reference
 

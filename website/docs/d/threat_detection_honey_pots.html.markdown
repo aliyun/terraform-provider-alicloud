@@ -33,7 +33,7 @@ output "alicloud_threat_detection_honey_pot_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Honey Pot IDs.
+* `ids` - (Optional, Computed) A list of Honey Pot IDs.
 * `honeypot_id` - (Optional) Honeypot ID.
 * `honeypot_name` - (Optional) Honeypot custom name.
 * `name_regex` - (Optional) A regex string to filter results by honey pot name.

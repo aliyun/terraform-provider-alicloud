@@ -58,7 +58,7 @@ resource "alicloud_vpn_customer_gateway" "default" {
 The following arguments are supported:
 
 * `asn` - (Optional, ForceNew) Asn.
-* `customer_gateway_name` - (Optional) The name of the customer gateway.
+* `customer_gateway_name` - (Optional, Computed) The name of the customer gateway.
 * `description` - (Optional) The description of the customer gateway.
 * `ip_address` - (Required, ForceNew) The IP address of the customer gateway.
 * `resource_group_id` - (Optional, Computed, String, Available since v2.5.0) The ID of the resource group to which the customer gateway belongs. If not specified, the customer gateway will belong to the default resource group. An empty string is not supported; to move an existing customer gateway back to the default resource group, set the ID of that resource group explicitly. Removing this argument from the configuration keeps the current resource group of an existing customer gateway.

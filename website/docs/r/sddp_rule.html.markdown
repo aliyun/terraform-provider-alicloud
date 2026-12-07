@@ -69,7 +69,7 @@ The following arguments are supported:
 * `content` - (Required) The content of the sensitive data detection rule.
 
   -> **NOTE:** From version 1.222.0, `content` can be modified.
-* `content_category` - (Optional, ForceNew) The type of the content in the sensitive data detection rule.
+* `content_category` - (Optional, ForceNew, Computed) The type of the content in the sensitive data detection rule.
 
   -> **NOTE:** From version 1.222.0, `content_category` cannot be modified.
 * `risk_level_id` - (Optional) The sensitivity level of the sensitive data that hits the sensitive data detection rule. Valid values:
@@ -96,7 +96,7 @@ The following arguments are supported:
 * `target` - (Optional, ForceNew) The code of the service to which the sensitive data detection rule is applied.
 
   -> **NOTE:** From version 1.222.0, `target` cannot be modified.
-* `status` - (Optional) Sensitive Specifies whether to enable the sensitive data detection rule. Valid values:
+* `status` - (Optional, Computed) Sensitive Specifies whether to enable the sensitive data detection rule. Valid values:
   - `0`: Disable.
   - `1`: Enable.
 * `description` - (Optional, ForceNew) The description of the rule.

@@ -40,7 +40,7 @@ to create several EIP instances and associate them with other resources one-clic
 The following arguments are supported:
 
 * `activity_id` - (Optional) The promotion code. This parameter is not required.
-* `address_name` - (Optional) The EIP name.
+* `address_name` - (Optional, Computed) The EIP name.
 
   The name must be 1 to 128 characters in length and start with a letter, and can contain letters, digits, periods (.), underscores (\_), and hyphens (-).
 
@@ -54,7 +54,7 @@ The following arguments are supported:
   - `true`: yes
   - `false`: no
 
-* `description` - (Optional) The description of the EIP.
+* `description` - (Optional, Computed) The description of the EIP.
 
 * `high_definition_monitor_log_status` - (Optional, ForceNew, Computed) The status of fine-grained monitoring. Valid values:
   - `ON`
@@ -106,6 +106,14 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above.
 * `create_time` - The time when the EIP was created.
 * `status` - The state of the EIP.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 9 mins) Used when create the resource.
+* `delete` - (Defaults to 9 mins) Used when delete the resource.
+* `update` - (Defaults to 9 mins) Used when update the resource.
 
 ## Import
 

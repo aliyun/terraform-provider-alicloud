@@ -288,7 +288,7 @@ The cert_config supports the following:
 
 * `cert_name` - (Optional) Certificate Name
 * `certificate` - (Optional) PEM format certificate
-* `private_key` - (Optional) Private Key in PEM format
+* `private_key` - (Optional, Sensitive) Private Key in PEM format
 
 ---
 

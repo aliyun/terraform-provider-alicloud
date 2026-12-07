@@ -93,16 +93,16 @@ The following arguments are supported:
 * `auto_propagate` - (Optional) Whether to automatically propagate the BGP route to the VPC. Value:  true: Propagate automatically.  false: does not propagate automatically.
 * `bandwidth` - (Required, ForceNew) The Bandwidth specification of the VPN gateway. Unit: Mbps.  If you want to create a public VPN gateway, the value is 5, 10, 20, 50, 100, 200, 500, or 1000. If you want to create a private VPN gateway, the value is 200 or 1000.
 * `description` - (Optional) The description of the VPN gateway.
-* `disaster_recovery_vswitch_id` - (Optional) The ID of the backup VSwitch to which the VPN gateway is attached.
-* `network_type` - (Optional, ForceNew) The network type of the VPN gateway. Value:  public (default): public VPN gateway. private: private network VPN gateway.
+* `disaster_recovery_vswitch_id` - (Optional, Computed) The ID of the backup VSwitch to which the VPN gateway is attached.
+* `network_type` - (Optional, ForceNew, Computed) The network type of the VPN gateway. Value:  public (default): public VPN gateway. private: private network VPN gateway.
 * `payment_type` - (Optional, ForceNew, Computed) Type of payment. Value: Subscription: prepaid PayAsYouGo: Post-paid.
 * `resource_group_id` - (Optional, Computed) The ID of the resource group.
-* `ssl_connections` - (Optional, ForceNew) Maximum number of clients.
+* `ssl_connections` - (Optional, ForceNew, Computed) Maximum number of clients.
 * `tags` - (Optional, Map) The Tag of.
-* `vswitch_id` - (Optional, ForceNew) The ID of the VSwitch to which the VPN gateway is attached.
+* `vswitch_id` - (Optional, ForceNew, Computed) The ID of the VSwitch to which the VPN gateway is attached.
 * `vpc_id` - (Required, ForceNew) The ID of the VPC to which the VPN gateway belongs.
-* `vpn_gateway_name` - (Optional) The name of the VPN gateway.
-* `vpn_type` - (Optional, ForceNew) The VPN gateway type. Value:  Normal (default): Normal type. NationalStandard: National Secret type.
+* `vpn_gateway_name` - (Optional, Computed) The name of the VPN gateway.
+* `vpn_type` - (Optional, ForceNew, Computed) The VPN gateway type. Value:  Normal (default): Normal type. NationalStandard: National Secret type.
 * `period` - (Optional) The filed is only required while the InstanceChargeType is PrePaid. Valid values: `1-9`, `12`, `24`, `36`. Default to `1`.
 * `enable_ipsec` - (Optional) Enable or Disable IPSec VPN. At least one type of VPN should be enabled.
 * `enable_ssl` - (Optional) Enable or Disable SSL VPN.  At least one type of VPN should be enabled.
@@ -128,8 +128,9 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 10 mins) Used when create the vpn gateway.
-* `delete` - (Defaults to 10 mins) Used when delete the vpn gateway.
+* `create` - (Defaults to 15 mins) Used when create the vpn gateway.
+* `delete` - (Defaults to 5 mins) Used when delete the vpn gateway.
+* `update` - (Defaults to 5 mins) Used when update the vpn gateway.
 
 ## Import
 

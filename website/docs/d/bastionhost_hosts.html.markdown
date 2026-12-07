@@ -46,9 +46,9 @@ The following arguments are supported:
 * `ids` - (Optional, Computed)  A list of Host IDs.
 * `instance_id` - (Required) Specify the new create a host where the Bastion host ID of.
 * `name_regex` - (Optional) A regex string to filter results by Host name.
-* `os_type` - (Optional) Specify the new create the host's operating system. Valid values: `Linux` Windows.
+* `os_type` - (Optional) Specify the new create the host's operating system. Valid values: `Linux`, `Windows`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `source` - (Optional) Specify the new create a host of source. Valid values: `Local`: localhost Ecs:ECS instance Rds:RDS exclusive cluster host.
+* `source` - (Optional) Specify the new create a host of source. Valid values: `Ecs`, `Local`, `Rds`.
 * `source_instance_id` - (Optional) Specify the newly created ECS instance ID or dedicated cluster host ID.
 * `source_instance_state` - (Optional) The source instance state.
 

@@ -48,10 +48,10 @@ resource "alicloud_ecs_key_pair" "publickey" {
 
 The following arguments are supported:
 
-* `key_pair_name` - (Optional, ForceNew) The name of the key pair. The name must be 2 to 128 characters in length. The name must start with a letter and cannot start with http:// or https://. The name can contain letters, digits, colons (:), underscores (_), and hyphens (-).
+* `key_pair_name` - (Optional, ForceNew, Computed) The name of the key pair. The name must be 2 to 128 characters in length. The name must start with a letter and cannot start with http:// or https://. The name can contain letters, digits, colons (:), underscores (_), and hyphens (-).
 * `key_name_prefix` - (Optional, ForceNew) The key pair name's prefix. It is conflict with `key_pair_name`. If it is specified, terraform will using it to build the only key name.
 * `public_key` - (Optional) The public key of the key pair.
-* `resource_group_id` - (Optional) The ID of the resource group to which to add the key pair.
+* `resource_group_id` - (Optional, Computed) The ID of the resource group to which to add the key pair.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 * `key_file` - (Optional, ForceNew) The key file.
 * `key_name` - (Optional, ForceNew, Deprecated since v1.121.0) Field `key_name` has been deprecated from provider version 1.121.0. New field `key_pair_name` instead.
@@ -71,8 +71,8 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Key Pair.
-* `delete` - (Defaults to 5 mins) Used when delete the Key Pair.
-* `update` - (Defaults to 20 mins) Used when update the Key Pair.
+* `delete` - (Defaults to 20 mins) Used when delete the Key Pair.
+* `update` - (Defaults to 5 mins) Used when update the Key Pair.
 
 ## Import
 

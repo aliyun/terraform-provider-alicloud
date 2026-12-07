@@ -31,8 +31,8 @@ data alicloud_click_house_regions "default2" {
 
 The following arguments are supported:
 
-* `region_id` - (Optional) You can use specified `region_id` to find the region and available zones information that supports ClickHouse.
-* `current` - (Optional) Set to true to match only the region configured in the provider. Default value: `true`.
+* `region_id` - (Optional) You can use specified `region_id` to find the region and available zones information that supports ClickHouse. It conflicts with `current`.
+* `current` - (Optional) Set to true to match only the region configured in the provider. Default value: `true`. It conflicts with `region_id`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

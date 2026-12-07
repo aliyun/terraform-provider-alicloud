@@ -33,7 +33,7 @@ output "image_id" {
 
 The following arguments are supported:
 
-* `name_regex` - (Optional) A regex string to filter resulting images by name.
+* `name_regex` - (Optional) A regex string to filter resulting images by name. At least one of `name_regex`, `owners` and `image_owner_id` must be specified.
 * `status` - (Optional, Available in 1.95.0+) The status of the image. The following values are available, Separate multiple parameter values by using commas (,). Default value: `Available`. Valid values:
   - `Creating`: The image is being created.
   - `Waiting`: The image is waiting to be processed.

@@ -58,7 +58,7 @@ The following arguments are supported:
 
   -> **NOTE:**  Build components can only be used in build templates and test components can only be used in test templates.
 
-* `component_version` - (Optional, ForceNew, Available since v1.235.0) The component version number, which is used in conjunction with the component name, is in the format of major.minor.patch and is a non-negative integer.
+* `component_version` - (Optional, ForceNew, Computed, Available since v1.235.0) The component version number, which is used in conjunction with the component name, is in the format of major.minor.patch and is a non-negative integer.
 
   The default value is `(x+1).0.0`, where x is the maximum major version of the current component.
 * `content` - (Required, ForceNew) Component content. Consists of multiple commands. The maximum number of commands cannot exceed 127. Details of supported commands and command formats,

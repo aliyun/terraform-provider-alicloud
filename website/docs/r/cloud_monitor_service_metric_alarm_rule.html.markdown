@@ -74,10 +74,10 @@ The following arguments are supported:
 
   -> **NOTE:**  An alarm contact group is a collection of one or more alarm contacts. For information about how to create alarm contacts and alarm contact groups, see [PutContact](https://help.aliyun.com/document_detail/114923.html) and [PutContactGroup](https://help.aliyun.com/document_detail/114929.html).
 
-* `effective_interval` - (Optional) The time range during which the alert rule is effective.
-* `email_subject` - (Optional) Subject of alert emails.
+* `effective_interval` - (Optional, Computed) The time range during which the alert rule is effective.
+* `email_subject` - (Optional, Computed) Subject of alert emails.
 * `escalations` - (Optional, Set) The trigger conditions for alert levels. See [`escalations`](#escalations) below.
-* `interval` - (Optional) The trigger interval of the alarm rule. Unit: seconds.
+* `interval` - (Optional, Computed) The trigger interval of the alarm rule. Unit: seconds.
 
   -> **NOTE:** For information about how to query the statistical period of a metric, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
 
@@ -105,8 +105,8 @@ You can specify a new alarm rule ID or use an existing alarm rule ID from CloudM
   - KEEP_LAST_STATE (default): No action is taken.
   - INSUFFICIENT_DATA: The alert status is set to "Insufficient Data."
   - OK: The alert status is set to "OK."
-* `no_effective_interval` - (Optional) The time range during which the alarm rule is inactive.
-* `period` - (Optional) The statistical period of the metric. Unit: seconds. By default, this is the original reporting period of the metric.
+* `no_effective_interval` - (Optional, Computed) The time range during which the alarm rule is inactive.
+* `period` - (Optional, Computed) The statistical period of the metric. Unit: seconds. By default, this is the original reporting period of the metric.
 
   -> **NOTE:**  For information about how to query the statistical period of a metric, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
 
@@ -123,7 +123,7 @@ You can enter a new alert rule name or use an existing alert rule name in CloudM
 -> **NOTE:**  Entering a new alert rule name creates a threshold-based alert rule.
 
 * `send_ok` - (Optional, Computed) Specifies whether to send recovery notifications.
-* `silence_time` - (Optional) Channel silence period. Unit: seconds. Default value: `86400`.
+* `silence_time` - (Optional, Computed) Channel silence period. Unit: seconds. Default value: `86400`.
 
   -> **NOTE:**  The channel silence period specifies how long to wait before resending an alarm notification if the alarm condition has not returned to normal after the initial alarm.
 

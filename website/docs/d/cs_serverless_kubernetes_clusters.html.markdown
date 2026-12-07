@@ -36,7 +36,7 @@ output "output" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) Cluster IDs to filter.
+* `ids` - (Optional, Computed) Cluster IDs to filter.
 * `name_regex` - (Optional) A regex string to filter results by cluster name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `enable_details` - (Optional) Boolean, false by default, only `id` and `name` are exported. Set to true if more details are needed, e.g.,  `deletion_protection`, `connections`. See full list in attributes.

@@ -118,11 +118,11 @@ The following arguments are supported:
 
 * `account_description` - (Optional) The description of the account.
 * `account_name` - (Required, ForceNew) The name of the account.
-* `account_password` - (Required) AccountPassword.
-* `account_privileges` - (Optional) List of permissions granted. See [`account_privileges`](#account_privileges) below.
+* `account_password` - (Required, Sensitive) AccountPassword.
+* `account_privileges` - (Optional, Computed) List of permissions granted. See [`account_privileges`](#account_privileges) below.
 * `account_type` - (Optional, ForceNew) The type of the account.
 * `db_cluster_id` - (Required, ForceNew) The DBCluster ID.
-* `ram_user_list` - (Optional, List, Available since v1.274.0) List of Alibaba Cloud RAM user IDs to bind.
+* `ram_user_list` - (Optional, Computed, Set, Available since v1.274.0) List of Alibaba Cloud RAM user IDs to bind.
 
 ---
 
@@ -140,9 +140,9 @@ The account_privileges supports the following:
 
 The privilege_object supports the following:
 
-* `column` - (Optional) The name of column.
-* `database` - (Optional) The name of database.
-* `table` - (Optional) The name of table.
+* `column` - (Optional, Computed) The name of column.
+* `database` - (Optional, Computed) The name of database.
+* `table` - (Optional, Computed) The name of table.
 
 ## Attributes Reference
 

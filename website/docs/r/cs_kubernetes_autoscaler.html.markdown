@@ -140,3 +140,11 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 * `create` - (Defaults to 90 mins) Used when creating cluster-autoscaler in the kubernetes cluster (until it reaches the initial `running` status).
 * `update` - (Defaults to 60 mins) Used when activating the cluster-autoscaler in the kubernetes cluster when necessary during update.
 * `delete` - (Defaults to 60 mins) Used when deleting cluster-autoscaler in kubernetes cluster.
+
+## Import
+
+Cs Kubernetes Autoscaler can be imported using the id, e.g.
+
+```shell
+$ terraform import alicloud_cs_kubernetes_autoscaler.example <id>
+```

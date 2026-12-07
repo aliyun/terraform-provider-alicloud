@@ -121,8 +121,8 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Load Balancer Access Log Config Attachment.
-* `delete` - (Defaults to 5 mins) Used when delete the Load Balancer Access Log Config Attachment.
+* `create` - (Defaults to 15 mins) Used when create the Load Balancer Access Log Config Attachment.
+* `delete` - (Defaults to 15 mins) Used when delete the Load Balancer Access Log Config Attachment.
 
 ## Import
 

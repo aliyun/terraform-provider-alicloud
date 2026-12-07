@@ -63,7 +63,7 @@ The following arguments are supported:
   - `1440`: 24 hours
   - `10080`: 7 days
   - `52560000`: permanent
-* `protocol_type` - (Optional, Set, Available since v1.255.0) The types of protocols supported for interception by the brute force attack rule creation. See [`protocol_type`](#protocol_type) below.
+* `protocol_type` - (Optional, Computed, Set, Available since v1.255.0) The types of protocols supported for interception by the brute force attack rule creation. See [`protocol_type`](#protocol_type) below.
 * `span` - (Required, Int) The maximum period of time during which failed logon attempts from an account can occur. Unit: minutes. Valid values:
 
   -`1`
@@ -82,9 +82,9 @@ The following arguments are supported:
 
 The protocol_type supports the following:
 
-* `rdp` - (Optional) Whether to enable RDP interception. Default value: `on`. Valid values: `on`, `off`.
-* `sql_server` - (Optional) Whether to enable the SqlServer interception method. Default value: `off`. Valid values: `on`, `off`.
-* `ssh` - (Optional) Whether to enable SSH interception. Default value: `on`. Valid values: `on`, `off`.
+* `rdp` - (Optional, Computed) Whether to enable RDP interception. Default value: `on`. Valid values: `on`, `off`.
+* `sql_server` - (Optional, Computed) Whether to enable the SqlServer interception method. Default value: `off`. Valid values: `on`, `off`.
+* `ssh` - (Optional, Computed) Whether to enable SSH interception. Default value: `on`. Valid values: `on`, `off`.
 
 ## Attributes Reference
 

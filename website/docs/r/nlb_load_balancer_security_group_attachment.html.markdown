@@ -92,7 +92,7 @@ The following arguments are supported:
   - `true`: checks the request without performing the operation. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error message is returned. If the request passes the dry run, the `DryRunOperation` error code is returned.
   - `false` (default): performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
 * `load_balancer_id` - (Required, ForceNew) The ID of the NLB instance to be associated with the security group.
-* `security_group_id` - (Required, ForceNew, Computed) The ID of the security group to be disassociated.
+* `security_group_id` - (Required, ForceNew) The ID of the security group to be disassociated.
 
 ## Attributes Reference
 
@@ -106,6 +106,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Load Balancer Security Group Attachment.
 * `delete` - (Defaults to 5 mins) Used when delete the Load Balancer Security Group Attachment.
+* `update` - (Defaults to 5 mins) Used when update the Load Balancer Security Group Attachment.
 
 ## Import
 

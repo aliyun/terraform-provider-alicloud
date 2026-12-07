@@ -89,11 +89,11 @@ Value:
 -> **NOTE:**  currently, only extreme NAS supports IPv6 function in various regions in mainland China, and IPv6 function needs to be turned on for this file system.
 
 * `file_system_id` - (Required, ForceNew) The ID of the file system.
-* `network_type` - (Optional, ForceNew, Available since v1.208.1) Network type.
+* `network_type` - (Optional, ForceNew, Computed, Available since v1.208.1) Network type.
 * `security_group_id` - (Optional) The ID of the security group.
 * `status` - (Optional, Computed) The current status of the Mount point, including Active and Inactive, can be used to mount the file system only when the status is Active.
 * `vswitch_id` - (Optional, ForceNew, Computed) The ID of the switch.
-* `vpc_id` - (Optional, ForceNew, Available since v1.208.1) VPC ID.
+* `vpc_id` - (Optional, ForceNew, Computed, Available since v1.208.1) VPC ID.
 
 ## Attributes Reference
 
@@ -106,9 +106,9 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Mount Target.
-* `delete` - (Defaults to 5 mins) Used when delete the Mount Target.
-* `update` - (Defaults to 5 mins) Used when update the Mount Target.
+* `create` - (Defaults to 40 mins) Used when create the Mount Target.
+* `delete` - (Defaults to 40 mins) Used when delete the Mount Target.
+* `update` - (Defaults to 40 mins) Used when update the Mount Target.
 
 ## Import
 

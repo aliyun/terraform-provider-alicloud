@@ -31,7 +31,7 @@ output "alicloud_nas_file_systems_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of FileSystemId.
+* `ids` - (Optional, Computed) A list of FileSystemId.
 * `storage_type` - (Optional) The storage type of the file system.
   * Valid values:
     * `Performance` (Available when the `file_system_type` is `standard`)

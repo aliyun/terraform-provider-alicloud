@@ -86,7 +86,7 @@ The following arguments are supported:
 * `cold_storage_size` - (Optional) Instance low-frequency storage space. Unit: GB.
 
   -> **NOTE:**  PayAsYouGo (PostPaid) instances ignore this parameter.
-* `cpu` - (Optional) Instance specifications. Value:
+* `cpu` - (Optional, Computed) Instance specifications. Value:
   - 8 cores 32 GB (number of compute nodes: 1)
   - 16 cores 64 GB (number of compute nodes: 1)
   - 32 core 128 GB (number of compute nodes: 2)
@@ -97,7 +97,7 @@ The following arguments are supported:
   -> **NOTE:** Just fill in the audit number. Please submit a work order application for purchasing 1024 or above specifications. Shared instance types do not need to specify specifications. The specification of - 8 core 32GB (number of computing nodes: 1) is only for experience use and cannot be used for production.
 * `duration` - (Optional) The buying cycle. Buy for 2 months. If the Payment type is PayAsYouGo (PostPaid), you do not need to specify it.
 * `enable_ssl` - (Optional, Available since v1.266.0) Specifies whether to enable SSL encryption. Default Value: `false`. Valid values: `true`, `false`.
-* `endpoints` - (Optional) List of domain names. See [`endpoints`](#endpoints) below.
+* `endpoints` - (Optional, Computed) List of domain names. See [`endpoints`](#endpoints) below.
 * `gateway_count` - (Optional) Number of gateway nodes.
 * `initial_databases` - (Optional) Initialize the database and split multiple database names ",".
 * `instance_name` - (Required) The name of the resource.
@@ -133,9 +133,9 @@ The following arguments are supported:
 
 The endpoints supports the following:
 
-* `type` - (Optional) The network type.
-* `vswitch_id` - (Optional) The ID of the virtual switch.
-* `vpc_id` - (Optional) VPC primary key.
+* `type` - (Optional, Computed) The network type.
+* `vswitch_id` - (Optional, Computed) The ID of the virtual switch.
+* `vpc_id` - (Optional, Computed) VPC primary key.
 
 ## Attributes Reference
 

@@ -195,7 +195,7 @@ The backend-services supports the following:
 * `protocol` - (Optional, ForceNew) Service protocol. Valid values: `HTTP`, `TCP`, and `DUBBO`.
 * `service_id` - (Optional) The unique identifier of the backend service to which this route forwards traffic.
 * `version` - (Optional, ForceNew) The version label of the backend service used for routing and canary release scenarios.
-* `weight` - (Optional, Int) The percentage value of the traffic ratio. You can specify the weight of the service when the scenario is proportional (canary) routing. This parameter is not required in other scenarios.
+* `weight` - (Optional, Computed, Int) The percentage value of the traffic ratio. You can specify the weight of the service when the scenario is proportional (canary) routing. This parameter is not required in other scenarios.
 
 ---
 

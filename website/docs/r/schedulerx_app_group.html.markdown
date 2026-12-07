@@ -66,7 +66,7 @@ The following arguments are supported:
 * `app_type` - (Optional, Int) Application type.
   - 1, general application.
   - 2, k8s application.
-* `app_version` - (Optional) Application Version, 1: Basic Edition, 2: Professional Edition
+* `app_version` - (Optional, Computed) Application Version, 1: Basic Edition, 2: Professional Edition
 * `delete_jobs` - (Optional) Whether to delete the task in the application Group. The values are as follows:
   - `true`: Delete.
   - `false`: Do not delete.
@@ -76,7 +76,7 @@ The following arguments are supported:
   - false: Close
 * `group_id` - (Required, ForceNew) Application ID
 * `max_concurrency` - (Optional, Int) The maximum number of instances running at the same time. The default value is 1, that is, the last trigger is not completed, and the next trigger will not be performed even at the running time.
-* `max_jobs` - (Optional, ForceNew, Int) Application Grouping Configurable Maximum Number of Tasks
+* `max_jobs` - (Optional, ForceNew, Computed, Int) Application Grouping Configurable Maximum Number of Tasks
 * `monitor_config_json` - (Optional) Alarm configuration JSON field. Supported keys include `sendChannel` (alarm channels, e.g. `"sms,ding"`), `alarmType` (alarm type, e.g. `"Contacts"` or `"CustomContacts"`), and `webhookIsAtAll` (whether webhook @all).
 
   -> **NOTE:** When `monitor_contacts_json` is specified, `alarmType` must be explicitly included in `monitor_config_json` (typically `"CustomContacts"` for custom contacts or `"Contacts"` for contact groups); otherwise the API will automatically append `alarmType` which causes configuration drift on subsequent plans.

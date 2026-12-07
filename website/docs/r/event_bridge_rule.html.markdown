@@ -86,7 +86,7 @@ The following arguments are supported:
 * `rule_name` - (Required, ForceNew) The name of the event rule.
 * `filter_pattern` - (Required) The pattern to match interested events. Event mode, JSON format. The value description is as follows: `stringEqual` mode. `stringExpression` mode. Each field has up to 5 expressions (map structure).
 * `description` - (Optional) The description of the event rule.
-* `status` - (Optional) The status of the event rule. Valid values: `ENABLE`, `DISABLE`.
+* `status` - (Optional, Computed) The status of the event rule. Valid values: `ENABLE`, `DISABLE`.
 * `targets` - (Required, Set) The targets of rule. See [`targets`](#targets) below.
 
 ---
@@ -100,7 +100,7 @@ The targets supports the following:
 
   -> **NOTE:** From version 1.208.1, `type` can be set to `acs.alikafka`, `acs.api.destination`, `acs.arms.loki`, `acs.datahub`, `acs.eventbridge.olap`, `acs.eventbus.SLSCloudLens`, `acs.fnf`, `acs.k8s`, `acs.openapi`, `acs.rds.mysql`, `acs.sae`, `acs.sls`, `mysql`.
 * `endpoint` - (Required) The endpoint of the event target.
-* `push_retry_strategy` - (Optional, Available since v1.184.0) The retry policy that is used to push the event. Valid values:
+* `push_retry_strategy` - (Optional, Computed, Available since v1.184.0) The retry policy that is used to push the event. Valid values:
   - `BACKOFF_RETRY`: Backoff retry. The request can be retried up to three times. The interval between two consecutive retries is a random value between 10 and 20 seconds.
   - `EXPONENTIAL_DECAY_RETRY`: Exponential decay retry. The request can be retried up to 176 times. The interval between two consecutive retries exponentially increases to 512 seconds, and the total retry time is one day. The specific retry intervals are 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 512, ..., and 512 seconds, including a maximum of one hundred and sixty-seven 512 seconds in total.
 * `dead_letter_queue` - (Optional, Set, Available since v1.184.0) The dead letter queue. Events that are not processed or exceed the number of retries will be written to the dead letter. Support message service MNS and message queue RocketMQ. See [`dead_letter_queue`](#targets-dead_letter_queue) below.

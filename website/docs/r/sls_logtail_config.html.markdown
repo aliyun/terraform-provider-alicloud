@@ -95,7 +95,7 @@ resource "alicloud_sls_logtail_config" "default" {
 
 The following arguments are supported:
 
-* `create_time` - (Optional, ForceNew, Available since v1.255.0) The creation time of the resource
+* `create_time` - (Optional, ForceNew, Computed, Available since v1.255.0) The creation time of the resource
 * `input_detail` - (Optional, ForceNew) The detailed configuration entered by logtail.
 * `input_type` - (Optional, ForceNew) Method of log entry
 * `last_modify_time` - (Optional, ForceNew, Computed, Int) Last modification time, unix timestamp
@@ -111,9 +111,9 @@ The following arguments are supported:
 
 The output_detail supports the following:
 
-* `endpoint` - (Optional, ForceNew, Available since v1.255.0) The endpoint of the log project.
+* `endpoint` - (Optional, ForceNew, Computed, Available since v1.255.0) The endpoint of the log project.
 * `logstore_name` - (Optional, ForceNew, Available since v1.255.0) The name of the output target logstore.
-* `region` - (Optional, ForceNew, Available since v1.255.0) Region
+* `region` - (Optional, ForceNew, Computed, Available since v1.255.0) Region
 
 ## Attributes Reference
 

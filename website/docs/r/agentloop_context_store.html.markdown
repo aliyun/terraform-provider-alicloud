@@ -80,7 +80,7 @@ The config supports the following:
 
 * `metadata_field` - (Optional, Map) The mapping between business metadata fields and storage fields. The map key is the business field name and the map value (string) is the field name used in storage, for example `userId = "user_id"`. An update replaces the whole mapping, and removing a key deletes it from the Context Store. The Get API returns the mapping mixed with internal keys, so this field is kept from the prior state and cannot be recovered by `terraform import`; the first apply after importing sends the configured mapping again in place.
 * `service_names` - (Optional, List) The list of service names whose data is imported into the Context Store. It must be a non-empty list when `context_type` is `experience`. An update replaces the whole list and keeps its order.
-* `source` - (Optional, ForceNew, List) The log data source of the Context Store. See [`source`](#config-source) below.
+* `source` - (Optional, ForceNew, Computed, List) The log data source of the Context Store. See [`source`](#config-source) below.
 
 ---
 
@@ -88,8 +88,8 @@ The config supports the following:
 
 The source supports the following:
 
-* `agent_space` - (Optional, ForceNew) The AgentSpace where the trace data source resides. If not specified, the AgentSpace of the Context Store is used. Cross-AgentSpace access is not supported: when specified, the value must match the AgentSpace of the Context Store.
-* `start_time` - (Optional, ForceNew) The start time for data backfill, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`). If not specified, the current time is used.
+* `agent_space` - (Optional, ForceNew, Computed) The AgentSpace where the trace data source resides. If not specified, the AgentSpace of the Context Store is used. Cross-AgentSpace access is not supported: when specified, the value must match the AgentSpace of the Context Store.
+* `start_time` - (Optional, ForceNew, Computed) The start time for data backfill, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`). If not specified, the current time is used.
 
 ## Attributes Reference
 

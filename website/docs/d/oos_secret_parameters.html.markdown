@@ -56,7 +56,7 @@ output "oos_secret_parameter_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Secret Parameter IDs.
+* `ids` - (Optional, Computed, List) A list of Secret Parameter IDs.
 * `name_regex` - (Optional) A regex string to filter results by Secret Parameter name.
 * `secret_parameter_name` - (Optional) The name of the Secret Parameter.
 * `resource_group_id` - (Optional) The ID of the Resource Group.

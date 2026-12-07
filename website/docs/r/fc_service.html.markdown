@@ -276,7 +276,7 @@ You can use to the existing [fc module](https://registry.terraform.io/modules/te
 
 The following arguments are supported:
 
-* `name` - (Optional, ForceNew) The Function Compute Service name. It is the only in one Alicloud account and is conflict with `name_prefix`.
+* `name` - (Optional, ForceNew, Computed) The Function Compute Service name. It is the only in one Alicloud account and is conflict with `name_prefix`.
 * `name_prefix` - (Optional, ForceNew) Setting a prefix to get a only name. It is conflict with `name`.
 * `description` - (Optional) The Function Compute Service description.
 * `internet_access` - (Optional) Whether to allow the Service to access Internet. Default to `true`.

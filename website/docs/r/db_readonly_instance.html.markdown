@@ -78,11 +78,11 @@ The following arguments are supported:
 * `master_db_instance_id` - (Required, ForceNew) ID of the master instance.
 * `instance_type` - (Required) DB Instance type. For details, see [Instance type table](https://www.alibabacloud.com/help/doc-detail/26312.htm).
 * `instance_storage` - (Required) User-defined DB instance storage space. Value range: [5, 2000] for MySQL/SQL Server HA dual node edition. Increase progressively at a rate of 5 GB. For details, see [Instance type table](https://www.alibabacloud.com/help/doc-detail/26312.htm).
-* `instance_name` - (Optional) The name of DB instance. It a string of 2 to 256 characters.
-* `resource_group_id` - (Optional) The ID of resource group which the DB read-only instance belongs.
-* `parameters` - (Optional) Set of parameters needs to be set after DB instance was launched. Available parameters can refer to the latest docs [View database parameter templates](https://www.alibabacloud.com/help/doc-detail/26284.htm). See [`parameters`](#parameters) below.
+* `instance_name` - (Optional, Computed) The name of DB instance. It a string of 2 to 256 characters.
+* `resource_group_id` - (Optional, Computed) The ID of resource group which the DB read-only instance belongs.
+* `parameters` - (Optional, Computed) Set of parameters needs to be set after DB instance was launched. Available parameters can refer to the latest docs [View database parameter templates](https://www.alibabacloud.com/help/doc-detail/26284.htm). See [`parameters`](#parameters) below.
 * `force_restart` - (Optional, Available since v1.121.0) Set it to true to make some parameter efficient when modifying them. Default to `false`.
-* `zone_id` - (Optional, ForceNew) The Zone to launch the DB instance.
+* `zone_id` - (Optional, ForceNew, Computed) The Zone to launch the DB instance.
 * `vswitch_id` - (Optional, ForceNew) The virtual switch ID to launch DB instances in one VPC.
 * `deletion_protection` - (Optional, Available since v1.167.0) The switch of delete protection. Valid values:
   - true: delete protect.
@@ -100,7 +100,7 @@ The following arguments are supported:
 * `switch_time` - (Optional, Available since v1.128.0) The specific point in time when you want to perform the update. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. It is valid only when `upgrade_db_instance_kernel_version = true`. The time must be in UTC.
 
   -> **NOTE:** This parameter takes effect only when you set the UpgradeTime parameter to SpecifyTime.
-* `target_minor_version` - (Optional, Available since v1.128.0) The minor engine version to which you want to update the instance. If you do not specify this parameter, the instance is updated to the latest minor engine version. It is valid only when `upgrade_db_instance_kernel_version = true`. You must specify the minor engine version in one of the following formats:
+* `target_minor_version` - (Optional, Computed, Available since v1.128.0) The minor engine version to which you want to update the instance. If you do not specify this parameter, the instance is updated to the latest minor engine version. It is valid only when `upgrade_db_instance_kernel_version = true`. You must specify the minor engine version in one of the following formats:
   - PostgreSQL: rds_postgres_<Major engine version>00_<Minor engine version>. Example: rds_postgres_1200_20200830.
   - MySQL: <RDS edition>_<Minor engine version>. Examples: rds_20200229, xcluster_20200229, and xcluster80_20200229. The following RDS editions are supported:
     - rds: The instance runs RDS Basic or High-availability Edition.
@@ -109,14 +109,14 @@ The following arguments are supported:
   - SQLServer: <Minor engine version>. Example: 15.0.4073.23.
 
   -> **NOTE:** For more information about minor engine versions, see Release notes of minor AliPG versions, Release notes of minor AliSQL versions, and Release notes of minor engine versions of ApsaraDB RDS for SQL Server.
-* `ssl_enabled` - (Optional, Available since v1.124.4) Specifies whether to enable or disable SSL encryption. Valid values:
+* `ssl_enabled` - (Optional, Computed, Available since v1.124.4) Specifies whether to enable or disable SSL encryption. Valid values:
   - 1: enables SSL encryption
   - 0: disables SSL encryption
-* `ca_type` - (Optional, Available since v1.124.4) The type of the server certificate. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. If you set the SSLEnabled parameter to 1, the default value of this parameter is aliyun. It is valid only when `ssl_enabled  = 1`. Value range:
+* `ca_type` - (Optional, Computed, Available since v1.124.4) The type of the server certificate. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. If you set the SSLEnabled parameter to 1, the default value of this parameter is aliyun. It is valid only when `ssl_enabled  = 1`. Value range:
   - aliyun: a cloud certificate
   - custom: a custom certificate
-* `server_cert` - (Optional, Available since v1.124.4) The content of the server certificate. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. If you set the CAType parameter to custom, you must also specify this parameter. It is valid only when `ssl_enabled  = 1`.
-* `server_key` - (Optional, Available since v1.124.4) The private key of the server certificate. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. If you set the CAType parameter to custom, you must also specify this parameter. It is valid only when `ssl_enabled  = 1`.
+* `server_cert` - (Optional, Computed, Available since v1.124.4) The content of the server certificate. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. If you set the CAType parameter to custom, you must also specify this parameter. It is valid only when `ssl_enabled  = 1`.
+* `server_key` - (Optional, Computed, Available since v1.124.4) The private key of the server certificate. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. If you set the CAType parameter to custom, you must also specify this parameter. It is valid only when `ssl_enabled  = 1`.
 * `client_ca_enabled` - (Optional, Available since v1.124.4) Specifies whether to enable the public key of the CA that issues client certificates. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. It is valid only when `ssl_enabled  = 1`. Valid values:
   - 1: enables the public key
   - 0: disables the public key
@@ -125,12 +125,12 @@ The following arguments are supported:
   - 1: enables the CRL
   - 0: disables the CRL
 * `client_cert_revocation_list` - (Optional, Available since v1.124.4) The CRL that contains revoked client certificates. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. If you set the ClientCrlEnabled parameter to 1, you must also specify this parameter. It is valid only when `ssl_enabled  = 1`.
-* `acl` - (Optional, Available since v1.124.4) The method that is used to verify the identities of clients. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. In addition, this parameter is available only when the public key of the CA that issues client certificates is enabled. It is valid only when `ssl_enabled  = 1`. Valid values:
+* `acl` - (Optional, Computed, Available since v1.124.4) The method that is used to verify the identities of clients. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. In addition, this parameter is available only when the public key of the CA that issues client certificates is enabled. It is valid only when `ssl_enabled  = 1`. Valid values:
   - cert
   - perfer
   - verify-ca
   - verify-full (supported only when the instance runs PostgreSQL 12 or later)
-* `replication_acl` - (Optional, Available since v1.124.4) The method that is used to verify the replication permission. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. In addition, this parameter is available only when the public key of the CA that issues client certificates is enabled. It is valid only when `ssl_enabled  = 1`. Valid values:
+* `replication_acl` - (Optional, Computed, Available since v1.124.4) The method that is used to verify the replication permission. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. In addition, this parameter is available only when the public key of the CA that issues client certificates is enabled. It is valid only when `ssl_enabled  = 1`. Valid values:
   - cert
   - perfer
   - verify-ca
@@ -138,7 +138,7 @@ The following arguments are supported:
 
   -> **NOTE:** Because of data backup and migration, change DB instance type and storage would cost 15~20 minutes. Please make full preparation before changing them.
 
-* `security_ips` - (Optional, Available since v1.196.0) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]).
+* `security_ips` - (Optional, Computed, Available since v1.196.0) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]).
 * `db_instance_ip_array_name` - (Optional, Available since v1.196.0) The name of the IP address whitelist. Default value: `Default`.
 
   -> **NOTE:** A maximum of 200 IP address whitelists can be configured for each instance.
@@ -160,7 +160,7 @@ The following arguments are supported:
 * `period` - (Optional, Available since v1.201.0) The duration that you will buy DB instance (in month). It is valid when `instance_charge_type` is `PrePaid`. Valid values: `1~9`, 12, 24, 36.
 * `auto_renew` - (Optional, Available since v1.201.0) Whether to renewal a DB instance automatically or not. It is valid when `instance_charge_type` is `PrePaid`. Default to `false`.
 * `auto_renew_period` - (Optional, Available since v1.201.0) Auto-renewal period of an instance, in the unit of the month. It is valid when `instance_charge_type` is `PrePaid`. Valid values: `1` to `12`. The default value is `1`.
-* `db_instance_storage_type` - (Optional, Available since v1.201.0) The storage type of the instance. Valid values:
+* `db_instance_storage_type` - (Optional, Computed, Available since v1.201.0) The storage type of the instance. Valid values:
   - local_ssd: specifies to use local SSDs. This value is recommended.
   - cloud_ssd: specifies to use standard SSDs.
   - cloud_essd: specifies to use enhanced SSDs (ESSDs).

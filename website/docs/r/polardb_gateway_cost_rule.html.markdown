@@ -49,6 +49,14 @@ resource "alicloud_polardb_gateway_cost_rule" "example" {
 * `create_time` - (Available since v2.1.0) The creation time.
 * `modify_time` - (Available since v2.1.0) The last modification time.
 
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 5 mins) Used when create the resource.
+* `delete` - (Defaults to 5 mins) Used when delete the resource.
+* `update` - (Defaults to 5 mins) Used when update the resource.
+
 ## Import
 
 ```shell

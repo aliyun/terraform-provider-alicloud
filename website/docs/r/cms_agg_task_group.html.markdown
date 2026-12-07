@@ -77,16 +77,16 @@ The following arguments are supported:
 * `agg_task_group_config_type` - (Optional) The type of the aggregation task group configuration.
 * `agg_task_group_name` - (Required) The name of the aggregation task group.
 * `cron_expr` - (Optional) The cron expression for scheduling when `schedule_mode` is set to `Cron`.
-* `delay` - (Optional, Int) The fixed delay for scheduling.
+* `delay` - (Optional, Computed, Int) The fixed delay for scheduling.
 * `description` - (Optional) The description of the aggregation task group.
-* `max_retries` - (Optional, Int) The maximum number of retries for an aggregation task.
-* `max_run_time_in_seconds` - (Optional, Int) The maximum retry time for an aggregation task.
+* `max_retries` - (Optional, Computed, Int) The maximum number of retries for an aggregation task.
+* `max_run_time_in_seconds` - (Optional, Computed, Int) The maximum retry time for an aggregation task.
 * `override_if_exists` - (Optional, Bool) Specifies whether to overwrite an existing resource with the same name.
-* `precheck_string` - (Optional, JsonString) The dry run configuration.
-* `schedule_mode` - (Optional) The scheduling mode. Valid values: `Cron` and `FixedRate`.
-* `schedule_time_expr` - (Optional) The scheduling time expression.
+* `precheck_string` - (Optional, Computed, String) The dry run configuration.
+* `schedule_mode` - (Optional, Computed) The scheduling mode. Valid values: `Cron` and `FixedRate`.
+* `schedule_time_expr` - (Optional, Computed) The scheduling time expression.
 * `source_prometheus_id` - (Required, ForceNew) The ID of the source Prometheus instance for the aggregation task group.
-* `status` - (Optional) The status of the aggregation task group. Valid values: `Running` and `Stopped`.
+* `status` - (Optional, Computed) The status of the aggregation task group. Valid values: `Running` and `Stopped`.
 * `target_prometheus_id` - (Required, ForceNew) The ID of the target Prometheus instance for the aggregation task group.
 * `to_time` - (Optional, Int) The UNIX timestamp for the scheduling end time.
 

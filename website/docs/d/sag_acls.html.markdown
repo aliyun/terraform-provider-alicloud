@@ -33,7 +33,7 @@ resource "alicloud_sag_acl" "default" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Sag Acl IDs.
+* `ids` - (Optional, Computed) A list of Sag Acl IDs.
 * `name_regex` - (Optional) A regex string to filter Sag Acl instances by name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

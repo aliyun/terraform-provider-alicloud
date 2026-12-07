@@ -58,7 +58,7 @@ The following arguments are supported:
 * `instance_id` - (Required, ForceNew) The ID of the CEN.
 * `child_instance_id` - (Required, ForceNew) The ID of the child instance to attach.
 * `child_instance_region_id` - (Required, ForceNew) The region ID of the child instance to attach.
-* `child_instance_owner_id` - (Optional, Available since v1.42.0) The uid of the child instance. Only used when attach a child instance of other account.
+* `child_instance_owner_id` - (Optional, Computed, Available since v1.42.0) The uid of the child instance. Only used when attach a child instance of other account.
 * `child_instance_type` - (Required, ForceNew, Available since v1.97.0) The type of the associated network. Valid values: `VPC`, `VBR` and `CCN`.
 * `cen_owner_id` - (Optional, Available since v1.97.0) The account ID to which the CEN instance belongs.
 

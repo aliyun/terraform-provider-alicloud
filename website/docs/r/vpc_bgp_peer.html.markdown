@@ -80,8 +80,8 @@ The following arguments are supported:
   -> **NOTE:** The attribute is valid when the attribute `enable_bfd` is `true`. The parameter specifies the maximum number of network devices that a packet can traverse from the source to the destination. You can set a proper value based on the factors that affect the physical connection.
 * `bgp_group_id` - (Required, ForceNew) The ID of the BGP group.
 * `enable_bfd` - (Optional) Specifies whether to enable the Bidirectional Forwarding Detection (BFD) feature.
-* `ip_version` - (Optional, ForceNew) The IP version.
-* `peer_ip_address` - (Optional) The IP address of the BGP peer.
+* `ip_version` - (Optional, ForceNew, Computed) The IP version.
+* `peer_ip_address` - (Optional, Computed) The IP address of the BGP peer.
 
 ## Attributes Reference
 

@@ -71,7 +71,7 @@ The following arguments are supported:
 
 * `load_balancer_id` - (Required, ForceNew) The ID of the load balancer instance.
 * `listener_port` - (Required, ForceNew, Int) The port on which the listener forwards requests. Valid values: `1` to `65535`.
-* `backend_server_port` - (Optional, ForceNew, Int) The port used by the backend server. Valid values: `1` to `65535`.
+* `backend_server_port` - (Optional, ForceNew, Computed, Int) The port used by the backend server. Valid values: `1` to `65535`.
 * `description` - (Optional) The name of the listener. The name must be 1 to 80 characters in length and cannot start with `http://` or `https://`.
 * `scheduler` - (Optional) The scheduling algorithm. Valid values: `wrr` (Weighted Round Robin, default), `wlc` (Weighted Least Connections), `rr` (Round Robin), `sch` (Source IP Hash), `qch` (QUIC Connection ID Hash), `iqch` (iQUIC CID Hash).
 * `health_check` - (Optional) Specifies whether to enable health checks. Valid values: `on`, `off` (default).
@@ -88,8 +88,8 @@ The following arguments are supported:
 * `request_timeout` - (Optional, Int) The request timeout period in seconds. A 504 error is returned if the backend server does not respond within this period. Valid values: `1` to `180`. Default: `60`.
 * `x_forwarded_for` - (Optional) Specifies whether to use the X-Forwarded-For header to retrieve the real IP address of the client. Valid values: `on`, `off` (default).
 * `listener_forward` - (Optional, ForceNew) Specifies whether to enable HTTP-to-HTTPS forwarding. Valid values: `on`, `off` (default).
-* `forward_port` - (Optional, ForceNew, Int) The port to which HTTP requests are forwarded for HTTPS.
-* `status` - (Optional) The status of the listener. Set it to `running` to start the listener or `stopped` to stop it. If not specified, the listener is created in the `stopped` state.
+* `forward_port` - (Optional, ForceNew, Computed, Int) The port to which HTTP requests are forwarded for HTTPS.
+* `status` - (Optional, Computed) The status of the listener. Set it to `running` to start the listener or `stopped` to stop it. If not specified, the listener is created in the `stopped` state.
 
 ## Attributes Reference
 

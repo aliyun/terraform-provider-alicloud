@@ -30,7 +30,7 @@ output "first_slb_backend_server_id" {
 The following arguments are supported:
 
 * `load_balancer_id` - (Required) ID of the SLB with attachments.
-* `ids` - (Optional) List of attached ECS instance IDs.
+* `ids` - (Optional, Computed) List of attached ECS instance IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

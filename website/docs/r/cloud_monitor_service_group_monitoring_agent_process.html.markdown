@@ -75,8 +75,8 @@ The following arguments are supported:
 
 * `group_id` - (Required, ForceNew) The ID of the application group.
 * `process_name` - (Required, ForceNew) The name of the process.
-* `match_express_filter_relation` - (Optional, ForceNew) The logical operator used between conditional expressions that are used to match instances. Valid values: `all`, `and`, `or`.
-* `match_express` - (Optional, ForceNew, Set) The expressions used to match instances. See [`match_express`](#match_express) below.
+* `match_express_filter_relation` - (Optional, ForceNew, Computed) The logical operator used between conditional expressions that are used to match instances. Valid values: `all`, `and`, `or`.
+* `match_express` - (Optional, ForceNew, Computed, Set) The expressions used to match instances. See [`match_express`](#match_express) below.
 * `alert_config` - (Required, Set) The alert rule configurations. See [`alert_config`](#alert_config) below.
 
 ---
@@ -85,9 +85,9 @@ The following arguments are supported:
 
 The match_express supports the following:
 
-* `name` - (Optional, ForceNew) The criteria based on which the instances are matched.
-* `value` - (Optional, ForceNew) The keyword used to match the instance name.
-* `function` - (Optional, ForceNew) The matching condition. Valid values: `all`, `startWith`, `endWith`, `contains`, `notContains`, `equals`.
+* `name` - (Optional, ForceNew, Computed) The criteria based on which the instances are matched.
+* `value` - (Optional, ForceNew, Computed) The keyword used to match the instance name.
+* `function` - (Optional, ForceNew, Computed) The matching condition. Valid values: `all`, `startWith`, `endWith`, `contains`, `notContains`, `equals`.
 
 ---
 

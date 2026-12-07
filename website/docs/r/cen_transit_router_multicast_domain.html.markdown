@@ -55,7 +55,7 @@ resource "alicloud_cen_transit_router_multicast_domain" "default" {
 
 The following arguments are supported:
 
-* `options` - (Optional, Set, Available since v1.242.0) The function options of the multicast domain. See [`options`](#options) below.
+* `options` - (Optional, Computed, Set, Available since v1.242.0) The function options of the multicast domain. See [`options`](#options) below.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 * `transit_router_id` - (Required, ForceNew) The ID of the forwarding router instance.
 * `transit_router_multicast_domain_description` - (Optional) The description of the multicast domain.
@@ -67,7 +67,7 @@ The following arguments are supported:
 
 The options supports the following:
 
-* `igmpv2_support` - (Optional) Whether to enable IGMP function for multicast domain. Default value: `disable`. Valid values: `enable`, `disable`.
+* `igmpv2_support` - (Optional, Computed) Whether to enable IGMP function for multicast domain. Default value: `disable`. Valid values: `enable`, `disable`.
 
 ## Attributes Reference
 

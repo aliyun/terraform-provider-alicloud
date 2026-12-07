@@ -31,7 +31,7 @@ output "alicloud_cen_transit_router_multicast_domain_member_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Transit Router Multicast Domain Member IDs.
+* `ids` - (Optional, Computed) A list of Transit Router Multicast Domain Member IDs.
 * `transit_router_multicast_domain_id` - (Required) The ID of the multicast domain to which the multicast member belongs.
 * `network_interface_id` - (Optional) The ID of the ENI.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

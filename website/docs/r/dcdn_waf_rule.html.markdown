@@ -78,7 +78,7 @@ resource "alicloud_dcdn_waf_rule" "example" {
 The following arguments are supported:
 
 * `action` - (Optional) Specifies the action of the rule. Valid values: `block`, `monitor`, `js`, `deny`.
-* `cc_status` - (Optional) Specifies whether to enable rate limiting. Valid values: `on` and `off`.
+* `cc_status` - (Optional, Computed) Specifies whether to enable rate limiting. Valid values: `on` and `off`.
 
   -> **NOTE:** This parameter is required when policy is of type `custom_acl`.
 * `cn_region_list` - (Optional) The blocked regions in the Chinese mainland, separated by commas (,).
@@ -96,7 +96,7 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter cannot be modified when policy is of type `region_block`.
 * `scenes` - (Optional) The types of the protection policies.
-* `status` - (Optional) The status of the waf rule. Valid values: `on` and `off`. Default value: `on`.
+* `status` - (Optional, Computed) The status of the waf rule. Valid values: `on` and `off`. Default value: `on`.
 * `waf_group_ids` - (Optional) The id of the waf rule group. The default value is "1012". Multiple rules are separated by commas.
 
   -> **NOTE:** This parameter is valid only when policy is of type `waf_group`.

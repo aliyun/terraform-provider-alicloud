@@ -64,7 +64,7 @@ resource "alicloud_vpc_ipam_ipam_pool_allocation" "default" {
 
 The following arguments are supported:
 
-* `cidr` - (Optional, ForceNew) The allocated address segment.
+* `cidr` - (Optional, ForceNew, Computed) The allocated address segment.
 * `cidr_mask` - (Optional, Int) Create a custom reserved network segment from The IPAM address pool by entering a mask.
 
   -> **NOTE:**  Enter at least one of `Cidr` or **CidrMask.

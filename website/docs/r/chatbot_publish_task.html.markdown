@@ -41,7 +41,7 @@ resource "alicloud_chatbot_publish_task" "default" {
 ## Argument Reference
 
 The following arguments are supported:
-* `agent_key` - (Optional) The business space key. If you do not set it, the default business space is accessed. The key value is obtained on the business management page of the primary account.
+* `agent_key` - (Optional, Computed) The business space key. If you do not set it, the default business space is accessed. The key value is obtained on the business management page of the primary account.
 * `biz_type` - (Required, ForceNew) The type of the publishing unit. Please use the CreateInstancePublishTask API to publish the robot.
 * `data_id_list` - (Optional) Additional release information. Currently supported: If the BizType is faq, enter the category Id in this field to indicate that only the knowledge under these categories is published.
 

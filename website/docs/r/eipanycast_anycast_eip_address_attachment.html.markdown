@@ -230,7 +230,7 @@ resource "alicloud_eipanycast_anycast_eip_address_attachment" "normal" {
 The following arguments are supported:
 
 * `anycast_id` - (Required, ForceNew, Available since v1.113.0) The ID of the Anycast EIP instance.
-* `association_mode` - (Optional) Binding mode, value:
+* `association_mode` - (Optional, Computed) Binding mode, value:
   - **Default**: The Default mode. The cloud resource instance to be bound is set as the Default origin.
   - **Normal**: In Normal mode, the cloud resource instance to be bound is set to the common source station.
 * `bind_instance_id` - (Required, ForceNew, Available since v1.113.0) The ID of the cloud resource instance to be bound.

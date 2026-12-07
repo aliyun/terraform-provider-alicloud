@@ -42,7 +42,7 @@ The following arguments are supported:
 * `resource_group_id` - (Optional) The ID of the resource group.
 * `security_policy_ids` - (Optional) The security policy ids.
 * `security_policy_name` - (Optional) The name of the resource.
-* `status` - (Optional, Computed) The status of the resource. Valid values : `Available`, `Configuring`.
+* `status` - (Optional) The status of the resource. Valid values : `Available`, `Configuring`.
 * `tags` - (Optional) A mapping of tags of the resource.
 
 ## Attributes Reference

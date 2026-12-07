@@ -96,8 +96,8 @@ The following arguments are supported:
   - cmcc (mobile)
   - unicom
   - telecom
-* `data_disk` - (Optional, ForceNew, Set, Available since v1.208.0) Data disk specifications See [`data_disk`](#data_disk) below.
-* `ens_region_id` - (Optional, ForceNew, Available since v1.208.0) The node ID. When ScheduleAreaLevel is Region, EnsRegionId is required. When ScheduleAreaLevel is Big,Middle,Small, EnsRegionId is invalid.
+* `data_disk` - (Optional, ForceNew, Computed, Set, Available since v1.208.0) Data disk specifications See [`data_disk`](#data_disk) below.
+* `ens_region_id` - (Optional, ForceNew, Computed, Available since v1.208.0) The node ID. When ScheduleAreaLevel is Region, EnsRegionId is required. When ScheduleAreaLevel is Big,Middle,Small, EnsRegionId is invalid.
 * `force_stop` - (Optional) Whether to force the identity when operating the instance. Optional values:
   - true: Force
   - false (default): non-mandatory
@@ -125,8 +125,8 @@ The following arguments are supported:
 
   -> **NOTE:**  At least one of `Password`, `KeyPairName`, and **PasswordInherit.
 * `net_district_code` - (Optional, Available since v1.208.0) The area code. Example value: 350000. Required for regional-level scheduling, invalid for node-level scheduling
-* `net_work_id` - (Optional, ForceNew) The network ID of the instance. Can only be used in node-level scheduling
-* `password` - (Optional, Available since v1.208.0) The instance password. At least one of Password, KeyPairName, and PasswordInherit
+* `net_work_id` - (Optional, ForceNew, Computed) The network ID of the instance. Can only be used in node-level scheduling
+* `password` - (Optional, Sensitive, Available since v1.208.0) The instance password. At least one of Password, KeyPairName, and PasswordInherit
 * `password_inherit` - (Optional, Available since v1.208.0) Whether to use image preset password prompt: Password and KeyPairNamePasswordInherit must be passed
 * `payment_type` - (Required, Available since v1.208.0) Instance payment method. Since v1.230.0, you can modify `payment_type`. Optional values:
   - Subscription: prepaid, annual and monthly
@@ -137,7 +137,7 @@ The following arguments are supported:
 * `period_unit` - (Optional, Available since v1.208.0) The unit of time for purchasing resources. Value:
   - Month (default): purchase by Month
   - Day: buy by Day
-* `private_ip_address` - (Optional, ForceNew) The private IP address. Can only be used for node-level scheduling. If a private IP address is specified, the number of instances can only be one, and both the private IP address and the vSwitch ID are not empty, the private IP address takes effect.
+* `private_ip_address` - (Optional, ForceNew, Computed) The private IP address. Can only be used for node-level scheduling. If a private IP address is specified, the number of instances can only be one, and both the private IP address and the vSwitch ID are not empty, the private IP address takes effect.
 * `public_ip_identification` - (Optional, Available since v1.208.0) Whether to assign a public IP identifier. Value:
   - true (default): Assign
   - false: do not assign
@@ -150,7 +150,7 @@ The following arguments are supported:
 * `scheduling_strategy` - (Optional, Available since v1.208.0) Scheduling policy. Optional values:
   - Concentrate for node-level scheduling
   - For regional scheduling, Concentrate, Disperse
-* `security_id` - (Optional, ForceNew) ID of the security group to which the instance belongs.
+* `security_id` - (Optional, ForceNew, Computed) ID of the security group to which the instance belongs.
 * `spot_strategy` - (Optional, ForceNew, Available since v1.230.0) The bidding strategy for pay-as-you-go instances. It takes effect when the value of the `InstanceChargeType` parameter is set to `PostPaid`. Valid values:
   - NoSpot: normal pay-as-you-go instance (default)
   - SpotAsPriceGo: The system automatically bids, following the actual price in the current market.
@@ -159,7 +159,7 @@ The following arguments are supported:
 * `tags` - (Optional, Map, Available since v1.230.0) The tag bound to the instance
 * `unique_suffix` - (Optional, Available since v1.208.0) Indicates whether to add an ordered suffix to HostName and InstanceName. The ordered suffix starts from 001 and cannot exceed 999.
 * `user_data` - (Optional, Available since v1.208.0) User-defined data, maximum support 16KB. You can pass in the UserData information. The UserData is encoded in Base64 format.
-* `vswitch_id` - (Optional, ForceNew) The ID of the vSwitch to which the instance belongs. Can only be used in node-level scheduling
+* `vswitch_id` - (Optional, ForceNew, Computed) The ID of the vSwitch to which the instance belongs. Can only be used in node-level scheduling
 
 ---
 
@@ -182,12 +182,12 @@ The data_disk supports the following:
 
 The system_disk supports the following:
 
-* `category` - (Optional, ForceNew) System disk type. Value
+* `category` - (Optional, ForceNew, Computed) System disk type. Value
   - cloud_efficiency: Ultra cloud disk
   - cloud_ssd: Full Flash cloud disk
   - local_hdd: local hdd disk
   - local_ssd: local disk ssd.
-* `size` - (Optional, ForceNew, Int) System disk size, unit: GB.
+* `size` - (Optional, ForceNew, Computed, Int) System disk size, unit: GB.
 
 ## Attributes Reference
 
@@ -208,9 +208,9 @@ The data_disk supports the following attributes:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Instance.
-* `delete` - (Defaults to 5 mins) Used when delete the Instance.
-* `update` - (Defaults to 5 mins) Used when update the Instance.
+* `create` - (Defaults to 60 mins) Used when create the Instance.
+* `delete` - (Defaults to 60 mins) Used when delete the Instance.
+* `update` - (Defaults to 60 mins) Used when update the Instance.
 
 ## Import
 

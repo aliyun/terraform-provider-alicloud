@@ -40,7 +40,7 @@ resource "alicloud_msc_sub_subscription" "example" {
 
 The following arguments are supported:
 
-* `contact_ids` - (Optional) The ids of subscribed contacts.
+* `contact_ids` - (Optional, Computed) The ids of subscribed contacts.
 
   -> **NOTE:** There is a potential diff error because of the order of `contact_ids` values indefinite.
   So, from version 1.161.0, `contact_ids` type has been updated as `set` from `list`,

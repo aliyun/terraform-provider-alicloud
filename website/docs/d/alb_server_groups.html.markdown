@@ -52,7 +52,7 @@ output "alb_server_group_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Server Group IDs.
+* `ids` - (Optional, Computed, List) A list of Server Group IDs.
 * `name_regex` - (Optional) A regex string to filter results by Server Group name.
 * `server_group_name` - (Optional) The names of the Server Group.
 * `vpc_id` - (Optional) The ID of the virtual private cloud (VPC).

@@ -36,7 +36,7 @@ output "first_secret_id" {
 The following arguments are supported:
 
 * `fetch_tags` - (Optional) Whether to include the predetermined resource tag in the return value. Default to `false`.
-* `ids` - (Optional) A list of KMS Secret ids. The value is same as KMS `secret_name`.
+* `ids` - (Optional, Computed) A list of KMS Secret ids. The value is same as KMS `secret_name`.
 * `name_regex` - (Optional) A regex string to filter the results by the KMS `secret_name`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `tags` - (Optional) A mapping of tags to assign to the resource, and can be used to filter secrets.

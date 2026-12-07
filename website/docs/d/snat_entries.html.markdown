@@ -65,7 +65,7 @@ data "alicloud_snat_entries" "foo" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Snat Entries IDs.
+* `ids` - (Optional, Computed) A list of Snat Entries IDs.
 * `snat_ip` - (Optional) The public IP of the Snat Entry.
 * `source_cidr` - (Optional) The source CIDR block of the Snat Entry.
 * `snat_table_id` - (Required) The ID of the Snat table.

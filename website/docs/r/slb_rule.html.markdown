@@ -142,7 +142,7 @@ The following arguments are supported:
 * `load_balancer_id` - (Required, ForceNew) The Load Balancer ID which is used to launch the new forwarding rule.
 * `name` - (Optional) Name of the forwarding rule. Our plugin provides a default name: "tf-slb-rule".
 * `frontend_port` - (Required, Int, ForceNew) The listener frontend port which is used to launch the new forwarding rule. Valid values: `1-65535`.
-* `domain` - (Optional, ForceNew) Domain name of the forwarding rule. It can contain letters a-z, numbers 0-9, hyphens (-), and periods (.),
+* `domain` - (Optional, ForceNew) Domain name of the forwarding rule. It can contain letters a-z, numbers 0-9, hyphens (-), and periods (.),. At least one of `domain` and `url` must be specified.
 and wildcard characters. The following two domain name formats are supported:
   - Standard domain name: <www.test.com>
   - Wildcard domain name: *.test.com. wildcard (*) must be the first character in the format of (*.)
@@ -162,7 +162,7 @@ and wildcard characters. The following two domain name formats are supported:
   -> **NOTE:** `health_check` is required and takes effect only when `listener_sync` is set to `off`.
 * `health_check_domain` - (Optional, Available since v1.51.0) Domain name used for health check. When it used to launch TCP listener, `health_check_type` must be `http`. Its length is limited to 1-80 and only characters such as letters, digits, ‘-‘ and ‘.’ are allowed. When it is not set or empty, Server Load Balancer uses the private network IP address of each backend server as Domain used for health check.
 * `health_check_uri` - (Optional, Available since v1.51.0) URI used for health check. When it used to launch TCP listener, `health_check_type` must be `http`. Its length is limited to 1-80 and it must start with /. Only characters such as letters, digits, ‘-’, ‘/’, ‘.’, ‘%’, ‘?’, #’ and ‘&’ are allowed.
-* `health_check_connect_port` - (Optional, Int, Available since v1.51.0) Port used for health check. Valid values: `1-65535`. Default value: `None` means the backend server port is used.
+* `health_check_connect_port` - (Optional, Computed, Int, Available since v1.51.0) Port used for health check. Valid values: `1-65535`. Default value: `None` means the backend server port is used.
 * `healthy_threshold` - (Optional, Available since v1.51.0) Threshold determining the result of the health check is success. It is required when `health_check` is `on`. Valid values: `1-10` in seconds. Default value: `3`.
 * `unhealthy_threshold` - (Optional, Int, Available since v1.51.0) Threshold determining the result of the health check is fail. It is required when `health_check` is `on`. Valid values: `1-10` in seconds. Default value: `3`.
 * `health_check_timeout` - (Optional, Int, Available since v1.51.0) Maximum timeout of each health check response. It is required when `health_check` is `on`. Valid values: `1-300` in seconds. Default value: `5`. Note: If `health_check_timeout` < `health_check_interval`, its will be replaced by `health_check_interval`.

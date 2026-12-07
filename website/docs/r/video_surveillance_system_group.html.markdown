@@ -46,7 +46,7 @@ The following arguments are supported:
 * `play_domain` - (Required, ForceNew) The domain name of plan streaming used by the group.
 * `push_domain` - (Required) The domain name of push streaming used by the group.
 * `callback` - (Optional) The space within the device status update of the callback, need to start with http:// or https:// at the beginning.
-* `enabled` - (Optional) Whether to open Group.
+* `enabled` - (Optional, Computed) Whether to open Group.
 * `description` - (Optional) The description of Group.
 
 ## Attributes Reference

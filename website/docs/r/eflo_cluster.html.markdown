@@ -307,7 +307,7 @@ The node_groups supports the following:
 The node_groups-nodes supports the following:
 
 * `hostname` - (Optional) Host name
-* `login_password` - (Optional) Login Password
+* `login_password` - (Optional, Sensitive) Login Password
 * `node_id` - (Optional) Node ID
 * `vswitch_id` - (Optional) Virtual Switch ID
 * `vpc_id` - (Optional) VPC ID

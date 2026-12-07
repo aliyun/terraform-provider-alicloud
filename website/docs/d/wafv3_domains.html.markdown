@@ -44,7 +44,7 @@ output "wafv3_domains_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of domain IDs.
+* `ids` - (Optional, Computed, List) A list of domain IDs.
 * `instance_id` - (Required) The WAF instance ID.
 * `domain` - (Optional) The name of the domain name to query.
 * `backend` - (Optional) The address type of the origin server. The address can be an IP address or a domain name. You can specify only one type of address.

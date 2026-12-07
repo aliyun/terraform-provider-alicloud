@@ -55,8 +55,8 @@ The following arguments are supported:
 * `payment_type` - (Required, ForceNew) The billing method of the resource. Valid values: `Subscription` and `PayAsYouGo`.
 * `quota` - (Required, ForceNew) Quota information. See [`quota`](#quota) below.
 * `order` - (Optional, ForceNew) Order cycle information. See [`order`](#order) below.
-* `order_type` - (Optional) Order change type. Valid values: `UPGRADE` and `DOWNGRADE`.
-* `charge_way` - (Optional) Billing model. Valid values:`compute_resource` and `qps`.
+* `order_type` - (Optional, Computed) Order change type. Valid values: `UPGRADE` and `DOWNGRADE`.
+* `charge_way` - (Optional, Computed) Billing model. Valid values:`compute_resource` and `qps`.
 * `description` - (Optional) The description of the resource.
 * `current_version` - (Optional) The version of Application Group Name.
 

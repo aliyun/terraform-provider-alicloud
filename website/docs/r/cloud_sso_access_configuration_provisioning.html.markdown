@@ -77,7 +77,7 @@ The following arguments are supported:
 * `directory_id` - (Required, ForceNew) The ID of the Directory.
 * `target_id` - (Required, ForceNew) The ID of the target to create the resource range.
 * `target_type` - (Required, ForceNew) The type of the resource range target to be accessed. Valid values: `RD-Account`.
-* `status` - (Optional) The status of the resource. Valid values: `Provisioned`.
+* `status` - (Optional, Computed) The status of the resource. Valid values: `Provisioned`.
 
 ## Attributes Reference
 

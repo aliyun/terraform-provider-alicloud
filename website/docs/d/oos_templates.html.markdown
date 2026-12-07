@@ -38,7 +38,7 @@ output "first_template_name" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of OOS Template ids. Each element in the list is same as `template_name`.
+* `ids` - (Optional, Computed) A list of OOS Template ids. Each element in the list is same as `template_name`.
 * `name_regex` - (Optional) A regex string to filter the results by the `template_name`.
 * `category` - (Optional) The category of template.
 * `created_by` - (Optional) The creator of the template.

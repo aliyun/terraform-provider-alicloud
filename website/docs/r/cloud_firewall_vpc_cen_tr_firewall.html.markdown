@@ -151,8 +151,8 @@ The following arguments are supported:
 * `firewall_description` - (Optional, ForceNew) The description of the firewall.
 * `firewall_name` - (Required) The name of the Cloud Firewall instance.
 * `firewall_vpc_cidr` - (Optional, ForceNew) The CIDR block of the firewall VPC in automatic mode.
-* `firewall_vpc_id` - (Optional, ForceNew, Available since v2.2.0) The ID of the VPC where the firewall ENI is created in manual mode.
-* `firewall_vswitch_id` - (Optional, ForceNew, Available since v2.2.0) The ID of the vSwitch where the firewall ENI is created in manual mode.
+* `firewall_vpc_id` - (Optional, ForceNew, Computed, Available since v2.2.0) The ID of the VPC where the firewall ENI is created in manual mode.
+* `firewall_vswitch_id` - (Optional, ForceNew, Computed, Available since v2.2.0) The ID of the vSwitch where the firewall ENI is created in manual mode.
 * `region_no` - (Required, ForceNew) The region ID of transit router instance I.
 * `route_mode` - (Required, ForceNew) The routing mode. Valid values:
   - `managed`: automatic mode. You only need to specify `firewall_vpc_cidr`. The `firewall_subnet_cidr`, `tr_attachment_slave_cidr`, and `tr_attachment_master_cidr` are deprecated and do not need to be specified.

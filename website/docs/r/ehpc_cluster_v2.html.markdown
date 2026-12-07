@@ -165,14 +165,14 @@ resource "alicloud_ehpc_cluster_v2" "default" {
 The following arguments are supported:
 
 * `additional_packages` - (Optional, ForceNew, List, Available since v1.288.0) The list of software to be installed on the cluster. The value range of N is 0 to 10. See [`additional_packages`](#additional_packages) below.
-* `addons` - (Optional, ForceNew, List) The cluster custom service component configuration. Only one component is supported. See [`addons`](#addons) below.
+* `addons` - (Optional, ForceNew, Sensitive, List) The cluster custom service component configuration. Only one component is supported. See [`addons`](#addons) below.
 * `client_version` - (Optional, Computed) The version of the E-HPC client.
 * `cluster_category` - (Optional, ForceNew) The cluster type. Valid values:
 
   - Standard
   - Serverless
-* `cluster_credentials` - (Required, ForceNew, Set) Security credentials for the cluster. See [`cluster_credentials`](#cluster_credentials) below.
-* `cluster_custom_configuration` - (Optional, List, Available since v1.288.0) The post-processing script configuration of the cluster. See [`cluster_custom_configuration`](#cluster_custom_configuration) below.
+* `cluster_credentials` - (Required, ForceNew, Sensitive, Set) Security credentials for the cluster. See [`cluster_credentials`](#cluster_credentials) below.
+* `cluster_custom_configuration` - (Optional, Computed, List, Available since v1.288.0) The post-processing script configuration of the cluster. See [`cluster_custom_configuration`](#cluster_custom_configuration) below.
 * `cluster_description` - (Optional, Available since v1.288.0) The description of the cluster. The description must be 2 to 128 characters in length. It can contain letters, digits, hyphens (-), and underscores (_).
 * `cluster_mode` - (Optional, ForceNew) The deployment mode of the cluster. Valid values:
 
@@ -228,10 +228,10 @@ The additional_packages supports the following:
 
 The addons supports the following:
 
-* `name` - (Required, ForceNew) Customize the specific configuration information of the service component.
-* `resources_spec` - (Optional, ForceNew) Customize the resource configuration of the service component.
-* `services_spec` - (Optional, ForceNew) Customize the service configuration of the service component.
-* `version` - (Required, ForceNew) Customize the service component version.
+* `name` - (Required, ForceNew, Sensitive) Customize the specific configuration information of the service component.
+* `resources_spec` - (Optional, ForceNew, Sensitive) Customize the resource configuration of the service component.
+* `services_spec` - (Optional, ForceNew, Sensitive) Customize the service configuration of the service component.
+* `version` - (Required, ForceNew, Sensitive) Customize the service component version.
 
 ---
 
@@ -239,8 +239,8 @@ The addons supports the following:
 
 The cluster_credentials supports the following:
 
-* `key_pair_name` - (Optional, ForceNew, Available since v1.270.0) The SSH key of root of the cluster node.
-* `password` - (Optional, ForceNew) The root password of the cluster node. It is 8 to 20 characters in length and must contain three types of characters: uppercase and lowercase letters, numbers, and special symbols. Special symbols can be: `( ) ~ ! @ # $ % ^ & * - = + { } [ ] : ; ' , . ? /`.
+* `key_pair_name` - (Optional, ForceNew, Sensitive, Available since v1.270.0) The SSH key of root of the cluster node.
+* `password` - (Optional, ForceNew, Sensitive) The root password of the cluster node. It is 8 to 20 characters in length and must contain three types of characters: uppercase and lowercase letters, numbers, and special symbols. Special symbols can be: `( ) ~ ! @ # $ % ^ & * - = + { } [ ] : ; ' , . ? /`.
 
 ---
 

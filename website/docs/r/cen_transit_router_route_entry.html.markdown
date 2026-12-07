@@ -111,9 +111,9 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 6 mins) Used when creating the cen transit router route entry (until it reaches the initial `Active` status).
-* `update` - (Defaults to 6 mins) Used when update the cen transit router route entry.
-* `delete` - (Defaults to 6 mins) Used when delete the cen transit router route entry.
+* `create` - (Defaults to 3 mins) Used when creating the cen transit router route entry (until it reaches the initial `Active` status).
+* `delete` - (Defaults to 3 mins) Used when delete the cen transit router route entry.
+* `update` - (Defaults to 3 mins) Used when update the cen transit router route entry.
 
 ## Import
 

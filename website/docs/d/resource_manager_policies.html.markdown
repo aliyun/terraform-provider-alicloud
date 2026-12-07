@@ -17,9 +17,8 @@ This data source provides the Resource Manager Policies of the current Alibaba C
 
 ```terraform
 data "alicloud_resource_manager_policies" "example" {
-  name_regex        = "tftest"
-  description_regex = "tftest_policy"
-  policy_type       = "Custom"
+  name_regex  = "tftest"
+  policy_type = "Custom"
 }
 
 output "first_policy_id" {
@@ -31,7 +30,7 @@ output "first_policy_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Resource Manager Policy IDs.
+* `ids` - (Optional, Computed) A list of Resource Manager Policy IDs.
 * `name_regex` - (Optional) A regex string to filter results by policy name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `policy_type` - (Optional) The type of the policy. If you do not specify this parameter, the system lists all types of policies. Valid values: `Custom` and `System`.

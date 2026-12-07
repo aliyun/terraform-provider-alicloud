@@ -65,7 +65,7 @@ The following arguments are supported:
 * `schedule` - (Required) Backup strategy. Optional format: `I|{startTime}|{interval}`. It means to execute a backup task every `{interval}` starting from `{startTime}`. The backup task for the elapsed time will not be compensated. If the last backup task has not completed yet, the next backup task will not be triggered.
   * `startTime` Backup start time, UNIX time seconds.
   * `interval` ISO8601 time interval. E.g: `PT1H` means one hour apart. `P1D` means one day apart.
-* `disabled` - (Optional) Whether to disable the backup task. Valid values: `true`, `false`.
+* `disabled` - (Optional, Computed) Whether to disable the backup task. Valid values: `true`, `false`.
 * `backup_type` - (Required, ForceNew) Backup type. Valid values: `COMPLETE`.
 * `file_system_id` - (Required, ForceNew) The File System ID of Nas.
 * `create_time` - (Optional, Deprecated) This field has been deprecated from provider version 1.153.0+. The creation time of NAS file system.

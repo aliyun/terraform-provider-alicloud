@@ -32,7 +32,7 @@ output "first_cluster_name" {
 The following arguments are supported:
 
 * `logical_region_id` - (Required) ID of the namespace in EDAS.
-* `ids` - (Optional) An ids string to filter results by the cluster id.
+* `ids` - (Optional, Computed) An ids string to filter results by the cluster id.
 * `name_regex` - (Optional) A regex string to filter results by the cluster name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

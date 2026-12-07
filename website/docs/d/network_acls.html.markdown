@@ -32,7 +32,7 @@ output "first_network_acl_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Network Acl ID.
+* `ids` - (Optional, Computed) A list of Network Acl ID.
 * `name_regex` - (Optional) A regex string to filter results by Network Acl name.
 * `network_acl_name` - (Optional) The name of the network ACL.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

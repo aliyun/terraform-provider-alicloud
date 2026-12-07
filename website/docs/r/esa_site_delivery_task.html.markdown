@@ -149,7 +149,7 @@ The http_delivery supports the following:
 The http_delivery-standard_auth_param supports the following:
 
 * `expired_time` - (Optional, Int)
-* `private_key` - (Optional)
+* `private_key` - (Optional, Sensitive)
 * `url_path` - (Optional)
 
 ---
@@ -162,7 +162,7 @@ The kafka_delivery supports the following:
 * `brokers` - (Optional, List)
 * `compress` - (Optional) The compression method. By default, data is not compressed.
 * `machanism_type` - (Optional)
-* `password` - (Optional)
+* `password` - (Optional, Sensitive)
 * `topic` - (Optional)
 * `user_auth` - (Optional)
 * `user_name` - (Optional)
@@ -184,13 +184,13 @@ The oss_delivery supports the following:
 
 The s3_delivery supports the following:
 
-* `access_key` - (Optional)
+* `access_key` - (Optional, Sensitive)
 * `bucket_path` - (Optional)
 * `endpoint` - (Optional)
 * `prefix_path` - (Optional)
 * `region` - (Optional)
 * `s3_cmpt` - (Optional)
-* `secret_key` - (Optional)
+* `secret_key` - (Optional, Sensitive)
 * `server_side_encryption` - (Optional) Server-side encryption
 * `vertify_type` - (Optional) Authentication Type
 

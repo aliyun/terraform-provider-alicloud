@@ -96,12 +96,12 @@ The following arguments are supported:
 * `eip_bandwidth` - (Optional, ForceNew, Int) The bandwidth of the elastic IP address (EIP).
 
   -> **NOTE:** From version 1.232.0, `eip_bandwidth` cannot be modified.
-* `resolution` - (Optional) The resolution that you want to select for the ECP instance.
+* `resolution` - (Optional, Computed) The resolution that you want to select for the ECP instance.
 
   -> **NOTE:** From version 1.232.0, `resolution` can be modified.
 * `key_pair_name` - (Optional) The name of the key pair that you want to use to connect to the instance.
-* `vnc_password` - (Optional) The VNC password of the instance. The password must be `6` characters in length and can contain only uppercase letters, lowercase letters, and digits.
-* `payment_type` - (Optional, ForceNew) The billing method of the ECP instance. Default value: `PayAsYouGo`. Valid values: `PayAsYouGo`,`Subscription`.
+* `vnc_password` - (Optional, Sensitive) The VNC password of the instance. The password must be `6` characters in length and can contain only uppercase letters, lowercase letters, and digits.
+* `payment_type` - (Optional, ForceNew, Computed) The billing method of the ECP instance. Default value: `PayAsYouGo`. Valid values: `PayAsYouGo`,`Subscription`.
 
   -> **NOTE:** From version 1.232.0, `payment_type` cannot be modified.
 * `auto_pay` - (Optional, Bool) Specifies whether to enable the auto-payment feature. Valid values:
@@ -114,14 +114,14 @@ The following arguments are supported:
 * `auto_renew` - (Optional, Bool) Specifies whether to enable the auto-renewal feature. Valid values:
   - `true`: Enable.
   - `false`: Disable.
-* `instance_name` - (Optional) The name of the ECP instance. The name must be `2` to `128` characters in length. It must start with a letter but cannot start with `http://` or `https://`. It can contain letters, digits, colons (:), underscores (_), periods (.), and hyphens (-).
+* `instance_name` - (Optional, Computed) The name of the ECP instance. The name must be `2` to `128` characters in length. It must start with a letter but cannot start with `http://` or `https://`. It can contain letters, digits, colons (:), underscores (_), periods (.), and hyphens (-).
 * `description` - (Optional) The description of the ECP instance. The description must be `2` to `256` characters in length and cannot start with `http://` or `https://`.
 * `force` - (Optional, Bool) Specifies whether to forcefully stop and release the instance. Default value: `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
 
   -> **NOTE:** If you want to destroy `alicloud_ecp_instance`, `force` must be set to `true`, and if `force` set to `true`, when `status` is set to `Stopped`， cache data that is not written to storage in the instance will be lost, which is similar to the effect of a power-off action.
-* `status` - (Optional) The status of the Instance. Valid values: `Running`, `Stopped`.
+* `status` - (Optional, Computed) The status of the Instance. Valid values: `Running`, `Stopped`.
 
 ## Attributes Reference
 

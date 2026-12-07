@@ -71,7 +71,7 @@ output "service_mesh_service_mesh_id_3" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List)  A list of Service Mesh IDs.
+* `ids` - (Optional, Computed, List)  A list of Service Mesh IDs.
 * `name_regex` - (Optional) A regex string to filter results by Service Mesh name.
 * `status` - (Optional) The status of the Service Mesh. Valid values: `running`, `initial`.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.

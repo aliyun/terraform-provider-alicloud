@@ -91,6 +91,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Disk Instance Attachment.
 * `delete` - (Defaults to 5 mins) Used when delete the Disk Instance Attachment.
+* `update` - (Defaults to 5 mins) Used when update the Disk Instance Attachment.
 
 ## Import
 

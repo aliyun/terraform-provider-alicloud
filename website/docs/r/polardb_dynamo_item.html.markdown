@@ -129,8 +129,8 @@ resource "alicloud_polardb_dynamo_item" "default" {
 The following arguments are supported:
 
 * `endpoint` - (Required) The PolarDB DynamoDB-compatible endpoint URL, in the format `http://<connection_string>:5432`.
-* `account_name` - (Optional, Sensitive) The account name for PolarDB DynamoDB authentication. If not set, it is resolved from the cluster's DynamoDB-type account automatically.
-* `account_auth` - (Optional, Sensitive) The authentication password for PolarDB DynamoDB. Usually references the `dynamodb_auth_password` attribute of an `alicloud_polardb_account` with `account_type = "DynamoDB"`. If not set, it is resolved from the cluster's DynamoDB-type account automatically.
+* `account_name` - (Optional, Computed, Sensitive) The account name for PolarDB DynamoDB authentication. If not set, it is resolved from the cluster's DynamoDB-type account automatically.
+* `account_auth` - (Optional, Computed, Sensitive) The authentication password for PolarDB DynamoDB. Usually references the `dynamodb_auth_password` attribute of an `alicloud_polardb_account` with `account_type = "DynamoDB"`. If not set, it is resolved from the cluster's DynamoDB-type account automatically.
 * `db_cluster_id` - (Required, ForceNew) The ID of the PolarDB cluster where the DynamoDB table resides.
 * `table_name` - (Required, ForceNew) The name of the DynamoDB-compatible table that contains the item.
 * `hash_key` - (Required, ForceNew) The partition key (hash key) attribute name of the item. Must match the table's hash key.

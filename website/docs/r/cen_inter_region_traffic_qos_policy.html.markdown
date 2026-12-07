@@ -80,7 +80,7 @@ resource "alicloud_cen_inter_region_traffic_qos_policy" "default" {
 
 The following arguments are supported:
 
-* `bandwidth_guarantee_mode` - (Optional, ForceNew) Bandwidth guarantee mode. You can select by bandwidth or by bandwidth percentage. The default is by percentage.
+* `bandwidth_guarantee_mode` - (Optional, ForceNew, Computed) Bandwidth guarantee mode. You can select by bandwidth or by bandwidth percentage. The default is by percentage.
 * `inter_region_traffic_qos_policy_description` - (Optional) The description information of the traffic scheduling policy.
 * `inter_region_traffic_qos_policy_name` - (Optional) The name of the traffic scheduling policy.
 * `transit_router_attachment_id` - (Required, ForceNew) Peer Attachment ID.

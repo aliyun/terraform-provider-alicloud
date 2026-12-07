@@ -123,3 +123,11 @@ The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above. The value is formulated as `<app_id>:<ecu1,ecu2>`.
 * `ecc_info` - The ecc information of the resource supplied above. The value is formulated as `<ecc1,ecc2>`.
+
+## Import
+
+Edas Application Scale can be imported using the id, e.g.
+
+```shell
+$ terraform import alicloud_edas_application_scale.example <id>
+```

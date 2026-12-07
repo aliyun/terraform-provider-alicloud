@@ -33,7 +33,7 @@ output "output" {
 The following arguments are supported:
 
 * `instance_id` - (Required) ID of Container Registry Enterprise Edition instance.
-* `ids` - (Optional) A list of ids to filter results by namespace id. Each item formats as `<instance_id>:<namespace_name>`.
+* `ids` - (Optional, Computed) A list of ids to filter results by namespace id. Each item formats as `<instance_id>:<namespace_name>`.
 * `name_regex` - (Optional) A regex string to filter results by namespace name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

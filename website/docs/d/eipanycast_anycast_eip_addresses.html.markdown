@@ -42,7 +42,7 @@ The following arguments are supported:
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `payment_type` - (Optional) The payment model of Anycast EIP instance. `PayAsYouGo`: Refers to the post-paid mode. Default value is `PayAsYouGo`.
 * `service_location` - (Optional) Anycast EIP instance access area. `international`: Refers to areas outside of Mainland China.
-* `status` - (Optional) IP status。- `Associating`, `Unassociating`, `Allocated`, `Associated`, `Modifying`, `Releasing`, `Released`. Valid values: `Allocated`, `Associated`.
+* `status` - (Optional) IP status。- `Associating`, `Unassociating`, `Allocated`, `Associated`, `Modifying`, `Releasing`, `Released`. Valid values: `Allocated`, `Associated`, `Associating`, `Unassociating`.
 
 ## Attributes Reference
 

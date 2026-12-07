@@ -32,7 +32,7 @@ output "alicloud_service_catalog_provisioned_product_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Provisioned Product IDs.
+* `ids` - (Optional, Computed) A list of Provisioned Product IDs.
 * `name_regex` - (Optional) A regex string to filter results by Product name.
 * `access_level_filter` - (Optional) The access filter.
 * `sort_by` - (Optional) The field that is used to sort the queried data.

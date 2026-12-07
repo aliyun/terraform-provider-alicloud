@@ -54,7 +54,7 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, Computed) The ID of the new resource group.
 
   You can log on to the [Resource Management console](https://resourcemanager.console.aliyun.com/resource-groups) to view resource group IDs.
-* `security_policy_name` - (Optional) The name of the security policy.
+* `security_policy_name` - (Optional, Computed) The name of the security policy.
 
   The name must be 1 to 200 characters in length, and can contain letters, digits, periods (.), underscores (\_), and hyphens (-).
 * `tags` - (Optional, Map) The tag of the resource

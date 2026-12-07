@@ -51,6 +51,6 @@ The permissions mapping supports the following:
 * `resource_id` - The permission settings to manage ACK clusters.
 * `resource_type` - The authorization type. Valid values `cluster`, `namespace` and `console`.
 * `role_name` - The name of the predefined role. If a custom role is assigned, the value is the name of the assigined custom role.
-* `role_type` - The predefined role. Valid values `admin`,`ops`,`dev`,`restricted` and `custom`.
+* `role_type` - The predefined role. Valid values `all-clusters`, `cluster`, `namespace`.
 * `is_owner` - Indicates whether the permissions are granted to the cluster owner. Valid values `false`, `true`.
 * `is_ram_role` - Indicates whether the permissions are granted to the RAM role. Valid values `false`, `true`.

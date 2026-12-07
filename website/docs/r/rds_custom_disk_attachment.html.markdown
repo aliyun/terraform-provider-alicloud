@@ -79,7 +79,7 @@ resource "alicloud_rds_custom_disk_attachment" "default" {
 
 The following arguments are supported:
 
-* `delete_with_instance` - (Optional, ForceNew) Whether the disk is released together with the instance when the instance is released. Value range:
+* `delete_with_instance` - (Optional, ForceNew, Computed) Whether the disk is released together with the instance when the instance is released. Value range:
 true: Release.
 false: Do not release. The disk is converted to a pay-as-you-go data disk and is retained.
 When Setting this parameter, you need to pay attention:

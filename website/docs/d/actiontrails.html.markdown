@@ -35,7 +35,7 @@ The following arguments are supported:
 * `include_shadow_trails` - (Optional) Whether to show shadow tracking. Default to `false`.
 * `include_organization_trail` - (Optional, Available in 1.112+) Whether to show organization tracking. Default to `false`.
 * `status` - (Optional) Filter the results by status of the ActionTrail Trail. Valid values: `Disable`, `Enable`, `Fresh`.
-* `ids` - (Optional) A list of ActionTrail Trail IDs. It is the same as trail name.
+* `ids` - (Optional, Computed) A list of ActionTrail Trail IDs. It is the same as trail name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

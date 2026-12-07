@@ -49,10 +49,10 @@ resource "alicloud_eflo_vsc" "default" {
 The following arguments are supported:
 
 * `node_id` - (Required, ForceNew) The ID of the Node.
-* `resource_group_id` - (Optional) The ID of the resource group.
+* `resource_group_id` - (Optional, Computed) The ID of the resource group.
 * `tags` - (Optional, Map) The tag of the resource.
 * `vsc_name` - (Optional, ForceNew) The name of the Vsc.
-* `vsc_type` - (Optional, ForceNew) The type of the Vsc. Default value: `primary`. Valid values: `primary`.
+* `vsc_type` - (Optional, ForceNew, Computed) The type of the Vsc. Default value: `primary`. Valid values: `primary`.
 
 ## Attributes Reference
 

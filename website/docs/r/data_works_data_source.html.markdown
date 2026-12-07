@@ -67,7 +67,7 @@ resource "alicloud_data_works_data_source" "default" {
 
 The following arguments are supported:
 
-* `connection_properties` - (Required, JsonString) Data source connection configuration information, including the connection address, access identity, and environment information. The data source environment EnvType information is a member property of this object, including DEV (Development Environment) and PROD (production environment). The value of EnvType is not case-sensitive.
+* `connection_properties` - (Required, Sensitive, String) Data source connection configuration information, including the connection address, access identity, and environment information. The data source environment EnvType information is a member property of this object, including DEV (Development Environment) and PROD (production environment). The value of EnvType is not case-sensitive.
 * `connection_properties_mode` - (Required) The configuration mode of the data source. Different types of data sources have different configuration modes. For example, MySQL data sources support UrlMode and InstanceMode.
 * `data_source_name` - (Required, ForceNew) The data source name. The name of a data source in a specific environment (development environment or production environment) is unique in a project.
 * `description` - (Optional) Description of the data source

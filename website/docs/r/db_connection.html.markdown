@@ -68,9 +68,9 @@ resource "alicloud_db_connection" "default" {
 The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew) The Id of instance that can run database.
-* `connection_prefix` - (Optional, ForceNew) Prefix of an Internet connection string. It must be checked for uniqueness. It may consist of lowercase letters, numbers, and underlines, and must start with a letter and have no more than 40 characters. Default to `<instance_id>` + `tf`.
+* `connection_prefix` - (Optional, ForceNew, Computed) Prefix of an Internet connection string. It must be checked for uniqueness. It may consist of lowercase letters, numbers, and underlines, and must start with a letter and have no more than 40 characters. Default to `<instance_id>` + `tf`.
 * `port` - (Optional) Internet connection port. Valid value: `1000-5999`. Default to `3306`.
-* `babelfish_port` - (Optional, Available since v1.176.0) The Tabular Data Stream (TDS) port of the instance for which Babelfish is enabled.
+* `babelfish_port` - (Optional, Computed, Available since v1.176.0) The Tabular Data Stream (TDS) port of the instance for which Babelfish is enabled.
 
   -> **NOTE:** This parameter applies only to ApsaraDB RDS for PostgreSQL instances. For more information about Babelfish for ApsaraDB RDS for PostgreSQL, see [Introduction to Babelfish](https://www.alibabacloud.com/help/en/apsaradb-for-rds/latest/babelfish-for-pg).
 

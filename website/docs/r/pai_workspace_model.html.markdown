@@ -72,7 +72,7 @@ resource "alicloud_pai_workspace_model" "default" {
 
 The following arguments are supported:
 
-* `accessibility` - (Optional) The visibility of the model in the workspace. Default value: `PRIVATE`. Valid values:
+* `accessibility` - (Optional, Computed) The visibility of the model in the workspace. Default value: `PRIVATE`. Valid values:
   - `PRIVATE`: In this workspace, it is only visible to you and the administrator.
   - `PUBLIC`: In this workspace, it is visible to everyone.
 * `domain` - (Optional) The domain of the model. Describe the domain in which the model solves the problem. For example: nlp (natural language processing), cv (computer vision), etc.
@@ -85,7 +85,7 @@ The following arguments are supported:
 * `order_number` - (Optional, Int) The sequence number of the model. Can be used for custom sorting.
 * `origin` - (Optional) The source of the model. The community or organization to which the source model belongs, such as ModelScope or HuggingFace.
 * `task` - (Optional) The task of the model. Describes the specific problem that the model solves. Example: text-classification.
-* `workspace_id` - (Optional, ForceNew) The ID of the workspace.
+* `workspace_id` - (Optional, ForceNew, Computed) The ID of the workspace.
 
 ---
 

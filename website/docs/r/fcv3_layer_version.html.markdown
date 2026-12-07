@@ -55,7 +55,7 @@ The following arguments are supported:
 
 * `acl` - (Optional) The access permission of the layer, 1: public, 0: private, default is private
 * `code` - (Optional, ForceNew, List) Layer code configuration See [`code`](#code) below.
-* `compatible_runtime` - (Optional, ForceNew, List) List of runtime environments supported by the layer
+* `compatible_runtime` - (Optional, ForceNew, Computed, List) List of runtime environments supported by the layer
 * `description` - (Optional, ForceNew) Description of the version
 * `layer_name` - (Required, ForceNew) Name of the layer
 * `license` - (Optional, ForceNew) Layer License Agreement

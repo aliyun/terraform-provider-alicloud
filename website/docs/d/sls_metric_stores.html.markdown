@@ -40,7 +40,7 @@ output "first_metric_store_name" {
 The following arguments are supported:
 
 * `project_name` - (Required) The name of the SLS project.
-* `ids` - (Optional) A list of MetricStore names to filter results.
+* `ids` - (Optional, Computed) A list of MetricStore names to filter results.
 * `name_regex` - (Optional) A regex string to apply to the MetricStore name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform apply`).
 

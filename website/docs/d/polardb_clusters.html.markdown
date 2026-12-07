@@ -60,7 +60,7 @@ output "first_polardb_cluster_id" {
 The following arguments are supported:
 
 * `description_regex` - (Optional) A regex string to filter results by cluster description.
-* `ids` - (Optional) A list of PolarDB cluster IDs.
+* `ids` - (Optional, Computed) A list of PolarDB cluster IDs.
 * `status` - (Optional) status of the cluster.
 * `db_type` - (Optional) Database type. Options are `MySQL`, `Oracle` and `PostgreSQL`. If no value is specified, all types are returned.
 * `tags` - (Optional, Available in v1.68.0+) A mapping of tags to assign to the resource.

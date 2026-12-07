@@ -62,7 +62,7 @@ resource "alicloud_pai_workspace_member" "default" {
 
 The following arguments are supported:
 
-* `roles` - (Required, List) The list of roles. see [how to use it](https://www.alibabacloud.com/help/en/pai/developer-reference/api-aiworkspace-2021-02-04-createmember).
+* `roles` - (Required, Set) The list of roles. see [how to use it](https://www.alibabacloud.com/help/en/pai/developer-reference/api-aiworkspace-2021-02-04-createmember).
 * `user_id` - (Required, ForceNew) The ID of the User.
 * `workspace_id` - (Required, ForceNew) The ID of the Workspace.
 

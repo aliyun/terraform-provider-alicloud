@@ -108,7 +108,7 @@ The following arguments are supported:
 
 * `description` - (Optional) Description
 * `instance_id` - (Required, ForceNew) Instance ID
-* `password` - (Required) User password
+* `password` - (Required, Sensitive) User password
 * `user_name` - (Required, ForceNew) User name
 
 ## Attributes Reference

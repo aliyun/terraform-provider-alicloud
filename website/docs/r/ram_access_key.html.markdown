@@ -128,7 +128,7 @@ The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
 * `create_time` - (Available since v1.246.0) The create time of the AccessKey.
-* `secret` - (Available since v1.98.0) The secret access key. Note that this will be written to the state file.
+* `secret` - (Sensitive, Available since v1.98.0) The secret access key. Note that this will be written to the state file.
 If you use this, please protect your backend state file judiciously.
 Alternatively, you may supply a `pgp_key` instead, which will prevent the secret from being stored in plaintext,
 at the cost of preventing the use of the secret key in automation.

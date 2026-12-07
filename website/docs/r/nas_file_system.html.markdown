@@ -307,7 +307,7 @@ The recycle_bin supports the following attributes:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 10 mins) Used when create the File System.
+* `create` - (Defaults to 20 mins) Used when create the File System.
 * `delete` - (Defaults to 20 mins) Used when delete the File System.
 * `update` - (Defaults to 10 mins) Used when update the File System.
 

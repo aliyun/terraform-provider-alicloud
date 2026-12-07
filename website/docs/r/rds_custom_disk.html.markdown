@@ -75,8 +75,8 @@ The following arguments are supported:
 
   -> **NOTE:**  When purchasing by month, the automatic renewal period is 1 month.
   When purchasing by year, the automatic renewal period is 1 year.
-* `bursting_enabled` - (Optional, Bool, Available since v1.283.0) Whether to enable this function for disks that support Burst (performance Burst). Valid values: `true`, `false`.
-* `delete_with_instance` - (Optional, Bool, Available since v1.283.0) Specifies whether to release the disk together with the instance. Valid values:
+* `bursting_enabled` - (Optional, Computed, Bool, Available since v1.283.0) Whether to enable this function for disks that support Burst (performance Burst). Valid values: `true`, `false`.
+* `delete_with_instance` - (Optional, Computed, Bool, Available since v1.283.0) Specifies whether to release the disk together with the instance. Valid values:
   - `true`: The disk is released together with the instance when the instance is released.
   - `false`: The disk is retained when the instance is released.
 * `description` - (Optional) The disk description. It must be 2 to 256 characters in length and cannot start with `http://` or `https`.
@@ -92,18 +92,18 @@ The following arguments are supported:
   - `Cloud_essd_entry`: the ESSD Entry disk.
   - `Elastic_ephemeral_disk_standard`: Elastic temporary disk-standard version.
   - `Elastic_ephemeral_disk_premium`: Elastic temporary disk-Pro version.
-* `disk_name` - (Optional) The disk name. It can be 2 to 128 characters in length. It supports letters in Unicode (including English, Chinese, and numbers). Can contain a colon (:), an underscore (_), a period (.), or a dash (-).
+* `disk_name` - (Optional, Computed) The disk name. It can be 2 to 128 characters in length. It supports letters in Unicode (including English, Chinese, and numbers). Can contain a colon (:), an underscore (_), a period (.), or a dash (-).
 
   -> **NOTE:** From version 1.281.0, `disk_name` can be modified.
 
 * `dry_run` - (Optional) Whether to pre-check the instance creation operation. Valid values:
   - `true`: The PreCheck operation is performed without creating an instance. Check items include request parameters, request formats, business restrictions, and inventory.
   - `false` (default): Sends a normal request and directly creates an instance after the check is passed.
-* `instance_charge_type` - (Optional, ForceNew) The billing method. Valid values:
+* `instance_charge_type` - (Optional, ForceNew, Computed) The billing method. Valid values:
   - `Postpaid`: Pay-as-you-go. Disks with this billing method do not need to be attached to an instance. You can optionally attach them during creation to any instance regardless of its billing method.
   - `Prepaid`: Subscription. Disks with this billing method must be attached to a subscription instance. Therefore, you must specify a subscription `InstanceId` (instance ID).
-* `instance_id` - (Optional, ForceNew, Available since v1.283.0) The ID of the instance to which the disk is attached. If `instance_charge_type` is `Prepaid`, you must specify the ID of a prepaid instance.
-* `performance_level` - (Optional) When creating an ESSD cloud disk, set the performance level of the disk. Value range:
+* `instance_id` - (Optional, ForceNew, Computed, Available since v1.283.0) The ID of the instance to which the disk is attached. If `instance_charge_type` is `Prepaid`, you must specify the ID of a prepaid instance.
+* `performance_level` - (Optional, Computed) When creating an ESSD cloud disk, set the performance level of the disk. Value range:
   - `PL0`: The maximum random read/write IOPS 10000 for a single disk.
   - `PL1` (default): The maximum number of random read/write IOPS 50000 for a single disk.
   - `PL2`: maximum random read/write IOPS 100000 for a single disk.
@@ -113,7 +113,7 @@ The following arguments are supported:
 
 For more information about how to select an ESSD performance level, see [ESSD cloud disk](~~ 122389 ~~).
 
-* `resource_group_id` - (Optional, Available since v1.283.0) The ID of the resource group to which the disk belongs.
+* `resource_group_id` - (Optional, Computed, Available since v1.283.0) The ID of the resource group to which the disk belongs.
 * `size` - (Required, Int) Capacity size. Unit: GiB. You must pass in a parameter value for this parameter. Value range:
   - `cloud`:5~2,000.
   - `cloud_efficiency`:20 to 32,768.
@@ -159,8 +159,8 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 6 mins) Used when create the Custom Disk.
-* `delete` - (Defaults to 30 mins) Used when delete the Custom Disk.
-* `update` - (Defaults to 5 mins) Used when update the Custom Disk.
+* `delete` - (Defaults to 5 mins) Used when delete the Custom Disk.
+* `update` - (Defaults to 30 mins) Used when update the Custom Disk.
 
 ## Import
 

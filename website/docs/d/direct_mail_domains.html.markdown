@@ -43,7 +43,7 @@ output "direct_mail_domains_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Domain IDs.
+* `ids` - (Optional, Computed, List) A list of Domain IDs.
 * `name_regex` - (Optional) A regex string to filter results by Domain name.
 * `key_word` - (Optional) The domain name. It must be 1 to 50 characters in length and can contain digits, letters, periods (.), and hyphens (-).
 * `status` - (Optional) The status of the domain name. Valid values:

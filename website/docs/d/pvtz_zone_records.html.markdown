@@ -50,7 +50,7 @@ output "pvtz_zone_records_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List, Available since v1.53.0) A list of Private Zone Record IDs.
+* `ids` - (Optional, Computed, List, Available since v1.53.0) A list of Private Zone Record IDs.
 * `zone_id` - (Required) The ID of the private zone.
 * `keyword` - (Optional) The keyword for record rr and value.
 * `tag` - (Optional, Available since v1.109.0) The tag used to search for DNS records.

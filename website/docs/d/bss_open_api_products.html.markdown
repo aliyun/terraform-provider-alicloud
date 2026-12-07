@@ -29,7 +29,7 @@ output "alicloud_bss_open_api_product_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of product IDs.
+* `ids` - (Optional, Computed, List) A list of product IDs.
 * `name_regex` - (Optional) A regex string to filter results by Product name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

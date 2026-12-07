@@ -110,13 +110,13 @@ The following arguments are supported:
 * `instance_id` - (Required, ForceNew) The ID of the Container Registry source instance.
 * `namespace_name` - (Required, ForceNew) The namespace name of the source instance.
 * `repo_name` - (Optional, ForceNew) The image repository name of the source instance.
-* `sync_rule_name` - (Optional, ForceNew, Available since v1.240.0) The name of the sync rule.
-* `sync_scope` - (Optional, ForceNew) The synchronization scope. Valid values:
+* `sync_rule_name` - (Optional, ForceNew, Computed, Available since v1.240.0) The name of the sync rule.
+* `sync_scope` - (Optional, ForceNew, Computed) The synchronization scope. Valid values:
   - `REPO`: Encrypts or decrypts data.
   - `NAMESPACE`: Generates or verifies a digital signature.
 
   -> **NOTE:** From version 1.240.0, `sync_scope` can be set.
-* `sync_trigger` - (Optional, ForceNew, Available since v1.240.0) The policy configured to trigger the synchronization rule. Default value: `PASSIVE`. Valid values:
+* `sync_trigger` - (Optional, ForceNew, Computed, Available since v1.240.0) The policy configured to trigger the synchronization rule. Default value: `PASSIVE`. Valid values:
   - `INITIATIVE`: Manually triggers the synchronization rule.
   - `PASSIVE`: Automatically triggers the synchronization rule.
 * `tag_filter` - (Required, ForceNew) The regular expression used to filter image tags.

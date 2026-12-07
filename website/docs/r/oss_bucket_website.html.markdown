@@ -209,7 +209,7 @@ The routing_rules-routing_rule-redirect supports the following:
 The routing_rules-routing_rule-redirect-mirror_auth supports the following:
 
 * `access_key_id` - (Optional) Mirror back-to-source source Station back-to-source AK
-* `access_key_secret` - (Optional) Mirroring back to the source station back to the source SK will be automatically desensitized when obtaining the configuration.
+* `access_key_secret` - (Optional, Sensitive) Mirroring back to the source station back to the source SK will be automatically desensitized when obtaining the configuration.
 * `auth_type` - (Optional) Authentication type of mirror return Source
 * `region` - (Optional) Signature Region
 

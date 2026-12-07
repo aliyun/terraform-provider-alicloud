@@ -30,7 +30,7 @@ output "first-contact" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of alarm contact IDs.
+* `ids` - (Optional, Computed) A list of alarm contact IDs.
 * `name_regex` - (Optional) A regex string to filter results by alarm contact name.
 * `chanel_type` - (Optional)  The alarm notification method. Alarm notifications can be sent by using `Email` or `DingWebHook`.
 * `chanel_value` - (Optional)  The alarm notification target.

@@ -105,6 +105,13 @@ In addition to all arguments above, the following attributes are exported:
 
 * `id` - The ID of the resource, formatted as `<network_interface_id>:<instance_id>`.
 
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 2 mins) Used when create the resource.
+* `delete` - (Defaults to 1 mins) Used when delete the resource.
+
 ## Import
 
 Network Interfaces Attachment resource can be imported using the id, e.g.

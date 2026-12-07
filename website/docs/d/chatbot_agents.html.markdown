@@ -29,7 +29,7 @@ output "alicloud_chatbot_agents_id_1" {
 The following arguments are supported:
 
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `agent_name` - (Optional) The name of the agent.
+* `agent_name` - (Optional, Computed) The name of the agent.
 * `name_regex` - (Optional) A regex string to filter resulting chatbot agents by name.
 
 ## Attributes Reference

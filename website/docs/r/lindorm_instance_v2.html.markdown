@@ -157,7 +157,7 @@ Enumeration value:
 * `standby_zone_id` - (Optional, ForceNew) Standby zone ZoneID
 * `vpc_id` - (Required, ForceNew) VpcId
 * `vswitch_id` - (Required, ForceNew) VswitchId
-* `white_ip_list` - (Optional, List, Available since v1.266.0) Instance whitelist list See [`white_ip_list`](#white_ip_list) below.
+* `white_ip_list` - (Optional, Computed, List, Available since v1.266.0) Instance whitelist list See [`white_ip_list`](#white_ip_list) below.
 * `zone_id` - (Required, ForceNew) The zone ID  of the resource
 
 ---

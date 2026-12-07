@@ -36,7 +36,7 @@ output "product_codes" {
 The following arguments are supported:
 
 * `name_regex` - (Optional, Available 1.66.0+) A regex string to apply to the product name.
-* `ids` - (Optional, Available 1.66.0+) A list of product code.
+* `ids` - (Optional, Computed, Available 1.66.0+) A list of product code.
 * `sort` - (Optional) This field determines how to sort the filtered results, Valid values: `user_count-desc`, `created_on-desc`, `price-desc` and `score-desc`.
 * `category_id` - (Optional) The Category ID of products.
 * `product_type` - (Optional) The type of products, Valid values: `APP`, `SERVICE`, `MIRROR`, `DOWNLOAD` and `API_SERVICE`.

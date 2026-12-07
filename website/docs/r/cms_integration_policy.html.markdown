@@ -58,7 +58,7 @@ resource "alicloud_cms_integration_policy" "default" {
 
 The following arguments are supported:
 
-* `entity_group` - (Optional, ForceNew, Set) The entity group used to create the policy. See [`entity_group`](#entity_group) below.
+* `entity_group` - (Optional, ForceNew, Computed, Set) The entity group used to create the policy. See [`entity_group`](#entity_group) below.
 * `force` - (Optional, Bool) Specifies whether to force delete the cloud native appliance. Valid values:
   - `true`: Enable.
   - `false`: Disable.
@@ -75,9 +75,9 @@ The following arguments are supported:
 
 The entity_group supports the following:
 
-* `cluster_entity_type` - (Optional, ForceNew) The cluster entity type.
+* `cluster_entity_type` - (Optional, ForceNew, Computed) The cluster entity type.
 * `cluster_id` - (Optional, ForceNew) The cluster ID.
-* `entity_user_id` - (Optional, ForceNew, Available since v2.1.0) The ID of the user who owns the cluster.
+* `entity_user_id` - (Optional, ForceNew, Computed, Available since v2.1.0) The ID of the user who owns the cluster.
 * `disable_policy_share` - (Optional, Bool, ForceNew, Available since v2.1.0) Specifies whether to disable unique policy binding. Default Value: `false`. Valid values: `true`, `false`.
 * `cluster_namespace` - (Optional, ForceNew, Available since v2.1.0) The cluster Namespace.
 

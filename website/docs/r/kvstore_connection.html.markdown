@@ -93,8 +93,8 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when creating the Tair (Redis OSS-Compatible) And Memcache (KVStore) connection (until it reaches the initial `Normal` status).
-* `update` - (Defaults to 5 mins) Used when updating the Tair (Redis OSS-Compatible) And Memcache (KVStore) connection (until it reaches the initial `Normal` status).
-* `delete` - (Defaults to 30 mins) Used when deleting the Tair (Redis OSS-Compatible) And Memcache (KVStore) connection (until it reaches the initial `Normal` status).
+* `delete` - (Defaults to 5 mins) Used when deleting the Tair (Redis OSS-Compatible) And Memcache (KVStore) connection (until it reaches the initial `Normal` status).
+* `update` - (Defaults to 30 mins) Used when updating the Tair (Redis OSS-Compatible) And Memcache (KVStore) connection (until it reaches the initial `Normal` status).
 
 ## Import
 

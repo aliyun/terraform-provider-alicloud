@@ -28,7 +28,7 @@ output "first_instance_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of instance IDs.
+* `ids` - (Optional, Computed) A list of instance IDs.
 * `lang` - (Optional) Language.
 * `user_client_ip` - (Optional) The IP address of the client.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

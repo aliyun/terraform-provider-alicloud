@@ -30,7 +30,7 @@ output "first_config_rule_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Config Rule IDs.
+* `ids` - (Optional, Computed) A list of Config Rule IDs.
 * `status` - (Optional, Available since v1.124.1) The status of the config rule, valid values: `ACTIVE`, `DELETING`, `EVALUATING` and `INACTIVE`.
 * `rule_name` - (Optional, Available since v1.124.1) The name of config rule.
 * `risk_level` - (Optional) The risk level of Config Rule. Valid values: `1`: Critical ,`2`: Warning , `3`: Info.

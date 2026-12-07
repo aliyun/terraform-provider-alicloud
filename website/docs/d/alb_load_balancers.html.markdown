@@ -110,7 +110,7 @@ The following arguments are supported:
 
 * `address_type` - (Optional) The type of IP address that the ALB instance uses to provide services. Valid values: `Intranet`, `Internet`.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
-* `ids` - (Optional, List)  A list of Load Balancer IDs.
+* `ids` - (Optional, Computed, List)  A list of Load Balancer IDs.
 * `load_balancer_business_status` - (Optional, Available since v1.142.0) Load Balancing of the Service Status. Valid Values: `Abnormal`and `Normal`.
 * `load_balancer_ids` - (Optional) The load balancer ids.
 * `load_balancer_name` - (Optional) The name of the resource.

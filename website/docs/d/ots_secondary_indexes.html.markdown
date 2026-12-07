@@ -36,7 +36,7 @@ The following arguments are supported:
 
 * `instance_name` - (Required) The name of OTS instance.
 * `table_name` - (Required) The name of OTS table.
-* `ids` - (Optional) A list of secondary index IDs.
+* `ids` - (Optional, Computed) A list of secondary index IDs.
 * `name_regex` - (Optional) A regex string to filter results by secondary index name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
@@ -46,7 +46,7 @@ The following arguments are supported:
 
 See [`indexes`](#indexes) below for the structure of each index entry.
 
-* `defined_columns` - (Optional) A list of defined column for index, referenced from Table's primary keys or predefined columns.
+* `defined_columns` - (Optional, Computed) A list of defined column for index, referenced from Table's primary keys or predefined columns.
 
 ## Attributes Reference
 

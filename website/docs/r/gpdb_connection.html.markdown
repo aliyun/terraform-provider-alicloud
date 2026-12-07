@@ -73,7 +73,7 @@ resource "alicloud_gpdb_connection" "default" {
 The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew) The Id of instance that can run database.
-* `connection_prefix` - (Optional, ForceNew) Prefix of an Internet connection string. It must be checked for uniqueness. It may consist of lowercase letters, numbers, and underlines, and must start with a letter and have no more than 30 characters. Default to `<instance_id>` + '-tf'.
+* `connection_prefix` - (Optional, ForceNew, Computed) Prefix of an Internet connection string. It must be checked for uniqueness. It may consist of lowercase letters, numbers, and underlines, and must start with a letter and have no more than 30 characters. Default to `<instance_id>` + '-tf'.
 * `port` - (Optional) Internet connection port. Valid value: `3200-3999`. Default to `3306`.
 
 ## Attributes Reference

@@ -96,7 +96,7 @@ The following arguments are supported:
 * `gateway_type` - (Required, ForceNew) The gateway type.
 * `kms_config` - (Required, ForceNew) The KMS config of the secret. See [`kms_config`](#kms_config) below.
 * `name` - (Required, ForceNew) The secret name.
-* `secret_data` - (Required) The KMS credential value.
+* `secret_data` - (Required, Sensitive) The KMS credential value.
 * `secret_source` - (Required, ForceNew) The source of the key.
 
 ---

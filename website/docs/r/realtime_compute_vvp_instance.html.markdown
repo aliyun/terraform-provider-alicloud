@@ -100,7 +100,7 @@ The following arguments are supported:
 * `renew_status` - (Optional, Computed) The renewal status of the subscription instance. It only takes effect when `payment_type = "Subscription"`. Valid values: `AutoRenewal`, `ManualRenewal`, `NotRenewal`.
 * `renewal_duration_unit` - (Optional, Computed) The unit of the auto-renewal period. It only takes effect when `payment_type = "Subscription"` and `renew_status = "AutoRenewal"`. Valid values: `M` (month), `Y` (year).
 * `resource_group_id` - (Optional, Computed) The resource group to which the newly purchased instance belongs.
-* `resource_spec` - (Optional) Resource specifications. See [`resource_spec`](#resource_spec) below.
+* `resource_spec` - (Optional, Computed) Resource specifications. See [`resource_spec`](#resource_spec) below.
 * `storage` - (Required, ForceNew) Store information. See [`storage`](#storage) below.
 * `default_namespace_resource_spec` - (Optional, ForceNew, Available since v2.2.0) The default namespace resource configuration. See [`default_namespace_resource_spec`](#default_namespace_resource_spec) below.
 * `vswitch_ids` - (Required, ForceNew) Virtual Switch ID.
@@ -115,8 +115,8 @@ The following arguments are supported:
 
 The resource_spec supports the following:
 
-* `cpu` - (Optional) CPU number.
-* `memory_gb` - (Optional) Memory size.
+* `cpu` - (Optional, Computed) CPU number.
+* `memory_gb` - (Optional, Computed) Memory size.
 
 ---
 
@@ -156,9 +156,9 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Vvp Instance.
-* `delete` - (Defaults to 5 mins) Used when delete the Vvp Instance.
-* `update` - (Defaults to 5 mins) Used when update the Vvp Instance.
+* `create` - (Defaults to 35 mins) Used when create the Vvp Instance.
+* `delete` - (Defaults to 35 mins) Used when delete the Vvp Instance.
+* `update` - (Defaults to 35 mins) Used when update the Vvp Instance.
 
 ## Import
 

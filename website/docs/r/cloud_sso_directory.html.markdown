@@ -46,14 +46,14 @@ The following arguments are supported:
 
 * `directory_global_access_status` - (Optional, Computed, Available since v1.248.0) Directory Global Acceleration activation status
 * `directory_name` - (Optional) DirectoryName
-* `login_preference` - (Optional, List, Available since v1.248.0) Login preferences See [`login_preference`](#login_preference) below.
+* `login_preference` - (Optional, Computed, List, Available since v1.248.0) Login preferences See [`login_preference`](#login_preference) below.
 * `mfa_authentication_status` - (Optional, Computed) MFA Authentication Status
-* `mfa_authentication_setting_info` - (Optional, List, Available since v1.248.0) Global MFA verification configuration. See [`mfa_authentication_setting_info`](#mfa_authentication_setting_info) below.
+* `mfa_authentication_setting_info` - (Optional, Computed, List, Available since v1.248.0) Global MFA verification configuration. See [`mfa_authentication_setting_info`](#mfa_authentication_setting_info) below.
 * `password_policy` - (Optional, Computed, List, Available since v1.248.0) Password policy See [`password_policy`](#password_policy) below.
 * `saml_identity_provider_configuration` - (Optional, Computed, List) Identity Provider (IDP) See [`saml_identity_provider_configuration`](#saml_identity_provider_configuration) below.
 * `scim_synchronization_status` - (Optional, Computed) SCIM Synchronization Status
 * `saml_service_provider` - (Optional, Computed, List, Available since v1.248.0) SP information. See [`saml_service_provider`](#saml_service_provider) below.
-* `user_provisioning_configuration` - (Optional, List, Available since v1.248.0) User Provisioning configuration See [`user_provisioning_configuration`](#user_provisioning_configuration) below.
+* `user_provisioning_configuration` - (Optional, Computed, List, Available since v1.248.0) User Provisioning configuration See [`user_provisioning_configuration`](#user_provisioning_configuration) below.
 
 ---
 
@@ -93,11 +93,11 @@ The password_policy supports the following:
 The saml_identity_provider_configuration supports the following:
 
 * `binding_type` - (Optional, ForceNew, Computed, Available since v1.248.0) The Binding method for initiating a SAML request.
-* `encoded_metadata_document` - (Optional, Computed) EncodedMetadataDocument
-* `entity_id` - (Optional, ForceNew, Available since v1.248.0) EntityId
-* `login_url` - (Optional, ForceNew, Available since v1.248.0) LoginUrl
+* `encoded_metadata_document` - (Optional, Sensitive) EncodedMetadataDocument
+* `entity_id` - (Optional, ForceNew, Computed, Available since v1.248.0) EntityId
+* `login_url` - (Optional, ForceNew, Computed, Available since v1.248.0) LoginUrl
 * `sso_status` - (Optional, Computed) SSOStatus
-* `want_request_signed` - (Optional, ForceNew, Available since v1.248.0) SP Request whether the signature is required
+* `want_request_signed` - (Optional, ForceNew, Computed, Available since v1.248.0) SP Request whether the signature is required
 
 ---
 
@@ -115,8 +115,8 @@ The saml_service_provider supports the following:
 
 The user_provisioning_configuration supports the following:
 
-* `default_landing_page` - (Optional, Available since v1.248.0) The duration of the Session after the user logs in.
-* `session_duration` - (Optional, Available since v1.248.0) The duration of the Session after the user logs in.
+* `default_landing_page` - (Optional, Computed, Available since v1.248.0) The duration of the Session after the user logs in.
+* `session_duration` - (Optional, Computed, Available since v1.248.0) The duration of the Session after the user logs in.
 
 ## Attributes Reference
 

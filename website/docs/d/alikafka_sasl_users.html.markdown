@@ -79,7 +79,7 @@ output "alikafka_sasl_users_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Sasl User IDs.
+* `ids` - (Optional, Computed, List) A list of Sasl User IDs.
 * `name_regex` - (Optional) A regex string to filter results by Sasl User name.
 * `instance_id` - (Required) The ID of the instance.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

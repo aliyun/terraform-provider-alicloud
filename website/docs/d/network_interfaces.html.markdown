@@ -96,7 +96,7 @@ output "eni0_name" {
 
 The following arguments are supported:
 
-* `ids` - (Optional)  A list of ENI IDs.
+* `ids` - (Optional, Computed)  A list of ENI IDs.
 * `name_regex` - (Optional) A regex string to filter results by ENI name.
 * `vpc_id` - (Optional) The VPC ID linked to ENIs.
 * `vswitch_id` - (Optional) The vSwitch ID linked to ENIs.

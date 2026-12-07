@@ -50,7 +50,7 @@ resource "alicloud_pai_service" "default" {
 The following arguments are supported:
 
 * `develop` - (Optional) Specifies whether to enter development mode. Valid values: `true`, `false`.
-* `service_config` - (Required, JsonString) Service configuration information. Please refer to [Parameters of Model Services](https://www.alibabacloud.com/help/en/pai/user-guide/parameters-of-model-services).
+* `service_config` - (Required, String) Service configuration information. Please refer to [Parameters of Model Services](https://www.alibabacloud.com/help/en/pai/user-guide/parameters-of-model-services).
 * `status` - (Optional, Computed) Service Current Status.
 * `tags` - (Optional, Map, Available since v1.245.0) The custom label.
 * `workspace_id` - (Optional) The workspace ID.

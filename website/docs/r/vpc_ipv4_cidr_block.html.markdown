@@ -72,6 +72,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Ipv4 Cidr Block.
 * `delete` - (Defaults to 5 mins) Used when delete the Ipv4 Cidr Block.
+* `update` - (Defaults to 5 mins) Used when update the Ipv4 Cidr Block.
 
 ## Import
 

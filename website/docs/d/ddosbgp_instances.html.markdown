@@ -48,7 +48,7 @@ output "instance" {
 The following arguments are supported:
 
 * `name_regex` - (Optional) A regex string to filter results by the instance name.
-* `ids` - (Optional) A list of instance IDs.
+* `ids` - (Optional, Computed) A list of instance IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

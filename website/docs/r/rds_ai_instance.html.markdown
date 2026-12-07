@@ -62,16 +62,16 @@ The following arguments are supported:
 
 * `app_name` - (Required, ForceNew) The name of the new AI application.
 * `app_type` - (Required, ForceNew) Application type. Currently, only `supabase` is supported.
-* `auth_config_list` - (Optional, Set) Authentication information list. See [`auth_config_list`](#auth_config_list) below.
+* `auth_config_list` - (Optional, Computed, Set) Authentication information list. See [`auth_config_list`](#auth_config_list) below.
 * `ca_type` - (Optional) The type of the certificate. Currently, only `custom` is supported. A custom certificate is used.
 
   -> **NOTE:**  When `ssl_enabled` is set to `1`, this parameter must be configured.
 
 * `db_instance_name` - (Optional, ForceNew) The ID of the RDS PostgreSQL database instance accessed by the AI application.
   supports only **newly purchased empty RDS PostgreSQL instances**. The major version is `17`, and the minor version is **20250630 or later**.>
-* `dashboard_password` - (Optional) Supabase Dashboard password.
+* `dashboard_password` - (Optional, Sensitive) Supabase Dashboard password.
   The password must be 8 to 32 characters in length and contain three or more characters: uppercase letters, lowercase letters, numbers, and underscores (_).
-* `database_password` - (Optional) The RDS Database access password.
+* `database_password` - (Optional, Sensitive) The RDS Database access password.
   The password must be 8 to 32 characters in length and contain three or more characters: uppercase letters, lowercase letters, numbers, and underscores (_).
 * `initialize_with_existing_data` - (Optional, Bool) Whether to recover from existing PG data. Valid values:
   - `true`: Yes.
@@ -100,8 +100,8 @@ The following arguments are supported:
 
   -> **NOTE:**  When `ca_type` is set to `custom`, this parameter must be configured.
 
-* `status` - (Optional) The status of the instance. Valid values: `Running`, `Stopped`.
-* `storage_config_list` - (Optional, Set) A list of storage configurations. See [`storage_config_list`](#storage_config_list) below.
+* `status` - (Optional, Computed) The status of the instance. Valid values: `Running`, `Stopped`.
+* `storage_config_list` - (Optional, Computed, Set) A list of storage configurations. See [`storage_config_list`](#storage_config_list) below.
 
 ---
 
@@ -133,7 +133,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 20 mins) Used when create the Instance.
 * `delete` - (Defaults to 5 mins) Used when delete the Instance.
-* `update` - (Defaults to 5 mins) Used when update the Instance.
+* `update` - (Defaults to 10 mins) Used when update the Instance.
 
 ## Import
 

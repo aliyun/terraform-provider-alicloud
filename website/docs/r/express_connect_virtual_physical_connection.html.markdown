@@ -65,7 +65,7 @@ The following arguments are supported:
   - **PayByPhysicalConnectionOwner**: indicates that the owner of the physical line associated with the shared line pays.
   - **PayByVirtualPhysicalConnectionOwner**: indicates that the owner of the shared line pays.
 * `parent_physical_connection_id` - (Required, ForceNew) The ID of the instance of the physical connection.
-* `resource_group_id` - (Optional, ForceNew) The resource group id.
+* `resource_group_id` - (Optional, ForceNew, Computed) The resource group id.
 * `spec` - (Required, ForceNew) The bandwidth value of the shared line. Valid values: `50M`, `100M`, `200M`, `300M`, `400M`, `500M`, `1G`, `2G`, `5G`, `8G`, and `10G`.
 
   -> **NOTE:** : By default, the values of 2G, 5G, 8G, and 10G are unavailable. If you want to specify these values, contact your customer manager. Unit: **M** indicates Mbps, **G** indicates Gbps.
@@ -102,8 +102,8 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Virtual Physical Connection.
-* `delete` - (Defaults to 5 mins) Used when delete the Virtual Physical Connection.
-* `update` - (Defaults to 5 mins) Used when update the Virtual Physical Connection.
+* `delete` - (Defaults to 300 mins) Used when delete the Virtual Physical Connection.
+* `update` - (Defaults to 300 mins) Used when update the Virtual Physical Connection.
 
 ## Import
 

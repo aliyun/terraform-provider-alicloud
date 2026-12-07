@@ -138,7 +138,7 @@ The following arguments are supported:
 * `group_id` - (Required, ForceNew) The api gateway that the api belongs to. Defaults to `null`.
 * `description` - (Required) The description of the api. Defaults to `null`.
 * `auth_type` - (Required) The authorization Type including APP and ANONYMOUS. Defaults to `null`.
-* `app_code_auth_type` - (Optional, Available since v1.292.0) The App Code authentication type, only valid when `auth_type` is `APP`. Valid values: `DISABLE`, `HEADER` and `HEADER_QUERY`. If not set, the default value `DEFAULT` is used.
+* `app_code_auth_type` - (Optional, Computed, Available since v1.292.0) The App Code authentication type, only valid when `auth_type` is `APP`. Valid values: `DISABLE`, `HEADER` and `HEADER_QUERY`. If not set, the default value `DEFAULT` is used.
 * `request_config` - (Required, List) The `request_config` block defines how users can send requests to your API. See [`request_config`](#request_config) below.
 * `service_type` - (Required) The type of backend service. Type including HTTP, VPC, FunctionCompute and MOCK. Defaults to `null`.
 * `http_service_config` - (Optional, List) `http_service_config` defines the config when `service_type` selected `HTTP`. See [`http_service_config`](#http_service_config) below.
@@ -149,7 +149,7 @@ The following arguments are supported:
 * `constant_parameters` - (Optional, List) `constant_parameters` defines the constant parameters of the api. See [`constant_parameters`](#constant_parameters) below.
 * `system_parameters` - (Optional, List) `system_parameters` defines the system parameters of the api. See [`system_parameters`](#system_parameters) below.
 * `stage_names` - (Optional, Type: list) Stages that the api need to be deployed. Valid values: `RELEASE`, `PRE`, `TEST`, or any custom stage name created via `alicloud_api_gateway_stage_model`.
-* `force_nonce_check` - (Optional, Type: bool, Available in v1.140+) Whether to prevent API replay attack. Default value: `false`.
+* `force_nonce_check` - (Optional, Computed, Type: bool, Available in v1.140+) Whether to prevent API replay attack. Default value: `false`.
 * `backend_id` - (Optional, Available since v1.279.0) The ID of the API Gateway Backend. When specified, the API references an existing backend created by `alicloud_api_gateway_backend`.
 * `backend_enabled` - (Optional, Available since v1.279.0) Specifies whether to enable the backend service. When set to `true`, the `backend_id` will be sent to the API.
 
@@ -176,8 +176,8 @@ The http_service_config mapping supports the following:
 * `method` - (Required) The http method of backend service.
 * `timeout` - (Required) Backend service time-out time; unit: millisecond.
 * `aone_name` - (Optional) The name of aone.
-* `content_type_category` - (Optional, Available since v1.228.0) The content type category of backend service which supports values of `DEFAULT`,`CUSTOM` and `CLIENT`.
-* `content_type_value` - (Optional, Available since v1.228.0) The content type value of backend service.
+* `content_type_category` - (Optional, Computed, Available since v1.228.0) The content type category of backend service which supports values of `DEFAULT`,`CUSTOM` and `CLIENT`.
+* `content_type_value` - (Optional, Computed, Available since v1.228.0) The content type value of backend service.
 
 ---
 
@@ -191,8 +191,8 @@ The http_vpc_service_config mapping supports the following:
 * `timeout` - (Required) Backend service time-out time. Unit: millisecond.
 * `aone_name` - (Optional) The name of aone.
 * `vpc_scheme` - (Optional, Available since v1.228.0) The vpc scheme of backend service which supports values of `HTTP` and `HTTPS`.
-* `content_type_category` - (Optional, Available since v1.228.0) The content type category of backend service which supports values of `DEFAULT`,`CUSTOM` and `CLIENT`.
-* `content_type_value` - (Optional, Available since v1.228.0) The content type value of backend service.
+* `content_type_category` - (Optional, Computed, Available since v1.228.0) The content type category of backend service which supports values of `DEFAULT`,`CUSTOM` and `CLIENT`.
+* `content_type_value` - (Optional, Computed, Available since v1.228.0) The content type value of backend service.
 
 ---
 
@@ -208,7 +208,7 @@ The fc_service_config mapping supports the following:
 * `qualifier` - (Optional, Available in v1.219.0) The qualifier of function name of compute service.
 * `function_base_url` - (Optional, Available in v1.219.0) The base url of function compute service. Required if `function_type` is `HttpTrigger`.
 * `path` - (Optional, Available in v1.219.0) The path of function compute service. Required if `function_type` is `HttpTrigger`.
-* `method` - (Optional, Available in v1.219.0) The http method of function compute service. Required if `function_type` is `HttpTrigger`.
+* `method` - (Optional, Computed, Available in v1.219.0) The http method of function compute service. Required if `function_type` is `HttpTrigger`.
 * `only_business_path` - (Optional, Available in v1.219.0) Whether to filter path in `function_base_url`. Optional if `function_type` is `HttpTrigger`.
 * `arn_role` - (Required) RAM role arn attached to the Function Compute service. This governs both who / what can invoke your Function, as well as what resources our Function has access to. See [User Permissions](https://www.alibabacloud.com/help/doc-detail/52885.htm) for more details.
 * `timeout` - (Required) Backend service time-out time; unit: millisecond.

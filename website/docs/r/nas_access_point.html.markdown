@@ -102,9 +102,9 @@ The following arguments are supported:
   - `true`: The RAM policy is enabled.
   - `false`: The RAM policy is disabled.
 * `file_system_id` - (Required, ForceNew) The ID of the file system.
-* `posix_user` - (Optional, ForceNew, Set) The Posix user. See [`posix_user`](#posix_user) below.
-* `root_path` - (Optional, ForceNew) The root directory of the access point.
-* `root_path_permission` - (Optional, ForceNew, Set) Root permissions. See [`root_path_permission`](#root_path_permission) below.
+* `posix_user` - (Optional, ForceNew, Computed, Set) The Posix user. See [`posix_user`](#posix_user) below.
+* `root_path` - (Optional, ForceNew, Computed) The root directory of the access point.
+* `root_path_permission` - (Optional, ForceNew, Computed, Set) Root permissions. See [`root_path_permission`](#root_path_permission) below.
 * `vswitch_id` - (Required, ForceNew) The vSwitch ID.
 * `vpc_id` - (Required, ForceNew) The ID of the VPC.
 
@@ -114,8 +114,8 @@ The following arguments are supported:
 
 The posix_user supports the following:
 
-* `posix_group_id` - (Optional, ForceNew, Int) The ID of the Posix user group.
-* `posix_user_id` - (Optional, ForceNew, Int) The Posix user ID.
+* `posix_group_id` - (Optional, ForceNew, Computed, Int) The ID of the Posix user group.
+* `posix_user_id` - (Optional, ForceNew, Computed, Int) The Posix user ID.
 
 ---
 
@@ -123,8 +123,8 @@ The posix_user supports the following:
 
 The root_path_permission supports the following:
 
-* `owner_group_id` - (Optional, ForceNew, Int) The ID of the primary user group.
-* `owner_user_id` - (Optional, ForceNew, Int) The owner user ID.
+* `owner_group_id` - (Optional, ForceNew, Computed, Int) The ID of the primary user group.
+* `owner_user_id` - (Optional, ForceNew, Computed, Int) The owner user ID.
 * `permission` - (Optional, ForceNew) The Portable Operating System Interface for UNIX (POSIX) permission.
 
 ## Attributes Reference

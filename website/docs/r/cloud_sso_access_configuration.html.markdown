@@ -69,7 +69,7 @@ The following arguments are supported:
 
 * `directory_id` - (Required, ForceNew) The ID of the Directory.
 * `access_configuration_name` - (Required, ForceNew) The name of the access configuration. The name can be up to `32` characters long and can contain letters, digits, and hyphens (-).
-* `session_duration` - (Optional, Int) The SessionDuration of the Access Configuration. Unit: Seconds. Valid values: `900` to `43200`.
+* `session_duration` - (Optional, Computed, Int) The SessionDuration of the Access Configuration. Unit: Seconds. Valid values: `900` to `43200`.
 * `relay_state` - (Optional) The RelayState of the Access Configuration, Cloud SSO users use this access configuration to access the RD account, the initial access page address. Must be the Alibaba Cloud console page, the default is the console home page.
 * `description` - (Optional) The description of the access configuration. The description can be up to `1024` characters in length.
 * `permission_policies` - (Optional, Set) The Policy List. See [`permission_policies`](#permission_policies) below.

@@ -61,7 +61,7 @@ The following arguments are supported:
 
 * `bucket` - (Required, ForceNew) The name of the bucket
 * `retention_period_in_days` - (Optional, Int) The specified number of days to retain the Object.
-* `status` - (Optional) The status of the compliance retention policy. Optional values:
+* `status` - (Optional, Computed) The status of the compliance retention policy. Optional values:
   - `InProgress`: After a compliance retention policy is created, the policy is in the InProgress status by default, and the validity period of this status is 24 hours.
   - `Locked`: The compliance retention policy is Locked.
 

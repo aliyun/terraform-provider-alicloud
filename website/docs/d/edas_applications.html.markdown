@@ -30,7 +30,7 @@ output "first_application_name" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) An ids string to filter results by the application id.
+* `ids` - (Optional, Computed) An ids string to filter results by the application id.
 * `name_regex` - (Optional) A regex string to filter results by the application name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

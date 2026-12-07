@@ -148,7 +148,7 @@ The following arguments are supported:
 
 * `accelerator_id` - (Required, ForceNew) The ID of the Global Accelerator instance.
 * `listener_id` - (Required, ForceNew) The ID of the listener.
-* `priority` - (Optional, Int) Forwarding policy priority.
+* `priority` - (Optional, Computed, Int) Forwarding policy priority.
 * `forwarding_rule_name` - (Optional) Forwarding policy name. The length of the name is 2-128 English or Chinese characters. It must start with uppercase and lowercase letters or Chinese characters. It can contain numbers, half width period (.), underscores (_) And dash (-).
 * `rule_conditions` - (Required, Set) Forwarding condition list. See [`rule_conditions`](#rule_conditions) below.
 * `rule_actions` - (Required, Set) Forward action. See [`rule_actions`](#rule_actions) below.

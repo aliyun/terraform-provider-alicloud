@@ -78,7 +78,7 @@ The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew) The id of Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance.
 * `backup_time` - (Optional) Backup time, in the format of HH:mmZ- HH:mm Z.
-* `backup_period` - (Optional) Backup Cycle. Allowed values: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday.
+* `backup_period` - (Optional, Computed) Backup Cycle. Allowed values: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday.
 
 ## Attributes Reference
 

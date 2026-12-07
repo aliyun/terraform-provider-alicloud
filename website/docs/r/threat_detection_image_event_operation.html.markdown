@@ -72,8 +72,8 @@ The following arguments are supported:
 * `event_type` - (Required, ForceNew) The alert type.
 * `note` - (Optional, Available since v1.255.0) The remarks.
 * `operation_code` - (Required, ForceNew) The operation code.
-* `scenarios` - (Optional) The application scope of the rule.
-* `source` - (Optional, ForceNew, Available since v1.255.0) The source of the whitelist. Valid values:
+* `scenarios` - (Optional, Computed) The application scope of the rule.
+* `source` - (Optional, ForceNew, Computed, Available since v1.255.0) The source of the whitelist. Valid values:
 
   - `default`: image.
   - `agentless`: agentless detection.

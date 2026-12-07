@@ -112,7 +112,7 @@ output "arms_env_features_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of ARMS Env Feature IDs.
+* `ids` - (Optional, Computed, List) A list of ARMS Env Feature IDs.
 * `name_regex` - (Optional) A regex string to filter results by ARMS Env Feature name.
 * `environment_id` - (Required) The ID of the environment instance.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

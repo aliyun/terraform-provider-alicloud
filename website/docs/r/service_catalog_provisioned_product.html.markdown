@@ -56,7 +56,7 @@ The following arguments are supported:
 * `portfolio_id` - (Optional) Product mix ID.> When there is a default Startup option, there is no need to fill in the portfolio. When there is no default Startup option, you must fill in the portfolio.
 * `product_id` - (Required) Product ID.
 * `product_version_id` - (Required) Product version ID.
-* `provisioned_product_id` - (Optional) The ID of the instance.
+* `provisioned_product_id` - (Optional, Computed) The ID of the instance.
 * `provisioned_product_name` - (Required, ForceNew) The name of the instance.The length is 1~128 characters.
 * `stack_region_id` - (Required, ForceNew) The ID of the region to which the resource stack of the Alibaba Cloud resource orchestration service (ROS) belongs.
 * `tags` - (Optional) A mapping of tags to assign to the resource.

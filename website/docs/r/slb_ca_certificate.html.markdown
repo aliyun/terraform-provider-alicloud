@@ -78,9 +78,9 @@ resource "alicloud_slb_ca_certificate" "foo-heredoc" {
 
 The following arguments are supported:
 
-* `ca_certificate_name` - (Optional, Available since v1.123.1) Name of the CA Certificate.
+* `ca_certificate_name` - (Optional, Computed, Available since v1.123.1) Name of the CA Certificate.
 * `ca_certificate` - (Required, ForceNew) the content of the CA certificate.
-* `resource_group_id` - (Optional, ForceNew, Available since v1.58.0) The Id of resource group which the `slb_ca` certificate belongs.
+* `resource_group_id` - (Optional, ForceNew, Computed, Available since v1.58.0) The Id of resource group which the `slb_ca` certificate belongs.
 * `tags` - (Optional, Available since v1.66.0) A mapping of tags to assign to the resource.
 * `name` - (Deprecated) Field `name` has been deprecated from provider version 1.123.1. New field `ca_certificate_name` instead
 

@@ -28,7 +28,7 @@ data "alicloud_ssl_vpn_servers" "foo" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) IDs of the SSL-VPN servers.
+* `ids` - (Optional, Computed) IDs of the SSL-VPN servers.
 * `vpn_gateway_id` - (Optional) Use the VPN gateway ID as the search key.
 * `name_regex` - (Optional) A regex string of SSL-VPN server name.
 * `output_file` - (Optional) Save the result to the file.

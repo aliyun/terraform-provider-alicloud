@@ -47,7 +47,7 @@ The following arguments are supported:
 * `payment_type` - (Optional) The billing method of the EIP. Valid values: `Subscription` and `PayAsYouGo`.
 * `resource_group_id` - (Optional) The ID of the resource group.
 * `segment_instance_id` - (Optional) The IDs of the contiguous EIPs.  This value is returned only when contiguous EIPs are specified.
-* `status` - (Optional) The status of the EIP. Valid values:  `Associating`: The EIP is being associated. `Unassociating`: The EIP is being disassociated. `InUse`: The EIP is allocated. `Available`:The EIP is available.
+* `status` - (Optional) The status of the EIP. Valid values:  `Associating`, `Available`, `InUse`, `Unassociating`. `Unassociating`: The EIP is being disassociated. `InUse`: The EIP is allocated. `Available`:The EIP is available.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
 The following arguments will be discarded. Please use new fields as soon as possible:

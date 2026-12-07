@@ -125,7 +125,7 @@ The name must be 1 to 128 characters in length, and can contain letters, digits,
 * `vpc_id` - (Required, ForceNew) The VPC ID.
 * `vpc_owner_id` - (Optional, ForceNew, Computed) VpcOwnerId
 * `zone_mappings` - (Required, List) ZoneMappingss See [`zone_mappings`](#zone_mappings) below.
-* `resource_type` - (Optional, ForceNew) The resource type of the transit router vpc attachment. Default value: `VPC`. Valid values: `VPC`.
+* `resource_type` - (Optional, ForceNew, Computed) The resource type of the transit router vpc attachment. Default value: `VPC`. Valid values: `VPC`.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 

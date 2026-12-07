@@ -85,8 +85,8 @@ The following arguments are supported:
 
 The certificate supports the following:
 * `cert_id` - (Optional, Computed) Certificate Identifier
-* `certificate` - (Optional) The certificate public key.
-* `private_key` - (Optional) The certificate private key.
+* `certificate` - (Optional, Sensitive) The certificate public key.
+* `private_key` - (Optional, Sensitive) The certificate private key.
 
 ## Attributes Reference
 
@@ -111,7 +111,8 @@ The certificate supports the following attributes:
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
-* `create` - (Defaults to 5 mins) Used when create the Bucket Cname.
+
+* `create` - (Defaults to 10 mins) Used when create the Bucket Cname.
 * `delete` - (Defaults to 5 mins) Used when delete the Bucket Cname.
 * `update` - (Defaults to 5 mins) Used when update the Bucket Cname.
 

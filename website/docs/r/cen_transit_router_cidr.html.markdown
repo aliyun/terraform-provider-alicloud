@@ -55,7 +55,7 @@ The following arguments are supported:
 * `cidr` - (Required) The new CIDR block of the transit router.
 * `description` - (Optional) The new description of the transit router CIDR block.
 The description must be 1 to 256 characters in length, and cannot start with http:// or https://. You can also leave this parameter empty.
-* `publish_cidr_route` - (Optional) Specifies whether to allow the system to automatically add a route that points to the CIDR block to the route table of the transit router.
+* `publish_cidr_route` - (Optional, Computed) Specifies whether to allow the system to automatically add a route that points to the CIDR block to the route table of the transit router.
 
   - `true` (default)
 

@@ -53,7 +53,7 @@ resource "alicloud_cen_transit_router_grant_attachment" "example" {
 The following arguments are supported:
 
 * `cen_id` - (Required, ForceNew) CEN instance ID
-* `cen_owner_id` - (Required, ForceNew, Int) The ID of the account of the CEN instance.
+* `cen_owner_id` - (Required, ForceNew, String) The ID of the account of the CEN instance.
 * `instance_id` - (Required, ForceNew) The ID of the network instance.
 * `instance_type` - (Required, ForceNew) The type of the network instance.
   - `VPC`: VPC instance.

@@ -31,7 +31,7 @@ data "alicloud_snapshots" "snapshots" {
 The following arguments are supported:
 
 * `encrypted` - (Optional) Queries the encrypted snapshots. Optional values: `true`: Encrypted snapshots. `false`: No encryption attribute limit. Default value: `false`.
-* `ids` - (Optional)  A list of snapshot IDs.
+* `ids` - (Optional, Computed)  A list of snapshot IDs.
 * `name_regex` - (Optional) A regex string to filter results by snapshot name.
 * `status` - (Optional) The specified snapshot status. Default value: `all`. Optional values:
   * progressing: The snapshots are being created.

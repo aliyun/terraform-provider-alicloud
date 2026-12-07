@@ -65,7 +65,7 @@ The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew) The ID of the Anti-DDoS Origin instance.
 * `ip` - (Required, ForceNew) The IP address that you want to add.
-* `member_uid` - (Optional, ForceNew, Available since v1.225.1) The member to which the asset belongs.
+* `member_uid` - (Optional, ForceNew, Computed, Available since v1.225.1) The member to which the asset belongs.
 * `resource_group_id` - (Deprecated since v1.259.0) Field `resource_group_id` has been deprecated from provider version 1.259.0.
 
 ## Attributes Reference
@@ -81,6 +81,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Ip.
 * `delete` - (Defaults to 5 mins) Used when delete the Ip.
+* `update` - (Defaults to 5 mins) Used when update the Ip.
 
 ## Import
 

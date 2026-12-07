@@ -64,7 +64,7 @@ The following arguments are supported:
 * `instance_spec` - (Required, ForceNew) The specification of segment nodes.
   * When `db_instance_category` is `HighAvailability`, Valid values: `2C16G`, `4C32G`, `16C128G`.
   * When `db_instance_category` is `Basic`, Valid values: `2C8G`, `4C16G`, `8C32G`, `16C64G`.
-* `db_instance_category` - (Optional, ForceNew, Available since v1.158.0) The edition of the instance. Valid values: `Basic`, `HighAvailability`. Default value: `HighAvailability`.
+* `db_instance_category` - (Optional, ForceNew, Computed, Available since v1.158.0) The edition of the instance. Valid values: `Basic`, `HighAvailability`. Default value: `HighAvailability`.
 * `db_instance_description` - (Optional) The description of ADB PG instance. It is a string of 2 to 256 characters.
 * `instance_network_type` - (Optional, ForceNew) The network type of ADB PG instance. Only `VPC` supported now.
 * `payment_type` - (Optional, ForceNew) Valid values are `PayAsYouGo`, `Subscription`. Default to `PayAsYouGo`.
@@ -74,9 +74,9 @@ The following arguments are supported:
 * `payment_duration` - (Optional) The subscription period. Valid values: `1~12`. It is valid when `payment_type` is `Subscription`.
 
   -> **NOTE:** Will not take effect after modifying `payment_duration` for now, if you want to renew a PayAsYouGo instance, need to do in on aliyun console.
-* `zone_id` - (Optional, ForceNew) The Zone to launch the ADB PG instance. If specified, must be consistent with the zone where the vswitch is located.
+* `zone_id` - (Optional, ForceNew, Computed) The Zone to launch the ADB PG instance. If specified, must be consistent with the zone where the vswitch is located.
 * `vswitch_id` - (Required, ForceNew) The virtual switch ID to launch ADB PG instances in one VPC.
-* `security_ip_list` - (Optional) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]).
+* `security_ip_list` - (Optional, Computed) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]).
 * `tags` - (Optional, Available since v1.158.0) A mapping of tags to assign to the resource.
 * `encryption_key` - (Optional, ForceNew, Available since v1.158.0) The ID of the encryption key.
 

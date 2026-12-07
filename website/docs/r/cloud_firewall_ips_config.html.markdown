@@ -84,6 +84,9 @@ The following attributes are exported:
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 5 mins) Used when create the IPS Config.
+* `delete` - (Defaults to 5 mins) Used when delete the IPS Config.
 * `update` - (Defaults to 5 mins) Used when update the IPS Config.
 
 ## Import

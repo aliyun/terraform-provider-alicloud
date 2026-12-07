@@ -49,7 +49,7 @@ The following arguments are supported:
 * `vpc_id` - (Optional) ID of the VPC that owns the vSwitch.
 * `tags` - (Optional, Available in v1.55.3+) A mapping of tags to assign to the resource.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `ids` - (Optional, Available in 1.52.0+) A list of vSwitch IDs.
+* `ids` - (Optional, Computed, Available in 1.52.0+) A list of vSwitch IDs.
 * `resource_group_id` - (Optional, Available in 1.60.0+) The Id of resource group which VSWitch belongs.
 * `dry_run` - (Optional, Available in 1.119.0+) Specifies whether to precheck this request only. Valid values: `true` and `false`.
 * `route_table_id` - (Optional, Available in 1.119.0+) The route table ID of the vSwitch.

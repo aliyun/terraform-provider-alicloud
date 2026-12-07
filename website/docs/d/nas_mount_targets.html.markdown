@@ -37,7 +37,7 @@ The following arguments are supported:
 * `mount_target_domain` - (Optional, Deprecated in 1.53.+) Field `mount_target_domain` has been deprecated from provider version 1.53.0. New field `ids` replaces it.
 * `vpc_id` - (Optional) Filter results by a specific VpcId.
 * `vswitch_id` - (Optional) Filter results by a specific VSwitchId.
-* `ids` - (Optional, Available 1.53.0+) A list of MountTargetDomain.
+* `ids` - (Optional, Computed, Available 1.53.0+) A list of MountTargetDomain.
 * `status` - (Optional, Available 1.95.0+) Filter results by the status of mount target. Valid values: `Active`, `Inactive` and `Pending`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

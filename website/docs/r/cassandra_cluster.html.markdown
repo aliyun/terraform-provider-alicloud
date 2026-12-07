@@ -54,7 +54,7 @@ The following arguments are supported:
 
 * `cluster_name` - (Optional) Cassandra cluster name. Length must be 2~128 characters long. Only Chinese characters, English letters, numbers, period `.`, underline `_`, or dash `-` are permitted.
 * `data_center_name` - (Optional) Cassandra dataCenter-1 name. Length must be 2~128 characters long. Only Chinese characters, English letters, numbers, period `.`, underline `_`, or dash `-` are permitted.
-* `zone_id` - (Optional, ForceNew) The Zone to launch the Cassandra cluster. If `vswitch_id` is not empty, this `zone_id` can be "" or consistent.
+* `zone_id` - (Optional, ForceNew, Computed) The Zone to launch the Cassandra cluster. If `vswitch_id` is not empty, this `zone_id` can be "" or consistent.
 * `major_version` - (Required, ForceNew) Cassandra major version. Now only support version `3.11`.
 * `instance_type` - (Required) Instance specification. See [Instance specifications](https://help.aliyun.com/document_detail/157445.html). Or you can call describeInstanceType api.
 * `node_count` - (Required) The node count of Cassandra dataCenter-1 default to `2`.
@@ -66,15 +66,15 @@ The following arguments are supported:
 * `auto_renew` - (Optional, ForceNew) Auto renew of dataCenter-1,`true` or `false`. System default to `false`, valid when `pay_type` = PrePaid.
 * `auto_renew_period` - (Optional, ForceNew) Period of dataCenter-1 auto renew, if auto renew is `true`, one of `1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 24, 36, 60`, valid when `pay_type` = Subscription. Unit: month.
 * `vswitch_id` - (Required, ForceNew) The `vswitch_id` of dataCenter-1, can not empty.
-* `password` - (Optional) The password of the cluster account.
+* `password` - (Optional, Sensitive) The password of the cluster account.
 * `period` - (Optional) The purchase period of the cluster. Valid when `pay_type` = Subscription.
 * `period_unit` - (Optional, ForceNew) The unit of the purchase period. Valid values are `Month`, `Year`. Valid when `pay_type` = Subscription.
 * `enable_public` - (Optional) Whether to enable public access. System default to `false`.
 * `maintain_start_time` - (Optional) The start time of the operation and maintenance time period of the cluster, in the format of HH:mmZ (UTC time).
 * `maintain_end_time` - (Optional) The end time of the operation and maintenance time period of the cluster, in the format of HH:mmZ (UTC time).
 * `tags` - (Optional) A mapping of tags to assign to the resource.
-* `ip_white` - (Optional) Set the instance's IP whitelist in VPC network.
-* `security_groups` - (Optional)  A list of security group ids to associate with.
+* `ip_white` - (Optional, Computed) Set the instance's IP whitelist in VPC network.
+* `security_groups` - (Optional, Computed)  A list of security group ids to associate with.
 
   -> **NOTE:** Now cluster_name,data_center_name,instance_type,node_count,disk_type,disk_size,maintain_start_time,maintain_end_time,tags,ip_white,security_groups can be change. The others(auto_renew, auto_renew_period and so on) will be supported in the furture.
 

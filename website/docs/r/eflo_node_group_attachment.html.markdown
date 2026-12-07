@@ -86,6 +86,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 3605 mins) Used when create the Node Group Attachment.
 * `delete` - (Defaults to 3605 mins) Used when delete the Node Group Attachment.
+* `update` - (Defaults to 5 mins) Used when update the Node Group Attachment.
 
 ## Import
 

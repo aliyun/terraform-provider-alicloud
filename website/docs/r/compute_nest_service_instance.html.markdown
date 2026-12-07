@@ -112,19 +112,19 @@ The following arguments are supported:
 
 * `service_id` - (Required, ForceNew) The ID of the service.
 * `service_version` - (Required, ForceNew) The version of the service.
-* `service_instance_name` - (Optional, ForceNew) The name of the Service Instance.
+* `service_instance_name` - (Optional, ForceNew, Computed) The name of the Service Instance.
 * `parameters` - (Optional) The parameters entered by the deployment service instance.
-* `enable_instance_ops` - (Optional, ForceNew) Whether the service instance has the O&M function. Default value: `false`. Valid values:
+* `enable_instance_ops` - (Optional, ForceNew, Computed) Whether the service instance has the O&M function. Default value: `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
-* `template_name` - (Optional, ForceNew) The name of the template.
-* `resource_group_id` - (Optional) The ID of the resource group.
+* `template_name` - (Optional, ForceNew, Computed) The name of the template.
+* `resource_group_id` - (Optional, Computed) The ID of the resource group.
 * `specification_name` - (Optional, ForceNew) The name of the specification.
-* `payment_type` - (Optional, ForceNew) The type of payment. Valid values: `Permanent`, `Subscription`, `PayAsYouGo`, `CustomFixTime`.
-* `enable_user_prometheus` - (Optional, ForceNew) Whether Prometheus monitoring is enabled. Default value: `false`. Valid values:
+* `payment_type` - (Optional, ForceNew, Computed) The type of payment. Valid values: `Permanent`, `Subscription`, `PayAsYouGo`, `CustomFixTime`.
+* `enable_user_prometheus` - (Optional, ForceNew, Computed) Whether Prometheus monitoring is enabled. Default value: `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
-* `operation_metadata` - (Optional, ForceNew) The configuration of O&M. See [`operation_metadata`](#operation_metadata) below.
+* `operation_metadata` - (Optional, ForceNew, Computed) The configuration of O&M. See [`operation_metadata`](#operation_metadata) below.
 * `commodity` - (Optional) The order information of cloud market. See [`commodity`](#commodity) below.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
@@ -136,7 +136,7 @@ The operation_metadata supports the following:
 
 * `operation_start_time` - (Optional, ForceNew) The start time of O&M.
 * `operation_end_time` - (Optional, ForceNew) The end time of O&M.
-* `resources` - (Optional, ForceNew) The list of imported resources.
+* `resources` - (Optional, ForceNew, Computed) The list of imported resources.
 * `operated_service_instance_id` - (Optional, ForceNew) The ID of the imported service instance.
 
 ---

@@ -32,7 +32,7 @@ output "first_group_id" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` to get more details of the security groups.
-* `ids` - (Optional) A list of Security Group IDs.
+* `ids` - (Optional, Computed) A list of Security Group IDs.
 * `name_regex` - (Optional) A regex string to filter results by Security Group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `security_group_id` - (Optional) The ID of the Security Group.

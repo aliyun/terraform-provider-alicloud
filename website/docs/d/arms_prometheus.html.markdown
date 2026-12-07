@@ -60,7 +60,7 @@ output "arms_prometheus_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Prometheus IDs.
+* `ids` - (Optional, Computed, List) A list of Prometheus IDs.
 * `name_regex` - (Optional) A regex string to filter results by Prometheus name.
 * `resource_group_id` - (Optional) The ID of the resource group.
 * `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.

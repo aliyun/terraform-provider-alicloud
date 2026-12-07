@@ -28,7 +28,7 @@ data "alicloud_ssl_vpn_client_certs" "foo" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) IDs of the SSL-VPN client certificates.
+* `ids` - (Optional, Computed) IDs of the SSL-VPN client certificates.
 * `ssl_vpn_server_id` - (Optional) Use the SSL-VPN server ID as the search key.
 * `name_regex` - (Optional) A regex string of SSL-VPN client certificate name.
 * `output_file` - (Optional) Save the result to the file.

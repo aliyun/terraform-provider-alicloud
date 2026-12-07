@@ -117,8 +117,8 @@ The following arguments are supported:
 * `listener_port` - (Required, Int) SLB listening port.
 * `cert_id` - (Optional) The certificate ID of the HTTPS listener. The `cert_id` takes effect only when `load_balance_type` is set to `clb`.
 * `cert_ids` - (Optional, Available since v1.207.0) The certificate IDs of the HTTPS listener, and multiple certificate IDs are separated by commas. The `cert_ids` takes effect only when `load_balance_type` is set to `alb`.
-* `load_balance_type` - (Optional, Available since v1.207.0) The type of the SLB instance. Default value: `clb`. Valid values: `clb`, `alb`.
-* `listener_protocol` - (Optional, Available since v1.207.0) The protocol that is used to forward requests. Default value: `HTTP`. Valid values: `HTTP`, `HTTPS`.
+* `load_balance_type` - (Optional, Computed, Available since v1.207.0) The type of the SLB instance. Default value: `clb`. Valid values: `clb`, `alb`.
+* `listener_protocol` - (Optional, Computed, Available since v1.207.0) The protocol that is used to forward requests. Default value: `HTTP`. Valid values: `HTTP`, `HTTPS`.
 * `description` - (Optional) Description.
 * `rules` - (Required, Set) Forwarding rules. Forward traffic to the specified application according to the domain name and path. See [`rules`](#rules) below.
 * `default_rule` - (Optional, Set) Default Rule. See [`default_rule`](#default_rule) below.

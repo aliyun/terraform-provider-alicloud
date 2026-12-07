@@ -54,7 +54,7 @@ output "cr_ee_repos_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Repository IDs.
+* `ids` - (Optional, Computed, List) A list of Repository IDs.
 * `name_regex` - (Optional) A regex string to filter results by Repository name.
 * `instance_id` - (Required) The ID of the Container Registry instance.
 * `namespace` - (Optional) The name of the namespace to which the Repository belongs.

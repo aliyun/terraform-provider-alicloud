@@ -57,6 +57,14 @@ resource "alicloud_polardb_gateway_model_api" "example" {
 * `status` - (Available since v2.1.0) The model API status.
 * `create_time` - (Available since v2.1.0) The creation time.
 
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 5 mins) Used when create the resource.
+* `delete` - (Defaults to 5 mins) Used when delete the resource.
+* `update` - (Defaults to 5 mins) Used when update the resource.
+
 ## Import
 
 The service API does not return `route_rules`, `force_model`, `record_input`, or `record_output`. Configure these values in Terraform after import.

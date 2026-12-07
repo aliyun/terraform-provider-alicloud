@@ -82,7 +82,7 @@ resource "alicloud_eci_virtual_node" "default" {
 
 The following arguments are supported:
 
-* `eip_instance_id` - (Optional, ForceNew) The Id of eip.
+* `eip_instance_id` - (Optional, ForceNew, Computed) The Id of eip.
 * `enable_public_network` - (Optional, ForceNew) Whether to enable public network.
 
   -> **NOTE:** If `eip_instance_id` is not configured and `enable_public_network` is true, the system will create an elastic public network IP.
@@ -93,7 +93,7 @@ The following arguments are supported:
 * `taints` - (Optional) The taint. See [`taints`](#taints) below.
 * `virtual_node_name` - (Optional, ForceNew) The name of the virtual node. The length of the name is limited to `2` to `128` characters. It can contain uppercase and lowercase letters, Chinese characters, numbers, half-width colon (:), underscores (_), or hyphens (-), and must start with letters.
 * `vswitch_id` - (Required, ForceNew) The vswitch id.
-* `zone_id` - (Optional, ForceNew) The Zone.
+* `zone_id` - (Optional, ForceNew, Computed) The Zone.
 
 ---
 

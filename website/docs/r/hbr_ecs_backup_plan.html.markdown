@@ -107,7 +107,7 @@ The following arguments are support:
 * `schedule` - (Required) Backup strategy. Optional format: `I|{startTime}|{interval}`. It means to execute a backup task every `{interval}` starting from `{startTime}`. The backup task for the elapsed time will not be compensated. If the last backup task has not completed yet, the next backup task will not be triggered.
   * `startTime` Backup start time, UNIX time seconds.
   * `interval` ISO8601 time interval. E.g: `PT1H` means one hour apart. `P1D` means one day apart.
-* `disabled` - (Optional) Whether to disable the backup task. Valid values: `true`, `false`.
+* `disabled` - (Optional, Computed) Whether to disable the backup task. Valid values: `true`, `false`.
 * `options` - (Optional) Windows operating system with application consistency using VSS, e.g: `{\"UseVSS\":false}`.
 * `speed_limit` - (Optional) Flow control. The format is: `{start}|{end}|{bandwidth}`. Use `|` to separate multiple flow control configurations, multiple flow control configurations not allowed to have overlapping times.
   * `start` starting hour

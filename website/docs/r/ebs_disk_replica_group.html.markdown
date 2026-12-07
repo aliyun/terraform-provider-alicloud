@@ -61,7 +61,7 @@ The following arguments are supported:
 * `description` - (Optional) The description of the consistent replication group.
 * `destination_region_id` - (Required, ForceNew) The ID of the region to which the disaster recovery site belongs.
 * `destination_zone_id` - (Required, ForceNew) The ID of the zone to which the disaster recovery site belongs.
-* `disk_replica_group_name` - (Optional, Available since v1.245.0) Consistent replication group name.
+* `disk_replica_group_name` - (Optional, Computed, Available since v1.245.0) Consistent replication group name.
 * `enable_rtc` - (Optional, Computed) Whether to enable replication time control. Default value: `false`.
 * `one_shot` - (Optional, Available since v1.245.0) Whether to synchronize immediately. Value range:
   - true: Start data synchronization immediately.

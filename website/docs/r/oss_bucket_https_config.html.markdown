@@ -60,7 +60,7 @@ Terraform cannot destroy resource `alicloud_oss_bucket_https_config`. Terraform 
 The following arguments are supported:
 
 * `bucket` - (Required, ForceNew) The name of the bucket
-* `cipher_suit` - (Optional, List, Available since v1.267.0.) TLS encryption algorithm suite configuration See [`cipher_suit`](#cipher_suit) below.
+* `cipher_suit` - (Optional, Computed, List, Available since v1.267.0.) TLS encryption algorithm suite configuration See [`cipher_suit`](#cipher_suit) below.
 * `enable` - (Required) Specifies whether to enable TLS version management for the bucket. Valid values: `true`, `false`.
 * `tls_versions` - (Optional, Set) Specifies the TLS versions allowed to access this buckets.
 
@@ -90,6 +90,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Bucket Https Config.
+* `delete` - (Defaults to 5 mins) Used when delete the Bucket Https Config.
 * `update` - (Defaults to 5 mins) Used when update the Bucket Https Config.
 
 ## Import

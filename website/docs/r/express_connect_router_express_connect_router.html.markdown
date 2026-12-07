@@ -63,7 +63,7 @@ The following arguments are supported:
 * `alibaba_side_asn` - (Required, ForceNew) ASN representing resources.
 * `description` - (Optional) Represents the description of the leased line gateway.
 * `ecr_name` - (Optional) Name of the Gateway representing the leased line.
-* `regions` - (Optional) List of regions representing leased line gateways. See [`regions`](#regions) below.
+* `regions` - (Optional, Computed) List of regions representing leased line gateways. See [`regions`](#regions) below.
 * `resource_group_id` - (Optional, Computed) The ID of the resource group to which the ECR instance belongs.
   - A string consisting of letters, numbers, hyphens (-), and underscores (_), and the string length can be 0 to 64 characters.
 * `tags` - (Optional, Map) The tag of the resource.

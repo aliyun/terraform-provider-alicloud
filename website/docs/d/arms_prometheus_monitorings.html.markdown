@@ -41,7 +41,7 @@ output "arms_prometheus_monitorings_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Prometheus Monitoring IDs.
+* `ids` - (Optional, Computed, List) A list of Prometheus Monitoring IDs.
 * `name_regex` - (Optional) A regex string to filter results by Prometheus Monitoring name.
 * `cluster_id` - (Required) The ID of the Prometheus instance.
 * `type` - (Optional) The type of the monitoring configuration. Valid values: `serviceMonitor`, `podMonitor`, `customJob`, `probe`.

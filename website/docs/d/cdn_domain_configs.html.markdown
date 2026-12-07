@@ -58,7 +58,7 @@ output "cdn_domain_configs_id_0" {
 
 The following attributes are exported:
 
-* `ids` - (Optional, List) A list of Domain Config IDs.
+* `ids` - (Optional, Computed, List) A list of Domain Config IDs.
 * `name_regex` - (Optional) A regex string to filter results by Domain Config name.
 * `domain_name` - (Required) The accelerated domain name.
 * `function_name` - (Optional) The names of the features. Separate multiple feature names with commas (,).

@@ -81,7 +81,7 @@ The following arguments are supported:
 * `description` - (Optional, String) The description of the association. The length is 0 to 128 characters. An explicit empty string clears the description. Omitting the argument at creation leaves the description unset; removing it after it has been set also clears it, because the provider then sends an empty description. Available since v2.3.0.
 * `ecr_id` - (Required, ForceNew) The ECR ID.
 * `vpc_id` - (Required, ForceNew) The VPC ID.
-* `vpc_owner_id` - (Optional, ForceNew) The ID of the Alibaba Cloud account that owns the VPC.
+* `vpc_owner_id` - (Optional, ForceNew, Computed) The ID of the Alibaba Cloud account that owns the VPC.
 
   -> **NOTE:** If you want to connect to a network instance that belongs to a different account, `vpc_owner_id` is required.
 

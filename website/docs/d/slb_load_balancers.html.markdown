@@ -33,7 +33,7 @@ output "first_slb_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of SLBs IDs.
+* `ids` - (Optional, Computed) A list of SLBs IDs.
 * `name_regex` - (Optional) A regex string to filter results by SLB name.
 * `network_type` - (Optional) Network type of the SLBs. Valid values: `vpc` and `classic`.
 * `vpc_id` - (Optional) ID of the VPC linked to the SLBs.
@@ -61,7 +61,7 @@ The following attributes are exported in addition to the arguments listed above:
 * `ids` - A list of slb IDs.
 * `names` - A list of slb names.
 * `balancers` - A list of SLBs.
-* `slbs` - **Deprecated** It has been deprecated from v1.123.1 and replaced by `balancers`.
+* `slbs` - (Deprecated) **Deprecated** It has been deprecated from v1.123.1 and replaced by `balancers`.
 
 ---
 

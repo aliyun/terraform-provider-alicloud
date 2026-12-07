@@ -140,18 +140,18 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `cluster_id` - (Optional, Available since v1.265.0) Cluster id
+* `cluster_id` - (Optional, Computed, Available since v1.265.0) Cluster id
 * `computing_server` - (Optional, ForceNew, Computed, Deprecated since v1.265.0) Node Model
 * `discount_level` - (Optional) Offer Information
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `hostname` - (Optional, Available since v1.265.0) Host name
+* `hostname` - (Optional, Computed, Available since v1.265.0) Host name
 * `hpn_zone` - (Optional, ForceNew) Cluster Number
 * `ip_allocation_policy` - (Optional, List, Available since v1.265.0) IP address combination policy: only one policy type can be selected for each policy, and multiple policies can be combined. See [`ip_allocation_policy`](#ip_allocation_policy) below.
-* `login_password` - (Optional, Available since v1.265.0) Login Password
+* `login_password` - (Optional, Sensitive, Available since v1.265.0) Login Password
 * `machine_type` - (Optional, ForceNew, Computed, Available since v1.261.0) Model
-* `node_group_id` - (Optional, Available since v1.265.0) node group id
+* `node_group_id` - (Optional, Computed, Available since v1.265.0) node group id
 * `node_type` - (Optional, Computed, Available since v1.265.0) node type
 * `payment_ratio` - (Optional) Down payment ratio
 
@@ -188,11 +188,11 @@ The default ManualRenewal.
 
 * `status` - (Optional, Computed) The status of the resource
 * `tags` - (Optional, Map) The tag of the resource
-* `user_data` - (Optional, Available since v1.265.0) Custom Data
-* `vswitch_id` - (Optional, Available since v1.265.0) Switch ID
-* `vpc_id` - (Optional, Available since v1.265.0) VPC ID
+* `user_data` - (Optional, Computed, Available since v1.265.0) Custom Data
+* `vswitch_id` - (Optional, Computed, Available since v1.265.0) Switch ID
+* `vpc_id` - (Optional, Computed, Available since v1.265.0) VPC ID
 * `zone` - (Optional, ForceNew) Availability Zone
-* `data_disk` - (Optional, List, Available since v1.265.0) The data disk of the cloud disk to be attached to the node. See [`data_disk`](#data_disk) below.
+* `data_disk` - (Optional, Computed, List, Available since v1.265.0) The data disk of the cloud disk to be attached to the node. See [`data_disk`](#data_disk) below.
 
 ---
 

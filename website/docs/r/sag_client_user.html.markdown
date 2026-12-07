@@ -58,8 +58,8 @@ The following arguments are supported:
 * `sag_id` - (Required, ForceNew) The ID of the SAG instance created for the SAG APP.
 * `bandwidth` - (Required) The SAG APP bandwidth that the user can use. Unit: Kbit/s. Maximum value: 2000 Kbit/s.
 * `user_mail` - (Required, ForceNew) The email address of the user. The administrator uses this address to send the account information for logging on to the APP to the user.
-* `user_name` - (Optional, ForceNew) The user name. User names in the same SAG APP must be unique.Both the user name and the password must be specified. If you specify the user name, the password must be specified, too.
-* `password` - (Optional, ForceNew) The password used to log on to the SAG APP.Both the user name and the password must be specified. If you specify the user name, the password must be specified, too.
+* `user_name` - (Optional, ForceNew, Computed) The user name. User names in the same SAG APP must be unique.Both the user name and the password must be specified. If you specify the user name, the password must be specified, too.
+* `password` - (Optional, ForceNew, Computed) The password used to log on to the SAG APP.Both the user name and the password must be specified. If you specify the user name, the password must be specified, too.
 * `client_ip` - (Optional, ForceNew) The IP address of the SAG APP. If you specify this parameter, the current account always uses the specified IP address.Note The IP address must be in the private CIDR block of the SAG client.If you do not specify this parameter, the system automatically allocates an IP address from the private CIDR block of the SAG client. In this case, each re-connection uses a different IP address.
 * `kms_encrypted_password` - (Optional) The password of the KMS Encryption.
 * `kms_encryption_context` - (Optional) The context of the KMS Encryption.

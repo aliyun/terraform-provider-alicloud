@@ -48,7 +48,7 @@ The following arguments are supported:
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `source` - (Optional) Specify the New of the User That Created the Source. Valid Values: `Local`: Local User RAM: Ram User. Valid values: `Local`, `Ram`.
 * `source_user_id` - (Optional) Specify the Newly Created User Is Uniquely Identified. Indicates That the Parameter Is a Bastion Host Corresponding to the User with the Ram User's Unique Identifier. The Newly Created User Source Grant Permission to a RAM User (That Is, Source Used as a Ram), this Parameter Is Required. You Can Call Access Control of Listusers Interface from the Return Data Userid to Obtain the Parameters.
-* `status` - (Optional) The status of the resource. Valid values: `Frozen`, `Normal`.
+* `status` - (Optional) The status of the resource. Valid values: `Expired`, `Frozen`, `Normal`.
 * `user_name` - (Optional) Specify the New User Name. This Parameter Is Only by Letters, Lowercase Letters, Numbers, and Underscores (_), Supports up to 128 Characters.
 
 ## Attributes Reference

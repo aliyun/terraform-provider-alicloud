@@ -63,7 +63,7 @@ The following arguments are supported:
   * `startTime` Backup start time, UNIX time seconds.
   * `interval` ISO8601 time interval. E.g: `PT1H` means one hour apart. `P1D` means one day apart.
 * `backup_type` - (Required, ForceNew) Backup type. Valid values: `COMPLETE`.
-* `disabled` - (Optional) Whether to disable the backup task. Valid values: `true`, `false`.
+* `disabled` - (Optional, Computed) Whether to disable the backup task. Valid values: `true`, `false`.
 * `prefix` - (Optional) Backup prefix. Once specified, only objects with matching prefixes will be backed up.
 * `cross_account_type` - (Optional, ForceNew, Computed, Available since v1.189.0) The type of the cross account backup. Valid values: `SELF_ACCOUNT`, `CROSS_ACCOUNT`.
 * `cross_account_user_id` - (Optional, ForceNew, Available since v1.189.0) The original account ID of the cross account backup managed by the current account.

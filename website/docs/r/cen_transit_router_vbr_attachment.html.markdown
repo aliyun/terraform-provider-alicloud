@@ -84,7 +84,7 @@ The following arguments are supported:
 * `transit_router_attachment_name` - (Optional) TransitRouterAttachmentName
 * `transit_router_id` - (Optional, ForceNew, Computed) TransitRouterId
 * `vbr_id` - (Required, ForceNew) VbrId
-* `vbr_owner_id` - (Optional, ForceNew, Computed, Int) VbrOwnerId
+* `vbr_owner_id` - (Optional, ForceNew, Computed, String) VbrOwnerId
 * `resource_type` - (Optional, ForceNew) The resource type of the transit router vbr attachment. Default value: `VBR`. Valid values: `VBR`.
 * `dry_run` - (Optional, Bool) Specifies whether to perform a dry run. Default value: `false`. Valid values: `true`, `false`.
 * `route_table_association_enabled` - (Optional, Bool, Deprecated since v1.233.1) Whether to enabled route table association.
@@ -108,8 +108,8 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Transit Router Vbr Attachment.
-* `delete` - (Defaults to 5 mins) Used when delete the Transit Router Vbr Attachment.
+* `create` - (Defaults to 10 mins) Used when create the Transit Router Vbr Attachment.
+* `delete` - (Defaults to 15 mins) Used when delete the Transit Router Vbr Attachment.
 * `update` - (Defaults to 5 mins) Used when update the Transit Router Vbr Attachment.
 
 ## Import

@@ -59,7 +59,7 @@ The following arguments are supported:
 
 * `auth_channel` - (Optional) The auth channel. Valid values: `RESOURCE_DIRECTORY`.
 * `authorized_user_id` - (Required, ForceNew) The primary account ID of the user who authorizes the resource.
-* `auth_type` - (Optional, ForceNew) The type of Authorization. Valid values: `NORMAL` and `CLOUD_PRODUCT`. If omitted, defaults to `NORMAL`.
+* `auth_type` - (Optional, ForceNew, Computed) The type of Authorization. Valid values: `NORMAL` and `CLOUD_PRODUCT`. If omitted, defaults to `NORMAL`.
 
 ## Attributes Reference
 

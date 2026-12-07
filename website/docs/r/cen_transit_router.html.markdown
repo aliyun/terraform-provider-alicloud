@@ -47,7 +47,7 @@ resource "alicloud_cen_transit_router" "example" {
 The following arguments are supported:
 
 * `cen_id` - (Required, ForceNew) The ID of the Cloud Enterprise Network (CEN) instance.
-* `support_multicast` - (Optional, ForceNew, Bool, Available since v1.195.0) Specifies whether to enable the multicast feature for the Enterprise Edition transit router. Valid values:
+* `support_multicast` - (Optional, ForceNew, Computed, Bool, Available since v1.195.0) Specifies whether to enable the multicast feature for the Enterprise Edition transit router. Valid values:
   - `false` (default): no
   - `true`: yes
 The multicast feature is supported only in specific regions. You can call [ListTransitRouterAvailableResource](https://www.alibabacloud.com/help/en/doc-detail/261356.html) to query the regions that support multicast.

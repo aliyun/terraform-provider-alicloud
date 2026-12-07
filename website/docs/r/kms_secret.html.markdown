@@ -300,7 +300,7 @@ resource "alicloud_kms_secret" "polardb" {
 The following arguments are supported:
 
 * `secret_name` - (Required, ForceNew) The name of the secret. For more information, see [How to use it](https://www.alibabacloud.com/help/en/key-management-service/latest/kms-createsecret).
-* `secret_data` - (Required) The data of the secret.
+* `secret_data` - (Required, Sensitive) The data of the secret.
 
   -> **NOTE:** From version 1.204.1, `secret_data` updating diff will be ignored when `secret_type` is not `Generic`. The expected format of `secret_data` depends on `secret_type`:
 
@@ -310,7 +310,7 @@ The following arguments are supported:
   - `ECS`: a JSON string. When `extended_config.SecretSubType` is `Password`, use `{"UserName":"<user-name>","Password":"<password>"}`. When `SecretSubType` is `SSHKey`, use `{"UserName":"<user-name>","PublicKey":"<public-key>","PrivateKey":"<private-key>"}`.
   - `Redis` and `PolarDB`: use the literal string `$Auto`.
 * `version_id` - (Required) The version number of the initial version.
-* `secret_type` - (Optional, ForceNew, Available since v1.204.1) The type of the secret. Valid values:
+* `secret_type` - (Optional, ForceNew, Computed, Available since v1.204.1) The type of the secret. Valid values:
   - `Generic`: Generic secret.
   - `Rds`: ApsaraDB RDS secret.
   - `Redis`: (Available since v1.253.0) ApsaraDB for Redis secret.
@@ -327,13 +327,13 @@ The following arguments are supported:
 * `extended_config` - (Optional, ForceNew, Available since v1.204.1) The extended configuration of the secret. This parameter is required when `secret_type` is `Rds`, `Redis`, `RAMCredentials`, `ECS` or `PolarDB`. The value is a JSON string. For more information, see [How to use it](https://www.alibabacloud.com/help/en/key-management-service/latest/kms-createsecret).
 * `enable_automatic_rotation` - (Optional, Bool, Available since v1.124.0) Specifies whether to enable automatic rotation. Default value: `false`. Valid values: `true`, `false`.
 * `rotation_interval` - (Optional, Available since v1.124.0) The interval for automatic rotation. For more information, see [How to use it](https://www.alibabacloud.com/help/en/key-management-service/latest/kms-createsecret).
-* `policy` - (Optional, Available since v1.224.0) The content of the secret policy. The value is in the JSON format. The value can be up to 32,768 bytes in length. For more information, see [How to use it](https://www.alibabacloud.com/help/en/kms/developer-reference/api-setsecretpolicy).
+* `policy` - (Optional, Computed, Available since v1.224.0) The content of the secret policy. The value is in the JSON format. The value can be up to 32,768 bytes in length. For more information, see [How to use it](https://www.alibabacloud.com/help/en/kms/developer-reference/api-setsecretpolicy).
 * `description` - (Optional) The description of the secret.
 * `force_delete_without_recovery` - (Optional, Bool) Specifies whether to immediately delete a secret. Default value: `false`. Valid values: `true`, `false`.
 * `recovery_window_in_days` - (Optional, Int) Specifies the recovery period of the secret if you do not forcibly delete it. Unit: Days. Default value: `30`. Valid values: `7` to `30`.
 
   -> **NOTE:** If `force_delete_without_recovery` is set to `true`, `recovery_window_in_days` will be ignored.
-* `version_stages` - (Optional, List) The stage label that is used to mark the new version.
+* `version_stages` - (Optional, Computed, Set) The stage label that is used to mark the new version.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
 ## Attributes Reference

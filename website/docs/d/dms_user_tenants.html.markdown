@@ -31,7 +31,7 @@ output "tid" {
 The following arguments are supported:
 
 * `status` - (Optional) The status of the user tenant.
-* `ids` - (Optional) A list of DMS User Tenant IDs (TID).
+* `ids` - (Optional, Computed) A list of DMS User Tenant IDs (TID).
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

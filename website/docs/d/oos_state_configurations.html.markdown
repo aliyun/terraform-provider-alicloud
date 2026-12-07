@@ -31,7 +31,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed)  A list of State Configuration IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `resource_group_id` - (Optional) The ID of the resource group.
-* `tags` - (Optional, Computed) The tag of the resource.
+* `tags` - (Optional) The tag of the resource.
 
 ## Attributes Reference
 

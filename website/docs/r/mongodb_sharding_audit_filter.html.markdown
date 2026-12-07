@@ -94,11 +94,11 @@ The following arguments are supported:
 * `role_type` - (Optional, Computed) The role of the node in the sharding cluster instance that the audit log filter applies to. Valid values:
   - `mongos`: the mongos node.
   - `db`: the shard node.
-* `storage_period` - (Optional, Int) Audit log retention duration, in days.
+* `storage_period` - (Optional, Computed, Int) Audit log retention duration, in days.
   - When `service_type` is `Standard`, the value range is 1 to 365 days. The default value is 30 days.
   - When `service_type` is `V2_Standard`, this is the cold storage duration and is required. Valid values: `30`, `180`, `365`, `1095`, `1825`.
 * `service_type` - (Optional, Computed) The edition of the audit log. Valid values: `Standard`, `V2_Standard`. If omitted, the Provider sends `Standard`. In regions where only the V2 audit log is available, set this to `V2_Standard`. Changes to this field are ignored while `audit_status` is `disabled` — the server switches the edition internally when audit is off and restores the declared value on re-enable.
-* `hot_storage_period` - (Optional, Int) The hot storage duration of the audit log, in days. The value range is 0 to 7. Only takes effect when `service_type` is `V2_Standard`.
+* `hot_storage_period` - (Optional, Computed, Int) The hot storage duration of the audit log, in days. The value range is 0 to 7. Only takes effect when `service_type` is `V2_Standard`.
 
 ## Attributes Reference
 
@@ -112,6 +112,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Sharding Audit Filter.
+* `delete` - (Defaults to 5 mins) Used when delete the Sharding Audit Filter.
 * `update` - (Defaults to 15 mins) Used when update the Sharding Audit Filter.
 
 ## Import

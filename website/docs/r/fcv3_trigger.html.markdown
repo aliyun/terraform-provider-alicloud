@@ -145,7 +145,7 @@ The following arguments are supported:
 * `function_name` - (Required, ForceNew) Function Name
 * `invocation_role` - (Optional) The role required by the event source (such as OSS) to call the function.
 * `qualifier` - (Required, ForceNew) The version or alias of the function
-* `source_arn` - (Optional, ForceNew) Trigger Event source ARN
+* `source_arn` - (Optional, ForceNew, Computed) Trigger Event source ARN
 * `trigger_config` - (Optional) Trigger configuration. The configuration varies for different types of triggers.
 * `trigger_name` - (Optional, ForceNew, Computed) Trigger Name
 * `trigger_type` - (Required, ForceNew) The type of the trigger. Currently, the supported types include oss, log, http, timer, tablestore, `cdn_events`, `mns_topic` and eventbridge.

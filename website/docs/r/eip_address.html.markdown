@@ -61,7 +61,7 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 The following arguments are supported:
 
 * `activity_id` - (Optional) The promotion code. This parameter is not required.
-* `address_name` - (Optional) The EIP name.
+* `address_name` - (Optional, Computed) The EIP name.
 
   The name must be 1 to 128 characters in length and start with a letter, and can contain letters, digits, periods (.), underscores (\_), and hyphens (-).
 
@@ -85,7 +85,7 @@ The following arguments are supported:
   - `true`: yes
   - `false`: no
 
-* `description` - (Optional) The description of the EIP.
+* `description` - (Optional, Computed) The description of the EIP.
 
   The description must be 2 to 256 characters in length. The description must start with a letter but cannot start with `http://` or `https://`.
 

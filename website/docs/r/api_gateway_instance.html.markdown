@@ -133,8 +133,8 @@ When the value of> ChargeType is **PrePaid**, this parameter is available and mu
 * `ipv6_enabled` - (Optional, Available since v1.228.0) Specifies whether IPv6 ingress capability is enabled.
 * `user_vpc_id` - (Optional, ForceNew) User's VpcID.
 * `vpc_slb_intranet_enable` - (Optional) Whether the slb of the Vpc supports.
-* `zone_id` - (Optional, ForceNew) The zone where the instance is deployed.
-* `instance_cidr` - (Optional, ForceNew, Available since v1.228.0) The CIDR block for the instance deployment. Valid values are:
+* `zone_id` - (Optional, ForceNew, Computed) The zone where the instance is deployed.
+* `instance_cidr` - (Optional, ForceNew, Computed, Available since v1.228.0) The CIDR block for the instance deployment. Valid values are:
   - `192.168.0.0/16`.
   - `172.16.0.0/12`.
 * `zone_vswitch_security_group` - (Optional, ForceNew, Available since v1.228.0) Network configuration details for Vpc integration instance which includes the availability zone, VSwitch, and security group information. See [`zone_vswitch_security_group`](#zone_vswitch_security_group) below.

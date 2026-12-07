@@ -109,7 +109,7 @@ The following arguments are supported:
 * `transit_router_multicast_domain_id` - (Required, ForceNew) The ID of the multicast domain to which the multicast member belongs.
 * `group_ip_address` - (Required, ForceNew) The IP address of the multicast group to which the multicast member belongs. If the multicast group you specified does not exist in the current multicast domain, the system will automatically create a new multicast group for you in the current multicast domain.
 * `network_interface_id` - (Required, ForceNew) The ID of the ENI.
-* `vpc_id` - (Optional, ForceNew) The VPC to which the ENI of the multicast member belongs. This field is mandatory for VPCs owned by another accounts.
+* `vpc_id` - (Optional, ForceNew, Computed) The VPC to which the ENI of the multicast member belongs. This field is mandatory for VPCs owned by another accounts.
 * `dry_run` - (Optional, Bool) Specifies whether only to precheck the request.
 
 ## Attributes Reference

@@ -31,8 +31,8 @@ output "first_line_code" {
 The following arguments are supported:
 
 * `domain_name` - (Optional) Domain Name.
-* `line_codes` - (Optional) A list of lines codes.
-* `line_display_names` - (Optional) A list of line display names.
+* `line_codes` - (Optional, Computed) A list of lines codes.
+* `line_display_names` - (Optional, Computed) A list of line display names.
 * `line_names` - (Optional) A list of line names.
 * `user_client_ip` - (Optional) The ip of user client.
 * `lang` - (Optional) language.

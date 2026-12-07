@@ -29,7 +29,7 @@ output "alicloud_cen_child_instance_route_entry_to_attachment_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
-* `ids` - (Optional) Limit search to a list of specific IDs.The value is formulated as `<cen_id>:<child_instance_route_table_id>:<transit_router_attachment_id>:<destination_cidr_block>`.
+* `ids` - (Optional, Computed) Limit search to a list of specific IDs.The value is formulated as `<cen_id>:<child_instance_route_table_id>:<transit_router_attachment_id>:<destination_cidr_block>`.
 * `child_instance_route_table_id` - (Required) The first ID of the resource
 * `service_type` - (Optional) ServiceType
 * `cen_id` - (Optional) The ID of the CEN instance.

@@ -39,7 +39,7 @@ resource "alicloud_alb_security_policy" "default" {
 
 The following arguments are supported:
 
-* `resource_group_id` - (Optional) The ID of the resource group.
+* `resource_group_id` - (Optional, Computed) The ID of the resource group.
 * `security_policy_name` - (Required) The name of the resource. The name must be 2 to 128 characters in length and must start with a letter. It can contain digits, periods (.), underscores (_), and hyphens (-).
 * `dry_run` - (Optional) The dry run.
 * `tls_versions` - (Required) The TLS protocol versions that are supported. Valid values: `TLSv1.0`, `TLSv1.1`, `TLSv1.2` and `TLSv1.3`.
@@ -52,6 +52,12 @@ The following attributes are exported:
 
 * `id` - The resource ID in terraform of Security Policy.
 * `status` - The status of the resource.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `update` - (Defaults to 16 mins) Used when update the resource.
 
 ## Import
 

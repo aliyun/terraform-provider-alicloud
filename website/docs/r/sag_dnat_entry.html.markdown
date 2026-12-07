@@ -54,8 +54,8 @@ resource "alicloud_sag_dnat_entry" "default" {
 The following arguments are supported:
 
 * `sag_id` - (Required, ForceNew) The ID of the SAG instance.
-* `type` - (Required, ForceNew) The DNAT type. Valid values: `Intranet`: DNAT of private IP addresses. Internet: DNAT of public IP addresses
-* `ip_protocol` - (Required, ForceNew) The protocol type. Valid values: `TCP`: Forwards packets of the TCP protocol. UDP: Forwards packets of the UDP protocol. Any: Forwards packets of all protocols.
+* `type` - (Required, ForceNew) The DNAT type. Valid values: `Internet`, `Intranet`. Internet: DNAT of public IP addresses
+* `ip_protocol` - (Required, ForceNew) The protocol type. Valid values: `any`, `tcp`, `udp`. UDP: Forwards packets of the UDP protocol. Any: Forwards packets of all protocols.
 * `external_ip` - (Optional, ForceNew) The external public IP address.when "type" is "Internet",automatically identify the external ip.
 * `external_port` - (Required, ForceNew) The public port.Value range: 1 to 65535 or "any".
 * `internal_ip` - (Required, ForceNew) The destination private IP address.

@@ -111,6 +111,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Exchange.
 * `delete` - (Defaults to 5 mins) Used when delete the Exchange.
+* `update` - (Defaults to 5 mins) Used when update the Exchange.
 
 ## Import
 

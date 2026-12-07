@@ -169,7 +169,7 @@ output "ehpc_users_id_0" {
 
 The following attributes are exported:
 
-* `ids` - (Optional, List) A list of User IDs.
+* `ids` - (Optional, Computed, List) A list of User IDs.
 * `name_regex` - (Optional) A regex string to filter results by User name.
 * `cluster_id` - (Required) The cluster ID.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

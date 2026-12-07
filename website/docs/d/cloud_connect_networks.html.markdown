@@ -34,7 +34,7 @@ resource "alicloud_cloud_connect_network" "default" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of CCN instances IDs.
+* `ids` - (Optional, Computed) A list of CCN instances IDs.
 * `name_regex` - (Optional) A regex string to filter CCN instances by name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

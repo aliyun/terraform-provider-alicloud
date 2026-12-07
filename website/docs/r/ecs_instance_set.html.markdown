@@ -103,7 +103,7 @@ The following arguments are supported:
 * `password` - (Optional, Sensitive, ForceNew) The password to an instance is a string of 8 to 30 characters. It must contain uppercase/lowercase letters and numerals, but cannot contain special symbols.
 * `password_inherit` - (Optional, ForceNew) Whether to use the password preset in the image.
 * `zone_id` - (Optional, ForceNew, Computed)The ID of the zone in which to create the instance.
-* `host_name` - (Optional, ForceNew) The hostname of instance.
+* `host_name` - (Optional, ForceNew, Computed) The hostname of instance.
 * `auto_release_time` - (Optional, ForceNew) The automatic release time of the `PostPaid` instance.
 * `data_disks` - (Optional, ForceNew) The list of data disks created with instance. See [`data_disks`](#data_disks) below.
 * `internet_charge_type` - (Optional, ForceNew, Computed) The Internet charge type of the instance. Valid values: `PayByBandwidth`, `PayByTraffic`.
@@ -169,7 +169,7 @@ The `data_disks` supports the following:
   - When `disk_category` is `cloud_ssd`, Valid values: `20` to `32768`.
   - When `disk_category` is `cloud_essd`, Valid values: `20` to `32768`.
   - When `disk_category` is `cloud`, Valid values: `5` to `200`.
-* `disk_category` - (Optional, ForceNew, Computed) The category of the disk. Valid values: `cloud_efficiency`, `cloud_ssd`, `cloud_essd`, `cloud`.
+* `disk_category` - (Optional, ForceNew, Computed) The category of the disk. Valid values: `cloud`, `cloud_auto`, `cloud_efficiency`, `cloud_essd`, `cloud_ssd`.
 * `encrypted` - (Optional, Bool, ForceNew) Encrypted the data in this disk. Default value: `false`.
 * `performance_level` - (Optional, ForceNew, Computed) The performance level of the ESSD used as data disk. Valid values: `PL0`, `PL1`, `PL2`, `PL3`.
 * `kms_key_id` - (Optional, ForceNew) The KMS key ID corresponding to the data disk.

@@ -61,13 +61,13 @@ resource "alicloud_cloud_phone_policy" "default" {
 
 The following arguments are supported:
 
-* `camera_redirect` - (Optional) Whether to turn on local camera redirection.
-* `clipboard` - (Optional) Clipboard permissions.
-* `lock_resolution` - (Optional) Whether to lock the resolution.
-* `net_redirect_policy` - (Optional, List) Network redirection. See [`net_redirect_policy`](#net_redirect_policy) below.
+* `camera_redirect` - (Optional, Computed) Whether to turn on local camera redirection.
+* `clipboard` - (Optional, Computed) Clipboard permissions.
+* `lock_resolution` - (Optional, Computed) Whether to lock the resolution.
+* `net_redirect_policy` - (Optional, Computed, List) Network redirection. See [`net_redirect_policy`](#net_redirect_policy) below.
 * `policy_group_name` - (Optional, Computed) The policy name.
-* `resolution_height` - (Optional, Int) The height of the resolution. Unit: Pixels.
-* `resolution_width` - (Optional, Int) The width of the resolution. Unit: Pixels.
+* `resolution_height` - (Optional, Computed, Int) The height of the resolution. Unit: Pixels.
+* `resolution_width` - (Optional, Computed, Int) The width of the resolution. Unit: Pixels.
 
 ---
 
@@ -75,9 +75,9 @@ The following arguments are supported:
 
 The net_redirect_policy supports the following:
 
-* `custom_proxy` - (Optional) Whether to manually configure the transparent proxy.
+* `custom_proxy` - (Optional, Computed) Whether to manually configure the transparent proxy.
 * `host_addr` - (Optional) The transparent proxy IP address. The format is IPv4 address.
-* `net_redirect` - (Optional) Whether to enable network redirection.
+* `net_redirect` - (Optional, Computed) Whether to enable network redirection.
 * `port` - (Optional) Transparent proxy port. The Port value range is 1\~ 65535.
 * `proxy_password` - (Optional) The proxy password. The length range is 1\~ 256. Chinese characters and white space characters are not allowed.
 * `proxy_type` - (Optional) Agent protocol type.

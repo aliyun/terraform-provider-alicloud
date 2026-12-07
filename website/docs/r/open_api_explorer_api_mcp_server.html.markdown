@@ -213,7 +213,7 @@ The following arguments are supported:
   - Whether to return a CLI execution command instead of directly executing the API
   - Configuration of constant values for API parameters; parameters set as constants will not have their definitions returned in the tool list   See [`additional_api_descriptions`](#additional_api_descriptions) below.
 * `apis` - (Required, Set) The list of APIs to be included in the API MCP Server. See [`apis`](#apis) below.
-* `assume_role_extra_policy` - (Optional, JsonString) When multi-account access is enabled, this field defines an additional policy for role assumption. If specified, this policy overrides the original permissions defined for the role, and the assumed role’s permissions are determined solely by this policy.
+* `assume_role_extra_policy` - (Optional, String) When multi-account access is enabled, this field defines an additional policy for role assumption. If specified, this policy overrides the original permissions defined for the role, and the assumed role’s permissions are determined solely by this policy.
 * `assume_role_name` - (Optional) The name of the RAM role in the target account to assume when enabling multi-account access for cross-account operations.
 * `description` - (Optional) Description of the API MCP service.
 * `enable_assume_role` - (Optional) Specifies whether to enable multi-account access. When enabled, the MCP Server exposes the `x_assume_account_id` parameter by default. When this parameter is provided, the MCP Server switches to the specified account to perform operations.
@@ -238,7 +238,7 @@ The following arguments are supported:
 The additional_api_descriptions supports the following:
 
 * `api_name` - (Optional) The API name, such as ListApiMcpServers.
-* `api_override_json` - (Optional, JsonString) API structure definition information. You can use this parameter to directly modify the API description and parameter list. You can obtain the API definition information from an API endpoint such as <https://api.aliyun.com/meta/v1/products/Ecs/versions/2014-05-26/apis/DescribeInstances/api.json>.
+* `api_override_json` - (Optional, String) API structure definition information. You can use this parameter to directly modify the API description and parameter list. You can obtain the API definition information from an API endpoint such as <https://api.aliyun.com/meta/v1/products/Ecs/versions/2014-05-26/apis/DescribeInstances/api.json>.
 
   -> **NOTE:** Note that required parameters must not be removed; otherwise, calls by the large model will continuously fail due to missing required parameters.>
 

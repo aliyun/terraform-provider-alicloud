@@ -37,7 +37,7 @@ The following arguments are supported:
 * `listener_protocol` - (Optional) Snooping Protocols. Valid Values: `HTTP`, `HTTPS` Or `QUIC`.
 * `load_balancer_ids` - (Optional) The load balancer ids.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The state of the listener. Valid Values: `Running` Or `Stopped`. `Running`: The listener is running. `Stopped`: The listener is stopped.
+* `status` - (Optional) The state of the listener. Valid Values: `Configuring`, `Provisioning`, `Running`, `Stopped`. `Running`: The listener is running. `Stopped`: The listener is stopped.
 
 ## Attributes Reference
 

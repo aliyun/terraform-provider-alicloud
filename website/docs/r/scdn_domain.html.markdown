@@ -59,7 +59,7 @@ The following arguments are supported:
 The `sources` block supports the following:
 
 * `content` - (Required) The Back-to-Source Address.
-* `enabled` - (Optional) The source status. Valid values: `online`, `offline`.
+* `enabled` - (Optional, Computed) The source status. Valid values: `online`, `offline`.
 * `port` - (Required, Int) Port.
 * `priority` - (Required) Priority.
 * `type` - (Required) The Origin Server Type. Valid values:
@@ -78,7 +78,7 @@ The `cert_infos` block supports the following:
   * `upload`: Certificate.
   * `cas`: Certificate Authority Certificate.
   * `free`: Free Certificate.
-* `ssl_pri` - (Optional) Private Key. Required when uploading a certificate.
+* `ssl_pri` - (Optional, Sensitive) Private Key. Required when uploading a certificate.
 * `ssl_protocol` - (Optional) Whether to enable SSL certificate. Valid values: `on`, `off`.
 * `ssl_pub` - (Optional) The public key when HTTPS is enabled.
 

@@ -80,7 +80,7 @@ The template_pipeline supports the following:
 * `pipeline_order` - (Required, Int) Indicates the sequence number of the pipeline node.
 * `scene` - (Required) The use of the template scenario. It can have the following optional parameters:
   - baseline: benchmark evaluation
-* `setting_params` - (Optional, Map) Represents additional parameters for the run.
+* `setting_params` - (Optional, Computed, Map) Represents additional parameters for the run.
 * `workload_id` - (Required, Int) Used to uniquely identify a specific payload.
 * `workload_name` - (Required) The name used to represent a specific payload.
 

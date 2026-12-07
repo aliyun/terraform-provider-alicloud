@@ -102,13 +102,13 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
 * `model_from` - (Optional, ForceNew) The source of the model. Valid values are `bailian`,`custom`,`maas`.
 * `ai_db_cluster_id` - (Optional, ForceNew) The ID of the AI DB cluster.
-* `model_api_key` - (Optional, ForceNew) The API key for the model.
+* `model_api_key` - (Optional, ForceNew, Sensitive) The API key for the model.
 * `model_base_url` - (Optional, ForceNew) The base URL for the model API.
 * `model_api` - (Optional, ForceNew) The API endpoint for the model.
 * `model_name` - (Optional, ForceNew) The name of the model.
 * `upgrade_version` - (Optional, Computed) Whether to upgrade the version. Valid values are `true`, `false`.
 * `parameters` - (Optional, Computed, Type: list) The parameters of the application. See [`parameters`](#parameters) below.
-* `component_id` - (Optional, Computed) The ID of the component.
+* `component_id` - (Optional) The ID of the component.
 * `security_ip_list` - (Optional, Type: list) The list of IP addresses allowed to access the application.
 * `security_ip_array_name` - (Optional) The name of the IP whitelist group.
 * `modify_mode` - (Optional) The method for modifying the IP whitelist. Valid values are `Cover`, `Append`, `Delete`.
@@ -130,7 +130,7 @@ The `components` block supports the following:
 The `parameters` block supports the following:
 
 * `parameter_name` - (Optional) The name of the parameter.
-* `parameter_value` - (Optional) The value of the parameter.
+* `parameter_value` - (Optional, Sensitive) The value of the parameter.
 
 ## Attributes Reference
 

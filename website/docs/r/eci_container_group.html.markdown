@@ -135,16 +135,16 @@ The following arguments are supported:
 
   -> **NOTE:** From version 1.208.0, You can specify up to 10 `vswitch_id`. Separate multiple vSwitch IDs with commas (,), such as vsw-***,vsw-***.  attribute `vswitch_id` updating diff will be ignored when you set multiple vSwitchIds, there is only one valid `vswitch_id` exists in the set vSwitchIds.
 * `security_group_id` - (Required, ForceNew) The ID of the security group to which the container group belongs. Container groups within the same security group can access each other.
-* `instance_type` - (Optional, ForceNew) The type of the ECS instance.
-* `zone_id` - (Optional, ForceNew) The ID of the zone where you want to deploy the container group. If no value is specified, the system assigns a zone to the container group. By default, no value is specified.
-* `cpu` - (Optional, ForceNew, Float) The amount of CPU resources allocated to the container group.
-* `memory` - (Optional, ForceNew, Float) The amount of memory resources allocated to the container group.
+* `instance_type` - (Optional, ForceNew, Computed) The type of the ECS instance.
+* `zone_id` - (Optional, ForceNew, Computed) The ID of the zone where you want to deploy the container group. If no value is specified, the system assigns a zone to the container group. By default, no value is specified.
+* `cpu` - (Optional, ForceNew, Computed, Float) The amount of CPU resources allocated to the container group.
+* `memory` - (Optional, ForceNew, Computed, Float) The amount of memory resources allocated to the container group.
 * `ram_role_name` - (Optional, ForceNew) The RAM role that the container group assumes. ECI and ECS share the same RAM role.
-* `resource_group_id` - (Optional) The ID of the resource group.
+* `resource_group_id` - (Optional, Computed) The ID of the resource group.
 
   -> **NOTE:** From version 1.208.0, `resource_group_id` can be modified.
-* `restart_policy` - (Optional) The restart policy of the container group. Valid values: `Always`, `Never`, `OnFailure`.
-* `auto_match_image_cache` - (Optional, Bool, Available since v1.166.0) Specifies whether to automatically match the image cache. Default value: `false`. Valid values: `true` and `false`.
+* `restart_policy` - (Optional, Computed) The restart policy of the container group. Valid values: `Always`, `Never`, `OnFailure`.
+* `auto_match_image_cache` - (Optional, Computed, Bool, Available since v1.166.0) Specifies whether to automatically match the image cache. Default value: `false`. Valid values: `true` and `false`.
 * `plain_http_registry` - (Optional, Available since v1.170.0) The address of the self-built mirror warehouse. When creating an image cache from an image in a self-built image repository using the HTTP protocol, you need to configure this parameter so that the ECI uses the HTTP protocol to pull the image to avoid image pull failure due to different protocols.
 * `insecure_registry` - (Optional, Available since v1.170.0) The address of the self-built mirror warehouse. When creating an image cache using an image in a self-built image repository with a self-signed certificate, you need to configure this parameter to skip certificate authentication to avoid image pull failure due to certificate authentication failure.
 * `auto_create_eip` - (Optional, Bool, Available since v1.170.0) Specifies whether to automatically create an EIP and bind the EIP to the elastic container instance.
@@ -153,7 +153,7 @@ The following arguments are supported:
 * `ephemeral_storage` - (Optional, ForceNew, Int, Available since v1.262.0) The size of the temporary storage space to add. Unit: GiB.
 * `containers` - (Required, Set) The list of containers. See [`containers`](#containers) below.
 * `init_containers` - (Optional, Set) The list of initContainers. See [`init_containers`](#init_containers) below.
-* `dns_policy` - (Optional, ForceNew, Available since v1.232.0) The policy of DNS. Default value: `Default`. Valid values: `Default` and `None`.
+* `dns_policy` - (Optional, ForceNew, Computed, Available since v1.232.0) The policy of DNS. Default value: `Default`. Valid values: `Default` and `None`.
 * `dns_config` - (Optional, Set) The structure of dnsConfig. See [`dns_config`](#dns_config) below.
 * `security_context` - (Optional, ForceNew, Set, Available since v1.215.0) The security context of the container group. See [`security_context`](#security_context) below.
 * `host_aliases` - (Optional, ForceNew, Set) HostAliases. See [`host_aliases`](#host_aliases) below.
@@ -164,8 +164,8 @@ The following arguments are supported:
   - Key: It can be up to 64 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It cannot be a null string.
   - Value: It can be up to 128 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It can be a null string.
 * `termination_grace_period_seconds` - (Optional, Int, Available since v1.216.0) The buffer time during which the program handles operations before the program stops. Unit: seconds.
-* `spot_strategy` - (Optional, ForceNew, Available since v1.216.0) Filter the results by ECI spot type. Valid values: `NoSpot`, `SpotWithPriceLimit` and `SpotAsPriceGo`. Default to `NoSpot`.
-* `spot_price_limit` - (Optional, ForceNew, Available since v1.216.0) The maximum hourly price of the ECI spot instance.
+* `spot_strategy` - (Optional, ForceNew, Computed, Available since v1.216.0) Filter the results by ECI spot type. Valid values: `NoSpot`, `SpotWithPriceLimit` and `SpotAsPriceGo`. Default to `NoSpot`.
+* `spot_price_limit` - (Optional, ForceNew, Computed, Available since v1.216.0) The maximum hourly price of the ECI spot instance.
 
 ---
 
@@ -286,7 +286,7 @@ The init_containers supports the following:
 * `volume_mounts` - (Optional, Set) The structure of volumeMounts. See [`volume_mounts`](#init_containers-volume_mounts) below.
 * `ready` - (Computed, Available since v1.208.0) Indicates whether the container passed the readiness probe.
 * `restart_count` - (Computed, Available since v1.208.0) The number of times that the container restarted.
-* `security_context` - (Optional, Set, Available since v1.215.0) The security context of the container. See [`security_context`](#init_containers-security_context) below.
+* `security_context` - (Optional, Computed, Set, Available since v1.215.0) The security context of the container. See [`security_context`](#init_containers-security_context) below.
 
 ---
 
@@ -358,11 +358,11 @@ The containers supports the following:
 * `ports` - (Optional, Set) The structure of port. See [`ports`](#containers-ports) below.
 * `environment_vars` - (Optional, Set) The structure of environmentVars. See [`environment_vars`](#containers-environment_vars) below.
 * `volume_mounts` - (Optional, Set) The structure of volumeMounts. See [`volume_mounts`](#containers-volume_mounts) below.
-* `liveness_probe` - (Optional, Set, Available since v1.189.0) The health check of the container. See [`liveness_probe`](#containers-liveness_probe) below.
-* `readiness_probe` - (Optional, Set, Available since v1.189.0) The health check of the container. See [`readiness_probe`](#containers-readiness_probe) below.
+* `liveness_probe` - (Optional, Computed, Set, Available since v1.189.0) The health check of the container. See [`liveness_probe`](#containers-liveness_probe) below.
+* `readiness_probe` - (Optional, Computed, Set, Available since v1.189.0) The health check of the container. See [`readiness_probe`](#containers-readiness_probe) below.
 * `ready` - (Computed, Available since v1.208.0) Indicates whether the container passed the readiness probe.
 * `restart_count` - (Computed, Available since v1.208.0) The number of times that the container restarted.
-* `security_context` - (Optional, Set, Available since v1.215.0) The security context of the container. See [`security_context`](#containers-security_context) below.
+* `security_context` - (Optional, Computed, Set, Available since v1.215.0) The security context of the container. See [`security_context`](#containers-security_context) below.
 * `lifecycle_pre_stop_handler_exec` - (Optional, List, Available since v1.216.0) The commands to be executed in containers when you use the CLI to specify the preStop callback function.
 
 ---

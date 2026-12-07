@@ -76,7 +76,7 @@ The following arguments are supported:
 * `instance_type` - (Optional) Instance Type.
 * `key_pair_name` - (Optional) The name of the key pair of the mobile phone instance.
 * `resolution` - (Optional) The selected resolution for the cloud mobile phone instance.
-* `status` - (Optional, Computed) Instance status. Valid values: `Pending`, `Running`, `Starting`, `Stopped`, `Stopping`
+* `status` - (Optional) Instance status. Valid values: `Pending`, `Running`, `Starting`, `Stopped`, `Stopping`
   .
 * `name_regex` - (Optional) A regex string to filter results by mobile phone name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

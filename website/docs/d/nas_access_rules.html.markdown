@@ -33,7 +33,7 @@ output "alicloud_nas_access_rules_id" {
 The following arguments are supported:
 
 * `access_group_name` - (Required) Filter results by a specific AccessGroupName.
-* `ids` - (Optional, Available in 1.53.0+) A list of rule IDs.
+* `ids` - (Optional, Computed, Available in 1.53.0+) A list of rule IDs.
 * `source_cidr_ip` - (Optional) Filter results by a specific SourceCidrIp.
 * `user_access` - (Optional) Filter results by a specific UserAccess.
 * `rw_access` - (Optional) Filter results by a specific RWAccess.

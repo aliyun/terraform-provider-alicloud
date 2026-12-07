@@ -57,6 +57,14 @@ resource "alicloud_polardb_gateway_model_service" "example" {
 * `status` - (Available since v2.1.0) The model service status.
 * `create_time` - (Available since v2.1.0) The creation time.
 
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 5 mins) Used when create the resource.
+* `delete` - (Defaults to 5 mins) Used when delete the resource.
+* `update` - (Defaults to 5 mins) Used when update the resource.
+
 ## Import
 
 The service API does not return the unmasked upstream credential, model category, or cost fields. Configure `api_key`, `model_category`, `input_cost_points_per_million`, `output_cost_points_per_million`, and `request_cost_points` in Terraform after import.

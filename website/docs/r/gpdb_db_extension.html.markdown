@@ -98,7 +98,7 @@ The following arguments are supported:
 
 * `database_name` - (Required, ForceNew) The name of the database.
 * `extension_name` - (Required, ForceNew) The name of the extension to install. Each resource manages exactly one extension; multiple extension names are not supported.
-* `is_latest_version` - (Optional) Whether the extension is at its latest version. Setting it to true calls UpgradeExtensions to upgrade the extension to the latest version. Leaving it unset or setting it to false triggers no upgrade and does not downgrade the extension. On read, this field is refreshed with the actual value returned by the server.
+* `is_latest_version` - (Optional, Computed) Whether the extension is at its latest version. Setting it to true calls UpgradeExtensions to upgrade the extension to the latest version. Leaving it unset or setting it to false triggers no upgrade and does not downgrade the extension. On read, this field is refreshed with the actual value returned by the server.
 
 ## Attributes Reference
 

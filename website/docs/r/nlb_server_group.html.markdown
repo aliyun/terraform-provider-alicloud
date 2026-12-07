@@ -150,7 +150,7 @@ Default value: `0`. If you set the value to 0, the port of the backend server is
 Valid values: `5` to `50`.
 Default value: `10`.
 * `health_check_req` - (Optional, Available since v1.243.0) UDP healthy check request string, the value is a character string of 512 characters
-* `health_check_type` - (Optional, Computed) The protocol that you want to use for health checks. Valid values: `TCP` (default) and `HTTP`.
+* `health_check_type` - (Optional, Computed) The protocol that you want to use for health checks. Valid values: `HTTP`, `TCP`, `UDP`.
 * `health_check_http_version` - (Optional, Computed, Available since v1.274.0) The HTTP protocol version for health checks. Valid values: `HTTP1.0` (default) and `HTTP1.1`.
 
   -> **NOTE:**  This parameter takes effect only when `HealthCheckType` is set to `HTTP`.
@@ -164,7 +164,7 @@ The path must be 1 to 80 characters in length, and can contain only letters, dig
 * `healthy_threshold` - (Optional, Computed, Int) The number of times that an unhealthy backend server must consecutively pass health checks before it is declared healthy. In this case, the health status changes from `fail` to `success`.
 Valid values: `2` to `10`.
 Default value: `2`.
-* `http_check_method` - (Optional) The HTTP method that is used for health checks. Valid values: `GET` (default) and `HEAD`.
+* `http_check_method` - (Optional, Computed) The HTTP method that is used for health checks. Valid values: `GET` (default) and `HEAD`.
 
   -> **NOTE:**  This parameter takes effect only when `HealthCheckType` is set to `HTTP`.
 

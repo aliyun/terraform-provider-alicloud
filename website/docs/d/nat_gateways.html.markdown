@@ -46,7 +46,7 @@ data "alicloud_nat_gateways" "foo" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of NAT gateways IDs.
+* `ids` - (Optional, Computed) A list of NAT gateways IDs.
 * `name_regex` - (Optional) A regex string to filter nat gateways by name.
 * `vpc_id` - (Optional) The ID of the VPC.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

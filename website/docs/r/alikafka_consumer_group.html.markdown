@@ -49,7 +49,7 @@ The following arguments are supported:
 * `instance_id` - (Required, ForceNew) ID of the ALIKAFKA Instance that owns the groups.
 * `consumer_id` - (Required, ForceNew) ID of the consumer group.
 * `tags` - (Optional, Available since v1.63.0) A mapping of tags to assign to the resource.
-* `remark` - (Optional, ForceNew, Available since v1.268.0) The remark of the resource.
+* `remark` - (Optional, ForceNew, Computed, Available since v1.268.0) The remark of the resource.
 * `description` - (Deprecated since v1.268.0) Field `description` has been deprecated from provider version 1.268.0. New field `remark` instead.
 
 ## Attributes Reference

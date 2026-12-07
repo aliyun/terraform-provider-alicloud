@@ -69,7 +69,7 @@ The following arguments are supported:
 
 * `ecr_id` - (Required, ForceNew, String) The id of the Express Connect Router.
 * `route_map_id` - (Required, ForceNew, String) The id of the route map to associate with the ECR.
-* `region_id_list` - (Optional, Set of String) The list of region ids in which the route map takes effect. Up to 100 regions are allowed. The regions are an unordered scope, so the order of the values is not significant. Updating this field modifies the association in place. When the argument is omitted, the provider keeps the scope returned by the API; removing the argument after it has been set does not clear the remote scope, so set it to an empty list to clear all regions.
+* `region_id_list` - (Optional, Computed, Set of String) The list of region ids in which the route map takes effect. Up to 100 regions are allowed. The regions are an unordered scope, so the order of the values is not significant. Updating this field modifies the association in place. When the argument is omitted, the provider keeps the scope returned by the API; removing the argument after it has been set does not clear the remote scope, so set it to an empty list to clear all regions.
 
 ## Attributes Reference
 

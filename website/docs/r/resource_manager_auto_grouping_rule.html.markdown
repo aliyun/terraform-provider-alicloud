@@ -101,7 +101,7 @@ The following arguments are supported:
 
 The rule_contents supports the following:
 
-* `auto_grouping_scope_condition` - (Optional) The condition for the range of resources to be automatically transferred.
+* `auto_grouping_scope_condition` - (Optional, Computed) The condition for the range of resources to be automatically transferred.
 * `target_resource_group_condition` - (Required) The condition for the destination resource group.
 
 ## Attributes Reference

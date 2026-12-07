@@ -33,7 +33,7 @@ The following arguments are supported:
 
 * `scaling_group_id` - (Optional) Scaling group id the alarms belong to.
 * `name_regex` - (Optional) A regex string to filter resulting alarms by name.
-* `ids` - (Optional) A list of alarm IDs.
+* `ids` - (Optional, Computed) A list of alarm IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `metric_type` - (Optional) The type for the alarm's associated metric. Supported value: system, custom. "system" means the metric data is collected by Aliyun Cloud Monitor Service(CMS), "custom" means the metric data is upload to CMS by users. Defaults to `system`.
 

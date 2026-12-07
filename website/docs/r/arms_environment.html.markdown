@@ -120,7 +120,7 @@ The following arguments are supported:
   - Type of ECS: currently supports ECS.
   - Type of Cloud: currently supports Cloud.
 * `environment_type` - (Required, ForceNew) Type of environment.
-* `managed_type` - (Optional, ForceNew) Hosting type:
+* `managed_type` - (Optional, ForceNew, Computed) Hosting type:
   - none: unmanaged. The default value of the ACK cluster.
   - agent: Managed agent (including ksm). Default values of ASK, ACS, and Acone clusters.
   - agent-exproter: Managed agent and exporter. The default value of the cloud service type.

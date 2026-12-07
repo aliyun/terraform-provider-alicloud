@@ -132,9 +132,9 @@ resource "alicloud_dts_subscription_job" "example" {
 
 The following arguments were support:
 
-* `dts_instance_id` - (Optional, ForceNew) The ID of subscription instance.
+* `dts_instance_id` - (Optional, ForceNew, Computed) The ID of subscription instance.
 * `dts_job_name` - (Optional) The name of subscription task.
-* `checkpoint` - (Optional, OtherParam) Subscription start time in Unix timestamp format.
+* `checkpoint` - (Optional, Computed, OtherParam) Subscription start time in Unix timestamp format.
 * `compute_unit` - (Optional, OtherParam) [ETL specifications](https://help.aliyun.com/document_detail/212324.html). The unit is the computing unit ComputeUnit (CU), 1CU=1vCPU+4 GB memory. The value range is an integer greater than or equal to 2.
 * `database_count` - (Optional, OtherParam) The number of private customized RDS instances under PolarDB-X. The default value is 1. This parameter needs to be passed only when `source_endpoint_engine_name` equals `drds`.
 * `db_list` - (Optional) Subscription object, in the format of JSON strings. For detailed definitions, please refer to the description of migration, synchronization or subscription objects [document](https://help.aliyun.com/document_detail/209545.html).
@@ -163,14 +163,14 @@ The following arguments were support:
 * `source_endpoint_port` - (Optional) The port of source database.
 * `source_endpoint_region` - (Required) The region of source database.
 * `source_endpoint_role` - (Optional) Both the authorization roles. When the source instance and configure subscriptions task of the Alibaba Cloud account is not the same as the need to pass the parameter, to specify the source of the authorization roles, to allow configuration subscription task of the Alibaba Cloud account to access the source of the source instance information.
-* `subscription_data_type_ddl` - (Optional) Whether to subscribe the DDL type of data. Valid values: `true`, `false`.
-* `subscription_data_type_dml` - (Optional) Whether to subscribe the DML type of data. Valid values: `true`, `false`.
+* `subscription_data_type_ddl` - (Optional, Computed) Whether to subscribe the DDL type of data. Valid values: `true`, `false`.
+* `subscription_data_type_dml` - (Optional, Computed) Whether to subscribe the DML type of data. Valid values: `true`, `false`.
 * `subscription_instance_network_type` - (Optional, ForceNew) Subscription task type of network value: classic: classic Network. Virtual Private Cloud (vpc): a vpc. Valid values: `classic`, `vpc`.
 * `subscription_instance_vpc_id` - (Optional) The ID of subscription vpc instance. When the value of `subscription_instance_network_type` is vpc, this parameter is available and must be passed in.
 * `subscription_instance_vswitch_id` - (Optional) The ID of subscription VSwitch instance. When the value of `subscription_instance_network_type` is vpc, this parameter is available and must be passed in.
 * `sync_architecture` - (Optional) The sync architecture. Valid values: `bidirectional`, `oneway`.
 * `synchronization_direction` - (Optional) The synchronization direction. Valid values: `Forward`, `Reverse`. When the topology type of the data synchronization instance is bidirectional, it can be passed in to reverse to start the reverse synchronization link.
-* `status` - (Optional) The status of the task. Valid values: `Normal`, `Abnormal`. When a task created, it is in this state of `NotStarted`. You can specify this state to `Normal` to start the job, and specify this state of `Abnormal` to stop the job. **Note: We treat the state `Starting` as the state of `Normal`, and consider the two states to be consistent on the user side.**
+* `status` - (Optional, Computed) The status of the task. Valid values: `Abnormal`, `Downgrade`, `Locked`, `Normal`, `NotStarted`, `PreCheckPass`, `PrecheckFailed`, `Prechecking`, `Retrying`, `Starting`, `Upgrade`. When a task created, it is in this state of `NotStarted`. You can specify this state to `Normal` to start the job, and specify this state of `Abnormal` to stop the job. **Note: We treat the state `Starting` as the state of `Normal`, and consider the two states to be consistent on the user side.**
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
 ## Attributes Reference
@@ -183,7 +183,7 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `update` - (Defaults to 1 mins) Used when update the Subscription Job.
+* `update` - (Defaults to 5 mins) Used when update the Subscription Job.
 
 ## Import
 

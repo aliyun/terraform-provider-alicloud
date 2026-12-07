@@ -35,7 +35,7 @@ output "alicloud_service_catalog_launch_option_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Launch Option IDs.
+* `ids` - (Optional, Computed, List) A list of Launch Option IDs.
 * `name_regex` - (Optional) A regex string to filter results by portfolio name.
 * `product_id` - (Required) Product ID.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

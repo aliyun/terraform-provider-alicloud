@@ -53,7 +53,7 @@ The following arguments are supported:
 * `eip_name` - (Optional) The name of the EIP.
 * `ens_region_id` - (Required, ForceNew) Ens node ID.
 * `internet_charge_type` - (Required, ForceNew) The metering method of the EIP. Valid value: `95BandwidthByMonth`.
-* `isp` - (Optional, ForceNew) The Internet service provider. Valid value: `cmcc`, `unicom`, `telecom`.
+* `isp` - (Optional, ForceNew, Computed) The Internet service provider. Valid value: `cmcc`, `unicom`, `telecom`.
 * `payment_type` - (Required, ForceNew) The billing method of the EIP. Valid value: `PayAsYouGo`.
 
 ## Attributes Reference

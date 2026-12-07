@@ -48,9 +48,9 @@ resource "alicloud_agentloop_agent_space" "default" {
 The following arguments are supported:
 
 * `agent_space` - (Required, ForceNew) The name of the Agent Space. It must be 2 to 64 characters in length.
-* `cms_workspace` - (Optional) The name of an existing CMS (CloudMonitor) workspace to bind to the Agent Space, used for observability data. If omitted, the backend automatically creates a dedicated CMS workspace (recommended).
+* `cms_workspace` - (Optional, Computed) The name of an existing CMS (CloudMonitor) workspace to bind to the Agent Space, used for observability data. If omitted, the backend automatically creates a dedicated CMS workspace (recommended).
 * `description` - (Optional) The description of the Agent Space.
-* `mse_namespace_id` - (Optional, ForceNew) The ID of an existing MSE Nacos namespace to bind to the Agent Space. If omitted, the backend automatically creates a dedicated MSE namespace (recommended).
+* `mse_namespace_id` - (Optional, ForceNew, Computed) The ID of an existing MSE Nacos namespace to bind to the Agent Space. If omitted, the backend automatically creates a dedicated MSE namespace (recommended).
 * `trajectory_store_enabled` - (Optional, ForceNew) Whether to enable trajectory cleaning for the Agent Space. Valid values: `true`, `false`. Defaults to `false`. This field is only sent on creation and is not returned by the Get API, so it cannot be recovered by `terraform import`. After importing, either omit it from the configuration or add it to `lifecycle { ignore_changes = [trajectory_store_enabled] }`; otherwise setting it triggers a replacement of the Agent Space.
 
 ## Attributes Reference

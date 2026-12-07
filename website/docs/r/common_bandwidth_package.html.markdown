@@ -73,7 +73,7 @@ The description must be 0 to 256 characters in length and cannot start with `htt
 
   - `false` (default): deletes the Internet Shared Bandwidth instance only when no EIPs are associated with the Internet Shared Bandwidth instance.
   - `true`: disassociates all EIPs from the Internet Shared Bandwidth instance and deletes the Internet Shared Bandwidth instance.
-* `internet_charge_type` - (Optional, ForceNew, Computed) Billing method of Internet Shared Bandwidth. Valid values:
+* `internet_charge_type` - (Optional, ForceNew) Billing method of Internet Shared Bandwidth. Valid values:
 `PayByTraffic`: billed by primary traffic.
 
   - `PayByBandwidth` (default): Billing by bandwidth.

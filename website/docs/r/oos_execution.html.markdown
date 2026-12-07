@@ -86,9 +86,9 @@ The following arguments are supported:
 * `mode` - (Optional, ForceNew) The mode of OOS Execution. Valid: `Automatic`, `Debug`. Default to `Automatic`.
 * `parameters` - (Optional, ForceNew) The parameters required by the template. Default to `{}`.
 * `parent_execution_id` - (Optional, ForceNew) The id of parent execution.
-* `safety_check` - (Optional, ForceNew) The mode of safety check. If not specified, the mode returned by the server is used.
+* `safety_check` - (Optional, ForceNew, Computed) The mode of safety check. If not specified, the mode returned by the server is used.
 * `template_name` - (Required, ForceNew) The name of execution template.
-* `template_version` - (Optional, ForceNew) The version of execution template.
+* `template_version` - (Optional, ForceNew, Computed) The version of execution template.
 * `template_content` - (Optional, ForceNew, Available in v1.114.0+) The content of template. When the user selects an existing template to create and execute a task, it is not necessary to pass in this field.
 * `tags` - (Optional, ForceNew, Available since v1.284.0) A mapping of tags to assign to the resource.
 

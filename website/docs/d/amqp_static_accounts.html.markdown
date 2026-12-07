@@ -48,5 +48,5 @@ The accounts supports the following attributes:
 * `create_time` - Create time stamp. Unix timestamp, to millisecond level.
 * `instance_id` - Amqp instance ID.
 * `master_uid` - The ID of the user's primary account.
-* `password` - Static password.
+* `password` - (Sensitive) Static password.
 * `user_name` - Static username.

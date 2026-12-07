@@ -66,13 +66,13 @@ resource "alicloud_cms_addon_release" "default" {
 The following arguments are supported:
 
 * `addon_name` - (Required, ForceNew) The name of the add-on to integrate.
-* `addon_release_name` - (Optional, ForceNew) The name of the release after the integration.
+* `addon_release_name` - (Optional, ForceNew, Computed) The name of the release after the integration.
 * `addon_version` - (Required) The version of the add-on to integrate.
-* `aliyun_lang` - (Optional, ForceNew) The language of the add-on. Valid values: `zh`, `en`.
+* `aliyun_lang` - (Optional, ForceNew, Computed) The language of the add-on. Valid values: `zh`, `en`.
 * `config` - (Optional) The metadata.
-* `env_type` - (Optional, ForceNew) The environment type. Valid values: `CS`, `ECS`, `Cloud`.
+* `env_type` - (Optional, ForceNew, Computed) The environment type. Valid values: `CS`, `ECS`, `Cloud`.
 * `integration_policy_id` - (Required, ForceNew) The ID of the environment policy.
-* `workspace` - (Optional, ForceNew) The name of the workspace where the add-on is installed.
+* `workspace` - (Optional, ForceNew, Computed) The name of the workspace where the add-on is installed.
 * `entity_rules` - (Optional, List, Available since v2.2.0) The entity discovery rule model. See [`entity_rules`](#entity_rules) below.
 * `dry_run` - (Deprecated since v2.2.0) Field `dry_run` has been deprecated from provider version 2.2.0.
 

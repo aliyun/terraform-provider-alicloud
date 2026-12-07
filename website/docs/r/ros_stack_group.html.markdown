@@ -51,11 +51,11 @@ This parameter is required only if the PermissionModel is SERVICE_MANAGED. See [
 * `description` - (Optional) The description of the stack group.
 * `execution_role_name` - (Optional, Computed) The name of the RAM role that you specify for the execution account when you create the self-managed stack group. You can use the administrator role AliyunROSStackGroupAdministrationRole to assume the execution role. If you do not specify this parameter, the default value AliyunROSStackGroupExecutionRole is used. You can use this role in ROS to perform operations on the stacks that correspond to stack instances in the stack group.
 * `parameters` - (Optional, List) Parameters See [`parameters`](#parameters) below.
-* `permission_model` - (Optional, Available since v1.257.0) The permission model.
+* `permission_model` - (Optional, Computed, Available since v1.257.0) The permission model.
 * `resource_group_id` - (Optional, Computed, Available since v1.257.0) The ID of the resource group.
 * `stack_group_name` - (Required, ForceNew) StackGroupName
 * `tags` - (Optional, Map, Available since v1.257.0) The label of the resource stack group.
-* `template_body` - (Optional) The template body.
+* `template_body` - (Optional, Computed) The template body.
 * `template_id` - (Optional, Available since v1.257.0) The ID of the template.
 * `template_url` - (Optional) The location of the file that contains the template body. The URL must point to the template (1 to 524,288 bytes) located in the HTTP Web server (HTTP or HTTPS) or Alibaba Cloud OSS bucket. The URL of the OSS bucket, such as oss:// ros/template/demo or oss:// ros/template/demo? RegionId = cn-hangzhou. If the OSS region is not specified, the RegionId of the interface is the same by default.
 

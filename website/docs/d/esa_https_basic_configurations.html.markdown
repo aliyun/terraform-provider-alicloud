@@ -57,7 +57,7 @@ output "esa_waf_https_basic_configurations_id_0" {
 
 The following attributes are exported:
 
-* `ids` - (Optional, List) A list of Https Basic Configuration IDs.
+* `ids` - (Optional, Computed, List) A list of Https Basic Configuration IDs.
 * `name_regex` - (Optional) A regex string to filter results by Https Basic Configuration name.
 * `site_id` - (Required) The ID of the Site.
 * `config_id` - (Optional) The ID of the Configuration.

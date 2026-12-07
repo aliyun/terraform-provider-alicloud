@@ -48,7 +48,7 @@ output "esa_waf_rulesets_id_0" {
 
 The following attributes are exported:
 
-* `ids` - (Optional, List) A list of Waf Ruleset IDs.
+* `ids` - (Optional, Computed, List) A list of Waf Ruleset IDs.
 * `name_regex` - (Optional) A regex string to filter results by Waf Ruleset name.
 * `site_id` - (Required) The ID of the Site.
 * `phase` - (Required) The WAF operation phase.

@@ -43,7 +43,7 @@ This data source automatically retrieves all pages of results; you do not need t
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of List IDs used to filter the returned results locally.
+* `ids` - (Optional, Computed, List) A list of List IDs used to filter the returned results locally.
 * `name_regex` - (Optional) A regex string used to filter the returned results locally by List name.
 * `query_args` - (Optional, Set) The query parameters sent to the server. At most one block is supported. See [`query_args`](#query_args) below.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

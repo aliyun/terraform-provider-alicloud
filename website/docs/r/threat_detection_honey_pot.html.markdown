@@ -72,9 +72,7 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Honey Pot.
-* `delete` - (Defaults to 5 mins) Used when delete the Honey Pot.
-* `update` - (Defaults to 5 mins) Used when update the Honey Pot.
+* `delete` - (Defaults to 2 mins) Used when delete the Honey Pot.
 
 ## Import
 

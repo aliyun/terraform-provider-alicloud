@@ -132,7 +132,7 @@ The following arguments are supported:
 * `sync_role` - (Optional, ForceNew) Specifies the role that you authorize OSS to use to replicate data. If SSE-KMS is specified to encrypt the objects replicated to the destination bucket, it must be specified.
 * `source_selection_criteria` - (Optional, ForceNew) Specifies other conditions used to filter the source objects to replicate. See [`source_selection_criteria`](#source_selection_criteria) below.
 * `encryption_configuration` - (Optional, ForceNew) Specifies the encryption configuration for the objects replicated to the destination bucket. See [`encryption_configuration`](#encryption_configuration) below.
-* `progress` - (Optional) Specifies the progress for querying the progress of a data replication task of a bucket.
+* `progress` - (Optional, Computed) Specifies the progress for querying the progress of a data replication task of a bucket.
 * `rtc` - (Computed, Optional, Available since v1.262.0) Configures the Replication Time Control (RTC) feature for a data replication task of a bucket. See [`rtc`](#rtc) below.
 
 ---

@@ -65,7 +65,7 @@ output "ram_roles_id_0" {
 
 The following arguments are supported:
 
-* `ids` (Optional, List, Available since v1.42.0) - A list of Role IDs.
+* `ids` (Optional, Computed, List, Available since v1.42.0) - A list of Role IDs.
 * `name_regex` - (Optional) A regex string to filter results by Role name.
 * `policy_name` - (Optional) The name of the policy.
 * `policy_type` - (Optional) The type of the policy. Default value: `System`. Valid values: `System`, `Custom`.

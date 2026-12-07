@@ -27,9 +27,9 @@ data "alicloud_polardb_lakebase_tenant_token" "example" {
 ## Argument Reference
 
 * `polar_fs_instance_id` - (Required, Available since v2.1.0) The PolarFS instance ID.
-* `db_cluster_id` - (Optional, Available since v2.1.0) The associated PolarDB cluster ID.
+* `db_cluster_id` - (Optional, Computed, Available since v2.1.0) The associated PolarDB cluster ID.
 * `subdir` - (Required, Available since v2.1.0) The directory authorized by the token.
-* `tenant` - (Optional, Available since v2.1.0) The Lakebase tenant.
+* `tenant` - (Optional, Computed, Available since v2.1.0) The Lakebase tenant.
 
 ## Attributes Reference
 

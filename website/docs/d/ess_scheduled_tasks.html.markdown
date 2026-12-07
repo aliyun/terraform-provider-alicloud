@@ -34,7 +34,7 @@ The following arguments are supported:
 * `scaling_group_id` - (Optional, Available since v1.292.0) The id of the scaling group to which the scheduled task belongs.
 * `scheduled_action` - (Optional) The operation to be performed when a scheduled task is triggered.
 * `name_regex` - (Optional) A regex string to filter resulting scheduled tasks by name.
-* `ids` - (Optional) A list of scheduled task IDs.
+* `ids` - (Optional, Computed) A list of scheduled task IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

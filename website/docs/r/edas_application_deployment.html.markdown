@@ -115,3 +115,11 @@ The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above. The value is formulated as `<app_id>:<package_version>`.
 * `last_package_version` - Last package version deployed.
+
+## Import
+
+Edas Application Deployment can be imported using the id, e.g.
+
+```shell
+$ terraform import alicloud_edas_application_deployment.example <id>
+```

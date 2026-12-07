@@ -87,7 +87,7 @@ The following arguments are supported:
 * `auto_renew` - (Optional) The auto-renewal of the Desktop whether to renew automatically. It takes effect only when the parameter ChargeType is set to PrePaid. values: `true`, `false`.
 * `bundle_id` - (Required) The bundle id of the Desktop.
 * `desktop_name` - (Optional) The desktop name of the Desktop.
-* `desktop_type` - (Optional) The desktop type of the Desktop.
+* `desktop_type` - (Optional, Computed) The desktop type of the Desktop.
 * `office_site_id` - (Required, ForceNew) The ID of the Simple Office Site.
 * `subnet_id` - (Optional, Computed, ForceNew, Available since v2.3.0) The ID of the vSwitch in the office site VPC where the Desktop is created. It is required when the office site is bound to a VPC that you created yourself. Changing this argument recreates the Desktop.
 
@@ -103,8 +103,8 @@ The following arguments are supported:
 * `policy_group_id` - (Required) The policy group id of the Desktop.
 * `root_disk_size_gib` - (Optional) The root disk size gib of the Desktop.
 * `status` - (Optional, Computed) The status of the Desktop. Valid values: `Deleted`, `Expired`, `Pending`, `Running`, `Starting`, `Stopped`, `Stopping`.
-* `stopped_mode` - (Optional) The stopped mode of the Desktop.
-* `user_assign_mode` - (Optional) The user assign mode of the Desktop. Valid values: `ALL`, `PER_USER`. Default to `ALL`.
+* `stopped_mode` - (Optional, Computed) The stopped mode of the Desktop.
+* `user_assign_mode` - (Optional, Computed) The user assign mode of the Desktop. Valid values: `ALL`, `PER_USER`. Default to `ALL`.
 * `user_disk_size_gib` - (Optional) The user disk size gib of the Desktop.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 

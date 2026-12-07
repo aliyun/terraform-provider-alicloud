@@ -28,7 +28,7 @@ output "first_domain_group_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of instance IDs.
+* `ids` - (Optional, Computed) A list of instance IDs.
 * `name_regex` - (Optional) A regex string to filter results by the domain group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

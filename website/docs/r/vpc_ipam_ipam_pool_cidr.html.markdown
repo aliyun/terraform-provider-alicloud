@@ -77,6 +77,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Ipam Pool Cidr.
 * `delete` - (Defaults to 5 mins) Used when delete the Ipam Pool Cidr.
+* `update` - (Defaults to 5 mins) Used when update the Ipam Pool Cidr.
 
 ## Import
 

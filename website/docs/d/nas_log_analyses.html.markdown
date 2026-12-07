@@ -38,7 +38,7 @@ output "alicloud_nas_log_analysis_example_id" {
 The following arguments are supported:
 
 * `file_system_type` - (Optional) The type of the file system. Valid values: `standard`, `extreme`, `all`.
-* `ids` - (Optional, List) A list of Log Analysis IDs. Each element is the ID of the file system for which log delivery is enabled.
+* `ids` - (Optional, Computed, List) A list of Log Analysis IDs. Each element is the ID of the file system for which log delivery is enabled.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

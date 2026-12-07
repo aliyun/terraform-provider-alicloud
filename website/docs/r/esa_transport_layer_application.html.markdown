@@ -66,13 +66,13 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `cross_border_optimization` - (Optional) Whether to enable China mainland network access optimization, default is disabled. Value range:
+* `cross_border_optimization` - (Optional, Computed) Whether to enable China mainland network access optimization, default is disabled. Value range:
   - `on`: Enabled.
   - `off`: Disabled.
-* `ip_access_rule` - (Optional) IP access rule switch. When enabled, the WAF's IP access rules apply to the transport layer application.
+* `ip_access_rule` - (Optional, Computed) IP access rule switch. When enabled, the WAF's IP access rules apply to the transport layer application.
   - `on`: Enabled.
   - `off`: Disabled.
-* `ipv6` - (Optional) IPv6 switch.
+* `ipv6` - (Optional, Computed) IPv6 switch.
 * `record_name` - (Required, ForceNew) Domain name of the transport layer application
 * `rules` - (Required, List) The list of forwarding rules. Rule details. For each rule, other parameters are required except comments. See [`rules`](#rules) below.
 * `site_id` - (Required, ForceNew) Site ID.

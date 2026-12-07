@@ -55,7 +55,7 @@ output "second_resource_manager_shared_target_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Shared Target IDs.
+* `ids` - (Optional, Computed, List) A list of Shared Target IDs.
 * `resource_share_id` - (Optional) The resource share ID of resource manager.
 * `status` - (Optional) The status of share resource. Valid values: `Associated`, `Associating`, `Disassociated`, `Disassociating` and `Failed`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

@@ -53,10 +53,10 @@ If the calculation Quota is not specified, the default Quota resource will be co
 
 * `product_type` - (Optional) The product type of the MaxCompute project.
 * `project_name` - (Optional, ForceNew, Computed) The name begins with a letter, containing letters, digits, and underscores (_). It can be 3 to 28 characters in length and is globally unique.
-* `properties` - (Optional, List) Project base attributes See [`properties`](#properties) below.
-* `security_properties` - (Optional, List) Security-related attributes See [`security_properties`](#security_properties) below.
+* `properties` - (Optional, Computed, List) Project base attributes See [`properties`](#properties) below.
+* `security_properties` - (Optional, Computed, List) Security-related attributes See [`security_properties`](#security_properties) below.
 * `status` - (Optional, Computed) The project status. Default value: `AVAILABLE`. Value: (AVAILABLE/READONLY/FROZEN/DELETING)
-* `three_tier_model` - (Optional, Bool, Available since v1.253.0) Indicates whether data storage by schema is supported. Valid values:
+* `three_tier_model` - (Optional, Computed, Bool, Available since v1.253.0) Indicates whether data storage by schema is supported. Valid values:
   - `true`: supported.
 * `tags` - (Optional, Map) The tag of the resource
 
@@ -98,8 +98,8 @@ Extend the backup cycle: The new backup cycle takes effect on the same day.
 Shorten the backup cycle: The system will automatically delete backup data that has exceeded the retention cycle.
 * `sql_metering_max` - (Optional) Set the maximum threshold for single SQL Consumption, that is, set the ODPS. SQL. metering.value.max attribute. For more information, see [Consumption control](https://www.alibabacloud.com/help/en/maxcompute/product-overview/consumption-control).
 Unit: scan volume (GB)* complexity.
-* `table_lifecycle` - (Optional, List) Set whether the lifecycle of the table in the project needs to be configured, that is, set the ODPS. table.lifecycle property, See [`table_lifecycle`](#properties-table_lifecycle) below.
-* `timezone` - (Optional) Project time zone, example value: Asia/Shanghai
+* `table_lifecycle` - (Optional, Computed, List) Set whether the lifecycle of the table in the project needs to be configured, that is, set the ODPS. table.lifecycle property, See [`table_lifecycle`](#properties-table_lifecycle) below.
+* `timezone` - (Optional, Computed) Project time zone, example value: Asia/Shanghai
 * `type_system` - (Optional) Data type version. Value:(1/2/hive)
 1: The original MaxCompute type system.
 2: New type system introduced by MaxCompute 2.0.
@@ -124,10 +124,10 @@ The properties-encryption supports the following:
 
 The properties-table_lifecycle supports the following:
 
-* `type` - (Optional) Optional: When creating a table, the Lifecycle clause is optional. If the Lifecycle of the table is not set, the table is permanently valid.
+* `type` - (Optional, Computed) Optional: When creating a table, the Lifecycle clause is optional. If the Lifecycle of the table is not set, the table is permanently valid.
 mandatory: the Lifecycle clause is required. You must set the Lifecycle of the table.
 inherit: If you do not set the lifecycle of the table when creating a table, the lifecycle of the table is the value of ODPS. table.lifecycle.value, and the ODPS. table.lifecycle.value attribute sets the lifecycle of the table.
-* `value` - (Optional) The value of the life cycle, in days. The value range is 1~37231, and the default value is 37231.
+* `value` - (Optional, Computed) The value of the life cycle, in days. The value range is 1~37231, and the default value is 37231.
 
 ---
 
@@ -149,7 +149,7 @@ The security_properties supports the following:
 
 The security_properties-project_protection supports the following:
 
-* `exception_policy` - (Optional, JsonString) Set [Exceptions or Trusted Items](https://www.alibabacloud.com/help/en/maxcompute/security-and-compliance/project-data-protection)
+* `exception_policy` - (Optional, String) Set [Exceptions or Trusted Items](https://www.alibabacloud.com/help/en/maxcompute/security-and-compliance/project-data-protection)
 * `protected` - (Optional, Bool) Whether enabled, value:(true/false)
 
 ## Attributes Reference

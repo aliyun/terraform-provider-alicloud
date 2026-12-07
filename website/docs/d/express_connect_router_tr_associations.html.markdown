@@ -71,7 +71,7 @@ output "express_connect_router_tr_associations_id_0" {
 
 The following attributes are exported:
 
-* `ids` - (Optional, List) A list of Tr Association IDs.
+* `ids` - (Optional, Computed, List) A list of Tr Association IDs.
 * `ecr_id` - (Required) The ID of the Express Connect Router instance.
 * `association_id` - (Optional) The ID of the association between the Express Connect Router and the TR.
 * `transit_router_id` - (Optional) The ID of the transit router instance.

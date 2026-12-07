@@ -134,7 +134,7 @@ The following arguments are supported:
 * `tags` - (Optional, ForceNew, Available since v1.245.0) The tag of the resource.
 * `transit_router_attachment_id` - (Optional, Available since v1.245.0) The ID of the VPN attachment.
 * `transit_router_id` - (Optional) The ID of the transit router.
-* `ids` - (Optional, List) A list of Transit Router Vpn Attachment IDs.
+* `ids` - (Optional, Computed, List) A list of Transit Router Vpn Attachment IDs.
 * `name_regex` - (Optional) A regex string to filter results by Transit Router Vpn Attachment name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

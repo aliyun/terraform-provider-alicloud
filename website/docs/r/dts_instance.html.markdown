@@ -59,10 +59,10 @@ The following arguments are supported:
 * `compute_unit` - (Optional) Specifications of ETL. The unit is compute unit (CU),1CU = 1vCPU +4GB of memory. The value range is an integer greater than or equal to 2.
 
   -> **NOTE:** Enter this parameter and enable ETL to clean and convert data.
-* `database_count` - (Optional) The number of private custom RDS instances in the PolarDB-X. The default value is `1`.
+* `database_count` - (Optional, Computed) The number of private custom RDS instances in the PolarDB-X. The default value is `1`.
 
   -> **NOTE:** This parameter is required only when `source_endpoint_engine_name` is `DRDS`.
-* `destination_endpoint_engine_name` - (Optional, ForceNew) The target database engine type.
+* `destination_endpoint_engine_name` - (Optional, ForceNew, Computed) The target database engine type. At least one of `destination_endpoint_engine_name` and `job_id` must be specified.
   - `MySQL`:MySQL databases (including RDS MySQL and self-built MySQL).
   - `PolarDB`:PolarDB MySQL.
   - `polardb_o`:PolarDB O engine.
@@ -100,11 +100,11 @@ The following arguments are supported:
 * `period` - (Optional) The billing method of the subscription instance. Value: `Year`, `Month`.
 
   -> **NOTE:** This parameter is valid and must be passed in only when `payment_type` is `Subscription`.
-* `destination_region` - (Optional, ForceNew) The target instance region. For more information, see [List of supported regions](https://www.alibabacloud.com/help/en/data-transmission-service/latest/list-of-supported-regions).
+* `destination_region` - (Optional, ForceNew) The target instance region. For more information, see [List of supported regions](https://www.alibabacloud.com/help/en/data-transmission-service/latest/list-of-supported-regions). At least one of `destination_region` and `job_id` must be specified.
 
   -> **NOTE:** This parameter or `job_id` must be passed in.
-* `resource_group_id` - (Optional) Resource Group ID.
-* `source_endpoint_engine_name` - (ForceNew, Optional) Source instance database engine type.
+* `resource_group_id` - (Optional, Computed) Resource Group ID.
+* `source_endpoint_engine_name` - (ForceNew, Optional, Computed) Source instance database engine type. At least one of `source_endpoint_engine_name` and `job_id` must be specified.
   - `MySQL`:MySQL databases (including RDS MySQL and self-built MySQL).
   - `PolarDB`:PolarDB MySQL.
   - `polardb_o`:PolarDB O engine.
@@ -128,14 +128,14 @@ The following arguments are supported:
   - `Tablestore`: Tablestore.
 
   -> **NOTE:** The default value is `MySQL`. For more information about the supported source and destination databases, see [Database, Synchronization Initialization Type, and Synchronization Topology](https://www.alibabacloud.com/help/en/data-transmission-service/latest/overview-of-data-synchronization-scenarios-1) and [Supported Database and Migration Type](https://www.alibabacloud.com/help/en/data-transmission-service/latest/overview-of-data-migration-scenarios). This parameter or `job_id` must be passed in.
-* `source_region` - (Optional, ForceNew) The source instance region. For more information, see [List of supported regions](https://www.alibabacloud.com/help/en/data-transmission-service/latest/list-of-supported-regions).
+* `source_region` - (Optional, ForceNew) The source instance region. For more information, see [List of supported regions](https://www.alibabacloud.com/help/en/data-transmission-service/latest/list-of-supported-regions). At least one of `source_region` and `job_id` must be specified.
 
   -> **NOTE:** This parameter or `job_id` must be passed in.
 * `sync_architecture` - (Optional) Synchronization topology, value:
   - `oneway`: one-way synchronization, the default value.
   - `bidirectional`: two-way synchronization.
 * `tags` - (Optional) The tag value corresponding to the tag key.See the following `Block Tags`.
-* `type` - (Optional, ForceNew) The instance type. Valid values:
+* `type` - (Optional, ForceNew) The instance type. At least one of `type` and `job_id` must be specified. Valid values:
   - `migration`: MIGRATION.
   - `sync`: synchronization.
   - `subscribe`: SUBSCRIBE.

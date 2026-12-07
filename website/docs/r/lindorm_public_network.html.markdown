@@ -108,6 +108,8 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 11 mins) Used when create the Public Network.
+* `delete` - (Defaults to 5 mins) Used when delete the Public Network.
+* `update` - (Defaults to 11 mins) Used when update the Public Network.
 
 ## Import
 

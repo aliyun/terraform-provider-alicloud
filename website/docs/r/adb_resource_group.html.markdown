@@ -82,19 +82,19 @@ resource "alicloud_adb_resource_group" "default" {
 
 The following arguments are supported:
 
-* `cluster_mode` - (Optional, Available since v1.261.0) The working mode of the resource group. Default value: `Disable`. Valid values: `Disable`, `AutoScale`.
-* `cluster_size_resource` - (Optional, Available since v1.261.0) The resource specifications of a single compute cluster. Unit: ACU.
+* `cluster_mode` - (Optional, Computed, Available since v1.261.0) The working mode of the resource group. Default value: `Disable`. Valid values: `Disable`, `AutoScale`.
+* `cluster_size_resource` - (Optional, Computed, Available since v1.261.0) The resource specifications of a single compute cluster. Unit: ACU.
 * `db_cluster_id` - (Required, ForceNew) The ID of the DBCluster.
-* `engine` - (Optional, ForceNew, Available since v1.261.0) The engine of the resource group. Default value: `AnalyticDB`. Valid values: `AnalyticDB`, `SparkWarehouse`.
+* `engine` - (Optional, ForceNew, Computed, Available since v1.261.0) The engine of the resource group. Default value: `AnalyticDB`. Valid values: `AnalyticDB`, `SparkWarehouse`.
 * `engine_params` - (Optional, Map, Available since v1.261.0) The Spark application configuration parameters that can be applied to all Spark jobs executed in the resource group.
 * `group_name` - (Required, ForceNew) The name of the resource group. The `group_name` can be up to 255 characters in length and can contain digits, uppercase letters, hyphens (-), and underscores (_). It must start with a digit or uppercase letter.
-* `group_type` - (Optional) The query execution mode. Default value: `interactive`. Valid values: `interactive`, `batch`.
+* `group_type` - (Optional, Computed) The query execution mode. Default value: `interactive`. Valid values: `batch`, `default_type`, `interactive`, `job`.
 * `max_cluster_count` - (Optional, Int, Available since v1.261.0) The maximum number of compute clusters that are allowed in the resource group.
-* `max_compute_resource` - (Optional, Available since v1.261.0) The maximum amount of reserved computing resources, which refers to the amount of resources that are not allocated in the cluster.
+* `max_compute_resource` - (Optional, Computed, Available since v1.261.0) The maximum amount of reserved computing resources, which refers to the amount of resources that are not allocated in the cluster.
 * `min_cluster_count` - (Optional, Int, Available since v1.261.0) The minimum number of compute clusters that are required in the resource group.
-* `min_compute_resource` - (Optional, Available since v1.261.0) The minimum amount of reserved computing resources. Unit: AnalyticDB compute unit (ACU).
-* `node_num` - (Optional, Int) The number of nodes.
-* `users` - (Optional, List, Available since v1.227.0) The database accounts with which to associate the resource group.
+* `min_compute_resource` - (Optional, Computed, Available since v1.261.0) The minimum amount of reserved computing resources. Unit: AnalyticDB compute unit (ACU).
+* `node_num` - (Optional, Computed, Int) The number of nodes.
+* `users` - (Optional, Set, Available since v1.227.0) The database accounts with which to associate the resource group.
 
 ## Attributes Reference
 

@@ -29,7 +29,7 @@ output "image_cache" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list ids of ECI Image Cache.
+* `ids` - (Optional, Computed) A list ids of ECI Image Cache.
 * `name_regex` - (Optional) A regex string to filter results by the image cache name.
 * `image` - (Optional) Find the mirror cache containing it according to the image name.
 * `image_cache_name` - (Optional) The name of ECI Image Cache.

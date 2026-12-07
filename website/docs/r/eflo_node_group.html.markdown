@@ -207,7 +207,7 @@ The following arguments are supported:
 * `image_id` - (Required) Image ID. You can modify the image ID since v1.252.0.
 * `ip_allocation_policy` - (Optional, List) IP address combination policy: only one policy type can be selected for each policy, and multiple policies can be combined. See [`ip_allocation_policy`](#ip_allocation_policy) below. **Note: The parameter is immutable after resource creation.** It is a create-time input that this resource does not read back or reconcile afterwards; a change to this argument is not applied to an existing node group.
 * `key_pair_name` - (Optional, ForceNew, Available since v1.252.0) key pair name
-* `login_password` - (Optional, Available since v1.252.0) Login Password
+* `login_password` - (Optional, Sensitive, Available since v1.252.0) Login Password
 * `machine_type` - (Required, ForceNew) Machine type
 * `node_group_description` - (Optional, ForceNew) NodeGroupDescription
 * `node_group_name` - (Required) The name of the resource
@@ -289,7 +289,7 @@ The ip_allocation_policy-bond_policy-bonds supports the following:
 The nodes supports the following:
 
 * `hostname` - (Optional) Host name
-* `login_password` - (Optional) Login Password
+* `login_password` - (Optional, Sensitive) Login Password
 * `node_id` - (Optional) Node ID
 * `vswitch_id` - (Optional) Switch ID
 * `vpc_id` - (Optional) VPC ID

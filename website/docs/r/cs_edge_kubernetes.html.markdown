@@ -143,22 +143,22 @@ resource "alicloud_cs_edge_kubernetes" "default" {
 
 Global params
 
-* `name` - (Optional) The kubernetes cluster's name. It is unique in one Alicloud account.
+* `name` - (Optional, Computed) The kubernetes cluster's name. It is unique in one Alicloud account.
 * `name_prefix` - (Optional) The kubernetes cluster name's prefix. It is conflict with `name`. If it is specified, terraform will using it to build the only cluster name. Default to `Terraform-Creation`.
-* `version` - (Optional) Desired Kubernetes version. If you do not specify a value, the latest available version at resource creation is used and no upgrades will occur except you set a higher version number. The value must be configured and increased to upgrade the version when desired. Downgrades are not supported by ACK.
-* `security_group_id` - (Optional) The ID of the security group to which the ECS instances in the cluster belong. If it is not specified, a new Security group will be built.
-* `is_enterprise_security_group` - (Optional) Enable to create advanced security group. default: `false`. See [Advanced security group](https://www.alibabacloud.com/help/doc-detail/120621.htm).
+* `version` - (Optional, Computed) Desired Kubernetes version. If you do not specify a value, the latest available version at resource creation is used and no upgrades will occur except you set a higher version number. The value must be configured and increased to upgrade the version when desired. Downgrades are not supported by ACK.
+* `security_group_id` - (Optional, Computed) The ID of the security group to which the ECS instances in the cluster belong. If it is not specified, a new Security group will be built.
+* `is_enterprise_security_group` - (Optional, Computed) Enable to create advanced security group. default: `false`. See [Advanced security group](https://www.alibabacloud.com/help/doc-detail/120621.htm). It conflicts with `security_group_id`.
 * `addons` - (Optional) The addon you want to install in cluster. See [`addons`](#addons) below.
 * `rds_instances` - (Optional, Available since v1.103.2) RDS instance list, You can choose which RDS instances whitelist to add instances to.
-* `resource_group_id` - (Optional, Available since v1.103.2) The ID of the resource group,by default these cloud resources are automatically assigned to the default resource group.
+* `resource_group_id` - (Optional, Computed, Available since v1.103.2) The ID of the resource group,by default these cloud resources are automatically assigned to the default resource group.
 * `deletion_protection` - (Optional, Available since v1.103.2)  Whether to enable cluster deletion protection.
 * `tags` - (Optional, Available since v1.120.0) Default nil, A map of tags assigned to the kubernetes cluster and work node.
 * `retain_resources` - (Optional, Available since v1.141.0) Resources that are automatically created during cluster creation, including NAT gateways, SNAT rules, SLB instances, and RAM Role, will be deleted. Resources that are manually created after you create the cluster, such as SLB instances for Services, will also be deleted. If you need to retain resources, please configure with `retain_resources`. There are several aspects to pay attention to when using `retain_resources` to retain resources. After configuring `retain_resources` into the terraform configuration manifest file, you first need to run `terraform apply`.Then execute `terraform destroy`.
-* `cluster_spec` - (Optional, Available since v1.185.0) The cluster specifications of kubernetes cluster,which can be empty. Valid values:
+* `cluster_spec` - (Optional, Computed, Available since v1.185.0) The cluster specifications of kubernetes cluster,which can be empty. Valid values:
   * ack.standard : Standard edge clusters.
   * ack.pro.small : Professional edge clusters.
 * `runtime` - (Optional, Available since v1.185.0) A list of runtime of containers. If you select another container runtime, see [Comparison of Docker, containerd, and Sandboxed-Container](https://www.alibabacloud.com/help/doc-detail/160313.htm). See [`runtime`](#runtime) below.
-* `availability_zone` - (Optional) The ID of availability zone.
+* `availability_zone` - (Optional, Computed) The ID of availability zone.
 * `skip_set_certificate_authority` - (Optional) Configure whether to save certificate authority data for your cluster to attribute `certificate_authority`. For cluster security, recommended configuration as `true`. Will be removed with attribute `certificate_authority` removed.
 
 Network params
@@ -168,7 +168,7 @@ Network params
 * `service_cidr` - (Optional) The CIDR block for the service network. It cannot be duplicated with the VPC CIDR and CIDR used by Kubernetes cluster in VPC, cannot be modified after creation.
 * `node_cidr_mask` - (Optional) The node cidr block to specific how many pods can run on single node. 24-28 is allowed. 24 means 2^(32-24)-1=255 and the node can run at most 255 pods. default: `24`
 * `slb_internet_enabled` - (Optional) Whether to create internet load balancer for API Server. Default to `true`.
-* `load_balancer_spec` - (Optional, Available since v1.185.0) The cluster api server load balance instance specification. For more information on how to select a LB instance specification, see [SLB instance overview](https://help.aliyun.com/document_detail/85931.html).
+* `load_balancer_spec` - (Optional, Computed, Available since v1.185.0) The cluster api server load balance instance specification. For more information on how to select a LB instance specification, see [SLB instance overview](https://help.aliyun.com/document_detail/85931.html).
 ->NOTE: If you want to use `Flannel` as CNI network plugin, You need to specific the `pod_cidr` field and addons with `flannel`.
 
 Worker params
@@ -231,7 +231,7 @@ addons {
 
 The worker_data_disks supports the following:
 
-* `category` - (Optional) The type of the data disks. Valid values: `cloud`, `cloud_efficiency`, `cloud_ssd` and `cloud_essd`. Default to `cloud_efficiency`.
+* `category` - (Optional) The type of the data disks. Valid values: `all`, `cloud`, `cloud_efficiency`, `cloud_essd`, `cloud_ssd`, `ephemeral_ssd`, `local_disk`. Default to `cloud_efficiency`.
 * `size` - (Optional) The size of a data disk, at least 40. Unit: GiB.
 * `encrypted` - (Optional) Specifies whether to encrypt data disks. Valid values: `true` and `false`. Default is `false`.
 * `performance_level` - (Optional, Available since v1.120.0) Worker node data disk performance level, when `category` values `cloud_essd`, the optional values are `PL0`, `PL1`, `PL2` or `PL3`, but the specific performance level is related to the disk capacity. For more information, see [Enhanced SSDs](https://www.alibabacloud.com/help/doc-detail/122389.htm). Default is `PL1`.

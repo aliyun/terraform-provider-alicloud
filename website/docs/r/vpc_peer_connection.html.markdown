@@ -94,7 +94,7 @@ The description must be 2 to 256 characters in length. The description must star
 
   - `false` (default): no.
   - `true`: yes. If you forcefully delete the VPC peering connection, the system deletes the routes that point to the VPC peering connection from the VPC route table.
-* `link_type` - (Optional, Available since v1.240.0) The link type of the VPC peering connection that you want to create. Valid values:
+* `link_type` - (Optional, Computed, Available since v1.240.0) The link type of the VPC peering connection that you want to create. Valid values:
   - Platinum.
   - Gold: default value.
 

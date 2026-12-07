@@ -97,7 +97,7 @@ The following arguments are supported:
 
   -> **NOTE:** From version 1.164.0, `char_list` can set parameter "action".
 * `display_name` - (Optional) Dashboard alias.
-* `attribute` - (Optional, Available since v1.183.0) Dashboard attribute.
+* `attribute` - (Optional, Computed, Available since v1.183.0) Dashboard attribute.
 
 ## Attributes Reference
 

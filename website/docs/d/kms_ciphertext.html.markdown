@@ -35,7 +35,7 @@ data "alicloud_kms_ciphertext" "encrypted" {
 
 The following arguments are supported:
 
-* `plaintext` - (Required) The plaintext to be encrypted which must be encoded in Base64.
+* `plaintext` - (Required, Sensitive) The plaintext to be encrypted which must be encoded in Base64.
 * `key_id` - (Required) The globally unique ID of the CMK.
 * `encryption_context` - (Optional) The Encryption context. If you specify this parameter here, it is also required when you call the Decrypt API operation. For more information, see [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm).
 

@@ -134,18 +134,18 @@ The following arguments are supported:
 * `enable_vm_os_config` - (Optional) Whether to enable the instance operating system configuration.
 * `host_name` - (Optional) Instance host name.It cannot start or end with a period (.) or a hyphen (-) and it cannot have two or more consecutive periods (.) or hyphens (-).For Windows: The host name can be [2, 15] characters in length. It can contain A-Z, a-z, numbers, periods (.), and hyphens (-). It cannot only contain numbers. For other operating systems: The host name can be [2, 64] characters in length. It can be segments separated by periods (.). It can contain A-Z, a-z, numbers, and hyphens (-).
 * `image_id` - (Optional) The Image ID.
-* `image_owner_alias` - (Optional) Mirror source. Valid values: `system`, `self`, `others`, `marketplace`, `""`. Default to: `""`.
+* `image_owner_alias` - (Optional) Mirror source. Valid values: `marketplace`, `others`, `self`, `system`. Default to: `""`.
 * `instance_name` - (Optional) The name of the instance. The name must be `2` to `128` characters in length. It must start with a letter and cannot start with http:// or https://. It can contain letters, digits, colons (:), underscores (_), periods (.), commas (,), brackets ([]), and hyphens (-).
 * `instance_charge_type` - (Optional) Billing methods. Valid values: `PostPaid`, `PrePaid`.
 * `instance_type` - (Optional) Instance type. For more information, call `resource_alicloud_instances` to obtain the latest instance type list.
 * `internet_charge_type` - (Optional) Internet bandwidth billing method. Valid values: `PayByTraffic`, `PayByBandwidth`.
-* `internet_max_bandwidth_in` - (Optional) The maximum inbound bandwidth from the Internet network, measured in Mbit/s. Value range: [1, 200].
+* `internet_max_bandwidth_in` - (Optional, Computed) The maximum inbound bandwidth from the Internet network, measured in Mbit/s. Value range: [1, 200].
 * `internet_max_bandwidth_out` - (Optional) Maximum outbound bandwidth from the Internet, its unit of measurement is Mbit/s. Value range: [0, 100].
 * `io_optimized` - (Optional) Whether it is an I/O-optimized instance or not. Valid values: `none`, `optimized`.
 * `key_pair_name` - (Optional) The name of the key pair.
   - Ignore this parameter for Windows instances. It is null by default. Even if you enter this parameter, only the  Password content is used.
   - The password logon method for Linux instances is set to forbidden upon initialization.
-* `launch_template_name` - (Optional, ForceNew) The name of Launch Template.
+* `launch_template_name` - (Optional, ForceNew, Computed) The name of Launch Template.
 * `network_interfaces` - (Optional) The list of network interfaces created with instance. See [`network_interfaces`](#network_interfaces) below.
 * `network_type` - (Optional) Network type of the instance. Valid values: `classic`, `vpc`.
 * `password_inherit` - (Optional) Whether to use the password preset by the mirror.
@@ -159,27 +159,27 @@ The following arguments are supported:
 * `security_enhancement_strategy` - (Optional) Whether or not to activate the security enhancement feature and install network security software free of charge. Valid values: `Active`, `Deactive`.
 * `security_group_id` - (Optional) The security group ID.
 * `security_group_ids` - (Optional) The ID of security group N to which to assign the instance.
-* `spot_duration` - (Optional, Computed) The protection period of the preemptible instance. Unit: hours. Valid values: `0`, `1`, `2`, `3`, `4`, `5`, and `6`. Default to: `1`.
+* `spot_duration` - (Optional) The protection period of the preemptible instance. Unit: hours. Valid values: `0`, `1`, `2`, `3`, `4`, `5`, and `6`. Default to: `1`.
 * `spot_price_limit` - (Optional) Sets the maximum hourly instance price. Supports up to three decimal places.
 * `spot_strategy` - (Optional) The spot strategy for a Pay-As-You-Go instance. This parameter is valid and required only when InstanceChargeType is set to PostPaid. Valid values: `NoSpot`, `SpotAsPriceGo`, `SpotWithPriceLimit`.
-* `system_disk` - (Optional) The System Disk. See [`system_disk`](#system_disk) below.
+* `system_disk` - (Optional, Computed) The System Disk. See [`system_disk`](#system_disk) below.
 * `template_resource_group_id` - (Optional, ForceNew) The template resource group id.
 * `user_data` - (Optional, Computed) The User Data.
 * `version_description` - (Optional) The description of the launch template version. The description must be 2 to 256 characters in length and cannot start with http:// or https://.
-* `vpc_id` - (Optional) The ID of the VPC.
+* `vpc_id` - (Optional, Computed) The ID of the VPC.
 * `vswitch_id` - (Optional) When creating a VPC-Connected instance, you must specify its VSwitch ID.
-* `zone_id` - (Optional) The zone ID of the instance.
-* `http_endpoint` - (Optional) Whether to enable access to instance metadata. Valid values:
+* `zone_id` - (Optional, Computed) The zone ID of the instance.
+* `http_endpoint` - (Optional, Computed) Whether to enable access to instance metadata. Valid values:
   - enabled: Enabled.
   - disabled: Disabled.
 
   -> **NOTE:** From version 1.260.0, `http_endpoint` can be modified.
-* `http_tokens` - (Optional) Whether to use the hardened mode (IMDSv2) when accessing instance metadata. Valid values:
+* `http_tokens` - (Optional, Computed) Whether to use the hardened mode (IMDSv2) when accessing instance metadata. Valid values:
   - optional: Not mandatory.
   - required: Mandatory. After this value is set, the normal mode cannot access instance metadata.
 
   -> **NOTE:** From version 1.260.0, `http_tokens` can be modified.
-* `http_put_response_hop_limit` - (Optional) The HTTP PUT response hop limit required for instance metadata requests. Valid values: `1` to `64`.
+* `http_put_response_hop_limit` - (Optional, Computed) The HTTP PUT response hop limit required for instance metadata requests. Valid values: `1` to `64`.
 
   -> **NOTE:** From version 1.260.0, `http_put_response_hop_limit` can be modified.
 * `tags` - (Optional) A mapping of tags to assign to instance, block storage, and elastic network.
@@ -188,7 +188,7 @@ The following arguments are supported:
 * `template_tags` - (Optional) A mapping of tags to assign to the launch template.
 * `default_version_number` - (Optional, Int, Computed, Available since v1.241.0) The version number of the default launch template version. Default to `1`. It is conflict with `update_default_version_number`.
 * `update_default_version_number` - (Optional, Bool, Available since v1.241.0) Whether to update the default version of the launch template to the latest version automatically. It is conflict with `default_version_number`.
-* `image_options` - (Optional, Set, Available since v1.254.0) The options of images. See [`image_options`](#image_options) below.
+* `image_options` - (Optional, Computed, Set, Available since v1.254.0) The options of images. See [`image_options`](#image_options) below.
 * `name` - (Optional, ForceNew, Deprecated) It has been deprecated from version 1.120.0, and use field `launch_template_name` instead.
 * `userdata` - (Optional, Deprecated) It has been deprecated from version 1.120.0, and use field `user_data` instead.
 * `system_disk_name` - (Optional, Deprecated) It has been deprecated from version 1.120.0, and use field `system_disk` instead.
@@ -207,7 +207,7 @@ The system_disk supports the following:
 * `description` - (Optional, Computed) System disk description. It cannot begin with http:// or https://.
 * `iops` - (Optional) The Iops.
 * `name` - (Optional, Computed) System disk name. The name is a string of 2 to 128 characters. It must begin with an English or a Chinese character. It can contain A-Z, a-z, Chinese characters, numbers, periods (.), colons (:), underscores (_), and hyphens (-).
-* `performance_level` - (Optional) The performance level of the ESSD used as the system disk. Valid Values: `PL0`, `PL1`, `PL2`, and `PL3`. Default to: `PL0`.
+* `performance_level` - (Optional, Computed) The performance level of the ESSD used as the system disk. Valid Values: `PL0`, `PL1`, `PL2`, and `PL3`. Default to: `PL0`.
 * `size` - (Optional, Computed) Size of the system disk, measured in GB. Value range: [20, 500].
 * `encrypted` - (Optional) Specifies whether the system disk is encrypted.
 * `kms_key_id` - (Optional, Available since v1.252.0) The ID of the KMS key to use for the system disk.

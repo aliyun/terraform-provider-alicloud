@@ -226,8 +226,8 @@ The subscription supports the following:
 The subscription-filter_setting supports the following:
 
 * `conditions` - (Optional, List) Filter conditions. See [`conditions`](#subscription-filter_setting-conditions) below.
-* `expression` - (Optional) Relational expression.
-* `relation` - (Optional) Condition relationship.
+* `expression` - (Optional, Computed) Relational expression.
+* `relation` - (Optional, Computed) Condition relationship.
 
 ---
 

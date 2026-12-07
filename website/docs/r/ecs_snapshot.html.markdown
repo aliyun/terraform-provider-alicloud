@@ -106,7 +106,7 @@ resource "alicloud_ecs_snapshot" "default" {
 
 The following arguments are supported:
 
-* `category` - (Optional, ForceNew) The category of the snapshot. Valid values:
+* `category` - (Optional, ForceNew, Computed) The category of the snapshot. Valid values:
   - `standard`: Normal snapshot.
   - `flash`: Local snapshot.
 * `description` - (Optional) The description of the snapshot.
@@ -122,9 +122,9 @@ The following arguments are supported:
 * `retention_days` - (Optional, Int) The retention period of the snapshot. Valid values: `1` to `65536`.
 
   -> **NOTE:** From version 1.231.0, `retention_days` can be modified.
-* `snapshot_name` - (Optional) The name of the snapshot.
+* `snapshot_name` - (Optional, Computed) The name of the snapshot.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
-* `wait_until` - (Optional, Available since v1.293.0) Local waiting policy for creation only. Valid values: `accomplished`, which waits for `Status=accomplished`, and `available`, which waits for `Available=true`. When omitted, creation still waits for `Status=accomplished`, but no default waiting policy is inserted into state, avoiding a new `wait_until` default-value diff for existing configurations. This argument is not sent to ECS or read from ECS. Changing only `wait_until` neither recreates nor modifies the snapshot and is not a readiness barrier; it affects subsequent creation only. Metadata updates (`snapshot_name`, `name`, `description`) do not wait for background upload after ECS accepts the update; Read preserves the actual status. Resource-group and tag updates are also unaffected.
+* `wait_until` - (Optional, Available since v1.293.0) Local waiting policy for creation only. Valid values: `accomplished`, `available`. When omitted, creation still waits for `Status=accomplished`, but no default waiting policy is inserted into state, avoiding a new `wait_until` default-value diff for existing configurations. This argument is not sent to ECS or read from ECS. Changing only `wait_until` neither recreates nor modifies the snapshot and is not a readiness barrier; it affects subsequent creation only. Metadata updates (`snapshot_name`, `name`, `description`) do not wait for background upload after ECS accepts the update; Read preserves the actual status. Resource-group and tag updates are also unaffected.
 
   -> **NOTE:** Independently of this policy, `retention_days` changes, including mixed attribute updates, must wait for `Status=accomplished` before sending the update, with no additional wait afterward.
 * `name` - (Optional, Deprecated since v1.120.0) Field `name` has been deprecated from provider version 1.120.0. New field `snapshot_name` instead.

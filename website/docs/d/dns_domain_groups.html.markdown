@@ -16,7 +16,7 @@ description: |-
 The following arguments are supported:
 
 * `name_regex` - (Optional) A regex string to filter results by group name.
-* `ids` - (Optional) A list of group IDs.
+* `ids` - (Optional, Computed) A list of group IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

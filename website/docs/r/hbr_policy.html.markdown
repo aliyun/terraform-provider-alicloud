@@ -103,7 +103,7 @@ The rules-data_source_filters supports the following:
 
 The rules-retention_rules supports the following:
 
-* `advanced_retention_type` - (Optional) Valid values: `annually`, `MONTHLY`, and `WEEKLY`:- `annually`: the first backup of each year. - `MONTHLY`: The first backup of the month. - `WEEKLY`: The first backup of the week. - `DAILY`: The first backup of the day.
+* `advanced_retention_type` - (Optional) Valid values: `DAILY`, `MONTHLY`, `WEEKLY`, `YEARLY`. - `MONTHLY`: The first backup of the month. - `WEEKLY`: The first backup of the week. - `DAILY`: The first backup of the day.
 * `retention` - (Optional, Int) Retention time, in days
 
 ---

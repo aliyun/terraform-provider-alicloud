@@ -84,7 +84,7 @@ The following arguments are supported:
 * `external_port` - (Required) The external port or port range that is used for port forwarding when you query DNAT entries of Internet NAT gateways. Valid values: `1` to `65535`.
   - If you want to query a port range, separate the first port and last port with a forward slash (/), such as 10/20.
   - If you set ExternalPort to a port range, you must also set InternalPort to a port range, and the number of ports specified by these parameters must be the same. For example, if you set ExternalPort to 10/20, you can set InternalPort to 80/90.
-* `forward_entry_name` - (Optional) The name of the DNAT entry.
+* `forward_entry_name` - (Optional, Computed) The name of the DNAT entry.
 * `forward_table_id` - (Required, ForceNew) The ID of the DNAT table to which the DNAT entry belongs.
 * `internal_ip` - (Required) The private IP address.
   - The private IP address of the ECS instance that uses DNAT entries to communicate with the Internet when you query DNAT entries of Internet NAT gateways.

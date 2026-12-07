@@ -126,7 +126,7 @@ output "ecs_launch_template_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List)  A list of Launch Template IDs.
+* `ids` - (Optional, Computed, List)  A list of Launch Template IDs.
 * `name_regex` - (Optional) A regex string to filter results by Launch Template name.
 * `launch_template_name` - (Optional) The name of the launch template.
 * `template_resource_group_id` - (Optional) The ID of the Resource Group.

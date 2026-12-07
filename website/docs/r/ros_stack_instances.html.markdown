@@ -98,7 +98,7 @@ The following arguments are supported:
 
   -> **NOTE:** You must specify either `account_ids` (for self-managed permissions) or `deployment_targets` (for service-managed permissions), but not both.
 
-* `parameter_overrides` - (Optional) A set of parameters to override in the stack instances. See [`parameter_overrides`](#parameter_overrides) below.
+* `parameter_overrides` - (Optional, Sensitive) A set of parameters to override in the stack instances. See [`parameter_overrides`](#parameter_overrides) below.
 
 * `operation_preferences` - (Optional) Configuration block defining preferences for how the operation is performed across multiple accounts and regions. See [`operation_preferences`](#operation_preferences) below.
 
@@ -126,7 +126,7 @@ The `deployment_targets` block supports the following:
 The `parameter_overrides` block supports the following:
 
 * `parameter_key` - (Required) The key of the parameter to override.
-* `parameter_value` - (Optional) The value of the parameter to override. This field is sensitive and will be masked in logs.
+* `parameter_value` - (Optional, Sensitive) The value of the parameter to override. This field is sensitive and will be masked in logs.
 
 ---
 

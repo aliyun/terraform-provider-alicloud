@@ -32,7 +32,7 @@ The following arguments are supported:
 
 * `scaling_group_id` - (Optional) Scaling group id the lifecycle hooks belong to.
 * `name_regex` - (Optional) A regex string to filter resulting lifecycle hook by name.
-* `ids` - (Optional) A list of lifecycle hook IDs.
+* `ids` - (Optional, Computed) A list of lifecycle hook IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -85,7 +85,7 @@ The following arguments are supported:
 * `vswitch_id` - (Optional, ForceNew) The ID of the VSwitch.
 
   -> **NOTE:** If `location` is set to `Cloud`, `vswitch_id` is required. Otherwise, `vswitch_id` will be ignored.
-* `public_network_bandwidth` - (Optional, Int) The public bandwidth of the gateway. Default value: `5`. Valid values: `5` to `200`.
+* `public_network_bandwidth` - (Optional, Computed, Int) The public bandwidth of the gateway. Default value: `5`. Valid values: `5` to `200`.
 
   -> **NOTE:** `public_network_bandwidth` is only valid when `location` is `Cloud`. If `payment_type` is set to `Subscription`, `public_network_bandwidth` cannot be modified.
 * `payment_type` - (Optional, ForceNew) The Payment type of gateway. Valid values: `PayAsYouGo`, `Subscription`.

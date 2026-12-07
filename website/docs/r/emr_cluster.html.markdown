@@ -564,12 +564,12 @@ The following arguments are supported:
 * `deposit_type` - (Optional, ForceNew) Cluster deposit type, HALF_MANAGED or FULL_MANAGED.
 * `related_cluster_id` - (Optional, ForceNew) This specify the related cluster id, if this cluster is a Gateway.
 * `host_group` - (Optional) Groups of Host, You can specify MASTER as a group, CORE as a group (just like the above example). See [`host_group`](#host_group) below.
-* `tags` - (Optional, Available since v1.67.0) A mapping of tags to assign to the resource.
+* `tags` - (Optional, Computed, Available since v1.67.0) A mapping of tags to assign to the resource.
 * `period` - (Optional, Available since v1.101.0) If charge type is PrePaid, this should be specified, unit is month. Supported value: 1、2、3、4、5、6、7、8、9、12、24、36.
 * `is_open_public_ip` - (Optional, ForceNew) Whether the MASTER node has a public IP address enabled. Default value is false.
 * `bootstrap_action` - (Optional) Boot action parameters. See [`bootstrap_action`](#bootstrap_action) below.
 * `resource_group_id` - (Optional, Available since v1.182.0) The Id of resource group which the emr-cluster belongs.
-* `meta_store_type` - (Optional, ForceNew, Available since v1.182.0) The type of emr-cluster service component metadata storage. ’dlf’ or ’local’ or ’`user_rds`’ .
+* `meta_store_type` - (Optional, ForceNew, Computed, Available since v1.182.0) The type of emr-cluster service component metadata storage. ’dlf’ or ’local’ or ’`user_rds`’ .
 * `meta_store_conf` - (Optional, Available since v1.182.0) The configuration of emr-cluster service component metadata storage. If meta store type is ’`user_rds`’, this should be specified. See [`meta_store_conf`](#meta_store_conf) below.
 * `configs` - (Optional, Available since v1.182.0) The custom configurations of emr-cluster service. See [`configs`](#configs) below.
 * `modify_cluster_service_config` - (Optional, Available since v1.182.0) The configurations of emr-cluster service modification after cluster created. See [`modify_cluster_service_config`](#modify_cluster_service_config) below.
@@ -583,7 +583,7 @@ The host_group mapping supports the following:
 * `host_group_name` - (Optional) host group name.
 * `host_group_type` - (Optional) host group type, supported value: MASTER, CORE or TASK, supported `GATEWAY` available in 1.61.0+.
 * `charge_type` - (Optional) Charge Type for this group of hosts: PostPaid or PrePaid. If this is not specified, charge type will follow global `charge_type` value.
-* `period` - (Optional) If charge type is PrePaid, this should be specified, unit is month. Supported value: 1、2、3、4、5、6、7、8、9、12、24、36.
+* `period` - (Optional, Computed) If charge type is PrePaid, this should be specified, unit is month. Supported value: 1、2、3、4、5、6、7、8、9、12、24、36.
 * `node_count` - (Optional) Host number in this group.
 * `instance_type` - (Optional) Host Ecs instance type.
 * `disk_type` - (Optional) Data disk type. Supported value: cloud,`cloud_efficiency`,`cloud_ssd`,`local_disk`,`cloud_essd`.
@@ -594,8 +594,8 @@ The host_group mapping supports the following:
 * `auto_renew` - (Optional) Auto renew for prepaid, ’true’ or ‘false’ . Default value: `false`.
 * `gpu_driver` - (Optional) GPU driver.
 * `instance_list` - (Optional) Instance list for cluster scale down. This value follows the json format, e.g. ["`instance_id1`","`instance_id2`"]. escape character for " is \".
-* `enable_graceful_decommission` - (Optional, Available since v1.168.0) Enable hadoop cluster of task node graceful decommission, ’true’ or ‘false’ . Default value: `false`.
-* `decommission_timeout` - (Optional, Available since v1.168.0) Graceful decommission timeout, unit: seconds.
+* `enable_graceful_decommission` - (Optional, Computed, Available since v1.168.0) Enable hadoop cluster of task node graceful decommission, ’true’ or ‘false’ . Default value: `false`.
+* `decommission_timeout` - (Optional, Computed, Available since v1.168.0) Graceful decommission timeout, unit: seconds.
 
 ---
 
@@ -618,7 +618,7 @@ The meta_store_conf mapping supports the following:
 
 * `db_url` - (Required, Available since v1.182.0) Custom rds database connection url.
 * `db_user_name` - (Required, Available since v1.182.0) Custom rds database user name.
-* `db_password` - (Required, Available since v1.182.0) Custom rds database password.
+* `db_password` - (Required, Sensitive, Available since v1.182.0) Custom rds database password.
 
 ---
 

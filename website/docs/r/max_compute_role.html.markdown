@@ -54,7 +54,7 @@ resource "alicloud_max_compute_role" "default" {
 
 The following arguments are supported:
 
-* `policy` - (Optional, JsonString) Policy Authorization
+* `policy` - (Optional, String) Policy Authorization
 Refer to [Policy-based access control](https://www.alibabacloud.com/help/en/maxcompute/user-guide/policy-based-access-control-1) and [Authorization practices](https://www.alibabacloud.com/help/en/maxcompute/use-cases/authorization-practices)
 * `project_name` - (Required, ForceNew) Project name
 * `role_name` - (Required, ForceNew) Role Name

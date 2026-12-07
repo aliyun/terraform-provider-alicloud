@@ -85,6 +85,13 @@ The following attributes are exported:
 
 * `id` - The ID of the instance resource of `yundun_dbaudit`.
 
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 20 mins) Used when create the resource.
+* `update` - (Defaults to 20 mins) Used when update the resource.
+
 ## Import
 
 Yundun_dbaudit instance can be imported using the id, e.g.

@@ -39,7 +39,7 @@ The following arguments are supported:
 * `repo_name` - (Optional) Name of Container Registry Enterprise Edition local repo.
 * `target_instance_id` - (Optional) ID of Container Registry Enterprise Edition target instance.
 * `name_regex` - (Optional) A regex string to filter results by sync rule name.
-* `ids` - (Optional) A list of ids to filter results by sync rule id.
+* `ids` - (Optional, Computed) A list of ids to filter results by sync rule id.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

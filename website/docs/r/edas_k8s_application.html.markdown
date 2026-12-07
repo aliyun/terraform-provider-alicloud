@@ -99,10 +99,10 @@ The following arguments are supported:
 * `cluster_id` - (Required, ForceNew) The ID of the alicloud container service kubernetes cluster that you want to import to. You can call the ListCluster operation to query.
 * `package_type` - (Optional, ForceNew) Application package type. Optional parameter values include: FatJar, WAR and Image.
 * `replicas` - (Optional) Number of application instances.
-* `image_url` - (Optional) Mirror address. When the `package_type` is set to `Image`, this parameter item is required.
+* `image_url` - (Optional) Mirror address. When the `package_type` is set to `Image`, this parameter item is required. It conflicts with `package_url`.
 * `application_descriotion` - (Optional) The description of the application
-* `package_url` - (Optional) The url of the package to deploy.Applications deployed through FatJar or WAR packages need to configure it.
-* `package_version` - (Optional) The version number of the deployment package. WAR and FatJar types are required. Please customize its meaning.
+* `package_url` - (Optional) The url of the package to deploy.Applications deployed through FatJar or WAR packages need to configure it. It conflicts with `image_url`.
+* `package_version` - (Optional, Computed) The version number of the deployment package. WAR and FatJar types are required. Please customize its meaning.
 * `jdk` - (Optional) The JDK version that the deployed package depends on. The optional parameter values are Open JDK 7 and Open JDK 8. Image does not support this parameter.
 * `web_container` - (Optional) The Tomcat version that the deployment package depends on. Applicable to Spring Cloud and Dubbo applications deployed through WAR packages. Image does not support this parameter.
 * `edas_container_version` - (Optional) EDAS-Container version that the deployed package depends on. Image does not support this parameter.
@@ -134,6 +134,13 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of the edas k8s application.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 30 mins) Used when create the resource.
+* `delete` - (Defaults to 30 mins) Used when delete the resource.
 
 ## Import
 

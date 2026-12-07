@@ -37,7 +37,7 @@ output "slb_tls_cipher_policy_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Tls Cipher Policy IDs.
+* `ids` - (Optional, Computed) A list of Tls Cipher Policy IDs.
 * `include_listener` - (Optional) The include listener.
 * `tls_cipher_policy_name` - (Optional) TLS policy name. Length is from 2 to 128, or in both the English and Chinese characters must be with an uppercase/lowercase letter or a Chinese character and the beginning, may contain numbers, in dot `.`, underscore `_` or dash `-`.
 * `name_regex` - (Optional) A regex string to filter results by Tls Cipher Policy name.

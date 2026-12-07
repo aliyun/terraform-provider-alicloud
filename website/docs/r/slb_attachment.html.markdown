@@ -89,7 +89,7 @@ The following arguments are supported:
 * `weight` - (Optional) Weight of the instances. Valid value range: [0-100]. Default to `100`.
 * `server_type` - (Optional, Available in 1.60.0+) Type of the instances. Valid value ecs, eni. Default to `ecs`.
 * `delete_protection_validation` - (Optional, Available in 1.63.0+) Checking DeleteProtection of SLB instance before deleting. If true, this resource will not be deleted when its SLB instance enabled DeleteProtection. Default to `false`.
-* `backend_servers` - (Optional)The backend servers of the load balancer.
+* `backend_servers` - (Optional, Computed) The backend servers of the load balancer.
 
 ## Attributes Reference
 

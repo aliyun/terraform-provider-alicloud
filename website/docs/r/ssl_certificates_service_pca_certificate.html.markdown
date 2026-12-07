@@ -67,7 +67,7 @@ The encryption algorithm of the root CA certificate must match the **certificate
 * `common_name` - (Required, ForceNew) The common name or short name of the organization. Chinese characters, English letters, and other characters are supported.
 * `country_code` - (Optional, ForceNew) The two-letter uppercase alphabetic code representing the country or region where the organization is located. For example, `CN` represents China and `US` represents the United States.
 For country codes, see the **International Codes** section in [Managing Company Information](https://help.aliyun.com/document_detail/198289.html).
-* `crl_day` - (Optional, ForceNew, Int, Available since v1.269.0) The interval (in days) for updating the Certificate Revocation List (CRL).
+* `crl_day` - (Optional, ForceNew, Computed, Int, Available since v1.269.0) The interval (in days) for updating the Certificate Revocation List (CRL).
 * `enable_crl` - (Optional, Available since v1.269.0) Specifies whether to enable CRL.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
@@ -91,7 +91,7 @@ For country codes, see the **International Codes** section in [Managing Company 
 
   -> **NOTE:**  We recommend setting it to 5–10 years.
 
-* `certificate_type` - (Optional, ForceNew, Available since v1.269.0) The type of the CA certificate. Default value: `ROOT`. Valid values:
+* `certificate_type` - (Optional, ForceNew, Computed, Available since v1.269.0) The type of the CA certificate. Default value: `ROOT`. Valid values:
   - `ROOT`: A root CA certificate.
   - `SUB_ROOT`: A subordinate CA certificate.
 

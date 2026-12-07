@@ -36,7 +36,7 @@ The following arguments are supported:
 
 * `auto_snapshot_policy_name` - (Optional, Computed) The name of the snapshot policy.
 * `name` - (Optional, Deprecated) The snapshot policy name. It has been deprecated from provider version 1.236.0, and use field `auto_snapshot_policy_name` instead.
-* `association_type` - (Optional, ForceNew) The association type of the automatic snapshot policy.
+* `association_type` - (Optional, ForceNew, Computed) The association type of the automatic snapshot policy.
 * `copied_snapshots_retention_days` - (Optional, Computed) The retention period of cross-region copied snapshots. Unit: days.
 * `copy_encryption_configuration` - (Optional) The encryption configuration for cross-region copy. See [`copy_encryption_configuration`](#copy_encryption_configuration) below.
 * `enable_cross_region_copy` - (Optional) Specifies whether to enable cross-region copy.
@@ -82,6 +82,14 @@ The following attributes are exported:
 * `create_time` - The creation time of the snapshot policy.
 * `region_id` - The region ID of the snapshot policy.
 * `status` - The status of the snapshot policy.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 5 mins) Used when create the resource.
+* `delete` - (Defaults to 5 mins) Used when delete the resource.
+* `update` - (Defaults to 5 mins) Used when update the resource.
 
 ## Import
 

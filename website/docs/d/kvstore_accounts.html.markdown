@@ -33,7 +33,7 @@ The following arguments are supported:
 
 * `account_name` - (Optional) The name of the account.
 * `instance_id` - (Required) The Id of instance in which account belongs.
-* `status` - (Optional) The status of Tair (Redis OSS-Compatible) And Memcache (KVStore) Account. Valid Values: `"Available` `Unavailable`
+* `status` - (Optional) The status of Tair (Redis OSS-Compatible) And Memcache (KVStore) Account. Valid Values: `Available`, `Unavailable`.
 * `name_regex` - (Optional) A regex string to apply to the account name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

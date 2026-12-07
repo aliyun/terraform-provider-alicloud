@@ -73,7 +73,7 @@ The following arguments are supported:
 
   - ip: The machine group uses IP addresses as identifiers.
   - userdefined: The machine group uses custom identifiers.
-* `machine_list` - (Required, ForceNew, List) The identification information of the machine group.
+* `machine_list` - (Required, ForceNew, Set) The identification information of the machine group.
   - If machineidentifiytype is configured to ip, enter the ip address of the server.
   - If machineidentifiytype is configured to userdefined, enter a custom identifier here.
 * `project_name` - (Required, ForceNew) The name of the project.

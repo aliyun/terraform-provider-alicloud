@@ -89,7 +89,7 @@ output "apig_secrets_id_0" {
 
 The following attributes are exported:
 
-* `ids` - (Optional, List) A list of Secret IDs.
+* `ids` - (Optional, Computed, List) A list of Secret IDs.
 * `name_regex` - (Optional) A regex string to filter results by Secret name.
 * `gateway_type` - (Optional) The gateway type associated with the secret. Valid values: `AI`, `API`.
 * `name_like` - (Optional) The secret name. Fuzzy match is supported.

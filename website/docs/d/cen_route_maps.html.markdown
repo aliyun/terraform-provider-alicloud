@@ -35,7 +35,7 @@ output "first_cen_route_map_id" {
 The following arguments are supported:
 
 * `cen_id` - (Required) The ID of the CEN instance.
-* `ids` - (Optional) A list of CEN route map IDs. Each item formats as `<cen_id>:<route_map_id>`.
+* `ids` - (Optional, Computed) A list of CEN route map IDs. Each item formats as `<cen_id>:<route_map_id>`.
 * `status` - (Optional) The status of the route map, including `Creating`, `Active` and `Deleting`.
 * `description_regex` - (Optional) A regex string to filter CEN route map by description.
 * `cen_region_id` - (Optional) The ID of the region to which the CEN instance belongs.

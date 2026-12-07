@@ -104,7 +104,7 @@ The following arguments are supported:
 * `vswitch_id` - (Optional) The vswitch id.
 
   -> **NOTE:** From version 1.211.0, `vswitch_id` can be modified.
-* `package_version` - (Optional) The version number of the deployment package. Required when the Package Type is War and FatJar.
+* `package_version` - (Optional, Computed) The version number of the deployment package. Required when the Package Type is War and FatJar.
 * `package_url` - (Optional) Deployment package address. Only FatJar or War type applications can configure the deployment package address.
 * `image_url` - (Optional) Mirror address. Only Image type applications can configure the mirror address.
 * `cpu` - (Optional, Int) The CPU required for each instance, in millicores, cannot be 0. Valid values: `500`, `1000`, `2000`, `4000`, `8000`, `16000`, `32000`.
@@ -119,18 +119,18 @@ The following arguments are supported:
   -> **NOTE:** From version 1.211.0, `app_description` can be modified.
 * `auto_config` - (Optional, Bool) The auto config. Valid values: `true`, `false`.
 * `auto_enable_application_scaling_rule` - (Optional, Bool) The auto enable application scaling rule. Valid values: `true`, `false`.
-* `batch_wait_time` - (Optional, Int) The batch wait time.
+* `batch_wait_time` - (Optional, Computed, Int) The batch wait time.
 * `change_order_desc` - (Optional) The change order desc.
 * `deploy` - (Optional, Bool) The deploy. Valid values: `true`, `false`.
 * `edas_container_version` - (Optional) The operating environment used by the Pandora application.
-* `enable_ahas` - (Optional) The enable ahas. Valid values: `true`, `false`.
-* `enable_grey_tag_route` - (Optional, Bool) The enable grey tag route. Default value: `false`. Valid values:
+* `enable_ahas` - (Optional, Computed) The enable ahas. Valid values: `true`, `false`.
+* `enable_grey_tag_route` - (Optional, Computed, Bool) The enable grey tag route. Default value: `false`. Valid values:
   - `true`: The canary release rule is enabled.
   - `false`: The canary release rule is disabled.
 
   -> **NOTE:** Currently, `enable_grey_tag_route` can only be set to `false`, and if you want to set it to `true`, you must operate on the web console.
-* `min_ready_instances` - (Optional, Int) The Minimum Available Instance. On the Change Had Promised during the Available Number of Instances to Be.
-* `min_ready_instance_ratio` - (Optional, Int) Minimum Survival Instance Percentage.
+* `min_ready_instances` - (Optional, Computed, Int) The Minimum Available Instance. On the Change Had Promised during the Available Number of Instances to Be.
+* `min_ready_instance_ratio` - (Optional, Computed, Int) Minimum Survival Instance Percentage.
 
   -> **NOTE:** When `min_ready_instances` and `min_ready_instance_ratio` are passed at the same time, and the value of `min_ready_instance_ratio` is not -1, the `min_ready_instance_ratio` parameter shall prevail. Assuming that `min_ready_instances` is 5 and `min_ready_instance_ratio` is 50, 50 is used to calculate the minimum number of surviving instances.The value description is as follows:
 
@@ -138,17 +138,17 @@ The following arguments are supported:
   * `0~100`: The unit is percentage, rounded up. For example, if it is set to 50%, if there are currently 5 instances, the minimum number of surviving instances is 3.
 * `oss_ak_id` - (Optional, Sensitive) OSS AccessKey ID.
 * `oss_ak_secret` - (Optional, Sensitive) OSS  AccessKey Secret.
-* `php_arms_config_location` - (Optional) The PHP application monitors the mount path, and you need to ensure that the PHP server will load the configuration file of this path. You don't need to pay attention to the configuration content, SAE will automatically render the correct configuration file.
+* `php_arms_config_location` - (Optional, Computed) The PHP application monitors the mount path, and you need to ensure that the PHP server will load the configuration file of this path. You don't need to pay attention to the configuration content, SAE will automatically render the correct configuration file.
 * `php_config` - (Optional) PHP configuration file content.
 * `php_config_location` - (Optional) PHP application startup configuration mount path, you need to ensure that the PHP server will start using this configuration file.
-* `security_group_id` - (Optional) Security group ID.
-* `termination_grace_period_seconds` - (Optional, Int) Graceful offline timeout, the default is 30, the unit is seconds. The value range is 1~60. Valid values: `1`, `60`.
-* `timezone` - (Optional) Time zone. Default value: `Asia/Shanghai`.
+* `security_group_id` - (Optional, Computed) Security group ID.
+* `termination_grace_period_seconds` - (Optional, Computed, Int) Graceful offline timeout, the default is 30, the unit is seconds. The value range is 1~60. Valid values: `1`, `60`.
+* `timezone` - (Optional, Computed) Time zone. Default value: `Asia/Shanghai`.
 * `war_start_options` - (Optional) WAR package launch application option. Application default startup command: java $JAVA_OPTS $CATALINA_OPTS [-Options] org.apache.catalina.startup.Bootstrap "$@" start.
 * `acr_instance_id` - (Optional, Available since v1.189.0) The ID of the ACR EE instance. Only necessary if the `image_url` is pointing to an ACR EE instance.
-* `acr_assume_role_arn` - (Optional, Available since v1.189.0) The ARN of the RAM role required when pulling images across accounts. Only necessary if the `image_url` is pointing to an ACR EE instance.
-* `micro_registration` - (Optional, Available since v1.198.0) Select the Nacos registry. Valid values: `0`, `1`, `2`.
-* `envs` - (Optional) Container environment variable parameters. For example, `[{"name":"envtmp","value":"0"}]`. See [`envs`](#envs) below.
+* `acr_assume_role_arn` - (Optional, Computed, Available since v1.189.0) The ARN of the RAM role required when pulling images across accounts. Only necessary if the `image_url` is pointing to an ACR EE instance.
+* `micro_registration` - (Optional, Computed, Available since v1.198.0) Select the Nacos registry. Valid values: `0`, `1`, `2`.
+* `envs` - (Optional, Computed) Container environment variable parameters. For example, `[{"name":"envtmp","value":"0"}]`. See [`envs`](#envs) below.
 * `sls_configs` - (Optional, String) Configuration for log collection to SLS. Valid parameter descriptions are as follows:
   * `projectName`: Configures the project name on SLS.
   * `logDir`: Path to the logs.
@@ -164,22 +164,22 @@ The following arguments are supported:
 * `php` - (Optional, Available since v1.211.0) The Php environment.
 * `image_pull_secrets` - (Optional, Available since v1.211.0) The ID of the corresponding Secret.
 * `oidc_role_name` - (Optional, String, Available since v2.4.0) The RAM role for the identity authentication service. You must create an OpenID Connect (OIDC) identity provider and an identity provider role in the same region in advance. For more information, see [Create an OIDC identity provider](https://www.alibabacloud.com/help/en/ram/developer-reference/api-ims-2019-08-15-createoidcprovider) and [Create a role-based SSO identity provider](https://www.alibabacloud.com/help/en/ram/developer-reference/api-ims-2019-08-15-createsamlprovider).
-* `programming_language` - (Optional, ForceNew, Available since v1.211.0) The programming language that is used to create the application. Valid values: `java`, `php`, `other`.
-* `command_args_v2` - (Optional, List, Available since v1.211.0) The parameters of the image startup command.
-* `custom_host_alias_v2` - (Optional, Set, Available since v1.211.0) The custom mapping between the hostname and IP address in the container. See [`custom_host_alias_v2`](#custom_host_alias_v2) below.
-* `oss_mount_descs_v2` - (Optional, Set, Available since v1.211.0) The description of the mounted Object Storage Service (OSS) bucket. See [`oss_mount_descs_v2`](#oss_mount_descs_v2) below.
-* `config_map_mount_desc_v2` - (Optional, Set, Available since v1.211.0) The description of the ConfigMap that is mounted to the application. A ConfigMap that is created on the ConfigMaps page of a namespace is used to inject configurations into containers. See [`config_map_mount_desc_v2`](#config_map_mount_desc_v2) below.
-* `liveness_v2` - (Optional, Set, Available since v1.211.0) The liveness check settings of the container. See [`liveness_v2`](#liveness_v2) below.
-* `readiness_v2` - (Optional, Set, Available since v1.211.0) The readiness check settings of the container. If a container fails this health check multiple times, the container is stopped and then restarted. See [`readiness_v2`](#readiness_v2) below.
-* `post_start_v2` - (Optional, Set, Available since v1.211.0) The script that is run immediately after the container is started. See [`post_start_v2`](#post_start_v2) below.
-* `pre_stop_v2` - (Optional, Set, Available since v1.211.0) The script that is run before the container is stopped. See [`pre_stop_v2`](#pre_stop_v2) below.
-* `tomcat_config_v2` - (Optional, Set, Available since v1.211.0) The Tomcat configuration. See [`tomcat_config_v2`](#tomcat_config_v2) below.
-* `update_strategy_v2` - (Optional, Set, Available since v1.211.0) The release policy. See [`update_strategy_v2`](#update_strategy_v2) below.
+* `programming_language` - (Optional, ForceNew, Computed, Available since v1.211.0) The programming language that is used to create the application. Valid values: `java`, `php`, `other`.
+* `command_args_v2` - (Optional, Computed, List, Available since v1.211.0) The parameters of the image startup command.
+* `custom_host_alias_v2` - (Optional, Computed, Set, Available since v1.211.0) The custom mapping between the hostname and IP address in the container. See [`custom_host_alias_v2`](#custom_host_alias_v2) below.
+* `oss_mount_descs_v2` - (Optional, Computed, Set, Available since v1.211.0) The description of the mounted Object Storage Service (OSS) bucket. See [`oss_mount_descs_v2`](#oss_mount_descs_v2) below.
+* `config_map_mount_desc_v2` - (Optional, Computed, Set, Available since v1.211.0) The description of the ConfigMap that is mounted to the application. A ConfigMap that is created on the ConfigMaps page of a namespace is used to inject configurations into containers. See [`config_map_mount_desc_v2`](#config_map_mount_desc_v2) below.
+* `liveness_v2` - (Optional, Computed, Set, Available since v1.211.0) The liveness check settings of the container. See [`liveness_v2`](#liveness_v2) below.
+* `readiness_v2` - (Optional, Computed, Set, Available since v1.211.0) The readiness check settings of the container. If a container fails this health check multiple times, the container is stopped and then restarted. See [`readiness_v2`](#readiness_v2) below.
+* `post_start_v2` - (Optional, Computed, Set, Available since v1.211.0) The script that is run immediately after the container is started. See [`post_start_v2`](#post_start_v2) below.
+* `pre_stop_v2` - (Optional, Computed, Set, Available since v1.211.0) The script that is run before the container is stopped. See [`pre_stop_v2`](#pre_stop_v2) below.
+* `tomcat_config_v2` - (Optional, Computed, Set, Available since v1.211.0) The Tomcat configuration. See [`tomcat_config_v2`](#tomcat_config_v2) below.
+* `update_strategy_v2` - (Optional, Computed, Set, Available since v1.211.0) The release policy. See [`update_strategy_v2`](#update_strategy_v2) below.
 * `nas_configs` - (Optional, Set, Available since v1.211.0) The configurations for mounting the NAS file system. See [`nas_configs`](#nas_configs) below.
 * `kafka_configs` - (Optional, Set, Available since v1.211.0) The logging configurations of ApsaraMQ for Kafka. See [`kafka_configs`](#kafka_configs) below.
 * `pvtz_discovery_svc` - (Optional, Set, Available since v1.211.0) The configurations of Kubernetes Service-based service registration and discovery. See [`pvtz_discovery_svc`](#pvtz_discovery_svc) below.
 * `tags` - (Optional, Available since v1.167.0) A mapping of tags to assign to the resource.
-* `status` - (Optional) The status of the resource. Valid values: `RUNNING`, `STOPPED`, `UNKNOWN`.
+* `status` - (Optional, Computed) The status of the resource. Valid values: `RUNNING`, `STOPPED`, `UNKNOWN`.
 * `command_args` - (Deprecated since v1.211.0) Mirror startup command parameters. The parameters required for the above start command. For example: 1d. Use `command_args_v2` instead.
 * `custom_host_alias` - (Deprecated since v1.211.0) Custom host mapping in the container. For example: [{`hostName`:`samplehost`,`ip`:`127.0.0.1`}]. Use `custom_host_alias_v2` instead.
 * `oss_mount_descs` - (Deprecated since v1.211.0) OSS mount description information. Use `oss_mount_descs_v2` instead.
@@ -206,8 +206,8 @@ The envs mapping supports the following:
 
 The custom_host_alias_v2 supports the following:
 
-* `host_name` - (Optional) The domain name or hostname.
-* `ip` - (Optional) The IP address.
+* `host_name` - (Optional, Computed) The domain name or hostname.
+* `ip` - (Optional, Computed) The IP address.
 
 ---
 
@@ -215,10 +215,10 @@ The custom_host_alias_v2 supports the following:
 
 The oss_mount_descs_v2 supports the following:
 
-* `bucket_name` - (Optional) The name of the OSS bucket.
-* `bucket_path` - (Optional) The directory or object in OSS.
-* `mount_path` - (Optional) The path of the container in SAE.
-* `read_only` - (Optional, Bool) Specifies whether the application can use the container path to read data from or write data to resources in the directory of the OSS bucket. Valid values:
+* `bucket_name` - (Optional, Computed) The name of the OSS bucket.
+* `bucket_path` - (Optional, Computed) The directory or object in OSS.
+* `mount_path` - (Optional, Computed) The path of the container in SAE.
+* `read_only` - (Optional, Computed, Bool) Specifies whether the application can use the container path to read data from or write data to resources in the directory of the OSS bucket. Valid values:
   - `true`: The application has the read-only permissions.
   - `false`: The application has the read and write permissions.
 
@@ -228,9 +228,9 @@ The oss_mount_descs_v2 supports the following:
 
 The config_map_mount_desc_v2 supports the following:
 
-* `config_map_id` - (Optional) The ID of the ConfigMap.
-* `mount_path` - (Optional) The mount path.
-* `key` - (Optional) The key.
+* `config_map_id` - (Optional, Computed) The ID of the ConfigMap.
+* `mount_path` - (Optional, Computed) The mount path.
+* `key` - (Optional, Computed) The key.
 
 ---
 
@@ -238,13 +238,13 @@ The config_map_mount_desc_v2 supports the following:
 
 The liveness_v2 supports the following:
 
-* `initial_delay_seconds` - (Optional, Int) The delay of the health check.
-* `period_seconds` - (Optional, Int) The interval at which the health check is performed.
-* `timeout_seconds` - (Optional, Int) The timeout period of the health check.
-* `failure_threshold` - (Optional, Int, Available since v1.262.0) The number of consecutive failures required before considering the container as unhealthy. Increasing this value makes the container more tolerant to transient failures.
-* `exec` - (Optional, Set) Execute. See [`exec`](#liveness_v2-exec) below.
-* `tcp_socket` - (Optional, Set) The liveness check settings of the container. See [`tcp_socket`](#liveness_v2-tcp_socket) below.
-* `http_get` - (Optional, Set) The liveness check settings of the container. See [`http_get`](#liveness_v2-http_get) below.
+* `initial_delay_seconds` - (Optional, Computed, Int) The delay of the health check.
+* `period_seconds` - (Optional, Computed, Int) The interval at which the health check is performed.
+* `timeout_seconds` - (Optional, Computed, Int) The timeout period of the health check.
+* `failure_threshold` - (Optional, Computed, Int, Available since v1.262.0) The number of consecutive failures required before considering the container as unhealthy. Increasing this value makes the container more tolerant to transient failures.
+* `exec` - (Optional, Computed, Set) Execute. See [`exec`](#liveness_v2-exec) below.
+* `tcp_socket` - (Optional, Computed, Set) The liveness check settings of the container. See [`tcp_socket`](#liveness_v2-tcp_socket) below.
+* `http_get` - (Optional, Computed, Set) The liveness check settings of the container. See [`http_get`](#liveness_v2-http_get) below.
 
 ---
 
@@ -252,7 +252,7 @@ The liveness_v2 supports the following:
 
 The exec supports the following:
 
-* `command` - (Optional, List) The health check command.
+* `command` - (Optional, Computed, List) The health check command.
 
 ---
 
@@ -260,7 +260,7 @@ The exec supports the following:
 
 The tcp_socket supports the following:
 
-* `port` - (Optional, Int) The port that is used to check the status of TCP connections.
+* `port` - (Optional, Computed, Int) The port that is used to check the status of TCP connections.
 
 ---
 
@@ -268,11 +268,11 @@ The tcp_socket supports the following:
 
 The http_get supports the following:
 
-* `path` - (Optional) The request path.
-* `port` - (Optional, Int) The port.
-* `scheme` - (Optional) The protocol that is used to perform the health check. Valid values: `HTTP` and `HTTPS`.
-* `key_word` - (Optional) The custom keywords.
-* `is_contain_key_word` - (Optional, Bool) Specifies whether the response contains keywords. Valid values: `true` and `false`. If you do not set it, the advanced settings are not used.
+* `path` - (Optional, Computed) The request path.
+* `port` - (Optional, Computed, Int) The port.
+* `scheme` - (Optional, Computed) The protocol that is used to perform the health check. Valid values: `HTTP` and `HTTPS`.
+* `key_word` - (Optional, Computed) The custom keywords.
+* `is_contain_key_word` - (Optional, Computed, Bool) Specifies whether the response contains keywords. Valid values: `true` and `false`. If you do not set it, the advanced settings are not used.
 
 ---
 
@@ -280,14 +280,14 @@ The http_get supports the following:
 
 The readiness_v2 supports the following:
 
-* `initial_delay_seconds` - (Optional, Int) The delay of the health check.
-* `period_seconds` - (Optional, Int) The interval at which the health check is performed.
-* `timeout_seconds` - (Optional, Int) The timeout period of the health check.
-* `success_threshold` - (Optional, Int, Available since v1.262.0) The number of consecutive successes required before considering the container as healthy. Increasing this value makes the container more tolerant to transient successes during recovery.
-* `failure_threshold` - (Optional, Int, Available since v1.262.0) The number of consecutive failures required before considering the container as unhealthy. Increasing this value makes the container more tolerant to transient failures.
-* `exec` - (Optional, Set) Execute. See [`exec`](#readiness_v2-exec) below.
-* `tcp_socket` - (Optional, Set) The liveness check settings of the container. See [`tcp_socket`](#readiness_v2-tcp_socket) below.
-* `http_get` - (Optional, Set) The liveness check settings of the container. See [`http_get`](#readiness_v2-http_get) below.
+* `initial_delay_seconds` - (Optional, Computed, Int) The delay of the health check.
+* `period_seconds` - (Optional, Computed, Int) The interval at which the health check is performed.
+* `timeout_seconds` - (Optional, Computed, Int) The timeout period of the health check.
+* `success_threshold` - (Optional, Computed, Int, Available since v1.262.0) The number of consecutive successes required before considering the container as healthy. Increasing this value makes the container more tolerant to transient successes during recovery.
+* `failure_threshold` - (Optional, Computed, Int, Available since v1.262.0) The number of consecutive failures required before considering the container as unhealthy. Increasing this value makes the container more tolerant to transient failures.
+* `exec` - (Optional, Computed, Set) Execute. See [`exec`](#readiness_v2-exec) below.
+* `tcp_socket` - (Optional, Computed, Set) The liveness check settings of the container. See [`tcp_socket`](#readiness_v2-tcp_socket) below.
+* `http_get` - (Optional, Computed, Set) The liveness check settings of the container. See [`http_get`](#readiness_v2-http_get) below.
 
 ---
 
@@ -295,7 +295,7 @@ The readiness_v2 supports the following:
 
 The exec supports the following:
 
-* `command` - (Optional, List) The health check command.
+* `command` - (Optional, Computed, List) The health check command.
 
 ---
 
@@ -303,7 +303,7 @@ The exec supports the following:
 
 The tcp_socket supports the following:
 
-* `port` - (Optional, Int) The port that is used to check the status of TCP connections.
+* `port` - (Optional, Computed, Int) The port that is used to check the status of TCP connections.
 
 ---
 
@@ -311,11 +311,11 @@ The tcp_socket supports the following:
 
 The http_get supports the following:
 
-* `path` - (Optional) The request path.
-* `port` - (Optional, Int) The port.
-* `scheme` - (Optional) The protocol that is used to perform the health check. Valid values: `HTTP` and `HTTPS`.
-* `key_word` - (Optional) The custom keywords.
-* `is_contain_key_word` - (Optional, Bool) Specifies whether the response contains keywords. Valid values: `true` and `false`. If you do not set it, the advanced settings are not used.
+* `path` - (Optional, Computed) The request path.
+* `port` - (Optional, Computed, Int) The port.
+* `scheme` - (Optional, Computed) The protocol that is used to perform the health check. Valid values: `HTTP` and `HTTPS`.
+* `key_word` - (Optional, Computed) The custom keywords.
+* `is_contain_key_word` - (Optional, Computed, Bool) Specifies whether the response contains keywords. Valid values: `true` and `false`. If you do not set it, the advanced settings are not used.
 
 ---
 
@@ -323,7 +323,7 @@ The http_get supports the following:
 
 The post_start_v2 supports the following:
 
-* `exec` - (Optional, Set) Execute. See [`exec`](#post_start_v2-exec) below.
+* `exec` - (Optional, Computed, Set) Execute. See [`exec`](#post_start_v2-exec) below.
 
 ---
 
@@ -331,7 +331,7 @@ The post_start_v2 supports the following:
 
 The exec supports the following:
 
-* `command` - (Optional, List) The command.
+* `command` - (Optional, Computed, List) The command.
 
 ---
 
@@ -339,7 +339,7 @@ The exec supports the following:
 
 The pre_stop_v2 supports the following:
 
-* `exec` - (Optional, Set) Execute. See [`exec`](#pre_stop_v2-exec) below.
+* `exec` - (Optional, Computed, Set) Execute. See [`exec`](#pre_stop_v2-exec) below.
 
 ---
 
@@ -347,7 +347,7 @@ The pre_stop_v2 supports the following:
 
 The exec supports the following:
 
-* `command` - (Optional, List) The command.
+* `command` - (Optional, Computed, List) The command.
 
 ---
 
@@ -355,11 +355,11 @@ The exec supports the following:
 
 The tomcat_config_v2 supports the following:
 
-* `port` - (Optional, Int) The port.
-* `max_threads` - (Optional, Int) The maximum number of connections in the connection pool.
-* `context_path` - (Optional) The path.
-* `uri_encoding` - (Optional) The URI encoding scheme in the Tomcat container.
-* `use_body_encoding_for_uri` - (Optional) Specifies whether to use the encoding scheme that is specified by BodyEncoding for URL.
+* `port` - (Optional, Computed, Int) The port.
+* `max_threads` - (Optional, Computed, Int) The maximum number of connections in the connection pool.
+* `context_path` - (Optional, Computed) The path.
+* `uri_encoding` - (Optional, Computed) The URI encoding scheme in the Tomcat container.
+* `use_body_encoding_for_uri` - (Optional, Computed) Specifies whether to use the encoding scheme that is specified by BodyEncoding for URL.
 
 ---
 
@@ -367,8 +367,8 @@ The tomcat_config_v2 supports the following:
 
 The update_strategy_v2 supports the following:
 
-* `type` - (Optional) The type of the release policy. Valid values: `GrayBatchUpdate` and `BatchUpdate`.
-* `batch_update` - (Optional, Set) The phased release policy. See [`batch_update`](#update_strategy_v2-batch_update) below.
+* `type` - (Optional, Computed) The type of the release policy. Valid values: `GrayBatchUpdate` and `BatchUpdate`.
+* `batch_update` - (Optional, Computed, Set) The phased release policy. See [`batch_update`](#update_strategy_v2-batch_update) below.
 
 ---
 
@@ -376,9 +376,9 @@ The update_strategy_v2 supports the following:
 
 The batch_update supports the following:
 
-* `release_type` - (Optional) The processing method for the batches. Valid values: `auto` and `manual`.
-* `batch` - (Optional, Int) The number of batches in which you want to release the instances.
-* `batch_wait_time` - (Optional, Int) The time interval at which the instances in a batch are deployed. Unit: seconds.
+* `release_type` - (Optional, Computed) The processing method for the batches. Valid values: `auto` and `manual`.
+* `batch` - (Optional, Computed, Int) The number of batches in which you want to release the instances.
+* `batch_wait_time` - (Optional, Computed, Int) The time interval at which the instances in a batch are deployed. Unit: seconds.
 
 ---
 
@@ -387,7 +387,7 @@ The batch_update supports the following:
 The nas_configs supports the following:
 
 * `nas_id` - (Optional) The ID of the NAS file system.
-* `nas_path` - (Optional, Int) The directory in the NAS file system.
+* `nas_path` - (Optional, String) The directory in the NAS file system.
 * `mount_path` - (Optional) The mount path of the container.
 * `mount_domain` - (Optional) The domain name of the mount target.
 * `read_only` - (Optional, Bool) Specifies whether the application can read data from or write data to resources in the directory of the NAS. Valid values: `true` and `false`. If you set `read_only` to `false`, the application has the read and write permissions.

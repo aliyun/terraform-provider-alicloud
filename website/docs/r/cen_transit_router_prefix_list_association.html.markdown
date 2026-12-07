@@ -69,12 +69,12 @@ The following arguments are supported:
 * `next_hop` - (Required, ForceNew) The ID of the next hop.
 
   -> **NOTE:** If `next_hop` is set to `BlackHole`, you must set this parameter to `BlackHole`.
-* `next_hop_type` - (Optional, ForceNew) The type of the next hop. Valid values:
+* `next_hop_type` - (Optional, ForceNew, Computed) The type of the next hop. Valid values:
   - `BlackHole`: Specifies that all the CIDR blocks in the prefix list are blackhole routes. Packets destined for the CIDR blocks are dropped.
   - `VPC`: Specifies that the next hop of the CIDR blocks in the prefix list is a virtual private cloud (VPC) connection.
   - `VBR`: Specifies that the next hop of the CIDR blocks in the prefix list is a virtual border router (VBR) connection.
   - `TR`: Specifies that the next hop of the CIDR blocks in the prefix list is an inter-region connection.
-* `owner_uid` - (Optional, ForceNew) The ID of the Alibaba Cloud account to which the prefix list belongs.
+* `owner_uid` - (Optional, ForceNew, Computed) The ID of the Alibaba Cloud account to which the prefix list belongs.
 
 ## Attributes Reference
 

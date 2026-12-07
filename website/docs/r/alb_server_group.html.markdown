@@ -168,8 +168,8 @@ false (default): Send a normal request.
   - `Fc`: allows you to add servers by specifying functions of Function Compute.
 * `servers` - (Optional, Set) List of servers. See [`servers`](#servers) below.
 * `service_name` - (Optional, Available since v1.243.0) Only applicable to the ALB Ingress scenario, indicating the K8s Service name corresponding to the server group.
-* `slow_start_config` - (Optional, List, Available since v1.242.0) Slow start configuration. See [`slow_start_config`](#slow_start_config) below.
-* `sticky_session_config` - (Optional, Computed, List) The configuration of health checks See [`sticky_session_config`](#sticky_session_config) below.
+* `slow_start_config` - (Optional, Computed, List, Available since v1.242.0) Slow start configuration. See [`slow_start_config`](#slow_start_config) below.
+* `sticky_session_config` - (Optional, List) The configuration of health checks See [`sticky_session_config`](#sticky_session_config) below.
 * `tags` - (Optional, Map) The creation time of the resource
 * `uch_config` - (Optional, List, Available since v1.242.0) Url consistency hash parameter configuration See [`uch_config`](#uch_config) below.
 * `upstream_keepalive_enabled` - (Optional, Available since v1.242.0) Specifies whether to enable persistent TCP connections.
@@ -294,7 +294,7 @@ The servers supports the following:
 
   -> **NOTE:**   This parameter is required if you set `ServerType` to `Ecs`, `Eni`, `Eci`, or `Ip`. You do not need to set this parameter if `ServerType` is set to `Fc`.
 
-* `remote_ip_enabled` - (Optional, Available since v1.194.0) Specifies whether to enable the remote IP feature. You can specify at most 200 servers in each call. Default values:
+* `remote_ip_enabled` - (Optional, Computed, Available since v1.194.0) Specifies whether to enable the remote IP feature. You can specify at most 200 servers in each call. Default values:
 
   * `true`: enables the feature.
 
@@ -310,7 +310,7 @@ The servers supports the following:
 
   -> **NOTE:**   You cannot perform this operation on a server group of the Function Compute type. You can call the [ListServerGroups](https://www.alibabacloud.com/help/en/doc-detail/213627.html) operation to query the type of server groups.
 
-* `server_ip` - (Optional) The IP address of the backend server. You can specify at most 200 servers in each call.
+* `server_ip` - (Optional, Computed) The IP address of the backend server. You can specify at most 200 servers in each call.
 
   -> **NOTE:**   You do not need to set this parameter if you set `ServerType` to `Fc`.
 

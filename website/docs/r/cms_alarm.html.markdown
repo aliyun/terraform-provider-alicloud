@@ -111,19 +111,19 @@ The following arguments are supported:
   -> **NOTE:** The `dimensions` and `metric_dimensions` must be empty when `project` is `acs_prometheus`, otherwise, one of them must be set.
 * `metric` - (Required, ForceNew) The name of the metric, such as `CPUUtilization` and `networkin_rate`. For more information, see [Metrics Reference](https://www.alibabacloud.com/help/doc-detail/28619.htm).
 * `contact_groups` - (Required, List) List contact groups of the alarm rule, which must have been created on the console.
-* `metric_dimensions` - (Optional, Available since v1.173.0) Map of the resources associated with the alarm rule, such as "instanceId", "device" and "port". Each key's value is a string, and it uses comma to split multiple items. For more information, see [Metrics Reference](https://www.alibabacloud.com/help/doc-detail/28619.htm).
+* `metric_dimensions` - (Optional, Computed, Available since v1.173.0) Map of the resources associated with the alarm rule, such as "instanceId", "device" and "port". Each key's value is a string, and it uses comma to split multiple items. For more information, see [Metrics Reference](https://www.alibabacloud.com/help/doc-detail/28619.htm).
 * `effective_interval` - (Optional, Available since v1.50.0) The interval of effecting alarm rule. It format as "hh:mm-hh:mm", like "0:00-4:00". Default value: `00:00-23:59`.
 * `period` - (Optional, Int) The statistical period of the metric. Unit: seconds. Default value: `300`.
 * `silence_time` - (Optional, Int) Notification silence period in the alarm state, in seconds. Default value: `86400`. Valid value range: [300, 86400].
 * `webhook`- (Optional, Available since v1.46.0) The webhook that should be called when the alarm is triggered. Currently, only http protocol is supported. Default is empty string.
 * `enabled` - (Optional, Bool) Whether to enable alarm rule. Default value: `true`.
-* `escalations_critical` - (Optional, Set, Available since v1.94.0) A configuration of critical alarm. See [`escalations_critical`](#escalations_critical) below.
-* `escalations_info` - (Optional, Set, Available since v1.94.0) A configuration of critical info. See [`escalations_info`](#escalations_info) below.
-* `escalations_warn` - (Optional, Set, Available since v1.94.0) A configuration of critical warn. See [`escalations_warn`](#escalations_warn) below.
-* `prometheus` - (Optional, Set, Available since v1.179.0) The Prometheus alert rule. See [`prometheus`](#prometheus) below.
+* `escalations_critical` - (Optional, Computed, Set, Available since v1.94.0) A configuration of critical alarm. See [`escalations_critical`](#escalations_critical) below.
+* `escalations_info` - (Optional, Computed, Set, Available since v1.94.0) A configuration of critical info. See [`escalations_info`](#escalations_info) below.
+* `escalations_warn` - (Optional, Computed, Set, Available since v1.94.0) A configuration of critical warn. See [`escalations_warn`](#escalations_warn) below.
+* `prometheus` - (Optional, Computed, Set, Available since v1.179.0) The Prometheus alert rule. See [`prometheus`](#prometheus) below.
 
   -> **NOTE:** This parameter is required only when you create a Prometheus alert rule for Hybrid Cloud Monitoring.
-* `targets` - (Optional, Set, Available since v1.216.0) Adds or modifies the push channels of an alert rule. See [`targets`](#targets) below.
+* `targets` - (Optional, Computed, Set, Available since v1.216.0) Adds or modifies the push channels of an alert rule. See [`targets`](#targets) below.
 * `composite_expression` - (Optional, Set, Available since v1.228.0) The trigger conditions for multiple metrics. See [`composite_expression`](#composite_expression) below.
 * `tags` - (Optional, Available since v1.180.0) A mapping of tags to assign to the resource.
 * `dimensions` - (Optional, Map, Deprecated since v1.173.0) Field `dimensions` has been deprecated from provider version 1.173.0. New field `metric_dimensions` instead.
@@ -138,7 +138,7 @@ The following arguments are supported:
 
 The escalations_critical supports the following:
 
-* `comparison_operator` - (Optional) Critical level alarm comparison operator. Default value: `>`. Valid values: `>`, `>=`, `<`, `<=`, `!=`, `==`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
+* `comparison_operator` - (Optional) Critical level alarm comparison operator. Default value: `>`. Valid values: `GreaterThanLastPeriod`, `GreaterThanLastWeek`, `GreaterThanYesterday`, `LessThanLastPeriod`, `LessThanLastWeek`, `LessThanYesterday`.
 
   -> **NOTE:** From version 1.231.0, `comparison_operator` can be set to `==`.
 * `statistics` - (Optional) Critical level alarm statistics method. It must be consistent with that defined for metrics. For more information, see [How to use it](https://cms.console.aliyun.com/metric-meta/acs_ecs_dashboard/ecs).
@@ -151,7 +151,7 @@ The escalations_critical supports the following:
 
 The escalations_info supports the following:
 
-* `comparison_operator` - (Optional) Info level alarm comparison operator. Default value: `>`. Valid values: `>`, `>=`, `<`, `<=`, `!=`, `==`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
+* `comparison_operator` - (Optional) Info level alarm comparison operator. Default value: `>`. Valid values: `GreaterThanLastPeriod`, `GreaterThanLastWeek`, `GreaterThanYesterday`, `LessThanLastPeriod`, `LessThanLastWeek`, `LessThanYesterday`.
 
   -> **NOTE:** From version 1.231.0, `comparison_operator` can be set to `==`.
 * `statistics` - (Optional) Info level alarm statistics method. It must be consistent with that defined for metrics. For more information, see [How to use it](https://cms.console.aliyun.com/metric-meta/acs_ecs_dashboard/ecs).
@@ -164,7 +164,7 @@ The escalations_info supports the following:
 
 The escalations_warn supports the following:
 
-* `comparison_operator` - (Optional) Warn level alarm comparison operator. Default value: `>`. Valid values: `>`, `>=`, `<`, `<=`, `!=`, `==`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
+* `comparison_operator` - (Optional) Warn level alarm comparison operator. Default value: `>`. Valid values: `GreaterThanLastPeriod`, `GreaterThanLastWeek`, `GreaterThanYesterday`, `LessThanLastPeriod`, `LessThanLastWeek`, `LessThanYesterday`.
 
   -> **NOTE:** From version 1.231.0, `comparison_operator` can be set to `==`.
 * `statistics` - (Optional) Warn level alarm statistics method. It must be consistent with that defined for metrics. For more information, see [How to use it](https://cms.console.aliyun.com/metric-meta/acs_ecs_dashboard/ecs).
@@ -180,8 +180,8 @@ The prometheus supports the following:
 * `prom_ql` - (Optional) The PromQL query statement.
 
   -> **NOTE:** The data obtained by using the PromQL query statement is the monitoring data. You must include the alert threshold in this statement.
-* `level` - (Optional) The level of the alert. Valid values: `Critical`, `Warn`, `Info`.
-* `times` - (Optional, Int) The number of consecutive triggers. If the number of times that the metric values meet the trigger conditions reaches the value of this parameter, CloudMonitor sends alert notifications.
+* `level` - (Optional, Computed) The level of the alert. Valid values: `Critical`, `Warn`, `Info`.
+* `times` - (Optional, Computed, Int) The number of consecutive triggers. If the number of times that the metric values meet the trigger conditions reaches the value of this parameter, CloudMonitor sends alert notifications.
 * `annotations` - (Optional, Map) The annotations of the Prometheus alert rule. When a Prometheus alert is triggered, the system renders the annotated keys and values to help you understand the metrics and alert rule.
 
 ---
@@ -208,7 +208,7 @@ The composite_expression supports the following:
 * `level` - (Optional) The level of the alert. Valid values: `CRITICAL`, `WARN`, `INFO`.
 * `times` - (Optional, Int) The number of consecutive triggers.
 * `expression_raw` - (Optional) The trigger conditions that are created by using expressions.
-* `expression_list_join` - (Optional) The relationship between the trigger conditions for multiple metrics. Valid values: `&&`, `||`.
+* `expression_list_join` - (Optional) The relationship between the trigger conditions for multiple metrics. Valid values: `&&`.
 * `expression_list` - (Optional, Set) The trigger conditions that are created in standard mode. See [`expression_list`](#composite_expression-expression_list) below.
 
 ---
@@ -218,7 +218,7 @@ The composite_expression supports the following:
 The expression_list supports the following:
 
 * `metric_name` - (Optional) The metric that is used to monitor the cloud service.
-* `comparison_operator` - (Optional) The operator that is used to compare the metric value with the threshold. Valid values: `>`, `>=`, `<`, `<=`, `!=`, `==`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
+* `comparison_operator` - (Optional) The operator that is used to compare the metric value with the threshold. Valid values: `GreaterThanLastPeriod`, `GreaterThanLastWeek`, `GreaterThanYesterday`, `LessThanLastPeriod`, `LessThanLastWeek`, `LessThanYesterday`.
 
   -> **NOTE:** From version 1.231.0, `comparison_operator` can be set to `==`.
 * `statistics` - (Optional) The statistical method of the metric.

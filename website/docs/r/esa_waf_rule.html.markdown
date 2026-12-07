@@ -84,14 +84,14 @@ The following arguments are supported:
 
 The config supports the following:
 
-* `action` - (Optional) The action to perform when a request matches this rule.
-* `actions` - (Optional, List) Extended action configurations, including custom responses and bypass settings. See [`actions`](#config-actions) below.
-* `app_package` - (Optional, List) Security mechanism to prevent apps from being repackaged. See [`app_package`](#config-app_package) below.
+* `action` - (Optional, Computed) The action to perform when a request matches this rule.
+* `actions` - (Optional, Computed, List) Extended action configurations, including custom responses and bypass settings. See [`actions`](#config-actions) below.
+* `app_package` - (Optional, Computed, List) Security mechanism to prevent apps from being repackaged. See [`app_package`](#config-app_package) below.
 * `app_sdk` - (Optional, List) Mobile app SDK-related configurations. See [`app_sdk`](#config-app_sdk) below.
 * `expression` - (Optional) The match expression used to evaluate incoming requests.
 * `managed_list` - (Optional) The name of the managed list applied to this rule.
 * `managed_rulesets` - (Optional, Set) The managed rulesets referenced by this rule and their configurations. See [`managed_rulesets`](#config-managed_rulesets) below.
-* `name` - (Optional) The display name of the WAF rule.
+* `name` - (Optional, Computed) The display name of the WAF rule.
 * `notes` - (Optional) Additional notes about this rule.
 * `rate_limit` - (Optional, List) Configuration of the rate limiting rule. See [`rate_limit`](#config-rate_limit) below.
 * `security_level` - (Optional, List) The overall security protection level of WAF.
@@ -103,9 +103,9 @@ Valid values:
   - high
   - under_attack See [`security_level`](#config-security_level) below.
 * `sigchl` - (Optional, Set) Configuration items for token verification mechanisms.
-* `status` - (Optional) The status of the WAF rule: whether it is enabled or disabled.
+* `status` - (Optional, Computed) The status of the WAF rule: whether it is enabled or disabled.
 * `timer` - (Optional, List) Configuration for the time schedule when the rule takes effect. See [`timer`](#config-timer) below.
-* `type` - (Optional, ForceNew) The type category of the WAF rule.
+* `type` - (Optional, ForceNew, Computed) The type category of the WAF rule.
 * `value` - (Optional) The IP address allowed or denied in IP access control.
 
 ---
@@ -114,8 +114,8 @@ Valid values:
 
 The config-actions supports the following:
 
-* `bypass` - (Optional, List) The skip configuration specified by the whitelist rule. See [`bypass`](#config-actions-bypass) below.
-* `response` - (Optional, List) The custom error page returned when the rule is triggered. See [`response`](#config-actions-response) below.
+* `bypass` - (Optional, Computed, List) The skip configuration specified by the whitelist rule. See [`bypass`](#config-actions-bypass) below.
+* `response` - (Optional, Computed, List) The custom error page returned when the rule is triggered. See [`response`](#config-actions-response) below.
 
 ---
 
@@ -319,7 +319,7 @@ The config-actions-bypass supports the following:
 
 The config-actions-response supports the following:
 
-* `code` - (Optional, Int) The HTTP response code returned to the client.
+* `code` - (Optional, Computed, Int) The HTTP response code returned to the client.
 * `id` - (Optional, Int) The ID of the custom error page, which can be obtained by calling the ListPages operation.
 
 ---

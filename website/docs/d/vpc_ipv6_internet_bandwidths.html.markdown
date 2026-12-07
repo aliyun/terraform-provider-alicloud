@@ -55,7 +55,7 @@ The following arguments are supported:
 * `ipv6_address_id` - (Optional) The ID of the IPv6 address.
 * `ids` - (Optional, Computed)  A list of Ipv6 Internet Bandwidth IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the resource. Valid values: `Normal`, `FinancialLocked` and `SecurityLocked`.
+* `status` - (Optional) The status of the resource. Valid values: `FinacialLocked`, `Normal`, `SecurityLocked`.
 
 ## Attributes Reference
 

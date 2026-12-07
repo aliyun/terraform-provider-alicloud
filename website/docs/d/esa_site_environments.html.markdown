@@ -47,7 +47,7 @@ output "esa_site_environments_id_0" {
 
 The following attributes are exported:
 
-* `ids` - (Optional, List) A list of Site Environment IDs.
+* `ids` - (Optional, Computed, List) A list of Site Environment IDs.
 * `name_regex` - (Optional) A regex string to filter results by Site Environment name.
 * `site_id` - (Required) The ID of the Site.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

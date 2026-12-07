@@ -50,7 +50,7 @@ output "ecs_dedicated_host_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of ECS Dedicated Host ids.
+* `ids` - (Optional, Computed, List) A list of ECS Dedicated Host ids.
 * `name_regex` - (Optional) A regex string to filter results by the ECS Dedicated Host name.
 * `dedicated_host_id` - (Optional) The ID of ECS Dedicated Host.
 * `dedicated_host_name` - (Optional) The name of ECS Dedicated Host.

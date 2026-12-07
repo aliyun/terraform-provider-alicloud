@@ -91,10 +91,10 @@ The following arguments are supported:
 * `instance_id` - (Required, ForceNew) The Id of instance in which account belongs (The engine version of instance must be 4.0 or 4.0+).
 * `kms_encrypted_password` - (Optional) An KMS encrypts password used to a Tair (Redis OSS-Compatible) And Memcache (KVStore) account. If the `account_password` is filled in, this field will be ignored. It conflicts with `account_password_wo`.
 * `kms_encryption_context` - (Optional) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating a Tair (Redis OSS-Compatible) And Memcache (KVStore) account with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
-* `account_type` - (Optional, ForceNew) Privilege type of account.
+* `account_type` - (Optional, ForceNew, Computed) Privilege type of account.
   - Normal: Common privilege.
     Default to `Normal`.
-* `account_privilege` - (Optional) The privilege of account access database. Default value: `RoleReadWrite`
+* `account_privilege` - (Optional, Computed) The privilege of account access database. Default value: `RoleReadWrite`
   - `RoleReadOnly`: This value is only for Redis and Memcache
   - `RoleReadWrite`: This value is only for Redis and Memcache
 

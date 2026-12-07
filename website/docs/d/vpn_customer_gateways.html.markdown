@@ -28,7 +28,7 @@ data "alicloud_vpn_customer_gateways" "foo" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) ID of the VPN customer gateways.
+* `ids` - (Optional, Computed) ID of the VPN customer gateways.
 * `name_regex` - (Optional) A regex string of VPN customer gateways name.
 * `output_file` - (Optional) Save the result to the file.
 

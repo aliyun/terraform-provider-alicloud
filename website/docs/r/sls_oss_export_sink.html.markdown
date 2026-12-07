@@ -119,7 +119,7 @@ The configuration-sink supports the following:
 
 * `buffer_size` - (Required) The size of the OSS object to which data is shipped. Valid values: `5` to `256`. Unit: MB.
 * `compression_type` - (Required) Supports four compression types, such as snappy, gzip, zstd, and none.
-* `content_detail` - (Required, JsonString) The OSS file content details. Note: the value of this parameter should be updated based on the value of the contentType parameter.
+* `content_detail` - (Required, String) The OSS file content details. Note: the value of this parameter should be updated based on the value of the contentType parameter.
 
   If the contentType value is JSON, the parameters of the contentDetail value are as follows:
 

@@ -100,7 +100,7 @@ The following arguments are supported:
 * `cluster_id` - (Required, ForceNew) The id of kubernetes cluster.
 * `name` - (Required, ForceNew) The name of addon.
 * `version` - (Optional, Computed) The current version of addon.
-* `config` - (Optional, Available since v1.166.0) The customized configuration of addon. Your customized configuration will be merged to existed configuration stored in server. If you want to clean one configuration, you must set the configuration to empty value, removing from code cannot make effect. You can checkout the customized configuration of the addon through datasource `alicloud_cs_kubernetes_addon_metadata`, the returned format is the standard json schema. If return empty, it means that the addon does not support custom configuration yet. You can also checkout the current custom configuration through the data source `alicloud_cs_kubernetes_addons`.
+* `config` - (Optional, Computed, Available since v1.166.0) The customized configuration of addon. Your customized configuration will be merged to existed configuration stored in server. If you want to clean one configuration, you must set the configuration to empty value, removing from code cannot make effect. You can checkout the customized configuration of the addon through datasource `alicloud_cs_kubernetes_addon_metadata`, the returned format is the standard json schema. If return empty, it means that the addon does not support custom configuration yet. You can also checkout the current custom configuration through the data source `alicloud_cs_kubernetes_addons`.
 * `cleanup_cloud_resources` - (Optional) Whether to clean up cloud resources when deleting. Currently only works for addon `ack-virtual-node` and you must specify it when uninstall addon `ack-virtual-node`. Valid values: `true`: clean up, `false`: do not clean up.
 
 ## Attributes Reference
@@ -116,9 +116,9 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 10 mins) Used when installing addon in the kubernetes cluster.
-* `update` - (Defaults to 10 mins) Used when upgrading addon in the kubernetes cluster.
-* `delete` - (Defaults to 10 mins) Used when deleting addon in kubernetes cluster.
+* `create` - (Defaults to 20 mins) Used when installing addon in the kubernetes cluster.
+* `delete` - (Defaults to 20 mins) Used when deleting addon in kubernetes cluster.
+* `update` - (Defaults to 20 mins) Used when upgrading addon in the kubernetes cluster.
 
 ## Import
 

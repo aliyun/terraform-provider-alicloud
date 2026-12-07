@@ -159,3 +159,11 @@ ESS server groups can be imported using the id, e.g.
 ```shell
 $ terraform import alicloud_ess_server_group_attachment.example asg-xxx:sgp-xxx:ALB:5000
 ```
+
+## Import
+
+Ess Server Group Attachment can be imported using the id, e.g.
+
+```shell
+$ terraform import alicloud_ess_server_group_attachment.example <id>
+```

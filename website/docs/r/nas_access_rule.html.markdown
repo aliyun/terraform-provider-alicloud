@@ -62,9 +62,9 @@ resource "alicloud_nas_access_rule" "default" {
 The following arguments are supported:
 
 * `access_group_name` - (Required, ForceNew) AccessGroupName.
-* `file_system_type` - (Optional, ForceNew) filesystem type. include standard, extreme.
+* `file_system_type` - (Optional, ForceNew, Computed) filesystem type. include standard, extreme.
 * `ipv6_source_cidr_ip` - (Optional, Available since v1.218.0) Ipv6SourceCidrIp.
-* `priority` - (Optional, Computed) Priority.
+* `priority` - (Optional) Priority.
 * `rw_access_type` - (Optional, Computed) RWAccess.
 * `source_cidr_ip` - (Optional) SourceCidrIp.
 * `user_access_type` - (Optional, Computed) UserAccess.

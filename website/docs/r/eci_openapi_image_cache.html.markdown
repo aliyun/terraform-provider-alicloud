@@ -108,6 +108,12 @@ The following arguments are supported:
 * `container_group_id` - The ID of the container group job that is used to create the image cache.
 * `status` - The status of the image cache.
 
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 60 mins) Used when create the resource.
+
 ## Import
 
 ECI Image Cache can be imported using the id, e.g.

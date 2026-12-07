@@ -66,17 +66,17 @@ resource "alicloud_esa_routine_route" "default" {
 
 The following arguments are supported:
 
-* `bypass` - (Optional) Bypass mode. Value range:
+* `bypass` - (Optional, Computed) Bypass mode. Value range:
   - on: Open
   - off: off
-* `fallback` - (Optional, Available since v1.265.0) Spare
+* `fallback` - (Optional, Computed, Available since v1.265.0) Spare
 * `route_enable` - (Required) Routing switch. Value range:
   - on: Open
   - off: off
 * `route_name` - (Required) The route name.
 * `routine_name` - (Required, ForceNew) The edge function Routine name.
 * `rule` - (Required) The rule content.
-* `sequence` - (Optional, Int) Rule execution order.
+* `sequence` - (Optional, Computed, Int) Rule execution order.
 * `site_id` - (Required, ForceNew) Site Id
 
 ## Attributes Reference

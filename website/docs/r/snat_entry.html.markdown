@@ -83,8 +83,8 @@ The following arguments are supported:
 
   -> **NOTE:** From version 1.241.0, `snat_ip` can be modified.
 * `snat_table_id` - (Required, ForceNew) The ID of the SNAT table.
-* `source_cidr` - (Optional, ForceNew, Available since v1.71.1) The source CIDR block specified in the SNAT entry.
-* `source_vswitch_id` - (Optional, ForceNew) The ID of the vSwitch.
+* `source_cidr` - (Optional, ForceNew, Computed, Available since v1.71.1) The source CIDR block specified in the SNAT entry. It conflicts with `source_vswitch_id`.
+* `source_vswitch_id` - (Optional, ForceNew, Computed) The ID of the vSwitch. It conflicts with `source_cidr`.
 
 ## Attributes Reference
 

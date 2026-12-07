@@ -60,8 +60,8 @@ The following arguments are supported:
 
 * `accelerator_id` - (Required, ForceNew) The ID of the basic GA instance.
 * `accelerate_region_id` - (Required, ForceNew) The ID of the acceleration region.
-* `isp_type` - (Optional, ForceNew) The line type of the elastic IP address (EIP) in the acceleration region. Default value: `BGP`. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`.
-* `bandwidth` - (Optional) The bandwidth of the acceleration region. Unit: Mbit/s.
+* `isp_type` - (Optional, ForceNew, Computed) The line type of the elastic IP address (EIP) in the acceleration region. Default value: `BGP`. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`.
+* `bandwidth` - (Optional, Computed) The bandwidth of the acceleration region. Unit: Mbit/s.
 
 ## Attributes Reference
 

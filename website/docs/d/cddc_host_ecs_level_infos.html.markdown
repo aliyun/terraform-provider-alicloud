@@ -34,7 +34,7 @@ output "cddc_host_ecs_level_infos_id_1" {
 The following arguments are supported:
 
 * `db_type` - (Required) The database engine of the host. Valid values: `mysql`, `mssql`, `pgsql`, `redis`.
-* `zone_id` - (Required, Computed) The ID of the zone in the region.
+* `zone_id` - (Required) The ID of the zone in the region.
 * `storage_type` - (Required) The storage type of the host ecs level info. Valid values: `local_ssd`, `cloud_essd`, `cloud_essd2`, `cloud_essd3`.
   * `local_ssd`: specifies that the host uses local SSDs.
   * `cloud_essd`: specifies that the host uses enhanced SSDs (ESSDs) of performance level (PL) 1.

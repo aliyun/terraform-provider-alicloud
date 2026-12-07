@@ -137,8 +137,8 @@ The config supports the following:
 * `auto_update` - (Optional, Available since v1.269.0) Whether the new Web core protection rules are automatically updated. Values:
   - `true`: indicates that automatic update is enabled.
   - `false`: Automatic updates are turned off.
-* `bypass_regular_rules` - (Optional, List) The list of regular rule IDs that are not detected. The value is in the ["XX1", "XX2",...] format. This parameter is required only when the module to which the whitelist applies is set to specific regular rules in basic protection (BypassTags is set to `regular_rule`).
-* `bypass_regular_types` - (Optional, List) The regular rule type is not detected. This parameter is configured only when the whitelist module is configured as the Web application regular type (the value of the BypassTags parameter is `regular_type`). Value:
+* `bypass_regular_rules` - (Optional, Set) The list of regular rule IDs that are not detected. The value is in the ["XX1", "XX2",...] format. This parameter is required only when the module to which the whitelist applies is set to specific regular rules in basic protection (BypassTags is set to `regular_rule`).
+* `bypass_regular_types` - (Optional, Set) The regular rule type is not detected. This parameter is configured only when the whitelist module is configured as the Web application regular type (the value of the BypassTags parameter is `regular_type`). Value:
   - sqli: Indicates SQL injection.
   - xss: Indicates cross-site scripting (XSS).
   - cmdi: Indicates OS command injection.
@@ -162,7 +162,7 @@ The config supports the following:
   - csrf: indicates cross-site request forgery.
   - crlf: indicates CRLF.
   - other: indicates other.
-* `bypass_tags` - (Optional, List) The modules to which the whitelist applies. The value is in the ["XX1", "XX2",...] format. Valid values:
+* `bypass_tags` - (Optional, Set) The modules to which the whitelist applies. The value is in the ["XX1", "XX2",...] format. Valid values:
   - waf: indicates all modules.
   - customrule: indicates custom rules.
   - blacklist: indicates IP blacklist.
@@ -184,7 +184,7 @@ The config supports the following:
   - 0: indicates that the speed limit is off.
   - 1: Indicates that the speed limit is on.
 * `cn_regions` - (Optional) The regions in China from which you want to block requests. If you specify "CN", requests from the Chinese mainland (excluding Hong Kong, Macao, and Taiwan) are blocked. Separate multiple regions with commas (,). For more information about region codes, see Description of region codes in China.
-* `codec_list` - (Optional, List, Available since v1.269.0) The type to enable decoding. Value:
+* `codec_list` - (Optional, Set, Available since v1.269.0) The type to enable decoding. Value:
   - `url`: URL decoding (enabled by default and cannot be canceled).
   - **js-unicode**: indicates Unicode decoding (enabled by default and cannot be canceled).
   - `oct`: indicates OCT decoding (enabled by default and cannot be canceled).
@@ -212,7 +212,7 @@ The config supports the following:
   - 1: indicates emergency protection.
 * `protocol` - (Optional) The protocol type of the cached page address. Valid values: `http`, `https`.
 * `rate_limit` - (Optional, Set) The detailed speed limit configuration, which is described in the JSON string format. This information is configured only when CcStatus is set to 1. For specific configuration information, see detailed configuration of Ratelimit. See [`rate_limit`](#config-rate_limit) below.
-* `remote_addr` - (Optional, List) The IP addresses that you want to add to the blacklist. Specify the value of this parameter in the ["ip1","ip2",...] format.
+* `remote_addr` - (Optional, Set) The IP addresses that you want to add to the blacklist. Specify the value of this parameter in the ["ip1","ip2",...] format.
 * `rule_action` - (Optional) Protection rule action. Value:
   - block: Indicates an intercept.
   - monitor: indicates observation.

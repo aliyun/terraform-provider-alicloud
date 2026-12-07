@@ -48,7 +48,7 @@ output "ecs_key_pair_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List)  A list of Key Pair IDs.
+* `ids` - (Optional, Computed, List)  A list of Key Pair IDs.
 * `name_regex` - (Optional) A regex string to filter results by Key Pair name.
 * `finger_print` - (Optional) The fingerprint of the key pair.
 * `resource_group_id` - (Optional) The ID of the resource group.

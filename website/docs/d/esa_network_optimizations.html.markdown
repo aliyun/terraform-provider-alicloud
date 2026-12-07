@@ -53,7 +53,7 @@ output "esa_network_optimizations_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Network Optimization IDs. It formats as `<site_id>:<config_id>`.
+* `ids` - (Optional, Computed, List) A list of Network Optimization IDs. It formats as `<site_id>:<config_id>`.
 * `name_regex` - (Optional) A regex string to filter results by Network Optimization name.
 * `site_id` - (Required) The ID of the Site.
 * `config_id` - (Optional) The ID of the Configuration.

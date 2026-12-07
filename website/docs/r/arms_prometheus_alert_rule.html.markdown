@@ -64,9 +64,9 @@ The following arguments are supported:
 * `expression` - (Required, ForceNew) The alert rule expression that follows the PromQL syntax.
 * `labels` - (Optional) The labels of the resource. See [`labels`](#labels) below.
 * `message` - (Required, ForceNew) The message of the alert notification.
-* `notify_type` - (Optional) The method of sending the alert notification. Valid values: `ALERT_MANAGER`, `DISPATCH_RULE`.
+* `notify_type` - (Optional, Computed) The method of sending the alert notification. Valid values: `ALERT_MANAGER`, `DISPATCH_RULE`.
 * `prometheus_alert_rule_name` - (Required, ForceNew) The name of the resource.
-* `type` - (Optional, ForceNew) The type of the alert rule.
+* `type` - (Optional, ForceNew, Computed) The type of the alert rule.
 
 ---
 

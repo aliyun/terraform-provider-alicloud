@@ -57,7 +57,7 @@ The following arguments are supported:
 * `cidr_block` - (Required, ForceNew) The CIDR block of the vSwitch.
 * `description` - (Optional) The description of the vSwitch.
 * `ens_region_id` - (Required, ForceNew) ENS Region ID.
-* `network_id` - (Optional, ForceNew) The ID of the network to which the vSwitch that you want to create belongs.
+* `network_id` - (Optional, ForceNew, Computed) The ID of the network to which the vSwitch that you want to create belongs.
 * `vswitch_name` - (Optional) The name of the vSwitch.
 
 ## Attributes Reference

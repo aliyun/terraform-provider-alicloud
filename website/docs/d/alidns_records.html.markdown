@@ -36,7 +36,7 @@ The following arguments are supported:
 * `type` - (Optional) Record type. Valid values: `A`, `NS`, `MX`, `TXT`, `CNAME`, `SRV`, `AAAA`, `CAA`, `REDIRECT_URL`, `FORWORD_URL`.
 * `line` - (Optional) ISP line. For checking all resolution lines enumeration please visit [Alibaba Cloud DNS doc](https://www.alibabacloud.com/help/en/dns/resolve-line-enumeration)
 * `status` - (Optional) Record status. Valid values: `ENABLE` and `DISABLE`.
-* `ids` - (Optional) A list of record IDs.
+* `ids` - (Optional, Computed) A list of record IDs.
 * `direction` - (Optional) Sorting direction. Valid values: `DESC`,`ASC`. Default to `AESC`.
 * `group_id` - (Optional) Domain name group ID.
 * `key_word` - (Optional) Keywords.

@@ -52,7 +52,7 @@ The following arguments are supported:
 * `key` - (Required, ForceNew) kv
 * `namespace` - (Required, ForceNew) The name specified when calling [CreatevNamespace](https://help.aliyun.com/document_detail/2850317.html).
 * `url` - (Optional) The key name. The name can be up to 512 characters in length and cannot contain spaces or backslashes (\\).
-* `value` - (Optional) The content of the key. If the content has more than 256 characters in length, the system displays the first 100 and the last 100 characters, and omits the middle part.
+* `value` - (Optional, Computed) The content of the key. If the content has more than 256 characters in length, the system displays the first 100 and the last 100 characters, and omits the middle part.
 
 ## Attributes Reference
 

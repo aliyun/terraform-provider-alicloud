@@ -148,7 +148,7 @@ The auth_parameters supports the following:
 The api_key_auth_parameters supports the following:
 
 * `api_key_name` - (Optional) The name of the API key.
-* `api_key_value` - (Optional) The value of the API key.
+* `api_key_value` - (Optional, Sensitive) The value of the API key.
 
 ---
 
@@ -157,7 +157,7 @@ The api_key_auth_parameters supports the following:
 The basic_auth_parameters supports the following:
 
 * `username` - (Optional) The username for basic authentication.
-* `password` - (Optional) The password for basic authentication.
+* `password` - (Optional, Sensitive) The password for basic authentication.
 
 ---
 
@@ -177,7 +177,7 @@ The oauth_parameters supports the following:
 The client_parameters supports the following:
 
 * `client_id` - (Optional) The ID of the client.
-* `client_secret` - (Optional) The AccessKey secret of the client.
+* `client_secret` - (Optional, Sensitive) The AccessKey secret of the client.
 
 ---
 

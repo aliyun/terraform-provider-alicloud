@@ -116,7 +116,7 @@ Limitations:
 - A Fileset allows only one export directory to be created.
 - Fileset and Path can and must specify only one.
 
-* `path` - (Optional, ForceNew) The path of the CPFS directory to be mounted.
+* `path` - (Optional, ForceNew, Computed) The path of the CPFS directory to be mounted.
 
 Limitations:
 

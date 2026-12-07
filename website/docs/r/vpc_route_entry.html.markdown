@@ -58,8 +58,8 @@ The following arguments are supported:
 
 * `description` - (Optional, Available since v1.231.0) Description of the route entry.
 * `destination_cidr_block` - (Required, ForceNew, Available since v1.245.0) The destination network segment of the routing entry.
-* `nexthop_id` - (Optional) The ID of the next hop instance of the custom route entry.
-* `nexthop_type` - (Optional) The type of the next hop of the custom route entry. Valid values:
+* `nexthop_id` - (Optional, Computed) The ID of the next hop instance of the custom route entry.
+* `nexthop_type` - (Optional, Computed) The type of the next hop of the custom route entry. Valid values:
   - `Instance` (default): The ECS Instance.
   - `HaVip`: a highly available virtual IP address.
   - `RouterInterface`: indicates the router interface.
@@ -74,7 +74,7 @@ The following arguments are supported:
   - `Ecr`: Leased line gateway.
   - `GatewayLoadBalancerEndpoint`: The Gateway-based load balancing endpoint.
 * `next_hops` - (Optional, ForceNew, Computed, List, Available since v1.245.0) Next jump See [`next_hops`](#next_hops) below.
-* `route_entry_name` - (Optional, Available since v1.245.0) The name of the route entry.
+* `route_entry_name` - (Optional, Computed, Available since v1.245.0) The name of the route entry.
 * `route_publish_targets` - (Optional, List, Available since v1.245.0) Route publish status and publish target type See [`route_publish_targets`](#route_publish_targets) below.
 * `route_table_id` - (Required, ForceNew) Routing table ID
 
@@ -94,7 +94,7 @@ The next_hops supports the following:
 
 The route_publish_targets supports the following:
 
-* `target_instance_id` - (Optional, Available since v1.245.0) Route publish target instance id.
+* `target_instance_id` - (Optional, Computed, Available since v1.245.0) Route publish target instance id.
 * `target_type` - (Required, Available since v1.245.0) Route publish target type
 
 ## Attributes Reference

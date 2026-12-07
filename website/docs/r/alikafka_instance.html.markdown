@@ -98,7 +98,7 @@ The following arguments are supported:
 
   - `4`: eip/vpc instance
   - `5`: vpc instance.
-* `instance_type` - (Optional, ForceNew, Available since v1.253.0) The type of the Instance. Default value: `alikafka`. Valid values:
+* `instance_type` - (Optional, ForceNew, Computed, Available since v1.253.0) The type of the Instance. Default value: `alikafka`. Valid values:
   - `alikafka`: Kafka Instance.
   - `alikafka_serverless`: Serverless ApsaraMQ for Kafka Instance.
   - `alikafka_confluent`: ApsaraMQ for Confluent Instance.
@@ -115,15 +115,15 @@ The following arguments are supported:
 * `disk_size` - (Optional, Int) The disk size of the instance. When modify this value, it only supports adjust to a greater value.
 
   -> **NOTE:** If `instance_type` is set to `alikafka`, `disk_size` is required.
-* `io_max` - (Optional) The max value of io of the instance. When modify this value, it only support adjust to a greater value.
-* `io_max_spec` - (Optional, Available since v1.201.0) The traffic specification of the instance. We recommend that you configure this parameter.
+* `io_max` - (Optional, Computed) The max value of io of the instance. When modify this value, it only support adjust to a greater value.
+* `io_max_spec` - (Optional, Computed, Available since v1.201.0) The traffic specification of the instance. We recommend that you configure this parameter.
   - You should specify one of the `io_max` and `io_max_spec` parameters, and `io_max_spec` is recommended.
   - For more information about the valid values, see [Billing](https://www.alibabacloud.com/help/en/message-queue-for-apache-kafka/latest/billing-overview).
-* `eip_max` - (Optional) The max bandwidth of the instance. It will be ignored when `deploy_type = 5`. When modify this value, it only supports adjust to a greater value.
-* `resource_group_id` - (Optional, Available since v1.224.0) The ID of the resource group.
+* `eip_max` - (Optional, Computed) The max bandwidth of the instance. It will be ignored when `deploy_type = 5`. When modify this value, it only supports adjust to a greater value.
+* `resource_group_id` - (Optional, Computed, Available since v1.224.0) The ID of the resource group.
 
   -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
-* `name` - (Optional) Name of your Kafka instance. The length should between 3 and 64 characters. If not set, will use instance id as instance name.
+* `name` - (Optional, Computed) Name of your Kafka instance. The length should between 3 and 64 characters. If not set, will use instance id as instance name.
 * `paid_type` - (Optional) The billing method of the instance. Default value: `PostPaid`. Valid values: `PostPaid`, `PrePaid`. When modify this value, it only support adjust from `PostPaid` to `PrePaid`.
 * `spec_type` - (Optional) The instance edition. Default value: `normal`. Valid values:
   - If `instance_type` is set to `alikafka`. Valid values: `normal`, `professional`, `professionalForHighRead`.
@@ -131,37 +131,37 @@ The following arguments are supported:
   - If `instance_type` is set to `alikafka_confluent`. Valid values: `professional`, `enterprise`.
 
   -> **NOTE:** `basic` is not supported when `paid_type` is set to `PrePaid`.
-* `vswitch_id` - (Optional, ForceNew) The ID of attaching vswitch to instance.
-* `security_group` - (Optional, ForceNew, Available since v1.93.0) The ID of security group for this instance. If the security group is empty, system will create a default one.
-* `service_version` - (Optional, Available since v1.112.0) The version of the Instance. Valid values:
+* `vswitch_id` - (Optional, ForceNew, Computed) The ID of attaching vswitch to instance.
+* `security_group` - (Optional, ForceNew, Computed, Available since v1.93.0) The ID of security group for this instance. If the security group is empty, system will create a default one.
+* `service_version` - (Optional, Computed, Available since v1.112.0) The version of the Instance. Valid values:
   - If `instance_type` is set to `alikafka`. Default value: `2.2.0`. Valid values: `2.2.0`, `2.6.2`.
   - If `instance_type` is set to `alikafka_serverless`. Default value: `3.3.1`. Valid values: `3.3.1`.
   - If `instance_type` is set to `alikafka_confluent`. Default value: `7.4.0`. Valid values: `7.4.0`.
-* `config` - (Optional, Available since v1.112.0) The initial configurations of the ApsaraMQ for Kafka instance. The values must be valid JSON strings.
+* `config` - (Optional, Computed, Available since v1.112.0) The initial configurations of the ApsaraMQ for Kafka instance. The values must be valid JSON strings.
 * `kms_key_id` - (Optional, ForceNew, Available since v1.180.0) The ID of the key that is used to encrypt data on standard SSDs in the region of the instance. For more information, see [How to use it](https://www.alibabacloud.com/help/en/apsaramq-for-kafka/cloud-message-queue-for-kafka/developer-reference/api-alikafka-2019-09-16-updateinstanceconfig).
 * `tags` - (Optional, Available since v1.63.0) A mapping of tags to assign to the resource.
-* `vpc_id` - (Optional, ForceNew, Available since v1.185.0) The VPC ID of the instance.
-* `zone_id` - (Optional, ForceNew, Available since v1.185.0) The zone ID of the instance. The value can be in zone x or region id-x format.
+* `vpc_id` - (Optional, ForceNew, Computed, Available since v1.185.0) The VPC ID of the instance.
+* `zone_id` - (Optional, ForceNew, Computed, Available since v1.185.0) The zone ID of the instance. The value can be in zone x or region id-x format.
 
   -> **NOTE:** : When the available zone is insufficient, another availability zone may be deployed.
 * `enable_auto_group` - (Optional, Bool, Available since v1.241.0) Specify whether to enable the flexible group creation feature. Default value: `false`. Valid values:
   - `true`: Enables the flexible group creation feature.
   - `false`: Disabled the flexible group creation feature.
-* `enable_auto_topic` - (Optional, Available since v1.241.0) Specify whether to enable the automatic topic creation feature. Default value: `disable`. Valid values:
+* `enable_auto_topic` - (Optional, Computed, Available since v1.241.0) Specify whether to enable the automatic topic creation feature. Default value: `disable`. Valid values:
   - `enable`: Enables the automatic topic creation feature.
   - `disable`: Disabled the automatic topic creation feature.
-* `default_topic_partition_num` - (Optional, Int, Available since v1.241.0) The number of partitions in a topic that is automatically created.
+* `default_topic_partition_num` - (Optional, Computed, Int, Available since v1.241.0) The number of partitions in a topic that is automatically created.
 * `password` - (Optional, Available since v1.253.0) The instance password.
 
   -> **NOTE:** If `instance_type` is set to `alikafka_confluent`, `password` is required.
-* `vswitch_ids` - (Optional, ForceNew, List, Available since v1.241.0) The IDs of the vSwitches with which the instance is associated.
+* `vswitch_ids` - (Optional, ForceNew, Computed, List, Available since v1.241.0) The IDs of the vSwitches with which the instance is associated.
 
   -> **NOTE:** If `instance_type` is set to `alikafka` or `alikafka_serverless`, `vswitch_ids` is required. When `instance_type` is set to `alikafka_confluent`, you must specify at least one of the `vswitch_id` and `vswitch_ids`, and if you specify both `vswitch_id` and `vswitch_ids`, only the `vswitch_ids` takes effect.
 * `selected_zones` - (Optional, List, Available since v1.195.0) The zones among which you want to deploy the instance. For more information, see [How to use it](https://www.alibabacloud.com/help/en/apsaramq-for-kafka/cloud-message-queue-for-kafka/developer-reference/api-alikafka-2019-09-16-startinstance).
-* `serverless_config` - (Optional, Set, Available since v1.253.0) The parameters configured for the serverless ApsaraMQ for Kafka instance. See [`serverless_config`](#serverless_config) below.
+* `serverless_config` - (Optional, Computed, Set, Available since v1.253.0) The parameters configured for the serverless ApsaraMQ for Kafka instance. See [`serverless_config`](#serverless_config) below.
 
   -> **NOTE:** If `instance_type` is set to `alikafka_serverless`, `serverless_config` is required.
-* `confluent_config` - (Optional, Set, Available since v1.253.0) The configurations of Confluent. See [`confluent_config`](#confluent_config) below.
+* `confluent_config` - (Optional, Computed, Set, Available since v1.253.0) The configurations of Confluent. See [`confluent_config`](#confluent_config) below.
 
   -> **NOTE:** If `instance_type` is set to `alikafka_confluent`, `confluent_config` is required.
 

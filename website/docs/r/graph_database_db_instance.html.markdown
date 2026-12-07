@@ -56,10 +56,10 @@ The following arguments are supported:
 * `db_node_storage` - (Required) Instance storage space, which is measured in GB.
 * `db_version` - (Required, ForceNew) Kernel Version. Valid values: `1.0` or `1.0-OpenCypher`. `1.0`: represented as gremlin, `1.0-OpenCypher`: said opencypher.
 * `payment_type` - (Required, ForceNew) The paymen type of the resource. Valid values: `PayAsYouGo`.
-* `db_instance_ip_array` - (Optional) IP ADDRESS whitelist for the instance group list. See [`db_instance_ip_array`](#db_instance_ip_array) below.
-* `vswitch_id` - (Optional, ForceNew, Available since v1.171.0) The ID of attaching vswitch to instance.
-* `vpc_id` - (Optional, ForceNew, Available since v1.171.0) ID of the VPC.
-* `zone_id` - (Optional, ForceNew, Available since v1.171.0) The zone ID of the resource.
+* `db_instance_ip_array` - (Optional, Computed) IP ADDRESS whitelist for the instance group list. See [`db_instance_ip_array`](#db_instance_ip_array) below.
+* `vswitch_id` - (Optional, ForceNew, Computed, Available since v1.171.0) The ID of attaching vswitch to instance.
+* `vpc_id` - (Optional, ForceNew, Computed, Available since v1.171.0) ID of the VPC.
+* `zone_id` - (Optional, ForceNew, Computed, Available since v1.171.0) The zone ID of the resource.
 
 ---
 
@@ -84,9 +84,9 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 60 mins) Used when create the Db Instance.
+* `create` - (Defaults to 120 mins) Used when create the Db Instance.
 * `delete` - (Defaults to 10 mins) Used when delete the Db Instance.
-* `update` - (Defaults to 60 mins) Used when update the Db Instance.
+* `update` - (Defaults to 120 mins) Used when update the Db Instance.
 
 ## Import
 

@@ -48,7 +48,7 @@ resource "alicloud_eflo_vpd" "default" {
 The following arguments are supported:
 
 * `cidr` - (Required, ForceNew) The CIDR block of the VPD.
-* `resource_group_id` - (Optional) The Resource group ID.
+* `resource_group_id` - (Optional, Computed) The Resource group ID.
 
   -> **NOTE:** From version 1.263.0, `resource_group_id` can be modified.
 * `secondary_cidr_blocks` - (Optional, List, Available since v1.263.0) The additional CIDR block.

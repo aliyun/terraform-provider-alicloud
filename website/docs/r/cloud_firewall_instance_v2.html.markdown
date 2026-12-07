@@ -45,7 +45,7 @@ resource "alicloud_cloud_firewall_instance_v2" "default" {
 
 The following arguments are supported:
 
-* `cfw_log` - (Optional, Bool) Whether to use log audit. Valid values:
+* `cfw_log` - (Optional, Computed, Bool) Whether to use log audit. Valid values:
   - `true`: Enabled.
   - `false`: Disabled.
 * `modify_type` - (Optional) The type of modification. Valid values: `Upgrade`, `Downgrade`.
@@ -62,10 +62,10 @@ The following arguments are supported:
 * `renewal_duration` - (Optional, Int) The auto-renewal duration.
 
   -> **NOTE:** `renewal_duration` takes effect only if `payment_type` is set to `Subscription`, and `renewal_status` is set to `AutoRenewal`.
-* `renewal_duration_unit` - (Optional) The unit of the auto-renewal period. Valid values:
+* `renewal_duration_unit` - (Optional, Computed) The unit of the auto-renewal period. Valid values:
   - `M`: Month.
   - `Y`: Year.
-* `renewal_status` - (Optional) Whether to renew an instance automatically or not.
+* `renewal_status` - (Optional, Computed) Whether to renew an instance automatically or not.
   - `AutoRenewal`: Auto renewal.
   - `ManualRenewal`: Manual renewal.
   - `NotRenewal`: No renewal any longer. After you specify this value, Alibaba Cloud stop sending notification of instance expiry, and only gives a brief reminder on the third day before the instance expiry.

@@ -49,7 +49,7 @@ The following arguments are supported:
 * `package_path` - (Optional) Job Commands the Directory.
 * `priority` - (Optional) The Job Priority.
 * `queue` - (Optional) The Job Queue.
-* `re_runable` - (Optional) If the Job Is Support for the Re-Run.
+* `re_runable` - (Optional, Computed) If the Job Is Support for the Re-Run.
 * `runas_user` - (Optional) The name of the user who performed the job.
 * `stderr_redirect_path` - (Optional) Error Output Path.
 * `stdout_redirect_path` - (Optional) Standard Output Path and.

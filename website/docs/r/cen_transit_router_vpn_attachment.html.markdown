@@ -141,10 +141,10 @@ Set the value to `POSTPAY`, which is the default value and specifies the pay-as-
 * `transit_router_attachment_description` - (Optional) The new description of the VPN attachment.
 The description must be 2 to 256 characters in length. The description must start with a letter but cannot start with `http://` or `https://`.
 * `transit_router_id` - (Optional, ForceNew) The ID of the transit router.
-* `transit_router_vpn_attachment_name` - (Optional, Available since v1.274.0) The name of the VPN attachment.
+* `transit_router_vpn_attachment_name` - (Optional, Computed, Available since v1.274.0) The name of the VPN attachment.
 The name must be 2 to 128 characters in length, and can contain letters, digits, underscores (\_), and hyphens (-). It must start with a letter.
 * `vpn_id` - (Required, ForceNew) The ID of the IPsec-VPN attachment.
-* `vpn_owner_id` - (Optional, ForceNew, Computed, Int) The ID of the Alibaba Cloud account to which the IPsec-VPN connection belongs.
+* `vpn_owner_id` - (Optional, ForceNew, Computed, String) The ID of the Alibaba Cloud account to which the IPsec-VPN connection belongs.
 
   - If you do not set this parameter, the ID of the current Alibaba Cloud account is used.
   - You must set VpnOwnerId if you want to connect the transit router to an IPsec-VPN connection that belongs to another Alibaba Cloud account.

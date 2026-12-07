@@ -29,7 +29,7 @@ output "first_instance_name" {
 The following arguments are supported:
 
 * `name_regex` - (Optional) A regex string to apply to the instance name.
-* `ids` - (Optional, Available since v1.52.2) A list of KVStore DBInstance IDs.
+* `ids` - (Optional, Computed, Available since v1.52.2) A list of KVStore DBInstance IDs.
 * `instance_type` - (Optional) The engine type of the KVStore DBInstance. Options are `Memcache`, and `Redis`. If no value is specified, all types are returned.
 * `status` - (Optional) The status of the KVStore DBInstance. Valid values: `Changing`, `CleaningUpExpiredData`, `Creating`, `Flushing`, `HASwitching`, `Inactive`, `MajorVersionUpgrading`, `Migrating`, `NetworkModifying`, `Normal`, `Rebooting`, `SSLModifying`, `Transforming`, `ZoneMigrating`.
 * `instance_class` - (Optional) Type of the applied Tair (Redis OSS-Compatible) And Memcache (KVStore) Classic Instance. For more information, see [Instance type table](https://help.aliyun.com/zh/redis/developer-reference/instance-types).

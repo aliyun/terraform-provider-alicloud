@@ -29,7 +29,7 @@ output "first_disk_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of disks IDs.
+* `ids` - (Optional, Computed) A list of disks IDs.
 * `name_regex` - (Optional) A regex string to filter results by disk name.
 * `type` - (Optional, Deprecated) Disk type. Possible values: `system` and `data`.
 * `category` - (Optional) Disk category. Valid values: `cloud`, `cloud_efficiency`, `cloud_ssd`, `ephemeral_ssd`, `cloud_essd`, `cloud_auto`, `cloud_essd_entry`, and `cloud_regional_disk_auto` (Regional ESSD).
@@ -53,7 +53,7 @@ The following arguments are supported:
 * `delete_auto_snapshot` - (Optional) Whether to delete the automatic snapshot.
 * `delete_with_instance` - (Optional) Whether to delete the disk with the instance.
 * `disk_name` - (Optional) The name of the disk.
-* `disk_type` - (Optional) Disk type. Valid values: `system`, `data`, `all`.
+* `disk_type` - (Optional) Disk type. Valid values: `Data`, `System`.
 * `dry_run` - (Optional) Whether to check validity without making the request.
 * `enable_auto_snapshot` - (Optional) Whether to enable the automatic snapshot.
 * `enable_automated_snapshot_policy` - (Optional) Whether to enable the automated snapshot policy.

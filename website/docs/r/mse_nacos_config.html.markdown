@@ -87,7 +87,7 @@ The following arguments are supported:
 * `group` - (Required, ForceNew) The ID of the group.
 * `app_name` - (Optional) The name of the application.
 * `tags` - (Optional) The tags of the configuration.
-* `type` - (Optional) The format of the configuration. Supported formats include TEXT, JSON, and XML.
+* `type` - (Optional, Computed) The format of the configuration. Supported formats include TEXT, JSON, and XML.
 * `content` - (Required) The content of the configuration.
 * `desc` - (Optional) The description of the configuration.
 * `beta_ips` - (Optional, Computed) The list of IP addresses where the beta release of the configuration is performed.

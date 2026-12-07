@@ -57,7 +57,7 @@ The accesses supports the following attributes:
 
 * `id` - Security Protection authorization ID.
 * `access_id` - The authorized account of the security agent.
-* `access_secret` - The secret of the database access account.
+* `access_secret` - (Sensitive) The secret of the database access account.
 * `create_time` - The authorization time of the security access agent permission.
 * `indep_account` - Database account.
 * `instance_id` - The ID of the instance.

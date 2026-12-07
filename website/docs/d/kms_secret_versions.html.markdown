@@ -32,7 +32,7 @@ output "first_secret_data" {
 The following arguments are supported:
 
 * `include_deprecated` - (Optional) Specifies whether to return deprecated secret versions. Default to `false`.
-* `ids` - (Optional) A list of KMS Secret Version ids.
+* `ids` - (Optional, Computed) A list of KMS Secret Version ids.
 * `secret_name` - (Required) The name of the secret.
 * `version_stage` - (Optional, Available in 1.89.0+) The stage of the secret version.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

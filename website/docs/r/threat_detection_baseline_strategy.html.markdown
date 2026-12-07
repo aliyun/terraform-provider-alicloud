@@ -48,7 +48,7 @@ The following arguments are supported:
   * **common**: standard policy
   * **custom**: custom policy
 * `cycle_days` - (Required) The detection period of the policy.
-* `cycle_start_time` - (Optional) The detection period of the policy. Value:
+* `cycle_start_time` - (Optional, Computed) The detection period of the policy. Value:
   * **0**: 0:00~06:00
   * **6**: 6:00~12:00
   * **12**: 12:00~18:00

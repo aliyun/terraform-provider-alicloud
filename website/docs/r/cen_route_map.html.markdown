@@ -132,7 +132,7 @@ The following arguments are supported:
 * `match_asns` - (Optional) A match statement that indicates the AS path list. The AS path is a well-known mandatory attribute, which describes the numbers of the ASs that a BGP route passes through during transmission.
 * `as_path_match_mode` - (Optional) A match statement. It indicates the mode in which the AS path attribute is matched. Valid values: `Include`, `Complete`.
 * `match_community_set` - (Optional) A match statement that indicates the community set. The format of each community is nn:nn, which ranges from 1 to 65535. You can enter a maximum of 32 communities. Communities must comply with RFC 1997. Large communities (RFC 8092) are not supported.
-* `community_match_mode` - (Optional) A match statement. It indicates the mode in which the community attribute is matched. Valid values: `Include`, `Complete`.
+* `community_match_mode` - (Optional) A match statement. It indicates the mode in which the community attribute is matched. Valid values: `Complete`, `Contain`, `Include`.
 * `community_operate_mode` - (Optional) An action statement. It indicates the mode in which the community attribute is operated. Valid values: `Additive`, `Replace`.
 * `operate_community_set` - (Optional) An action statement that operates the community attribute. The format of each community is nn:nn, which ranges from 1 to 65535. You can enter a maximum of 32 communities. Communities must comply with RFC 1997. Large communities (RFC 8092) are not supported.
 * `preference` - (Optional) An action statement that modifies the priority of the route. Value range: 1 to 100. The default priority of a route is 50. A lower value indicates a higher preference.
@@ -146,6 +146,12 @@ The RouteMapId attributes are exported:
 * `id` - ID of the RouteMap. It formats as `<cen_id>:<route_map_id>`
 * `route_map_id` - ID of the RouteMap. It is available in 1.161.0+.
 * `status` - (Computed) The status of route map. Valid values: `Creating`, `Active`, `Deleting`.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 6 mins) Used when create the resource.
 
 ## Import
 

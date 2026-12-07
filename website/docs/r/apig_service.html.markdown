@@ -97,15 +97,15 @@ resource "alicloud_apig_service" "default" {
 
 The following arguments are supported:
 
-* `addresses` - (Optional, List) A list of domain names or fixed addresses.
+* `addresses` - (Optional, Computed, List) A list of domain names or fixed addresses.
 * `dns_servers` - (Optional, List) The list of DNS server addresses. Used when `source_type` is `DNS`.
 * `express_type` - (Optional, ForceNew) The service express type, which identifies a special type or mode of the service. Example value: `Standard`.
 * `gateway_id` - (Optional, ForceNew) The ID of the Cloud Native API Gateway.
-* `health_check_config` - (Optional, Set) Health check configuration See [`health_check_config`](#health_check_config) below.
-* `healthy_panic_threshold` - (Optional, Float) Healthy panic threshold
+* `health_check_config` - (Optional, Computed, Set) Health check configuration See [`health_check_config`](#health_check_config) below.
+* `healthy_panic_threshold` - (Optional, Computed, Float) Healthy panic threshold
 * `namespace` - (Optional, ForceNew) The namespace of the service.
-* `outlier_detection_config` - (Optional, Set) Outlier detection configuration See [`outlier_detection_config`](#outlier_detection_config) below.
-* `protocol` - (Optional) Service protocol.
+* `outlier_detection_config` - (Optional, Computed, Set) Outlier detection configuration See [`outlier_detection_config`](#outlier_detection_config) below.
+* `protocol` - (Optional, Computed) Service protocol.
 
   -> **NOTE:** The parameter `protocol` is immutable after resource creation. Changing it after creation has no effect.
 

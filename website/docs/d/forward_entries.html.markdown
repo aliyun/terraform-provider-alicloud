@@ -71,7 +71,7 @@ data "alicloud_forward_entries" "default" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Forward Entries IDs.
+* `ids` - (Optional, Computed) A list of Forward Entries IDs.
 * `name_regex` - (Optional, Available since 1.44.0+) A regex string to filter results by forward entry name.
 * `external_ip` - (Optional) The public IP address.
 * `external_port` - (Optional) The public port.

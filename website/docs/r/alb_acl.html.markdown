@@ -45,7 +45,7 @@ The following arguments are supported:
   -> **NOTE:** "Field `acl_entries` has been deprecated from provider version 1.166.0 and it will be removed in the future version. Please use the new resource `alicloud_alb_acl_entry_attachment`.",
 * `acl_name` - (Optional) The name of the ACL. The name must be `2` to `128` characters in length, and can contain letters, digits, hyphens (-) and underscores (_). It must start with a letter.
 * `dry_run` - (Optional) Specifies whether to precheck the API request.
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
+* `resource_group_id` - (Optional, ForceNew, Computed) The ID of the resource group.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
 ---
@@ -54,8 +54,8 @@ The following arguments are supported:
 
 The acl_entries supports the following:
 
-* `description` - (Optional) The description of the ACL entry. The description must be `1` to `256` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.),and underscores (_). It can also contain Chinese characters.
-* `entry` - (Optional) The IP address for the ACL entry.
+* `description` - (Optional, Computed) The description of the ACL entry. The description must be `1` to `256` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.),and underscores (_). It can also contain Chinese characters.
+* `entry` - (Optional, Computed) The IP address for the ACL entry.
 * `status` - (Computed) The status of the ACL entry. Valid values:
   - `Adding`: The ACL entry is being added.
   - `Available`: The ACL entry is added and available.

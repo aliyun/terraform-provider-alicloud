@@ -61,7 +61,7 @@ The following arguments are supported:
 * `enable_auth_free_read` - (Optional, Bool) Specifies whether to enable password-free read access. Valid values: `true`, `false`.
 * `enable_auth_free_write` - (Optional, Bool) Specifies whether to enable password-free write access. Valid values: `true`, `false`.
 * `prometheus_instance_name` - (Required) The name of the instance.
-* `storage_duration` - (Optional, Int) The storage duration of the instance in days.
+* `storage_duration` - (Optional, Computed, Int) The storage duration of the instance in days.
 * `workspace` - (Required, ForceNew) The workspace to which the instance belongs.
 
 ## Attributes Reference

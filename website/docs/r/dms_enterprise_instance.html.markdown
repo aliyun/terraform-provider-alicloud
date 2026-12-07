@@ -128,28 +128,28 @@ The following arguments are supported:
 * `host` - (Required, ForceNew) Host address of the target database.
 * `port` - (Required, ForceNew) Access port of the target database.
 * `database_user` - (Required) Database access account.
-* `database_password` - (Required) Database access password.
+* `database_password` - (Required, Sensitive) Database access password.
 * `sell_trust` - (Required, Available since v1.273.0) Whether to enable the security hosting feature for the database instance. Possible values: `true`, `false`.
 
   ~> **NOTE:** The `database_user` will be encrypted if `sell_trust` set to `false`.
 
 * `instance_alias` - It has been deprecated from provider version 1.100.0 and `instance_name` instead.
-* `instance_name` - (Optional, Available since v1.100.0) Instance name, to help users quickly distinguish positioning.
+* `instance_name` - (Optional, Computed, Available since v1.100.0) Instance name, to help users quickly distinguish positioning.
 * `dba_uid` - (Required, ForceNew)  The DBA of the instance is passed into the Alibaba Cloud uid of the DBA.
 * `safe_rule` - (Required, ForceNew) The security rule of the instance is passed into the name of the security rule in the enterprise.
 * `query_timeout` - (Required) Query timeout time, unit: s (seconds).
 * `export_timeout` - (Required) Export timeout, unit: s (seconds).
-* `ecs_instance_id` - (Optional) ECS instance ID. The value of InstanceSource is the ECS self-built library. This value must be passed.
+* `ecs_instance_id` - (Optional, Computed) ECS instance ID. The value of InstanceSource is the ECS self-built library. This value must be passed.
 * `vpc_id` - (Optional) VPC ID. This value must be passed when the value of InstanceSource is VPC dedicated line IDC.
 * `ecs_region` - (Optional) The region where the instance is located. This value must be passed when the value of InstanceSource is RDS, ECS self-built library, and VPC dedicated line IDC.
 * `sid` - (Optional) The SID. This value must be passed when InstanceType is PostgreSQL or Oracle.
-* `data_link_name` - (Optional) Cross-database query datalink name.
+* `data_link_name` - (Optional, Computed) Cross-database query datalink name.
 * `ddl_online` - (Optional) Whether to use online services, currently only supports MySQL and PolarDB. Valid values: `0` Not used, `1` Native online DDL priority, `2` DMS lock-free table structure change priority.
-* `use_dsql` - (Optional) Whether to enable cross-instance query. Valid values: `0` not open, `1` open.
-* `instance_id` - (Optional) The instance id of the database instance.
-* `dba_id` - (Optional) The dba id of the database instance.
+* `use_dsql` - (Optional, Computed) Whether to enable cross-instance query. Valid values: `0` not open, `1` open.
+* `instance_id` - (Optional, Computed) The instance id of the database instance.
+* `dba_id` - (Optional, Computed) The dba id of the database instance.
 * `skip_test` - (Optional) Whether the instance ignores test connectivity. Valid values: `true`, `false`.
-* `safe_rule_id` - (Optional) The safe rule id of the database instance.
+* `safe_rule_id` - (Optional, Computed) The safe rule id of the database instance.
 * `instance_alias` - (Optional, Deprecated from v1.100.0) Field `instance_alias` has been deprecated from version 1.100.0. Use `instance_name` instead.
 * `state` - (Deprecated) It has been deprecated from provider version 1.100.0 and `status` instead.
 

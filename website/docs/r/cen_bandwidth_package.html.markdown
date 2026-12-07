@@ -56,10 +56,10 @@ The following arguments are supported:
 * `period` - (Optional) The purchase period in month. Valid value: `1`, `2`, `3`, `6`, `12`.
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
-* `geographic_region_a_id` - (Optional, ForceNew, Available since v1.98.0) The area A to which the network instance belongs. Valid values: `China` | `North-America` | `Asia-Pacific` | `Europe` | `Australia` | `Middle-East` | `South-America`.
-* `geographic_region_b_id` - (Optional, ForceNew, Available since v1.98.0) The area B to which the network instance belongs. Valid values: `China` | `North-America` | `Asia-Pacific` | `Europe` | `Australia` | `Middle-East` | `South-America`.
-* `payment_type` - (Optional, ForceNew, Available since v1.98.0) The billing method. Valid value: `PostPaid` | `PrePaid`. Default to `PrePaid`. If set to PrePaid, the bandwidth package can't be deleted before expired time.
-* `cen_bandwidth_package_name` - (Optional, Available since v1.98.0) The name of the bandwidth package. Defaults to `null`.
+* `geographic_region_a_id` - (Optional, ForceNew, Computed, Available since v1.98.0) The area A to which the network instance belongs. Valid values: `China` | `North-America` | `Asia-Pacific` | `Europe` | `Australia` | `Middle-East` | `South-America`.
+* `geographic_region_b_id` - (Optional, ForceNew, Computed, Available since v1.98.0) The area B to which the network instance belongs. Valid values: `China` | `North-America` | `Asia-Pacific` | `Europe` | `Australia` | `Middle-East` | `South-America`.
+* `payment_type` - (Optional, ForceNew, Computed, Available since v1.98.0) The billing method. Valid value: `PostPaid` | `PrePaid`. Default to `PrePaid`. If set to PrePaid, the bandwidth package can't be deleted before expired time.
+* `cen_bandwidth_package_name` - (Optional, Computed, Available since v1.98.0) The name of the bandwidth package. Defaults to `null`.
 * `auto_renew` - (Optional, Available since v1.267.0) Whether to enable auto-renewal for the bandwidth package. Only applicable when `payment_type` is `PrePaid`. Valid values: `true`, `false`. Default to `false`.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
@@ -75,11 +75,11 @@ The following attributes are exported:
 ## Timeouts
 
 -> **NOTE:** Available since v1.98.0.
-
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 11 mins) Used when creating the CEN bandwidth package. (until it reaches the initial `Idle` status).
 * `delete` - (Defaults to 11 mins) Used when delete the CEN bandwidth package.
+* `update` - (Defaults to 5 mins) Used when update the CEN bandwidth package. (until it reaches the initial `Idle` status).
 
 ## Import
 

@@ -45,7 +45,7 @@ resource "alicloud_ram_group" "group" {
 The following arguments are supported:
 
 * `comments` - (Optional) The Group comment information. The maximum length is 128 characters.
-* `group_name` - (Optional, ForceNew, Available since v1.245.0) The group name. You must specify at least one of the `group_name` and `name`.
+* `group_name` - (Optional, ForceNew, Computed, Available since v1.245.0) The group name. You must specify at least one of the `group_name` and `name`.
 It can be 1 to 64 characters in length and can contain letters, digits, periods (.), underscores (_), and dashes (-).
 
 The following arguments will be discarded. Please use new fields as soon as possible:

@@ -65,7 +65,7 @@ The following arguments are supported:
 * `instance_id` - (Required, ForceNew) The ID of the Container Registry instance.
 * `repo_name` - (Required, ForceNew) The name of the repository that you want to create.
 * `repo_namespace_name` - (Required, ForceNew) The namespace to which the repository belongs.
-* `repo_type` - (Optional) The default repository type. Valid values: `PUBLIC`,`PRIVATE`.
+* `repo_type` - (Optional, Computed) The default repository type. Valid values: `PUBLIC`,`PRIVATE`.
 * `summary` - (Optional) The summary about the repository.
 
 ## Attributes Reference

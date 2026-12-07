@@ -32,7 +32,7 @@ output "all_versions" {
 The following arguments are supported:
 
 * `key_id` - (Required) The id of kms key.
-* `ids` - (Optional) A list of KMS KeyVersion IDs.
+* `ids` - (Optional, Computed) A list of KMS KeyVersion IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

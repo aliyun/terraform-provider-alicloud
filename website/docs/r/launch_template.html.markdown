@@ -104,7 +104,7 @@ resource "alicloud_launch_template" "template" {
 
 The following arguments are supported:
 
-* `launch_template_name` - (Optional, ForceNew) The name of the launch template. It must be 2 to 128 characters in length. It must start with an English letter or Chinese, can contain numbers, periods (.), colons (:), underscores (_), and hyphens (-). It cannot start with "http://" or "https://".
+* `launch_template_name` - (Optional, ForceNew, Computed) The name of the launch template. It must be 2 to 128 characters in length. It must start with an English letter or Chinese, can contain numbers, periods (.), colons (:), underscores (_), and hyphens (-). It cannot start with "http://" or "https://".
 * `name` - (Optional, ForceNew, Deprecated) It has been deprecated from version 1.120.0. New field `launch_template_name` instead.
 * `description` - (Optional) Description of instance launch template version 1. It can be [2, 256] characters in length. It cannot start with "http://" or "https://". The default value is null.
 * `host_name` - (Optional) Instance host name. It cannot start or end with a period (.) or a hyphen (-) and it cannot have two or more consecutive periods (.) or hyphens (-). For Windows: The host name can be [2, 15] characters in length. It can contain A-Z, a-z, numbers, periods (.), and hyphens (-). It cannot only contain numbers. For other operating systems: The host name can be [2, 64] characters in length. It can be segments separated by periods (.). It can contain A-Z, a-z, numbers, and hyphens (-).
@@ -118,10 +118,10 @@ The following arguments are supported:
     Default value: `PostPaid`.
 * `instance_type` - (Optional) Instance type. For more information, call `resource_alicloud_instances` to obtain the latest instance type list.
 * `auto_release_time` - (Optional) Instance auto release time. The time is presented using the ISO8601 standard and in UTC time. The format is YYYY-MM-DDTHH:MM:SSZ.
-* `auto_renew` - (Optional, ForceNew) Whether to enable auto-renewal for the instance.
-* `auto_renew_period` - (Optional, ForceNew) The auto-renewal period of the instance.
+* `auto_renew` - (Optional, ForceNew, Computed) Whether to enable auto-renewal for the instance.
+* `auto_renew_period` - (Optional, ForceNew, Computed) The auto-renewal period of the instance.
 * `internet_charge_type` - (Optional) Internet bandwidth billing method. Optional values: `PayByTraffic` | `PayByBandwidth`.
-* `internet_max_bandwidth_in` - (Optional) The maximum inbound bandwidth from the Internet network, measured in Mbit/s. Value range: [1, 200].
+* `internet_max_bandwidth_in` - (Optional, Computed) The maximum inbound bandwidth from the Internet network, measured in Mbit/s. Value range: [1, 200].
 * `internet_max_bandwidth_out` - (Optional) Maximum outbound bandwidth from the Internet, its unit of measurement is Mbit/s. Value range: [0, 100].
 * `io_optimized` - (Optional) Whether it is an I/O-optimized instance or not. Optional values:
   - none
@@ -131,8 +131,8 @@ The following arguments are supported:
   - The password logon method for Linux instances is set to forbidden upon initialization.
 * `network_type` - (Optional) Network type of the instance. Value options: `classic` | `vpc`.
 * `password_inherit` - (Optional) Whether to use the password inherited from the image.
-* `period` - (Optional, ForceNew) The purchase duration of the instance.
-* `period_unit` - (Optional, ForceNew) The unit of the purchase duration.
+* `period` - (Optional, ForceNew, Computed) The purchase duration of the instance.
+* `period_unit` - (Optional, ForceNew, Computed) The unit of the purchase duration.
 * `private_ip_address` - (Optional) The private IP address of the instance.
 * `ram_role_name` - (Optional) The RAM role name of the instance. You can use the RAM API ListRoles to query instance RAM role names.
 * `resource_group_id` - (Optional) The ID of the resource group to which the resource belongs.
@@ -150,14 +150,14 @@ The following arguments are supported:
 * `system_disk_name` - (Optional, Deprecated) It has been deprecated from version 1.120.0. New field `system_disk` instead.
 * `system_disk_size` - (Optional, Deprecated) It has been deprecated from version 1.120.0. New field `system_disk` instead.
 * `userdata` - (Optional, Deprecated) It has been deprecated from version 1.120.0. New field `user_data` instead.
-* `user_data` - (Optional) User data of the instance, which is Base64-encoded. Size of the raw data cannot exceed 16 KB.
+* `user_data` - (Optional, Computed) User data of the instance, which is Base64-encoded. Size of the raw data cannot exceed 16 KB.
 * `vswitch_id` - (Optional) When creating a VPC-Connected instance, you must specify its VSwitch ID.
 * `version_description` - (Optional) The description of the launch template version.
-* `vpc_id` - (Optional) The VPC ID.
-* `zone_id` - (Optional) The zone ID of the instance.
-* `http_endpoint` - (Optional) Whether to enable access to instance metadata.
-* `http_tokens` - (Optional) Whether to use the hardened mode (IMDSv2) when accessing instance metadata.
-* `http_put_response_hop_limit` - (Optional) The HTTP PUT response hop limit required for instance metadata requests.
+* `vpc_id` - (Optional, Computed) The VPC ID.
+* `zone_id` - (Optional, Computed) The zone ID of the instance.
+* `http_endpoint` - (Optional, Computed) Whether to enable access to instance metadata.
+* `http_tokens` - (Optional, Computed) Whether to use the hardened mode (IMDSv2) when accessing instance metadata.
+* `http_put_response_hop_limit` - (Optional, Computed) The HTTP PUT response hop limit required for instance metadata requests.
 * `deployment_set_id` - (Optional) The ID of the deployment set.
 * `enable_vm_os_config` - (Optional) Whether to enable VM OS configuration.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
@@ -165,12 +165,12 @@ The following arguments are supported:
   - Value: It can be up to 128 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It can be a null string.
 * `template_tags` - (Optional) A mapping of tags to assign to the launch template.
 * `template_resource_group_id` - (Optional, ForceNew) The ID of the resource group for the launch template.
-* `default_version_number` - (Optional) The version number of the default launch template version.
-* `update_default_version_number` - (Optional) Whether to update the default version of the launch template to the latest version automatically.
-* `system_disk` - (Optional) The system disk. See [`system_disk`](#system_disk) below.
+* `default_version_number` - (Optional, Computed) The version number of the default launch template version. It conflicts with `update_default_version_number`.
+* `update_default_version_number` - (Optional) Whether to update the default version of the launch template to the latest version automatically. It conflicts with `default_version_number`.
+* `system_disk` - (Optional, Computed) The system disk. See [`system_disk`](#system_disk) below.
 * `network_interfaces` - (Optional) The list of network interfaces created with instance. See [`network_interfaces`](#network_interfaces) below.
 * `data_disks` - (Optional) The list of data disks created with instance. See [`data_disks`](#data_disks) below.
-* `image_options` - (Optional) The options of images. See [`image_options`](#image_options) below.
+* `image_options` - (Optional, Computed) The options of images. See [`image_options`](#image_options) below.
 
 ---
 
@@ -178,13 +178,13 @@ The following arguments are supported:
 
 The system_disk supports the following:
 
-* `category` - (Optional) The category of the system disk.
+* `category` - (Optional, Computed) The category of the system disk.
 * `delete_with_instance` - (Optional) Whether to release the system disk when the instance is released. Default to `true`.
-* `description` - (Optional) System disk description.
+* `description` - (Optional, Computed) System disk description.
 * `iops` - (Optional) The Iops.
-* `name` - (Optional) System disk name.
-* `performance_level` - (Optional) The performance level of the ESSD used as the system disk.
-* `size` - (Optional) Size of the system disk, measured in GB.
+* `name` - (Optional, Computed) System disk name.
+* `performance_level` - (Optional, Computed) The performance level of the ESSD used as the system disk.
+* `size` - (Optional, Computed) Size of the system disk, measured in GB.
 * `encrypted` - (Optional) Whether the system disk is encrypted.
 * `kms_key_id` - (Optional) The ID of the KMS key to use for the system disk.
 

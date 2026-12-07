@@ -40,7 +40,7 @@ The following arguments are supported:
 
 * `domain_name` - (Required, ForceNew) Name of the domain. This name without suffix can have a string of 1 to 63 characters(domain name subject, excluding suffix), must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
 * `group_id` - (Optional) Id of the group in which the domain will add. If not supplied, then use default group.
-* `resource_group_id` - (Optional, ForceNew) The Id of resource group which the dns domain belongs.
+* `resource_group_id` - (Optional, ForceNew, Computed) The Id of resource group which the dns domain belongs.
 * `lang` - (Optional) User language.
 * `remark` - (Optional) Remarks information for your domain name.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
@@ -56,6 +56,12 @@ The following attributes are exported:
 * `dns_servers` - A list of the dns servers.
 * `group_name` - The group name of the domain.
 * `puny_code` - The punycode of the domain.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `delete` - (Defaults to 6 mins) Used when delete the resource.
 
 ## Import
 

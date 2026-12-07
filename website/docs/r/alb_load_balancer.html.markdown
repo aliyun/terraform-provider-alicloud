@@ -89,7 +89,7 @@ resource "alicloud_alb_load_balancer" "default" {
 
 The following arguments are supported:
 
-* `address_allocated_mode` - (Optional, ForceNew) The method in which IP addresses are assigned. Valid values:  `Fixed`: The ALB instance uses a fixed IP address. Dynamic (default): An IP address is dynamically assigned to each zone of the ALB instance.
+* `address_allocated_mode` - (Optional, ForceNew) The method in which IP addresses are assigned. Valid values:  `Dynamic`, `Fixed`. Dynamic (default): An IP address is dynamically assigned to each zone of the ALB instance.
 * `address_ip_version` - (Optional, ForceNew, Computed) The protocol version. Value:
   - `IPv4`:IPv4 type.
   - `DualStack`: the dual-stack type.
@@ -109,7 +109,7 @@ The following arguments are supported:
 * `vpc_id` - (Required, ForceNew) The ID of the virtual private cloud (VPC) where the SLB instance is deployed.
 * `zone_mappings` - (Required, Set) The zones and vSwitches. You must specify at least two zones. See [`zone_mappings`](#zone_mappings) below.
 * `access_log_config` - (Optional, Set) The configuration of the access log. See [`access_log_config`](#access_log_config) below.
-* `deletion_protection_enabled` - (Optional, Bool) Specifies whether to enable deletion protection. Default value: `false`. Valid values:
+* `deletion_protection_enabled` - (Optional, Computed, Bool) Specifies whether to enable deletion protection. Default value: `false`. Valid values:
   - `true`: Enables deletion protection.
   - `false`: Disables deletion protection.
 
@@ -119,8 +119,8 @@ The following arguments are supported:
 
 The access_log_config supports the following:
 
-* `log_project` - (Optional) The project to which the access log is shipped.
-* `log_store` - (Optional) The Logstore to which the access log is shipped.
+* `log_project` - (Optional, Computed) The project to which the access log is shipped.
+* `log_store` - (Optional, Computed) The Logstore to which the access log is shipped.
 
 ---
 

@@ -58,10 +58,10 @@ The following arguments are supported:
   * `host_probe`: host probe
   * `vpc_black_hole_probe`: virtual private cloud (VPC) probe
 * `proxy_ip` - (ForceNew, Optional) The IP address of the proxy.
-* `probe_version` - (ForceNew, Optional) The version of the probe.
+* `probe_version` - (ForceNew, Optional, Computed) The version of the probe.
 * `service_ip_list` - (Computed, Optional) Listen to the IP address list.
-* `uuid` - (ForceNew, Optional) Machine uuid, `probe_type` is `host_probe`. This value cannot be empty.
-* `vpc_id` - (ForceNew, Optional) The ID of the VPC. `probe_type` is `vpc_black_hole_probe`. This value cannot be empty.
+* `uuid` - (ForceNew, Optional) Machine uuid, `probe_type` is `host_probe`. This value cannot be empty. It conflicts with `vpc_id`.
+* `vpc_id` - (ForceNew, Optional) The ID of the VPC. `probe_type` is `vpc_black_hole_probe`. This value cannot be empty. It conflicts with `uuid`.
 
 ---
 
@@ -78,11 +78,11 @@ The HoneypotBindList supports the following:
 
 The BindPortList supports the following:
 
-* `bind_port` - (Optional) Whether to bind the port.
-* `end_port` - (Optional) End port.
-* `fixed` - (Optional) Whether the port is fixed.
-* `start_port` - (Optional) Start port.
-* `target_port` - (Optional) Destination port.
+* `bind_port` - (Optional, Computed) Whether to bind the port.
+* `end_port` - (Optional, Computed) End port.
+* `fixed` - (Optional, Computed) Whether the port is fixed.
+* `start_port` - (Optional, Computed) Start port.
+* `target_port` - (Optional, Computed) Destination port.
 
 ## Attributes Reference
 
@@ -96,9 +96,8 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Honeypot Probe.
-* `delete` - (Defaults to 5 mins) Used when delete the Honeypot Probe.
-* `update` - (Defaults to 5 mins) Used when update the Honeypot Probe.
+* `create` - (Defaults to 4 mins) Used when create the Honeypot Probe.
+* `delete` - (Defaults to 1 mins) Used when delete the Honeypot Probe.
 
 ## Import
 

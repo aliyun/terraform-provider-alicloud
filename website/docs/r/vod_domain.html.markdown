@@ -60,16 +60,16 @@ The following arguments are supported:
   - `domestic`: mainland China.
   - `overseas`: outside mainland China.
   - `global`: regions in and outside mainland China.
-* `ssl_protocol` - (Optional, Available since v2.2.0) Specifies whether to enable the HTTPS certificate. Default value: `off`. Valid values:
+* `ssl_protocol` - (Optional, Computed, Available since v2.2.0) Specifies whether to enable the HTTPS certificate. Default value: `off`. Valid values:
   - `on`: Enabled.
   - `off`: Disabled.
-* `cert_id` - (Optional, Available since v2.2.0) The ID of the certificate.
-* `cert_name` - (Optional, Available since v2.2.0) The name of the certificate.
-* `cert_type` - (Optional, Available since v2.2.0) The type of the certificate. Valid values:
+* `cert_id` - (Optional, Computed, Available since v2.2.0) The ID of the certificate.
+* `cert_name` - (Optional, Computed, Available since v2.2.0) The name of the certificate.
+* `cert_type` - (Optional, Computed, Available since v2.2.0) The type of the certificate. Valid values:
   - `upload`: Uploaded certificate.
   - `cas`: Certificate from SSL Certificates Service.
-* `cert_region` - (Optional, Available since v2.2.0) The region of the certificate. Valid values: `cn-hangzhou`, `ap-southeast-1`.
-* `ssl_pub` - (Optional, Available since v2.2.0) The content of the security certificate.
+* `cert_region` - (Optional, Computed, Available since v2.2.0) The region of the certificate. Valid values: `cn-hangzhou`, `ap-southeast-1`.
+* `ssl_pub` - (Optional, Computed, Available since v2.2.0) The content of the security certificate.
 * `ssl_pri` - (Optional, Sensitive, Available since v2.2.0) The content of the private key.
 * `env` - (Optional, Available since v2.3.0) Specifies whether the certificate is deployed in canary mode. Valid values: `staging`, `production`. `staging` deploys the certificate in canary mode and requires canary deployment to be enabled for the domain; if you set `production` or do not set this parameter, the certificate is deployed in production mode. This parameter is not returned by the query APIs.
 * `check_url` - (Optional) The URL for health checks.
@@ -91,7 +91,7 @@ The sources supports the following:
   * `oss` - an Object Storage Service (OSS) bucket.
 * `source_content` - (Required) The address of the origin server. You can specify an IP address or a domain name.
 * `source_port` - (Required) The port number. You can specify port 443 or 80. If you specify port 443, Alibaba Cloud CDN communicates with the origin server over HTTPS. You can also customize a port.
-* `source_priority` - (Optional) The priority of the origin server if multiple origin servers are specified. Valid values: `20`, `30`. Default value: `20`. A value of 20 indicates that the origin server is the primary origin server. A value of 30 indicates that the origin server is a secondary origin server.
+* `source_priority` - (Optional, Computed) The priority of the origin server if multiple origin servers are specified. Valid values: `20`, `30`. Default value: `20`. A value of 20 indicates that the origin server is the primary origin server. A value of 30 indicates that the origin server is a secondary origin server.
 
 ## Attributes Reference
 
@@ -104,6 +104,14 @@ The following attributes are exported:
 * `status` - The running status of the accelerated domain name.
 * `gmt_created` - The creation time. The format is yyyy-MM-ddTHH:mm:ssZ (UTC).
 * `gmt_modified` - The last modification time. The format is yyyy-MM-ddTHH:mm:ssZ (UTC).
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 20 mins) Used when create the resource.
+* `delete` - (Defaults to 20 mins) Used when delete the resource.
+* `update` - (Defaults to 20 mins) Used when update the resource.
 
 ## Import
 

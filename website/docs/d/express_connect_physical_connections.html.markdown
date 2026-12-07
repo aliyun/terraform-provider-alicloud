@@ -42,7 +42,7 @@ The following arguments are supported:
 * `include_reservation_data` - (Optional) The include reservation data.
 * `name_regex` - (Optional) A regex string to filter results by Physical Connection name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) Resources on Behalf of a State of the Resource Attribute Field. Valid values: `Canceled`, `Enabled`, `Terminated`.
+* `status` - (Optional) Resources on Behalf of a State of the Resource Attribute Field. Valid values: `Allocated`, `Allocating`, `Allocation Failed`, `Approved`, `Canceled`, `Confirmed`, `Enabled`, `Initial`, `Rejected`, `Terminated`.
 
 ## Attributes Reference
 

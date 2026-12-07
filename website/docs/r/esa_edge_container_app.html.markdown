@@ -94,7 +94,7 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 6 mins) Used when create the Edge Container App.
+* `create` - (Defaults to 15 mins) Used when create the Edge Container App.
 * `delete` - (Defaults to 5 mins) Used when delete the Edge Container App.
 
 ## Import

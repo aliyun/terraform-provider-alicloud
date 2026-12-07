@@ -118,18 +118,18 @@ The following arguments are supported:
 * `scaling_group_id` - (Required, ForceNew) ID of the scaling group of a scaling configuration.
 * `image_id` - (Optional) ID of an image file, indicating the image resource selected when an instance is enabled.
 * `image_name` - (Optional, Available since v1.92.0) Name of an image file, indicating the image resource selected when an instance is enabled.
-* `instance_type` - (Optional) Resource type of an ECS instance.
+* `instance_type` - (Optional) Resource type of an ECS instance. It conflicts with `instance_types` and `instance_type_override`.
 * `security_enhancement_strategy` - (Optional, ForceNew, Available since v1.232.0) Specifies whether to enable Security Hardening. Valid values: `Active`, `Deactive`.
 * `instance_description` - (Optional, Available since v1.232.0) The description of ECS instances. The description must be 2 to 256 characters in length. It can contain letters but cannot start with http:// or https://.
 * `spot_duration` - (Optional, Available since v1.232.0) The protection period of preemptible instances. Unit: hours. Valid values: `1`, `0`.
-* `instance_types` - (Optional, Available since v1.46.0) Resource types of an ECS instance.
+* `instance_types` - (Optional, Available since v1.46.0) Resource types of an ECS instance. It conflicts with `instance_type` and `instance_type_override`.
 * `instance_name` - (Optional) Name of an ECS instance. Default to `ESS-Instance`. It is valid from version 1.7.1.
 * `io_optimized` - (Deprecated) It has been deprecated on instance resource. All the launched alicloud instances will be I/O optimized.
 * `is_outdated` - (Optional) Whether to use outdated instance type. Default to `false`.
 * `security_group_id` - (Optional) ID of the security group used to create new instance. It is conflict with `security_group_ids`.
 * `security_group_ids` - (Optional, Available since v1.43.0) List IDs of the security group used to create new instances. It is conflict with `security_group_id`.
-* `scaling_configuration_name` - (Optional) Name shown for the scheduled task. which must contain 2-64 characters (English or Chinese), starting with numbers, English letters or Chinese characters, and can contain number, underscores `_`, hypens `-`, and decimal point `.`. If this parameter value is not specified, the default value is ScalingConfigurationId.
-* `internet_charge_type` - (Optional) Network billing type, Values: PayByBandwidth or PayByTraffic.
+* `scaling_configuration_name` - (Optional, Computed) Name shown for the scheduled task. which must contain 2-64 characters (English or Chinese), starting with numbers, English letters or Chinese characters, and can contain number, underscores `_`, hypens `-`, and decimal point `.`. If this parameter value is not specified, the default value is ScalingConfigurationId.
+* `internet_charge_type` - (Optional, Computed) Network billing type, Values: PayByBandwidth or PayByTraffic.
 * `internet_max_bandwidth_in` - (Optional) Maximum incoming bandwidth from the public network, measured in Mbps (Mega bit per second).
 * `internet_max_bandwidth_out` - (Optional, Available since v1.214.0) Maximum outgoing bandwidth from the public network, measured in Mbps (Mega bit per second). The value range for PayByBandwidth is [0,1024].
 * `credit_specification` - (Optional, Available since v1.98.0) Performance mode of the t5 burstable instance. Valid values: `Standard`, `Unlimited`.
@@ -146,8 +146,8 @@ The following arguments are supported:
 * `image_options_login_as_non_root` - (Optional, Available since v1.232.0) Specifies whether to use ecs-user to log on to an ECS instance. For more information, see Manage the username used to log on to an ECS instance. Valid values: `true`, `false`. Default value: `false`.
 * `deletion_protection` - (Optional, Available since v1.232.0) Specifies whether to enable the Release Protection feature for ECS instances. This parameter is applicable to only pay-as-you-go instances. You can use this parameter to specify whether an ECS instance can be directly released by using the ECS console or calling the DeleteInstance operation. Valid values: `true`, `false`. Default value: `false`.
 * `enable` - (Optional) Whether enable the specified scaling group(make it active) to which the current scaling configuration belongs.
-* `active` - (Optional) Whether active current scaling configuration in the specified scaling group. Default to `false`.
-* `substitute` - (Optional) The another scaling configuration which will be active automatically and replace current configuration when setting `active` to `false`. It is invalid when `active` is `true`.
+* `active` - (Optional, Computed) Whether active current scaling configuration in the specified scaling group. Default to `false`.
+* `substitute` - (Optional, Computed) The another scaling configuration which will be active automatically and replace current configuration when setting `active` to `false`. It is invalid when `active` is `true`.
 * `user_data` - (Optional, Computed, String) User-defined data to customize the startup behaviors of the ECS instance and to pass data into the ECS instance.
 
   -> **NOTE:** When `user_data` is not set in the configuration, the provider keeps the value returned by the API, so user data written out of band (for example by the ACK cluster autoscaler) does not produce a diff. An empty `user_data` is treated as unset, so the provider does not send a clear request; sending an empty `UserData` value directly to the API does not clear the stored value either.
@@ -158,7 +158,7 @@ The following arguments are supported:
 * `instance_pattern_info` - (Optional, Available since v1.177.0) intelligent configuration mode. In this mode, you only need to specify the number of vCPUs, memory size, instance family, and maximum price. The system selects an instance type that is provided at the lowest price based on your configurations to create ECS instances. This mode is available only for scaling groups that reside in virtual private clouds (VPCs). This mode helps reduce the failures of scale-out activities caused by insufficient inventory of instance types.  See [`instance_pattern_info`](#instance_pattern_info) below for details.
 * `network_interfaces` - (Optional, Available since v1.235.0) Specify NetworkInterfaces.N to configure primary and secondary ENIs. In this case, specify at least one primary ENI. If you set NetworkInterfaces.N.InstanceType to Primary, a primary ENI is configured. If you set NetworkInterfaces.N.InstanceType to Secondary or leave the parameter empty, a secondary ENI is configured. See [`network_interfaces`](#network_interfaces) below for details.
 * `custom_priorities` - (Optional, Available since v1.238.0) You can use CustomPriorities to specify the priority of a custom ECS instance type + vSwitch combination. See [`custom_priorities`](#custom_priorities) below for details.
-* `instance_type_override` - (Optional, Available since v1.216.0) specify the weight of instance type.  See [`instance_type_override`](#instance_type_override) below for details.
+* `instance_type_override` - (Optional, Available since v1.216.0) specify the weight of instance type.  See [`instance_type_override`](#instance_type_override) below for details. It conflicts with `instance_type` and `instance_types`.
 * `instance_ids` - (Deprecated) It has been deprecated from version 1.6.0. New resource `alicloud_ess_attachment` replaces it.
 * `tags` - (Optional, Computed, Map) A mapping of tags to assign to the resource. It will be applied for ECS instances finally.
   - Key: It can be up to 64 characters in length. It cannot begin with "aliyun", "http://", or "https://". It cannot be a null string.
@@ -176,9 +176,9 @@ The following arguments are supported:
 * `http_endpoint` - (Optional, Available since v1.263.0) Specifies whether to enable the access channel for instance metadata. Valid values: `enabled`, `disabled`.
 * `spot_strategy` - (Optional, Available since v1.151.0) The spot strategy for a Pay-As-You-Go instance. Valid values: `NoSpot`, `SpotAsPriceGo`, `SpotWithPriceLimit`.
 * `spot_price_limit` - (Optional, Available since v1.151.0) Sets the maximum price hourly for instance types. See [`spot_price_limit`](#spot_price_limit) below for details.
-* `resource_pool_options_private_pool_tags` - (Optional, Available since v1.282.0) Sets private pool tags. See [`resource_pool_options_private_pool_tags`](#resource_pool_options_private_pool_tags) below for details.
-* `resource_pool_options_private_pool_ids` - (Optional, Available since v1.282.0) Specifies whether to enable the access channel for instance metadata. Valid values: `enabled`, `disabled`.
-* `resource_pool_options_strategy` - (Optional, Available since v1.282.0) The ID of the private pool. The value can be the ID of an elastic assurance service or a capacity reservation service. You can specify only Target-mode private pool IDs. You cannot specify this parameter and the PrivatePoolTags parameter at the same time. N is an integer from 1 to 20.
+* `resource_pool_options_private_pool_tags` - (Optional, Available since v1.282.0) Sets private pool tags. See [`resource_pool_options_private_pool_tags`](#resource_pool_options_private_pool_tags) below for details. It conflicts with `resource_pool_options_private_pool_ids`.
+* `resource_pool_options_private_pool_ids` - (Optional, Available since v1.282.0) Specifies whether to enable the access channel for instance metadata. Valid values: `enabled`, `disabled`. It conflicts with `resource_pool_options_private_pool_tags`.
+* `resource_pool_options_strategy` - (Optional, Computed, Available since v1.282.0) The ID of the private pool. The value can be the ID of an elastic assurance service or a capacity reservation service. You can specify only Target-mode private pool IDs. You cannot specify this parameter and the PrivatePoolTags parameter at the same time. N is an integer from 1 to 20.
   - `PrivatePoolFirst`: Prioritizes private pools. The system attempts to launch instances in the following order: 1. The specific private pool matching ResourcePoolOptions.PrivatePoolIds or PrivatePoolTags. 2. Any available open private pool. 3. The public pool.
   - `PrivatePoolOnly`: Launches instances only from a specific private pool. You must specify ResourcePoolOptions.PrivatePoolIds. If the specified private pool has insufficient capacity, the launch fails.
   - `PublicPoolFirst`: Public pool first. The system prioritizes the public pool to create instances. If the public pool has insufficient resources, the system uses private pool resources as a supplement. The system first tries to automatically match an open private pool. If no suitable private pool is found, the system uses the Target-type private pool specified by ResourcePoolOptions.PrivatePoolIds or a Target-type private pool that meets the conditions of PrivatePoolTags.
@@ -223,8 +223,8 @@ The datadisk mapping supports the following:
 
 The networkInterfaces mapping supports the following:
 
-* `instance_type` - (Optional, Available since v1.235.0) The ENI type. If you specify NetworkInterfaces.N, specify at least one primary ENI. You cannot specify SecurityGroupId or SecurityGroupIds.N. Valid values: `Primary`, `Secondary`.
-* `network_interface_traffic_mode` - (Optional, Available since v1.235.0) The communication mode of the ENI. Valid values: `Standard`, `HighPerformance`.
+* `instance_type` - (Optional, Computed, Available since v1.235.0) The ENI type. If you specify NetworkInterfaces.N, specify at least one primary ENI. You cannot specify SecurityGroupId or SecurityGroupIds.N. Valid values: `Primary`, `Secondary`.
+* `network_interface_traffic_mode` - (Optional, Computed, Available since v1.235.0) The communication mode of the ENI. Valid values: `Standard`, `HighPerformance`.
 * `ipv6_address_count` - (Optional, Int, Available since v1.235.0) The number of randomly generated IPv6 addresses that you want to assign to primary ENI N. Setting it to `0` or removing it from the configuration stops requesting IPv6 addresses: the parameter is left out of the request and the Auto Scaling service drops the previously requested count.
 * `security_group_ids` - (Optional, Available since v1.235.0) The ID of security group N to which ENI N belongs.
 
@@ -247,7 +247,7 @@ The instancePatternInfo mapping supports the following:
 * `instance_family_level` - (Optional) The instance family level in instancePatternInfo.
 * `max_price` - (Optional) The maximum hourly price for a pay-as-you-go instance or a preemptible instance in instancePatternInfo.
 * `memory` - (Optional) The memory size that is specified for an instance type in instancePatternInfo.
-* `burstable_performance` - (Optional, Available since v1.220.0) Specifies whether to include burstable instance types.  Valid values: `Exclude`, `Include`, `Required`.
+* `burstable_performance` - (Optional, Computed, Available since v1.220.0) Specifies whether to include burstable instance types.  Valid values: `Exclude`, `Include`, `Required`.
 * `excluded_instance_types` - (Optional, Available since v1.220.0) Instance type N that you want to exclude. You can use wildcard characters, such as an asterisk (*), to exclude an instance type or an instance family.
 * `architectures` - (Optional, Available since v1.220.0) Architecture N of instance type N. Valid values: `X86`, `Heterogeneous`, `BareMetal`, `Arm`, `SuperComputeCluster`.
 * `minimum_cpu_core_count` - (Optional, Available since v1.263.0) The minimum number of vCPUs per instance type.
@@ -299,6 +299,14 @@ The resourcePoolOptionsPrivatePoolTags mapping supports the following:
 The following attributes are exported:
 
 * `id` - The scaling configuration ID.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 10 mins) Used when create the resource.
+* `delete` - (Defaults to 10 mins) Used when delete the resource.
+* `update` - (Defaults to 10 mins) Used when update the resource.
 
 ## Import
 

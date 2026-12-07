@@ -100,7 +100,7 @@ The following arguments are supported:
 
   - This parameter specifies the maximum bandwidth value for the inter-region connection if you set `BandwidthType` to `BandwidthPackage`.
   - This parameter specifies the bandwidth throttling threshold for the inter-region connection if you set `BandwidthType` to `DataTransfer`.
-* `bandwidth_type` - (Optional, Available since v1.157.0) The method that is used to allocate bandwidth to the inter-region connection. Valid values:
+* `bandwidth_type` - (Optional, Computed, Available since v1.157.0) The method that is used to allocate bandwidth to the inter-region connection. Valid values:
 
   - `BandwidthPackage`: allocates bandwidth from a bandwidth plan.
   - `DataTransfer`: bandwidth is billed based on the pay-by-data-transfer metering method.
@@ -109,7 +109,7 @@ The following arguments are supported:
   -> **NOTE:**   If you set `BandwidthType` to `DataTransfer`, you do not need to set this parameter.
 
 * `cen_id` - (Optional, ForceNew) The ID of the Cloud Enterprise Network (CEN) instance.
-* `default_link_type` - (Optional, Available since v1.223.1) The default line type.
+* `default_link_type` - (Optional, Computed, Available since v1.223.1) The default line type.
 Valid values: `Platinum` and `Gold`.
 Platinum is supported only when BandwidthType is set to DataTransfer.
 * `dry_run` - (Optional) Whether to perform PreCheck on this request, including permissions and instance status verification. Value:
@@ -121,7 +121,7 @@ Platinum is supported only when BandwidthType is set to DataTransfer.
 * `transit_router_attachment_description` - (Optional) The new description of the inter-region connection.
 This parameter is optional. If you enter a description, it must be 1 to 256 characters in length, and cannot start with http:// or https://.
 * `transit_router_id` - (Optional, ForceNew) The ID of the local Enterprise Edition transit router.
-* `transit_router_peer_attachment_name` - (Optional, Available since v1.247.0) The new name of the inter-region connection.
+* `transit_router_peer_attachment_name` - (Optional, Computed, Available since v1.247.0) The new name of the inter-region connection.
 The name can be empty or 1 to 128 characters in length, and cannot start with http:// or https://.
 * `resource_type` - (Optional, ForceNew) The resource type to attachment. Only support `VR` and default value is `VR`.
 

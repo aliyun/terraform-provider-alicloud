@@ -137,7 +137,7 @@ output "arms_env_service_monitors_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of ARMS Env Service Monitor IDs.
+* `ids` - (Optional, Computed, List) A list of ARMS Env Service Monitor IDs.
 * `name_regex` - (Optional) A regex string to filter results by ARMS Env Service Monitor name.
 * `environment_id` - (Required) The environment ID.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

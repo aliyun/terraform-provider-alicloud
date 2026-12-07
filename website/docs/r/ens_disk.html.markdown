@@ -49,7 +49,7 @@ The following arguments are supported:
 * `disk_name` - (Optional) The name of the disk.
 * `encrypted` - (Optional, ForceNew) Specifies whether to encrypt the new system disk. Valid values: `true`, `false`(default).
 * `ens_region_id` - (Required, ForceNew) The ID of the edge node.
-* `kms_key_id` - (Optional, ForceNew) The ID of the KMS key used by the cloud disk. If `encrypted` is set to `true`, the service default key is used when KMSKeyId is empty.
+* `kms_key_id` - (Optional, ForceNew, Computed) The ID of the KMS key used by the cloud disk. If `encrypted` is set to `true`, the service default key is used when KMSKeyId is empty.
 * `payment_type` - (Required, ForceNew) The billing method of the instance. Valid values: `PayAsYouGo`.
 * `size` - (Optional, Int) The size of the disk instance. Unit: GiB.
 * `snapshot_id` - (Optional, ForceNew) The ID of the snapshot used to create the cloud disk.

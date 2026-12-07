@@ -97,7 +97,7 @@ resource "alicloud_rocketmq_instance" "default" {
 
 The following arguments are supported:
 
-* `acl_info` - (Optional, Set, Available since v1.245.0) The access control list for the instance. See [`acl_info`](#acl_info) below.
+* `acl_info` - (Optional, Computed, Set, Available since v1.245.0) The access control list for the instance. See [`acl_info`](#acl_info) below.
 * `auto_renew` - (Optional) Whether to enable auto-renewal. This parameter is only applicable when the payment type for the instance is Subscription (prepaid).
   - true: Enable auto-renewal
   - false: Disable auto-renewal
@@ -105,8 +105,8 @@ The following arguments are supported:
 
   The values can be as follows:
   - Monthly renewal: 1, 2, 3, 6, 12
-* `auto_renew_period_unit` - (Optional) The minimum periodic unit for the duration of auto-renewal. This parameter is only valid when auto-renewal is enabled. Valid values: `Month`, `Year`.
-* `commodity_code` - (Optional, ForceNew, Available since v1.231.0) Commodity code
+* `auto_renew_period_unit` - (Optional, Computed) The minimum periodic unit for the duration of auto-renewal. This parameter is only valid when auto-renewal is enabled. Valid values: `Month`, `Year`.
+* `commodity_code` - (Optional, ForceNew, Computed, Available since v1.231.0) Commodity code
 
   Domestic station (China) values:
 
@@ -124,7 +124,7 @@ The following arguments are supported:
 
   ons_rmqsrvlesspost_public_intl: Serverless instance
 * `instance_name` - (Optional) The name of instance
-* `ip_whitelists` - (Optional, List, Available since v1.245.0) The ip whitelist.
+* `ip_whitelists` - (Optional, Computed, Set, Available since v1.245.0) The ip whitelist.
 * `network_info` - (Required, Set) Instance network configuration information See [`network_info`](#network_info) below.
 * `payment_type` - (Required, ForceNew) The payment type for the instance. Alibaba Cloud Message Queue RocketMQ version supports two types of payment:
 
@@ -138,14 +138,14 @@ The following arguments are supported:
   The values can be as follows:
   - Monthly purchase: 1, 2, 3, 4, 5, 6
   - Annual purchase: 1, 2, 3
-* `period_unit` - (Optional) The minimum periodic unit for the duration of purchase.
+* `period_unit` - (Optional, Computed) The minimum periodic unit for the duration of purchase.
 
   The parameter values are as follows:
   - Month: Purchase on a monthly basis
   - Year: Purchase on an annual basis
 * `product_info` - (Optional, ForceNew, List) product info See [`product_info`](#product_info) below.
 * `remark` - (Optional) Custom description
-* `resource_group_id` - (Optional) The ID of the resource group
+* `resource_group_id` - (Optional, Computed) The ID of the resource group
 * `series_code` - (Required, ForceNew) The primary series encoding for the instance. For specific differences between the primary series, please refer to [Product Selection](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/instance-selection).
 
   The parameter values are as follows:
@@ -153,7 +153,7 @@ The following arguments are supported:
   - ultimate: Platinum Edition
   - professional: Professional Edition
 * `service_code` - (Required, ForceNew) The code of the service code instance. The code of the RocketMQ is rmq.
-* `software` - (Optional, List) Instance software information. See [`software`](#software) below.
+* `software` - (Optional, Computed, List) Instance software information. See [`software`](#software) below.
 * `sub_series_code` - (Required, ForceNew) The sub-series encoding for the instance. For specific differences between the sub-series, please refer to [Product Selection](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/instance-selection).
 
   The parameter values are as follows:
@@ -171,10 +171,10 @@ The following arguments are supported:
 
 The acl_info supports the following:
 
-* `acl_types` - (Optional, List) The authentication type of the instance. Valid values:
+* `acl_types` - (Optional, Computed, List) The authentication type of the instance. Valid values:
   - `default`: Intelligent identity authentication.
   - `apache_acl`: Access control list (ACL) identity authentication.
-* `default_vpc_auth_free` - (Optional, Bool) Indicates whether the authentication-free in VPCs feature is enabled. Indicates whether the authentication-free in VPCs feature is enabled. Valid values:
+* `default_vpc_auth_free` - (Optional, Computed, Bool) Indicates whether the authentication-free in VPCs feature is enabled. Indicates whether the authentication-free in VPCs feature is enabled. Valid values:
   - `true`: Enable secret-free access.
   - `false`: Turn off secret-free access.
 
@@ -210,7 +210,7 @@ The network_info-vpc_info supports the following:
 
 * `security_group_ids` - (Optional, ForceNew, Available since v1.231.0) Security group id.
 * `vswitch_id` - (Optional, ForceNew, Deprecated since v1.231.0) Field `vswitch_id` has been deprecated from provider version 1.245.0. New field `vswitches` instead.
-* `vswitches` - (Optional, ForceNew, Set, Available since v1.231.0) Multiple VSwitches. At least two VSwitches are required for a serverless instance. See [`vswitches`](#network_info-vpc_info-vswitches) below.
+* `vswitches` - (Optional, ForceNew, Computed, Set, Available since v1.231.0) Multiple VSwitches. At least two VSwitches are required for a serverless instance. See [`vswitches`](#network_info-vpc_info-vswitches) below.
 * `vpc_id` - (Required, ForceNew) Proprietary Network.
 
 ---
@@ -219,7 +219,7 @@ The network_info-vpc_info supports the following:
 
 The network_info-vpc_info-vswitches supports the following:
 
-* `vswitch_id` - (Optional, ForceNew) VPC switch id.
+* `vswitch_id` - (Optional, ForceNew, Computed) VPC switch id.
 
 ---
 
@@ -230,10 +230,10 @@ The product_info supports the following:
 * `auto_scaling` - (Optional) is open auto scaling.
 * `message_retention_time` - (Optional, Int) Duration of message retention. Unit: hours.  For the range of values, please refer to [Usage Limits](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/usage-limits)>Resource Quotas>Limitations on Message Retention.  The message storage in AlibabaCloud RocketMQ is fully implemented in a serverless and elastic manner, with charges based on the actual storage space. You can control the storage capacity of messages by adjusting the duration of message retention. For more information, please see [Storage Fees](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/storage-fees).
 * `msg_process_spec` - (Required, ForceNew) Message sending and receiving calculation specifications. For details about the upper limit for sending and receiving messages, see [Instance Specifications](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/instance-specifications).
-* `send_receive_ratio` - (Optional, Float) message send receive ratio.  Value range: [0.05, 0.5].
+* `send_receive_ratio` - (Optional, Computed, Float) message send receive ratio.  Value range: [0.05, 0.5].
 * `storage_encryption` - (Optional, ForceNew, Bool, Available since v1.245.0) Specifies whether to enable the encryption at rest feature. Valid values: `true`, `false`.
 * `storage_secret_key` - (Optional, ForceNew, Available since v1.245.0) The key for encryption at rest.
-* `trace_on` - (Optional, Bool, Available since v1.245.0) Whether to enable the message trace function. Valid values: `true`, `false`.
+* `trace_on` - (Optional, Computed, Bool, Available since v1.245.0) Whether to enable the message trace function. Valid values: `true`, `false`.
 
 ---
 

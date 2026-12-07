@@ -61,7 +61,7 @@ output "ram_policies_id_0" {
 
 The following arguments are supported:
 
-* `ids` (Optional, List, Available since v1.114.0) - A list of Policy IDs.
+* `ids` (Optional, Computed, List, Available since v1.114.0) - A list of Policy IDs.
 * `name_regex` - (Optional) A regex string to filter results by Policy name.
 * `type` - (Optional) The type of the policy. Valid values: `System` and `Custom`.
 * `user_name` - (Optional) The name of the RAM user.

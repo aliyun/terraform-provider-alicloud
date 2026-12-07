@@ -99,7 +99,7 @@ resource "alicloud_pai_workspace_model_version" "default" {
 
 The following arguments are supported:
 
-* `approval_status` - (Optional) The approval status. Valid values:
+* `approval_status` - (Optional, Computed) The approval status. Valid values:
   - Pending: To be determined.
   - Approved: Allow to go online.
   - Rejected: Online is not allowed.
@@ -129,7 +129,7 @@ The following arguments are supported:
 * `model_id` - (Required, ForceNew) The model ID.
 * `options` - (Optional) The extended field. This is a JSON string.
 * `source_id` - (Optional) The source ID.
-* `source_type` - (Optional) The type of the model source. Valid values:
+* `source_type` - (Optional, Computed) The type of the model source. Valid values:
   - Custom: Custom.
   - PAIFlow:PAI workflow.
   - TrainingService:PAI training service.

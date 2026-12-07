@@ -57,7 +57,7 @@ The following arguments are supported:
 
 ### `instances`
 
-* `db_instance_ip_array` - (Optional) IP ADDRESS whitelist for the instance group list. See [`db_instance_ip_array`](#instances-db_instance_ip_array) below.
+* `db_instance_ip_array` - (Optional, Computed) IP ADDRESS whitelist for the instance group list. See [`db_instance_ip_array`](#instances-db_instance_ip_array) below.
 
 ---
 

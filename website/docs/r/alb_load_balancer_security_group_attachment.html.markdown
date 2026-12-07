@@ -112,6 +112,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Load Balancer Security Group Attachment.
 * `delete` - (Defaults to 5 mins) Used when delete the Load Balancer Security Group Attachment.
+* `update` - (Defaults to 5 mins) Used when update the Load Balancer Security Group Attachment.
 
 ## Import
 

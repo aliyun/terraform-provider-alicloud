@@ -31,7 +31,7 @@ output "first_resource_group_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of resource group IDs.
+* `ids` - (Optional, Computed, List) A list of resource group IDs.
 * `name_regex` - (Optional) A regex string to filter results by resource group identifier.
 * `status` - (Optional) The status of the resource group. Valid values: `Creating`, `Deleted`, `Deleting`, `OK` and `PendingDelete`.
 

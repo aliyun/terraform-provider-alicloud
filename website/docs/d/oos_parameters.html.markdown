@@ -56,7 +56,7 @@ output "oos_secret_parameter_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Parameter IDs.
+* `ids` - (Optional, Computed, List) A list of Parameter IDs.
 * `name_regex` - (Optional) A regex string to filter results by Parameter name.
 * `parameter_name` - (Optional) The name of the common parameter. You can enter a keyword to query parameter names in fuzzy match mode.
 * `type` - (Optional) The data type of the common parameter. Valid values: `String`, `StringList`.

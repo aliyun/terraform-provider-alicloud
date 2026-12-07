@@ -94,7 +94,7 @@ The following arguments are supported:
 The ip_configs supports the following:
 
 * `cidr_block` - (Required) The Subnet mask.
-* `ip` - (Optional) The IP address within the parameter range of the subnet mask.  It is recommended to use the IP address assigned by the system.
+* `ip` - (Optional, Computed) The IP address within the parameter range of the subnet mask.  It is recommended to use the IP address assigned by the system.
 * `vswitch_id` - (Required) The Vswitch id.
 * `zone_id` - (Required) The Zone ID.
 

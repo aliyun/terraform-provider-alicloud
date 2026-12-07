@@ -235,6 +235,8 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Dedicated Propre Host.
+* `delete` - (Defaults to 5 mins) Used when delete the Dedicated Propre Host.
+* `update` - (Defaults to 5 mins) Used when update the Dedicated Propre Host.
 
 ## Import
 

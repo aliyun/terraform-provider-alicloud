@@ -73,6 +73,13 @@ The following attributes are exported:
 * `id` - The Disk Attachment ID and it formats as `<disk_id>:<instance_id>`.
 * `device` - The device name allocated to the disk.
 
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 10 mins) Used when create the resource.
+* `delete` - (Defaults to 10 mins) Used when delete the resource.
+
 ## Import
 
 The disk attachment can be imported using the id, e.g.

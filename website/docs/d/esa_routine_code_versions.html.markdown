@@ -34,7 +34,7 @@ The following arguments are supported:
 
 * `routine_name` - (Required) The name of the routine to query code versions for.
 * `search_key_word` - (Optional) A keyword used to fuzzy-match code versions.
-* `ids` - (Optional) A list of code version IDs (code version numbers) used to filter the result.
+* `ids` - (Optional, Computed) A list of code version IDs (code version numbers) used to filter the result.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

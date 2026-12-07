@@ -40,7 +40,7 @@ output "apig_plugin_class_id_0" {
 The following arguments are supported:
 
 * `type` - (Optional) The type of the plugin class used to filter results. Valid values: `Auth`, `FlowControl`, `FlowObservation`, `Security`, `TransportProtocol`, `Other`.
-* `ids` - (Optional, List) A list of Plugin Class IDs.
+* `ids` - (Optional, Computed, List) A list of Plugin Class IDs.
 * `name_regex` - (Optional) A regex string to filter results by plugin class name.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

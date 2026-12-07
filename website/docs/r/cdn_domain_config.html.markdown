@@ -63,7 +63,7 @@ The following arguments are supported:
 
 * `domain_name` - (Required, ForceNew) Name of the accelerated domain. This name without suffix can have a string of 1 to 63 characters, must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
 * `function_name` - (Required, ForceNew) The name of the domain config.
-* `parent_id` - (Optional, Available since v1.220.0) By configuring the function condition (rule engine) in the domain name configuration function parameters, Rule conditions can be created (Rule conditions can match and filter user requests by identifying various parameters carried in user requests). After each rule condition is created, a corresponding ConfigId will be generated, and the ConfigId can be referenced by other functions as a ParentId parameter, in this way, the rule conditions can be combined with the functional configuration to form a more flexible configuration.
+* `parent_id` - (Optional, Computed, Available since v1.220.0) By configuring the function condition (rule engine) in the domain name configuration function parameters, Rule conditions can be created (Rule conditions can match and filter user requests by identifying various parameters carried in user requests). After each rule condition is created, a corresponding ConfigId will be generated, and the ConfigId can be referenced by other functions as a ParentId parameter, in this way, the rule conditions can be combined with the functional configuration to form a more flexible configuration.
 * `function_args` - (Required, Set) The args of the domain config. See [`function_args`](#function_args) below.
 
 ---
@@ -84,6 +84,14 @@ The following attributes are exported:
   -> **NOTE:** Before provider version 1.132.0, it formats as `<domain_name>:<function_name>`
 * `config_id` - (Available since v1.132.0) The ID of the domain config function.
 * `status` - (Available since v1.132.0) The Status of the function.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 15 mins) Used when create the resource.
+* `delete` - (Defaults to 15 mins) Used when delete the resource.
+* `update` - (Defaults to 5 mins) Used when update the resource.
 
 ## Import
 

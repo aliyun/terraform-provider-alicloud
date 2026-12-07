@@ -58,7 +58,7 @@ The following arguments are supported:
 * `certificate` - (Required, ForceNew) The certificate content.
 * `hostnames` - (Optional, List) The domain names to associate.
 * `origin_client_certificate_name` - (Optional, ForceNew) The certificate name.
-* `private_key` - (Required, ForceNew) The private key of the certificate.
+* `private_key` - (Required, ForceNew, Sensitive) The private key of the certificate.
 * `site_id` - (Required, ForceNew) Site ID.
 
 ## Attributes Reference

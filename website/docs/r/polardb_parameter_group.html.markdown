@@ -57,7 +57,7 @@ The following arguments are supported:
   - **5.7**
   - **8.0**
 * `description` - (Optional, ForceNew) The description of the parameter template.
-* `parameter_group_name` - (Optional, ForceNew, Available since v1.263.0) The name of the parameter template. The name must meet the following requirements:
+* `parameter_group_name` - (Optional, ForceNew, Computed, Available since v1.263.0) The name of the parameter template. The name must meet the following requirements:
 
   - It must start with a letter and can contain letters, digits, and underscores (_). It cannot contain Chinese characters or end with an underscore (_).
 

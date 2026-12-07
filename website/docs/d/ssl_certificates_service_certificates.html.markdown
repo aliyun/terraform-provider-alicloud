@@ -92,7 +92,7 @@ output "ssl_certificates_service_certificates_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Ssl Certificates IDs.
+* `ids` - (Optional, Computed, List) A list of Ssl Certificates IDs.
 * `name_regex` - (Optional) A regex string to filter results by Ssl Certificates name.
 * `keyword` - (Optional, Available since v1.232.0) The domain name that is bound or the ID of the resource. Fuzzy match is supported.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.

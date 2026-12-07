@@ -54,11 +54,11 @@ resource "alicloud_config_aggregator" "default" {
 
 The following arguments are supported:
 
-* `aggregator_accounts` - (Optional, Set) The member accounts of the account group. See [`aggregator_accounts`](#aggregator_accounts) below.
+* `aggregator_accounts` - (Optional, Computed, Set) The member accounts of the account group. See [`aggregator_accounts`](#aggregator_accounts) below.
 
   -> **NOTE:** If `aggregator_type` is set to `CUSTOM`, `aggregator_accounts` is required.
 * `aggregator_name` - (Required) The name of the account group.
-* `aggregator_type` - (Optional, ForceNew) The type of the account group. Default value: `CUSTOM`. Valid values:
+* `aggregator_type` - (Optional, ForceNew, Computed) The type of the account group. Default value: `CUSTOM`. Valid values:
   - `RD`: Global account group.
   - `FOLDER`: Folder account group.
   - `CUSTOM`: Custom account group.

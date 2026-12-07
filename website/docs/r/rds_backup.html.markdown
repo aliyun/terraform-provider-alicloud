@@ -196,6 +196,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 * `create` - (Defaults to 5 mins) Used when create the Backup.
 * `update` - (Defaults to 5 mins) Used when update the Backup.
 * `delete` - (Defaults to 5 mins) Used when delete the Backup.
+* `update` - (Defaults to 5 mins) Used when update the Backup.
 
 ## Import
 

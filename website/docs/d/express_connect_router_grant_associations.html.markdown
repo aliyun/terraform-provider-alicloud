@@ -66,7 +66,7 @@ output "express_connect_router_grant_associations_id_0" {
 
 The following attributes are exported:
 
-* `ids` - (Optional, List) A list of Tr Association IDs.
+* `ids` - (Optional, Computed, List) A list of Tr Association IDs.
 * `ecr_id` - (Required) The ID of the Express Connect Router instance.
 * `instance_id` - (Optional) The ID of the authorized instance.
 * `instance_region_id` - (Optional) The region where the authorized network instance is located.

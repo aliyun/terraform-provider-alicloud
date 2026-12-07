@@ -91,7 +91,7 @@ output "realtime_compute_variables_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Variable IDs. It formats as `<workspace>:<namespace>:<name>`.
+* `ids` - (Optional, Computed, List) A list of Variable IDs. It formats as `<workspace>:<namespace>:<name>`.
 * `name_regex` - (Optional) A regex string to filter results by Variable name.
 * `namespace` - (Required) The name of the namespace.
 * `workspace` - (Required) The ID of the workspace.

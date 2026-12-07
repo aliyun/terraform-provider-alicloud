@@ -95,7 +95,7 @@ output "ecd_desktops_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional)  A list of Desktop IDs.
+* `ids` - (Optional, Computed)  A list of Desktop IDs.
 * `name_regex` - (Optional) A regex string to filter results by Desktop name.
 * `office_site_id` - (Optional) The ID of the Simple Office Site.
 * `policy_group_id` - (Optional) The cloud desktop policy ID.

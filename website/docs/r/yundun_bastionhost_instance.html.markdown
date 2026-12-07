@@ -166,17 +166,17 @@ The following arguments are supported:
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
 * `vswitch_id` - (Required, ForceNew) VSwitch ID configured to Bastionhost.
-* `security_group_ids` - (Required, List) security group IDs configured to Bastionhost.
+* `security_group_ids` - (Required, Set) security group IDs configured to Bastionhost.
 
   -> **NOTE:** There is a potential diff error because of the order of `security_group_ids` values indefinite.
   So, from version 1.160.0, `security_group_ids` type has been updated as `set` from `list`,
   and you can use [tolist](https://developer.hashicorp.com/terraform/language/functions/tolist) to convert it to a list.
 * `slave_vswitch_id` - (Optional, ForceNew, Available since v1.263.0) Slave VSwitch ID configured to Bastionhost.
 * `tags` - (Optional, Available since v1.67.0) A mapping of tags to assign to the resource.
-* `resource_group_id` - (Optional, Available since v1.87.0) The Id of resource group which the Bastionhost Instance belongs. If not set, the resource is created in the default resource group.
-* `enable_public_access` - (Optional, Available since v1.143.0)  Whether to Enable the public internet access to a specified Bastionhost instance. The valid values: `true`, `false`.
-* `ad_auth_server` - (Optional, Available since 1.169.0) The AD auth server of the Instance. See [`ad_auth_server`](#ad_auth_server) below.
-* `ldap_auth_server` - (Optional, Available since 1.169.0) The LDAP auth server of the Instance. See [`ldap_auth_server`](#ldap_auth_server) below.
+* `resource_group_id` - (Optional, Computed, Available since v1.87.0) The Id of resource group which the Bastionhost Instance belongs. If not set, the resource is created in the default resource group.
+* `enable_public_access` - (Optional, Computed, Available since v1.143.0)  Whether to Enable the public internet access to a specified Bastionhost instance. The valid values: `true`, `false`.
+* `ad_auth_server` - (Optional, Computed, Available since 1.169.0) The AD auth server of the Instance. See [`ad_auth_server`](#ad_auth_server) below.
+* `ldap_auth_server` - (Optional, Computed, Available since 1.169.0) The LDAP auth server of the Instance. See [`ldap_auth_server`](#ldap_auth_server) below.
 * `renew_period` - (Optional, Available since 1.187.0) Automatic renewal period. Valid values: `1` to `9`, `12`, `24`, `36`.
 
   -> **NOTE:** The `renew_period` is required under the condition that `renewal_status` is `AutoRenewal`. From version 1.193.0, `renew_period` can be modified.
@@ -253,6 +253,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 40 min) Used when create the Instance.
+* `delete` - (Defaults to 1 mins) Used when delete the Instance.
 * `update` - (Defaults to 20 min) Used when create the Instance.
 
 ## Import

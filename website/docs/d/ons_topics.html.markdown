@@ -52,7 +52,7 @@ output "first_topic_name" {
 The following arguments are supported:
 
 * `instance_id` - (Required) ID of the ONS Instance that owns the topics.
-* `ids` - (Optional, Available in v1.97.0+)  A list of topic IDs to filter results.
+* `ids` - (Optional, Computed, Available in v1.97.0+)  A list of topic IDs to filter results.
 * `name_regex` - (Optional) A regex string to filter results by the topic name.
 * `tags` - (Optional, Available in v1.97.0+) A map of tags assigned to the Ons instance.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

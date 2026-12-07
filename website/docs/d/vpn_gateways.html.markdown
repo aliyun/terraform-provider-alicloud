@@ -78,7 +78,7 @@ data "alicloud_vpn_gateways" "vpn_gateways" {
 The following arguments are supported:
 
 * `vpc_id` - (Optional) Use the VPC ID as the search key.
-* `ids` - (Optional) IDs of the VPN.
+* `ids` - (Optional, Computed) IDs of the VPN.
 * `status` - (Optional) Limit search to specific status - valid value is "Init", "Provisioning", "Active", "Updating", "Deleting".
 * `business_status` - (Optional) Limit search to specific business status - valid value is "Normal", "FinancialLocked".
 * `name_regex` - (Optional) A regex string of VPN name.

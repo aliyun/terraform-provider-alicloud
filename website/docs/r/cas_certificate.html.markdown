@@ -99,17 +99,17 @@ The following arguments are supported:
 -> **NOTE:** `alicloud_cas_certificate` is a deprecated alias of [alicloud_ssl_certificates_service_certificate](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ssl_certificates_service_certificate). The alias exposes the same schema; the arguments below mirror that resource.
 
 * `cert` - (Optional, ForceNew) The content of a non-SM certificate in PEM format.
-* `key` - (Optional, ForceNew) The private key of a non-SM certificate in PEM format. It conflicts with `key_wo`.
+* `key` - (Optional, ForceNew, Sensitive) The private key of a non-SM certificate in PEM format. It conflicts with `key_wo`.
 * `key_wo` - (Optional, Available since v2.0.0-beta5) The write-only private key of a non-SM certificate in PEM format. It is only sent to the server when the resource is created and is never stored in the state or plan. It requires Terraform v1.11.0 or later and must be used together with `key_wo_version`. It conflicts with `key`.
 * `key_wo_version` - (Optional, ForceNew, Available since v2.0.0-beta5) The version of the write-only private key. The write-only private key is re-sent to the server only when this argument changes, so changing it recreates the resource with the new `key_wo` value.
 * `encrypt_cert` - (Optional, ForceNew, Available since v1.260.1) The content of an SM encryption certificate in PEM format.
-* `encrypt_private_key` - (Optional, ForceNew, Available since v1.260.1) The private key of an SM encryption certificate in PEM format.
+* `encrypt_private_key` - (Optional, ForceNew, Sensitive, Available since v1.260.1) The private key of an SM encryption certificate in PEM format.
 * `sign_cert` - (Optional, ForceNew, Available since v1.260.1) The content of an SM signing certificate in PEM format.
-* `sign_private_key` - (Optional, ForceNew, Available since v1.260.1) The private key of an SM signing certificate in PEM format.
-* `certificate_name` - (Optional) A custom name for the certificate. The name can be up to 64 characters long and can contain any character type, such as letters, numbers, and underscores.
+* `sign_private_key` - (Optional, ForceNew, Sensitive, Available since v1.260.1) The private key of an SM signing certificate in PEM format.
+* `certificate_name` - (Optional, Computed) A custom name for the certificate. The name can be up to 64 characters long and can contain any character type, such as letters, numbers, and underscores.
 
   -> **NOTE:** From version 1.260.1, `certificate_name` can be modified.
-* `resource_group_id` - (Optional, Available since v1.260.1) The ID of the resource group.
+* `resource_group_id` - (Optional, Computed, Available since v1.260.1) The ID of the resource group.
 * `tags` - (Optional, Map, Available since v1.260.1) The tag of the resource.
 * `name` - (Optional, Deprecated since v1.129.0) Field `name` has been deprecated from provider version 1.129.0 and it will be removed in the future version. Please use the new attribute `certificate_name` instead.
 * `lang` - (Deprecated since v1.260.1) Field `lang` has been deprecated from provider version 1.260.1 and it will be removed in the future version.
@@ -120,3 +120,19 @@ The following attributes are exported:
 
 * `id` - The resource ID in terraform of Certificate.
 * `cert_identifier` - (Available since v2.3.0) The global certificate identifier in the format of "id+region", e.g. "13781326-cn-hangzhou".
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 5 mins) Used when create the resource.
+* `delete` - (Defaults to 5 mins) Used when delete the resource.
+* `update` - (Defaults to 5 mins) Used when update the resource.
+
+## Import
+
+Cas Certificate can be imported using the id, e.g.
+
+```shell
+$ terraform import alicloud_cas_certificate.example <id>
+```

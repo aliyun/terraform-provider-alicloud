@@ -29,7 +29,7 @@ output "first_role_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Resource Manager Role IDs.
+* `ids` - (Optional, Computed) A list of Resource Manager Role IDs.
 * `name_regex` - (Optional) A regex string to filter results by role name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `enable_details` -(Optional, Available in v1.114.0+) Default to `false`. Set it to true can output more details.

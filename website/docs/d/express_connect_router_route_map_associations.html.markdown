@@ -49,7 +49,7 @@ output "route_map_association_ids" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List of String) A list of route map association IDs to filter results. Each ID is formatted as `<ecr_id>:<association_id>`.
+* `ids` - (Optional, Computed, List of String) A list of route map association IDs to filter results. Each ID is formatted as `<ecr_id>:<association_id>`.
 * `ecr_id` - (Required, String) The ID of the Express Connect Router. The value is sent to the server as the `EcrId` filter, which the list API requires.
 * `route_map_id` - (Optional, String) The ID of the route map. The value is sent to the server as the `RouteMapId` filter.
 * `association_id` - (Optional, String) The ID of the route map association. The value is sent to the server as the `AssociationId` filter.

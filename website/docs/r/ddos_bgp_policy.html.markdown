@@ -68,7 +68,7 @@ resource "alicloud_ddos_bgp_policy" "default" {
 
 The following arguments are supported:
 
-* `content` - (Optional) Configuration Content See [`content`](#content) below.
+* `content` - (Optional, Computed) Configuration Content See [`content`](#content) below.
 * `policy_name` - (Required) The name of the resource
 * `type` - (Required, ForceNew) Type
 
@@ -81,9 +81,9 @@ The content supports the following:
 * `black_ip_list_expire_at` - (Optional) Blacklist and whitelist timeout.
 * `enable_defense` - (Optional) Whether to enable L4 protection.
 * `enable_drop_icmp` - (Optional) Switch to discard ICMP.
-* `enable_intelligence` - (Optional) Whether the intelligent switch is on.
+* `enable_intelligence` - (Optional, Computed) Whether the intelligent switch is on.
 * `finger_print_rule_list` - (Optional) Fingerprint Rules. See [`finger_print_rule_list`](#content-finger_print_rule_list) below.
-* `intelligence_level` - (Optional) Smart mode. Valid values: `weak`, `hard`, and `default`.
+* `intelligence_level` - (Optional, Computed) Smart mode. Valid values: `weak`, `hard`, and `default`.
 * `layer4_rule_list` - (Optional) L4 protection rules. See [`layer4_rule_list`](#content-layer4_rule_list) below.
 * `port_rule_list` - (Optional) Port Rule List. See [`port_rule_list`](#content-port_rule_list) below.
 * `reflect_block_udp_port_list` - (Optional) Reflective port filtering.

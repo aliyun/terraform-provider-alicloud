@@ -41,9 +41,9 @@ resource "alicloud_cen_instance" "default" {
 
 The following arguments are supported:
 
-* `cen_instance_name` - (Optional, Available since v1.98.0) The name of the CEN instance.
+* `cen_instance_name` - (Optional, Computed, Available since v1.98.0) The name of the CEN instance.
 * `description` - (Optional) The description of the CEN instance.
-* `protection_level` - (Optional, Available since v1.76.0) The level of CIDR block overlapping. Valid values:  `REDUCED`: Overlapped CIDR blocks are allowed. However, the overlapped CIDR blocks cannot be the same.
+* `protection_level` - (Optional, Computed, Available since v1.76.0) The level of CIDR block overlapping. Valid values:  `REDUCED`: Overlapped CIDR blocks are allowed. However, the overlapped CIDR blocks cannot be the same.
 * `resource_group_id` - (Optional, Computed, Available since v1.232.0) The ID of the resource group
 * `tags` - (Optional, Map, Available since v1.80.0) The tags of the CEN instance.
 

@@ -28,7 +28,7 @@ data "alicloud_vpn_connections" "foo" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) IDs of the VPN connections.
+* `ids` - (Optional, Computed) IDs of the VPN connections.
 * `vpn_gateway_id` - (Optional) Use the VPN gateway ID as the search key.
 * `customer_gateway_id` - (Optional)Use the VPN customer gateway ID as the search key.
 * `name_regex` - (Optional) A regex string of VPN connection name.

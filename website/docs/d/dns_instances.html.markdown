@@ -30,7 +30,7 @@ output "first_instance_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of instance IDs.
+* `ids` - (Optional, Computed) A list of instance IDs.
 * `domain_type` - (Optional) The type of the domain name.
 * `lang` - (Optional) The language of the user.
 * `user_client_ip` - (Optional) The IP address of the user client.

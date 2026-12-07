@@ -118,7 +118,7 @@ resource "alicloud_sddp_data_limit" "default" {
 
 The following arguments are supported:
 
-* `audit_status` - (Optional)  Whether to enable the log auditing feature. Valid values: `0`, `1`.
+* `audit_status` - (Optional, Computed)  Whether to enable the log auditing feature. Valid values: `0`, `1`.
 * `engine_type` - (Optional, ForceNew) The type of the database. Valid values: `MySQL`, `SQLServer`.
 * `lang` - (Optional) The lang.
 * `log_store_day` - (Optional, ForceNew) The retention period of raw logs after you enable the log auditing feature. Unit: day. Valid values: `180`, `30`, `365`, `90`.

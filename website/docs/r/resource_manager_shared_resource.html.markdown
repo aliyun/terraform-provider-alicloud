@@ -73,12 +73,12 @@ The following arguments are supported:
 
 * `properties_resource_arn` - (Optional, Available since v1.274.0) The ARN of the resource.
 
-* `resource_arn` - (Optional, ForceNew, Available since v1.268.0) Associated resource ARN.
+* `resource_arn` - (Optional, ForceNew, Computed, Available since v1.268.0) Associated resource ARN.
 
   -> **NOTE:**  This parameter is not available when the association type `AssociationType` is the resource consumer `Target`.
 
 * `resource_id` - (Optional, ForceNew, Computed) The ID of the shared resource.
-* `resource_property` - (Optional, ForceNew, Available since v1.274.0) The property of the resource.
+* `resource_property` - (Optional, ForceNew, Computed, Available since v1.274.0) The property of the resource.
 * `resource_share_id` - (Required, ForceNew) The ID of the resource share.
 * `resource_type` - (Optional, ForceNew, Computed) The type of the shared resource.
 
@@ -96,6 +96,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 10 mins) Used when create the Shared Resource.
 * `delete` - (Defaults to 10 mins) Used when delete the Shared Resource.
+* `update` - (Defaults to 5 mins) Used when update the Shared Resource.
 
 ## Import
 

@@ -103,7 +103,7 @@ data "alicloud_rocketmq_instances" "default" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of instance IDs to filter results. When set to `[]`, no ID restriction is applied, every instance that matches the other filters is returned, and `ids` remains `[]` in state. When omitted, every matching instance is returned and `ids` contains the matched instance IDs.
+* `ids` - (Optional, Computed, List) A list of instance IDs to filter results. When set to `[]`, no ID restriction is applied, every instance that matches the other filters is returned, and `ids` remains `[]` in state. When omitted, every matching instance is returned and `ids` contains the matched instance IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by instance name. The filter is applied on the provider side after all pages are read.
 * `filter` - (Optional, String) The keyword that the server uses to filter instances, for example an instance ID. This value is sent to the server and is not applied on the provider side.
 * `resource_group_id` - (Optional, String) The ID of the resource group that the instances belong to. The value is sent to the server as `resourceGroupId` and is also applied on the provider side.

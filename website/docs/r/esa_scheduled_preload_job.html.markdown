@@ -75,6 +75,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Scheduled Preload Job.
 * `delete` - (Defaults to 5 mins) Used when delete the Scheduled Preload Job.
+* `update` - (Defaults to 5 mins) Used when update the Scheduled Preload Job.
 
 ## Import
 

@@ -52,7 +52,7 @@ resource "alicloud_cloud_sso_scim_server_credential" "default" {
 The following arguments are supported:
 
 * `directory_id` - (Required, ForceNew) The ID of the Directory.
-* `status` - (Optional) The status of the SCIM Server Credential. Valid values: `Enabled`, `Disabled`.
+* `status` - (Optional, Computed) The status of the SCIM Server Credential. Valid values: `Enabled`, `Disabled`.
 * `credential_secret_file` - (Optional, ForceNew, Available since v1.245.0) The name of file that can save Credential ID and Credential Secret. Strongly suggest you to specified it when you creating credential, otherwise, you wouldn't get its secret ever.
 
 ## Attributes Reference

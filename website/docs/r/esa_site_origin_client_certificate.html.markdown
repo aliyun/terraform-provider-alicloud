@@ -56,7 +56,7 @@ resource "alicloud_esa_site_origin_client_certificate" "default" {
 The following arguments are supported:
 
 * `certificate` - (Required, ForceNew) The certificate content.
-* `private_key` - (Required, ForceNew) The private key of the certificate.
+* `private_key` - (Required, ForceNew, Sensitive) The private key of the certificate.
 * `site_id` - (Required, ForceNew) Site ID.
 * `site_origin_client_certificate_name` - (Optional, ForceNew) The certificate name.
 

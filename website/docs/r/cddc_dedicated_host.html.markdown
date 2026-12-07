@@ -80,13 +80,13 @@ You can resume managing the subscription host instance via the AlibabaCloud Cons
 
 The following arguments are supported:
 
-* `allocation_status` - (Optional) Specifies whether instances can be created on the host. Valid values: `Allocatable` or `Suspended`. `Allocatable`: Instances can be created on the host. `Suspended`: Instances cannot be created on the host.
+* `allocation_status` - (Optional, Computed) Specifies whether instances can be created on the host. Valid values: `Allocatable` or `Suspended`. `Allocatable`: Instances can be created on the host. `Suspended`: Instances cannot be created on the host.
 * `auto_renew` - (Optional) Specifies whether to enable the auto-renewal feature.
 * `dedicated_host_group_id` - (Required, ForceNew) The ID of the dedicated cluster.
 * `host_class` - (Required) The instance type of the host. For more information about the supported instance types of hosts, see [Host specification details](https://www.alibabacloud.com/help/doc-detail/206343.htm).
-* `host_name` - (Optional) The name of the host. The name must be `1` to `64` characters in length and can contain letters, digits, underscores (_), and hyphens (-). The name must start with a letter.
+* `host_name` - (Optional, Computed) The name of the host. The name must be `1` to `64` characters in length and can contain letters, digits, underscores (_), and hyphens (-). The name must start with a letter.
 * `image_category` - (Optional) Host Image Category. Valid values: `WindowsWithMssqlEntAlwaysonLicense`, `WindowsWithMssqlStdLicense`, `WindowsWithMssqlEntLicense`, `WindowsWithMssqlWebLicense`, `AliLinux`.
-* `os_password` - (Optional) Host password.
+* `os_password` - (Optional, Sensitive) Host password.
 
   -> **NOTE:** The creation of a host password is supported only when the database type is `Tair-PMem`.
 * `payment_type` - (Required) The payment type of the resource. Valid values: `Subscription`.

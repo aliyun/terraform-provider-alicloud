@@ -36,7 +36,7 @@ The following arguments are supported:
 
 * `instance_name` - (Required) The name of OTS instance.
 * `table_name` - (Required) The name of OTS table.
-* `ids` - (Optional) A list of search index IDs.
+* `ids` - (Optional, Computed) A list of search index IDs.
 * `name_regex` - (Optional) A regex string to filter results by search index name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

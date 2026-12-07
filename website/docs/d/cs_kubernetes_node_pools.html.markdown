@@ -142,7 +142,7 @@ The nodepools supports the following attributes:
 * `node_pool_name` - The name of node pool.
 * `on_demand_base_capacity` - The minimum number of pay-as-you-go instances that must be kept in the scaling group. Valid values: `0` to `1000`. If the number of pay-as-you-go instances is less than the value of this parameter, Auto Scaling preferably creates pay-as-you-go instances.
 * `on_demand_percentage_above_base_capacity` - The percentage of pay-as-you-go instances among the extra instances that exceed the number specified by `on_demand_base_capacity`. Valid values: `0` to `100`.
-* `password` - The password of ssh login. You have to specify one of `password` and `key_name` fields. The password rule is 8 to 30 characters and contains at least three items (upper and lower case letters, numbers, and special symbols).
+* `password` - (Sensitive) The password of ssh login. You have to specify one of `password` and `key_name` fields. The password rule is 8 to 30 characters and contains at least three items (upper and lower case letters, numbers, and special symbols).
 * `period` - Node payment period. Its valid value is one of {1, 2, 3, 6, 12}.
 * `period_unit` - Node payment period unit, valid value: `Month`. Default is `Month`.
 * `platform` - Operating system release, using `image_type` instead.

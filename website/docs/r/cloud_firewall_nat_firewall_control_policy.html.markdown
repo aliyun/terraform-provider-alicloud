@@ -135,7 +135,7 @@ The following arguments are supported:
   - `log`: Observation.
 * `application_name_list` - (Required) The list of application types supported by the access control policy.
 * `description` - (Required) The description of the access control policy.
-* `dest_port` - (Optional) The destination port of traffic access in the access control policy. Value:
+* `dest_port` - (Optional, Computed) The destination port of traffic access in the access control policy. Value:
   - When the protocol type is set to ICMP, the value of DestPort is null.
 
   -> **NOTE:**  When the protocol type is ICMP, access control on the destination port is not supported.
@@ -150,7 +150,7 @@ The following arguments are supported:
 
   -> **NOTE:**  When DestPortType is set to group, you need to set the destination port address book name.
 
-* `dest_port_type` - (Optional) The destination port type of the access traffic in the security access control policy.
+* `dest_port_type` - (Optional, Computed) The destination port type of the access traffic in the security access control policy.
   - `port`: The port.
   - `group`: THe port Address Book.
 * `destination` - (Required) The destination address segment in the access control policy. Valid values:
@@ -181,7 +181,7 @@ The following arguments are supported:
   - `TCP`
   - `UDP`
   - `ICMP`.
-* `release` - (Optional) The enabled status of the access control policy. The policy is enabled by default after it is created. Value:
+* `release` - (Optional, Computed) The enabled status of the access control policy. The policy is enabled by default after it is created. Value:
   - `true`: Enable access control policy
   - `false`: Do not enable access control policies.
 * `repeat_days` - (Optional) Collection of recurring dates for the policy validity period of the access control policy.
@@ -196,7 +196,7 @@ The following arguments are supported:
 
   -> **NOTE:**  When RepeatType is set to Permanent or None, RepeatStartTime is empty. When the RepeatType is Daily, Weekly, or Monthly, the RepeatStartTime must have a value and you need to set the repeat start time.
 
-* `repeat_type` - (Optional) The type of repetition for the policy validity period of the access control policy. Value:
+* `repeat_type` - (Optional, Computed) The type of repetition for the policy validity period of the access control policy. Value:
   - `Permanent` (default): Always
   - `None`: Specify a single time
   - `Daily`: Daily

@@ -52,12 +52,12 @@ output "cen_transit_router_route_table_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Transit Router Route Table IDs.
+* `ids` - (Optional, Computed, List) A list of Transit Router Route Table IDs.
 * `name_regex` - (Optional) A regex string to filter results by Transit Router Route Table name.
 * `transit_router_id` - (Required) The ID of the Enterprise Edition transit router.
 * `transit_router_route_table_type` - (Optional, Available since v1.229.1.) The type of the route table. Valid values: `System`, `Custom`.
-* `transit_router_route_table_status` - (Optional) The status of the route table. Valid values: `Creating`, `Active`, `Deleting`.
-* `status` - (Optional) The status of the route table. Valid values: `Creating`, `Active`, `Deleting`.
+* `transit_router_route_table_status` - (Optional) The status of the route table. Valid values: `Active`, `Creating`, `Deleting`, `Updating`.
+* `status` - (Optional) The status of the route table. Valid values: `Active`, `Creating`, `Deleting`, `Updating`.
 * `transit_router_route_table_ids` - (Optional, List) A list of ID of the CEN Transit Router Route Table.
 * `transit_router_route_table_names` - (Optional, List) A list of name of the CEN Transit Router Route Table.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

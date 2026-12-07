@@ -101,6 +101,13 @@ The following attributes are exported:
     `3`: importing.
     `4`: deleted.
 
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 30 mins) Used when create the resource.
+* `delete` - (Defaults to 60 mins) Used when delete the resource.
+
 ## Import
 
 EDAS cluster can be imported using the id, e.g.

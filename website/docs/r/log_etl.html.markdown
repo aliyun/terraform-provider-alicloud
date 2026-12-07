@@ -109,9 +109,9 @@ The following arguments are supported:
 * `display_name` - (Required) Log service etl job alias.
 * `schedule` - (Optional) Job scheduling type, the default value is Resident.
 * `etl_type` - (Optional) Log service etl type, the default value is `ETL`.
-* `status` - (Optional) Log project tags. the default value is RUNNING, Only 4 values are supported: `STARTING`，`RUNNING`，`STOPPING`，`STOPPED`.
-* `create_time` - (Optional) The etl job create time.
-* `last_modified_time` - (Optional) ETL job last modified time.
+* `status` - (Optional, Computed) Log project tags. the default value is RUNNING, Only 4 values are supported: `STARTING`，`RUNNING`，`STOPPING`，`STOPPED`.
+* `create_time` - (Optional, Computed) The etl job create time.
+* `last_modified_time` - (Optional, Computed) ETL job last modified time.
 * `access_key_id` - (Optional, Sensitive, Available since v1.261.0) Source logstore access key id.
 * `kms_encrypted_access_key_id` - (Optional) An KMS encrypts access key id used to a log etl job. If the `access_key_id` is filled in, this field will be ignored.
 * `kms_encryption_access_key_id_context` - (Optional) An KMS encryption context used to decrypt `kms_encrypted_access_key_id` before creating or updating an instance with `kms_encrypted_access_key_id`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set. When it is changed, the instance will reboot to make the change take effect.

@@ -98,7 +98,7 @@ resource "alicloud_rocketmq_account" "default" {
 
 The following arguments are supported:
 
-* `account_status` - (Optional) The status of the account. Valid values: `DISABLE`, `ENABLE`.
+* `account_status` - (Optional, Computed) The status of the account. Valid values: `DISABLE`, `ENABLE`.
 * `instance_id` - (Required, ForceNew) The instance ID.
 * `password` - (Required) The password of the account.
 * `username` - (Required, ForceNew) The username of the account.

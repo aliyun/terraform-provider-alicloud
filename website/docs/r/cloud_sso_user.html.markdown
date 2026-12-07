@@ -68,8 +68,8 @@ The following arguments are supported:
 * `email` - (Optional) The email address of the user. The email address must be unique within the directory. The email address can be up to 128 characters in length.
 * `first_name` - (Optional) The first name of the user. The first name can be up to 64 characters in length.
 * `last_name` - (Optional) The last name of the user. The last name can be up to 64 characters in length.
-* `mfa_authentication_settings` - (Optional, Available since v1.262.1) Specifies whether to enable MFA for the user. Default value: `Enabled`. Valid values: `Enabled`, `Disabled`.
-* `password` - (Optional, Available since v1.262.1) The new password. The password must contain the following types of characters: uppercase letters, lowercase letters, digits, and special characters. The password must be 8 to 32 characters in length.
+* `mfa_authentication_settings` - (Optional, Computed, Available since v1.262.1) Specifies whether to enable MFA for the user. Default value: `Enabled`. Valid values: `Enabled`, `Disabled`.
+* `password` - (Optional, Sensitive, Available since v1.262.1) The new password. The password must contain the following types of characters: uppercase letters, lowercase letters, digits, and special characters. The password must be 8 to 32 characters in length.
 * `status` - (Optional, Computed) The status of the user. Default value: `Enabled`. Valid values: `Enabled`, `Disabled`.
 * `tags` - (Optional, Map, Available since v1.262.1) The tag of the resource.
 * `user_name` - (Required, ForceNew) The username of the user. The username can contain digits, letters, and the following special characters: @_-. The username can be up to 64 characters in length.

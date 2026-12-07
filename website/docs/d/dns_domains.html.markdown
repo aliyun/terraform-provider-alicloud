@@ -35,7 +35,7 @@ The following arguments are supported:
 * `ali_domain` - (Optional, type: bool) Specifies whether the domain is from Alibaba Cloud or not.
 * `instance_id` - (Optional) Cloud analysis product ID.
 * `version_code` - (Optional) Cloud analysis version code.
-* `ids` - (Optional, Available since v1.53.0) A list of domain IDs.
+* `ids` - (Optional, Computed, Available since v1.53.0) A list of domain IDs.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `resource_group_id` - (Optional, Available since v1.59.0) The Id of resource group which the dns belongs.

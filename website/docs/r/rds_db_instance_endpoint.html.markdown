@@ -108,7 +108,7 @@ The following arguments are supported:
 * `vswitch_id` - (Required) The vSwitch ID of the internal endpoint.
 * `connection_string_prefix` - (Required) The IP address of the internal endpoint.
 * `port` - (Required) The port number of the internal endpoint. You can specify the port number for the internal endpoint.Valid values: `3000` to `5999`.
-* `db_instance_endpoint_description` - (Optional) The user-defined description of the endpoint.
+* `db_instance_endpoint_description` - (Optional, Computed) The user-defined description of the endpoint.
 * `node_items` - (Required) The information about the node that is configured for the endpoint.  It contains two sub-fields(`node_id` and weight). See [`node_items`](#node_items) below.
 
 ---

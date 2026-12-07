@@ -100,7 +100,7 @@ The following arguments are supported:
 * `db_instance_id` - (Required, ForceNew) The cluster ID.
 * `description` - (Optional) Note information.
 * `dml_auth_setting` - (Optional, List) Authorization information. See [`dml_auth_setting`](#dml_auth_setting) below.
-* `password` - (Required) Database account password. Set the following rules.
+* `password` - (Required, Sensitive) Database account password. Set the following rules.
   - Consists of at least three of uppercase letters, lowercase letters, numbers, and special characters.
   - Oh-! @#$%^& *()_+-= is a special character.
   - Length is 8~32 characters.

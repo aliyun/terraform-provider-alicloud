@@ -67,7 +67,7 @@ output "express_connect_router_vbr_child_instances_id_0" {
 
 The following attributes are exported:
 
-* `ids` - (Optional, List) A list of Vbr Child Instance IDs.
+* `ids` - (Optional, Computed, List) A list of Vbr Child Instance IDs.
 * `ecr_id` - (Required) The ID of the Express Connect Router instance.
 * `child_instance_id` - (Optional) The ID of the network instance to detach.
 * `child_instance_type` - (Optional) The type of the network instance. Valid values: `VBR`.

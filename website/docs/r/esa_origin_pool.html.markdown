@@ -102,7 +102,7 @@ resource "alicloud_esa_origin_pool" "default" {
 
 The following arguments are supported:
 
-* `enabled` - (Optional) Whether the source address pool is enabled:
+* `enabled` - (Optional, Computed) Whether the source address pool is enabled:
   - `true`: Enabled;
   - `false`: Not enabled.
 * `origin_pool_name` - (Required, ForceNew) The source address pool name.
@@ -127,7 +127,7 @@ The origins supports the following:
   - `OSS`:OSS address source station;
   - `S3`:AWS S3 Source station.
 * `weight` - (Optional, Int) Weight, 0-100.
-* `ip_version_policy` - (Optional, Available since v1.283.0) The IP protocol version for back-to-origin requests. Default value: `round_robin`. Valid values:
+* `ip_version_policy` - (Optional, Computed, Available since v1.283.0) The IP protocol version for back-to-origin requests. Default value: `round_robin`. Valid values:
   - `round_robin`: Randomly selects an IPv4 or IPv6 origin.
   - `ipv4_first`: Prioritizes IPv4 origins.
   - `ipv6_first`: Prioritizes IPv6 origins.

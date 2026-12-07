@@ -72,8 +72,8 @@ The following arguments are supported:
 * `application_name` - (Required, ForceNew) The name of the Application.
 * `deploy_region_id` - (Required, ForceNew) The region ID of the deployment.
 * `description` - (Optional, ForceNew) Application group description information.
-* `import_tag_key` - (Optional, ForceNew) The tag key must be passed in at the same time as the tag value (`import_tag_value`) or none, not just one. If both `import_tag_key` and `import_tag_value` are left empty, the default is app-{ApplicationName} (application name).
-* `import_tag_value` - (Optional, ForceNew) The tag value must be passed in at the same time as the tag key (`import_tag_key`) or none, not just one. If both `import_tag_key` and `import_tag_value` are left empty, the default is application group name.
+* `import_tag_key` - (Optional, ForceNew, Computed) The tag key must be passed in at the same time as the tag value (`import_tag_value`) or none, not just one. If both `import_tag_key` and `import_tag_value` are left empty, the default is app-{ApplicationName} (application name).
+* `import_tag_value` - (Optional, ForceNew, Computed) The tag value must be passed in at the same time as the tag key (`import_tag_key`) or none, not just one. If both `import_tag_key` and `import_tag_value` are left empty, the default is application group name.
 .
 
 ## Attributes Reference

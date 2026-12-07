@@ -57,7 +57,7 @@ output "first_instance_name" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of instance IDs to filter results.
+* `ids` - (Optional, Computed) A list of instance IDs to filter results.
 * `name_regex` - (Optional) A regex string to filter results by the instance name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.

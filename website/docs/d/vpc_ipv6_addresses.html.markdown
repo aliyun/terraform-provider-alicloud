@@ -53,7 +53,7 @@ output "vpc_ipv6_address_id_4" {
 The following arguments are supported:
 
 * `associated_instance_id` - (Optional) The ID of the instance that is assigned the IPv6 address.
-* `ids` - (Optional) A list of Ipv6 Address IDs.
+* `ids` - (Optional, Computed) A list of Ipv6 Address IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `status` - (Optional) The status of the IPv6 address. Valid values:`Pending` or `Available`.
   - `Pending`: The IPv6 address is being configured.

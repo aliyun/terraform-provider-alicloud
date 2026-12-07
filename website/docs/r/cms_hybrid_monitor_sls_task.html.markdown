@@ -111,7 +111,7 @@ resource "alicloud_cms_hybrid_monitor_sls_task" "default" {
 The following arguments are supported:
 
 * `attach_labels` - (Optional) The label of the monitoring task. See [`attach_labels`](#attach_labels) below.
-* `collect_interval` - (Optional) The interval at which metrics are collected. Valid values: `15`, `60`(default value). Unit: seconds.
+* `collect_interval` - (Optional, Computed) The interval at which metrics are collected. Valid values: `15`, `60`(default value). Unit: seconds.
 * `collect_target_type` - (Required, ForceNew) The type of the collection target, enter the name of the Logstore group.
 * `description` - (Optional) The description of the metric import task.
 * `namespace` - (Required, ForceNew) The name of the namespace.

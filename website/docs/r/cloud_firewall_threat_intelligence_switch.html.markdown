@@ -72,6 +72,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Threat Intelligence Switch.
+* `delete` - (Defaults to 5 mins) Used when delete the Threat Intelligence Switch.
 * `update` - (Defaults to 5 mins) Used when update the Threat Intelligence Switch.
 
 ## Import

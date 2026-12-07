@@ -182,9 +182,9 @@ The resources supports the following attributes:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 10 mins) Used when create the Network Acl.
-* `delete` - (Defaults to 10 mins) Used when delete the Network Acl.
-* `update` - (Defaults to 10 mins) Used when update the Network Acl.
+* `create` - (Defaults to 5 mins) Used when create the Network Acl.
+* `delete` - (Defaults to 5 mins) Used when delete the Network Acl.
+* `update` - (Defaults to 5 mins) Used when update the Network Acl.
 
 ## Import
 

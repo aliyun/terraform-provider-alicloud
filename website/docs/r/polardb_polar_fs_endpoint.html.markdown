@@ -40,7 +40,7 @@ resource "alicloud_polardb_polar_fs_endpoint" "example" {
 * `endpoint_type` - (Required, ForceNew, Available since v2.1.0) The endpoint type. Valid values: `Nas` and `S3Gateway`.
 * `vpc_id` - (Optional, ForceNew, Available since v2.1.0) The VPC ID.
 * `vswitch_id` - (Optional, ForceNew, Available since v2.1.0) The vSwitch ID.
-* `db_endpoint_description` - (Optional, ForceNew, Available since v2.1.0) The endpoint description.
+* `db_endpoint_description` - (Optional, ForceNew, Computed, Available since v2.1.0) The endpoint description.
 
 ## Attributes Reference
 
@@ -61,6 +61,13 @@ The address_items supports the following attributes:
 * `vpc_id` - (Available since v2.1.0) The VPC ID.
 * `vswitch_id` - (Available since v2.1.0) The vSwitch ID.
 * `net_type` - (Available since v2.1.0) The network type.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 30 mins) Used when create the resource.
+* `delete` - (Defaults to 10 mins) Used when delete the resource.
 
 ## Import
 

@@ -29,7 +29,7 @@ data "alicloud_cassandra_clusters" "cassandra" {
 The following arguments are supported:
 
 * `name_regex` - (Optional) A regex string to apply to the cluster name.
-* `ids` - (Optional) The list of Cassandra cluster ids.
+* `ids` - (Optional, Computed) The list of Cassandra cluster ids.
 * `tags` - (Optional, Available in 1.73.0) A mapping of tags to assign to the resource.
 * `output_file` - (Optional) The name of file that can save the collection of clusters after running `terraform plan`.
 

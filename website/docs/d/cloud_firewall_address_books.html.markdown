@@ -43,7 +43,7 @@ output "cloud_firewall_address_book_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Address Book IDs.
+* `ids` - (Optional, Computed, List) A list of Address Book IDs.
 * `name_regex` - (Optional) A regex string to filter results Address Book name.
 * `group_type` - (Optional) The type of the Address Book. Valid values: `ip`, `ipv6`, `domain`, `port`, `tag`, `asset`, `assetIpv6`.
 

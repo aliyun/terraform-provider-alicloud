@@ -83,7 +83,7 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, Computed) The ID of the resource group
 * `resource_group_name` - (Optional) Resource group name
 * `specification` - (Optional, Int) Package year and package month resource group specifications, unit CU
-* `tags` - (Optional, Computed, Map) The tag of the resource
+* `tags` - (Optional, Map) The tag of the resource
 
 ## Attributes Reference
 

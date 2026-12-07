@@ -133,7 +133,7 @@ output "alb_rule_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List)  A list of Rule IDs.
+* `ids` - (Optional, Computed, List)  A list of Rule IDs.
 * `name_regex` - (Optional) A regex string to filter results by Rule name.
 * `load_balancer_ids` - (Optional, List) The load balancer ids.
 * `listener_ids` - (Optional, List) The listener ids.

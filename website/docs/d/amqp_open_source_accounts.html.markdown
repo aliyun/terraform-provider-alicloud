@@ -121,6 +121,6 @@ The accounts supports the following attributes:
 
 * `description` - Description.
 * `instance_id` - Instance ID.
-* `password` - User password.
+* `password` - (Sensitive) User password.
 * `user_name` - User name.
 * `id` - The ID of the resource supplied above.

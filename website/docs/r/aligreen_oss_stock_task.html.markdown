@@ -149,6 +149,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Oss Stock Task.
+* `delete` - (Defaults to 5 mins) Used when delete the Oss Stock Task.
 
 ## Import
 

@@ -64,13 +64,13 @@ resource "alicloud_ebs_enterprise_snapshot_policy" "defaultPE3jjR" {
 
 The following arguments are supported:
 
-* `cross_region_copy_info` - (Optional) Snapshot replication information. See [`cross_region_copy_info`](#cross_region_copy_info) below.
+* `cross_region_copy_info` - (Optional, Computed) Snapshot replication information. See [`cross_region_copy_info`](#cross_region_copy_info) below.
 * `desc` - (Optional) Description information representing the resource.
 * `enterprise_snapshot_policy_name` - (Required) The name of the resource.
 * `resource_group_id` - (Optional, Computed) The ID of the resource group.
 * `retain_rule` - (Required) Snapshot retention policy representing resources. See [`retain_rule`](#retain_rule) below.
 * `schedule` - (Required) The scheduling plan that represents the resource. See [`schedule`](#schedule) below.
-* `special_retain_rules` - (Optional, ForceNew) Snapshot special retention rules. See [`special_retain_rules`](#special_retain_rules) below.
+* `special_retain_rules` - (Optional, ForceNew, Computed) Snapshot special retention rules. See [`special_retain_rules`](#special_retain_rules) below.
 * `status` - (Optional, Computed) The status of the resource.
 * `storage_rule` - (Optional) Snapshot storage policy. See [`storage_rule`](#storage_rule) below.
 * `tags` - (Optional, Map) The tag of the resource.

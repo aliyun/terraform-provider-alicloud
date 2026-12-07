@@ -81,7 +81,7 @@ The following arguments are supported:
   - Start with Chinese and English letters.
   - Can contain Chinese characters, English characters, underscores (_), dashes (-), and numbers, and can be 2 to 256 characters in length.
 * `account_name` - (Required, ForceNew) Account Name
-* `account_password` - (Required) Account Password
+* `account_password` - (Required, Sensitive) Account Password
 * `character_type` - (Optional, ForceNew, Computed, Available since v1.241.0) The account Comment Information type. Value:
   - `db`: shard account.
   - `normal`: The replica set account. (The default value).
@@ -102,6 +102,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Account.
+* `delete` - (Defaults to 5 mins) Used when delete the Account.
 * `update` - (Defaults to 5 mins) Used when update the Account.
 
 ## Import

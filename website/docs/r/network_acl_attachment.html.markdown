@@ -88,3 +88,11 @@ The resources mapping supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the network acl attachment. It is formatted as `<network_acl_id>:<a unique id>`.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 5 mins) Used when create the resource.
+* `delete` - (Defaults to 5 mins) Used when delete the resource.
+* `update` - (Defaults to 5 mins) Used when update the resource.

@@ -40,7 +40,7 @@ resource "alicloud_security_center_group" "example" {
 
 The following arguments are supported:
 
-* `group_id` - (Optional, ForceNew) GroupId.
+* `group_id` - (Optional, ForceNew, Computed) GroupId.
 * `group_name` - (Optional) GroupName.
 
 ## Attributes Reference

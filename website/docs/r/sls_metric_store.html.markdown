@@ -67,10 +67,10 @@ The following arguments are supported:
 * `auto_split` - (Optional) Specifies whether to automatically split shards. Default value: `true`.
 * `max_split_shard_count` - (Optional) The maximum number of shards to split when auto-split is enabled. Valid values: `0` to `256`. Default value: `64`.
 * `append_meta` - (Optional) Specifies whether to record the IP address of the requester. Default value: `false`.
-* `hot_ttl` - (Optional) The data retention period in the hot storage tier, in days. Minimum value is `7`. Set to `-1` to retain data in the hot storage tier for the entire TTL.
+* `hot_ttl` - (Optional, Computed) The data retention period in the hot storage tier, in days. Minimum value is `7`. Set to `-1` to retain data in the hot storage tier for the entire TTL.
 * `infrequent_access_ttl` - (Optional) The data retention period in the Infrequent Access (IA) storage tier, in days. It must be greater than `60`, and `hot_ttl + infrequent_access_ttl` must not be greater than `ttl`.
-* `mode` - (Optional, ForceNew) The type of the MetricStore. Valid values: `standard`. Default value: `standard`.
-* `encrypt_conf` - (Optional) The encryption configuration. See [`encrypt_conf`](#encrypt_conf) below.
+* `mode` - (Optional, ForceNew, Computed) The type of the MetricStore. Valid values: `standard`. Default value: `standard`.
+* `encrypt_conf` - (Optional, Computed) The encryption configuration. See [`encrypt_conf`](#encrypt_conf) below.
 
 ---
 
@@ -88,9 +88,9 @@ The `encrypt_conf` block supports:
 
 The encrypt_conf-user_cmk_info supports the following:
 
-* `cmk_key_id` - (Optional, ForceNew) The ID of the CMK (Customer Master Key).
-* `arn` - (Optional) The ARN of the RAM role that is authorized to use the CMK.
-* `region_id` - (Optional, ForceNew) The region ID of the CMK.
+* `cmk_key_id` - (Optional, ForceNew, Computed) The ID of the CMK (Customer Master Key).
+* `arn` - (Optional, Computed) The ARN of the RAM role that is authorized to use the CMK.
+* `region_id` - (Optional, ForceNew, Computed) The region ID of the CMK.
 
 ## Attributes Reference
 

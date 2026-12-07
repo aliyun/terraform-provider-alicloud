@@ -32,7 +32,7 @@ output "alicloud_dms_enterprise_database_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Database IDs.
+* `ids` - (Optional, Computed) A list of Database IDs.
 * `name_regex` - (Optional) A regex string to filter the results by the database Schema Name.
 * `instance_id` - (Required) The instance ID of the target database.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

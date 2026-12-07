@@ -95,7 +95,7 @@ resource "alicloud_db_database" "default" {
 The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew) The instance ID. You can call the DescribeDBInstances operation to query the instance ID.
-* `data_base_name` - (Optional, ForceNew, Available since v1.267.0) The name of the database.
+* `data_base_name` - (Optional, ForceNew, Computed, Available since v1.267.0) The name of the database.
 
   -> **NOTE:**
   The name must be 2 to 64 characters in length.

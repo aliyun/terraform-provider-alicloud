@@ -80,7 +80,7 @@ The following arguments are supported:
 * `scaling_group_id` - (Optional) Scaling group id the scaling rules belong to.
 * `type` - (Optional) Type of scaling rule.
 * `name_regex` - (Optional) A regex string to filter resulting scaling rules by name.
-* `ids` - (Optional) A list of scaling rule IDs.
+* `ids` - (Optional, Computed) A list of scaling rule IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

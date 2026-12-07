@@ -39,7 +39,7 @@ output "pvtz_zones_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List, Available since v1.53.0) A list of Zones IDs.
+* `ids` - (Optional, Computed, List, Available since v1.53.0) A list of Zones IDs.
 * `name_regex` - (Optional, Available since v1.107.0) A regex string to filter results by Zone name.
 * `keyword` - (Optional) The keyword of the zone name.
 * `resource_group_id` - (Optional, Available since v1.107.0) The ID of the resource group to which the zone belongs.

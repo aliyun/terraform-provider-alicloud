@@ -97,11 +97,11 @@ Terraform cannot destroy resource `alicloud_gpdb_backup_policy`. Terraform will 
 
 The following arguments are supported:
 
-* `backup_retention_period` - (Optional) Data backup retention days.
+* `backup_retention_period` - (Optional, Computed) Data backup retention days.
 * `db_instance_id` - (Required, ForceNew) The instance ID.
 
   -> **NOTE:**  You can call the [DescribeDBInstances](~~ 86911 ~~) operation to view the details of all AnalyticDB PostgreSQL instances in the target region, including the instance ID.
-* `enable_recovery_point` - (Optional) Whether to enable automatic recovery points. Value Description:
+* `enable_recovery_point` - (Optional, Computed) Whether to enable automatic recovery points. Value Description:
   - **true**: enabled.
   - **false**: Closed.
 * `preferred_backup_period` - (Required) Data backup cycle. Separate multiple values with commas (,). Value Description:
@@ -113,7 +113,7 @@ The following arguments are supported:
   - **Saturday**: Saturday.
   - **Sunday**: Sunday.
 * `preferred_backup_time` - (Required) Data backup time. Format: HH:mmZ-HH:mmZ(UTC time).
-* `recovery_point_period` - (Optional) Recovery point frequency. Value Description:
+* `recovery_point_period` - (Optional, Computed) Recovery point frequency. Value Description:
   - **1**: Hourly.
   - **2**: Every two hours.
   - **4**: Every four hours.
@@ -130,6 +130,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Backup Policy.
+* `delete` - (Defaults to 5 mins) Used when delete the Backup Policy.
 * `update` - (Defaults to 5 mins) Used when update the Backup Policy.
 
 ## Import

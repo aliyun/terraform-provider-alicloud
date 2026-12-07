@@ -92,11 +92,11 @@ resource "alicloud_bastionhost_user" "ram_user" {
 The following arguments are supported:
 
 * `comment` - (Optional) Specify the New of the User That Created the Remark Information. Supports up to 500 Characters.
-* `display_name` - (Optional) Specify the New Created the User's Display Name. Supports up to 128 Characters.
+* `display_name` - (Optional, Computed) Specify the New Created the User's Display Name. Supports up to 128 Characters.
 * `email` - (Optional) Specify the New User's Mailbox.
 * `instance_id` - (Required, ForceNew) You Want to Query the User the Bastion Host ID of.
 * `mobile` - (Optional) Specify the New of the User That Created a Different Mobile Phone Number from Your.
-* `mobile_country_code` - (Optional) Specify the New Create User Mobile Phone Number of the International Domain Name. The Default Value Is the CN. Valid Values:
+* `mobile_country_code` - (Optional, Computed) Specify the New Create User Mobile Phone Number of the International Domain Name. The Default Value Is the CN. Valid Values:
   * CN: Mainland China (+86)
   * HK: hong Kong, China (+852)
   * MO: Macau, China (+853)
@@ -125,7 +125,7 @@ The following arguments are supported:
 
   -> **NOTE:** From version 1.199.0, `source` can be set to `AD`, `LDAP`.
 * `source_user_id` - (Optional, ForceNew) Specify the Newly Created User Is Uniquely Identified. Indicates That the Parameter Is a Bastion Host Corresponding to the User with the Ram User's Unique Identifier. The Newly Created User Source Grant Permission to a RAM User (That Is, Source Used as a Ram), this Parameter Is Required. You Can Call Access Control of Listusers Interface from the Return Data Userid to Obtain the Parameters.
-* `status` - (Optional) The status of the resource. Valid values: `Frozen`, `Normal`, `RemoteDNChanged`.
+* `status` - (Optional, Computed) The status of the resource. Valid values: `Frozen`, `Normal`, `RemoteDNChanged`.
 
   -> **NOTE:** Set to `Frozen` to lock the account, or `Normal` to unlock it. `RemoteDNChanged` is only returned by the API to indicate that the user's remote DN (Distinguished Name) setting is incorrect; configuring it takes no effect.
 * `user_name` - (Required, ForceNew) Specify the New User Name. This Parameter Is Only by Letters, Lowercase Letters, Numbers, and Underscores (_), Supports up to 128 Characters.

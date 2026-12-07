@@ -61,7 +61,7 @@ resource "alicloud_ecs_elasticity_assurance" "default" {
 
 The following arguments are supported:
 
-* `assurance_times` - (Optional, ForceNew) The total number of times that the elasticity assurance can be applied. Set the value to Unlimited. This value indicates that the elasticity assurance can be applied an unlimited number of times within its effective duration. Default value: `Unlimited`.
+* `assurance_times` - (Optional, ForceNew, Computed) The total number of times that the elasticity assurance can be applied. Set the value to Unlimited. This value indicates that the elasticity assurance can be applied an unlimited number of times within its effective duration. Default value: `Unlimited`.
 * `auto_renew` - (Optional, Bool, Available since v1.261.0) Specifies whether to enable auto-renewal for the elasticity assurance. Valid values:
   - true
   - false
@@ -73,7 +73,7 @@ Default value: `false`.
   - Default value when `PeriodUnit` is set to Year: 12.
 
   -> **NOTE:**  If you set `AutoRenew` to true, you must specify this parameter.
-* `auto_renew_period_unit` - (Optional, Available since v1.261.0) Unit of duration. Value range:
+* `auto_renew_period_unit` - (Optional, Computed, Available since v1.261.0) Unit of duration. Value range:
   - Month: Month
   - Year: Year
 
@@ -88,10 +88,10 @@ Default value: `Year`
   - When the `period_unit` parameter is set to Month, the valid values are 1, 2, 3, 4, 5, 6, 7, 8, and 9.
   - When the `period_unit` parameter is set to Year, the valid values are 1, 2, 3, 4, and 5.
 * `period_unit` - (Optional) Duration unit. Value range:-Month: Month-Year: YearDefault value: Year
-* `private_pool_options_match_criteria` - (Optional, ForceNew) The matching mode of flexible guarantee service. Possible values:-Open: flexible guarantee service for Open mode.-Target: specifies the flexible guarantee service of the mode.
-* `private_pool_options_name` - (Optional) The name of the flexible protection service.
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
-* `start_time` - (Optional, ForceNew) Flexible guarantee service effective time.
+* `private_pool_options_match_criteria` - (Optional, ForceNew, Computed) The matching mode of flexible guarantee service. Possible values:-Open: flexible guarantee service for Open mode.-Target: specifies the flexible guarantee service of the mode.
+* `private_pool_options_name` - (Optional, Computed) The name of the flexible protection service.
+* `resource_group_id` - (Optional, ForceNew, Computed) The ID of the resource group.
+* `start_time` - (Optional, ForceNew, Computed) Flexible guarantee service effective time.
 * `tags` - (Optional) The tag key-value pair information bound by the elastic guarantee service.
 * `zone_ids` - (Required, ForceNew, List) The zone ID of the region to which the elastic Protection Service belongs. Currently, only the creation of flexible protection services in one available area is supported.
 

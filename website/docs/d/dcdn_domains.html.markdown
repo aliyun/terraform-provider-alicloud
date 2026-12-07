@@ -29,7 +29,7 @@ output "domain_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list ids of DCDN Domain.
+* `ids` - (Optional, Computed) A list ids of DCDN Domain.
 * `name_regex` - (Optional) A regex string to filter results by the DCDN Domain.
 * `change_end_time` - (Optional) The end time of the update. Specify the time in the ISO 8601 standard in the `yyyy-MM-ddTHH:mm:ssZ` format. The time must be in UTC.
 * `change_start_time` - (Optional) The start time of the update. Specify the time in the ISO 8601 standard in the `yyyy-MM-ddTHH:mm:ssZ` format. The time must be in UTC.

@@ -76,7 +76,7 @@ The following arguments are supported:
   - receive_last: Keep the last backup set.
 
   -> **NOTE:**   The default value is delete_all.
-* `cpu_arch` - (Optional, ForceNew, Available since v1.230.0) Cpu architecture, x86, arm. If no, the default value is x86
+* `cpu_arch` - (Optional, ForceNew, Computed, Available since v1.230.0) Cpu architecture, x86, arm. If no, the default value is x86
 
 * `disk_size` - (Required, Int) The size of the storage space, in GB.
 

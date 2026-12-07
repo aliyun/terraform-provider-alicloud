@@ -155,3 +155,11 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 * `create` - (Defaults to 90 mins) Used when creating the kubernetes cluster (until it reaches the initial `running` status).
 * `update` - (Defaults to 60 mins) Used when activating the kubernetes cluster when necessary during update.
 * `delete` - (Defaults to 60 mins) Used when terminating the kubernetes cluster.
+
+## Import
+
+Cs Kubernetes Permissions can be imported using the id, e.g.
+
+```shell
+$ terraform import alicloud_cs_kubernetes_permissions.example <id>
+```

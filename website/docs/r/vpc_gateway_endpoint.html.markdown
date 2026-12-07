@@ -76,7 +76,7 @@ The following arguments are supported:
 * `gateway_endpoint_descrption` - (Optional) The description of the VPC gateway endpoint.
 The length of the description information is between 1 and 255 characters.
 * `gateway_endpoint_name` - (Optional) The name of the VPC gateway endpoint.
-* `policy_document` - (Optional, JsonString) Access control policies for cloud services. This parameter is required when the cloud service is oss. For details about the syntax and structure of access policies, see [syntax and structure of permission Policies](https://help.aliyun.com/document_detail/93739.html).
+* `policy_document` - (Optional, String) Access control policies for cloud services. This parameter is required when the cloud service is oss. For details about the syntax and structure of access policies, see [syntax and structure of permission Policies](https://help.aliyun.com/document_detail/93739.html).
 * `resource_group_id` - (Optional, Computed) The ID of the resource group to which the instance belongs.
 * `route_tables` - (Optional, Computed, Set, Available since v1.244.0) The ID list of the route table associated with the VPC gateway endpoint.
 

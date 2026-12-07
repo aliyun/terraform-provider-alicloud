@@ -30,7 +30,7 @@ output "first_policy_version_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of policy version IDs.
+* `ids` - (Optional, Computed) A list of policy version IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `policy_name` - (Required) The name of the policy.
 * `policy_type` - (Required) The type of the policy. Valid values:`Custom` and `System`.

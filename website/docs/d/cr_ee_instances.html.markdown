@@ -31,7 +31,7 @@ output "output" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of ids to filter results by instance id.
+* `ids` - (Optional, Computed) A list of ids to filter results by instance id.
 * `name_regex` - (Optional) A regex string to filter results by instance name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `enable_details` - (Optional, Available in 1.132.0+) Default to `false`. Set it to true can output instance authorization token.

@@ -115,8 +115,8 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Child Instance Route Entry To Attachment.
-* `delete` - (Defaults to 5 mins) Used when delete the Child Instance Route Entry To Attachment.
+* `create` - (Defaults to 6 mins) Used when create the Child Instance Route Entry To Attachment.
+* `delete` - (Defaults to 6 mins) Used when delete the Child Instance Route Entry To Attachment.
 
 ## Import
 

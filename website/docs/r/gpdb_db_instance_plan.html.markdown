@@ -98,12 +98,12 @@ The following arguments are supported:
 
 * `db_instance_id` - (Required, ForceNew) The ID of the GPDB instance.
 * `db_instance_plan_name` - (Required) The name of the Plan.
-* `plan_type` - (Required, ForceNew) The type of the Plan. Valid values: `PauseResume`, `Resize`.
+* `plan_type` - (Required, ForceNew) The type of the Plan. Valid values: `ModifySpec`, `PauseResume`, `Resize`.
 * `plan_schedule_type` - (Required, ForceNew) The execution mode of the plan. Valid values: `Postpone`, `Regular`.
-* `plan_start_date` - (Optional) The start time of the Plan.
+* `plan_start_date` - (Optional, Computed) The start time of the Plan.
 * `plan_end_date` - (Optional) The end time of the Plan.
 * `plan_desc` - (Optional) The description of the Plan.
-* `status` - (Optional) The Status of the Plan. Valid values: `active`, `cancel`.
+* `status` - (Optional, Computed) The Status of the Plan. Valid values: `active`, `cancel`.
 * `plan_config` - (Required, Set) The execution information of the plan. See [`plan_config`](#plan_config) below.
 
 ---
@@ -125,7 +125,7 @@ The plan_config supports the following:
 
 The resume supports the following:
 
-* `execute_time` - (Optional) The executed time of the Plan.
+* `execute_time` - (Optional, Computed) The executed time of the Plan.
 * `plan_cron_time` - (Optional) The Cron Time of the plan.
 
 ---
@@ -134,7 +134,7 @@ The resume supports the following:
 
 The pause supports the following:
 
-* `execute_time` - (Optional) The executed time of the Plan.
+* `execute_time` - (Optional, Computed) The executed time of the Plan.
 * `plan_cron_time` - (Optional) The Cron Time of the plan.
 
 ---
@@ -144,7 +144,7 @@ The pause supports the following:
 The scale_in supports the following:
 
 * `segment_node_num` - (Optional) The segment Node Num of the Plan.
-* `execute_time` - (Optional) The executed time of the Plan.
+* `execute_time` - (Optional, Computed) The executed time of the Plan.
 * `plan_cron_time` - (Optional) The Cron Time of the plan.
 
 ---
@@ -154,7 +154,7 @@ The scale_in supports the following:
 The scale_out supports the following:
 
 * `segment_node_num` - (Optional) The segment Node Num of the Plan.
-* `execute_time` - (Optional) The executed time of the Plan.
+* `execute_time` - (Optional, Computed) The executed time of the Plan.
 * `plan_cron_time` - (Optional) The Cron Time of the plan.
 
 ---
@@ -164,7 +164,7 @@ The scale_out supports the following:
 The scale_up supports the following:
 
 * `instance_spec` - (Optional) The specification of segment nodes of the Plan.
-* `execute_time` - (Optional) The executed time of the Plan.
+* `execute_time` - (Optional, Computed) The executed time of the Plan.
 * `plan_cron_time` - (Optional) The Cron Time of the plan.
 
 ---
@@ -174,7 +174,7 @@ The scale_up supports the following:
 The scale_down supports the following:
 
 * `instance_spec` - (Optional) The specification of segment nodes of the Plan.
-* `execute_time` - (Optional) The executed time of the Plan.
+* `execute_time` - (Optional, Computed) The executed time of the Plan.
 * `plan_cron_time` - (Optional) The Cron Time of the plan.
 
 ## Attributes Reference

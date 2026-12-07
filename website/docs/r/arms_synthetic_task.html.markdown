@@ -212,7 +212,7 @@ resource "alicloud_arms_synthetic_task" "default" {
 The following arguments are supported:
 
 * `available_assertions` - (Optional) Assertion List. See [`available_assertions`](#available_assertions) below.
-* `common_setting` - (Optional) Common settings. See [`common_setting`](#common_setting) below.
+* `common_setting` - (Optional, Computed) Common settings. See [`common_setting`](#common_setting) below.
 * `custom_period` - (Optional) Custom Cycle. See [`custom_period`](#custom_period) below.
 * `frequency` - (Required) Frequency.
 * `monitor_category` - (Required, ForceNew) Classification of selected monitors.

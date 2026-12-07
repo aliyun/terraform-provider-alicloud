@@ -94,10 +94,10 @@ The following attributes are exported:
 
 * `id` - The ID of the SSL-VPN client certificate.
 * `status` - (Computed) The status of the client certificate.
-* `ca_cert` - (Computed) The client ca cert.
-* `client_cert` - (Computed) The client cert.
-* `client_key` - (Computed) The client key.
-* `client_config` - (Computed) The vpn client config.
+* `ca_cert` - (Computed, Sensitive) The client ca cert.
+* `client_cert` - (Computed, Sensitive) The client cert.
+* `client_key` - (Computed, Sensitive) The client key.
+* `client_config` - (Computed, Sensitive) The vpn client config.
 
 ## Import
 

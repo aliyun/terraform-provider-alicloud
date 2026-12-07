@@ -80,6 +80,13 @@ The following arguments are supported:
 
 * `id` - This ID of this resource. It is formatted to `<policy_name>`:`<policy_type>`:`<principal_name>`:`<principal_type>`:`<resource_group_id>`. Before version 1.100.0, the value is `<policy_name>`:`<policy_type>`:`<principal_name>`:`<principal_type>`.
 
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 30 mins) Used when create the resource.
+* `delete` - (Defaults to 5 mins) Used when delete the resource.
+
 ## Import
 
 Resource Manager Policy Attachment can be imported using the id, e.g.

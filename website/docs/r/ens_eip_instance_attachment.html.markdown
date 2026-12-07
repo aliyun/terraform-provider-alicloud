@@ -104,8 +104,8 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Eip Instance Attachment.
-* `delete` - (Defaults to 5 mins) Used when delete the Eip Instance Attachment.
+* `create` - (Defaults to 10 mins) Used when create the Eip Instance Attachment.
+* `delete` - (Defaults to 10 mins) Used when delete the Eip Instance Attachment.
 
 ## Import
 

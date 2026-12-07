@@ -41,8 +41,8 @@ The following arguments are supported:
 * `net_type` - (Optional) The network type of the database instance. Valid values: `CLASSIC` and `VPC`. For more information about the valid values, see the description of the RegisterInstance operation.
 * `search_key` - (Optional) The keyword used to query database instances.
 * `tid` - (Optional) The ID of the tenant in Data Management (DMS) Enterprise.
-* `name_regex` - (Optional, Available since v1.100.0) A regex string to filter the results by the DMS Enterprise Instance `instance_alias`.
-* `instance_alias_regex` - (Optional) A regex string to filter the results by the DMS Enterprise Instance `instance_alias`.
+* `name_regex` - (Optional, Available since v1.100.0) A regex string to filter the results by the DMS Enterprise Instance `instance_alias`. It conflicts with `instance_alias_regex`.
+* `instance_alias_regex` - (Optional) A regex string to filter the results by the DMS Enterprise Instance `instance_alias`. It conflicts with `name_regex`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

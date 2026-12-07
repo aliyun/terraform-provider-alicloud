@@ -62,7 +62,7 @@ The following arguments are supported:
 * `quota_alarm_name` - (Required) The name of Quota Alarm.
 * `quota_dimensions` - (Optional, ForceNew) The Quota Dimensions. See [`quota_dimensions`](#quota_dimensions) below.
 * `threshold` - (Optional) The threshold of Quota Alarm.
-* `threshold_percent` - (Optional) The threshold percent of Quota Alarm.
+* `threshold_percent` - (Optional) The threshold percent of Quota Alarm. Exactly one of `threshold_percent` and `threshold` must be specified.
 * `threshold_type` - (Optional, Computed, Available in v1.206.0+) Quota alarm type. Value:
   - used: Quota used alarm.
   - usable: alarm for the remaining available quota.

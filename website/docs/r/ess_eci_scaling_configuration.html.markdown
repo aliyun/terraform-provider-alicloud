@@ -96,7 +96,7 @@ The following arguments are supported:
 * `force_delete` - (Optional) The eci scaling configuration will be deleted forcibly with deleting its scaling group.
   Default to `false`.
 * `scaling_group_id` - (Required, ForceNew) ID of the scaling group of a eci scaling configuration.
-* `scaling_configuration_name` - (Optional) Name shown for the scheduled task. which must contain 2-64 characters (
+* `scaling_configuration_name` - (Optional, Computed) Name shown for the scheduled task. which must contain 2-64 characters (
   English or Chinese), starting with numbers, English letters or Chinese characters, and can contain number,
   underscores `_`, hypens `-`, and decimal point `.`. If this parameter value is not specified, the default value is
   EciScalingConfigurationId.
@@ -165,7 +165,7 @@ The volume supports the following:
 * `host_path_volume_type` - (Optional, Available since v1.232.0) The type of the host path. Examples: File, Directory, and Socket.
 * `host_path_volume_path` - (Optional, Available since v1.232.0) The absolute path on the host.
 * `config_file_volume_default_mode` - (Optional, Available since v1.232.0) The default permissions on the ConfigFileVolume.
-* `empty_dir_volume_medium` - (Optional, Available since v1.232.0) The storage medium of the EmptyDirVolume. If you leave this parameter empty, the file system of the node is used as the storage medium. If you set this parameter to memory, the memory is used as the storage medium.
+* `empty_dir_volume_medium` - (Optional, Computed, Available since v1.232.0) The storage medium of the EmptyDirVolume. If you leave this parameter empty, the file system of the node is used as the storage medium. If you set this parameter to memory, the memory is used as the storage medium.
 * `empty_dir_volume_size_limit` - (Optional, Available since v1.232.0) The storage size of the EmptyDirVolume. Unit: GiB or MiB.
 * `type` - (Optional) The type of the volume.
 * `config_file_volume_config_file_to_paths` - (Optional) ConfigFileVolumeConfigFileToPaths.
@@ -251,7 +251,7 @@ The volume_mount supports the following:
 * `name` - (Optional) The name of the mounted volume.
 * `read_only` - (Optional) Default to `false`.
 * `sub_path` - (Optional, Available since 1.232.0) The subdirectory of volume N.
-* `mount_propagation` - (Optional, Available since 1.232.0) The mount propagation settings of volume N. Mount propagation enables volumes mounted on one container to be shared among other containers within the same pod or across distinct pods residing on the same node. Valid values: `None`, `HostToCotainer`, `Bidirectional`.
+* `mount_propagation` - (Optional, Computed, Available since 1.232.0) The mount propagation settings of volume N. Mount propagation enables volumes mounted on one container to be shared among other containers within the same pod or across distinct pods residing on the same node. Valid values: `None`, `HostToCotainer`, `Bidirectional`.
 
 ---
 
@@ -374,7 +374,7 @@ The volume_mount supports the following:
 * `name` - (Optional) The name of the mounted volume.
 * `read_only` - (Optional) Default to `false`.
 * `sub_path` - (Optional, Available since v1.232.0) The subdirectory of volume N.
-* `mount_propagation` - (Optional, Available since v1.232.0) The mount propagation settings of volume N. Mount propagation enables volumes mounted on one container to be shared among other containers within the same pod or across distinct pods residing on the same node. Valid values: `None`, `HostToCotainer`, `Bidirectional`.
+* `mount_propagation` - (Optional, Computed, Available since v1.232.0) The mount propagation settings of volume N. Mount propagation enables volumes mounted on one container to be shared among other containers within the same pod or across distinct pods residing on the same node. Valid values: `None`, `HostToCotainer`, `Bidirectional`.
 
 ---
 
@@ -396,6 +396,13 @@ The acr_registry_info supports the following:
 The following attributes are exported:
 
 * `id` - The eci scaling configuration ID.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 3 mins) Used when create the resource.
+* `delete` - (Defaults to 3 mins) Used when delete the resource.
 
 ## Import
 

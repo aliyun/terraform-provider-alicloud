@@ -232,7 +232,7 @@ resource "alicloud_ehpc_queue" "default" {
 
 The following arguments are supported:
 * `cluster_id` - (Optional, ForceNew, Computed) The cluster ID.
-You can call the [ListClusters](~~87116~~) operation to query the cluster ID.
+You can call the [ListClusters](https://help.aliyun.com/document_detail/87116.html) operation to query the cluster ID.
 * `compute_nodes` - (Optional, Computed, List) The hardware configurations of the compute nodes in the queue. Valid values of N: 1 to 10. See [`compute_nodes`](#compute_nodes) below.
 * `enable_scale_in` - (Optional, Computed) Specifies whether to enable auto scale-in for the queue. Valid values:
 
@@ -266,7 +266,7 @@ The compute_nodes supports the following:
 * `period` - (Optional, Int) Period
 * `period_unit` - (Optional) PeriodUnit
 * `spot_price_limit` - (Optional, Float) SpotPriceLimit
-* `spot_strategy` - (Optional) SpotStrategy
+* `spot_strategy` - (Optional, Computed) SpotStrategy
 * `system_disk` - (Optional, List) SystemDisk See [`system_disk`](#compute_nodes-system_disk) below.
 
 ---

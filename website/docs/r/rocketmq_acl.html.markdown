@@ -112,7 +112,7 @@ The following arguments are supported:
   - If `resource_type` is set to `Group`. Valid values: `Sub`.
 * `decision` - (Required) The decision result of the authorization. Valid values: `Deny`, `Allow`.
 * `instance_id` - (Required, ForceNew) The instance ID.
-* `ip_whitelists` - (Optional, List) The IP address whitelists.
+* `ip_whitelists` - (Optional, Computed, List) The IP address whitelists.
 * `resource_name` - (Required, ForceNew) The name of the resource on which you want to grant permissions.
 * `resource_type` - (Required, ForceNew) The type of the resource on which you want to grant permissions. Valid values: `Group`, `Topic`.
 * `username` - (Required, ForceNew) The username of the account.

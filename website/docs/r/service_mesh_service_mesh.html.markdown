@@ -244,7 +244,7 @@ The extra_configuration supports the following:
 The load_balancer supports the following:
 
 * `api_server_public_eip` - (Optional, ForceNew) Indicates whether to use the IP address of a public network exposed API Server
-* `pilot_public_eip` - (Optional, ForceNew) Indicates whether to use the IP address of a public network exposure Istio Pilot.
+* `pilot_public_eip` - (Optional, ForceNew, Computed) Indicates whether to use the IP address of a public network exposure Istio Pilot.
 
   -> **NOTE:** : This field has been deprecated and is readonly as of 1.232.0. Use pilot_public_eip_id instead.
 * `pilot_public_eip_id` - (Optional, Available since v1.232.0) the EIP instance id of Pilot load balancer.
@@ -311,7 +311,7 @@ The mesh_config-control_plane_log supports the following:
 The mesh_config-kiali supports the following:
 
 * `auth_strategy` - (Optional, Computed, Available since v1.232.0) The authentication strategy used when logging into the mesh topology. In data plane deployment mode, the mesh topology can use token, openid, or ramoauth authentication strategies; in managed mode, the mesh topology can use openid or ramoauth authentication strategies.
-* `custom_prometheus_url` - (Optional, Available since v1.232.0) When the mesh topology cannot automatically use the integrated ARMS Prometheus, you need to use this property to specify a custom Prometheus HTTP API Url. The corresponding Prometheus instance needs to have been configured to collect Istio metrics in the cluster within the service mesh.
+* `custom_prometheus_url` - (Optional, Computed, Available since v1.232.0) When the mesh topology cannot automatically use the integrated ARMS Prometheus, you need to use this property to specify a custom Prometheus HTTP API Url. The corresponding Prometheus instance needs to have been configured to collect Istio metrics in the cluster within the service mesh.
 * `enabled` - (Optional) Whether to enable kiali, you must first open the collection Prometheus, when the configuration update is false, the system automatically set this value to false)
 * `integrate_clb` - (Optional, Available since v1.232.0) Whether to integrate CLB for mesh topology services to provide external access.
 * `kiali_arms_auth_tokens` - (Optional, Available since v1.232.0) When the mesh topology automatically uses the integrated ARMS Prometheus, if the ARMS Prometheus instance in the cluster has token authentication enabled, you need to use this property to provide the corresponding authentication token for the mesh topology. The key of the property is the Kubernetes cluster id, and the value is the authentication token of the ARMS Prometheus instance corresponding to the cluster. (Service mesh instance version 1.15.3.113 or above is required)
@@ -488,7 +488,7 @@ The network supports the following attributes:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Service Mesh.
+* `create` - (Defaults to 10 mins) Used when create the Service Mesh.
 * `delete` - (Defaults to 20 mins) Used when delete the Service Mesh.
 * `update` - (Defaults to 10 mins) Used when update the Service Mesh.
 

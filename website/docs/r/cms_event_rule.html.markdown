@@ -60,7 +60,7 @@ The following arguments are supported:
 * `group_id` - (Optional) The ID of the application group to which the event-triggered alert rule belongs.
 * `silence_time` - (Optional, Int) The silence time.
 * `description` - (Optional) The description of the event-triggered alert rule.
-* `status` - (Optional) The status of the resource. Valid values: `ENABLED`, `DISABLED`.
+* `status` - (Optional, Computed) The status of the resource. Valid values: `ENABLED`, `DISABLED`.
 * `event_pattern` - (Required, Set) Event mode, used to describe the trigger conditions for this event. See [`event_pattern`](#event_pattern) below.
 * `contact_parameters` - (Optional, Set, Available since v1.211.1) The information about the alert contact groups that receive alert notifications. See [`contact_parameters`](#contact_parameters) below.
 * `webhook_parameters` - (Optional, Set, Available since v1.211.1) The information about the callback URLs that are used to receive alert notifications. See [`webhook_parameters`](#webhook_parameters) below.

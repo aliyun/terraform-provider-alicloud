@@ -85,11 +85,11 @@ resource "alicloud_rds_account" "default" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Optional, ForceNew) The ID of the instance.
-* `account_description` - (Optional) The description of the account. The value must be 2 to 256 characters in length. The value can contain letters, digits, underscores (_), and hyphens (-), and must start with a letter.
+* `db_instance_id` - (Optional, ForceNew, Computed) The ID of the instance.
+* `account_description` - (Optional, Computed) The description of the account. The value must be 2 to 256 characters in length. The value can contain letters, digits, underscores (_), and hyphens (-), and must start with a letter.
 
   -> **NOTE:** The name cannot start with http:// or https://.
-* `account_name` - (Optional, ForceNew) The name of the database account.
+* `account_name` - (Optional, ForceNew, Computed) The name of the database account.
   * The name must be unique.
   * The name can contain lowercase letters, digits, and underscores (_). For MySQL databases, the name can contain uppercase letters.
   * The name must start with a letter and end with a letter or digit.
@@ -109,7 +109,7 @@ The following arguments are supported:
   * Special characters include ! @ # $ % ^ & * ( ) _ + - =
 * `account_password_wo` - (Optional, Available since v2.0.0-beta5) The write-only password of the account. It is only sent to the server when the resource is created or the `account_password_wo_version` changes and is never stored in the state or plan. It requires Terraform v1.11.0 or later and must be used together with `account_password_wo_version`. It conflicts with `account_password`, `password` and `kms_encrypted_password`, and one of the four password sources must be set.
 * `account_password_wo_version` - (Optional, Available since v2.0.0-beta5) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `account_password_wo` changes.
-* `account_type` - (Optional, ForceNew) The account type. Valid values:
+* `account_type` - (Optional, ForceNew, Computed) The account type. Valid values:
   * Normal: standard account (default).
   * Super: privileged account.
   * Sysadmin: system admin account. The account type is available only for ApsaraDB RDS for SQL Server instances.

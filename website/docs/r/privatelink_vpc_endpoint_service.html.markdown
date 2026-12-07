@@ -82,7 +82,7 @@ The `resource` block supports the following:
   - `alb`: Application Load Balancer (ALB).
   - `nlb`: Network Load Balancer (NLB).
   - `gwlb`: Gateway Load Balancer (GWLB).
-* `zone_id` - (Optional) The zone ID of the service resource.
+* `zone_id` - (Optional, Computed) The zone ID of the service resource.
 
 ## Attributes Reference
 

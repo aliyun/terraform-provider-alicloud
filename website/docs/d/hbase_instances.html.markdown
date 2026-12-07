@@ -28,7 +28,7 @@ data "alicloud_hbase_instances" "hbase" {
 The following arguments are supported:
 
 * `name_regex` - (Optional) A regex string to apply to the instance name.
-* `ids` - (Optional) The ids list of HBase instances
+* `ids` - (Optional, Computed) The ids list of HBase instances
 * `availability_zone` - (Optional) Instance availability zone.
 * `tags` - (Optional, Available in 1.73.0) A mapping of tags to assign to the resource.
 * `output_file` - (Optional) The name of file that can save the collection of instances after running `terraform plan`.

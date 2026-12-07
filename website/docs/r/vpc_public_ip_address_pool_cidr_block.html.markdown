@@ -75,6 +75,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Public Ip Address Pool Cidr Block.
 * `delete` - (Defaults to 5 mins) Used when delete the Public Ip Address Pool Cidr Block.
+* `update` - (Defaults to 5 mins) Used when update the Public Ip Address Pool Cidr Block.
 
 ## Import
 

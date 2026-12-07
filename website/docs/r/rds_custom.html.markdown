@@ -319,7 +319,7 @@ The data_disk supports the following:
 
 The system_disk supports the following:
 
-* `category` - (Optional, ForceNew) The system disk category. Valid values:
+* `category` - (Optional, ForceNew, Computed) The system disk category. Valid values:
   - `cloud_efficiency`: ultra disk.
   - `cloud_ssd`: standard SSD.
   - `cloud_essd` (default): ESSD.

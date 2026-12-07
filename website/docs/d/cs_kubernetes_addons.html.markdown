@@ -60,7 +60,7 @@ output "addons" {
 The following arguments are supported.
 
 * `cluster_id` - (Required) The id of kubernetes cluster.
-* `ids` - (Optional) A list of addon IDs. The id of addon consists of the cluster id and the addon name, with the structure `<cluster_ud>:<addon_name>`.
+* `ids` - (Optional, Computed) A list of addon IDs. The id of addon consists of the cluster id and the addon name, with the structure `<cluster_ud>:<addon_name>`.
 * `name_regex` - (Optional) A regex string to filter results by addon name.
 
 ## Attributes Reference

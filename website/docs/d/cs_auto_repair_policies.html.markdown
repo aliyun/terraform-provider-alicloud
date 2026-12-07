@@ -127,7 +127,7 @@ output "builtin_policy_rules" {
 The following arguments are supported:
 
 * `cluster_id` - (Required) The ID of the ACK cluster.
-* `ids` - (Optional) A list of auto repair policy IDs. The ID consists of the cluster ID and the policy ID, in the format of `<cluster_id>:<policy_id>`.
+* `ids` - (Optional, Computed) A list of auto repair policy IDs. The ID consists of the cluster ID and the policy ID, in the format of `<cluster_id>:<policy_id>`.
 * `name_regex` - (Optional) A regex string to filter results by policy name.
 * `type` - (Optional, Available since v2.3.0) The type of the auto repair policy. Valid values: `custom`, `builtin`.
 * `resource_sub_type` - (Optional, Available since v2.3.0) The subtype of the node pool that the policy applies to. Valid values: `ess`, `lingjun`. Builtin policies that cover several node pool types match every one of them.

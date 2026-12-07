@@ -194,7 +194,7 @@ The source_scheduled_event_parameters supports the following:
 
 * `schedule` - (Optional) Cron expression
 * `time_zone` - (Optional) The Cron execution time zone.
-* `user_data` - (Optional) JSON string
+* `user_data` - (Optional, Computed) JSON string
 
 ## Attributes Reference
 

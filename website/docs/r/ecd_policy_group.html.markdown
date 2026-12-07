@@ -100,11 +100,11 @@ The following arguments are supported:
 * `authorize_access_policy_rules` - (Optional) The rule of authorize access rule. See [`authorize_access_policy_rules`](#authorize_access_policy_rules) below.
 * `authorize_security_policy_rules` - (Optional) The policy rule. See [`authorize_security_policy_rules`](#authorize_security_policy_rules) below.
 * `clipboard` - (Optional, Computed) The clipboard policy. Valid values: `off`, `read`, `readwrite`.
-* `domain_list` - (Optional) The legacy domain access control list. The value must start with the rule type `[black:]` or `[white:]` followed by comma-separated domains that support the `*` wildcard, e.g. `[black:],*.example.com,www.example.com`.
+* `domain_list` - (Optional) The legacy domain access control list. The value must start with the rule type `[black:]` or `[white:]` followed by comma-separated domains that support the `*` wildcard, e.g. `[black:],*.example.com,www.example.com`. It conflicts with `domain_resolve_rule` and `domain_resolve_rule_type`.
 
   -> **NOTE:** `DomainList` is rejected by the service with `InvalidDomainRuleType` when the `[black:]`/`[white:]` prefix is missing. Removing `domain_list` that this configuration managed disables domain access control by sending `DomainResolveRuleType=OFF`, since `ModifyPolicyGroup` keeps omitted parameters and an empty `DomainList` alone cannot clear an existing configuration. Domain access control that was never recorded in state (for example changed out of band on a group this configuration never managed) is left untouched by unrelated updates; domain access control recorded in state — managed here or imported — plans a visible removal when the configuration drops it, and applying that removal sends the OFF. If the server has not converged to `off` yet, refresh keeps mirroring the rules it still reports, so the removal stays a visible diff and the next apply re-sends the OFF. Prefer `domain_resolve_rule_type` together with `domain_resolve_rule` for new configurations. Switching between `domain_list` and `domain_resolve_rule` in a single apply is rejected: disable domain access control first (`domain_resolve_rule_type = "off"` and drop the configured form), apply, then configure the other form.
 * `domain_resolve_rule_type` - (Optional, Computed, Available in 2.3.0+) The switch of the domain resolve policy. Valid values: `on`, `off`. Setting it to `off` disables and clears the domain access control configuration; drop the configured `domain_list`/`domain_resolve_rule` fields in the same apply, otherwise the plan is rejected. The switch is refreshed from the value the server reports, so drift against a configured value is detected and re-sent.
-* `domain_resolve_rule` - (Optional, Available in 2.3.0+) The list of domain resolve rules. See [`domain_resolve_rule`](#domain_resolve_rule) below.
+* `domain_resolve_rule` - (Optional, Available in 2.3.0+) The list of domain resolve rules. See [`domain_resolve_rule`](#domain_resolve_rule) below. It conflicts with `domain_list`.
 * `html_access` - (Optional, Computed) The access of html5. Valid values: `off`, `on`.
 * `html_file_transfer` - (Optional, Computed) The html5 file transfer. Valid values: `all`, `download`, `off`, `upload`.
 * `local_drive` - (Optional, Computed) Local drive redirect policy. Valid values: `readwrite`, `off`, `read`.
@@ -113,13 +113,13 @@ The following arguments are supported:
 * `visual_quality` - (Optional, Computed) The quality of visual. Valid values: `high`, `lossless`, `low`, `medium`.
 * `watermark` - (Optional, Computed) The watermark policy. Valid values: `off`, `on`.
 * `watermark_transparency` - (Optional, Computed) The watermark transparency. Valid values: `DARK`, `LIGHT`, `MIDDLE`.
-* `watermark_type` - (Optional) The type of watemark. Valid values: `EndUserId`, `HostName`.
+* `watermark_type` - (Optional, Computed) The type of watemark. Valid values: `EndUserId`, `HostName`.
 * `recording` - (Optional, Computed, Available in 1.171.0+) Whether to enable screen recording. Valid values: `off`, `alltime`, `period`.
 * `recording_start_time` - (Optional, Available in 1.171.0+) The start time of recording, value: `HH:MM:SS`. This return value is meaningful only when the value of `recording` is `period`.
 * `recording_end_time` - (Optional, Available in 1.171.0+) The end time of recording, value: `HH:MM:SS`. This return value is meaningful only when the value of `recording` is `period`.
 * `recording_fps` - (Optional, Computed, Available in 1.171.0+) The fps of recording. Valid values: `2`, `5`, `10`, `15`.
 * `camera_redirect` - (Optional, Computed, Available in 1.171.0+) Whether to enable local camera redirection. Valid values: `on`, `off`.
-* `recording_expires` - (Optional, Available in 1.186.0+) The screen recording video retention. Valid values between 30 and 180. This return value is meaningful only when the value of `recording` is `period` or `alltime`.
+* `recording_expires` - (Optional, Computed, Available in 1.186.0+) The screen recording video retention. Valid values between 30 and 180. This return value is meaningful only when the value of `recording` is `period` or `alltime`.
 * `internet_communication_protocol` - (Optional, Computed, Available in 2.2.0+) The network communication protocol. Valid values: `BOTH`, `TCP`.
 * `recording_duration` - (Optional, Computed, Available in 2.2.0+) The recording duration. Valid values: `10`, `20`, `30`, `60`.
 * `client_types` - (Optional, Available in 2.2.0+) The list of client type access rules used to control which clients can access cloud desktops. See [`client_types`](#client_types) below.

@@ -110,6 +110,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Vpc Endpoint Zone.
 * `delete` - (Defaults to 5 mins) Used when delete the Vpc Endpoint Zone.
+* `update` - (Defaults to 5 mins) Used when update the Vpc Endpoint Zone.
 
 ## Import
 

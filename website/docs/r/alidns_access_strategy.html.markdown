@@ -105,7 +105,7 @@ resource "alicloud_alidns_access_strategy" "default" {
 
 The following arguments are supported:
 
-* `access_mode` - (Optional) The primary/secondary switchover policy for address pool groups. Valid values: `AUTO`, `DEFAULT`, `FAILOVER`.
+* `access_mode` - (Optional, Computed) The primary/secondary switchover policy for address pool groups. Valid values: `AUTO`, `DEFAULT`, `FAILOVER`.
 * `default_addr_pool_type` - (Required) The type of the primary address pool. Valid values: `IPV4`, `IPV6`, `DOMAIN`.
 * `default_addr_pools` - (Required) List of primary address pool collections. See [`default_addr_pools`](#default_addr_pools) below for details.
 * `default_latency_optimization` - (Optional) Specifies whether to enable scheduling optimization for latency resolution for the primary address pool group. Valid values: `OPEN`, `CLOSE`.

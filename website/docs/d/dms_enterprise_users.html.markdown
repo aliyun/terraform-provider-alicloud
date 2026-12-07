@@ -36,7 +36,7 @@ The following arguments are supported:
 * `search_key` - (Optional) The keyword used to query users.
 * `status` - (Optional) The status of the user.
 * `tid` - (Optional) The ID of the tenant in DMS Enterprise.
-* `ids` - (Optional)  A list of DMS Enterprise User IDs (UID).
+* `ids` - (Optional, Computed)  A list of DMS Enterprise User IDs (UID).
 * `name_regex` - (Optional, Available in 1.100.0+) A regex string to filter the results by the DMS Enterprise User `nick_name`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

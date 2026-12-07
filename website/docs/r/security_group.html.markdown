@@ -99,12 +99,12 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, Computed, Available since v1.58.0) The ID of the resource group to which the security group belongs.
 
   -> **NOTE:** From version 1.115.0, `resource_group_id` can be modified.
-* `security_group_name` - (Optional, Available since v1.239.0) The name of the security group. The name must be `2` to `128` characters in length. The name must start with a letter or a Chinese character and cannot start with `http://` or `https://`. The name can contain Unicode characters under the Decimal Number category and the categories whose names contain Letter. The name can also contain colons (:), underscores (\_), periods (.), and hyphens (-).
-* `security_group_type` - (Optional, ForceNew, Available since v1.58.0) The type of the security group. Default value: `normal`. Valid values:
+* `security_group_name` - (Optional, Computed, Available since v1.239.0) The name of the security group. The name must be `2` to `128` characters in length. The name must start with a letter or a Chinese character and cannot start with `http://` or `https://`. The name can contain Unicode characters under the Decimal Number category and the categories whose names contain Letter. The name can also contain colons (:), underscores (\_), periods (.), and hyphens (-).
+* `security_group_type` - (Optional, ForceNew, Computed, Available since v1.58.0) The type of the security group. Default value: `normal`. Valid values:
   - `normal`: Basic security group.
   - `enterprise`: Advanced security group For more information, see [Advanced security groups](https://www.alibabacloud.com/help/en/ecs/advanced-security-groups).
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
-* `vpc_id` - (Optional, ForceNew) The ID of the VPC in which you want to create the security group.
+* `vpc_id` - (Optional, ForceNew, Computed) The ID of the VPC in which you want to create the security group.
 * `name` - (Optional, Deprecated since v1.239.0) Field `name` has been deprecated from provider version 1.239.0. New field `security_group_name` instead.
 * `inner_access` - (Optional, Bool, Deprecated since v1.55.3) Field `inner_access` has been deprecated from provider version 1.55.3. New field `inner_access_policy` instead.
 

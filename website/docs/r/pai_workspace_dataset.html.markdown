@@ -106,7 +106,7 @@ The following arguments are supported:
   CPFS2.0:'nas://.region//'.
 
   CPFS1.0 and CPFS2.0 are distinguished by the format of fsid: CPFS1.0 is cpfs-;CPFS2.0 is cpfs-.
-* `user_id` - (Optional, ForceNew) The ID of the dataset owner.
+* `user_id` - (Optional, ForceNew, Computed) The ID of the dataset owner.
 * `workspace_id` - (Required, ForceNew) The ID of the workspace where the dataset is located. For details about how to obtain the workspace ID, see [ListWorkspaces](~~ 449124 ~~).
 
   If this parameter is not configured, the default workspace is used. If the default workspace does not exist, an error is reported.

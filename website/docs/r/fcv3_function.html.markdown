@@ -160,7 +160,7 @@ The following arguments are supported:
 
 The code supports the following:
 
-* `checksum` - (Optional) The CRC-64 value of the function code package.
+* `checksum` - (Optional, Sensitive) The CRC-64 value of the function code package.
 * `oss_bucket_name` - (Optional) The name of the OSS Bucket that stores the function code ZIP package.
 * `oss_object_name` - (Optional) The name of the OSS Object that stores the function code ZIP package.
 * `zip_file` - (Optional) The Base 64 encoding of the function code ZIP package.
@@ -175,7 +175,7 @@ The custom_container_config supports the following:
 * `acr_instance_id` - (Optional, Deprecated since v1.228.0) ACR Enterprise version Image Repository ID, which must be entered when using ACR Enterprise version image. (Obsolete)
 * `command` - (Optional, List) Container startup parameters.
 * `entrypoint` - (Optional, List) Container start command.
-* `health_check_config` - (Optional, List) Function custom health check configuration See [`health_check_config`](#custom_container_config-health_check_config) below.
+* `health_check_config` - (Optional, Computed, List) Function custom health check configuration See [`health_check_config`](#custom_container_config-health_check_config) below.
 * `image` - (Optional) The container Image address.
 * `port` - (Optional, Int) The listening port of the HTTP Server when the custom container runs.
 * `registry_config` - (Optional, List) The configuration of the custom image registry. See [`registry_config`](#custom_container_config-registry_config) below.
@@ -186,12 +186,12 @@ The custom_container_config supports the following:
 
 The custom_container_config-health_check_config supports the following:
 
-* `failure_threshold` - (Optional, Int) The health check failure threshold. The system considers the health check failure when the health check fails. The value range is 1~120. The default value is 3.
-* `http_get_url` - (Optional) The URL of the container's custom health check.
-* `initial_delay_seconds` - (Optional, Int) The delay between the start of the container and the initiation of the health check. Value range 0~120. The default value is 0.
-* `period_seconds` - (Optional, Int) Health check cycle. The value range is 1~120. The default value is 3.
-* `success_threshold` - (Optional, Int) The threshold for the number of successful health checks. When the threshold is reached, the system considers that the health check is successful. The value range is 1~120. The default value is 1.
-* `timeout_seconds` - (Optional, Int) Health check timeout. Value range 1~3. The default value is 1.
+* `failure_threshold` - (Optional, Computed, Int) The health check failure threshold. The system considers the health check failure when the health check fails. The value range is 1~120. The default value is 3.
+* `http_get_url` - (Optional, Computed) The URL of the container's custom health check.
+* `initial_delay_seconds` - (Optional, Computed, Int) The delay between the start of the container and the initiation of the health check. Value range 0~120. The default value is 0.
+* `period_seconds` - (Optional, Computed, Int) Health check cycle. The value range is 1~120. The default value is 3.
+* `success_threshold` - (Optional, Computed, Int) The threshold for the number of successful health checks. When the threshold is reached, the system considers that the health check is successful. The value range is 1~120. The default value is 1.
+* `timeout_seconds` - (Optional, Computed, Int) Health check timeout. Value range 1~3. The default value is 1.
 
 ---
 
@@ -258,7 +258,7 @@ The custom_runtime_config supports the following:
 
 * `args` - (Optional, List) Instance startup parameters.
 * `command` - (Optional, List) Instance start command.
-* `health_check_config` - (Optional, List) Function custom health check configuration. See [`health_check_config`](#custom_runtime_config-health_check_config) below.
+* `health_check_config` - (Optional, Computed, List) Function custom health check configuration. See [`health_check_config`](#custom_runtime_config-health_check_config) below.
 * `port` - (Optional, Computed, Int) The listening port of the HTTP Server.
 
 ---
@@ -268,11 +268,11 @@ The custom_runtime_config supports the following:
 The custom_runtime_config-health_check_config supports the following:
 
 * `failure_threshold` - (Optional, Computed, Int) The health check failure threshold. The system considers the health check failure when the health check fails. The value range is 1~120. The default value is 3.
-* `http_get_url` - (Optional) The URL of the container's custom health check. No more than 2048 characters in length.
-* `initial_delay_seconds` - (Optional, Int) The delay between the start of the container and the initiation of the health check. Value range 0~120. The default value is 0.
-* `period_seconds` - (Optional, Int) Health check cycle. The value range is 1~120. The default value is 3.
-* `success_threshold` - (Optional, Int) The threshold for the number of successful health checks. When the threshold is reached, the system considers that the health check is successful. The value range is 1~120. The default value is 1.
-* `timeout_seconds` - (Optional, Int) Health check timeout. Value range 1~3. The default value is 1.
+* `http_get_url` - (Optional, Computed) The URL of the container's custom health check. No more than 2048 characters in length.
+* `initial_delay_seconds` - (Optional, Computed, Int) The delay between the start of the container and the initiation of the health check. Value range 0~120. The default value is 0.
+* `period_seconds` - (Optional, Computed, Int) Health check cycle. The value range is 1~120. The default value is 3.
+* `success_threshold` - (Optional, Computed, Int) The threshold for the number of successful health checks. When the threshold is reached, the system considers that the health check is successful. The value range is 1~120. The default value is 1.
+* `timeout_seconds` - (Optional, Computed, Int) Health check timeout. Value range 1~3. The default value is 1.
 
 ---
 
@@ -384,9 +384,9 @@ The oss_mount_config-mount_points supports the following:
 
 The vpc_config supports the following:
 
-* `security_group_id` - (Optional) Security group ID
+* `security_group_id` - (Optional, Computed) Security group ID
 * `vswitch_ids` - (Optional, List) Switch List
-* `vpc_id` - (Optional) VPC network ID
+* `vpc_id` - (Optional, Computed) VPC network ID
 
 ## Attributes Reference
 
@@ -423,7 +423,7 @@ The custom_container_config supports the following attributes:
 
 The acceleration_info supports the following attributes:
 
-* `status` - Image Acceleration Status (Deprecated)
+* `status` - (Deprecated) Image Acceleration Status (Deprecated)
 
 ---
 

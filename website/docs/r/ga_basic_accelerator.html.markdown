@@ -51,7 +51,7 @@ resource "alicloud_ga_basic_accelerator" "default" {
 The following arguments are supported:
 
 * `bandwidth_billing_type` - (Optional, ForceNew) The bandwidth billing method. Valid values: `BandwidthPackage`, `CDT`, `CDT95`.
-* `payment_type` - (Optional, ForceNew, Available since v1.208.1) The payment type. Default value: `Subscription`. Valid values: `PayAsYouGo`, `Subscription`.
+* `payment_type` - (Optional, ForceNew, Computed, Available since v1.208.1) The payment type. Default value: `Subscription`. Valid values: `PayAsYouGo`, `Subscription`.
 * `cross_border_status` - (Optional, Bool, Available since v1.208.1) Indicates whether cross-border acceleration is enabled. Default value: `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
@@ -74,7 +74,7 @@ The following arguments are supported:
 * `promotion_option_no` - (Optional, Available since v1.208.1) The code of the coupon.
 
   -> **NOTE:** The `promotion_option_no` takes effect only for accounts registered on the international site (alibabacloud.com).
-* `resource_group_id` - (Optional, Available since v1.226.0) The ID of the resource group.
+* `resource_group_id` - (Optional, Computed, Available since v1.226.0) The ID of the resource group.
 
   -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
 * `basic_accelerator_name` - (Optional) The name of the Global Accelerator Basic Accelerator instance.

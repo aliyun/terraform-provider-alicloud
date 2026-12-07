@@ -114,7 +114,7 @@ The following arguments are supported:
   - `DESCRIBE_CONFIGS`: query configuration, only available for Serverless instances.
 
   -> **NOTE:**  `acl_operation_types` is only supported for Serverless instances.
-* `acl_permission_type` - (Optional, ForceNew, Available since v1.270.0) Authorization method. Value:
+* `acl_permission_type` - (Optional, ForceNew, Computed, Available since v1.270.0) Authorization method. Value:
   - `DENY`: deny.
   - `ALLOW`: allow.
 
@@ -130,7 +130,7 @@ The following arguments are supported:
   - `Group`: consumer Group.
   - `Cluster`: the instance.
   - `TransactionalId`: transaction ID.
-* `host` - (Optional, ForceNew) The host of the acl.
+* `host` - (Optional, ForceNew, Computed) The host of the acl.
 
   -> **NOTE:** From version 1.270.0, `host` can be set.
 * `instance_id` - (Required, ForceNew) The instance ID.
@@ -145,11 +145,11 @@ The following attributes are exported:
 ## Timeouts
 
 -> **NOTE:** Available since v1.270.0.
-
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Sasl Acl.
 * `delete` - (Defaults to 5 mins) Used when delete the Sasl Acl.
+* `update` - (Defaults to 5 mins) Used when update the Sasl Acl.
 
 ## Import
 

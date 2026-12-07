@@ -56,10 +56,10 @@ resource "alicloud_dcdn_domain" "example" {
 
 The following arguments are supported:
 
-* `cert_id` - (Optional) The certificate ID. This parameter is required and valid only when `CertType` is set to `cas`. If you specify this parameter, an existing certificate is used.
-* `cert_name` - (Optional) The name of the new certificate. You can specify only one certificate name. This parameter is optional and valid only when `CertType` is set to `upload`.
-* `cert_region` - (Optional, Available since v1.227.1) The region of the SSL certificate. This parameter takes effect only when `CertType` is set to `cas`. Default value: `cn-hangzhou`. Valid values: `cn-hangzhou` and **ap-southeast-1**.
-* `cert_type` - (Optional) The certificate type.
+* `cert_id` - (Optional, Computed) The certificate ID. This parameter is required and valid only when `CertType` is set to `cas`. If you specify this parameter, an existing certificate is used.
+* `cert_name` - (Optional, Computed) The name of the new certificate. You can specify only one certificate name. This parameter is optional and valid only when `CertType` is set to `upload`.
+* `cert_region` - (Optional, Computed, Available since v1.227.1) The region of the SSL certificate. This parameter takes effect only when `CertType` is set to `cas`. Default value: `cn-hangzhou`. Valid values: `cn-hangzhou` and **ap-southeast-1**.
+* `cert_type` - (Optional, Computed) The certificate type.
   * `upload`: a user-uploaded SSL certificate.
   * `cas`: a certificate that is acquired through Certificate Management Service.
 
@@ -85,12 +85,12 @@ The following arguments are supported:
   - `global`: global
 
 * `sources` - (Optional) Source  See [`sources`](#sources) below.
-* `ssl_pri` - (Optional) The private key. Specify the private key only if you want to enable the SSL certificate.
+* `ssl_pri` - (Optional, Sensitive) The private key. Specify the private key only if you want to enable the SSL certificate.
 * `ssl_protocol` - (Optional) Specifies whether to enable the SSL certificate. Valid values:
   - `on`
   - `off`
 
-* `ssl_pub` - (Optional) The content of the SSL certificate. Specify the content of the SSL certificate only if you want to enable the SSL certificate.
+* `ssl_pub` - (Optional, Computed) The content of the SSL certificate. Specify the content of the SSL certificate only if you want to enable the SSL certificate.
 * `status` - (Optional, Computed) The status of the domain name. Valid values:
   - `online`: enabled
   - `offline`: disabled
@@ -115,7 +115,7 @@ The sources supports the following:
   - `ipaddr`: The origin is configured using an IP address.
   - `domain`: The origin is configured using a domain name.
   - `oss`: The origin is configured using the Internet domain name of an Alibaba Cloud Object Storage Service (OSS) bucket.
-* `weight` - (Optional) The weight of the origin if multiple origins are specified. Default to `10`.
+* `weight` - (Optional, Computed) The weight of the origin if multiple origins are specified. Default to `10`.
 
 ## Attributes Reference
 

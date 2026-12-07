@@ -104,8 +104,8 @@ The following arguments are supported:
 
 The parameters support the following:
 
-* `parameter_key` - (Required) The name of the template parameter.
-* `parameter_value` - (Required) The value of the template parameter.
+* `parameter_key` - (Optional) The name of the template parameter.
+* `parameter_value` - (Optional) The value of the template parameter.
 
 ## Attributes Reference
 

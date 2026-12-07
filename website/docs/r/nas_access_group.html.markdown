@@ -46,10 +46,10 @@ resource "alicloud_nas_access_group" "foo" {
 
 The following arguments are supported:
 
-* `access_group_name` - (Optional, ForceNew) The name of the permission group.
-* `access_group_type` - (Optional, ForceNew) Permission group types, including Vpc.
+* `access_group_name` - (Optional, ForceNew, Computed) The name of the permission group.
+* `access_group_type` - (Optional, ForceNew, Computed) Permission group types, including Vpc.
 * `description` - (Optional) Permission group description information.
-* `file_system_type` - (Optional, ForceNew, Computed) File system type.
+* `file_system_type` - (Optional, ForceNew) File system type.
 
 Value:
 

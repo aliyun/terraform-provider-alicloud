@@ -63,13 +63,13 @@ resource "alicloud_hbr_hana_instance" "example" {
 The following arguments are supported:
 
 * `vault_id` - (Required, ForceNew) The ID of the backup vault.
-* `alert_setting` - (Optional) The alert settings. Valid value: `INHERITED`, which indicates that the backup client sends alert notifications in the same way as the backup vault.
+* `alert_setting` - (Optional, Computed) The alert settings. Valid value: `INHERITED`, which indicates that the backup client sends alert notifications in the same way as the backup vault.
 * `ecs_instance_ids` - (Optional) The IDs of ECS instances that host the SAP HANA instance to be registered. HBR installs backup clients on the specified ECS instances.
 * `hana_name` - (Optional) The name of the SAP HANA instance.
 * `host` - (Optional) The private or internal IP address of the host where the primary node of the SAP HANA instance resides.
 * `instance_number` - (Optional) The instance number of the SAP HANA system.
-* `password` - (Optional, ForceNew) The password that is used to connect with the SAP HANA database.
-* `resource_group_id` - (Optional) The ID of the resource group.
+* `password` - (Optional, ForceNew, Sensitive) The password that is used to connect with the SAP HANA database.
+* `resource_group_id` - (Optional, Computed) The ID of the resource group.
 * `sid` - (Optional, ForceNew) The security identifier (SID) of the SAP HANA database.
 * `use_ssl` - (Optional) Specifies whether to connect with the SAP HANA database over Secure Sockets Layer (SSL).
 * `user_name` - (Optional) The username of the SYSTEMDB database.

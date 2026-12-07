@@ -91,7 +91,7 @@ The following arguments are supported:
 
 * `scaling_group_id` - (Optional) ID of the scaling group to which the scaling configurations belong.
 * `name_regex` - (Optional) A regex string to filter scaling configurations by name.
-* `ids` - (Optional) A list of scaling configuration IDs.
+* `ids` - (Optional, Computed) A list of scaling configuration IDs.
 * `output_file` - (Optional) File name where to save data source results after running `terraform plan`.
 
 ## Attributes Reference
@@ -169,7 +169,7 @@ The acr_registry_infos supports the following attributes:
 
 The image_registry_credentials supports the following attributes:
 
-* `password` - Password of the image registry.
+* `password` - (Sensitive) Password of the image registry.
 * `server` - Server address of the image registry.
 * `username` - Username of the image registry.
 

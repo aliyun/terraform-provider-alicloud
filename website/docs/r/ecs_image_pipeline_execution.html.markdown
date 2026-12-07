@@ -95,6 +95,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Image Pipeline Execution.
+* `delete` - (Defaults to 5 mins) Used when delete the Image Pipeline Execution.
 * `update` - (Defaults to 5 mins) Used when update the Image Pipeline Execution.
 
 ## Import

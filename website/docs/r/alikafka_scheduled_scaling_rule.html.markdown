@@ -109,7 +109,7 @@ The following arguments are supported:
   - `at`: Scheduled only once.
   - `repeat`: Scheduled repeatedly.
 * `time_zone` - (Required, ForceNew) The time zone (Coordinated Universal Time).
-* `weekly_types` - (Optional, ForceNew, List) The weekly types. Supports execution on multiple days. When `repeat_type` is set to `Weekly`, you need to input this parameter. Valid values: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`.
+* `weekly_types` - (Optional, ForceNew, Set) The weekly types. Supports execution on multiple days. When `repeat_type` is set to `Weekly`, you need to input this parameter. Valid values: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`.
 
 ## Attributes Reference
 

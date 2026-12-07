@@ -106,7 +106,7 @@ resource "alicloud_hbr_ots_backup_plan" "example" {
 The following arguments are supported:
 
 * `backup_type` - (Required) Backup type. Valid values: `COMPLETE`.
-* `disabled` - (Optional) Whether to disable the backup task. Valid values: `true`, `false`. Default values: `false`.
+* `disabled` - (Optional, Computed) Whether to disable the backup task. Valid values: `true`, `false`. Default values: `false`.
 * `ots_backup_plan_name` - (Required) The name of the backup plan. 1~64 characters, the backup plan name of each data source type in a single warehouse required to be unique.
 * `retention` - (Required) Backup retention days, the minimum is 1.
 * `schedule` - (Optional, Deprecated) Backup strategy. Optional format: `I|{startTime}|{interval}`. It means to execute a backup task every `{interval}` starting from `{startTime}`. The backup task for the elapsed time will not be compensated. If the last backup task has not completed yet, the next backup task will not be triggered.

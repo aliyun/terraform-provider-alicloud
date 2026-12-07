@@ -63,7 +63,7 @@ The following arguments are supported:
 
   -> **NOTE:** "Field `entry_list` has been deprecated from provider version 1.162.0 and it will be removed in the future version. Please use the new resource `alicloud_slb_acl_entry_attachment`.",
 * `tags` - (Optional, Available in v1.66.0+) A mapping of tags to assign to the resource.
-* `resource_group_id` - (Optional, ForceNew, Available in v1.67.0+) Resource group ID.
+* `resource_group_id` - (Optional, ForceNew, Computed, Available in v1.67.0+) Resource group ID.
 
 ---
 

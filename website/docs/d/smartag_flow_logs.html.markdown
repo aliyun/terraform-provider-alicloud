@@ -41,7 +41,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed)  A list of Flow Log IDs.
 * `name_regex` - (Optional) A regex string to filter results by Flow Log name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the flow log. Valid values:  `Active`: The flow log is enabled. `Inactive`: The flow log is disabled.
+* `status` - (Optional) The status of the flow log. Valid values:  `Active`, `Inactive`. `Inactive`: The flow log is disabled.
 
 ## Attributes Reference
 

@@ -100,7 +100,7 @@ resource "alicloud_message_service_event_rule" "default" {
 
 The following arguments are supported:
 
-* `delivery_mode` - (Optional, ForceNew) -DIRECT: directly delivers to a single queue (1:1) without creating a Topic;
+* `delivery_mode` - (Optional, ForceNew, Computed) -DIRECT: directly delivers to a single queue (1:1) without creating a Topic;
   - BROADCAST: BROADCAST to all subscription queues (1:N). You need to create a Topic;
 * `endpoint` - (Optional, ForceNew, List) Message Receiving Terminal Endpoint Object. See [`endpoint`](#endpoint) below.
 * `event_types` - (Required, ForceNew, List) Event Type List

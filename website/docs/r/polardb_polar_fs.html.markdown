@@ -40,18 +40,18 @@ resource "alicloud_polardb_polar_fs" "example" {
 
 The following arguments are supported:
 
-* `storage_type` - (Optional, ForceNew, Available since v2.1.0) The storage type. Valid values: `local_redundancy`, `city_redundancy`, `essdpl1`, and `essdpl0`.
-* `db_type` - (Optional, ForceNew, Available since v2.1.0) The database ecosystem. Valid values: `MySQL` and `PostgreSQL`.
-* `vpc_id` - (Optional, ForceNew, Available since v2.1.0) The ID of the VPC.
-* `vswitch_id` - (Optional, ForceNew, Available since v2.1.0) The ID of the vSwitch.
-* `zone_id` - (Optional, ForceNew, Available since v2.1.0) The zone ID.
-* `storage_space` - (Optional, ForceNew, Int, Available since v2.1.0) The storage capacity in GB. Valid values: `10` to `100000`.
-* `db_cluster_id` - (Optional, ForceNew, Available since v2.1.0) The ID of the associated PolarDB cluster.
-* `pay_type` - (Optional, ForceNew, Available since v2.1.0) The billing method. Valid value: `Postpaid`.
+* `storage_type` - (Optional, ForceNew, Computed, Available since v2.1.0) The storage type. Valid values: `local_redundancy`, `city_redundancy`, `essdpl1`, and `essdpl0`.
+* `db_type` - (Optional, ForceNew, Computed, Available since v2.1.0) The database ecosystem. Valid values: `MySQL` and `PostgreSQL`.
+* `vpc_id` - (Optional, ForceNew, Computed, Available since v2.1.0) The ID of the VPC.
+* `vswitch_id` - (Optional, ForceNew, Computed, Available since v2.1.0) The ID of the vSwitch.
+* `zone_id` - (Optional, ForceNew, Computed, Available since v2.1.0) The zone ID.
+* `storage_space` - (Optional, ForceNew, Computed, Int, Available since v2.1.0) The storage capacity in GB. Valid values: `10` to `100000`.
+* `db_cluster_id` - (Optional, ForceNew, Computed, Available since v2.1.0) The ID of the associated PolarDB cluster.
+* `pay_type` - (Optional, ForceNew, Computed, Available since v2.1.0) The billing method. Valid value: `Postpaid`.
 * `accelerate_switch` - (Optional, ForceNew, Available since v2.1.0) The acceleration switch. Valid values: `ONLY` and `ON`.
 * `accelerate_storage_size` - (Optional, ForceNew, Int, Available since v2.1.0) The accelerated storage capacity in GB.
-* `creation_category` - (Optional, ForceNew, Available since v2.1.0) The product category. Valid values: `basic`, `cold`, and `high_performance`.
-* `accelerate_type` - (Optional, ForceNew, Available since v2.1.0) The acceleration type. Valid values: `juice` and `alluxio`.
+* `creation_category` - (Optional, ForceNew, Computed, Available since v2.1.0) The product category. Valid values: `basic`, `cold`, and `high_performance`.
+* `accelerate_type` - (Optional, ForceNew, Computed, Available since v2.1.0) The acceleration type. Valid values: `juice` and `alluxio`.
 
 ## Attributes Reference
 
@@ -85,6 +85,13 @@ The following attributes are exported in addition to the arguments listed above:
 * `meta_connection_string` - (Available since v2.1.0) The metadata connection string.
 * `meta_maxscale_connection_string` - (Available since v2.1.0) The metadata MaxScale connection string.
 * `authorized_user_arn_ids` - (Available since v2.1.0) The authorized RAM principal ARNs.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 60 mins) Used when create the resource.
+* `delete` - (Defaults to 20 mins) Used when delete the resource.
 
 ## Import
 

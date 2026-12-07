@@ -33,7 +33,7 @@ output "first_config_delivery_channel_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Config Delivery Channel IDs.
+* `ids` - (Optional, Computed) A list of Config Delivery Channel IDs.
 * `name_regex` - (Optional) A regex string to filter results by delivery channel name.
 * `status` - (Optional) The status of the config delivery channel. Valid values `0`: Disable delivery channel, `1`: Enable delivery channel.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

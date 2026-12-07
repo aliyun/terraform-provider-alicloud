@@ -34,7 +34,7 @@ data "alicloud_cms_contacts" "default" {
 The following arguments are supported:
 
 * `name_regex` - (Optional) A regex string to filter results by contact name.
-* `ids` - (Optional) A list of contact IDs used to filter the results. When set, the returned list is the intersection of the configured IDs and the other filters, so an explicitly empty list yields no contacts.
+* `ids` - (Optional, Computed) A list of contact IDs used to filter the results. When set, the returned list is the intersection of the configured IDs and the other filters, so an explicitly empty list yields no contacts.
 * `name` - (Optional) The name of the contact.
 * `email` - (Optional, Sensitive) The email address of the contact.
 * `phone` - (Optional, Sensitive) The phone number of the contact.

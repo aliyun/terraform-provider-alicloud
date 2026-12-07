@@ -151,9 +151,9 @@ The following arguments are supported:
 
 * `dts_job_id` - (Required, ForceNew) Migration, synchronization or subscription task ID can be by calling the [DescribeDtsJobs] get.
 * `type` - (Required, ForceNew)  Monitoring rules of type, valid values: `delay`, `error`. **delay**: delay alarm. **error**: abnormal alarm.
-* `delay_rule_time` - (Optional) Trigger delay alarm threshold, which is measured in seconds.
+* `delay_rule_time` - (Optional, Computed) Trigger delay alarm threshold, which is measured in seconds.
 * `phone` - (Optional) The alarm is triggered after notification of the contact phone number, A plurality of phone numbers between them with a comma (,) to separate.
-* `state` - (Optional) Whether to enable monitoring rules, valid values: `Y`, `N`.
+* `state` - (Optional, Computed) Whether to enable monitoring rules, valid values: `Y`, `N`.
 
 ## Attributes Reference
 

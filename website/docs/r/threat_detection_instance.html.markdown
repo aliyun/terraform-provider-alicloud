@@ -94,16 +94,16 @@ The following arguments are supported:
 
 * `post_paid_flag` - (Optional, Int, Available since v1.247.0) Post-paid signage. Value:
   - `1`: Postpaid instance
-* `post_paid_host_auto_bind` - (Optional, Int, Available since v1.269.0) Automatic binding switch for new assets in host and container protection. Valid values:
+* `post_paid_host_auto_bind` - (Optional, Computed, Int, Available since v1.269.0) Automatic binding switch for new assets in host and container protection. Valid values:
   - `1`: On.
   - `0`: Off.
-* `post_paid_host_auto_bind_version` - (Optional, Int, Available since v1.269.0) The version that is automatically bound to the host and container protection of a pay-as-you-go instance. Valid values:
+* `post_paid_host_auto_bind_version` - (Optional, Computed, Int, Available since v1.269.0) The version that is automatically bound to the host and container protection of a pay-as-you-go instance. Valid values:
   - `1`: Free Edition
   - `3`: Enterprise Edition
   - `5`: Advanced Edition
   - `6`: Antivirus Edition
   - `7`: Flagship Edition
-* `post_pay_module_switch` - (Optional, JsonString, Available since v1.247.0, Deprecated since v1.269.0) The switch status of the pay-as-you-go module. The value is a JSON string. Valid values:
+* `post_pay_module_switch` - (Optional, String, Available since v1.247.0, Deprecated since v1.269.0) The switch status of the pay-as-you-go module. The value is a JSON string. Valid values:
   - Key:
     - `VUL`: Vulnerability Repair Module.
     - `CSPM`: Cloud Security Posture Management Module.
@@ -130,7 +130,7 @@ The following arguments are supported:
 
   -> **NOTE:**  Must be set when RenewalStatus = AutoRenewal.
 
-* `renewal_status` - (Optional) Automatic renewal status, value:
+* `renewal_status` - (Optional, Computed) Automatic renewal status, value:
   - AutoRenewal: automatic renewal.
   - ManualRenewal: manual renewal.
 
@@ -203,7 +203,7 @@ Default ManualRenewal.
 
   -> **NOTE:**  When the value of version_code is level7 or level10, the purchase is allowed. Other versions do not need to be purchased separately.
 
-* `post_pay_module_switch_obj` - (Optional, Set, Available since v1.269.0) Pay-as-you-go module switch. See [`post_pay_module_switch_obj`](#post_pay_module_switch_obj) below.
+* `post_pay_module_switch_obj` - (Optional, Computed, Set, Available since v1.269.0) Pay-as-you-go module switch. See [`post_pay_module_switch_obj`](#post_pay_module_switch_obj) below.
 
 ---
 
@@ -270,6 +270,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Instance.
+* `delete` - (Defaults to 5 mins) Used when delete the Instance.
 * `update` - (Defaults to 5 mins) Used when update the Instance.
 
 ## Import

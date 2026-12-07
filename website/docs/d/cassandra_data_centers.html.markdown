@@ -30,7 +30,7 @@ data "alicloud_cassandra_data_centers" "cassandra" {
 The following arguments are supported:
 
 * `name_regex` - (Optional) A regex string to apply to the cluster name.
-* `ids` - (Optional) The list of Cassandra data center ids.
+* `ids` - (Optional, Computed) The list of Cassandra data center ids.
 * `cluster_id` - (Required) The cluster id of dataCenters belongs to.
 * `output_file` - (Optional) The name of file that can save the collection of data centers after running `terraform plan`.
 

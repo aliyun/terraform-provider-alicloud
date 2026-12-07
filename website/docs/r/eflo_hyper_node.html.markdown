@@ -65,7 +65,7 @@ The following arguments are supported:
 
 * `hostname` - (Optional, Available since v1.267.0) The host name prefix of the sub computing node
 * `hpn_zone` - (Optional, ForceNew) Number of the cluster to which the hyper computing node belongs
-* `login_password` - (Optional, Available since v1.267.0) Login Password of the sub computing node
+* `login_password` - (Optional, Sensitive, Available since v1.267.0) Login Password of the sub computing node
 * `machine_type` - (Optional, ForceNew) The model used by the hyper computing node
 * `node_group_id` - (Optional) Node group ID
 * `payment_duration` - (Optional, Int) The duration of the instance purchase, in units.

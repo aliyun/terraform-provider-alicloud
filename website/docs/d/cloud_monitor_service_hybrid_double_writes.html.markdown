@@ -48,7 +48,7 @@ output "cloud_monitor_service_hybrid_double_writes_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Hybrid Double Write IDs.
+* `ids` - (Optional, Computed, List) A list of Hybrid Double Write IDs.
 * `source_namespace` - (Optional) Source Namespace.
 * `source_user_id` - (Optional) Source UserId.
 * `namespace` - (Optional) Target Namespace.

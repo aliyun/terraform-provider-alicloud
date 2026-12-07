@@ -54,8 +54,8 @@ The following arguments are supported:
   - `VSwitch`: switch.
   - `Gateway`:IPv4 Gateway.
 * `description` - (Optional) Description of the routing table.
-* `route_propagation_enable` - (Optional, Available since v1.245.0) Route Table Receive Propagate Route State
-* `route_table_name` - (Optional) The name of the routing table.
+* `route_propagation_enable` - (Optional, Computed, Available since v1.245.0) Route Table Receive Propagate Route State
+* `route_table_name` - (Optional, Computed) The name of the routing table.
 * `tags` - (Optional, Map) The tag
 * `vpc_id` - (Required, ForceNew) The ID of VPC.
 

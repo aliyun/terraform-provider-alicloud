@@ -136,7 +136,7 @@ The following arguments are supported:
 
 The multi_zones supports the following:
 
-* `vswitch_ids` - (Optional, ForceNew, List) List of vSwitch IDs.
+* `vswitch_ids` - (Optional, ForceNew, Set) List of vSwitch IDs.
 * `zone_id` - (Optional, ForceNew) Zone ID.
 
 ## Attributes Reference

@@ -95,13 +95,13 @@ The following arguments are supported:
   -> **NOTE:** This parameter is only evaluated during resource creation and update. Modifying it in isolation will not trigger any action.
 
 * `auto_renew` - (Optional, ForceNew, Available since v1.294.0) Whether auto-renewal is enabled when the instance is created.
-* `components` - (Optional, Set) Instance component information. Includes Starter Edition/Standard Edition.
+* `components` - (Optional, Computed, Set) Instance component information. Includes Starter Edition/Standard Edition.
   - Starter version: Array including standalone
   - Standard Edition: The configuration is different according to the 2.5 version and 2.6 version.
 2.5: proxy ,mix_coordinator,data,query,index
 2.6 need to configure: proxy,mix_coordinator,data,query,streaming See [`components`](#components) below.
 * `configuration` - (Optional) User-defined configuration
-* `db_admin_password` - (Optional) DB administrator password, which can be used to log in to attu.
+* `db_admin_password` - (Optional, Sensitive) DB administrator password, which can be used to log in to attu.
 * `db_version` - (Required, ForceNew) Milvus kernel version. Supported versions: 2.4, 2.5, 2.6.
 * `encrypted` - (Optional, ForceNew) Whether to use kms encryption. After enabling, you need to configure KmsKeyId. The default is false.
 * `ha` - (Optional) Whether to enable multiple copies of data
@@ -142,7 +142,7 @@ The components supports the following:
 * `cu_type` - (Optional, Computed) The calculation type. The default value is general, and the ram type needs to be opened with a work order.
   - general: Generic
   - ram: Capacity
-* `data_disk` - (Optional, Set, Available since v1.294.0) The QueryNode data disk configuration. Only Type=query is supported. See [`data_disk`](#components-data_disk) below.
+* `data_disk` - (Optional, Computed, Set, Available since v1.294.0) The QueryNode data disk configuration. Only Type=query is supported. See [`data_disk`](#components-data_disk) below.
 * `disk_size_type` - (Optional, ForceNew, Computed) Default Normal. The Query Node is configured with the capacity type, performance type, and capacity type Large, and the rest are configured with Normal.
 * `pay_type` - (Computed, Available since v1.294.0) The default is consistent with the cluster.
 * `replica` - (Required, Int) The number of component replicas. The number of highly available replicas must be greater than or equal to 2.
@@ -158,10 +158,10 @@ The components supports the following:
 
 The components-data_disk supports the following:
 
-* `enabled` - (Optional, Available since v1.294.0) Whether to enable the QueryNode data disk.
-* `performance_level` - (Optional, Available since v1.294.0) The ESSD performance level. Supported values: PL0, PL1, PL2, and PL3.
-* `size` - (Optional, Int, Available since v1.294.0) The data disk size in GiB.
-* `storage_class` - (Optional, Available since v1.294.0) The data disk StorageClass. Supported values: alicloud-disk-essd-pl0, alicloud-disk-essd-pl1, alicloud-disk-essd-pl2, and alicloud-disk-essd-pl3.
+* `enabled` - (Optional, Computed, Available since v1.294.0) Whether to enable the QueryNode data disk.
+* `performance_level` - (Optional, Computed, Available since v1.294.0) The ESSD performance level. Supported values: PL0, PL1, PL2, and PL3.
+* `size` - (Optional, Computed, Int, Available since v1.294.0) The data disk size in GiB.
+* `storage_class` - (Optional, Computed, Available since v1.294.0) The data disk StorageClass. Supported values: alicloud-disk-essd-pl0, alicloud-disk-essd-pl1, alicloud-disk-essd-pl2, and alicloud-disk-essd-pl3.
 
 ---
 
@@ -191,7 +191,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 14 mins) Used when create the Instance.
 * `delete` - (Defaults to 14 mins) Used when delete the Instance.
-* `update` - (Defaults to 21 mins) Used when update the Instance.
+* `update` - (Defaults to 30 mins) Used when update the Instance.
 
 ## Import
 

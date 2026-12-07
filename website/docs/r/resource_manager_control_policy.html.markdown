@@ -68,7 +68,7 @@ The description must be 1 to 1,024 characters in length. The description can con
 
   - All: The access control policy is in effect for Alibaba Cloud accounts, RAM users, and RAM roles.
   - RAM: The access control policy is in effect only for RAM users and RAM roles.
-* `policy_document` - (Required, JsonString) The new document of the access control policy.
+* `policy_document` - (Required, String) The new document of the access control policy.
 The document can be a maximum of 4,096 characters in length.
 For more information about the languages of access control policies, see [Languages of access control policies](https://www.alibabacloud.com/help/en/doc-detail/179096.html).
 For more information about the examples of access control policies, see [Examples of custom access control policies](https://www.alibabacloud.com/help/en/doc-detail/181474.html).

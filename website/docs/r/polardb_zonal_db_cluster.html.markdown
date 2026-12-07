@@ -95,7 +95,7 @@ The following arguments are supported:
 * `vswitch_id` - (Required, ForceNew) The ENS virtual switch ID to launch DB instances in one VPC.
 * `description` - (Optional, Computed) The description of cluster.
 * `sub_category` - The category of the cluster. Valid values are `Exclusive`, `General`, Default to `Exclusive`.
-* `creation_category` - (Optional, ForceNew) The edition of the PolarDB service. Valid values are `SENormal`.
+* `creation_category` - (Optional, ForceNew, Computed) The edition of the PolarDB service. Valid values are `SENormal`.
 * `vpc_id` - (Required, ForceNew) The id of the ENS VPC.
 * `storage_type` - (Optional, ForceNew) The storage type of the cluster. Valid values are `ESSDPL1`, `ESSDPL0`.
 * `storage_space` - (Optional) Storage space charged by space (monthly package). Unit: GB.

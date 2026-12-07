@@ -57,18 +57,18 @@ resource "alicloud_gpdb_supabase_project" "default" {
 
 The following arguments are supported:
 
-* `account_password` - (Required) The password for the initial account.
+* `account_password` - (Required, Sensitive) The password for the initial account.
   - Consists of three or more of uppercase letters, lowercase letters, numbers, and special characters.
   - Support for special characters:! @#$%^& *()_+-=
   - Length is 8~32 characters.
-* `disk_performance_level` - (Optional, ForceNew) cloud disk performance level
+* `disk_performance_level` - (Optional, ForceNew, Computed) cloud disk performance level
 * `project_name` - (Required, ForceNew) The project name. The naming rules are as follows:
   - 1~128 characters in length.
   - Can only contain English letters, numbers, dashes (-) and underscores (_).
   - Must begin with an English letter or an underscore (_).
 * `project_spec` - (Required, ForceNew) The performance level of the Supabase instance.
-* `security_ip_list` - (Required, List) The IP address whitelist.
-* `storage_size` - (Optional, ForceNew, Int) The storage capacity of the instance. Unit: GB.
+* `security_ip_list` - (Required, Set) The IP address whitelist.
+* `storage_size` - (Optional, ForceNew, Computed, Int) The storage capacity of the instance. Unit: GB.
 * `vswitch_id` - (Required, ForceNew) The vSwitch ID.
 * `vpc_id` - (Required, ForceNew) The VPC ID.
 * `zone_id` - (Required, ForceNew) The Zone ID.

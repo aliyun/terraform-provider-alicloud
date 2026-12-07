@@ -744,7 +744,7 @@ resource "alicloud_oss_bucket" "bucket-accelerate" {
 
 The following arguments are supported:
 
-* `bucket` - (Optional, ForceNew) The name of the bucket. If omitted, Terraform will assign a random and unique name.
+* `bucket` - (Optional, ForceNew, Computed) The name of the bucket. If omitted, Terraform will assign a random and unique name.
 * `acl` - (Optional, Computed, Deprecated since 1.220.0) The [canned ACL](https://www.alibabacloud.com/help/doc-detail/31898.htm) to apply. Can be "private", "public-read" and "public-read-write". This property has been deprecated since 1.220.0, please use the resource `alicloud_oss_bucket_acl` instead.
 * `cors_rule` - (Optional) A rule of  [Cross-Origin Resource Sharing](https://www.alibabacloud.com/help/doc-detail/31903.htm). The items of core rule are no more than 10 for every OSS bucket. See [`cors_rule`](#cors_rule) below.
 * `website` - (Optional) A website configuration. See [`website`](#website) below.
@@ -761,8 +761,8 @@ The following arguments are supported:
 * `force_destroy` - (Optional, Available since 1.45.0) A boolean that indicates all objects should be deleted from the bucket so that the bucket can be destroyed without error. These objects are not recoverable. Defaults to `false`.
 * `transfer_acceleration` - (Optional, Available since 1.123.1) A transfer acceleration status of a bucket. See [`transfer_acceleration`](#transfer_acceleration) below.
 * `lifecycle_rule_allow_same_action_overlap` - (Optional, Available since 1.208.1) A boolean that indicates lifecycle rules allow prefix overlap.
-* `access_monitor` - (Optional, Available since 1.208.1) A access monitor status of a bucket. See [`access_monitor`](#access_monitor) below.
-* `resource_group_id` - (Optional, Available since 1.219.0) The ID of the resource group to which the bucket belongs.
+* `access_monitor` - (Optional, Computed, Available since 1.208.1) A access monitor status of a bucket. See [`access_monitor`](#access_monitor) below.
+* `resource_group_id` - (Optional, Computed, Available since 1.219.0) The ID of the resource group to which the bucket belongs.
 
 ---
 
@@ -800,7 +800,7 @@ The logging configuration block supports the following:
 
 The referer_config configuration block supports the following:
 
-* `allow_empty` - (Optional, Type: bool) Allows referer to be empty. Defaults false.
+* `allow_empty` - (Optional, Computed, Type: bool) Allows referer to be empty. Defaults false.
 * `referers` - (Required, Type: list) The list of referer.
 
 ---
@@ -809,7 +809,7 @@ The referer_config configuration block supports the following:
 
 The lifecycle_rule configuration block supports the following:
 
-* `id` - (Optional) Unique identifier for the rule. If omitted, OSS bucket will assign a unique name.
+* `id` - (Optional, Computed) Unique identifier for the rule. If omitted, OSS bucket will assign a unique name.
 * `prefix` - (Optional, Available since v1.90.0) Object key prefix identifying one or more objects to which the rule applies. Default value is null, the rule applies to all objects in a bucket.
 * `enabled` - (Required, Type: bool) Specifies lifecycle rule status.
 * `expiration` - (Optional, Type: set) Specifies a period in the object's expire. See [`expiration`](#lifecycle_rule-expiration) below.
@@ -938,7 +938,7 @@ The transfer_acceleration configuration block supports the following:
 
 The access_monitor configuration block supports the following:
 
-* `status` - (Optional) The access monitor state of a bucket. If you want to manage objects based on the last access time of the objects, specifies the status to `Enabled`. Valid values: `Enabled` and `Disabled`.
+* `status` - (Optional, Computed) The access monitor state of a bucket. If you want to manage objects based on the last access time of the objects, specifies the status to `Enabled`. Valid values: `Enabled` and `Disabled`.
 
 ## Attributes Reference
 

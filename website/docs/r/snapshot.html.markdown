@@ -42,12 +42,12 @@ It cannot start with auto, because snapshot names starting with auto are recogni
 * `resource_group_id` - (Optional, Available since v1.94.0) The ID of the resource group.
 * `description` - (Optional) Description of the snapshot. This description can have a string of 2 to 256 characters, It cannot begin with http:// or https://. Default value is null.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
-* `category` - (Optional, ForceNew) The category of the snapshot. Valid values: `standard`, `flash`.
+* `category` - (Optional, ForceNew, Computed) The category of the snapshot. Valid values: `standard`, `flash`.
 * `force` - (Optional) Whether to force delete the snapshot.
 * `instant_access` - (Optional, Deprecated) Deprecated.
 * `instant_access_retention_days` - (Optional, Deprecated) Deprecated.
 * `retention_days` - (Optional) The retention days of the snapshot.
-* `snapshot_name` - (Optional) The name of the snapshot.
+* `snapshot_name` - (Optional, Computed) The name of the snapshot.
 * `wait_until` - (Optional) Wait until the snapshot reaches the specified state. Valid values: `accomplished`, `available`.
 
 ## Attributes Reference
@@ -63,11 +63,11 @@ The following attributes are exported:
 ## Timeouts
 
 -> **NOTE:** Available since v1.51.0.
-
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 2 mins) Used when creating the snapshot (until it reaches the initial `SnapshotCreatingAccomplished` status).
-* `delete` - (Defaults to 2 mins) Used when terminating the snapshot.
+* `create` - (Defaults to 5 mins) Used when creating the snapshot (until it reaches the initial `SnapshotCreatingAccomplished` status).
+* `delete` - (Defaults to 5 mins) Used when terminating the snapshot.
+* `update` - (Defaults to 5 mins) Used when update the snapshot (until it reaches the initial `SnapshotCreatingAccomplished` status).
 
 ## Import
 

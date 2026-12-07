@@ -73,10 +73,10 @@ The following arguments are supported:
 * `image_id` - (Required) The ID of the image.  You can use the `alicloud_simple_application_server_images` to query the available images in the specified region. The value must be an integral multiple of 20.
 * `instance_name` - (Optional) The name of the simple application server.
 * `password` - (Optional) The password of the simple application server. The password must be 8 to 30 characters in length. It must contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters. Special characters include: `( ) ~ ! @ # $ % ^ & * - + = | { } [ ] : ; < > , . ? /`.
-* `payment_type` - (Optional, ForceNew) The paymen type of the resource. Valid values: `Subscription`.
+* `payment_type` - (Optional, ForceNew, Computed) The paymen type of the resource. Valid values: `Subscription`.
 * `period` - (Required) The period. Unit: months. Valid values: `1`,`3`, `6`, `12`, `24`, `36`.
 * `plan_id` - (Required) The ID of the plan. You can use the `alicloud_simple_application_server_plans`  to query all the plans provided by Simple Application Server in the specified region.
-* `status` - (Optional) The status of the simple application server. Valid values: `Resetting`, `Running`, `Stopped`.
+* `status` - (Optional, Computed) The status of the simple application server. Valid values: `Resetting`, `Running`, `Stopped`.
 
 ## Attributes Reference
 

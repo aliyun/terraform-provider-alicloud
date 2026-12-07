@@ -92,16 +92,16 @@ The following arguments are supported:
 * `metric_name` - (Required) The name of the metric.
 * `namespace` - (Required, ForceNew) The namespace of the service.
 * `category` - (Optional) The abbreviation of the service name.
-* `contact_groups` - (Optional, String) The alarm contact group for this rule, as a string. When referencing a contact group, use its name directly, for example `contact_groups = alicloud_cms_alarm_contact_group.default.id`. The `contact_groups` argument on `alicloud_cms_monitor_group` takes a list of names instead.
-* `dimensions` - (Optional) The dimensions that specify the resources to be associated with the alert rule.
-* `email_subject` - (Optional) The subject of the alert notification email.
+* `contact_groups` - (Optional, Computed, String) The alarm contact group for this rule, as a string. When referencing a contact group, use its name directly, for example `contact_groups = alicloud_cms_alarm_contact_group.default.id`. The `contact_groups` argument on `alicloud_cms_monitor_group` takes a list of names instead.
+* `dimensions` - (Optional, Computed) The dimensions that specify the resources to be associated with the alert rule.
+* `email_subject` - (Optional, Computed) The subject of the alert notification email.
 * `effective_interval` - (Optional) The time window when the rule is active, for example `05:31-23:59`.
 * `no_effective_interval` - (Optional) The time window when the rule is inactive, for example `00:00-05:30`.
 * `interval` - (Optional, Computed, String) The alert detection interval in seconds, for example `"60"`. Cloud Monitor recommends matching `period` so each check has a new data point. A shorter detection interval can leave too few data points to trigger an alert. The [PutGroupMetricRule API](https://www.alibabacloud.com/help/en/cms/cloudmonitor-1-0/developer-reference/api-cms-2019-01-01-putgroupmetricrule) does not specify a separate numeric range for this parameter. Updating it does not recreate the rule. Omitting it retains the value returned by Cloud Monitor during refresh or import.
 * `period` - (Optional, Computed, Int) The metric reporting interval in seconds. Select a positive multiple of `60` supported by the metric. When omitted on creation, Cloud Monitor defaults to `300`.
-* `silence_time` - (Optional, Int) The mute period during which new alerts are not reported even if the alert trigger conditions are met. Unit: seconds. Default value: `86400`, which is equivalent to one day.
+* `silence_time` - (Optional, Computed, Int) The mute period during which new alerts are not reported even if the alert trigger conditions are met. Unit: seconds. Default value: `86400`, which is equivalent to one day.
 * `webhook` - (Optional) A publicly reachable callback URL that accepts HTTP `POST` notifications.
-* `targets` - (Optional, Set, Available since v1.189.0) The information about the resource for which alerts are triggered. See [`targets`](#targets) below.
+* `targets` - (Optional, Computed, Set, Available since v1.189.0) The information about the resource for which alerts are triggered. See [`targets`](#targets) below.
 * `escalations` - (Required, Set) Alarm level. See [`escalations`](#escalations) below.
 
 ---

@@ -59,7 +59,7 @@ output "arms_environments_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of ARMS Environment IDs.
+* `ids` - (Optional, Computed, List) A list of ARMS Environment IDs.
 * `name_regex` - (Optional) A regex string to filter results by ARMS Environment name.
 * `environment_type` - (Optional) The environment type. Valid values: `CS`, `ECS`, `Cloud`.
 * `resource_group_id` - (Optional) The ID of the resource group.
