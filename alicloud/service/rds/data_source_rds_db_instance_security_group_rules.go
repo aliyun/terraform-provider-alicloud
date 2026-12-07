@@ -61,6 +61,32 @@ var dbInstanceSecurityGroupRuleObjectType = types.ObjectType{AttrTypes: map[stri
 	"description":            types.StringType,
 }}
 
+// dbInstanceSecurityGroupRulesIpProtocolValidator accepts the two transport
+// layer protocols the rule APIs support, case-insensitively: the filter
+// comparison is case-insensitive, so any casing of TCP/UDP stays a usable
+// filter, while any other value is rejected at plan time instead of silently
+// matching no rule. The resource's `ip_protocol` keeps its stricter exact-case
+// OneOf, because the write APIs are compared with the request casing.
+type dbInstanceSecurityGroupRulesIpProtocolValidator struct{}
+
+func (v dbInstanceSecurityGroupRulesIpProtocolValidator) Description(context.Context) string {
+	return "The value must be TCP or UDP (case-insensitive)."
+}
+
+func (v dbInstanceSecurityGroupRulesIpProtocolValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (v dbInstanceSecurityGroupRulesIpProtocolValidator) ValidateString(ctx context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	value := req.ConfigValue.ValueString()
+	if !strings.EqualFold(value, "TCP") && !strings.EqualFold(value, "UDP") {
+		resp.Diagnostics.AddAttributeError(req.Path, "Invalid ip protocol", fmt.Sprintf("The value %q is not a valid transport layer protocol; the rule APIs support TCP and UDP.", value))
+	}
+}
+
 func (d *dbInstanceSecurityGroupRulesDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
 	resp.TypeName = dbInstanceSecurityGroupRulesTypeName
 }
@@ -79,11 +105,17 @@ func (d *dbInstanceSecurityGroupRulesDataSource) Schema(ctx context.Context, req
 			},
 			"ip_protocol": schema.StringAttribute{
 				Optional:    true,
-				Description: "A transport layer protocol (`TCP` or `UDP`) used to filter the rules on the provider side. The comparison is case-insensitive.",
+				Description: "A transport layer protocol (`TCP` or `UDP`) used to filter the rules on the provider side. The comparison is case-insensitive; any other value is rejected at plan time instead of silently matching no rule.",
+				Validators: []validator.String{
+					dbInstanceSecurityGroupRulesIpProtocolValidator{},
+				},
 			},
 			"port_range": schema.StringAttribute{
 				Optional:    true,
-				Description: "A port range in the format `startPort/endPort` used to filter the rules on the provider side.",
+				Description: "A port range in the format `startPort/endPort` used to filter the rules on the provider side. Each port must be between 1 and 65535 and written in canonical decimal form, and the start port must not exceed the end port; the filter compares the port values, not the raw strings.",
+				Validators: []validator.String{
+					dbInstanceSecurityGroupRulePortRangeValidator{},
+				},
 			},
 			"source_cidr_ip": schema.StringAttribute{
 				Optional:    true,
@@ -167,7 +199,7 @@ func (d *dbInstanceSecurityGroupRulesDataSource) Read(ctx context.Context, req d
 		if ipProtocolFilter != "" && !strings.EqualFold(permission.Rule.IpProtocol, ipProtocolFilter) {
 			continue
 		}
-		if portRangeFilter != "" && permission.Rule.PortRange != portRangeFilter {
+		if portRangeFilter != "" && dbInstanceSecurityGroupRuleNormalizePortRange(permission.Rule.PortRange) != dbInstanceSecurityGroupRuleNormalizePortRange(portRangeFilter) {
 			continue
 		}
 		// The API may echo a host address without its /32 suffix, while the

@@ -85,8 +85,8 @@ output "rule_descriptions" {
 The following arguments are supported:
 
 * `instance_id` - (Required, String) The ID of the RDS instance whose security group rules are read.
-* `ip_protocol` - (Optional, String) A transport layer protocol (`TCP` or `UDP`) used to filter the rules on the provider side. The comparison is case-insensitive.
-* `port_range` - (Optional, String) A port range in the format `startPort/endPort` used to filter the rules on the provider side.
+* `ip_protocol` - (Optional, String) A transport layer protocol (`TCP` or `UDP`) used to filter the rules on the provider side. The comparison is case-insensitive; any other value is rejected at plan time instead of silently matching no rule.
+* `port_range` - (Optional, String) A port range in the format `startPort/endPort` used to filter the rules on the provider side. Each port must be between 1 and 65535 and written in canonical decimal form (a leading zero such as `02383` is rejected), and the start port must not exceed the end port. The filter compares the port values, so a rule whose echo carries leading zeros still matches the canonical filter form.
 * `source_cidr_ip` - (Optional, String) A source IP address range used to filter the rules on the provider side.
 * `name_regex` - (Optional, String) A regex string to filter rules by their description. The filter is applied on the provider side after the whole rule list is read. An invalid regular expression fails at plan time.
 

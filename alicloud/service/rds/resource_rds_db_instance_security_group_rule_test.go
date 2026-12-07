@@ -1,6 +1,7 @@
 package rds_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"regexp"
@@ -11,9 +12,17 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rds"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	fwpath "github.com/hashicorp/terraform-plugin-framework/path"
+	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	fwschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/stretchr/testify/assert"
 )
 
 // The security group rule APIs only apply to RDS SQL Server instances, so both
@@ -475,4 +484,62 @@ func testAccRdsDbInstanceSecurityGroupRuleTransientError(err error) bool {
 	return strings.Contains(message, "Throttling") ||
 		strings.Contains(message, "InvokeProxyFailure") ||
 		strings.Contains(message, "InternalError")
+}
+
+// dbInstanceSecurityGroupRulePortRangeValidators returns the plan-stage
+// validators declared on `port_range`, read through the public Schema method
+// of the factory.
+func dbInstanceSecurityGroupRulePortRangeValidators(t *testing.T) []validator.String {
+	t.Helper()
+	response := fwresource.SchemaResponse{}
+	rds.NewDbInstanceSecurityGroupRuleResource().Schema(context.Background(), fwresource.SchemaRequest{}, &response)
+	attribute, ok := response.Schema.Attributes["port_range"].(fwschema.StringAttribute)
+	if !assert.True(t, ok, "port_range must be a string attribute") {
+		return nil
+	}
+	if !assert.NotEmpty(t, attribute.Validators, "port_range must declare a plan-stage validator") {
+		return nil
+	}
+	return attribute.Validators
+}
+
+func TestUnitRdsDbInstanceSecurityGroupRulePortRangeValidator(t *testing.T) {
+	validators := dbInstanceSecurityGroupRulePortRangeValidators(t)
+	if validators == nil {
+		return
+	}
+	for _, tc := range []struct {
+		name    string
+		value   string
+		wantErr bool
+	}{
+		{name: "range", value: "1/200"},
+		{name: "single port", value: "2383/2383"},
+		{name: "max port", value: "65535/65535"},
+		{name: "leading zeros", value: "02383/02383", wantErr: true},
+		{name: "plus sign", value: "+80/90", wantErr: true},
+		{name: "space", value: "80/ 90", wantErr: true},
+		{name: "start after end", value: "200/1", wantErr: true},
+		{name: "port below range", value: "0/200", wantErr: true},
+		{name: "port above range", value: "1/65536", wantErr: true},
+		{name: "missing end port", value: "80", wantErr: true},
+		{name: "three parts", value: "80/90/100", wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var diagnostics diag.Diagnostics
+			for _, portRangeValidator := range validators {
+				response := validator.StringResponse{}
+				portRangeValidator.ValidateString(context.Background(), validator.StringRequest{
+					Path:        fwpath.Root("port_range"),
+					ConfigValue: types.StringValue(tc.value),
+				}, &response)
+				diagnostics = append(diagnostics, response.Diagnostics...)
+			}
+			if !tc.wantErr {
+				assert.False(t, diagnostics.HasError(), "diagnostics: %+v", diagnostics)
+				return
+			}
+			assert.True(t, diagnostics.HasError(), "expected the validator to reject %q", tc.value)
+		})
+	}
 }

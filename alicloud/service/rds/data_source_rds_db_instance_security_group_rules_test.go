@@ -1,13 +1,22 @@
 package rds_test
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rds"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	dsschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	fwpath "github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestAccAliCloudRdsDbInstanceSecurityGroupRules_basic(t *testing.T) {
@@ -167,5 +176,81 @@ data "alicloud_rds_db_instance_security_group_rules" "default" {
 				ExpectError: regexp.MustCompile("InvalidDBInstanceId\\.NotFound"),
 			},
 		},
+	})
+}
+
+// dbInstanceSecurityGroupRulesFilterValidators returns the plan-stage
+// validators declared on the named filter attribute, read through the public
+// Schema method of the factory.
+func dbInstanceSecurityGroupRulesFilterValidators(t *testing.T, attributeName string) []validator.String {
+	t.Helper()
+	response := datasource.SchemaResponse{}
+	rds.NewDbInstanceSecurityGroupRulesDataSource().Schema(context.Background(), datasource.SchemaRequest{}, &response)
+	attribute, ok := response.Schema.Attributes[attributeName].(dsschema.StringAttribute)
+	if !assert.True(t, ok, "%s must be a string attribute", attributeName) {
+		return nil
+	}
+	if !assert.NotEmpty(t, attribute.Validators, "%s must declare a plan-stage validator", attributeName) {
+		return nil
+	}
+	return attribute.Validators
+}
+
+func dbInstanceSecurityGroupRulesFilterValues(t *testing.T, attributeName string, cases []struct {
+	name    string
+	value   string
+	wantErr bool
+}) {
+	validators := dbInstanceSecurityGroupRulesFilterValidators(t, attributeName)
+	if validators == nil {
+		return
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var diagnostics diag.Diagnostics
+			for _, filterValidator := range validators {
+				response := validator.StringResponse{}
+				filterValidator.ValidateString(context.Background(), validator.StringRequest{
+					Path:        fwpath.Root(attributeName),
+					ConfigValue: types.StringValue(tc.value),
+				}, &response)
+				diagnostics = append(diagnostics, response.Diagnostics...)
+			}
+			if !tc.wantErr {
+				assert.False(t, diagnostics.HasError(), "diagnostics: %+v", diagnostics)
+				return
+			}
+			assert.True(t, diagnostics.HasError(), "expected the validator to reject %q", tc.value)
+		})
+	}
+}
+
+func TestUnitRdsDbInstanceSecurityGroupRulesIpProtocolFilterValidator(t *testing.T) {
+	dbInstanceSecurityGroupRulesFilterValues(t, "ip_protocol", []struct {
+		name    string
+		value   string
+		wantErr bool
+	}{
+		{name: "upper case", value: "TCP"},
+		{name: "lower case", value: "udp"},
+		{name: "mixed case", value: "Tcp"},
+		{name: "unsupported protocol", value: "ICMP", wantErr: true},
+		{name: "typo", value: "TCPP", wantErr: true},
+		{name: "empty value", value: "", wantErr: true},
+	})
+}
+
+func TestUnitRdsDbInstanceSecurityGroupRulesPortRangeFilterValidator(t *testing.T) {
+	dbInstanceSecurityGroupRulesFilterValues(t, "port_range", []struct {
+		name    string
+		value   string
+		wantErr bool
+	}{
+		{name: "single port", value: "2383/2383"},
+		{name: "range", value: "1/200"},
+		{name: "leading zeros", value: "02383/02383", wantErr: true},
+		{name: "start after end", value: "200/1", wantErr: true},
+		{name: "port above range", value: "1/65536", wantErr: true},
+		{name: "missing end port", value: "80", wantErr: true},
 	})
 }

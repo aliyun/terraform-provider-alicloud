@@ -99,7 +99,7 @@ func (r *dbInstanceSecurityGroupRuleResource) Schema(ctx context.Context, req re
 			},
 			"port_range": schema.StringAttribute{
 				Required:    true,
-				Description: "The range of ports the rule opens, in the format `startPort/endPort`, for example `1/200`. Each port must be between 1 and 65535 and the start port must not exceed the end port.",
+				Description: "The range of ports the rule opens, in the format `startPort/endPort`, for example `1/200`. Each port must be between 1 and 65535 and written in canonical decimal form (a leading zero is rejected), and the start port must not exceed the end port.",
 				Validators: []validator.String{
 					dbInstanceSecurityGroupRulePortRangeValidator{},
 				},
@@ -127,11 +127,15 @@ func (r *dbInstanceSecurityGroupRuleResource) Schema(ctx context.Context, req re
 }
 
 // dbInstanceSecurityGroupRulePortRangeValidator checks the "startPort/endPort"
-// contract (each port 1~65535) at plan time.
+// contract (each port 1~65535, start <= end, canonical decimal form) at plan
+// time. The canonical form is required because the read-back and the data
+// source filter compare port ranges as strings: strconv.Atoi also accepts a
+// plus sign and leading zeros, so a plan value like "02383/02383" that the API
+// echoes as "2383/2383" would never compare equal again.
 type dbInstanceSecurityGroupRulePortRangeValidator struct{}
 
 func (v dbInstanceSecurityGroupRulePortRangeValidator) Description(context.Context) string {
-	return "The value must be startPort/endPort with each port between 1 and 65535."
+	return "The value must be startPort/endPort with each port between 1 and 65535 written in canonical decimal form."
 }
 
 func (v dbInstanceSecurityGroupRulePortRangeValidator) MarkdownDescription(ctx context.Context) string {
@@ -151,8 +155,8 @@ func (v dbInstanceSecurityGroupRulePortRangeValidator) ValidateString(ctx contex
 	ports := make([]int, 0, len(parts))
 	for _, part := range parts {
 		port, err := strconv.Atoi(part)
-		if err != nil || port < 1 || port > 65535 {
-			resp.Diagnostics.AddAttributeError(req.Path, "Invalid port range", fmt.Sprintf("The port %q in %q is not an integer between 1 and 65535.", part, value))
+		if err != nil || port < 1 || port > 65535 || strconv.Itoa(port) != part {
+			resp.Diagnostics.AddAttributeError(req.Path, "Invalid port range", fmt.Sprintf("The port %q in %q is not an integer between 1 and 65535 written in canonical decimal form (no leading zeros, plus sign or spaces).", part, value))
 			return
 		}
 		ports = append(ports, port)
@@ -613,12 +617,16 @@ func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *connec
 	var lastErr error
 	// A rule with equal attributes may have existed before the create. The
 	// create API returns no rule ID, so the new rule is told apart only by a
-	// new ID; adopt the pre-existing rule only after it stays the only match
-	// for a grace period, so a created duplicate that becomes visible shortly
-	// after the write is managed instead of being left behind.
-	const adoptionGrace = 30 * time.Second
+	// new ID: a new match is preferred for the whole create operation, and the
+	// pre-existing rule is adopted only when the deadline expires without the
+	// new rule becoming visible. Adopting earlier would leave a created
+	// duplicate that becomes visible after the adoption unmanaged — the
+	// rollback that deletes such duplicates runs only on the failed path — so
+	// the adoption waits out the create timeout instead. The cost is that a
+	// create whose new rule never appears waits the whole timeout before the
+	// adoption; a duplicate that becomes visible only after the create timeout
+	// is still left behind for manual cleanup, which the docs call out.
 	var adoptedCandidate *dbInstanceSecurityGroupRulePermission
-	var adoptedSince time.Time
 	for {
 		permissions, _, err := dbInstanceSecurityGroupRuleDescribe(ctx, client, plan.InstanceId.ValueString())
 		if err == nil {
@@ -640,24 +648,7 @@ func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *connec
 			if created != nil {
 				return created, nil
 			}
-			if adopted != nil {
-				if adoptedCandidate == nil {
-					adoptedCandidate, adoptedSince = adopted, time.Now()
-				}
-				if time.Since(adoptedSince) >= adoptionGrace {
-					logs.AddDebug(dbInstanceSecurityGroupRuleDescribeAction, map[string]interface{}{
-						"note":         "the instance already held a rule with the created attributes; the existing rule was adopted",
-						"ruleId":       adopted.SecurityGroupRuleId,
-						"dbInstanceId": plan.InstanceId.ValueString(),
-						"portRange":    plan.PortRange.ValueString(),
-						"ipProtocol":   plan.IpProtocol.ValueString(),
-						"sourceCidrIp": plan.SourceCidrIp.ValueString(),
-					})
-					return adopted, nil
-				}
-			} else {
-				adoptedCandidate, adoptedSince = nil, time.Time{}
-			}
+			adoptedCandidate = adopted
 			lastErr = fmt.Errorf("%s returned no rule matching ipProtocol=%q, portRange=%q, sourceCidrIp=%q, description=%q", dbInstanceSecurityGroupRuleDescribeAction, plan.IpProtocol.ValueString(), plan.PortRange.ValueString(), plan.SourceCidrIp.ValueString(), expectedDescription)
 		} else {
 			// A terminal describe error cannot become visible by waiting; fail
@@ -670,6 +661,17 @@ func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *connec
 			lastErr = err
 		}
 		if time.Until(deadline) <= 0 {
+			if adoptedCandidate != nil {
+				logs.AddDebug(dbInstanceSecurityGroupRuleDescribeAction, map[string]interface{}{
+					"note":         "the instance already held a rule with the created attributes; the existing rule was adopted after the create timeout",
+					"ruleId":       adoptedCandidate.SecurityGroupRuleId,
+					"dbInstanceId": plan.InstanceId.ValueString(),
+					"portRange":    plan.PortRange.ValueString(),
+					"ipProtocol":   plan.IpProtocol.ValueString(),
+					"sourceCidrIp": plan.SourceCidrIp.ValueString(),
+				})
+				return adoptedCandidate, nil
+			}
 			return nil, fmt.Errorf("the created rule did not become visible via %s within the create timeout: %s", dbInstanceSecurityGroupRuleDescribeAction, lastErr)
 		}
 		select {
@@ -731,13 +733,34 @@ func dbInstanceSecurityGroupRuleRollbackCreated(ctx context.Context, client *con
 // dbInstanceSecurityGroupRuleMatches compares a described permission with the
 // planned rule attributes. The protocol comparison is case-insensitive because
 // the response uses the same casing as the request but the contract only
-// names the two values. The source CIDR comparison is semantic: a bare IPv4
-// address and its /32 form, or a prefix with host bits set and its masked
-// form, describe the same source range, and the API may echo either form.
+// names the two values. The port range and source CIDR comparisons are
+// semantic: a port range the API echoes with leading zeros compares equal to
+// its canonical decimal form, and a bare IPv4 address and its /32 form, or a
+// prefix with host bits set and its masked form, describe the same source
+// range, which the API may echo in either form.
 func dbInstanceSecurityGroupRuleMatches(permission *dbInstanceSecurityGroupRulePermission, plan *dbInstanceSecurityGroupRuleResourceModel) bool {
 	return strings.EqualFold(permission.Rule.IpProtocol, plan.IpProtocol.ValueString()) &&
-		permission.Rule.PortRange == plan.PortRange.ValueString() &&
+		dbInstanceSecurityGroupRuleNormalizePortRange(permission.Rule.PortRange) == dbInstanceSecurityGroupRuleNormalizePortRange(plan.PortRange.ValueString()) &&
 		dbInstanceSecurityGroupRuleNormalizeCidr(permission.Rule.SourceCidrIp) == dbInstanceSecurityGroupRuleNormalizeCidr(plan.SourceCidrIp.ValueString())
+}
+
+// dbInstanceSecurityGroupRuleNormalizePortRange renders a port range in its
+// canonical "startPort/endPort" decimal form so equal ranges compare equal
+// even when one side carries a non-canonical form, for example a leading zero
+// the API kept from the request. Values that do not parse into two
+// in-range ports are compared as-is; the schema validators have already
+// rejected such a config side.
+func dbInstanceSecurityGroupRuleNormalizePortRange(value string) string {
+	parts := strings.Split(value, "/")
+	if len(parts) != 2 {
+		return value
+	}
+	start, startErr := strconv.Atoi(parts[0])
+	end, endErr := strconv.Atoi(parts[1])
+	if startErr != nil || endErr != nil || start < 1 || start > 65535 || end < 1 || end > 65535 {
+		return value
+	}
+	return fmt.Sprintf("%d/%d", start, end)
 }
 
 // dbInstanceSecurityGroupRuleNormalizeCidr renders a source CIDR in its
