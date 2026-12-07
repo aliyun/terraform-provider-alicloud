@@ -119,7 +119,7 @@ The following arguments are supported:
   - true: forcibly deletes the custom image, ignoring whether the current image is used by other instances.
   - false: The custom image is deleted normally. Before deleting the custom image, check whether the current image is used by other instances.
 
-  Default value: false
+  Default value: `false`
 * `delete_auto_snapshot` - (Optional, Available since 1.136.0) Not the public attribute and it used to automatically delete dependence snapshots while deleting the image.
 * `image_family` - (Optional, Available since v1.227.0) The name of the image family. The name must be 2 to 128 characters in length. It must start with a letter and cannot start with acs: or aliyun. It cannot contain http:// or https://. It can contain letters, digits, periods (.), colons (:), underscores (\_), and hyphens (-). By default, this parameter is empty.
 * `image_name` - (Optional) The name of the custom image. The name must be 2 to 128 characters in length. It must start with a letter and cannot start with acs: or aliyun. It cannot contain http:// or https://. It can contain letters, digits, periods (.), colons (:), underscores (\_), and hyphens (-). By default, this parameter is empty. In this case, the original name is retained.
@@ -139,7 +139,7 @@ The following arguments are supported:
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `name` - (Deprecated since v1.227.0). Field 'name' has been deprecated from provider version 1.227.0. New field 'image_name' instead.
+* `name` - (Deprecated since v1.227.0). Field `name` has been deprecated from provider version 1.227.0. New field `image_name` instead.
 
 ---
 
@@ -179,7 +179,7 @@ The following attributes are exported:
 * `disk_device_mapping` - Snapshot information for the image
 * `status` - The status of the image. By default, if you do not specify this parameter, only images in the Available state are returned.
 
-  Default value: Available. You can specify multiple values for this parameter. Separate the values with commas (,).
+  Default value: `Available`. You can specify multiple values for this parameter. Separate the values with commas (,).
 * `usable` - Indicates whether the image is available. Valid values:
   * true: The image is available and can be used to create ECS instances.
   * false: The image is unavailable and cannot be used to create ECS instances.

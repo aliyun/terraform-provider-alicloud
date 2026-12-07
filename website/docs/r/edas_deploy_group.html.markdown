@@ -73,7 +73,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above. The value is formulated as `<app_id>:<group_name>:<group_id>`.
-* `group_type` - The type of the instance group. Valid values: 0: Default group. 1: Phased release is disabled for traffic management. 2: Phased release is enabled for traffic management.
+* `group_type` - The type of the instance group. Valid values: `0`: Default group. 1: Phased release is disabled for traffic management. 2: Phased release is enabled for traffic management.
 
 ## Import
 

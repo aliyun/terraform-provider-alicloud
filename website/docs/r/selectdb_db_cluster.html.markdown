@@ -73,7 +73,7 @@ The following arguments are supported:
 
 * `db_instance_id` - (Required, ForceNew) The InstanceId of DBInstance for DBCluster. Every DBCluster requires one DBInstance to rely on.
 * `payment_type` - (Required, ForceNew) The payment type of the resource. Valid values: `PayAsYouGo`,`Subscription`.
-* `db_cluster_class` - (Required) The DBCluster class. db_cluster_class has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
+* `db_cluster_class` - (Required) The DBCluster class. `db_cluster_class` has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
 * `cache_size` - (Required) The desired cache size on creating cluster. The number should be divided by 100.
 * `db_cluster_description` - (Required) The DBCluster description.
 * `desired_status` - (Optional) The desired status for the resource. Valid values: `STOPPING`, `STARTING`, `RESTART`.
@@ -92,7 +92,7 @@ The desired_params supports the following:
 
 The following attributes are exported:
 
-* `id` - The resource ID in terraform of DBCluster. It formats as <db_instance_id>:<db_cluster_id>.
+* `id` - The resource ID in terraform of DBCluster. It formats as `<db_instance_id>:<db_cluster_id>`.
 * `db_cluster_id` - The id of the cluster.
 * `engine` - The engine of DBCluster. Always `selectdb`.
 * `engine_version` - The version of DBCluster.

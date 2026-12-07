@@ -235,9 +235,9 @@ The following arguments are supported:
   -> **NOTE:** This parameter only takes effect when deletion is triggered.
 
 * `instance_name` - (Optional, Computed) The name of the resource
-* `key_num` - (Optional, Int) Maximum number of stored keys. The attribute is valid when the attribute `payment_type` is `Subscription`.
+* `key_num` - (Optional, Int) Maximum number of stored keys. Valid values: `100` to `100000`. A subscription instance includes `1000` keys by default. Software key management instances expand the quota in increments of `10` keys on the International site and `100` keys on the China site, up to `100000` keys on both sites; hardware key management instances do not support key quota expansion. The attribute is valid when the attribute `payment_type` is `Subscription`.
 * `log` - (Optional, Computed) Instance Audit Log Switch. This attribute was limited to Subscription (prepaid) payment type before v1.264.0. As of v1.264.0, it is also supported for PayAsYouGo (postpaid) instances.
-* `log_storage` - (Optional, Computed, Int) Instance log capacity. This attribute was limited to Subscription (prepaid) payment type before v1.264.0. As of v1.264.0, it is also supported for PayAsYouGo (postpaid) instances.
+* `log_storage` - (Optional, Computed, Int) Instance log capacity. Unit: GB. Valid values: `0`, or `1000` to `500000` in increments of `1000`. This attribute was limited to Subscription (prepaid) payment type before v1.264.0. As of v1.264.0, it is also supported for PayAsYouGo (postpaid) instances.
 * `payment_type` - (Optional, ForceNew, Computed) The billing method. Valid values:
 
   - Subscription: the subscription billing method.
@@ -248,7 +248,12 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `product_version` - (Optional, Computed) KMS Instance commodity type (software/hardware)
+* `product_version` - (Optional, Computed, String) KMS Instance commodity type. Valid values:
+
+  - `3`: software key management instance. Used with `spec` values `1000`, `2000` and `4000`.
+  - `5`: accepted by this resource.
+
+  Values other than `3` and `5` are rejected by this resource. Hardware key management instances can only be enabled in the KMS console; they cannot be created or enabled through the KMS API or Terraform.
 * `renew_period` - (Optional, Int) The auto-renewal period. Unit: month.
 
   -> **NOTE:**   This parameter is required if the `RenewalStatus` parameter is set to `AutoRenewal`.
@@ -264,11 +269,11 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter only applies during resource update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `secret_num` - (Optional, Int) Maximum number of Secrets. The attribute is valid when the attribute `payment_type` is `Subscription`.
+* `secret_num` - (Optional, Int) Maximum number of Secrets. Valid values: `0` to `100000`, in increments of `100`. The attribute is valid when the attribute `payment_type` is `Subscription`.
 * `spec` - (Optional, Int) The computation performance level of the KMS instance. Valid values: `0`, `200`, `1000`, `2000` and `4000`. The attribute is valid when the attribute `payment_type` is `Subscription`. Valid values `1000` and above require a KMS 3.0 instance (`product_version` = `3`): a legacy instance with `spec` = `200` cannot be directly upgraded to a higher spec, and the instance must be upgraded to KMS 3.0 first. For more information, see [How to enable, view, upgrade, and renew KMS instances](https://www.alibabacloud.com/help/en/kms/key-management-service/user-guide/manage-kms-instances).
 * `tags` - (Optional, Map, Available since v1.259.0) The tag of the resource
 * `vpc_id` - (Required, ForceNew) The ID of the virtual private cloud (VPC) that is associated with the KMS instance.
-* `vpc_num` - (Optional, Int) The number of managed accesses. The maximum number of VPCs that can access this KMS instance. The attribute is valid when the attribute `payment_type` is `Subscription`.
+* `vpc_num` - (Optional, Int) The number of managed accesses. The maximum number of VPCs that can access this KMS instance. Valid values: `1` to `1000`, in increments of `1`. The attribute is valid when the attribute `payment_type` is `Subscription`.
 * `vswitch_ids` - (Required, ForceNew, List) The IDs of the vSwitches that the KMS instance is bound to. Every vSwitch must reside in a zone declared in `zone_ids`, and that zone must be available for KMS.
 * `zone_ids` - (Required, ForceNew, List) The IDs of the zones in which the KMS instance is deployed. Each zone must be available for KMS.
 
@@ -297,7 +302,6 @@ The following attributes are exported:
 * `ca_certificate_chain_pem` - KMS instance certificate chain in PEM format.
 * `create_time` - The creation time of the resource.
 * `end_date` - (Available since v1.233.1) Instance expiration time.
-* `instance_name` - The name of the resource.
 * `status` - Instance status.
 
 ## Timeouts

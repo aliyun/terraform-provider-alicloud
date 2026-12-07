@@ -48,7 +48,7 @@ The following arguments are supported:
   - -1: The automatic snapshots are retained permanently.
   - [1, 65536]: The number of days retained.
 
-    Default value: -1.
+    Default value: `-1`.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 * `target_copy_regions` - (Optional) The target regions for cross-region copy.
 * `target_tags` - (Optional) The tags to be added to the snapshot. See [`target_tags`](#target_tags) below.

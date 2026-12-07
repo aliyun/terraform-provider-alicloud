@@ -100,7 +100,7 @@ The following arguments are supported:
 * `deployment_target` - (Required, List) Deployment target See [`deployment_target`](#deployment_target) below.
 * `description` - (Optional) Description
 * `engine_version` - (Optional, Computed) Engine version of the deployment instance
-* `execution_mode` - (Required, ForceNew) Execution mode. Valid values: STREAMING or BATCH.
+* `execution_mode` - (Required, ForceNew) Execution mode. Valid values: `STREAMING` or `BATCH`.
 * `flink_conf` - (Optional, Computed, Map) Flink configuration
 * `labels` - (Optional, Map) Deployment labels
 * `local_variables` - (Optional, Set) Job variables See [`local_variables`](#local_variables) below.
@@ -196,7 +196,7 @@ The batch_resource_setting-basic_resource_setting-taskmanager_resource_setting_s
 
 The deployment_target supports the following:
 
-* `mode` - (Required) Deployment mode, valid values: PER_JOB or SESSION
+* `mode` - (Required) Deployment mode, valid values: `PER_JOB` or `SESSION`
 * `name` - (Required) Deployment target name
 
 ---
@@ -245,7 +245,7 @@ The streaming_resource_setting supports the following:
 
 * `basic_resource_setting` - (Optional, Computed, List) Resource settings for basic mode See [`basic_resource_setting`](#streaming_resource_setting-basic_resource_setting) below.
 * `expert_resource_setting` - (Optional, Computed, List) Expert mode resource settings See [`expert_resource_setting`](#streaming_resource_setting-expert_resource_setting) below.
-* `resource_setting_mode` - (Optional, Computed) Resource mode used in streaming mode, valid values: BASIC or EXPERT
+* `resource_setting_mode` - (Optional, Computed) Resource mode used in streaming mode, valid values: `BASIC` or `EXPERT`
 
 ---
 

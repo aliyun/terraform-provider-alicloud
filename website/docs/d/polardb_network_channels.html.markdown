@@ -59,9 +59,9 @@ The following attributes are exported in addition to the arguments listed above:
 * `names` - (Available since v2.4.0) Channel names in the same order as `channels`.
 * `channels` - (Available since v2.4.0) Channels ordered by name. Each element contains:
   * `channel_name` - (Available since v2.4.0) Channel name for the replication connection.
-  * `db_cluster_id` - (Available since v2.4.0) Source cluster ID. Defaults to the queried cluster if omitted in the response.
+  * `db_cluster_id` - (Available since v2.4.0) Source cluster ID. When omitted in the response, the queried cluster is used.
   * `eni_id` - (Available since v2.4.0) ID of the elastic network interface used by the channel's reverse-access link, if returned. This is read-only metadata; this data source does not manage the network interface. Empty if the API does not return it.
-  * `region_id` - (Available since v2.4.0) Region ID. Defaults to the provider region if omitted in the response.
+  * `region_id` - (Available since v2.4.0) Region ID. When omitted in the response, the provider region is used.
   * `notes` - (Available since v2.4.0) Channel notes.
   * `target_db_cluster_id` - (Available since v2.4.0) Target cluster ID, if returned.
   * `target_ip` - (Available since v2.4.0) Target IP address, if returned.

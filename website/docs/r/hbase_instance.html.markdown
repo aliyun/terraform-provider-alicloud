@@ -74,22 +74,22 @@ this is a example for class netType instance. you can find more detail with the 
 The following arguments are supported:
 
 * `name` - (Required) HBase instance name. Length must be 2-128 characters long. Only Chinese characters, English letters, numbers, period (.), underline (_), or dash (-) are permitted.
-* `zone_id` - (Optional, ForceNew) The Zone to launch the HBase instance. If vswitch_id is not empty, this zone_id can be "" or consistent.
-* `engine` - (Optional, ForceNew) Valid values are "hbase/hbaseue/bds". The following types are supported after v1.73.0: `hbaseue` and `bds`. Single hbase instance need to set engine=hbase, core_instance_quantity=1.
+* `zone_id` - (Optional, ForceNew) The Zone to launch the HBase instance. If `vswitch_id` is not empty, this `zone_id` can be "" or consistent.
+* `engine` - (Optional, ForceNew) Valid values are "hbase/hbaseue/bds". The following types are supported after v1.73.0: `hbaseue` and `bds`. Single hbase instance need to set engine=hbase, `core_instance_quantity`=1.
 * `engine_version` - (Required, ForceNew) HBase major version. hbase:1.1/2.0, hbaseue:2.0, bds:1.0, unsupport other engine temporarily. Value options can refer to the latest docs [CreateInstance](https://www.alibabacloud.com/help/en/data-lake-analytics/latest/createinstance).
 * `master_instance_type` - (Required) Instance specification. See [Instance specifications](https://help.aliyun.com/document_detail/53532.html), or you can call describeInstanceType api.
 * `core_instance_type` - (Required) Instance specification. See [Instance specifications](https://help.aliyun.com/document_detail/53532.html), or you can call describeInstanceType api.
-* `core_instance_quantity`- (Optional) Default=2, minimum 1, no fixed maximum: the upper limit is determined by the server side and can be raised by submitting a ticket. If core_instance_quantity > 1, this is cluster's instance. If core_instance_quantity = 1, this is a single instance.
-* `core_disk_type`- (Optional, ForceNew) Valid values are `cloud_ssd`, `cloud_essd_pl1`, `cloud_efficiency`, `local_hdd_pro`, `local_ssd_pro`，``, local_disk size is fixed. When engine=bds, no need to set disk type(or empty string).
-* `core_disk_size` - (Optional) User-defined HBase instance one core node's storage. Valid when engine=hbase/hbaseue. Bds engine no need core_disk_size, space.Unit: GB. Value range:
+* `core_instance_quantity`- (Optional) Default=2, minimum 1, no fixed maximum: the upper limit is determined by the server side and can be raised by submitting a ticket. If `core_instance_quantity` > 1, this is cluster's instance. If `core_instance_quantity` = 1, this is a single instance.
+* `core_disk_type`- (Optional, ForceNew) Valid values are `cloud_ssd`, `cloud_essd_pl1`, `cloud_efficiency`, `local_hdd_pro` and `local_ssd_pro`. The size of a `local_disk` is fixed. When engine=bds, no need to set disk type(or empty string).
+* `core_disk_size` - (Optional) User-defined HBase instance one core node's storage. Valid when engine=hbase/hbaseue. Bds engine no need `core_disk_size`, space.Unit: GB. Value range:
   - Custom storage space, value range: [20, 64000].
   - Cluster [400, 64000], step:40-GB increments.
   - Single [20-500GB], step:1-GB increments.
 * `pay_type` - (Optional) Valid values are `PrePaid`, `PostPaid`, System default to `PostPaid`. You can also convert PostPaid to PrePaid. And support convert PrePaid to PostPaid from 1.115.0+.
-* `duration` - (Optional) 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 24, 36, valid when pay_type = PrePaid,  unit: month. 12, 24, 36 mean 1, 2, 3 years.
-* `auto_renew` - (Optional, ForceNew) Valid values are `true`, `false`, system default to `false`, valid when pay_type = PrePaid.
-* `vswitch_id` - (Optional, ForceNew) If vswitch_id is not empty, that mean net_type = vpc and has a same region. If vswitch_id is empty, net_type=classic. Intl site not support classic network.
-* `cold_storage_size` - (Optional) 0 or [800, 100000000], step:10-GB increments. 0 means is_cold_storage = false. [800, 100000000] means is_cold_storage = true.
+* `duration` - (Optional) 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 24, 36, valid when `pay_type` = PrePaid,  unit: month. 12, 24, 36 mean 1, 2, 3 years.
+* `auto_renew` - (Optional, ForceNew) Valid values are `true`, `false`, system default to `false`, valid when `pay_type` = PrePaid.
+* `vswitch_id` - (Optional, ForceNew) If `vswitch_id` is not empty, that mean `net_type` = vpc and has a same region. If `vswitch_id` is empty, `net_type`=classic. Intl site not support classic network.
+* `cold_storage_size` - (Optional) 0 or [800, 100000000], step:10-GB increments. 0 means `is_cold_storage` = false. [800, 100000000] means `is_cold_storage` = true.
 * `maintain_start_time` - (Optional, Available in 1.73.0) The start time of the operation and maintenance time period of the instance, in the format of HH:mmZ (UTC time), for example 02:00Z.
 * `maintain_end_time` - (Optional, Available in 1.73.0) The end time of the operation and maintenance time period of the instance, in the format of HH:mmZ (UTC time), for example 04:00Z.
 * `deletion_protection` - (Optional, Available in 1.73.0) The switch of delete protection. True: delete protect, False: no delete protect. You must set false when you want to delete cluster.
@@ -100,6 +100,7 @@ The following arguments are supported:
 * `ip_white` - (Optional, Available in 1.105.0+) The white ip list of the cluster.
 * `security_groups` - (Optional, Available in 1.105.0+) The security group resource of the cluster.
 * `vpc_id` - (Optional, ForceNew, Available in v1.185.0+) The id of the VPC.
+* `ip_whitelist` - (Optional, Set, Available since v2.5.0) The ip whitelist. See [`ip_whitelist`](#ip_whitelist) below.
 
   -> **NOTE:** Now only instance name can be change. The others(instance_type, disk_size, core_instance_quantity and so on) will be supported in the furture.
 
@@ -148,6 +149,18 @@ The slb_conn_addrs supports the following:
 * `net_type` - (Computed) The type of the network. Valid values:
   - `2`: The instance is connected over an internal network.
   - `0`: The instance is connected over the Internet.
+
+---
+
+### `ip_whitelist`
+
+The `ip_whitelist` block supports the following:
+
+* `group_name` - (Optional) The name of the whitelist group for the target instance. It must be configured for every block.
+* `ip_version` - (Optional) The IP version of the group Valid values:
+  - `4`: IPv4.
+  - `6`: IPv6.
+* `ip_list` - (Optional) The IP addresses or CIDR blocks in this group. At least one value must be configured for every block. The order of values does not affect the plan.
 
 ## Timeouts
 

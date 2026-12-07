@@ -98,7 +98,7 @@ resource "alicloud_api_gateway_app_attachment" "example" {
 
 The following arguments are supported:
 
-* `api_id` - (Required, ForceNew) The api_id that app apply to access.
+* `api_id` - (Required, ForceNew) The `api_id` that app apply to access.
 * `group_id` - (Required, ForceNew) The group that the api belongs to.
 * `app_id` - (Required, ForceNew) The app that apply to the authorization.
 * `stage_name` - (Required, ForceNew) Stage that the app apply to access.

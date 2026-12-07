@@ -97,7 +97,7 @@ The following arguments are supported:
 * `table_name` - (Required, ForceNew) The name of the OTS table. If changed, a new table would be created.
 * `index_name` - (Required, ForceNew) The index name of the OTS Table. If changed, a new index would be created.
 * `index_type` - (Required, ForceNew) The index type of the OTS Table. If changed, a new index would be created, only `Global` or `Local` is allowed.
-* `include_base_data` - (Required, ForceNew) whether the index contains data that already exists in the data table. When include_base_data is set to true, it means that stock data is included.
+* `include_base_data` - (Required, ForceNew) whether the index contains data that already exists in the data table. When `include_base_data` is set to true, it means that stock data is included.
 * `primary_keys` - (Required, ForceNew) A list of primary keys for index, referenced from Table's primary keys or predefined columns.
 * `defined_columns` - (Optional, ForceNew) A list of defined column for index, referenced from Table's primary keys or predefined columns.
 

@@ -133,7 +133,7 @@ The monitor supports the following:
 * `header` - (Optional) The HTTP headers to be included in the health check request.
 * `interval` - (Optional, Int) The monitoring interval, such as 60 seconds, checks the frequency.
 * `method` - (Optional) Monitor request methods, such as GET, methods in the HTTP protocol.
-* `monitoring_region` - (Optional, Computed) Probe Point Region, default to Global
+* `monitoring_region` - (Optional, Computed) Probe Point Region, default to `Global`
   - `Global`: Global.
   - `ChineseMainland`: Chinese mainland.
   - `OutsideChineseMainland`: Global (excluding the Chinese mainland).

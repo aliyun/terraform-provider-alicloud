@@ -50,5 +50,5 @@ The policies supports the following attributes:
 
 * `id` - The ID of the Security Policy.
 * `security_policy_id` - The first ID of the resource.
-* `tls_versions` - The TLS protocol versions are supported. Valid values: TLSv1.0, TLSv1.1, TLSv1.2 and TLSv1.3.
+* `tls_versions` - The TLS protocol versions are supported. Valid values: `TLSv1.0`, `TLSv1.1`, `TLSv1.2` and `TLSv1.3`.
 * `ciphers` - The supported cipher suites, which are determined by the TLS protocol version.

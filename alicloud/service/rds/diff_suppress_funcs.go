@@ -3,6 +3,7 @@ package rds
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -132,4 +133,28 @@ func StorageAutoScaleDiffSuppressFunc(k, old, new string, d *schema.ResourceData
 		return false
 	}
 	return true
+}
+
+// expectExpireTimeDiffSuppressFunc suppresses the diff when the old (state,
+// serialized by the server with seconds, e.g. 2031-06-01T00:00:00Z) and the
+// new (configuration, minute precision, e.g. 2031-06-01T00:00Z) values denote
+// the same instant. ModifyBackupSetExpireTime only accepts minute precision
+// while DescribeBackups returns seconds, so without this suppression the plan
+// would never converge after the first Read.
+func expectExpireTimeDiffSuppressFunc(k, old, new string, d *schema.ResourceData) bool {
+	parseExpectExpireTime := func(v string) (time.Time, bool) {
+		for _, layout := range []string{time.RFC3339, "2006-01-02T15:04Z"} {
+			if t, err := time.Parse(layout, v); err == nil {
+				return t, true
+			}
+		}
+		return time.Time{}, false
+	}
+	oldTime, oldOk := parseExpectExpireTime(old)
+	newTime, newOk := parseExpectExpireTime(new)
+	if !oldOk || !newOk {
+		// Unparseable values keep the raw string comparison.
+		return false
+	}
+	return oldTime.Equal(newTime)
 }

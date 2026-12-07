@@ -139,7 +139,7 @@ jobs:
           exit 1
         fi
         export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git -C .git/provider-checker rev-parse --absolute-git-dir)/objects"
-        git restore --worktree --no-overlay --source="$CHECKER_SHA" -- scripts/ci/markdown-lint.py .github/markdownlint .markdown-link-check.json
+        git restore --worktree --no-overlay --source="$CHECKER_SHA" -- scripts/ci/markdown-lint.py scripts/ci/markdown-link-check-batch.js .github/markdownlint .markdown-link-check.json
     - uses: setup-env
       inputs:
         node-version: '20'
@@ -419,12 +419,21 @@ jobs:
             "$checker_dir/document-check" "$doc"
           fi
         done < <(git diff --name-only -z --diff-filter=ACMR "$DIFF_BASE" "$DIFF_HEAD" -- website/docs)
+    - name: Inline code highlighting on added documentation lines
+      run: |
+        set -euo pipefail
+        range=$(python3 .git/provider-checker/scripts/ci/aone-range.py)
+        eval "$range"
+        docs_diff=$(mktemp)
+        trap 'rm -f "$docs_diff"' EXIT
+        git diff "$DIFF_BASE" "$DIFF_HEAD" -- website/docs > "$docs_diff"
+        go run scripts/document/inlinecode/inline_code_check.go -diff "$docs_diff"
     - name: Test document checker and check spelling
       run: |
         set -euo pipefail
         range=$(python3 .git/provider-checker/scripts/ci/aone-range.py)
         eval "$range"
-        go test ./scripts/document/
+        go test ./scripts/document/...
         export TF_DOC_TOOLS_DIR
         TF_DOC_TOOLS_DIR=$(mktemp -d)
         trap 'rm -rf "$TF_DOC_TOOLS_DIR"' EXIT

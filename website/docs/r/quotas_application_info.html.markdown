@@ -66,7 +66,7 @@ The following arguments are supported:
   - zh (default): Chinese.
   - en: English.
 * `expire_time` - (Optional, ForceNew) The expired time of the quota application.
-* `notice_type` - (Optional, ForceNew, Computed) Specifies whether to send a notification about the application result. Valid values:0: sends a notification about the application result.3: A notification about the application result is sent.
+* `notice_type` - (Optional, ForceNew, Computed) Specifies whether to send a notification about the application result. Valid values: `0` (the application result is not notified) and `3` (a notification about the application result is sent).
 * `product_code` - (Required, ForceNew) The product code.
 * `quota_action_code` - (Required, ForceNew) The ID of quota action.
 * `quota_category` - (Optional, ForceNew) The quota type.

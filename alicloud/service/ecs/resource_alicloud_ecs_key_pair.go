@@ -22,7 +22,15 @@ func resourceAliCloudEcsKeyPair() *schema.Resource {
 		Update: resourceAliCloudEcsKeyPairUpdate,
 		Delete: resourceAliCloudEcsKeyPairDelete,
 		Importer: &schema.ResourceImporter{
-			State: schema.ImportStatePassthrough,
+			StateContext: schema.ImportStatePassthroughWithIdentity("key_pair_name"),
+		},
+		Identity: &schema.ResourceIdentity{
+			SchemaFunc: func() map[string]*schema.Schema {
+				return map[string]*schema.Schema{
+					// lintignore: S013
+					"key_pair_name": {Type: schema.TypeString, RequiredForImport: true},
+				}
+			},
 		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
@@ -188,6 +196,14 @@ func resourceAliCloudEcsKeyPairRead(d *schema.ResourceData, meta interface{}) er
 
 	tagsMaps, _ := jsonpath.Get("$.Tags.Tag", objectRaw)
 	d.Set("tags", tagsToMap(tagsMaps))
+
+	identity, err := d.Identity()
+	if err != nil {
+		return WrapError(err)
+	}
+	if err := identity.Set("key_pair_name", d.Id()); err != nil {
+		return WrapError(err)
+	}
 
 	return nil
 }

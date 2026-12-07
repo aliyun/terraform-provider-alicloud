@@ -15,6 +15,8 @@ For information about global events storage region and how to use it, see [What 
 
 -> **NOTE:** Available since v1.201.0.
 
+-> **NOTE:** Before changing the storage region, submit an Alibaba Cloud support ticket to obtain access to the `UpdateGlobalEventsStorageRegion` API. This resource manages an account-level setting. Destroying it only removes it from Terraform state; it does not reset the storage region or restore the previous value. To restore a previous region, configure that value and apply before removing the resource.
+
 ## Example Usage
 
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
@@ -24,6 +26,14 @@ For information about global events storage region and how to use it, see [What 
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "alicloud_actiontrail_global_events_storage_region" "foo" {
   storage_region = "cn-hangzhou"
 }
@@ -35,12 +45,20 @@ resource "alicloud_actiontrail_global_events_storage_region" "foo" {
 
 The following arguments are supported:
 
-* `storage_region` - (Optional) Global Events Storage Region.
+* `storage_region` - (Optional, Computed, String) The region ID used to store global events. Valid values: `cn-hangzhou` (China (Hangzhou)), `ap-southeast-1` (Singapore). When omitted, the provider reads the current setting without changing it.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
+* `id` - The fixed resource ID, `GlobalEventsStorageRegion`.
+
+## Timeouts
+
+The `timeouts` block supports the following operation:
+
+* `update` - (Defaults to 1 min) Used when updating the storage region, including the initial apply.
+
 ## Import
 
-Global events storage region not can be imported.
+This resource does not support import.

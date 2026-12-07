@@ -98,8 +98,8 @@ The following arguments are supported:
 
 * `all_key_prefix` - (Optional, Computed) Specifies whether to match the prefixes of all objects.
 * `bucket_name_list` - (Required, List) The names of the buckets.
-* `decompress_max_file_count` - (Optional, Int, Available since v1.255.0) The maximum number of objects that can be extracted during decompression. Valid values: 1 to 1000. If the maximum number of objects that can be extracted is reached, the decompression operation immediately ends and the detection of extracted objects is not affected.
-* `decompress_max_layer` - (Optional, Int, Available since v1.255.0) The maximum number of decompression levels when multi-level packages are decompressed. Valid values: 1 to 5. If the maximum number of decompression levels is reached, the decompression operation immediately ends and the detection of extracted objects is not affected.
+* `decompress_max_file_count` - (Optional, Int, Available since v1.255.0) The maximum number of objects that can be extracted during decompression. Valid values: `1` to `1000`. If the maximum number of objects that can be extracted is reached, the decompression operation immediately ends and the detection of extracted objects is not affected.
+* `decompress_max_layer` - (Optional, Int, Available since v1.255.0) The maximum number of decompression levels when multi-level packages are decompressed. Valid values: `1` to `5`. If the maximum number of decompression levels is reached, the decompression operation immediately ends and the detection of extracted objects is not affected.
 * `decryption_list` - (Optional, List, Available since v1.255.0) The decryption methods.
 * `enable` - (Required, Int) Indicates whether the check policy is enabled. Valid values:
 

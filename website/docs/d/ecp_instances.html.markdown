@@ -105,6 +105,8 @@ The instances supports the following attributes:
 * `key_pair_name` - The Key Name.
 * `resolution` - Resolution.
 * `security_group_id` - Security Group ID.
+* `private_ip` - (Available since v2.5.0) The private IP address of the instance.
+* `public_ip` - (Available since v2.5.0) The elastic public IP address of the instance. It is empty if no EIP is allocated.
 * `status` - Instance Status.
 * `vnc_url` - VNC login address.
 * `vswitch_id` - The vswitch id.

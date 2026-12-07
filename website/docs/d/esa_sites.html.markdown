@@ -65,7 +65,7 @@ The following arguments are supported:
 * `plan_subscribe_type` - (Optional) Package subscription type. Value:-**basicplan**: Basic version.-**standardplan**: Standard version.-**advancedplan**: Advanced version.-**enterpriseplan**: Enterprise Edition.
 * `resource_group_id` - (Optional) The ID of the resource group
 * `site_name` - (Optional) Site Name
-* `site_search_type` - (Optional) The search match pattern for the site name. The default value is exact match. Valid values:-**prefix**: matches the prefix.-**suffix**: The suffix matches.-**exact**: exact match.-**fuzzy**: fuzzy match.
+* `site_search_type` - (Optional) The search match pattern for the site name. The default value is exact match. Valid values: `prefix` (matches the prefix), `suffix` (matches the suffix), `exact` (exact match) and `fuzzy` (fuzzy match).
 * `status` - (Optional) The status of the resource
 * `tags` - (Optional) Resource tags
 * `ids` - (Optional, Computed) A list of Site IDs.

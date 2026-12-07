@@ -103,7 +103,7 @@ The triggers supports the following attributes:
 * `trigger_config` - Trigger configuration. The configuration varies for different types of triggers.
 * `trigger_id` - Trigger ID
 * `trigger_name` - Trigger Name
-* `trigger_type` - The type of the trigger. Currently, the supported types include oss, log, http, timer, tablestore, cdn_events, mns_topic and eventbridge.
+* `trigger_type` - The type of the trigger. Currently, the supported types include oss, log, http, timer, tablestore, `cdn_events`, `mns_topic` and eventbridge.
 * `id` - The ID of the resource supplied above.
 
 ---

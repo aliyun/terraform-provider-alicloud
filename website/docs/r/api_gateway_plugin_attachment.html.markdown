@@ -100,7 +100,7 @@ resource "alicloud_api_gateway_plugin_attachment" "example" {
 
 The following arguments are supported:
 
-* `api_id` - (Required, ForceNew) The api_id that plugin attaches to.
+* `api_id` - (Required, ForceNew) The `api_id` that plugin attaches to.
 * `group_id` - (Required, ForceNew) The group that the api belongs to.
 * `plugin_id` - (Required, ForceNew) The plugin that attaches to the api.
 * `stage_name` - (Required, ForceNew) Stage that the plugin attaches to.

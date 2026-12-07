@@ -104,8 +104,8 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 10 mines) Used when create the Snapshot.
-* `delete` - (Defaults to 1 mines) Used when delete the Snapshot.
+* `create` - (Defaults to `10` mines) Used when create the Snapshot.
+* `delete` - (Defaults to `1` mines) Used when delete the Snapshot.
 
 ## Import
 
