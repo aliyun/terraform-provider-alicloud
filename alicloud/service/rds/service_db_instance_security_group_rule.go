@@ -32,24 +32,12 @@ var dbInstanceSecurityGroupRuleNotFoundErrorCodes = []string{
 	"InvalidDBInstanceId.NotFound",
 }
 
-// dbInstanceSecurityGroupRuleRetryableErrorCodes are the transient 400 codes
-// of the rule APIs: the request concurrency limit was reached (the same code
-// is retried for DescribeDatabases in this package) or the generic RDS
-// internal error (retried by the account and cross backup policy resources in
-// this package). Throttling and 5xx are covered by the retry policy budgets.
-var dbInstanceSecurityGroupRuleRetryableErrorCodes = []string{
-	"ConcurrentLimit",
-	"InternalError",
-}
-
-// dbInstanceSecurityGroupRulePreExecutionRetryableErrorCodes are the retryable
-// codes that are rejected before the request is executed. The create API has
-// no idempotency token, so a retry after any error that may follow the write
-// could create a duplicate rule; only these pre-execution rejections are
-// retried there.
-var dbInstanceSecurityGroupRulePreExecutionRetryableErrorCodes = []string{
-	"ConcurrentLimit",
-}
+// The rule APIs publish no transient 400 error codes in their live OpenAPI
+// error catalog, so no product-specific code is added to the retry gates: the
+// default policies already cover throttling, transient 5xx and network
+// failures, and retrying an unlisted code would be an over-coverage that only
+// turns a fail-fast error into a timeout. If the product later confirms a
+// transient code, add it through WithExtraCodes with that evidence.
 
 // dbInstanceSecurityGroupRuleDecodeJSON decodes a Describe response field that
 // the OpenAPI catalog documents as a JSON string but that the POP gateway
@@ -164,8 +152,7 @@ func dbInstanceSecurityGroupRuleDescribe(ctx context.Context, client *connectivi
 		"SourceIp":     client.SourceIp,
 	}
 	var group dbInstanceSecurityGroupData
-	policy := helper.DefaultReadPolicy().WithExtraCodes(dbInstanceSecurityGroupRuleRetryableErrorCodes...)
-	response, err := helper.RetryWithPolicy(ctx, 5*time.Minute, policy, func() (map[string]interface{}, error) {
+	response, err := helper.RetryWithPolicy(ctx, 5*time.Minute, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
 		return client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleDescribeAction, nil, request, false)
 	})
 	logs.AddDebug(dbInstanceSecurityGroupRuleDescribeAction, response, request)

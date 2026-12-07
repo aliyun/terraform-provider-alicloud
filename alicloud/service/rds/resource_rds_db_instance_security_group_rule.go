@@ -120,7 +120,7 @@ func (r *dbInstanceSecurityGroupRuleResource) Schema(ctx context.Context, req re
 			},
 			"description": schema.StringAttribute{
 				Optional:    true,
-				Description: "The description of the security group rule. The modify API requires the parameter, so an unset description is sent as an empty string, which keeps the rule's description empty.",
+				Description: "The description of the security group rule. The create API accepts an omitted description, but the provider always sends the configured value (an unset one as an empty string) because the modify API requires the parameter. The API stores an empty description as the literal string `null` and echoes it back, so the provider reads it as empty; a description deliberately set to the literal `null` is read back as empty too.",
 			},
 		},
 	}
@@ -251,10 +251,9 @@ func (r *dbInstanceSecurityGroupRuleResource) Create(ctx context.Context, req re
 	}
 
 	// The create API has no ClientToken, so a retried create can duplicate the
-	// rule: only a concurrency rejection, which happens before the write, is
-	// retried here.
-	policy := helper.NonIdempotentWritePolicy().WithExtraCodes(dbInstanceSecurityGroupRulePreExecutionRetryableErrorCodes...)
-	response, err := helper.RetryWithPolicy(opCtx, operationTimeout, policy, func() (map[string]interface{}, error) {
+	// rule: only the non-idempotent preset is used, which retries nothing that
+	// may follow the write.
+	response, err := helper.RetryWithPolicy(opCtx, operationTimeout, helper.NonIdempotentWritePolicy(), func() (map[string]interface{}, error) {
 		if err := opCtx.Err(); err != nil {
 			return nil, err
 		}
@@ -334,9 +333,17 @@ func (r *dbInstanceSecurityGroupRuleResource) Read(ctx context.Context, req reso
 	// The API echoes an empty description both for an unset one and for a
 	// removed one, and may materialize an unset one as the literal "null"; the
 	// echo is normalized, so the prior state's description is carried over: an
-	// explicitly configured empty description stays an empty string instead of
-	// becoming null, which would re-propose "" on every plan.
+	// explicitly configured empty (or literal "null") description stays as
+	// configured instead of re-proposing a change on every plan. A prior
+	// description with real content is not carried over an empty echo: the
+	// rule was cleared out of band, and the empty value exposes the drift so
+	// the next plan proposes the configured description again.
 	model := dbInstanceSecurityGroupRuleState(instanceId, permission, state.Description)
+	if dbInstanceSecurityGroupRuleEchoDescription(permission.Rule.Description) == "" &&
+		!state.Description.IsNull() &&
+		dbInstanceSecurityGroupRuleEchoDescription(state.Description.ValueString()) != "" {
+		model.Description = types.StringValue("")
+	}
 	model.Timeouts = state.Timeouts
 	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
 }
@@ -383,7 +390,7 @@ func (r *dbInstanceSecurityGroupRuleResource) Update(ctx context.Context, req re
 		"Description":         dbInstanceSecurityGroupRulePlannedDescription(&plan),
 	}
 
-	policy := helper.DefaultWritePolicy().WithExtraCodes(dbInstanceSecurityGroupRuleRetryableErrorCodes...)
+	policy := helper.DefaultWritePolicy()
 	response, err := helper.RetryWithPolicy(opCtx, operationTimeout, policy, func() (map[string]interface{}, error) {
 		if err := opCtx.Err(); err != nil {
 			return nil, err
@@ -464,7 +471,7 @@ func (r *dbInstanceSecurityGroupRuleResource) Delete(ctx context.Context, req re
 		"ClientToken":          helper.BuildClientToken(dbInstanceSecurityGroupRuleDeleteAction),
 	}
 
-	policy := helper.DefaultWritePolicy().WithExtraCodes(dbInstanceSecurityGroupRuleRetryableErrorCodes...)
+	policy := helper.DefaultWritePolicy()
 	response, err := helper.RetryWithPolicy(opCtx, operationTimeout, policy, func() (map[string]interface{}, error) {
 		if err := opCtx.Err(); err != nil {
 			return nil, err
@@ -475,10 +482,12 @@ func (r *dbInstanceSecurityGroupRuleResource) Delete(ctx context.Context, req re
 		// The rule or its instance is already gone; the delete is done.
 		err = nil
 	}
-	if err != nil && dbInstanceSecurityGroupRuleInstanceDeleted(ctx, client, instanceId) {
+	if err != nil && dbInstanceSecurityGroupRuleInstanceDeleted(opCtx, client, instanceId) {
 		// The parent instance is gone, so the rule is gone with it; the rule
 		// describe answers a deleted instance with a sustained 500 instead of
-		// a not-found error, which must not block a destroy.
+		// a not-found error, which must not block a destroy. The check runs on
+		// the delete operation context so it spends the remaining delete
+		// budget instead of extending the operation with a fresh one.
 		err = nil
 	}
 	logs.AddDebug(dbInstanceSecurityGroupRuleDeleteAction, response, request)
@@ -557,8 +566,7 @@ func dbInstanceSecurityGroupRuleParseId(id string) (string, string, error) {
 // timeout expires or the probe fails terminally.
 func dbInstanceSecurityGroupRulePoll(ctx context.Context, timeout time.Duration, probe func() (bool, error)) error {
 	policy := helper.DefaultReadPolicy().WithExtraRetryable(func(err error) bool {
-		return errors.Is(err, dbInstanceSecurityGroupRuleConditionPending) ||
-			IsExpectedErrors(err, dbInstanceSecurityGroupRuleRetryableErrorCodes)
+		return errors.Is(err, dbInstanceSecurityGroupRuleConditionPending)
 	})
 	return helper.Retry(ctx, timeout, policy, func() error {
 		done, err := probe()
@@ -577,7 +585,7 @@ func dbInstanceSecurityGroupRulePoll(ctx context.Context, timeout time.Duration,
 // the rule by ID keeps the managed identity stable when the instance holds
 // several rules with equal attributes.
 func dbInstanceSecurityGroupRulePollForModify(ctx context.Context, client *connectivity.AliyunClient, timeout time.Duration, instanceId, ruleId string, plan *dbInstanceSecurityGroupRuleResourceModel) (*dbInstanceSecurityGroupRulePermission, error) {
-	expectedDescription := dbInstanceSecurityGroupRulePlannedDescription(plan)
+	expectedDescription := dbInstanceSecurityGroupRuleExpectedDescription(plan)
 	var permission *dbInstanceSecurityGroupRulePermission
 	err := dbInstanceSecurityGroupRulePoll(ctx, timeout, func() (bool, error) {
 		found, _, err := dbInstanceSecurityGroupRuleFindById(ctx, client, instanceId, ruleId)
@@ -601,45 +609,32 @@ func dbInstanceSecurityGroupRulePollForModify(ctx context.Context, client *conne
 
 // dbInstanceSecurityGroupRuleWaitForMatch polls Describe until the newly
 // created rule appears. The create API returns no rule ID, so the rule is
-// located by matching the created attributes, including the description; the
-// described description is normalized, so an unset planned description also
-// matches the "null" echo the write may have left. The rule IDs captured
-// before the create decide which match is the created rule: a match whose ID
-// is new is preferred over a pre-existing one with equal attributes, so the
-// resource binds the rule it just created; only a pre-existing match is
-// adopted, which the docs call out.
+// located by matching the created attributes, including the description; both
+// the planned and the described description are normalized, so a planned value
+// the API stores as the literal "null" (an unset or literal-"null" one)
+// matches its empty echo. The rule IDs captured before the create decide which
+// match is the created rule: only a match whose ID is new is bound, because a
+// pre-existing rule with equal attributes may belong to another resource, and
+// binding it could silently take over a rule this resource did not create.
+// Without a new match the create fails (and the caller rolls the created rules
+// back); an existing rule can be managed through `terraform import` instead.
 func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *connectivity.AliyunClient, plan *dbInstanceSecurityGroupRuleResourceModel, preExisting map[string]struct{}) (*dbInstanceSecurityGroupRulePermission, error) {
 	deadline, ok := ctx.Deadline()
 	if !ok {
 		deadline = time.Now().Add(dbInstanceSecurityGroupRuleCreateTimeout)
 	}
-	expectedDescription := dbInstanceSecurityGroupRulePlannedDescription(plan)
+	expectedDescription := dbInstanceSecurityGroupRuleExpectedDescription(plan)
 	var lastErr error
-	// A rule with equal attributes may have existed before the create. The
-	// create API returns no rule ID, so the new rule is told apart only by a
-	// new ID: a new match is preferred for the whole create operation, and the
-	// pre-existing rule is adopted only when the deadline expires without the
-	// new rule becoming visible. Adopting earlier would leave a created
-	// duplicate that becomes visible after the adoption unmanaged — the
-	// rollback that deletes such duplicates runs only on the failed path — so
-	// the adoption waits out the create timeout instead. The cost is that a
-	// create whose new rule never appears waits the whole timeout before the
-	// adoption; a duplicate that becomes visible only after the create timeout
-	// is still left behind for manual cleanup, which the docs call out.
-	var adoptedCandidate *dbInstanceSecurityGroupRulePermission
 	for {
 		permissions, _, err := dbInstanceSecurityGroupRuleDescribe(ctx, client, plan.InstanceId.ValueString())
 		if err == nil {
-			var created, adopted *dbInstanceSecurityGroupRulePermission
+			var created *dbInstanceSecurityGroupRulePermission
 			for i := range permissions {
 				permission := &permissions[i]
 				if !dbInstanceSecurityGroupRuleMatches(permission, plan) || dbInstanceSecurityGroupRuleEchoDescription(permission.Rule.Description) != expectedDescription {
 					continue
 				}
 				if _, ok := preExisting[permission.SecurityGroupRuleId]; ok {
-					if adopted == nil {
-						adopted = permission
-					}
 					continue
 				}
 				created = permission
@@ -648,30 +643,16 @@ func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *connec
 			if created != nil {
 				return created, nil
 			}
-			adoptedCandidate = adopted
-			lastErr = fmt.Errorf("%s returned no rule matching ipProtocol=%q, portRange=%q, sourceCidrIp=%q, description=%q", dbInstanceSecurityGroupRuleDescribeAction, plan.IpProtocol.ValueString(), plan.PortRange.ValueString(), plan.SourceCidrIp.ValueString(), expectedDescription)
+			lastErr = fmt.Errorf("%s returned no new rule matching ipProtocol=%q, portRange=%q, sourceCidrIp=%q, description=%q", dbInstanceSecurityGroupRuleDescribeAction, plan.IpProtocol.ValueString(), plan.PortRange.ValueString(), plan.SourceCidrIp.ValueString(), expectedDescription)
 		} else {
 			// A terminal describe error cannot become visible by waiting; fail
 			// with the real cause instead of polling until the create timeout.
-			if helper.ClassifyRetryError(err, func(candidate error) bool {
-				return IsExpectedErrors(candidate, dbInstanceSecurityGroupRuleRetryableErrorCodes)
-			}) == helper.RetryClassNonRetryable {
+			if helper.ClassifyRetryError(err, nil) == helper.RetryClassNonRetryable {
 				return nil, err
 			}
 			lastErr = err
 		}
 		if time.Until(deadline) <= 0 {
-			if adoptedCandidate != nil {
-				logs.AddDebug(dbInstanceSecurityGroupRuleDescribeAction, map[string]interface{}{
-					"note":         "the instance already held a rule with the created attributes; the existing rule was adopted after the create timeout",
-					"ruleId":       adoptedCandidate.SecurityGroupRuleId,
-					"dbInstanceId": plan.InstanceId.ValueString(),
-					"portRange":    plan.PortRange.ValueString(),
-					"ipProtocol":   plan.IpProtocol.ValueString(),
-					"sourceCidrIp": plan.SourceCidrIp.ValueString(),
-				})
-				return adoptedCandidate, nil
-			}
 			return nil, fmt.Errorf("the created rule did not become visible via %s within the create timeout: %s", dbInstanceSecurityGroupRuleDescribeAction, lastErr)
 		}
 		select {
@@ -712,13 +693,26 @@ func dbInstanceSecurityGroupRuleRollbackCreated(ctx context.Context, client *con
 		if !dbInstanceSecurityGroupRuleMatches(permission, plan) {
 			continue
 		}
+		// A cancelled rollback must not send more writes: the parent operation
+		// is already gone, and the delete would run on borrowed time.
+		if err := ctx.Err(); err != nil {
+			logs.AddDebug(dbInstanceSecurityGroupRuleDeleteAction, map[string]interface{}{
+				"note":   "the rollback stopped before deleting the remaining created rules because the rollback context is done",
+				"ruleId": permission.SecurityGroupRuleId,
+				"error":  err.Error(),
+			})
+			return
+		}
 		request := map[string]interface{}{
 			"RegionId":             client.RegionId,
 			"DBInstanceId":         plan.InstanceId.ValueString(),
 			"SecurityGroupRuleIds": permission.SecurityGroupRuleId,
 		}
-		policy := helper.DefaultWritePolicy().WithExtraCodes(dbInstanceSecurityGroupRuleRetryableErrorCodes...)
+		policy := helper.DefaultWritePolicy()
 		if _, rpcErr := helper.RetryWithPolicy(ctx, 0, policy, func() (map[string]interface{}, error) {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 			return client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleDeleteAction, nil, request, false)
 		}); rpcErr != nil {
 			logs.AddDebug(dbInstanceSecurityGroupRuleDeleteAction, map[string]interface{}{
@@ -779,11 +773,19 @@ func dbInstanceSecurityGroupRuleNormalizeCidr(value string) string {
 }
 
 // dbInstanceSecurityGroupRulePlannedDescription renders the planned
-// description as the string the write APIs and the read-back compare: an
-// unset description is an empty one.
+// description as the string the write APIs send: an unset description is an
+// empty one.
 func dbInstanceSecurityGroupRulePlannedDescription(plan *dbInstanceSecurityGroupRuleResourceModel) string {
 	if plan.Description.IsNull() {
 		return ""
 	}
 	return plan.Description.ValueString()
+}
+
+// dbInstanceSecurityGroupRuleExpectedDescription renders the planned
+// description in the same normalized form the described echo takes, so the
+// read-back comparisons treat a planned literal "null" as the empty
+// description the API stores and echoes for it.
+func dbInstanceSecurityGroupRuleExpectedDescription(plan *dbInstanceSecurityGroupRuleResourceModel) string {
+	return dbInstanceSecurityGroupRuleEchoDescription(dbInstanceSecurityGroupRulePlannedDescription(plan))
 }

@@ -203,6 +203,32 @@ resource "alicloud_rds_db_instance_security_group_rule" "default" {
 				ImportStateVerify: true,
 			},
 			{
+				// A literal "null" description is stored by the API as its
+				// empty-description sentinel and read back normalized, so the
+				// create and the follow-up update must still converge instead of
+				// timing out on a value the read-back can never reproduce.
+				Config: dependence + fmt.Sprintf(`
+resource "alicloud_rds_db_instance_security_group_rule" "default" {
+	instance_id = alicloud_db_instance.default.id
+	port_range = "2384/2384"
+	ip_protocol = "TCP"
+	source_cidr_ip = "0.0.0.0/0"
+	description = "null"
+}
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "description", "null"),
+				),
+			},
+			{
+				// The import cannot restore a literal "null": the API echoes it
+				// exactly like an unset description.
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"description"},
+			},
+			{
 				// The optional description is removed again; ModifyDBInstanceSecurityGroupRule
 				// requires the parameter, so the removal must send an empty description.
 				// The stored state is null again, as in the unset-create step above.
@@ -231,6 +257,9 @@ func TestAccAliCloudRdsDbInstanceSecurityGroupRule_complete(t *testing.T) {
 	resourceId := "alicloud_rds_db_instance_security_group_rule.default"
 	name := fmt.Sprintf("tf-testAccRdsDbInstanceSgrRule%d", tfacctest.RandIntRange(10000, 999999))
 	dependence := resourceRdsDbInstanceSecurityGroupRuleConfigDependence(name)
+	// completeRuleId keeps the resource ID across the in-place updates and the
+	// sibling destroy, so a rebind to another rule fails the test.
+	completeRuleId := ""
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -253,6 +282,14 @@ resource "alicloud_rds_db_instance_security_group_rule" "default" {
 		delete = "10m"
 	}
 }
+
+resource "alicloud_rds_db_instance_security_group_rule" "sibling" {
+	instance_id = alicloud_db_instance.default.id
+	port_range = "1444/1444"
+	ip_protocol = "UDP"
+	source_cidr_ip = "172.16.0.0/12"
+	description = "terraform test sibling rule"
+}
 `),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestMatchResourceAttr(resourceId, "id", regexp.MustCompile(`^[a-z0-9-]+:sgr-[a-z0-9]+$`)),
@@ -261,6 +298,7 @@ resource "alicloud_rds_db_instance_security_group_rule" "default" {
 					resource.TestCheckResourceAttr(resourceId, "ip_protocol", "TCP"),
 					resource.TestCheckResourceAttr(resourceId, "source_cidr_ip", "10.0.0.0/8"),
 					resource.TestCheckResourceAttr(resourceId, "description", "terraform test complete rule"),
+					testAccCheckRdsDbInstanceSecurityGroupRuleStableId(resourceId, &completeRuleId),
 				),
 			},
 			{
@@ -283,12 +321,21 @@ resource "alicloud_rds_db_instance_security_group_rule" "default" {
 		delete = "10m"
 	}
 }
+
+resource "alicloud_rds_db_instance_security_group_rule" "sibling" {
+	instance_id = alicloud_db_instance.default.id
+	port_range = "1444/1444"
+	ip_protocol = "UDP"
+	source_cidr_ip = "172.16.0.0/12"
+	description = "terraform test sibling rule"
+}
 `),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceId, "port_range", "1433/1433"),
 					resource.TestCheckResourceAttr(resourceId, "ip_protocol", "UDP"),
 					resource.TestCheckResourceAttr(resourceId, "source_cidr_ip", "192.168.0.0/16"),
 					resource.TestCheckResourceAttr(resourceId, "description", "terraform test updated rule"),
+					testAccCheckRdsDbInstanceSecurityGroupRuleStableId(resourceId, &completeRuleId),
 				),
 			},
 			{
@@ -313,12 +360,83 @@ resource "alicloud_rds_db_instance_security_group_rule" "default" {
 		delete = "15m"
 	}
 }
+
+resource "alicloud_rds_db_instance_security_group_rule" "sibling" {
+	instance_id = alicloud_db_instance.default.id
+	port_range = "1444/1444"
+	ip_protocol = "UDP"
+	source_cidr_ip = "172.16.0.0/12"
+	description = "terraform test sibling rule"
+}
 `),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceId, "port_range", "1433/1433"),
 					resource.TestCheckResourceAttr(resourceId, "ip_protocol", "UDP"),
 					resource.TestCheckResourceAttr(resourceId, "source_cidr_ip", "192.168.0.0/16"),
 					resource.TestCheckResourceAttr(resourceId, "description", "terraform test updated rule"),
+					testAccCheckRdsDbInstanceSecurityGroupRuleStableId(resourceId, &completeRuleId),
+				),
+			},
+			{
+				// Destroy only the sibling rule, keeping the instance and the
+				// default rule: this is the case where the destroy check running
+				// after the whole stack is gone cannot prove that Delete worked.
+				Config: dependence + fmt.Sprintf(`
+resource "alicloud_rds_db_instance_security_group_rule" "default" {
+	instance_id = alicloud_db_instance.default.id
+	port_range = "1433/1433"
+	ip_protocol = "UDP"
+	source_cidr_ip = "192.168.0.0/16"
+	description = "terraform test updated rule"
+	timeouts {
+		create = "15m"
+		update = "15m"
+		delete = "15m"
+	}
+}
+`),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckRdsDbInstanceSecurityGroupRuleStableId(resourceId, &completeRuleId),
+				),
+			},
+			{
+				// The following step reads the rules after the previous step has
+				// destroyed the sibling, so the data sources cannot race the
+				// destroy: the sibling filter is empty while the default rule is
+				// still listed with its original ID.
+				Config: dependence + fmt.Sprintf(`
+resource "alicloud_rds_db_instance_security_group_rule" "default" {
+	instance_id = alicloud_db_instance.default.id
+	port_range = "1433/1433"
+	ip_protocol = "UDP"
+	source_cidr_ip = "192.168.0.0/16"
+	description = "terraform test updated rule"
+	timeouts {
+		create = "15m"
+		update = "15m"
+		delete = "15m"
+	}
+}
+
+data "alicloud_rds_db_instance_security_group_rules" "sibling" {
+	instance_id = alicloud_db_instance.default.id
+	depends_on = [alicloud_rds_db_instance_security_group_rule.default]
+	port_range = "1444/1444"
+	name_regex = "^terraform test sibling rule$"
+}
+
+data "alicloud_rds_db_instance_security_group_rules" "kept" {
+	instance_id = alicloud_db_instance.default.id
+	depends_on = [alicloud_rds_db_instance_security_group_rule.default]
+	port_range = "1433/1433"
+	name_regex = "^terraform test updated rule$"
+}
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("data.alicloud_rds_db_instance_security_group_rules.sibling", "rules.#", "0"),
+					resource.TestCheckResourceAttr("data.alicloud_rds_db_instance_security_group_rules.kept", "rules.#", "1"),
+					testAccCheckRdsDbInstanceSecurityGroupRuleStableId(resourceId, &completeRuleId),
+					testAccCheckRdsDbInstanceSecurityGroupRuleListId("data.alicloud_rds_db_instance_security_group_rules.kept", "ids.0", resourceId),
 				),
 			},
 			{
@@ -329,6 +447,49 @@ resource "alicloud_rds_db_instance_security_group_rule" "default" {
 			},
 		},
 	})
+}
+
+// testAccCheckRdsDbInstanceSecurityGroupRuleStableId records the resource ID on
+// the first step and fails when a later in-place update rebinds the resource to
+// another rule.
+func testAccCheckRdsDbInstanceSecurityGroupRuleStableId(resourceId string, want *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("%s not found in state", resourceId)
+		}
+		if *want == "" {
+			*want = rs.Primary.ID
+			return nil
+		}
+		if rs.Primary.ID != *want {
+			return fmt.Errorf("%s changed ID from %q to %q", resourceId, *want, rs.Primary.ID)
+		}
+		return nil
+	}
+}
+
+// testAccCheckRdsDbInstanceSecurityGroupRuleListId proves the data source still
+// lists the given resource's rule by its bare sgr ID.
+func testAccCheckRdsDbInstanceSecurityGroupRuleListId(dataSourceId, attribute, resourceId string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("%s not found in state", resourceId)
+		}
+		parts := strings.SplitN(rs.Primary.ID, ":", 2)
+		if len(parts) != 2 {
+			return fmt.Errorf("invalid security group rule ID %q", rs.Primary.ID)
+		}
+		ds, ok := s.RootModule().Resources[dataSourceId]
+		if !ok {
+			return fmt.Errorf("%s not found in state", dataSourceId)
+		}
+		if got := ds.Primary.Attributes[attribute]; got != parts[1] {
+			return fmt.Errorf("%s[%s] = %q, want the rule %q of %s", dataSourceId, attribute, got, parts[1], resourceId)
+		}
+		return nil
+	}
 }
 
 // testAccCheckRdsDbInstanceSecurityGroupRuleDestroy verifies the deleted rule is

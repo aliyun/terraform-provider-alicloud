@@ -13,11 +13,11 @@ Provides a RDS DB Instance Security Group Rule. The rule is written into the sec
 
 For information about RDS DB Instance Security Group Rule and how to use it, see [What is DBInstanceSecurityGroupRule.](https://www.alibabacloud.com/help/en/rds/developer-reference/api-rds-2014-08-15-createdbinstancesecuritygrouprule).
 
--> **NOTE:** Available since v2.5.0.
+-> **NOTE:** Available since v2.6.0.
 
 -> **NOTE:** The security group rule APIs only apply to RDS SQL Server instances of the general-purpose or dedicated instance families (not the shared family). The rules take effect in the VPC security group that RDS manages for the instance; the security group itself is not managed by this resource.
 
--> **NOTE:** The create API returns no rule ID, so the created rule is located by reading back the rule list and matching the rule attributes, including the description. A rule that appeared with the create is preferred over a pre-existing one with equal attributes, and the whole create timeout is spent waiting for it; only when it never becomes visible within that timeout is the pre-existing rule adopted instead, so a duplicate that becomes visible slowly is still managed rather than left behind. If the read-back fails, the rules this create added are deleted again. This rollback is best effort: the create API returns no rule ID, so a rule that stays invisible throughout the whole rollback window cannot be located, and a duplicate that becomes visible only after the create timeout is not cleaned up by the adopted path either; such leftover rules must be removed manually.
+-> **NOTE:** The create API returns no rule ID, so the created rule is located by reading back the rule list and matching the rule attributes, including the description. Only a rule whose ID is new since before the create is bound, so a pre-existing rule with equal attributes is never taken over; if no new rule becomes visible within the create timeout, the create fails and the rules it added are deleted again. This rollback is best effort: the create API returns no rule ID, so a rule that stays invisible throughout the whole rollback window cannot be located and may be left behind for manual cleanup. To manage a rule that already exists, use `terraform import` instead of creating it.
 
 ## Example Usage
 
@@ -84,7 +84,7 @@ The following arguments are supported:
 * `port_range` - (Required, String) The range of ports the rule opens, in the format `startPort/endPort`, for example `1/200`. Each port must be between 1 and 65535 and written in canonical decimal form (a leading zero such as `02383` is rejected), and the start port must not exceed the end port.
 * `ip_protocol` - (Required, String) The transport layer protocol. Valid values: `TCP` and `UDP`. `ModifyDBInstanceSecurityGroupRule` requires the parameter, so the resource requires it up front to keep every later update expressible.
 * `source_cidr_ip` - (Required, String) The source IP address range in IPv4 CIDR format (for example `10.0.0.0/8`); a single address is written as its `/32` CIDR form (for example `10.0.0.1/32`). The value must be the masked form of the block, so it is echoed back unchanged.
-* `description` - (Optional, String) The description of the security group rule. The write APIs require the parameter, so an unset description is sent as an empty string. The API materializes an unset description as the literal string `null`; the provider normalizes that echo, so an unset description reads back empty. A description deliberately set to the literal `null` cannot be told apart from an unset one by these APIs.
+* `description` - (Optional, String) The description of the security group rule. `CreateDBInstanceSecurityGroupRule` accepts an omitted description, but the provider always sends the configured value (an unset one as an empty string) because `ModifyDBInstanceSecurityGroupRule` requires the parameter. The API stores an empty description as the literal string `null` and echoes it back, so the provider reads it as empty; a description deliberately set to the literal `null` is therefore read back as empty too. On import an empty description cannot be restored to the literal `null`.
 * `timeouts` - (Optional, See [`<resource>/timeouts`](https://www.terraform.io/docs/configuration/blocks/resources/syntax.html#operation-timeouts)) The timeouts block lets you configure how long to wait for the create, update and delete of the rule. Defaults to `5` minutes each.
 
 ## Attributes Reference
