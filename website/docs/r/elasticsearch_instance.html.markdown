@@ -42,17 +42,21 @@ resource "alicloud_vswitch" "default" {
 }
 
 resource "alicloud_elasticsearch_instance" "default" {
-  description                      = var.name
-  vswitch_id                       = alicloud_vswitch.default.id
-  password                         = "Examplw1234"
-  version                          = "7.10_with_X-Pack"
-  payment_type                     = "PayAsYouGo"
-  data_node_amount                 = "2"
-  data_node_spec                   = "elasticsearch.sn2ne.large"
-  data_node_disk_size              = "20"
-  data_node_disk_type              = "cloud_ssd"
-  kibana_node_spec                 = "elasticsearch.sn2ne.large"
-  data_node_disk_performance_level = "PL1"
+  description  = var.name
+  vswitch_id   = alicloud_vswitch.default.id
+  password     = "Examplw1234"
+  version      = "7.10_with_X-Pack"
+  payment_type = "PayAsYouGo"
+  data_node_configuration {
+    amount            = 2
+    spec              = "elasticsearch.sn2ne.large"
+    disk              = 20
+    disk_type         = "cloud_ssd"
+    performance_level = "PL1"
+  }
+  kibana_configuration {
+    spec = "elasticsearch.sn2ne.large"
+  }
   tags = {
     Created = "TF",
     For     = "example",
@@ -67,7 +71,7 @@ resource "alicloud_elasticsearch_instance" "default" {
 The following arguments are supported:
 
 * `vswitch_id` - (Required, ForceNew) The ID of VSwitch.
-* `kms_encrypted_password` - (Optional, Available since v1.57.1) An KMS encrypts password used to an instance. If the `password` is filled in, this field will be ignored, but you have to specify one of `password` and `kms_encrypted_password` fields.
+* `kms_encrypted_password` - (Optional, Available since v1.57.1) An KMS encrypts password used to an instance. If the `password` is filled in, this field will be ignored. You have to specify one of `password`, `kms_encrypted_password` and `password_wo` fields when creating the instance. An in-place update does not require a password source unless you want to change the password, and removing `password` or `kms_encrypted_password` from the configuration does not reset the instance password.
 * `kms_encryption_context` - (Optional, MapString, Available since v1.57.1) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating instance with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
 * `period` - (Optional) The duration that you will buy Elasticsearch instance (in month). It is valid when PaymentType is `Subscription`. Valid values: `1~9`, 12, 24, 36. Default to `1`. From version 1.69.2, when to modify this value, the resource can renewal a `PrePaid` instance.
 * `auto_renew_duration` - (Optional, Int) Number of auto-renewal periods.
@@ -104,7 +108,7 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter only takes effect when other resource properties are also modified. Changing this parameter alone will not trigger a resource update.
 
-* `password` - (Optional) The access password for the instance. It must be 8 to 32 characters in length and contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters (!@#$%^&*()_+-=).
+* `password` - (Optional) The access password for the instance. It must be 8 to 32 characters in length and contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters (!@#$%^&*()_+-=). One of `password`, `kms_encrypted_password` and `password_wo` is required when creating the instance. Removing `password` from the configuration does not reset the instance password on later in-place updates.
 * `password_wo` - (Optional, Available since v2.2.0) The write-only password of the account. It is only sent to the server when the resource is created or the `password_wo_version` changes and is never stored in the state or plan.
 * `password_wo_version` - (Optional, Available since v2.2.0) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `password_wo` changes.
 * `payment_type` - (Optional, Computed, Available since v1.267.0) The billing method of the instance. Supported values:
