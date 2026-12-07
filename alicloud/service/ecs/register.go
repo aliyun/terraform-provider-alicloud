@@ -11,6 +11,7 @@ func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name: "Ecs",
 		Resources: []conns.Resource{
+			{TypeName: "alicloud_ecs_plan_maintenance_window", Factory: NewPlanMaintenanceWindowResource},
 			{TypeName: "alicloud_ecs_snapshot_lock", Factory: NewSnapshotLockResource},
 		},
 		SDKResources: []conns.SDKResource{
@@ -70,6 +71,7 @@ func ServicePackage() conns.ServicePackage {
 		DataSources: []conns.DataSource{
 			{TypeName: "alicloud_ecs_auto_provisioning_groups", Factory: NewAutoProvisioningGroupsDataSource},
 			{TypeName: "alicloud_ecs_image_pipeline_executions", Factory: NewImagePipelineExecutionsDataSource},
+			{TypeName: "alicloud_ecs_plan_maintenance_windows", Factory: NewPlanMaintenanceWindowsDataSource},
 			{TypeName: "alicloud_reserved_instances", Factory: NewReservedInstancesDataSource},
 		},
 		ListResources: []conns.ListResource{
