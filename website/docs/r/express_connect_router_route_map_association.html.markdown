@@ -12,7 +12,7 @@ Provides a Express Connect Router Route Map Association resource. The associatio
 
 For information about Express Connect Router Route Map Association and how to use it, see [What is a route map](https://www.alibabacloud.com/help/express-connect/user-guide/ecr-route-map).
 
--> **NOTE:** Available since v2.4.0.
+-> **NOTE:** Available since v2.5.0.
 
 -> **NOTE:** The Route Map Association resource manages the binding between an Express Connect Router and a route map. `route_map_id` references an existing route map and is required; it cannot be created by this resource. ECR route maps are account-level resources with an `rm-*` id, created with the Cbn `CreateRouteMap` API or on the **Route Policies** (路由策略) page of the Cloud Enterprise Network console. `alicloud_cen_route_map` creates a CEN route map with a `cenrmap-*` id that belongs to a `cen_id`, so it cannot be used here. This provider does not manage account-level route maps; create one outside Terraform and pass its id.
 
