@@ -1,9 +1,24 @@
-## 1.295.0 (Unreleased)
+## 1.296.0 (Unreleased)
+
+## 1.295.0 (December 8, 2026)
+
+- **New Resource:** `alicloud_cloud_firewall_fw_switch` manages Internet firewall protection for public IP assets. ([#10748](https://github.com/aliyun/terraform-provider-alicloud/pull/10748))
 
 ENHANCEMENTS:
 
-- resource/alicloud_nlb_server_group: support ip_version_affinity_mode. ([#10705](https://github.com/aliyun/terraform-provider-alicloud/issues/10705))
-- resource/alicloud_nas_file_system: support Agentic storage type; skip general-purpose NAS recycle bin/ACL calls on Agentic file systems. ([#10730](https://github.com/aliyun/terraform-provider-alicloud/issues/10730))
+- resource/alicloud_ebs_disk_replica_group: support `enable_rtc` and updating `rpo`. The `alicloud_ebs_disk_replica_groups` data source also exposes `enable_rtc`. ([#10775](https://github.com/aliyun/terraform-provider-alicloud/pull/10775))
+- resource/alicloud_mse_gateway: support `resource_group_id` and `tags`. ([#10358](https://github.com/aliyun/terraform-provider-alicloud/pull/10358))
+- resource/alicloud_nas_file_system: support Agentic storage and skip unsupported recycle bin and ACL operations. ([#10774](https://github.com/aliyun/terraform-provider-alicloud/pull/10774))
+
+BUG FIXES:
+
+- resource/alicloud_elasticsearch_instance: fix a crash when reading Kibana private network responses. ([#10600](https://github.com/aliyun/terraform-provider-alicloud/pull/10600))
+- resource/alicloud_nlb_server_group: prevent persistent diffs when the API reorders `health_check_http_code`. ([#10785](https://github.com/aliyun/terraform-provider-alicloud/pull/10785))
+- resource/alicloud_threat_detection_service_linked_role: require explicit import of existing roles and report deletion failure reasons. Configurations that omitted `service_linked_role` on v1.283.0 through v1.294.0 may require re-import after upgrading. ([#11633](https://github.com/aliyun/terraform-provider-alicloud/pull/11633))
+- data-source/alicloud_arms_environments: define the tags element type. ([#10725](https://github.com/aliyun/terraform-provider-alicloud/pull/10725))
+- data-source/alicloud_express_connect_router_express_connect_routers: define the tags element type. ([#10711](https://github.com/aliyun/terraform-provider-alicloud/pull/10711))
+- resource/alicloud_message_service_queue: define the tags element type. ([#10764](https://github.com/aliyun/terraform-provider-alicloud/pull/10764))
+- resource/alicloud_ots_instance: define the tags element type. ([#10753](https://github.com/aliyun/terraform-provider-alicloud/pull/10753))
 
 ## 1.294.0 (October 8, 2026)
 
