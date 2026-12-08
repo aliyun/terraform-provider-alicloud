@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/intercept"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
@@ -59,6 +60,34 @@ func (s *stubListResource) ListResourceConfigValidators(context.Context) []list.
 }
 
 func (s *stubListResource) ValidateListResourceConfig(context.Context, list.ValidateConfigRequest, *list.ValidateConfigResponse) {
+	s.validateCalled = true
+}
+
+type nativeListStub struct {
+	ListResourceBase
+	validators     []list.ConfigValidator
+	validateCalled bool
+}
+
+func (s *nativeListStub) Metadata(_ context.Context, _ resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = "test_native"
+}
+
+func (s *nativeListStub) ListResourceConfigSchema(_ context.Context, _ list.ListResourceSchemaRequest, resp *list.ListResourceSchemaResponse) {
+	resp.Schema.Attributes = map[string]listschema.Attribute{
+		"name_regex": listschema.StringAttribute{Optional: true},
+	}
+}
+
+func (s *nativeListStub) List(_ context.Context, _ list.ListRequest, stream *list.ListResultsStream) {
+	stream.Results = list.NoListResults
+}
+
+func (s *nativeListStub) ListResourceConfigValidators(context.Context) []list.ConfigValidator {
+	return s.validators
+}
+
+func (s *nativeListStub) ValidateListResourceConfig(context.Context, list.ValidateConfigRequest, *list.ValidateConfigResponse) {
 	s.validateCalled = true
 }
 
@@ -140,7 +169,7 @@ func collectWrappedListResults(t *testing.T, wrapped list.ListResource) []list.L
 	return results
 }
 
-func TestWrapListResourceNilChainIsIdentity(t *testing.T) {
+func TestUnitWrapListResourceNilChainIsIdentity(t *testing.T) {
 	inner := &stubListResource{}
 	if got := WrapListResource("test", inner, nil, nil); got != list.ListResource(inner) {
 		t.Fatal("nil chain and bootstrap must return the same list resource")
@@ -150,7 +179,7 @@ func TestWrapListResourceNilChainIsIdentity(t *testing.T) {
 	}
 }
 
-func TestWrapListResourceRunsAfterResultIteration(t *testing.T) {
+func TestUnitWrapListResourceRunsAfterResultIteration(t *testing.T) {
 	var events []string
 	inner := &stubListResource{
 		events: &events,
@@ -184,7 +213,7 @@ func TestWrapListResourceRunsAfterResultIteration(t *testing.T) {
 	}
 }
 
-func TestWrapListResourceBeforeAbortSkipsInner(t *testing.T) {
+func TestUnitWrapListResourceBeforeAbortSkipsInner(t *testing.T) {
 	var events []string
 	inner := &stubListResource{
 		events:  &events,
@@ -209,7 +238,7 @@ func TestWrapListResourceBeforeAbortSkipsInner(t *testing.T) {
 	}
 }
 
-func TestWrapListResourceConfigureAndBootstrap(t *testing.T) {
+func TestUnitWrapListResourceConfigureAndBootstrap(t *testing.T) {
 	type contextKey struct{}
 	inner := &stubListResource{}
 	rec := &listInterceptor{}
@@ -241,7 +270,7 @@ func TestWrapListResourceConfigureAndBootstrap(t *testing.T) {
 	}
 }
 
-func TestWrapListResourceStopsWhenDownstreamStops(t *testing.T) {
+func TestUnitWrapListResourceStopsWhenDownstreamStops(t *testing.T) {
 	var events []string
 	inner := &stubListResource{
 		events: &events,
@@ -272,7 +301,7 @@ func TestWrapListResourceStopsWhenDownstreamStops(t *testing.T) {
 	}
 }
 
-func TestWrapListResourceForwardsMetadataSchemaAndValidation(t *testing.T) {
+func TestUnitWrapListResourceForwardsMetadataSchemaAndValidation(t *testing.T) {
 	validator := stubListConfigValidator{}
 	inner := &stubListResource{validators: []list.ConfigValidator{validator}}
 	wrapped := WrapListResource("test", inner, []intercept.Interceptor{&listInterceptor{}}, nil)
@@ -297,7 +326,7 @@ func TestWrapListResourceForwardsMetadataSchemaAndValidation(t *testing.T) {
 	}
 }
 
-func TestWrapListResourcePreservesRawSchemaCapabilities(t *testing.T) {
+func TestUnitWrapListResourcePreservesRawSchemaCapabilities(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		inner list.ListResource
@@ -331,5 +360,66 @@ func TestWrapListResourcePreservesRawSchemaCapabilities(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestUnitWrapListResourceNativeBaseDoesNotGainRawSchemas(t *testing.T) {
+	inner := &nativeListStub{}
+	wrapped := WrapListResource("test_native", inner, []intercept.Interceptor{&listInterceptor{}}, nil)
+
+	if _, ok := wrapped.(*wrappedListResource); !ok {
+		t.Fatalf("native list wrapper = %T, want *wrappedListResource", wrapped)
+	}
+	if _, ok := wrapped.(list.ListResourceWithRawV5Schemas); ok {
+		t.Fatalf("%T unexpectedly gained RawV5 schemas", wrapped)
+	}
+	if _, ok := wrapped.(list.ListResourceWithRawV6Schemas); ok {
+		t.Fatalf("%T unexpectedly gained RawV6 schemas", wrapped)
+	}
+}
+
+func TestUnitWrapListResourceNativeBaseInjectsMeta(t *testing.T) {
+	ctx := context.Background()
+	inner := &nativeListStub{}
+	rec := &listInterceptor{}
+	client := &connectivity.AliyunClient{}
+	wrapped := WrapListResource("test_native", inner, []intercept.Interceptor{rec}, nil)
+
+	var configureResp resource.ConfigureResponse
+	wrapped.(list.ListResourceWithConfigure).Configure(ctx, resource.ConfigureRequest{ProviderData: client}, &configureResp)
+	if configureResp.Diagnostics.HasError() {
+		t.Fatalf("Configure diagnostics: %v", configureResp.Diagnostics)
+	}
+	if inner.Meta() != client {
+		t.Fatalf("native Meta = %v, want %v", inner.Meta(), client)
+	}
+
+	results := collectWrappedListResults(t, wrapped)
+	if len(results) != 0 {
+		t.Fatalf("results = %v, want none", results)
+	}
+	if rec.metaSeen != client {
+		t.Fatalf("interceptor Meta = %v, want %v", rec.metaSeen, client)
+	}
+}
+
+func TestUnitWrapListResourceNativeBaseForwardsConfigValidation(t *testing.T) {
+	ctx := context.Background()
+	validator := stubListConfigValidator{}
+	inner := &nativeListStub{validators: []list.ConfigValidator{validator}}
+	wrapped := WrapListResource("test_native", inner, []intercept.Interceptor{&listInterceptor{}}, nil)
+
+	var schemaResp list.ListResourceSchemaResponse
+	wrapped.ListResourceConfigSchema(ctx, list.ListResourceSchemaRequest{}, &schemaResp)
+	if _, ok := schemaResp.Schema.Attributes["name_regex"]; !ok {
+		t.Fatal("native ListResourceConfigSchema was not forwarded")
+	}
+	validators := wrapped.(list.ListResourceWithConfigValidators).ListResourceConfigValidators(ctx)
+	if len(validators) != 1 {
+		t.Fatalf("len(validators) = %d, want 1", len(validators))
+	}
+	wrapped.(list.ListResourceWithValidateConfig).ValidateListResourceConfig(ctx, list.ValidateConfigRequest{}, &list.ValidateConfigResponse{})
+	if !inner.validateCalled {
+		t.Fatal("native ValidateListResourceConfig was not forwarded")
 	}
 }

@@ -54,7 +54,7 @@ func sdkv2ListTestResource(withIdentity bool) *sdkschema.Resource {
 	return res
 }
 
-func TestSDKv2ListResourceBaseLeavesTheConfigSchemaToTheImplementation(t *testing.T) {
+func TestUnitSDKv2ListResourceBaseLeavesTheConfigSchemaToTheImplementation(t *testing.T) {
 	ctx := context.Background()
 	lr := &stubSdkv2BackedList{}
 	lr.SetResource(sdkv2ListTestResource(true))
@@ -66,7 +66,7 @@ func TestSDKv2ListResourceBaseLeavesTheConfigSchemaToTheImplementation(t *testin
 	}
 }
 
-func TestSDKv2ListResourceBaseRawV5SchemasComeFromTheResource(t *testing.T) {
+func TestUnitSDKv2ListResourceBaseRawV5SchemasComeFromTheResource(t *testing.T) {
 	ctx := context.Background()
 	res := sdkv2ListTestResource(true)
 	lr := &stubSdkv2BackedList{}
@@ -111,7 +111,7 @@ func TestSDKv2ListResourceBaseRawV5SchemasComeFromTheResource(t *testing.T) {
 	}
 }
 
-func TestSDKv2ListResourceBaseRejectsAResourceWithoutIdentity(t *testing.T) {
+func TestUnitSDKv2ListResourceBaseRejectsAResourceWithoutIdentity(t *testing.T) {
 	lr := &stubSdkv2BackedList{}
 
 	defer func() {
@@ -133,7 +133,7 @@ func TestSDKv2ListResourceBaseRejectsAResourceWithoutIdentity(t *testing.T) {
 	lr.SetResource(sdkv2ListTestResource(false))
 }
 
-func TestSDKv2ListResourceBaseBuildsResultStateFromTheBoundSchema(t *testing.T) {
+func TestUnitSDKv2ListResourceBaseBuildsResultStateFromTheBoundSchema(t *testing.T) {
 	lr := &stubSdkv2BackedList{}
 	lr.SetResource(sdkv2ListTestResource(true))
 
@@ -149,7 +149,7 @@ func TestSDKv2ListResourceBaseBuildsResultStateFromTheBoundSchema(t *testing.T) 
 	}
 }
 
-func TestSDKv2ListResourceBaseKeepsTheInjectedMeta(t *testing.T) {
+func TestUnitSDKv2ListResourceBaseKeepsTheInjectedMeta(t *testing.T) {
 	ctx := context.Background()
 	lr := &stubSdkv2BackedList{}
 	lr.SetResource(sdkv2ListTestResource(true))
@@ -165,7 +165,7 @@ func TestSDKv2ListResourceBaseKeepsTheInjectedMeta(t *testing.T) {
 	}
 }
 
-func TestSDKv2ListResourceBaseLeavesProtoV6ToTheImplementation(t *testing.T) {
+func TestUnitSDKv2ListResourceBaseLeavesProtoV6ToTheImplementation(t *testing.T) {
 	lr := &stubSdkv2BackedList{}
 	lr.SetResource(sdkv2ListTestResource(true))
 

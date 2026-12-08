@@ -47,7 +47,7 @@ resource "alicloud_vswitch" "default" {
 resource "alicloud_cs_managed_kubernetes" "default" {
   name_prefix          = var.name
   cluster_spec         = "ack.pro.small"
-  worker_vswitch_ids   = [alicloud_vswitch.default.id]
+  vswitch_ids          = [alicloud_vswitch.default.id]
   new_nat_gateway      = false
   pod_cidr             = cidrsubnet("10.0.0.0/8", 8, 36)
   service_cidr         = cidrsubnet("172.16.0.0/16", 4, 7)
@@ -126,4 +126,16 @@ Cluster addon can be imported by cluster id and addon name. Then write the addon
 
 ```shell
 $ terraform import alicloud_cs_kubernetes_addon.my_addon <cluster_id>:<addon_name>
+```
+
+Terraform v1.12 and later also supports importing an addon with its `cluster_id` and `name` identity attributes:
+
+```terraform
+import {
+  to = alicloud_cs_kubernetes_addon.my_addon
+  identity = {
+    cluster_id = "c-example"
+    name       = "metrics-server"
+  }
+}
 ```

@@ -13,9 +13,67 @@ import (
 	"github.com/hashicorp/go-cty/cty/msgpack"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 )
+
+func TestUnitCSKubernetesAddonIdentityImport(t *testing.T) {
+	r := cs.ResourceCSKubernetesAddon()
+	if r.Identity == nil {
+		t.Fatal("expected addon resource identity")
+	}
+	identitySchema := r.Identity.SchemaFunc()
+	for _, name := range []string{"cluster_id", "name"} {
+		s, ok := identitySchema[name]
+		if !ok {
+			t.Fatalf("expected identity attribute %q", name)
+		}
+		if s.Type != schema.TypeString || !s.RequiredForImport {
+			t.Fatalf("identity attribute %q must be a string required for import", name)
+		}
+	}
+
+	t.Run("id", func(t *testing.T) {
+		rd := r.Data(&terraform.InstanceState{ID: "c-123:metrics-server"})
+		imported, err := r.Importer.StateContext(context.Background(), rd, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(imported) != 1 || imported[0].Id() != "c-123:metrics-server" {
+			t.Fatalf("unexpected ID import result: %#v", imported)
+		}
+	})
+
+	t.Run("identity", func(t *testing.T) {
+		rd := r.Data(&terraform.InstanceState{})
+		identity, err := rd.Identity()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := identity.Set("cluster_id", "c-123"); err != nil {
+			t.Fatal(err)
+		}
+		if err := identity.Set("name", "metrics-server"); err != nil {
+			t.Fatal(err)
+		}
+		imported, err := r.Importer.StateContext(context.Background(), rd, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(imported) != 1 || imported[0].Id() != "c-123:metrics-server" {
+			t.Fatalf("unexpected identity import result: %#v", imported)
+		}
+	})
+
+	t.Run("missing identity", func(t *testing.T) {
+		rd := r.Data(&terraform.InstanceState{})
+		if _, err := r.Importer.StateContext(context.Background(), rd, nil); err == nil {
+			t.Fatal("expected missing identity error")
+		}
+	})
+}
 
 // lintignore: AT001
 func TestAccAliCloudCSKubernetesAddon_apiserver(t *testing.T) {
@@ -41,6 +99,9 @@ func TestAccAliCloudCSKubernetesAddon_apiserver(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithRegions(t, true, connectivity.ManagedKubernetesSupportedRegions)
+		},
+		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
+			tfversion.SkipBelow(tfversion.Version1_12_0),
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -80,6 +141,12 @@ func TestAccAliCloudCSKubernetesAddon_apiserver(t *testing.T) {
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"config"},
+			},
+			{
+				ResourceName:       resourceId,
+				ImportState:        true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+				ExpectNonEmptyPlan: true,
 			},
 		},
 	})
