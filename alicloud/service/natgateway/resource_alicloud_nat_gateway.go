@@ -1,10 +1,13 @@
 package natgateway
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -279,18 +282,45 @@ func resourceAliCloudNatGatewayCreate(d *schema.ResourceData, meta interface{}) 
 		request["AvailabilityMode"] = v
 	}
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {
-		request["ClientToken"] = helper.BuildClientToken("CreateNatGateway")
-		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"TaskConflict", "VswitchStatusError", "IncorrectStatus.VSWITCH", "OperationConflict"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
+	// Non-empty tags are bound by CreateNatGateway itself. A tag with an empty
+	// value is rejected by CreateNatGateway, so such tags keep the pre-existing
+	// TagResources binding and are applied after the gateway is created.
+	var emptyValueTags []map[string]interface{}
+	if v, ok := d.GetOk("tags"); ok {
+		var createTags []map[string]interface{}
+		for key, value := range v.(map[string]interface{}) {
+			if value == nil {
+				continue
 			}
-			return retry.NonRetryableError(err)
+			str, ok := value.(string)
+			if !ok {
+				continue
+			}
+			if str == "" {
+				emptyValueTags = append(emptyValueTags, map[string]interface{}{"Key": key, "Value": str})
+			} else {
+				createTags = append(createTags, map[string]interface{}{"Key": key, "Value": str})
+			}
 		}
-		return nil
+		request = tags.ExpandTagsToMap(request, createTags)
+	}
+
+	// The ClientToken is built once, before the retry loop, so every attempt
+	// of this logical create replays the same token: DefaultWritePolicy also
+	// retries transient failures after the request may already have been
+	// accepted, and the server-side idempotency dedup only holds when the
+	// token stays stable across attempts. autoRetry=false keeps
+	// helper.RetryWithPolicy the single retry owner; DefaultWritePolicy covers
+	// throttling and transient failures while the extra codes carry the
+	// dependency-not-ready errors (VPC/vSwitch/route-table still converging).
+	// The codes stay inline so the compatibility checker keeps attributing
+	// them to CreateNatGateway. The retry itself runs through
+	// retryWithLateResponseGrace so a CreateNatGateway the server accepted
+	// but answered just after the budget expired still yields its
+	// NatGatewayId instead of an orphaned gateway.
+	request["ClientToken"] = helper.BuildClientToken("CreateNatGateway")
+	response, err = retryWithLateResponseGrace(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), natGatewayCreateLateResponseGrace, helper.DefaultWritePolicy().WithExtraCodes("TaskConflict", "VswitchStatusError", "IncorrectStatus.VSWITCH", "OperationConflict", "VpcStatusError", "OperationFailed.VSwitchStatusError", "IncorrectStatus.RouteTableStatus"), func() (map[string]interface{}, error) {
+		return client.RpcPost("Vpc", "2016-04-28", action, nil, request, false)
 	})
 	logs.AddDebug(action, response, request)
 
@@ -305,7 +335,115 @@ func resourceAliCloudNatGatewayCreate(d *schema.ResourceData, meta interface{}) 
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
+	// CreateNatGateway rejects tags whose value is empty; those tags keep the
+	// legacy TagResources binding applied once the gateway is available. A
+	// failure returns the error without deleting the gateway or clearing the
+	// ID: the gateway stays in the state but is tainted, so the next apply
+	// replaces it (destroy and recreate) rather than merely reconciling the
+	// tags.
+	if len(emptyValueTags) > 0 {
+		if err := bindNatGatewayTagsAfterCreate(client, d, emptyValueTags); err != nil {
+			return err
+		}
+	}
+
 	return resourceAliCloudNatGatewayUpdate(d, meta)
+}
+
+// natGatewayCreateLateResponseGrace bounds how long the create keeps waiting
+// for a CreateNatGateway response that is still in flight when the retry
+// budget expires. It matches the window the legacy SDK retry kept for
+// in-flight attempts before this create migrated to helper.RetryWithPolicy.
+const natGatewayCreateLateResponseGrace = 30 * time.Second
+
+// retryWithLateResponseGrace runs call through helper.RetryWithPolicy while
+// tracking the outcome of the latest attempt.
+//
+// helper.RetryWithPolicy bounds how long it waits for an attempt: when the
+// budget expires mid-attempt it abandons the attempt's goroutine and returns
+// the context deadline error, dropping a response that may already be on the
+// wire. CreateNatGateway is not replay-safe across applies: the server-side
+// dedup keys on the ClientToken, which a fresh apply rebuilds, so dropping
+// a late response would leave an unmanaged gateway and make the next apply
+// create a second one. When the retry fails with a deadline error this
+// wrapper therefore waits the grace for the abandoned attempt and consumes
+// its late success. A late failure, silence past the grace, or any
+// non-deadline error keeps the retry error unchanged.
+func retryWithLateResponseGrace(timeout, grace time.Duration, policy helper.RetryPolicy, call func() (map[string]interface{}, error)) (map[string]interface{}, error) {
+	var (
+		mu      sync.Mutex
+		done    chan struct{}
+		outcome struct {
+			resp map[string]interface{}
+			err  error
+		}
+	)
+	trackedCall := func() (map[string]interface{}, error) {
+		// Install a fresh channel per attempt so the grace wait always
+		// observes the latest attempt: an attempt whose channel is still
+		// open may be in flight, while a closed one already recorded its
+		// outcome under the same lock.
+		attemptDone := make(chan struct{})
+		mu.Lock()
+		done = attemptDone
+		mu.Unlock()
+		resp, err := call()
+		mu.Lock()
+		outcome.resp, outcome.err = resp, err
+		close(attemptDone)
+		mu.Unlock()
+		return resp, err
+	}
+	response, err := helper.RetryWithPolicy(context.Background(), timeout, policy, trackedCall)
+	if err == nil || !errors.Is(err, context.DeadlineExceeded) {
+		return response, err
+	}
+	mu.Lock()
+	waitDone := done
+	mu.Unlock()
+	if waitDone == nil {
+		return response, err
+	}
+	select {
+	case <-waitDone:
+		mu.Lock()
+		lateResp, lateErr := outcome.resp, outcome.err
+		mu.Unlock()
+		if lateErr == nil {
+			return lateResp, nil
+		}
+	case <-time.After(grace):
+		// The abandoned attempt stayed silent past the grace; the deadline
+		// error stands.
+	}
+	return response, err
+}
+
+// bindNatGatewayTagsAfterCreate applies the empty-valued tags that cannot ride
+// on the CreateNatGateway request through a dedicated TagResources call.
+// TagResources is idempotent, so DefaultWritePolicy applies with
+// autoRetry=false keeping helper.RetryWithPolicy the single retry owner.
+func bindNatGatewayTagsAfterCreate(client *connectivity.AliyunClient, d *schema.ResourceData, emptyValueTags []map[string]interface{}) error {
+	action := "TagResources"
+	request := map[string]interface{}{
+		"RegionId":     client.RegionId,
+		"ResourceId.1": d.Id(),
+		"ResourceType": "NATGATEWAY",
+	}
+	for i, tag := range emptyValueTags {
+		request[fmt.Sprintf("Tag.%d.Key", i+1)] = tag["Key"]
+		request[fmt.Sprintf("Tag.%d.Value", i+1)] = tag["Value"]
+	}
+
+	response, err := helper.RetryWithPolicy(context.Background(), client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPost("Vpc", "2016-04-28", action, nil, request, false)
+	})
+	logs.AddDebug(action, response, request)
+
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	return nil
 }
 
 func resourceAliCloudNatGatewayRead(d *schema.ResourceData, meta interface{}) error {
@@ -397,7 +535,10 @@ func resourceAliCloudNatGatewayUpdate(d *schema.ResourceData, meta interface{}) 
 	var err error
 	d.Partial(true)
 
-	if d.HasChange("tags") {
+	// Initial tags are carried by CreateNatGateway (empty-valued tags are
+	// applied right after creation); only later tag changes go through
+	// TagResources here.
+	if !d.IsNewResource() && d.HasChange("tags") {
 		if err := vpcServiceV2.SetResourceTags(d, "NATGATEWAY"); err != nil {
 			return errs.WrapError(err)
 		}
