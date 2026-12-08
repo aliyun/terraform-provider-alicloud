@@ -37,5 +37,17 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_apig_routes", Factory: DataSourceRoutes},
 			{TypeName: "alicloud_apig_plugin_classes", Factory: DataSourcePluginClasses},
 		},
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_apig_consumer_group",
+				Factory:  NewConsumerGroupResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_apig_consumer_groups",
+				Factory:  NewConsumerGroupsDataSource,
+			},
+		},
 	}
 }
