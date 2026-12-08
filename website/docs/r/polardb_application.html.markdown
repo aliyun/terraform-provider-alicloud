@@ -85,33 +85,33 @@ The `alicloud_polardb_application` resource allows you to manage your PolarDB ap
 
 The following arguments are supported:
 
-* `application_type` - (Required, ForceNew) The type of the application. Valid value `polarclaw`.
-* `architecture` - (Required, ForceNew) The architecture of the application. Valid value `x86`.
-* `description` - (Optional, ForceNew) The description of the application. It must be 2 to 256 characters in length.
-* `db_cluster_id` - (Optional, ForceNew) The ID of the associated PolarDB cluster.
-* `region_id` - (Required, ForceNew) The region ID of the application.
-* `zone_id` - (Optional, Computed, ForceNew) The zone ID of the application.
-* `vswitch_id` - (Optional, Computed, ForceNew) The ID of the VSwitch.
-* `vpc_id` - (Optional, Computed, ForceNew) The ID of the VPC.
+* `application_type` - (Required, ForceNew, String) The type of the application. Valid value `polarclaw`.
+* `architecture` - (Required, ForceNew, String) The architecture of the application. Valid value `x86`.
+* `description` - (Optional, ForceNew, String) The description of the application. It must be 2 to 256 characters in length.
+* `db_cluster_id` - (Optional, ForceNew, String) The ID of the associated PolarDB cluster.
+* `region_id` - (Required, ForceNew, String) The region ID of the application.
+* `zone_id` - (Optional, Computed, ForceNew, String) The zone ID of the application.
+* `vswitch_id` - (Optional, Computed, ForceNew, String) The ID of the VSwitch.
+* `vpc_id` - (Optional, Computed, ForceNew, String) The ID of the VPC.
 * `components` - (Optional, ForceNew, Type: list) The components of the application. See [`components`](#components) below.
-* `pay_type` - (Optional, ForceNew) The billing method. Valid values are `PrePaid`, `PostPaid`. Default to `PostPaid`.
-* `auto_renew` - (Optional, ForceNew) Whether to enable auto-renewal. Valid values are `true`, `false`.
-* `period` - (Optional, ForceNew) The subscription duration in months. It is valid when `pay_type` is `PrePaid`. Valid values: `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `12`, `24`, `36`.
+* `pay_type` - (Optional, ForceNew, String) The billing method. Valid values are `PrePaid`, `PostPaid`. Default to `PostPaid`.
+* `auto_renew` - (Optional, ForceNew, Bool) Whether to enable auto-renewal. Valid values are `true`, `false`.
+* `period` - (Optional, ForceNew, Int) The subscription duration in months. It is valid when `pay_type` is `PrePaid`. Valid values: `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `12`, `24`, `36`.
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
-* `model_from` - (Optional, ForceNew) The source of the model. Valid values are `bailian`,`custom`,`maas`.
-* `ai_db_cluster_id` - (Optional, ForceNew) The ID of the AI DB cluster.
-* `model_api_key` - (Optional, ForceNew) The API key for the model.
-* `model_base_url` - (Optional, ForceNew) The base URL for the model API.
-* `model_api` - (Optional, ForceNew) The API endpoint for the model.
-* `model_name` - (Optional, ForceNew) The name of the model.
-* `upgrade_version` - (Optional, Computed) Whether to upgrade the version. Valid values are `true`, `false`.
+* `resource_group_id` - (Optional, ForceNew, String) The ID of the resource group.
+* `model_from` - (Optional, ForceNew, String) The source of the model. Valid values are `bailian`,`custom`,`maas`.
+* `ai_db_cluster_id` - (Optional, ForceNew, String) The ID of the AI DB cluster.
+* `model_api_key` - (Optional, ForceNew, Sensitive, String) The API key for the model.
+* `model_base_url` - (Optional, ForceNew, String) The base URL for the model API.
+* `model_api` - (Optional, ForceNew, String) The API endpoint for the model.
+* `model_name` - (Optional, ForceNew, String) The name of the model.
+* `upgrade_version` - (Optional, Computed, Bool) Whether to upgrade the version. Valid values are `true`, `false`.
 * `parameters` - (Optional, Computed, Type: list) The parameters of the application. See [`parameters`](#parameters) below.
-* `component_id` - (Optional, Computed) The ID of the component.
-* `security_ip_list` - (Optional, Type: list) The list of IP addresses allowed to access the application.
-* `security_ip_array_name` - (Optional) The name of the IP whitelist group.
-* `modify_mode` - (Optional) The method for modifying the IP whitelist. Valid values are `Cover`, `Append`, `Delete`.
+* `component_id` - (Optional, String) The ID of the component.
+* `security_ip_list` - (Optional, Type: list, List) The list of IP addresses allowed to access the application.
+* `security_ip_array_name` - (Optional, String) The name of the IP whitelist group.
+* `modify_mode` - (Optional, String) The method for modifying the IP whitelist. Valid values are `Cover`, `Append`, `Delete`.
 
 ---
 
@@ -119,9 +119,9 @@ The following arguments are supported:
 
 The `components` block supports the following:
 
-* `component_type` - (Optional, ForceNew) The type of the component.
-* `component_class` - (Optional, ForceNew) The class/specification of the component.
-* `component_replica` - (Optional, ForceNew) The number of replicas for the component.
+* `component_type` - (Optional, ForceNew, String) The type of the component.
+* `component_class` - (Optional, ForceNew, String) The class/specification of the component.
+* `component_replica` - (Optional, ForceNew, Int) The number of replicas for the component.
 
 ---
 
@@ -129,15 +129,15 @@ The `components` block supports the following:
 
 The `parameters` block supports the following:
 
-* `parameter_name` - (Optional) The name of the parameter.
-* `parameter_value` - (Optional) The value of the parameter.
+* `parameter_name` - (Optional, String) The name of the parameter.
+* `parameter_value` - (Optional, Sensitive, String) The value of the parameter.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the PolarDB Application.
-* `status` - The status of the application.
+* `status` - (String) The status of the application.
 
 ## Timeouts
 

@@ -56,13 +56,13 @@ resource "alicloud_express_connect_ec_failover_test_job" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) Job description.
-* `ec_failover_test_job_name` - (Optional) Job name.
-* `job_duration` - (Required) Job duration.
-* `job_type` - (Required, ForceNew) Job type.
-* `resource_id` - (Required) Resource id list.
-* `resource_type` - (Required, ForceNew) Resource type.
-* `status` - (Optional, Computed) The status of the resource.
+* `description` - (Optional, String) Job description.
+* `ec_failover_test_job_name` - (Optional, String) Job name.
+* `job_duration` - (Required, Int) Job duration.
+* `job_type` - (Required, ForceNew, String) Job type.
+* `resource_id` - (Required, Set) Resource id list.
+* `resource_type` - (Required, ForceNew, String) Resource type.
+* `status` - (Optional, Computed, String) The status of the resource.
 
 ## Attributes Reference
 

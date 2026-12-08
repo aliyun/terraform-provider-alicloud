@@ -27,7 +27,7 @@ data "alicloud_cdn_blocked_regions" "example" {
 
 The following arguments are supported:
 
-* `language` - (Required) The language. Valid values: `zh`, `en`, `jp`.
+* `language` - (Required, String) The language. Valid values: `zh`, `en`, `jp`.
 
 ## Attributes Reference
 
@@ -41,6 +41,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The regions supports the following attributes:
 
-* `continent` - The region to which the country belongs.
-* `countries_and_regions` - National region abbreviation.
-* `countries_and_regions_name` - The name of the country and region.
+* `continent` - (String) The region to which the country belongs.
+* `countries_and_regions` - (String) National region abbreviation.
+* `countries_and_regions_name` - (String) The name of the country and region.

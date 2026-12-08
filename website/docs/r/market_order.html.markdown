@@ -43,14 +43,14 @@ resource "alicloud_market_order" "order" {
 
 The following arguments are supported:
 
-* `product_code` - (Required, ForceNew) The `product_code` of market place product.
-* `pay_type` - (Optional, ForceNew) Valid values are `PrePaid`, `PostPaid`,System default to `PostPaid`.
-* `duration` - (Optional, ForceNew) The number of purchase cycles.
-* `pricing_cycle` - (Required, ForceNew) The purchase cycle of the product, valid values are `Day`, `Month` and `Year`.
-* `package_version` - (Required, ForceNew) The package version of the market product.
-* `quantity` - (Optional, ForceNew) The quantity of the market product will be purchased.
-* `coupon_id` - (Optional, ForceNew) The coupon id of the market product.
-* `components` - (Optional, ForceNew) Service providers customize additional components.
+* `product_code` - (Required, ForceNew, String) The `product_code` of market place product.
+* `pay_type` - (Optional, ForceNew, String) Valid values are `PrePaid`, `PostPaid`,System default to `PostPaid`.
+* `duration` - (Optional, ForceNew, Int) The number of purchase cycles.
+* `pricing_cycle` - (Required, ForceNew, String) The purchase cycle of the product, valid values are `Day`, `Month` and `Year`.
+* `package_version` - (Required, ForceNew, String) The package version of the market product.
+* `quantity` - (Optional, ForceNew, Int) The quantity of the market product will be purchased.
+* `coupon_id` - (Optional, ForceNew, String) The coupon id of the market product.
+* `components` - (Optional, ForceNew, Map) Service providers customize additional components.
 
 ## Attributes Reference
 

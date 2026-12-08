@@ -24,7 +24,7 @@ data "alicloud_dms_enterprise_instances" "dms_enterprise_instances_ds" {
 }
 
 data "alicloud_dms_enterprise_logic_databases" "default" {
-  instance_id = data.alicloud_dms_enterprise_instances.dms_enterprise_instances_ds.instances.0.instance_id
+  output_file = "logic_databases.json"
 }
 
 output "alicloud_dms_enterprise_logic_database_example_id" {
@@ -36,14 +36,14 @@ output "alicloud_dms_enterprise_logic_database_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of Logic Database IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Logic Database IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Logic Database IDs.
+* `ids` - (List) A list of Logic Database IDs.
 * `databases` - A list of Logic Database Entries.
 
 ---
@@ -52,14 +52,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 The databases supports the following attributes:
 
-* `id` - Logic Database ID.
-* `alias` - Logical Library alias.
-* `database_ids` - Sub-Database ID.
-* `db_type` - Database type.
-* `env_type` - Environment type, return value is as follows:-product: production environment-dev: development environment-pre: Advance Environment-test: test environment-sit:SIT environment-uat:UAT environment-pet: Pressure measurement environment-stag:STAG environment
-* `logic` - Whether it is a logical Library, the return value is true.
-* `logic_database_id` - The ID of the logical Library.
-* `owner_id_list` - The user ID list of the logical library Owner.
-* `owner_name_list` - The nickname list of the logical library Owner.
-* `schema_name` - Logical Library name.
-* `search_name` - Logical library search name.
+* `id` - (String) Logic Database ID.
+* `alias` - (String) Logical Library alias.
+* `database_ids` - (List) Sub-Database ID.
+* `db_type` - (String) Database type.
+* `env_type` - (String) Environment type, return value is as follows:-product: production environment-dev: development environment-pre: Advance Environment-test: test environment-sit:SIT environment-uat:UAT environment-pet: Pressure measurement environment-stag:STAG environment
+* `logic` - (Bool) Whether it is a logical Library, the return value is true.
+* `logic_database_id` - (String) The ID of the logical Library.
+* `owner_id_list` - (List) The user ID list of the logical library Owner.
+* `owner_name_list` - (List) The nickname list of the logical library Owner.
+* `schema_name` - (String) Logical Library name.
+* `search_name` - (String) Logical library search name.

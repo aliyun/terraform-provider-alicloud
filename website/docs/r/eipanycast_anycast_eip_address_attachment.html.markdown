@@ -229,17 +229,17 @@ resource "alicloud_eipanycast_anycast_eip_address_attachment" "normal" {
 
 The following arguments are supported:
 
-* `anycast_id` - (Required, ForceNew, Available since v1.113.0) The ID of the Anycast EIP instance.
-* `association_mode` - (Optional) Binding mode, value:
+* `anycast_id` - (Required, ForceNew, String, Available since v1.113.0) The ID of the Anycast EIP instance.
+* `association_mode` - (Optional, Computed, String) Binding mode, value:
   - **Default**: The Default mode. The cloud resource instance to be bound is set as the Default origin.
   - **Normal**: In Normal mode, the cloud resource instance to be bound is set to the common source station.
-* `bind_instance_id` - (Required, ForceNew, Available since v1.113.0) The ID of the cloud resource instance to be bound.
-* `bind_instance_region_id` - (Required, ForceNew, Available since v1.113.0) The region ID of the cloud resource instance to be bound.You can only bind cloud resource instances in some regions. You can call the [describeanystserverregions](~~ 171939 ~~) operation to obtain the region ID of the cloud resource instances that can be bound.
-* `bind_instance_type` - (Required, ForceNew, Available since v1.113.0) The type of the cloud resource instance to be bound. Value:
+* `bind_instance_id` - (Required, ForceNew, String, Available since v1.113.0) The ID of the cloud resource instance to be bound.
+* `bind_instance_region_id` - (Required, ForceNew, String, Available since v1.113.0) The region ID of the cloud resource instance to be bound.You can only bind cloud resource instances in some regions. You can call the [describeanystserverregions](~~ 171939 ~~) operation to obtain the region ID of the cloud resource instances that can be bound.
+* `bind_instance_type` - (Required, ForceNew, String, Available since v1.113.0) The type of the cloud resource instance to be bound. Value:
   - **SlbInstance**: a private network SLB instance.
   - **NetworkInterface**: ENI.
 * `pop_locations` - (Optional) The access point information of the associated access area when the cloud resource instance is bound.If you are binding for the first time, this parameter does not need to be configured, and the system automatically associates all access areas. See [`pop_locations`](#pop_locations) below.
-* `private_ip_address` - (Optional, ForceNew) The secondary private IP address of the elastic network card to be bound.This parameter takes effect only when **BindInstanceType** is set to **NetworkInterface. When you do not enter, this parameter is the primary private IP of the ENI by default.
+* `private_ip_address` - (Optional, ForceNew, String) The secondary private IP address of the elastic network card to be bound.This parameter takes effect only when **BindInstanceType** is set to **NetworkInterface. When you do not enter, this parameter is the primary private IP of the ENI by default.
 
 ---
 
@@ -247,15 +247,15 @@ The following arguments are supported:
 
 The pop_locations supports the following:
 
-* `pop_location` - (Optional) The access point information of the associated access area when the cloud resource instance is bound.If you are binding for the first time, this parameter does not need to be configured, and the system automatically associates all access areas.
+* `pop_location` - (Optional, String) The access point information of the associated access area when the cloud resource instance is bound.If you are binding for the first time, this parameter does not need to be configured, and the system automatically associates all access areas.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<anycast_id>:<bind_instance_id>:<bind_instance_region_id>:<bind_instance_type>`.
-* `bind_time` - Binding time.Time is expressed according to ISO8601 standard and UTC time is used. The format is: 'YYYY-MM-DDThh:mm:ssZ'.
-* `status` - The status of the bound cloud resource instance. Value:BINDING: BINDING.Bound: Bound.UNBINDING: UNBINDING.DELETED: DELETED.MODIFYING: being modified.
+* `bind_time` - (String) Binding time.Time is expressed according to ISO8601 standard and UTC time is used. The format is: 'YYYY-MM-DDThh:mm:ssZ'.
+* `status` - (String) The status of the bound cloud resource instance. Value:BINDING: BINDING.Bound: Bound.UNBINDING: UNBINDING.DELETED: DELETED.MODIFYING: being modified.
 
 ## Timeouts
 

@@ -95,20 +95,20 @@ output "ecd_desktops_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional)  A list of Desktop IDs.
-* `name_regex` - (Optional) A regex string to filter results by Desktop name.
-* `office_site_id` - (Optional) The ID of the Simple Office Site.
-* `policy_group_id` - (Optional) The cloud desktop policy ID.
-* `desktop_name` - (Optional) The cloud desktop name.
-* `status` - (Optional) The cloud desktop status. Valid values: `Starting`, `Pending`, `Running`, `Rebuilding`, `Stopping`, `Stopped`, `Deleted`, `Expired`.
+* `ids` - (Optional, Computed, List)  A list of Desktop IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Desktop name.
+* `office_site_id` - (Optional, String) The ID of the Simple Office Site.
+* `policy_group_id` - (Optional, String) The cloud desktop policy ID.
+* `desktop_name` - (Optional, String) The cloud desktop name.
+* `status` - (Optional, String) The cloud desktop status. Valid values: `Starting`, `Pending`, `Running`, `Rebuilding`, `Stopping`, `Stopped`, `Deleted`, `Expired`.
 * `end_user_ids` - (Optional, List) The authorized users of the cloud desktop.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Desktop names.
+* `names` - (List) A list of Desktop names.
 * `desktops` - A list of Ecd Desktops.
 
 ---
@@ -117,22 +117,22 @@ The following attributes are exported in addition to the arguments listed above:
 
 The desktops supports the following attributes:
 
-* `id` - The ID of the Desktop.
-* `desktop_id` - The cloud desktop ID.
-* `desktop_type` - The specifications of the cloud desktop.
-* `desktop_name` - The cloud desktop name.
-* `policy_group_id` - The cloud desktop policy ID.
-* `directory_id` - The directory ID.
-* `network_interface_id` - The ID of the secondary elastic network interface (ENI) created by the cloud desktop service for a RAM or AD user.
-* `cpu` - The number of CPUs.
-* `image_id` - The image ID.
-* `memory` - The memory size.
-* `system_disk_size` - The system disk size of the Desktop.
-* `payment_type` - The billing method of the cloud desktop.
-* `status` - The cloud desktop status.
-* `create_time` - The creation time of the cloud desktop.
-* `expired_time` - The expiration time of the subscription cloud desktop.
-* `end_user_ids` - The IDs of the authorized users of the cloud desktop.
+* `id` - (String) The ID of the Desktop.
+* `desktop_id` - (String) The cloud desktop ID.
+* `desktop_type` - (String) The specifications of the cloud desktop.
+* `desktop_name` - (String) The cloud desktop name.
+* `policy_group_id` - (String) The cloud desktop policy ID.
+* `directory_id` - (String) The directory ID.
+* `network_interface_id` - (String) The ID of the secondary elastic network interface (ENI) created by the cloud desktop service for a RAM or AD user.
+* `cpu` - (Int) The number of CPUs.
+* `image_id` - (String) The image ID.
+* `memory` - (String) The memory size.
+* `system_disk_size` - (Int) The system disk size of the Desktop.
+* `payment_type` - (String) The billing method of the cloud desktop.
+* `status` - (String) The cloud desktop status.
+* `create_time` - (String) The creation time of the cloud desktop.
+* `expired_time` - (String) The expiration time of the subscription cloud desktop.
+* `end_user_ids` - (List) The IDs of the authorized users of the cloud desktop.
 * `disks` - (Available since v2.3.0) The disk information.
 
 ---
@@ -141,8 +141,8 @@ The desktops supports the following attributes:
 
 The disks supports the following attributes:
 
-* `disk_id` - The disk ID.
-* `disk_type` - The disk type.
-* `disk_category` - The disk category.
-* `disk_size` - The disk size.
-* `performance_level` - The performance level of the enhanced standard SSD cloud disk.
+* `disk_id` - (String) The disk ID.
+* `disk_type` - (String) The disk type.
+* `disk_category` - (String) The disk category.
+* `disk_size` - (Int) The disk size.
+* `performance_level` - (String) The performance level of the enhanced standard SSD cloud disk.

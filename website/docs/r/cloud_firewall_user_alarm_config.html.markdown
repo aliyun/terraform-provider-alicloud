@@ -57,14 +57,14 @@ Terraform cannot destroy resource `alicloud_cloud_firewall_user_alarm_config`. T
 The following arguments are supported:
 
 * `alarm_config` - (Required, List) The alarm configuration. More details see [`alarm_config`](#alarm_config) below.
-* `alarm_lang` - (Optional) The alarm language. Possible values are `zh`, `en`.
+* `alarm_lang` - (Optional, String) The alarm language. Possible values are `zh`, `en`.
 * `contact_config` - (Optional, Computed, List) Conflict with `notify_config`. The contact configuration. More details see [`contact_config`](#contact_config) below.
 * `notify_config` - (Optional, Computed, List) Conflict with `contact_config`. The notification configuration. More details see [`notify_config`](#notify_config) below.
-* `lang` - (Optional) The language type. Possible values are `zh`, `en`.
+* `lang` - (Optional, String) The language type. Possible values are `zh`, `en`.
 
   ~> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `use_default_contact` - (Optional) Whether to Use the default contact.
+* `use_default_contact` - (Optional, String) Whether to Use the default contact.
 
   ~> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
@@ -74,12 +74,12 @@ The following arguments are supported:
 
 The alarm_config supports the following:
 
-* `alarm_hour` - (Optional) The time of the day when the alarm is triggered. The range is `0 ~ 24`.
-* `alarm_notify` - (Optional) The alarm notification type. Possible values are: `0`(sms/email), `1`(sms), `2`(email), `3`(none)
-* `alarm_period` - (Optional) The alarm period. Possible values are: `0` (8:00 ~ 20:00), `1` 24 hours.
-* `alarm_type` - (Optional) The alarm type. Possible values are: `weeklyReport`, `trafficPreAlert`, `outgoingRiskAll`, `ipsMiddlethreat`, `bandwidth`, `ipsHighthreat`, `outgoingRiskNonWhite`, `ipsIgnoreResolved` etc.
-* `alarm_value` - (Optional) The alarm notification message.
-* `alarm_week_day` - (Optional) The day of the week when the alarm is triggered. The range is `1 ~ 7`.
+* `alarm_hour` - (Optional, Computed, String) The time of the day when the alarm is triggered. The range is `0 ~ 24`.
+* `alarm_notify` - (Optional, Computed, String) The alarm notification type. Possible values are: `0`(sms/email), `1`(sms), `2`(email), `3`(none)
+* `alarm_period` - (Optional, Computed, String) The alarm period. Possible values are: `0` (8:00 ~ 20:00), `1` 24 hours.
+* `alarm_type` - (Optional, Computed, String) The alarm type. Possible values are: `weeklyReport`, `trafficPreAlert`, `outgoingRiskAll`, `ipsMiddlethreat`, `bandwidth`, `ipsHighthreat`, `outgoingRiskNonWhite`, `ipsIgnoreResolved` etc.
+* `alarm_value` - (Optional, Computed, String) The alarm notification message.
+* `alarm_week_day` - (Optional, Computed, String) The day of the week when the alarm is triggered. The range is `1 ~ 7`.
 
 ---
 
@@ -87,10 +87,10 @@ The alarm_config supports the following:
 
 The contact_config supports the following:
 
-* `email` - (Optional) The email address of the contact.
-* `mobile_phone` - (Optional) The mobile phone number of the contact.
-* `name` - (Optional) The name of the contact.
-* `status` - (Optional) The status of the contact configuration. Possible values are: `0` disable, `1` enable.
+* `email` - (Optional, Computed, String) The email address of the contact.
+* `mobile_phone` - (Optional, Computed, String) The mobile phone number of the contact.
+* `name` - (Optional, Computed, String) The name of the contact.
+* `status` - (Optional, Computed, String) The status of the contact configuration. Possible values are: `0` disable, `1` enable.
 
 ---
 
@@ -98,8 +98,8 @@ The contact_config supports the following:
 
 The notify_config supports the following:
 
-* `notify_type` - (Optional) The notification type. Possible values are `sms`, `mail`.
-* `notify_value` - (Optional) The notification value. Depending on the value of `notify_type`, it can be a mobile phone number or an email address.
+* `notify_type` - (Optional, Computed, String) The notification type. Possible values are `sms`, `mail`.
+* `notify_value` - (Optional, Computed, String) The notification value. Depending on the value of `notify_type`, it can be a mobile phone number or an email address.
 
 ## Attributes Reference
 
@@ -112,8 +112,8 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the User Alarm Config.
+* `delete` - (Defaults to 5 mins) Used when delete the User Alarm Config.
 * `update` - (Defaults to 5 mins) Used when update the User Alarm Config.
-* `read` - (Defaults to 5 mins) Used when read the User Alarm Config.
 
 ## Import
 

@@ -93,14 +93,14 @@ resource "alicloud_click_house_enterprise_db_cluster_account" "default" {
 
 The following arguments are supported:
 
-* `account` - (Required, ForceNew) The name of the database account.
-* `account_type` - (Required, ForceNew) The type of the database account. Valid values:
+* `account` - (Required, ForceNew, String) The name of the database account.
+* `account_type` - (Required, ForceNew, String) The type of the database account. Valid values:
   - `NormalAccount`: Normal account number.
   - `SuperAccount`: The privileged account.
-* `db_instance_id` - (Required, ForceNew) The cluster ID.
-* `description` - (Optional) Note information.
+* `db_instance_id` - (Required, ForceNew, String) The cluster ID.
+* `description` - (Optional, String) Note information.
 * `dml_auth_setting` - (Optional, List) Authorization information. See [`dml_auth_setting`](#dml_auth_setting) below.
-* `password` - (Required) Database account password. Set the following rules.
+* `password` - (Required, Sensitive, String) Database account password. Set the following rules.
   - Consists of at least three of uppercase letters, lowercase letters, numbers, and special characters.
   - Oh-! @#$%^& *()_+-= is a special character.
   - Length is 8~32 characters.
@@ -113,7 +113,7 @@ The dml_auth_setting supports the following:
 
 * `allow_databases` - (Optional, List) The list of databases that require authorization. If there are more than one, separate them with commas (,).
 * `allow_dictionaries` - (Optional, List) List of dictionaries that require authorization. If there are more than one, separate them with commas (,).
-* `ddl_authority` - (Required) Whether to grant the DDL permission to the database account. Value description:
+* `ddl_authority` - (Required, Bool) Whether to grant the DDL permission to the database account. Value description:
   - `true`: allows DDL.
   - `false`: DDL is disabled.
 * `dml_authority` - (Required, Int) Whether to grant the DML permission to the database account. The values are as follows:

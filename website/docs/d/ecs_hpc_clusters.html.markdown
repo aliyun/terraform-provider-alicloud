@@ -32,15 +32,15 @@ output "first_ecs_hpc_cluster_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Hpc Cluster IDs.
-* `name_regex` - (Optional) A regex string to filter results by Hpc Cluster name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Hpc Cluster IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Hpc Cluster name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Hpc Cluster names.
+* `names` - (List) A list of Hpc Cluster names.
 * `clusters` - A list of Ecs Hpc Clusters.
 
 ---
@@ -49,7 +49,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The clusters supports the following attributes:
 
-* `description` - The description of ECS Hpc Cluster.
-* `hpc_cluster_id` - The ID of the Hpc Cluster.
-* `id` - The ID of the Hpc Cluster.
-* `name` - The name of ECS Hpc Cluster.
+* `description` - (String) The description of ECS Hpc Cluster.
+* `hpc_cluster_id` - (String) The ID of the Hpc Cluster.
+* `id` - (String) The ID of the Hpc Cluster.
+* `name` - (String) The name of ECS Hpc Cluster.

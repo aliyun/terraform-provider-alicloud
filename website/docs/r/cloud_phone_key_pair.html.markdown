@@ -71,8 +71,8 @@ resource "alicloud_cloud_phone_key_pair" "default" {
 
 The following arguments are supported:
 
-* `key_pair_name` - (Required) ADB key pair name.
-* `public_key_body` - (Optional) The public key of the key pair.
+* `key_pair_name` - (Required, String) ADB key pair name.
+* `public_key_body` - (Optional, String) The public key of the key pair.
 
 ## Attributes Reference
 

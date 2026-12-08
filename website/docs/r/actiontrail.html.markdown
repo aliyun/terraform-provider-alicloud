@@ -64,33 +64,33 @@ The following arguments are supported:
 
 -> **NOTE:** At least one of `oss_bucket_name`, `sls_project_arn`, and `max_compute_project_arn` must be specified to define the delivery target of the trail. Omitting all three is rejected by the ActionTrail `CreateTrail`/`UpdateTrail` API at apply time, so set one of them to avoid an apply-time error.
 
-* `data_event_trail_region` - (Optional, Available since v1.264.0) The regions where the trail tracks data events. The value is a comma-separated list of region IDs.
-* `event_rw` - (Optional) The read/write type of the events to be delivered. Default value: `All`. Valid values: `Read`, `Write`, `All`.
-* `event_selectors` - (Optional, Available since v1.264.0) The configuration of the data event selector. This parameter is a JSON array that can contain a maximum of 20 elements.
+* `data_event_trail_region` - (Optional, String, Available since v1.264.0) The regions where the trail tracks data events. The value is a comma-separated list of region IDs.
+* `event_rw` - (Optional, Computed, String) The read/write type of the events to be delivered. Default value: `All`. Valid values: `Read`, `Write`, `All`.
+* `event_selectors` - (Optional, String, Available since v1.264.0) The configuration of the data event selector. This parameter is a JSON array that can contain a maximum of 20 elements.
 * `is_organization_trail` - (Optional, ForceNew, Bool) Specifies whether to create a multi-account trail. Default value: `false`. Valid values:
   - `true`: Creates a multi-account trail.
   - `false`: Creates a single-account trail.
-* `max_compute_project_arn` - (Optional, Available since v1.256.0) The ARN of the MaxCompute project to which you want to deliver events.
-* `max_compute_write_role_arn` - (Optional, Available since v1.256.0) The ARN of the role that is assumed by ActionTrail to deliver events to the MaxCompute project.
-* `oss_bucket_name` - (Optional) The OSS bucket to which the trail delivers logs.
-* `oss_key_prefix` - (Optional) The prefix of the file name in the OSS bucket to which the trail delivers logs.
-* `oss_write_role_arn` - (Optional) The name of the RAM role that the user allows ActionTrail to access OSS service.
-* `sls_project_arn` - (Optional) The ARN of the Simple Log Service project to which the trail delivers logs.
-* `sls_write_role_arn` - (Optional) The ARN of the role that ActionTrail assumes to deliver operation events to the Simple Log Service project.
-* `status` - (Optional) The status of the trail. Default value: `Enable`. Valid values: `Enable`, `Disable`.
-* `trail_name` - (Optional, ForceNew, Available since v1.95.0) The name of the trail to be created.
-* `trail_region` - (Optional) The region of the trail.
-* `name` - (Optional, ForceNew, Deprecated since v1.95.0) Field `name` has been deprecated from provider version 1.95.0. New field `trail_name` instead.
-* `role_name` - (Deprecated since v1.118.0) Field `role_name` has been deprecated from provider version 1.118.0.
-* `mns_topic_arn` - (Deprecated since v1.118.0) Field `mns_topic_arn` has been deprecated from provider version 1.118.0.
+* `max_compute_project_arn` - (Optional, String, Available since v1.256.0) The ARN of the MaxCompute project to which you want to deliver events.
+* `max_compute_write_role_arn` - (Optional, Computed, String, Available since v1.256.0) The ARN of the role that is assumed by ActionTrail to deliver events to the MaxCompute project.
+* `oss_bucket_name` - (Optional, String) The OSS bucket to which the trail delivers logs.
+* `oss_key_prefix` - (Optional, String) The prefix of the file name in the OSS bucket to which the trail delivers logs.
+* `oss_write_role_arn` - (Optional, String) The name of the RAM role that the user allows ActionTrail to access OSS service.
+* `sls_project_arn` - (Optional, String) The ARN of the Simple Log Service project to which the trail delivers logs.
+* `sls_write_role_arn` - (Optional, Computed, String) The ARN of the role that ActionTrail assumes to deliver operation events to the Simple Log Service project.
+* `status` - (Optional, Computed, String) The status of the trail. Default value: `Enable`. Valid values: `Enable`, `Disable`.
+* `trail_name` - (Optional, ForceNew, Computed, String, Available since v1.95.0) The name of the trail to be created.
+* `trail_region` - (Optional, Computed, String) The region of the trail.
+* `name` - (Optional, ForceNew, Deprecated since v1.95.0, String) Field `name` has been deprecated from provider version 1.95.0. New field `trail_name` instead.
+* `role_name` - (Deprecated since v1.118.0, String) Field `role_name` has been deprecated from provider version 1.118.0.
+* `mns_topic_arn` - (Deprecated since v1.118.0, String) Field `mns_topic_arn` has been deprecated from provider version 1.118.0.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - (Available since v1.256.0) The time when the trail was created.
-* `region_id` - (Available since v1.256.0) The home region of the trail.
+* `create_time` - (String, Available since v1.256.0) The time when the trail was created.
+* `region_id` - (String, Available since v1.256.0) The home region of the trail.
 
 ## Timeouts
 

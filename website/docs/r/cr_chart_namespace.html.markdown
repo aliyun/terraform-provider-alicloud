@@ -56,12 +56,12 @@ resource "alicloud_cr_chart_namespace" "example" {
 
 The following arguments are supported:
 
-* `auto_create_repo` - (Optional) Specifies whether to automatically create repositories in the namespace. Valid values:
+* `auto_create_repo` - (Optional, Computed, Bool) Specifies whether to automatically create repositories in the namespace. Valid values:
   * `true` - automatically creates repositories in the namespace.
   * `false` - does not automatically create repositories in the namespace.
-* `default_repo_type` - (Optional) DefaultRepoType. Valid values: `PRIVATE`, `PUBLIC`.
-* `instance_id` - (Required, ForceNew) The ID of the Container Registry instance.
-* `namespace_name` - (Required, ForceNew) The name of the namespace that you want to create.
+* `default_repo_type` - (Optional, Computed, String) DefaultRepoType. Valid values: `PRIVATE`, `PUBLIC`.
+* `instance_id` - (Required, ForceNew, String) The ID of the Container Registry instance.
+* `namespace_name` - (Required, ForceNew, String) The name of the namespace that you want to create.
 
 ## Attributes Reference
 

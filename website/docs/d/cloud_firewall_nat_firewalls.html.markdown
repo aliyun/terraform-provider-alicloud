@@ -104,24 +104,24 @@ output "alicloud_cloud_firewall_nat_firewall_example_id" {
 
 The following arguments are supported:
 
-* `lang` - (Optional) Lang
-* `member_uid` - (Optional) Member Account ID
-* `nat_gateway_id` - (Optional) NAT gateway ID
+* `lang` - (Optional, String) Lang
+* `member_uid` - (Optional, Int) Member Account ID
+* `nat_gateway_id` - (Optional, String) NAT gateway ID
 * `page_number` - (Optional) Page No
 * `page_size` - (Optional) Page Size
-* `proxy_id` - (Optional) NAT firewall ID
-* `proxy_name` - (Optional) NAT firewall name
-* `region_no` - (Optional) Region
-* `status` - (Optional) The status of the resource
-* `vpc_id` - (Optional) The ID of the VPC instance.
-* `ids` - (Optional, Computed) A list of Nat Firewall IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `proxy_id` - (Optional, String) NAT firewall ID
+* `proxy_name` - (Optional, String) NAT firewall name
+* `region_no` - (Optional, String) Region
+* `status` - (Optional, String) The status of the resource
+* `vpc_id` - (Optional, String) The ID of the VPC instance.
+* `ids` - (Optional, Computed, List) A list of Nat Firewall IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Nat Firewall IDs.
+* `ids` - (List) A list of Nat Firewall IDs.
 * `firewalls` - A list of Nat Firewall Entries.
 
 ---
@@ -130,18 +130,18 @@ The following attributes are exported in addition to the arguments listed above:
 
 The firewalls supports the following attributes:
 
-* `ali_uid` - Alibaba Cloud account ID
-* `member_uid` - Member Account ID
-* `nat_gateway_id` - NAT gateway ID
-* `nat_gateway_name` - NAT Gateway name
+* `ali_uid` - (Int) Alibaba Cloud account ID
+* `member_uid` - (Int) Member Account ID
+* `nat_gateway_id` - (String) NAT gateway ID
+* `nat_gateway_name` - (String) NAT Gateway name
 * `nat_route_entry_list` - The list of routes to be switched by the NAT gateway.
-* `proxy_id` - NAT firewall ID
-* `proxy_name` - NAT firewall name
-* `region_no` - The region ID of the NAT firewall.
-* `strict_mode` - Whether strict mode is enabled1-Enable strict mode0-Disable strict mode
-* `status` - The status of the NAT firewall.
-* `vpc_id` - The ID of the VPC instance.
-* `id` - The ID of the resource supplied above.
+* `proxy_id` - (String) NAT firewall ID
+* `proxy_name` - (String) NAT firewall name
+* `region_no` - (String) The region ID of the NAT firewall.
+* `strict_mode` - (Int) Whether strict mode is enabled1-Enable strict mode0-Disable strict mode
+* `status` - (String) The status of the NAT firewall.
+* `vpc_id` - (String) The ID of the VPC instance.
+* `id` - (String) The ID of the resource supplied above.
 
 ---
 
@@ -149,7 +149,7 @@ The firewalls supports the following attributes:
 
 The nat_route_entry_list supports the following attributes:
 
-* `destination_cidr` - The destination network segment of the default route.
-* `nexthop_id` - The next hop address of the original NAT gateway.
-* `nexthop_type` - The network type of the next hop. Value: NatGateway : NAT Gateway.
-* `route_table_id` - The route table where the default route of the NAT gateway is located.
+* `destination_cidr` - (String) The destination network segment of the default route.
+* `nexthop_id` - (String) The next hop address of the original NAT gateway.
+* `nexthop_type` - (String) The network type of the next hop. Value: NatGateway : NAT Gateway.
+* `route_table_id` - (String) The route table where the default route of the NAT gateway is located.

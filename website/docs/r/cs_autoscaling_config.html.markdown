@@ -130,23 +130,23 @@ resource "alicloud_cs_autoscaling_config" "default" {
 
 The following arguments are supported.
 
-* `cluster_id` - (Optional, ForceNew) The id of kubernetes cluster.
-* `cool_down_duration` - (Optional) Specify the time interval between detecting a scale-in requirement (when the threshold is reached) and actually executing the scale-in operation (reducing the number of Pods). Default is `10m`. If the delay (cooldown) value is set too long, there could be complaints that the Horizontal Pod Autoscaler is not responsive to workload changes. However, if the delay value is set too short, the scale of the replicas set may keep thrashing as usual.
-* `unneeded_duration` - (Optional) Specify the time interval during which autoscaler does not perform scale-in operations after the most recent scale-out completion. Nodes added through scale-out can only be considered for scale-in after the period has elapsed. Default is `10m`.
-* `utilization_threshold` - (Optional) The scale-in a threshold. Default is `0.5`.
-* `gpu_utilization_threshold` - (Optional) The scale-in threshold for GPU instance. Default is `0.5`.
-* `scan_interval` - (Optional) The interval at which the cluster is reevaluated for scaling. Default is `30s`.
-* `scale_down_enabled` - (Optional) Specify whether to allow the scale-in of nodes. Default is `true`.
-* `expander` - (Optional) The policy for selecting which node pool to scale. Valid values: `least-waste`, `random`, `priority`. For scaler type `goatscaler`, only the `least-waste` expander is currently supported. For more information on these policies, see [Configure auto scaling](https://www.alibabacloud.com/help/en/container-service-for-kubernetes/latest/auto-scaling-of-nodes#section-3bg-2ko-inl)
-* `skip_nodes_with_system_pods` - (Optional, Available since v1.209.0) If true cluster autoscaler will never delete nodes with pods from kube-system (except for DaemonSet or mirror pods). Default is `true`.
-* `skip_nodes_with_local_storage` - (Optional, Available since v1.209.0) If true cluster autoscaler will never delete nodes with pods with local storage, e.g. EmptyDir or HostPath. Default is `false`.
-* `daemonset_eviction_for_nodes` - (Optional, Available since v1.209.0) If true DaemonSet pods will be  terminated from nodes. Default is `false`.
-* `max_graceful_termination_sec` - (Optional, Available since v1.209.0) Maximum number of seconds CA waits for pod termination when trying to scale down a node. Default is `14400`.
-* `min_replica_count` - (Optional, Available since v1.209.0) Minimum number of replicas that a replica set or replication controller should have to allow their pods deletion in scale down. Default is `0`.
-* `recycle_node_deletion_enabled` - (Optional, Available since v1.209.0) Should CA delete the K8s node object when recycle node has scaled down successfully. Default is `false`.
-* `scale_up_from_zero` - (Optional, Available since v1.209.0) Should CA scale up when there 0 ready nodes. Default is `true`.
-* `scaler_type` - (Optional, Available since v1.237.0) The type of autoscaler. Valid values: `cluster-autoscaler`, `goatscaler`. For cluster version 1.22 and below, we only support `cluster-autoscaler`. When switching from `cluster-autoscaler` to `goatscaler`, all configuration parameters will be automatically migrated.
-* `priorities` - (Optional, Available since v1.256.0) Priority settings for autoscaling node pool scaling groups. This parameter only takes effect when `expander` is set to `priority`. Only supports scaler type `cluster-autoscaler`. Uses key-value pairs where the key is the priority value, and the value is a comma-separated list of scaling group IDs. High numerical values indicate higher priority.
+* `cluster_id` - (Optional, ForceNew, String) The id of kubernetes cluster.
+* `cool_down_duration` - (Optional, String) Specify the time interval between detecting a scale-in requirement (when the threshold is reached) and actually executing the scale-in operation (reducing the number of Pods). Default is `10m`. If the delay (cooldown) value is set too long, there could be complaints that the Horizontal Pod Autoscaler is not responsive to workload changes. However, if the delay value is set too short, the scale of the replicas set may keep thrashing as usual.
+* `unneeded_duration` - (Optional, String) Specify the time interval during which autoscaler does not perform scale-in operations after the most recent scale-out completion. Nodes added through scale-out can only be considered for scale-in after the period has elapsed. Default is `10m`.
+* `utilization_threshold` - (Optional, String) The scale-in a threshold. Default is `0.5`.
+* `gpu_utilization_threshold` - (Optional, String) The scale-in threshold for GPU instance. Default is `0.5`.
+* `scan_interval` - (Optional, String) The interval at which the cluster is reevaluated for scaling. Default is `30s`.
+* `scale_down_enabled` - (Optional, Bool) Specify whether to allow the scale-in of nodes. Default is `true`.
+* `expander` - (Optional, String) The policy for selecting which node pool to scale. Valid values: `least-waste`, `random`, `priority`. For scaler type `goatscaler`, only the `least-waste` expander is currently supported. For more information on these policies, see [Configure auto scaling](https://www.alibabacloud.com/help/en/container-service-for-kubernetes/latest/auto-scaling-of-nodes#section-3bg-2ko-inl)
+* `skip_nodes_with_system_pods` - (Optional, Bool, Available since v1.209.0) If true cluster autoscaler will never delete nodes with pods from kube-system (except for DaemonSet or mirror pods). Default is `true`.
+* `skip_nodes_with_local_storage` - (Optional, Bool, Available since v1.209.0) If true cluster autoscaler will never delete nodes with pods with local storage, e.g. EmptyDir or HostPath. Default is `false`.
+* `daemonset_eviction_for_nodes` - (Optional, Bool, Available since v1.209.0) If true DaemonSet pods will be  terminated from nodes. Default is `false`.
+* `max_graceful_termination_sec` - (Optional, Int, Available since v1.209.0) Maximum number of seconds CA waits for pod termination when trying to scale down a node. Default is `14400`.
+* `min_replica_count` - (Optional, Int, Available since v1.209.0) Minimum number of replicas that a replica set or replication controller should have to allow their pods deletion in scale down. Default is `0`.
+* `recycle_node_deletion_enabled` - (Optional, Bool, Available since v1.209.0) Should CA delete the K8s node object when recycle node has scaled down successfully. Default is `false`.
+* `scale_up_from_zero` - (Optional, Bool, Available since v1.209.0) Should CA scale up when there 0 ready nodes. Default is `true`.
+* `scaler_type` - (Optional, String, Available since v1.237.0) The type of autoscaler. Valid values: `cluster-autoscaler`, `goatscaler`. For cluster version 1.22 and below, we only support `cluster-autoscaler`. When switching from `cluster-autoscaler` to `goatscaler`, all configuration parameters will be automatically migrated.
+* `priorities` - (Optional, Map, Available since v1.256.0) Priority settings for autoscaling node pool scaling groups. This parameter only takes effect when `expander` is set to `priority`. Only supports scaler type `cluster-autoscaler`. Uses key-value pairs where the key is the priority value, and the value is a comma-separated list of scaling group IDs. High numerical values indicate higher priority.
 
 ## Attributes Reference
 

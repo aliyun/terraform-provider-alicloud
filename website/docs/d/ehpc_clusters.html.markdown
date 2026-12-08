@@ -37,11 +37,11 @@ output "ehpc_cluster_id_2" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, Computed)  A list of Cluster IDs.
-* `name_regex` - (Optional) A regex string to filter results by Cluster name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the resource. Valid values:
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List)  A list of Cluster IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Cluster name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the resource. Valid values:
   * `uninit`: The cluster is not initialized.
   * `creating`: The cluster is being created.
   * `init`: The cluster is being initialized.
@@ -53,7 +53,7 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Cluster names.
+* `names` - (List) A list of Cluster names.
 * `clusters` - A list of Ehpc Clusters.
 
 ---
@@ -62,42 +62,42 @@ The following attributes are exported in addition to the arguments listed above:
 
 The clusters supports the following attributes:
 
-* `account_type` - The server type of the account.
-* `client_version` - The version number of the client used by the cluster.
-* `cluster_id` - The id of E-HPC Cluster.
-* `cluster_name` - The name of E-HPC cluster.
-* `compute_count` - The number of compute nodes in the cluster.
-* `compute_instance_type` - Cluster compute node specifications.
-* `create_time` - The creation time of the resource.
-* `deploy_mode` - Cluster deployment mode. Possible values:
+* `account_type` - (String) The server type of the account.
+* `client_version` - (String) The version number of the client used by the cluster.
+* `cluster_id` - (String) The id of E-HPC Cluster.
+* `cluster_name` - (String) The name of E-HPC cluster.
+* `compute_count` - (Int) The number of compute nodes in the cluster.
+* `compute_instance_type` - (String) Cluster compute node specifications.
+* `create_time` - (String) The creation time of the resource.
+* `deploy_mode` - (String) Cluster deployment mode. Possible values:
   - Standard: separate deployment of account nodes, scheduling nodes, login nodes, and compute nodes.
   - Advanced:HA mode deployment.
   - Simple: the account node and the scheduling node are deployed on one node, and the login node and the compute node are deployed separately.
   - Tiny: account nodes, scheduling nodes, and login nodes are deployed on one node, and compute nodes are deployed separately.
   - OneBox: account node, scheduling node, login node and compute node are deployed on one node.
-* `description` - The description of E-HPC cluster.
-* `ha_enable` - Whether to turn on high availability. > If high availability is enabled, each control role in the cluster will use two primary and secondary instances.
-* `id` - The ID of the Cluster.
-* `image_id` - The ID of the Image.
-* `image_owner_alias` - The type of the image.
-* `login_count` - The number of cluster login nodes. Only configuration 1 is supported.
-* `login_instance_type` - Cluster login node specifications.
-* `manager_instance_type` - The instance type of manager nodes.
-* `os_tag` - The image tag of the operating system.
-* `remote_directory` - Mount the remote directory of the shared storage.
-* `scc_cluster_id` - The SccCluster ID used by the cluster. If the cluster is not an SCC model, it is empty.
-* `scheduler_type` - Dispatch server type.
-* `security_group_id` - The ID of the security group.
-* `status` - The status of the resource.
-* `volume_id` - The ID of the NAS instance. Currently, you cannot automatically create an Alibaba Cloud NAS instance.
-* `volume_mountpoint` - The mount target of the file system. Mount targets cannot be automatically created for NAS file systems.
-* `volume_protocol` - The type of the protocol that is used by the file system.
-* `volume_type` - The type of the network shared storage. Valid value: `NAS`.
-* `vpc_id` - The ID of the VPC network.
-* `vswitch_id` - The vswitch id.
-* `manager_count` - The number of control nodes.
+* `description` - (String) The description of E-HPC cluster.
+* `ha_enable` - (Bool) Whether to turn on high availability. > If high availability is enabled, each control role in the cluster will use two primary and secondary instances.
+* `id` - (String) The ID of the Cluster.
+* `image_id` - (String) The ID of the Image.
+* `image_owner_alias` - (String) The type of the image.
+* `login_count` - (Int) The number of cluster login nodes. Only configuration 1 is supported.
+* `login_instance_type` - (String) Cluster login node specifications.
+* `manager_instance_type` - (String) The instance type of manager nodes.
+* `os_tag` - (String) The image tag of the operating system.
+* `remote_directory` - (String) Mount the remote directory of the shared storage.
+* `scc_cluster_id` - (String) The SccCluster ID used by the cluster. If the cluster is not an SCC model, it is empty.
+* `scheduler_type` - (String) Dispatch server type.
+* `security_group_id` - (String) The ID of the security group.
+* `status` - (String) The status of the resource.
+* `volume_id` - (String) The ID of the NAS instance. Currently, you cannot automatically create an Alibaba Cloud NAS instance.
+* `volume_mountpoint` - (String) The mount target of the file system. Mount targets cannot be automatically created for NAS file systems.
+* `volume_protocol` - (String) The type of the protocol that is used by the file system.
+* `volume_type` - (String) The type of the network shared storage. Valid value: `NAS`.
+* `vpc_id` - (String) The ID of the VPC network.
+* `vswitch_id` - (String) The vswitch id.
+* `manager_count` - (Int) The number of control nodes.
 * `application` - A list of clustered applications.
-* `zone_id` - The available zone ID.
+* `zone_id` - (String) The available zone ID.
 * `post_install_script` - List of post-installation scripts.
 
 ---
@@ -106,7 +106,7 @@ The clusters supports the following attributes:
 
 The application supports the following attributes:
 
-* `tag` - Application Tags.
+* `tag` - (String) Application Tags.
 
 ---
 
@@ -114,5 +114,5 @@ The application supports the following attributes:
 
 The post_install_script supports the following attributes:
 
-* `url` - The download path of the script.
-* `args` - The parameters of the script.
+* `url` - (String) The download path of the script.
+* `args` - (String) The parameters of the script.

@@ -46,10 +46,19 @@ Terraform cannot destroy resource `alicloud_message_service_service`. Terraform 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `status` - The status of the Service.
+* `status` - (String) The status of the Service.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Service.
+* `delete` - (Defaults to 5 mins) Used when delete the Service.
+
+## Import
+
+Message Service Service can be imported using the id, e.g.
+
+```shell
+$ terraform import alicloud_message_service_service.example <id>
+```

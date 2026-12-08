@@ -65,11 +65,11 @@ output "addon_config_schema" {
 ## Argument Reference
 
 The following arguments are supported.
-* `cluster_id` - (Required) The id of kubernetes cluster.
-* `name` - (Required) The name of the cluster addon. You can get a list of available addons that the cluster can install by using data source `alicloud_cs_kubernetes_addons`.
-* `version` - (Required) The version of the cluster addon.
+* `cluster_id` - (Required, String) The id of kubernetes cluster.
+* `name` - (Required, String) The name of the cluster addon. You can get a list of available addons that the cluster can install by using data source `alicloud_cs_kubernetes_addons`.
+* `version` - (Required, String) The version of the cluster addon.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
-* `config_schema` - The addon configuration that can be customized. The returned format is the standard json schema. If return empty, it means that the addon does not support custom configuration yet.
+* `config_schema` - (String) The addon configuration that can be customized. The returned format is the standard json schema. If return empty, it means that the addon does not support custom configuration yet.

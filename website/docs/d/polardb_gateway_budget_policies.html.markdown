@@ -24,12 +24,12 @@ data "alicloud_polardb_gateway_budget_policies" "example" {
 
 ## Argument Reference
 
-* `gateway_id` - (Required, Available since v2.1.0) The ID of the PolarDB AI gateway.
-* `ids` - (Optional, Available since v2.1.0) A list of budget policy IDs.
-* `status` - (Optional, Available since v2.1.0) The policy status.
-* `budget_dimension_type` - (Optional, Available since v2.1.0) The policy dimension. Valid values: `ConsumerGroup`, `Consumer`.
-* `budget_dimension_ref_id` - (Optional, Available since v2.1.0) The consumer group or consumer ID.
-* `scope_ref_name` - (Optional, Available since v2.1.0) The dimension object name.
+* `gateway_id` - (Required, String, Available since v2.1.0) The ID of the PolarDB AI gateway.
+* `ids` - (Optional, List, Available since v2.1.0) A list of budget policy IDs.
+* `status` - (Optional, String, Available since v2.1.0) The policy status.
+* `budget_dimension_type` - (Optional, String, Available since v2.1.0) The policy dimension. Valid values: `ConsumerGroup`, `Consumer`.
+* `budget_dimension_ref_id` - (Optional, String, Available since v2.1.0) The consumer group or consumer ID.
+* `scope_ref_name` - (Optional, String, Available since v2.1.0) The dimension object name.
 
 ## Attributes Reference
 
@@ -41,16 +41,16 @@ data "alicloud_polardb_gateway_budget_policies" "example" {
 
 The policies supports the following attributes:
 
-* `id` - The budget policy ID.
-* `budget_type` - The budget type.
-* `budget_dimension_type` - The policy dimension.
-* `budget_dimension_ref_id` - The dimension object ID.
-* `reset_day_of_month` - The monthly reset day.
-* `budget_points` - The budget amount in points.
-* `alert_threshold_pct` - The alert threshold percentage.
-* `status` - The policy status.
-* `used_points` - The used points.
-* `alert_triggered` - Whether the alert was triggered.
-* `exceeded` - Whether the budget was exceeded.
-* `create_time` - The creation time.
-* `modify_time` - The last modification time.
+* `id` - (String) The budget policy ID.
+* `budget_type` - (String) The budget type.
+* `budget_dimension_type` - (String) The policy dimension.
+* `budget_dimension_ref_id` - (String) The dimension object ID.
+* `reset_day_of_month` - (Int) The monthly reset day.
+* `budget_points` - (String) The budget amount in points.
+* `alert_threshold_pct` - (Int) The alert threshold percentage.
+* `status` - (String) The policy status.
+* `used_points` - (Int) The used points.
+* `alert_triggered` - (Bool) Whether the alert was triggered.
+* `exceeded` - (String) Whether the budget was exceeded.
+* `create_time` - (String) The creation time.
+* `modify_time` - (String) The last modification time.

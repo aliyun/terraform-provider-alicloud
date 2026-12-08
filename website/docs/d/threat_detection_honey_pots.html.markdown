@@ -33,19 +33,19 @@ output "alicloud_threat_detection_honey_pot_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of Honey Pot IDs.
-* `honeypot_id` - (Optional) Honeypot ID.
-* `honeypot_name` - (Optional) Honeypot custom name.
-* `name_regex` - (Optional) A regex string to filter results by honey pot name.
-* `node_id` - (Optional) The ID of the honeypot management node.
-* `node_name` - (Optional) The name of the honeypot management node.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Honey Pot IDs.
+* `honeypot_id` - (Optional, String) Honeypot ID.
+* `honeypot_name` - (Optional, String) Honeypot custom name.
+* `name_regex` - (Optional, String) A regex string to filter results by honey pot name.
+* `node_id` - (Optional, String) The ID of the honeypot management node.
+* `node_name` - (Optional, String) The name of the honeypot management node.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Honey Pot IDs.
+* `ids` - (List) A list of Honey Pot IDs.
 * `pots` - A list of Honey Pot Entries.
 
 ---
@@ -54,12 +54,12 @@ The following attributes are exported in addition to the arguments listed above:
 
 The pots supports the following attributes:
 
-* `id` - Honeypot ID. The value is the same as `honeypot_id`.
-* `honeypot_id` - Honeypot ID.
-* `honeypot_image_id` - The image ID of the honeypot.
-* `honeypot_image_name` - Honeypot mirror name.
-* `honeypot_name` - Honeypot custom name.
-* `node_id` - The ID of the honeypot management node.
-* `preset_id` - The custom parameter ID of honeypot.
-* `state` - Honeypot status.
-* `status` - The status of the resource
+* `id` - (String) Honeypot ID. The value is the same as `honeypot_id`.
+* `honeypot_id` - (String) Honeypot ID.
+* `honeypot_image_id` - (String) The image ID of the honeypot.
+* `honeypot_image_name` - (String) Honeypot mirror name.
+* `honeypot_name` - (String) Honeypot custom name.
+* `node_id` - (String) The ID of the honeypot management node.
+* `preset_id` - (String) The custom parameter ID of honeypot.
+* `state` - (List) Honeypot status.
+* `status` - (String) The status of the resource

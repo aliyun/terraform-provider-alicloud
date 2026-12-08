@@ -59,20 +59,20 @@ resource "alicloud_service_catalog_product_version" "default" {
 
 The following arguments are supported:
 
-* `active` - (Optional) Whether the version is activated
-* `description` - (Optional) Version description
-* `guidance` - (Optional) Administrator guidance
-* `product_id` - (Required, ForceNew) Product ID
-* `product_version_name` - (Required) The name of the resource
-* `template_type` - (Required, ForceNew) Template Type
-* `template_url` - (Required, ForceNew) Template URL
+* `active` - (Optional, Bool) Whether the version is activated
+* `description` - (Optional, String) Version description
+* `guidance` - (Optional, String) Administrator guidance
+* `product_id` - (Required, ForceNew, String) Product ID
+* `product_version_name` - (Required, String) The name of the resource
+* `template_type` - (Required, ForceNew, String) Template Type
+* `template_url` - (Required, ForceNew, String) Template URL
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
+* `create_time` - (String) The creation time of the resource
 
 ## Timeouts
 

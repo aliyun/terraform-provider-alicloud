@@ -37,17 +37,17 @@ output "cms_event_rule_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Event Rule IDs. Its element value is same as Event Rule Name.
-* `name_prefix` - (Optional) The name prefix.
-* `name_regex` - (Optional) A regex string to filter results by Event Rule name.
-* `status` - (Optional) The status of the resource. Valid values: `DISABLED`, `ENABLED`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Event Rule IDs. Its element value is same as Event Rule Name.
+* `name_prefix` - (Optional, String) The name prefix.
+* `name_regex` - (Optional, String) A regex string to filter results by Event Rule name.
+* `status` - (Optional, String) The status of the resource. Valid values: `DISABLED`, `ENABLED`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Event Rule names.
+* `names` - (List) A list of Event Rule names.
 * `rules` - A list of Cms Event Rules.
 
 ---
@@ -56,13 +56,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The rules supports the following attributes:
 
-* `id` - The ID of the Event Rule. Its value is same as Event Rule Name.
-* `event_rule_name` - The name of the event rule.
-* `description` - The description of the rule.
-* `event_type` - The type of event.
-* `group_id` - The ID of the application Group.
-* `silence_time` - The mute period during which new alerts are not sent even if the trigger conditions are met.
-* `status` - The status of the resource.
+* `id` - (String) The ID of the Event Rule. Its value is same as Event Rule Name.
+* `event_rule_name` - (String) The name of the event rule.
+* `description` - (String) The description of the rule.
+* `event_type` - (String) The type of event.
+* `group_id` - (String) The ID of the application Group.
+* `silence_time` - (Int) The mute period during which new alerts are not sent even if the trigger conditions are met.
+* `status` - (String) The status of the resource.
 * `event_pattern` - Event mode, used to describe the trigger conditions for this event.
 
 ---
@@ -71,11 +71,11 @@ The rules supports the following attributes:
 
 The event_pattern supports the following attributes:
 
-* `event_type_list` - The list of event types.
-* `level_list` - The list of event levels.
-* `name_list` - The list of event names.
-* `product` - The type of the cloud service.
-* `sql_filter` - The SQL condition that is used to filter events.
+* `event_type_list` - (List) The list of event types.
+* `level_list` - (List) The list of event levels.
+* `name_list` - (List) The list of event names.
+* `product` - (String) The type of the cloud service.
+* `sql_filter` - (String) The SQL condition that is used to filter events.
 * `keyword_filter` - The filter keyword.
 
 ---
@@ -84,5 +84,5 @@ The event_pattern supports the following attributes:
 
 The keyword_filter supports the following attributes:
 
-* `key_words` - The keywords that are used to match events.
-* `relation` - The relationship between multiple keywords in a condition.
+* `key_words` - (List) The keywords that are used to match events.
+* `relation` - (String) The relationship between multiple keywords in a condition.

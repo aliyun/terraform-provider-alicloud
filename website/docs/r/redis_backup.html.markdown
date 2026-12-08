@@ -88,15 +88,15 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `instance_id` - (Required, ForceNew) InstanceId
+* `instance_id` - (Required, ForceNew, String) InstanceId
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<instance_id>:<backup_id>`.
-* `backup_id` - Backup ID.
-* `status` - Backup status.
+* `backup_id` - (Int) Backup ID.
+* `status` - (String) Backup status.
 
 ## Timeouts
 
@@ -104,6 +104,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 31 mins) Used when create the Backup.
 * `delete` - (Defaults to 5 mins) Used when delete the Backup.
+* `update` - (Defaults to 5 mins) Used when update the Backup.
 
 ## Import
 

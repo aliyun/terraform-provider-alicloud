@@ -72,9 +72,9 @@ resource "alicloud_ram_group_policy_attachment" "attach" {
 
 The following arguments are supported:
 
-* `group_name` - (Required, ForceNew) The name of the group.
-* `policy_name` - (Required, ForceNew) The name of the policy.
-* `policy_type` - (Required, ForceNew) Policy type.
+* `group_name` - (Required, ForceNew, String) The name of the group.
+* `policy_name` - (Required, ForceNew, String) The name of the policy.
+* `policy_type` - (Required, ForceNew, String) Policy type.
   - Custom: Custom policy.
   - System: System policy.
 

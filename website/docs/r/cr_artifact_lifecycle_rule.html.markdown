@@ -78,23 +78,23 @@ resource "alicloud_cr_artifact_lifecycle_rule" "default" {
 
 The following arguments are supported:
 
-* `auto` - (Required) Whether to execute automatically
-* `instance_id` - (Required, ForceNew) Instance ID
-* `namespace_name` - (Optional) Namespace name
-* `repo_name` - (Optional) Repository Name
+* `auto` - (Required, Bool) Whether to execute automatically
+* `instance_id` - (Required, ForceNew, String) Instance ID
+* `namespace_name` - (Optional, String) Namespace name
+* `repo_name` - (Optional, String) Repository Name
 * `retention_tag_count` - (Optional, Int) Number of Retention Tags
-* `schedule_time` - (Optional) Execution cycle
-* `scope` - (Optional) Scope of cleaning
-* `tag_regexp` - (Optional) Retain regular expressions for mirrored versions
+* `schedule_time` - (Optional, String) Execution cycle
+* `scope` - (Optional, String) Scope of cleaning
+* `tag_regexp` - (Optional, String) Retain regular expressions for mirrored versions
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<instance_id>:<artifact_lifecycle_rule_id>`.
-* `artifact_lifecycle_rule_id` - The first ID of the resource.
-* `create_time` - Creation time.
-* `modified_time` - Change time.
+* `artifact_lifecycle_rule_id` - (String) The first ID of the resource.
+* `create_time` - (Int) Creation time.
+* `modified_time` - (Int) Change time.
 
 ## Timeouts
 

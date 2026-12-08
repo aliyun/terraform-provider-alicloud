@@ -65,33 +65,33 @@ resource "alicloud_log_oss_shipper" "example" {
 
 The following arguments are supported:
 
-* `project_name` - (Required, ForceNew) The name of the log project. It is the only in one Alicloud account.
-* `logstore_name` - (Required，ForceNew) The name of the log logstore.
-* `shipper_name` - (Required，ForceNew) Delivery configuration name, it can only contain lowercase letters, numbers, dashes `-` and underscores `_`. It must start and end with lowercase letters or numbers, and the name must be 2 to 128 characters long.
-* `oss_prefix` - (Optional) The data synchronized from Log Service to OSS will be stored in this directory of Bucket.
-* `oss_bucket` - (Required) The name of the oss bucket.
-* `buffer_interval` - (Required) How often is it delivered every interval.
-* `buffer_size` - (Required) Automatically control the creation interval of delivery tasks and set the upper limit of an OSS object size (calculated in uncompressed), unit: `MB`.
-* `role_arn` - (Optional) Used for access control, the OSS Bucket owner creates the role mark, such as `acs:ram::13234:role/logrole`
-* `compress_type` - (Optional) OSS data storage compression method, support: none, snappy. Among them, none means that the original data is not compressed, and snappy means that the data is compressed using the snappy algorithm, which can reduce the storage space usage of the `OSS Bucket`.
-* `path_format` - (Required) The OSS Bucket directory is dynamically generated according to the creation time of the shipper task, it cannot start with a forward slash `/`, the default value is `%Y/%m/%d/%H/%M`.
-* `format` - (Required) Storage format, only supports three types: `json`, `parquet`, `csv`.
+* `project_name` - (Required, ForceNew, String) The name of the log project. It is the only in one Alicloud account.
+* `logstore_name` - (Required, ForceNew, String) The name of the log logstore.
+* `shipper_name` - (Required, ForceNew, String) Delivery configuration name, it can only contain lowercase letters, numbers, dashes `-` and underscores `_`. It must start and end with lowercase letters or numbers, and the name must be 2 to 128 characters long.
+* `oss_prefix` - (Optional, String) The data synchronized from Log Service to OSS will be stored in this directory of Bucket.
+* `oss_bucket` - (Required, String) The name of the oss bucket.
+* `buffer_interval` - (Required, Int) How often is it delivered every interval.
+* `buffer_size` - (Required, Int) Automatically control the creation interval of delivery tasks and set the upper limit of an OSS object size (calculated in uncompressed), unit: `MB`.
+* `role_arn` - (Optional, String) Used for access control, the OSS Bucket owner creates the role mark, such as `acs:ram::13234:role/logrole`
+* `compress_type` - (Optional, String) OSS data storage compression method, support: none, snappy. Among them, none means that the original data is not compressed, and snappy means that the data is compressed using the snappy algorithm, which can reduce the storage space usage of the `OSS Bucket`.
+* `path_format` - (Required, String) The OSS Bucket directory is dynamically generated according to the creation time of the shipper task, it cannot start with a forward slash `/`, the default value is `%Y/%m/%d/%H/%M`.
+* `format` - (Required, String) Storage format, only supports three types: `json`, `parquet`, `csv`.
   **According to the different format, please select the following parameters**
-* `json_enable_tag` - (Optional) Whether to deliver the label.
-* `csv_config_delimiter` - (Optional) Separator configuration in csv configuration format.
-* `csv_config_columns` - (Optional) Field configuration in csv configuration format.
-* `csv_config_nullidentifier` - (Optional) Invalid field content.
-* `csv_config_quote` - (Optional) Escape character under csv configuration.
-* `csv_config_header` - (Optional) Indicates whether to write the field name to the CSV file, the default value is `false`.
-* `csv_config_linefeed` - (Optional) lineFeed in csv configuration.
+* `json_enable_tag` - (Optional, Bool) Whether to deliver the label.
+* `csv_config_delimiter` - (Optional, String) Separator configuration in csv configuration format.
+* `csv_config_columns` - (Optional, List) Field configuration in csv configuration format.
+* `csv_config_nullidentifier` - (Optional, String) Invalid field content.
+* `csv_config_quote` - (Optional, String) Escape character under csv configuration.
+* `csv_config_header` - (Optional, Bool) Indicates whether to write the field name to the CSV file, the default value is `false`.
+* `csv_config_linefeed` - (Optional, String) lineFeed in csv configuration.
 * `parquet_config` - (Optional) Configure to use parquet storage format. See [`parquet_config`](#parquet_config) below.
 
 ---
 
 ### `parquet_config`
 
-* `name` - (Required) The name of the key.
-* `type` - (Required) Type of configuration name.
+* `name` - (Required, String) The name of the key.
+* `type` - (Required, String) Type of configuration name.
 
 ## Attributes Reference
 

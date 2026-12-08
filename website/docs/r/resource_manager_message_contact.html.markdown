@@ -51,21 +51,21 @@ resource "alicloud_resource_manager_message_contact" "default" {
 
 The following arguments are supported:
 
-* `email_address` - (Required) The email address of the contact.
-After you specify an email address, you need to call [SendEmailVerificationForMessageContact](~~SendEmailVerificationForMessageContact~~) to send verification information to the email address. After the verification is passed, the email address takes effect.
-* `message_contact_name` - (Required) The name of the contact.
+* `email_address` - (Required, String) The email address of the contact.
+After you specify an email address, you need to call [SendEmailVerificationForMessageContact](https://www.alibabacloud.com/help/en/resource-management/resource-directory/developer-reference/api-resourcedirectorymaster-2022-04-19-sendemailverificationformessagecontact) to send verification information to the email address. After the verification is passed, the email address takes effect.
+* `message_contact_name` - (Required, String) The name of the contact.
 The name must be unique in your resource directory.
 The name must be 2 to 12 characters in length and can contain only letters.
 * `message_types` - (Required, List) The types of messages received by the contact.
-* `phone_number` - (Optional) The mobile phone number of the contact.
+* `phone_number` - (Optional, String) The mobile phone number of the contact.
 
 Specify the mobile phone number in the `-` format.
 
 -> **NOTE:**  Only mobile phone numbers in the `86-` format in the Chinese mainland are supported.
 
-After you specify a mobile phone number, you need to call [SendPhoneVerificationForMessageContact](~~SendPhoneVerificationForMessageContact~~) to send verification information to the mobile phone number. After the verification is passed, the mobile phone number takes effect.
+After you specify a mobile phone number, you need to call [SendPhoneVerificationForMessageContact](https://www.alibabacloud.com/help/en/resource-management/resource-directory/developer-reference/api-resourcedirectorymaster-2022-04-19-sendphoneverificationformessagecontact) to send verification information to the mobile phone number. After the verification is passed, the mobile phone number takes effect.
 
-* `title` - (Required) The job title of the contact.Valid values:
+* `title` - (Required, String) The job title of the contact.Valid values:
   - FinanceDirector
   - TechnicalDirector
   - MaintenanceDirector
@@ -78,8 +78,8 @@ After you specify a mobile phone number, you need to call [SendPhoneVerification
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the contact was created.
-* `status` - The status of the contact.
+* `create_time` - (String) The time when the contact was created.
+* `status` - (String) The status of the contact.
 
 ## Timeouts
 

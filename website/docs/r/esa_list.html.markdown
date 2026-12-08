@@ -51,10 +51,10 @@ resource "alicloud_esa_list" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of the custom list.
+* `description` - (Optional, String) The description of the custom list.
 * `items` - (Optional, List) The items in the custom list, which are displayed as an array.
-* `kind` - (Optional, ForceNew) The type of the custom list.
-* `name` - (Required) The name of the custom list.
+* `kind` - (Optional, ForceNew, String) The type of the custom list.
+* `name` - (Required, String) The name of the custom list.
 
 ## Attributes Reference
 

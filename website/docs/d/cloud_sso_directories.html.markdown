@@ -40,16 +40,16 @@ output "cloud_sso_directory_id_2" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, Computed)  A list of Directory IDs.
-* `name_regex` - (Optional) A regex string to filter results by Directory name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List)  A list of Directory IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Directory name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Directory names.
+* `names` - (List) A list of Directory names.
 * `directories` - A list of Cloud Sso Directories.
 
 ---
@@ -58,14 +58,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 The directories supports the following attributes:
 
-* `create_time` - The CreateTime of the CloudSSO directory.
-* `directory_id` - The DirectoryId of the CloudSSO directory.
-* `directory_name` - The name of the CloudSSO directory.
-* `id` - The ID of the Directory.
-* `mfa_authentication_status` - The mfa authentication status. Valid values: `Enabled` or `Disabled`. Default to `Disabled`.
-* `region` - The Region of the CloudSSO directory.
+* `create_time` - (String) The CreateTime of the CloudSSO directory.
+* `directory_id` - (String) The DirectoryId of the CloudSSO directory.
+* `directory_name` - (String) The name of the CloudSSO directory.
+* `id` - (String) The ID of the Directory.
+* `mfa_authentication_status` - (String) The mfa authentication status. Valid values: `Enabled` or `Disabled`. Default to `Disabled`.
+* `region` - (String) The Region of the CloudSSO directory.
 * `saml_identity_provider_configuration` - The saml identity provider configuration.
-* `scim_synchronization_status` - The scim synchronization status. Valid values: `Enabled` or `Disabled`. Default to `Disabled`.
+* `scim_synchronization_status` - (String) The scim synchronization status. Valid values: `Enabled` or `Disabled`. Default to `Disabled`.
 * `tasks` - Asynchronous Task Information Array.
 
 ---
@@ -74,11 +74,11 @@ The directories supports the following attributes:
 
 The saml_identity_provider_configuration supports the following attributes:
 
-* `create_time` - Saml identifies the creation time of the provider configuration.
-* `encoded_metadata_document` - Base64 encoded IdP metadata document.
-* `entity_id` - SAML IdPEntityID.
-* `login_url` - SAML IdP http-post Binding address.
-* `sso_status` - SAML SSO login enabled status. Valid values: `Enabled` or `Disabled`. Default to `Disabled`.
+* `create_time` - (String) Saml identifies the creation time of the provider configuration.
+* `encoded_metadata_document` - (String) Base64 encoded IdP metadata document.
+* `entity_id` - (String) SAML IdPEntityID.
+* `login_url` - (String) SAML IdP http-post Binding address.
+* `sso_status` - (String) SAML SSO login enabled status. Valid values: `Enabled` or `Disabled`. Default to `Disabled`.
 
 ---
 
@@ -86,18 +86,18 @@ The saml_identity_provider_configuration supports the following attributes:
 
 The tasks supports the following attributes:
 
-* `end_time` - The End Time of Task.
-* `failure_reason` - the Reason for the Failure of  the task.
-* `principal_name` - The Name of Cloud SSO Identity.
-* `start_time` - The Start Time of Task.
-* `principal_id` - The ID of Cloud SSO Identity.
-* `target_path` - The Path in RD of Deploy Target.
-* `task_type` - The Type of the Task.
-* `principal_type` - The Type of Cloud SSO Identity.
-* `target_id` - The Id of deploy target.
-* `target_name` - The Name of Deploy Target.
-* `target_type` - The Type of Deploy Target.
-* `access_configuration_id` - The ID of Access Configuration.
-* `access_configuration_name` - The Name of Access Configuration.
-* `status` - The Task Status.
-* `task_id` - The ID of the Task.
+* `end_time` - (String) The End Time of Task.
+* `failure_reason` - (String) the Reason for the Failure of  the task.
+* `principal_name` - (String) The Name of Cloud SSO Identity.
+* `start_time` - (String) The Start Time of Task.
+* `principal_id` - (String) The ID of Cloud SSO Identity.
+* `target_path` - (String) The Path in RD of Deploy Target.
+* `task_type` - (String) The Type of the Task.
+* `principal_type` - (String) The Type of Cloud SSO Identity.
+* `target_id` - (String) The Id of deploy target.
+* `target_name` - (String) The Name of Deploy Target.
+* `target_type` - (String) The Type of Deploy Target.
+* `access_configuration_id` - (String) The ID of Access Configuration.
+* `access_configuration_name` - (String) The Name of Access Configuration.
+* `status` - (String) The Task Status.
+* `task_id` - (String) The ID of the Task.

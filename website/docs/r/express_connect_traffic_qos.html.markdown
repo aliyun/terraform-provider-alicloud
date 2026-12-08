@@ -43,11 +43,11 @@ resource "alicloud_express_connect_traffic_qos" "createQos" {
 
 The following arguments are supported:
 
-* `qos_description` - (Optional) The description of the QoS policy.
+* `qos_description` - (Optional, String) The description of the QoS policy.
   The length is `0` to `256` characters and cannot start with `http://` or `https`.
-* `qos_name` - (Optional) The name of the QoS policy.
+* `qos_name` - (Optional, String) The name of the QoS policy.
   The length is `0` to `128` characters and cannot start with `http://` or `https`.
-* `resource_group_id` - (Optional, Available since v1.261.0) The ID of the resource group.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.261.0) The ID of the resource group.
 * `tags` - (Optional, Map, Available since v1.261.0) The tag of the resource.
 
 ## Attributes Reference
@@ -55,7 +55,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `status` - The status of the QoS policy.
+* `status` - (String) The status of the QoS policy.
 
 ## Timeouts
 

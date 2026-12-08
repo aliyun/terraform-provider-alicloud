@@ -75,20 +75,20 @@ resource "alicloud_esa_waiting_room_rule" "default" {
 
 The following arguments are supported:
 
-* `rule` - (Required) The content of the rule, the implemented policy or conditional expression.
-* `status` - (Required, Available since v1.265.0) Rule switch. When adding global configuration, this parameter does not need to be set. Value range:
+* `rule` - (Required, String) The content of the rule, the implemented policy or conditional expression.
+* `status` - (Required, String, Available since v1.265.0) Rule switch. When adding global configuration, this parameter does not need to be set. Value range:
   - on: open.
   - off: close.
-* `rule_name` - (Required) Rule name, optional, used to query by waiting room bypass rule name.
-* `site_id` - (Required, ForceNew) The site ID, which can be obtained by calling the ListSites API.
-* `waiting_room_id` - (Required, ForceNew) Waiting room ID, used to identify a specific waiting room. It can be obtained by calling the [listwaitingroom](https://help.aliyun.com/document_detail/2850279.html) interface.
+* `rule_name` - (Required, String) Rule name, optional, used to query by waiting room bypass rule name.
+* `site_id` - (Required, ForceNew, String) The site ID, which can be obtained by calling the ListSites API.
+* `waiting_room_id` - (Required, ForceNew, String) Waiting room ID, used to identify a specific waiting room. It can be obtained by calling the [listwaitingroom](https://help.aliyun.com/document_detail/2850279.html) interface.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<waiting_room_id>:<waiting_room_rule_id>`.
-* `waiting_room_rule_id` - The rule ID, which can be used to query a specific rule.
+* `waiting_room_rule_id` - (Int) The rule ID, which can be used to query a specific rule.
 
 ## Timeouts
 

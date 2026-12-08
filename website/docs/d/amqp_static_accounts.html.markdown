@@ -28,9 +28,9 @@ output "alicloud_amqp_static_account_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
-* `ids` - (Optional, Computed)  The `key` of the resource supplied above.The value is formulated as `<instance_id>:<access_key>`.
-* `instance_id` - (Optional) InstanceId
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  The `key` of the resource supplied above.The value is formulated as `<instance_id>:<access_key>`.
+* `instance_id` - (Optional, String) InstanceId
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -43,10 +43,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The accounts supports the following attributes:
 
-* `id` - The `key` of the resource supplied above.The value is formulated as `<instance_id>:<access_key>`.
-* `access_key` - Access key.
-* `create_time` - Create time stamp. Unix timestamp, to millisecond level.
-* `instance_id` - Amqp instance ID.
-* `master_uid` - The ID of the user's primary account.
-* `password` - Static password.
-* `user_name` - Static username.
+* `id` - (String) The `key` of the resource supplied above.The value is formulated as `<instance_id>:<access_key>`.
+* `access_key` - (String) Access key.
+* `create_time` - (String) Create time stamp. Unix timestamp, to millisecond level.
+* `instance_id` - (String) Amqp instance ID.
+* `master_uid` - (String) The ID of the user's primary account.
+* `password` - (Sensitive, String) Static password.
+* `user_name` - (String) Static username.

@@ -715,9 +715,8 @@ func TestUnitRunDiffCheckSDKv2FlatLayout(t *testing.T) {
 
 // TestUnitRunDiffCheckOtherFrameworkKinds keeps the framework categories that
 // never collide by name behaving as before: an ephemeral page resolves through
-// its own directory, and a list resource — which has no directory of its own
-// and documents under r/ — still reaches its framework check through the
-// single-registration fallback.
+// its own directory, and a list resource page resolves through its own
+// list-resources/ directory.
 func TestUnitRunDiffCheckOtherFrameworkKinds(t *testing.T) {
 	t.Run("ephemeral page in its own directory", func(t *testing.T) {
 		t.Chdir(t.TempDir())
@@ -736,37 +735,71 @@ func TestUnitRunDiffCheckOtherFrameworkKinds(t *testing.T) {
 			t.Errorf("frameworkChecked=%d passed=%d, want 1/1", report.frameworkChecked, report.passed)
 		}
 	})
-	t.Run("list resource page under r", func(t *testing.T) {
+	t.Run("list resource page in its own directory", func(t *testing.T) {
 		t.Chdir(t.TempDir())
 		writeFrameworkKindTree(t, "cas", "list_certificate", splitlayout.KindListResource,
-			"NewCertificateListResource", "ids", "r")
+			"NewCertificateListResource", "ids", "list-resources")
 
 		frameworkNames := map[splitlayout.Kind]map[string]struct{}{
 			splitlayout.KindListResource: {"alicloud_cas_certificate": {}},
 		}
-		report, exitCode := runDiffCheck(modifiedDiff("website/docs/r/cas_certificate.html.markdown"), frameworkNames, &schema.Provider{})
+		report, exitCode := runDiffCheck(modifiedDiff("website/docs/list-resources/cas_certificate.html.markdown"), frameworkNames, &schema.Provider{})
 
 		if exitCode != 0 {
 			t.Fatalf("exitCode = %d, want 0 (list resource documented consistently)", exitCode)
 		}
 		if report.frameworkChecked != 1 || report.passed != 1 {
-			t.Errorf("frameworkChecked=%d passed=%d, want 1/1: the page under r/ must still reach the list-resource check",
+			t.Errorf("frameworkChecked=%d passed=%d, want 1/1: the page under list-resources/ must reach the list-resource check",
 				report.frameworkChecked, report.passed)
+		}
+	})
+	t.Run("list fallback yields to a same-named SDKv2 resource", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		// The r/ page documents an SDKv2 resource that shares its type name
+		// with a list resource, the way alicloud_ecs_key_pair exists as both.
+		// The page's contract is the resource schema, not the list schema.
+		writeFrameworkKindTree(t, "ecs", "list_gadget", splitlayout.KindListResource,
+			"NewGadgetListResource", "name_regex", "r")
+		docsPath := filepath.Join("website", "docs", "r", "ecs_gadget.html.markdown")
+		docsSrc := "# alicloud_ecs_gadget\n\n## Argument Reference\n\n* `name` - (Required) The name of the gadget.\n"
+		if err := os.WriteFile(docsPath, []byte(docsSrc), 0644); err != nil {
+			t.Fatal(err)
+		}
+		provider := &schema.Provider{ResourcesMap: map[string]*schema.Resource{
+			"alicloud_ecs_gadget": {Schema: map[string]*schema.Schema{
+				"name": {Type: schema.TypeString, Required: true},
+			}},
+		}}
+		frameworkNames := map[splitlayout.Kind]map[string]struct{}{
+			splitlayout.KindListResource: {"alicloud_ecs_gadget": {}},
+		}
+
+		report, exitCode := runDiffCheck(modifiedDiff("website/docs/r/ecs_gadget.html.markdown"), frameworkNames, provider)
+
+		if exitCode != 0 {
+			t.Fatalf("exitCode = %d, want 0 (the SDKv2 resource owns the r/ page)", exitCode)
+		}
+		if report.frameworkChecked != 0 {
+			t.Errorf("frameworkChecked = %d, want 0: the list registration must not claim the SDKv2 resource's page",
+				report.frameworkChecked)
+		}
+		if report.compared != 1 || report.passed != 1 {
+			t.Errorf("compared=%d passed=%d, want 1/1", report.compared, report.passed)
 		}
 	})
 }
 
 // TestUnitRunDiffCheckListResourceImplAndDocsSameDiff pins the entity-level
-// dedup contract for a list resource whose implementation file and r/ docs
-// page land in the same diff. The two arrivals state different kinds — the
-// split-layout resolution carries the registered (list) kind, the r/
-// directory says "resource" — so a dedup key built from the diff's own kind
-// lets both through and the one entity is compared twice with every count
-// inflated. The key must be built after the dispatch normalized the kind;
-// the diff order of the two files must not matter.
+// dedup contract for a list resource whose implementation file and
+// list-resources/ docs page land in the same diff. The two arrivals reach the
+// check by different routes — the split-layout registration and the docs
+// directory — so a dedup key built from the raw arrival would let both through
+// and the one entity would be compared twice with every count inflated. The
+// key must be built after the dispatch normalized the kind; the diff order of
+// the two files must not matter.
 func TestUnitRunDiffCheckListResourceImplAndDocsSameDiff(t *testing.T) {
 	implPath := "alicloud/service/cas/list_certificate.go"
-	docsPath := "website/docs/r/cas_certificate.html.markdown"
+	docsPath := "website/docs/list-resources/cas_certificate.html.markdown"
 	frameworkNames := map[splitlayout.Kind]map[string]struct{}{
 		splitlayout.KindListResource: {"alicloud_cas_certificate": {}},
 	}
@@ -780,7 +813,7 @@ func TestUnitRunDiffCheckListResourceImplAndDocsSameDiff(t *testing.T) {
 		t.Run(tc.desc, func(t *testing.T) {
 			t.Chdir(t.TempDir())
 			writeFrameworkKindTree(t, "cas", "list_certificate", splitlayout.KindListResource,
-				"NewCertificateListResource", "ids", "r")
+				"NewCertificateListResource", "ids", "list-resources")
 
 			report, exitCode := runDiffCheck(modifiedDiff(tc.diff...), frameworkNames, &schema.Provider{})
 
@@ -808,7 +841,7 @@ func TestUnitRunDiffCheckListResourceImplAndDocsSameDiff(t *testing.T) {
 	t.Run("docs page missing the attribute", func(t *testing.T) {
 		t.Chdir(t.TempDir())
 		writeFrameworkKindTree(t, "cas", "list_certificate", splitlayout.KindListResource,
-			"NewCertificateListResource", "ids", "r")
+			"NewCertificateListResource", "ids", "list-resources")
 		if err := os.WriteFile(docsPath, []byte("# alicloud_cas_certificate\n\n## Argument Reference\n"), 0644); err != nil {
 			t.Fatal(err)
 		}

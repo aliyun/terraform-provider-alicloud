@@ -48,19 +48,19 @@ resource "alicloud_instance" "backend" {
 
 The following arguments are supported:
 
-* `group_id` - (Required) The ID of the security group that owns the rules.
-* `nic_type` - (Optional) Refers to the network type. Can be either `internet` or `intranet`. The default value is `internet`.
-* `direction` - (Optional) Authorization direction. Valid values are: `ingress` or `egress`.
-* `ip_protocol` - (Optional) The IP protocol. Valid values are: `tcp`, `udp`, `icmp`, `gre` and `all`.
-* `policy` - (Optional) Authorization policy. Can be either `accept` or `drop`. The default value is `accept`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `group_id` - (Required, String) The ID of the security group that owns the rules.
+* `nic_type` - (Optional, String) Refers to the network type. Can be either `internet` or `intranet`. The default value is `internet`.
+* `direction` - (Optional, String) Authorization direction. Valid values are: `ingress` or `egress`.
+* `ip_protocol` - (Optional, String) The IP protocol. Valid values are: `tcp`, `udp`, `icmp`, `gre` and `all`.
+* `policy` - (Optional, String) Authorization policy. Can be either `accept` or `drop`. The default value is `accept`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `group_name` - The name of the security group that owns the rules.
-* `group_desc` - The description of the security group that owns the rules.
+* `group_name` - (String) The name of the security group that owns the rules.
+* `group_desc` - (String) The description of the security group that owns the rules.
 * `rules` - A list of security group rules.
 
 ---
@@ -69,16 +69,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The rules supports the following attributes:
 
-* `ip_protocol` - The protocol. Can be `tcp`, `udp`, `icmp`, `gre` or `all`.
-* `port_range` - The range of port numbers.
-* `source_cidr_ip` - Source IP address segment for ingress authorization.
-* `source_group_id` - Source security group ID for ingress authorization.
-* `source_group_owner_account` - Alibaba Cloud account of the source security group.
-* `dest_cidr_ip` - Target IP address segment for egress authorization.
-* `dest_group_id` - Target security group id for ingress authorization.
-* `dest_group_owner_account` - Alibaba Cloud account of the target security group.
-* `policy` - Authorization policy. Can be either `accept` or `drop`.
-* `nic_type` - Network type, `internet` or `intranet`.
-* `priority` - Rule priority.
-* `direction` - Authorization direction, `ingress` or `egress`.
-* `description` - The description of the rule.
+* `ip_protocol` - (String) The protocol. Can be `tcp`, `udp`, `icmp`, `gre` or `all`.
+* `port_range` - (String) The range of port numbers.
+* `source_cidr_ip` - (String) Source IP address segment for ingress authorization.
+* `source_group_id` - (String) Source security group ID for ingress authorization.
+* `source_group_owner_account` - (String) Alibaba Cloud account of the source security group.
+* `dest_cidr_ip` - (String) Target IP address segment for egress authorization.
+* `dest_group_id` - (String) Target security group id for ingress authorization.
+* `dest_group_owner_account` - (String) Alibaba Cloud account of the target security group.
+* `policy` - (String) Authorization policy. Can be either `accept` or `drop`.
+* `nic_type` - (String) Network type, `internet` or `intranet`.
+* `priority` - (Int) Rule priority.
+* `direction` - (String) Authorization direction, `ingress` or `egress`.
+* `description` - (String) The description of the rule.

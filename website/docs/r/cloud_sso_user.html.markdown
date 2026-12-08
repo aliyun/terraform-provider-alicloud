@@ -62,25 +62,25 @@ locals {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of the user. The description can be up to 1,024 characters in length.
-* `directory_id` - (Required, ForceNew) The ID of the directory.
-* `display_name` - (Optional) The display name of the user. The display name can be up to 256 characters in length.
-* `email` - (Optional) The email address of the user. The email address must be unique within the directory. The email address can be up to 128 characters in length.
-* `first_name` - (Optional) The first name of the user. The first name can be up to 64 characters in length.
-* `last_name` - (Optional) The last name of the user. The last name can be up to 64 characters in length.
-* `mfa_authentication_settings` - (Optional, Available since v1.262.1) Specifies whether to enable MFA for the user. Default value: `Enabled`. Valid values: `Enabled`, `Disabled`.
-* `password` - (Optional, Available since v1.262.1) The new password. The password must contain the following types of characters: uppercase letters, lowercase letters, digits, and special characters. The password must be 8 to 32 characters in length.
-* `status` - (Optional, Computed) The status of the user. Default value: `Enabled`. Valid values: `Enabled`, `Disabled`.
+* `description` - (Optional, String) The description of the user. The description can be up to 1,024 characters in length.
+* `directory_id` - (Required, ForceNew, String) The ID of the directory.
+* `display_name` - (Optional, String) The display name of the user. The display name can be up to 256 characters in length.
+* `email` - (Optional, String) The email address of the user. The email address must be unique within the directory. The email address can be up to 128 characters in length.
+* `first_name` - (Optional, String) The first name of the user. The first name can be up to 64 characters in length.
+* `last_name` - (Optional, String) The last name of the user. The last name can be up to 64 characters in length.
+* `mfa_authentication_settings` - (Optional, Computed, String, Available since v1.262.1) Specifies whether to enable MFA for the user. Default value: `Enabled`. Valid values: `Enabled`, `Disabled`.
+* `password` - (Optional, Sensitive, String, Available since v1.262.1) The new password. The password must contain the following types of characters: uppercase letters, lowercase letters, digits, and special characters. The password must be 8 to 32 characters in length.
+* `status` - (Optional, Computed, String) The status of the user. Default value: `Enabled`. Valid values: `Enabled`, `Disabled`.
 * `tags` - (Optional, Map, Available since v1.262.1) The tag of the resource.
-* `user_name` - (Required, ForceNew) The username of the user. The username can contain digits, letters, and the following special characters: @_-. The username can be up to 64 characters in length.
+* `user_name` - (Required, ForceNew, String) The username of the user. The username can contain digits, letters, and the following special characters: @_-. The username can be up to 64 characters in length.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<directory_id>:<user_id>`.
-* `create_time` - (Available since v1.262.1) The time when the user was created.
-* `user_id` - The ID of the user.
+* `create_time` - (String, Available since v1.262.1) The time when the user was created.
+* `user_id` - (String) The ID of the user.
 
 ## Timeouts
 

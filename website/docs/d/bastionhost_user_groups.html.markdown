@@ -40,17 +40,17 @@ output "bastionhost_user_group_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of User Group self IDs.
-* `instance_id` - (Required) Specify the New Group of the Bastion Host of Instance Id.
-* `name_regex` - (Optional) A regex string to filter results by User Group name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `user_group_name` - (Optional) Specify the New Group Name. Supports up to 128 Characters.
+* `ids` - (Optional, Computed, List)  A list of User Group self IDs.
+* `instance_id` - (Required, String) Specify the New Group of the Bastion Host of Instance Id.
+* `name_regex` - (Optional, String) A regex string to filter results by User Group name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `user_group_name` - (Optional, String) Specify the New Group Name. Supports up to 128 Characters.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of User Group names.
+* `names` - (List) A list of User Group names.
 * `groups` - A list of Bastionhost User Groups.
 
 ---
@@ -59,8 +59,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `comment` - Specify the New Group of Remark Information. Supports up to 500 Characters.
-* `id` - The ID of the User Group.
-* `instance_id` - Specify the New Group of the Bastion Host of Instance Id.
-* `user_group_id` - The User Group ID.
-* `user_group_name` - Specify the New Group Name. Supports up to 128 Characters.
+* `comment` - (String) Specify the New Group of Remark Information. Supports up to 500 Characters.
+* `id` - (String) The ID of the User Group.
+* `instance_id` - (String) Specify the New Group of the Bastion Host of Instance Id.
+* `user_group_id` - (String) The User Group ID.
+* `user_group_name` - (String) Specify the New Group Name. Supports up to 128 Characters.

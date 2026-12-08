@@ -108,7 +108,7 @@ resource "alicloud_pvtz_rule_attachment" "default" {
 
 The following arguments are supported:
 
-* `rule_id` - (Required, ForceNew) The ID of the rule.
+* `rule_id` - (Required, ForceNew, String) The ID of the rule.
 * `vpcs` - (Required) The List of the VPC. See [`vpcs`](#vpcs) below.
 
 ---
@@ -117,10 +117,10 @@ The following arguments are supported:
 
 The vpcs supports the following:
 
-* `vpc_id` - (Required) The ID of the VPC.
+* `vpc_id` - (Required, String) The ID of the VPC.
 
   -> **NOTE:** The VPC that can be associated with the forwarding rule must belong to the same region as the Endpoint.
-* `region_id` - (Required) The region of the vpc. If not set, the current region will instead of.
+* `region_id` - (Required, String) The region of the vpc. If not set, the current region will instead of.
 
 ## Attributes Reference
 

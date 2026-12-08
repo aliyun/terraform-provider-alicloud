@@ -71,17 +71,17 @@ output "service_mesh_service_mesh_id_3" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List)  A list of Service Mesh IDs.
-* `name_regex` - (Optional) A regex string to filter results by Service Mesh name.
-* `status` - (Optional) The status of the Service Mesh. Valid values: `running`, `initial`.
+* `ids` - (Optional, Computed, List)  A list of Service Mesh IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Service Mesh name.
+* `status` - (Optional, String) The status of the Service Mesh. Valid values: `running`, `initial`.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Service Mesh names.
+* `names` - (List) A list of Service Mesh names.
 * `meshes` - A list of Service Mesh Service Meshes.
 
 ---
@@ -90,24 +90,24 @@ The following attributes are exported in addition to the arguments listed above:
 
 The meshes supports the following attributes:
 
-* `id` - The ID of the Service Mesh instance.
-* `service_mesh_id` - The ID of the Service Mesh instance.
-* `service_mesh_name` - The name of the Service Mesh instance.
-* `clusters` - The Cluster List.
-* `error_message` - The returned error message.
-* `version` - The version of the Service Mesh instance.
-* `status` - The status of the Service Mesh instance.
-* `create_time` - The created time of the Service Mesh instance.
-* `istio_operator_version` - (Available since v1.170.0) The Istio Operator Version.
+* `id` - (String) The ID of the Service Mesh instance.
+* `service_mesh_id` - (String) The ID of the Service Mesh instance.
+* `service_mesh_name` - (String) The name of the Service Mesh instance.
+* `clusters` - (List) The Cluster List.
+* `error_message` - (String) The returned error message.
+* `version` - (String) The version of the Service Mesh instance.
+* `status` - (String) The status of the Service Mesh instance.
+* `create_time` - (String) The created time of the Service Mesh instance.
+* `istio_operator_version` - (String, Available since v1.170.0) The Istio Operator Version.
 
   -> **NOTE:** `istio_operator_version` takes effect only if `enable_details` is set to `true`.
-* `sidecar_version` - (Available since v1.170.0) The SideCar Version.
+* `sidecar_version` - (String, Available since v1.170.0) The SideCar Version.
 
   -> **NOTE:** `sidecar_version` takes effect only if `enable_details` is set to `true`.
-* `kube_config` - The content of Kube config.
+* `kube_config` - (String) The content of Kube config.
 
   -> **NOTE:** `kube_config` takes effect only if `enable_details` is set to `true`.
-* `edition` - Grid instance version type.
+* `edition` - (String) Grid instance version type.
 
   -> **NOTE:** `edition` takes effect only if `enable_details` is set to `true`.
 * `endpoints` - The endpoint details.
@@ -132,10 +132,10 @@ The meshes supports the following attributes:
 
 The endpoints supports the following attributes:
 
-* `intranet_api_server_endpoint` - The internal address of the API Server.
-* `intranet_pilot_endpoint` - The internal address of the Istio Pilot.
-* `public_api_server_endpoint` - The public address of the API Server.
-* `public_pilot_endpoint` - The public address of the Istio Pilot.
+* `intranet_api_server_endpoint` - (String) The internal address of the API Server.
+* `intranet_pilot_endpoint` - (String) The internal address of the Istio Pilot.
+* `public_api_server_endpoint` - (String) The public address of the API Server.
+* `public_pilot_endpoint` - (String) The public address of the Istio Pilot.
 
 ---
 
@@ -143,10 +143,10 @@ The endpoints supports the following attributes:
 
 The load_balancer supports the following attributes:
 
-* `api_server_loadbalancer_id` - The IP address of a public network exposed API Server corresponding to the Load Balance.
-* `api_server_public_eip` - Whether to use the IP address of a public network exposed the API Server.
-* `pilot_public_eip` - Whether to use the IP address of a public network exposure the Istio Pilot.
-* `pilot_public_loadbalancer_id` - The IP address of a public network exposure Istio Pilot corresponds to the Load Balance.
+* `api_server_loadbalancer_id` - (String) The IP address of a public network exposed API Server corresponding to the Load Balance.
+* `api_server_public_eip` - (Bool) Whether to use the IP address of a public network exposed the API Server.
+* `pilot_public_eip` - (Bool) Whether to use the IP address of a public network exposure the Istio Pilot.
+* `pilot_public_loadbalancer_id` - (String) The IP address of a public network exposure Istio Pilot corresponds to the Load Balance.
 
 ---
 
@@ -154,9 +154,9 @@ The load_balancer supports the following attributes:
 
 The network supports the following attributes:
 
-* `vpc_id` - The ID of the VPC.
-* `vswitche_list` - The list of Virtual Switch.
-* `security_group_id` - The ID of the Security group
+* `vpc_id` - (String) The ID of the VPC.
+* `vswitche_list` - (List) The list of Virtual Switch.
+* `security_group_id` - (String) The ID of the Security group
 
 ---
 
@@ -164,12 +164,12 @@ The network supports the following attributes:
 
 The mesh_config supports the following attributes:
 
-* `telemetry` - Whether to enable acquisition Prometheus metrics.
-* `customized_zipkin` - Whether or not to enable the use of a custom zipkin.
-* `enable_locality_lb` - Whether to enable service can access the service through the nearest node access.
-* `tracing` - Whether to enable link trace.
-* `outbound_traffic_policy` - The policy of the Out to the traffic.
-* `include_ip_ranges` - The IP ADDRESS range.
+* `telemetry` - (Bool) Whether to enable acquisition Prometheus metrics.
+* `customized_zipkin` - (Bool) Whether or not to enable the use of a custom zipkin.
+* `enable_locality_lb` - (Bool) Whether to enable service can access the service through the nearest node access.
+* `tracing` - (Bool) Whether to enable link trace.
+* `outbound_traffic_policy` - (String) The policy of the Out to the traffic.
+* `include_ip_ranges` - (String) The IP ADDRESS range.
 * `access_log` - The configuration of the access logging.
 * `control_plane_log` - (Available since v1.174.0) The configuration of the control plane logging.
 * `audit` - The configuration of the Service grid audit.
@@ -186,8 +186,8 @@ The mesh_config supports the following attributes:
 
 The access_log supports the following attributes:
 
-* `enabled` - Whether to enable of the access logging.
-* `project` - The SLS Project of the access logging.
+* `enabled` - (Bool) Whether to enable of the access logging.
+* `project` - (String) The SLS Project of the access logging.
 
 ---
 
@@ -195,8 +195,8 @@ The access_log supports the following attributes:
 
 The control_plane_log supports the following attributes:
 
-* `enabled` - Whether to enable of the control plane logging.
-* `project` - The SLS Project of the control plane logging.
+* `enabled` - (Bool) Whether to enable of the control plane logging.
+* `project` - (String) The SLS Project of the control plane logging.
 
 ---
 
@@ -204,8 +204,8 @@ The control_plane_log supports the following attributes:
 
 The audit supports the following attributes:
 
-* `enabled` - Whether to enable Service grid audit.
-* `project` - The Service grid audit that to the project.
+* `enabled` - (Bool) Whether to enable Service grid audit.
+* `project` - (String) The Service grid audit that to the project.
 
 ---
 
@@ -213,8 +213,8 @@ The audit supports the following attributes:
 
 The kiali supports the following attributes:
 
-* `enabled` - Whether to enable kiali.
-* `url` - The service address of the Kiali.
+* `enabled` - (Bool) Whether to enable kiali.
+* `url` - (String) The service address of the Kiali.
 
 ---
 
@@ -222,8 +222,8 @@ The kiali supports the following attributes:
 
 The pilot supports the following attributes:
 
-* `http10_enabled` - Whether to support the HTTP1.0.
-* `trace_sampling` - The  percentage of the Link trace sampling.
+* `http10_enabled` - (Bool) Whether to support the HTTP1.0.
+* `trace_sampling` - (Float) The  percentage of the Link trace sampling.
 
 ---
 
@@ -231,8 +231,8 @@ The pilot supports the following attributes:
 
 The prometheus supports the following attributes:
 
-* `external_url` - The  service addresses of the Prometheus.
-* `use_external` - Whether to enable external Prometheus.
+* `external_url` - (String) The  service addresses of the Prometheus.
+* `use_external` - (Bool) Whether to enable external Prometheus.
 
 ---
 
@@ -240,12 +240,12 @@ The prometheus supports the following attributes:
 
 The opa supports the following attributes:
 
-* `enabled` - Whether integration-open policy agent (OPA) plug-in.
-* `limit_cpu` - The CPU resource  of the limitsOPA proxy container.
-* `limit_memory` - The memory resource limit of the OPA proxy container.
-* `log_level` - The log level of the OPA proxy container .
-* `request_cpu` - The CPU resource request of the OPA proxy container.
-* `request_memory` - The memory resource request of the OPA proxy container.
+* `enabled` - (Bool) Whether integration-open policy agent (OPA) plug-in.
+* `limit_cpu` - (String) The CPU resource  of the limitsOPA proxy container.
+* `limit_memory` - (String) The memory resource limit of the OPA proxy container.
+* `log_level` - (String) The log level of the OPA proxy container .
+* `request_cpu` - (String) The CPU resource request of the OPA proxy container.
+* `request_memory` - (String) The memory resource request of the OPA proxy container.
 
 ---
 
@@ -253,11 +253,11 @@ The opa supports the following attributes:
 
 The proxy supports the following attributes:
 
-* `limit_memory` - The Memory limit of the resource.
-* `request_cpu` - The  CPU requests of the resources.
-* `request_memory` - The  memory request of the resource.
-* `cluster_domain` - The domain name of the Cluster.
-* `limit_cpu` - The CPU limited of the resource for the proxy container.
+* `limit_memory` - (String) The Memory limit of the resource.
+* `request_cpu` - (String) The  CPU requests of the resources.
+* `request_memory` - (String) The  memory request of the resource.
+* `cluster_domain` - (String) The domain name of the Cluster.
+* `limit_cpu` - (String) The CPU limited of the resource for the proxy container.
 
 ---
 
@@ -265,13 +265,13 @@ The proxy supports the following attributes:
 
 The sidecar_injector supports the following attributes:
 
-* `limit_memory` - The memory limit  of the Sidecar injector Pods.
-* `request_cpu` - The requested cpu the Sidecar injector Pods.
-* `request_memory` - The requested memory the Sidecar injector Pods.
-* `sidecar_injector_webhook_as_yaml` - Other automatic injection Sidecar configuration (in YAML format).
-* `auto_injection_policy_enabled` - Whether to enable by Pod Annotations automatic injection Sidecar.
-* `enable_namespaces_by_default` - Whether it is the all namespaces you turn on the auto injection capabilities.
-* `limit_cpu` - Sidecar injector Pods on the throttle.
+* `limit_memory` - (String) The memory limit  of the Sidecar injector Pods.
+* `request_cpu` - (String) The requested cpu the Sidecar injector Pods.
+* `request_memory` - (String) The requested memory the Sidecar injector Pods.
+* `sidecar_injector_webhook_as_yaml` - (String) Other automatic injection Sidecar configuration (in YAML format).
+* `auto_injection_policy_enabled` - (Bool) Whether to enable by Pod Annotations automatic injection Sidecar.
+* `enable_namespaces_by_default` - (Bool) Whether it is the all namespaces you turn on the auto injection capabilities.
+* `limit_cpu` - (String) Sidecar injector Pods on the throttle.
 * `init_cni_configuration` - The configuration of the CNI
 
 ---
@@ -280,5 +280,5 @@ The sidecar_injector supports the following attributes:
 
 The init_cni_configuration supports the following attributes:
 
-* `enabled` - Whether to enable CNI.
-* `exclude_namespaces` - The excluded namespace of the CNI.
+* `enabled` - (Bool) Whether to enable CNI.
+* `exclude_namespaces` - (String) The excluded namespace of the CNI.

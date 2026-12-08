@@ -66,22 +66,22 @@ This is a example for class netType dataCenter. You can find more detail with th
 
 The following arguments are supported:
 
-* `cluster_id` - (Required, ForceNew) Cassandra cluster id of dataCenter-2 belongs to.
-* `data_center_name` - (Optional) Cassandra dataCenter-2 name. Length must be 2~128 characters long. Only Chinese characters, English letters, numbers, period `.`, underline `_`, or dash `-` are permitted.
-* `zone_id` - (Optional, ForceNew) The Zone to launch the Cassandra dataCenter-2. If `vswitch_id` is not empty, this `zone_id` can be "" or consistent.
-* `instance_type` - (Required) Instance specification. See [Instance specifications](https://help.aliyun.com/document_detail/157445.html). Or you can call describeInstanceType api.
-* `node_count` - (Required) The node count of Cassandra dataCenter-2, default to `2`.
-* `disk_type` - (Optional, ForceNew) The disk type of Cassandra dataCenter-2. Valid values are `cloud_ssd`, `cloud_efficiency`, `local_hdd_pro`, `local_ssd_pro`, `local_disk` size is fixed.
-* `disk_size` - (Optional) User-defined Cassandra dataCenter one core node's storage space.Unit: GB. Value range:
+* `cluster_id` - (Required, ForceNew, String) Cassandra cluster id of dataCenter-2 belongs to.
+* `data_center_name` - (Optional, String) Cassandra dataCenter-2 name. Length must be 2~128 characters long. Only Chinese characters, English letters, numbers, period `.`, underline `_`, or dash `-` are permitted.
+* `zone_id` - (Optional, ForceNew, Computed, String) The Zone to launch the Cassandra dataCenter-2. If `vswitch_id` is not empty, this `zone_id` can be "" or consistent.
+* `instance_type` - (Required, String) Instance specification. See [Instance specifications](https://help.aliyun.com/document_detail/157445.html). Or you can call describeInstanceType api.
+* `node_count` - (Required, Int) The node count of Cassandra dataCenter-2, default to `2`.
+* `disk_type` - (Optional, ForceNew, String) The disk type of Cassandra dataCenter-2. Valid values are `cloud_ssd`, `cloud_efficiency`, `local_hdd_pro`, `local_ssd_pro`, `local_disk` size is fixed.
+* `disk_size` - (Optional, Int) User-defined Cassandra dataCenter one core node's storage space.Unit: GB. Value range:
   - Custom storage space; value range: [160, 2000].
   - 80-GB increments.
-* `pay_type` - (Required, ForceNew) The pay type of Cassandra dataCenter-2. Valid values are `Subscription`, `PayAsYouGo`. System default to `PayAsYouGo`.
-* `auto_renew` - (Optional, ForceNew) Auto renew of dataCenter-2,`true` or `false`. System default to `false`, valid when `pay_type` = Subscription.
-* `auto_renew_period` - (Optional, ForceNew) Period of dataCenter-2 auto renew, if auto renew is `true`, one of `1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 24, 36, 60`, valid when `pay_type` = Subscription. Unit: month.
-* `period` - (Optional, ForceNew) The purchase period of the dataCenter. Valid when `pay_type` = Subscription.
-* `period_unit` - (Optional, ForceNew) The unit of the purchase period. Valid values are `Month`, `Year`. Valid when `pay_type` = Subscription.
-* `enable_public` - (Optional) Whether to enable public access. System default to `false`.
-* `vswitch_id` - (Required, ForceNew) The `vswitch_id` of dataCenter-2, mast different of `vswitch_id`(dc-1), can not empty.
+* `pay_type` - (Required, ForceNew, String) The pay type of Cassandra dataCenter-2. Valid values are `Subscription`, `PayAsYouGo`. System default to `PayAsYouGo`.
+* `auto_renew` - (Optional, ForceNew, Bool) Auto renew of dataCenter-2,`true` or `false`. System default to `false`, valid when `pay_type` = Subscription.
+* `auto_renew_period` - (Optional, ForceNew, Int) Period of dataCenter-2 auto renew, if auto renew is `true`, one of `1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 24, 36, 60`, valid when `pay_type` = Subscription. Unit: month.
+* `period` - (Optional, ForceNew, Int) The purchase period of the dataCenter. Valid when `pay_type` = Subscription.
+* `period_unit` - (Optional, ForceNew, String) The unit of the purchase period. Valid values are `Month`, `Year`. Valid when `pay_type` = Subscription.
+* `enable_public` - (Optional, Bool) Whether to enable public access. System default to `false`.
+* `vswitch_id` - (Required, ForceNew, String) The `vswitch_id` of dataCenter-2, mast different of `vswitch_id`(dc-1), can not empty.
 
   -> **NOTE:** Now data_center_name,instance_type,node_count,disk_type,disk_size can be change. The others(auto_renew, auto_renew_period and so on) will be supported in the furture.
 
@@ -90,9 +90,9 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the Cassandra.
-* `data_center_id` - The ID of the Cassandra dataCenter.
-* `status` - The status of the Cassandra dataCenter.
-* `public_points` - The public access points of the Cassandra dataCenter.
+* `data_center_id` - (String) The ID of the Cassandra dataCenter.
+* `status` - (String) The status of the Cassandra dataCenter.
+* `public_points` - (List) The public access points of the Cassandra dataCenter.
 
 ## Timeouts
 

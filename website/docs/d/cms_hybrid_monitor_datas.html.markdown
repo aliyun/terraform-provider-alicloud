@@ -33,12 +33,12 @@ output "cms_metric_rule_template_id_1" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `namespace` - (Required) The name of the namespace.
-* `prom_sql` - (Required) The name of the metric. Note PromQL statements are supported.
-* `start` - (Required) The timestamp that specifies the beginning of the time range to query.
-* `end` - (Required) The timestamp that specifies the end of the time range to query.
-* `period` - (Optional) The interval at which monitoring data is collected. Unit: seconds.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `namespace` - (Required, String) The name of the namespace.
+* `prom_sql` - (Required, String) The name of the metric. Note PromQL statements are supported.
+* `start` - (Required, String) The timestamp that specifies the beginning of the time range to query.
+* `end` - (Required, String) The timestamp that specifies the end of the time range to query.
+* `period` - (Optional, String) The interval at which monitoring data is collected. Unit: seconds.
 
 ## Attributes Reference
 
@@ -52,7 +52,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The datas supports the following attributes:
 
-* `metric_name` - The name of the monitoring indicator.
+* `metric_name` - (String) The name of the monitoring indicator.
 * `values` - The metric values that are collected at different timestamps.
 * `labels` - The label of the time dimension.
 
@@ -62,8 +62,8 @@ The datas supports the following attributes:
 
 The values supports the following attributes:
 
-* `ts` - The timestamp that indicates the time when the metric value is collected. Unit: seconds.
-* `value` - The value of the monitoring indicator.
+* `ts` - (String) The timestamp that indicates the time when the metric value is collected. Unit: seconds.
+* `value` - (String) The value of the monitoring indicator.
 
 ---
 
@@ -71,5 +71,5 @@ The values supports the following attributes:
 
 The labels supports the following attributes:
 
-* `key` - Label key.
-* `value` - Label value.
+* `key` - (String) Label key.
+* `value` - (String) Label value.

@@ -28,13 +28,13 @@ output "first_rds_cross_regions" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of region IDs.
+* `ids` - (List) A list of region IDs.
 * `regions` - The list of destination regions that support cross-region backup.
 
 ---
@@ -43,4 +43,4 @@ The following attributes are exported in addition to the arguments listed above:
 
 The regions supports the following attributes:
 
-* `id` - ID of the region.
+* `id` - (String) ID of the region.

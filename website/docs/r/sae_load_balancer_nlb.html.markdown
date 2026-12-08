@@ -139,8 +139,8 @@ The following arguments are supported:
 The listeners support the following:
 
 * `protocol` - (Required, String) The protocol of the listener. Valid values: `TCP`, `UDP`, `TCPSSL`.
-* `port` - (Required, Number) The frontend port of the listener. Valid values: `0` to `65535`.
-* `target_port` - (Required, Number) The backend port of the listener. Valid values: `0` to `65535`.
+* `port` - (Required, Int) The frontend port of the listener. Valid values: `0` to `65535`.
+* `target_port` - (Required, Int) The backend port of the listener. Valid values: `0` to `65535`.
 * `cert_ids` - (Required, String) The IDs of the server certificates. Multiple certificate IDs are separated by commas (`,`). It must be set to an empty string (`""`) when `protocol` is not `TCPSSL`. For `TCPSSL`, upload a certificate with `alicloud_ssl_certificates_service_certificate` and reference its exported global identifier, for example `cert_ids = alicloud_ssl_certificates_service_certificate.default.cert_identifier`. The `cert_identifier` value has the `<certificate_id>-<region_id>` format.
 
   -> **NOTE:** Changing `protocol` or `port` unbinds the old listener and binds the new one. Changing `target_port` or `cert_ids` unbinds the listener and binds it again with the new value, so the listener is briefly unavailable.
@@ -151,8 +151,8 @@ The listeners support the following:
 
 The zone mappings support the following:
 
-* `zone_id` - (Required, String) The ID of the zone.
-* `vswitch_id` - (Required, String) The ID of the vSwitch in the zone.
+* `zone_id` - (Optional, Computed, String) The ID of the zone.
+* `vswitch_id` - (Optional, Computed, String) The ID of the vSwitch in the zone.
 
   -> **NOTE:** The maximum number of zone mappings is not validated by this resource; keep it within the zone limit supported by the NLB instance.
 

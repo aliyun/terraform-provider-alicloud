@@ -41,8 +41,8 @@ resource "alicloud_ens_key_pair" "example" {
 
 The following arguments are supported:
 
-* `key_pair_name` - (Required, ForceNew) The name of the key pair.
-* `version` - (Required, ForceNew) The version number.
+* `key_pair_name` - (Required, ForceNew, String) The name of the key pair.
+* `version` - (Required, ForceNew, String) The version number.
 
 ## Attributes Reference
 

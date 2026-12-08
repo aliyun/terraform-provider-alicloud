@@ -81,19 +81,19 @@ resource "alicloud_gpdb_streaming_data_service" "default" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The ID of the associated instance.
-* `service_description` - (Optional) The description of the service.
-* `service_name` - (Required, ForceNew) Service Name
-* `service_spec` - (Required) Resource Specifications
+* `db_instance_id` - (Required, ForceNew, String) The ID of the associated instance.
+* `service_description` - (Optional, String) The description of the service.
+* `service_name` - (Required, ForceNew, String) Service Name
+* `service_spec` - (Required, String) Resource Specifications
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<db_instance_id>:<service_id>`.
-* `create_time` - Create time
-* `service_id` - Service ID
-* `status` - The status of the resource
+* `create_time` - (String) Create time
+* `service_id` - (String) Service ID
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

@@ -41,18 +41,18 @@ output "arms_prometheus_monitorings_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Prometheus Monitoring IDs.
-* `name_regex` - (Optional) A regex string to filter results by Prometheus Monitoring name.
-* `cluster_id` - (Required) The ID of the Prometheus instance.
-* `type` - (Optional) The type of the monitoring configuration. Valid values: `serviceMonitor`, `podMonitor`, `customJob`, `probe`.
-* `status` - (Optional) The status of the monitoring configuration. Valid values: `run`, `stop`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Prometheus Monitoring IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Prometheus Monitoring name.
+* `cluster_id` - (Required, String) The ID of the Prometheus instance.
+* `type` - (Optional, String) The type of the monitoring configuration. Valid values: `serviceMonitor`, `podMonitor`, `customJob`, `probe`.
+* `status` - (Optional, String) The status of the monitoring configuration. Valid values: `run`, `stop`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Prometheus Monitoring names.
+* `names` - (List) A list of Prometheus Monitoring names.
 * `prometheus_monitorings` - A list of Prometheus Monitorings.
 
 ---
@@ -61,9 +61,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The prometheus_monitorings supports the following attributes:
 
-* `id` - The ID of the Prometheus Monitoring. It formats as `<cluster_id>:<monitoring_name>:<type>`.
-* `cluster_id` - The ID of the Prometheus instance.
-* `monitoring_name` - The name of the monitoring configuration.
-* `type` - The type of the monitoring configuration.
-* `config_yaml` - The monitoring configuration. The value is a YAML string.
-* `status` - The status of the monitoring configuration.
+* `id` - (String) The ID of the Prometheus Monitoring. It formats as `<cluster_id>:<monitoring_name>:<type>`.
+* `cluster_id` - (String) The ID of the Prometheus instance.
+* `monitoring_name` - (String) The name of the monitoring configuration.
+* `type` - (String) The type of the monitoring configuration.
+* `config_yaml` - (String) The monitoring configuration. The value is a YAML string.
+* `status` - (String) The status of the monitoring configuration.

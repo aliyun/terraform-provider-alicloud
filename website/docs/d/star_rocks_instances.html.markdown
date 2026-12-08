@@ -67,35 +67,35 @@ The following attributes are exported:
 
 * `id` - The ID of the data source, derived from the filters so that it stays stable across refreshes.
 * `ids` - (Optional) A list of instance IDs that match the filters.
-* `names` - A list of instance names that match the configured filters.
+* `names` - (List) A list of instance names that match the configured filters.
 * `instances` - A list of instances that match the configured filters, sorted by instance ID. Each element contains the following attributes:
-  * `instance_id` - The ID of the instance.
-  * `instance_name` - The name of the instance.
-  * `status` - The status of the instance, e.g. `running`.
-  * `region_id` - The region ID of the instance.
-  * `resource_group_id` - The ID of the resource group to which the instance belongs.
-  * `package_type` - The package type of the instance, e.g. `official`.
-  * `run_mode` - The run mode of the instance, e.g. `shared_data`.
-  * `pay_type` - The payment type of the instance, e.g. `postPaid`.
-  * `version` - The major version of the instance.
-  * `minor_version` - The minor version of the instance.
-  * `vpc_id` - The ID of the VPC to which the instance belongs.
-  * `architecture` - The architecture of the instance.
-  * `oss_location` - The Object Storage Service (OSS) location used to store the data of the instance.
-  * `maintainable_period` - The maintainable period of the instance.
-  * `kms_key_id` - The ID of the Key Management Service (KMS) key used to encrypt the instance.
-  * `create_time` - The creation time of the instance, in epoch milliseconds.
-  * `expire_time` - The expiration time of the instance, in epoch milliseconds.
-  * `running_time` - The running time of the instance, in seconds.
-  * `encrypted` - Whether the instance is encrypted.
-  * `enable_ssl` - Whether SSL is enabled for the instance.
-  * `enable_auto_minor_version_upgrade` - Whether automatic minor version upgrades are enabled for the instance.
-  * `enable_multi_az` - Whether multi-AZ is enabled for the instance.
-  * `compute_free` - Whether the compute-free tier is enabled for the instance.
+  * `instance_id` - (String) The ID of the instance.
+  * `instance_name` - (String) The name of the instance.
+  * `status` - (String) The status of the instance, e.g. `running`.
+  * `region_id` - (String) The region ID of the instance.
+  * `resource_group_id` - (String) The ID of the resource group to which the instance belongs.
+  * `package_type` - (String) The package type of the instance, e.g. `official`.
+  * `run_mode` - (String) The run mode of the instance, e.g. `shared_data`.
+  * `pay_type` - (String) The payment type of the instance, e.g. `postPaid`.
+  * `version` - (String) The major version of the instance.
+  * `minor_version` - (String) The minor version of the instance.
+  * `vpc_id` - (String) The ID of the VPC to which the instance belongs.
+  * `architecture` - (String) The architecture of the instance.
+  * `oss_location` - (String) The Object Storage Service (OSS) location used to store the data of the instance.
+  * `maintainable_period` - (String) The maintainable period of the instance.
+  * `kms_key_id` - (String) The ID of the Key Management Service (KMS) key used to encrypt the instance.
+  * `create_time` - (Int) The creation time of the instance, in epoch milliseconds.
+  * `expire_time` - (Int) The expiration time of the instance, in epoch milliseconds.
+  * `running_time` - (Int) The running time of the instance, in seconds.
+  * `encrypted` - (Bool) Whether the instance is encrypted.
+  * `enable_ssl` - (Bool) Whether SSL is enabled for the instance.
+  * `enable_auto_minor_version_upgrade` - (Bool) Whether automatic minor version upgrades are enabled for the instance.
+  * `enable_multi_az` - (Bool) Whether multi-AZ is enabled for the instance.
+  * `compute_free` - (Bool) Whether the compute-free tier is enabled for the instance.
   * `vswitches` - A list of vSwitches attached to the instance. Each element contains:
-    * `zone_id` - The ID of the zone of the vSwitch.
-    * `vswitch_id` - The ID of the vSwitch.
-    * `primary` - Whether the vSwitch is the primary one of the zone.
+    * `zone_id` - (String) The ID of the zone of the vSwitch.
+    * `vswitch_id` - (String) The ID of the vSwitch.
+    * `primary` - (Bool) Whether the vSwitch is the primary one of the zone.
   * `tags` - A list of tags assigned to the instance. Each element contains:
-    * `key` - The tag key.
-    * `value` - The tag value.
+    * `key` - (String) The tag key.
+    * `value` - (String) The tag value.

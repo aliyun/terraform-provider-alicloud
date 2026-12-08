@@ -31,9 +31,9 @@ output "cdn_real_time_log_delivery_1" {
 
 The following arguments are supported:
 
-* `domain` - (Required) The domain name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the real-time log delivery feature. Valid Values: `online` and `offline`.
+* `domain` - (Required, String) The domain name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the real-time log delivery feature. Valid Values: `online` and `offline`.
 
 ## Attributes Reference
 
@@ -47,9 +47,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The deliveries supports the following attributes:
 
-* `domain` - Real-Time Log Service Domain.
-* `id` - The ID of the Real Time Log Delivery.
-* `logstore` - The name of the Logstore that collects log data from Alibaba Cloud Content Delivery Network (CDN) in real time.
-* `project` - The name of the Log Service project that is used for real-time log delivery.
-* `sls_region` - The region where the Log Service project is deployed.
-* `status` -The status of the real-time log delivery feature. Valid Values: `online` and `offline`.
+* `domain` - (String) Real-Time Log Service Domain.
+* `id` - (String) The ID of the Real Time Log Delivery.
+* `logstore` - (String) The name of the Logstore that collects log data from Alibaba Cloud Content Delivery Network (CDN) in real time.
+* `project` - (String) The name of the Log Service project that is used for real-time log delivery.
+* `sls_region` - (String) The region where the Log Service project is deployed.
+* `status` -(String) The status of the real-time log delivery feature. Valid Values: `online` and `offline`.

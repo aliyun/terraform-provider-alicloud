@@ -68,13 +68,13 @@ resource "alicloud_ots_instance_attachment" "default" {
 
 The following arguments are supported:
 
-* `instance_name` - (Required, ForceNew) The name of the OTS instance.
-* `vpc_name` - (Required, ForceNew) The name of attaching VPC to instance. It can only contain letters and numbers, must start with a letter, and is limited to 3-16 characters in length.
-* `vswitch_id` - (Required, ForceNew) The ID of attaching VSwitch to instance.
+* `instance_name` - (Required, ForceNew, String) The name of the OTS instance.
+* `vpc_name` - (Required, ForceNew, String) The name of attaching VPC to instance. It can only contain letters and numbers, must start with a letter, and is limited to 3-16 characters in length.
+* `vswitch_id` - (Required, ForceNew, String) The ID of attaching VSwitch to instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID. The value is same as "`instance_name`".
-* `vpc_id` - The ID of attaching VPC to instance.
+* `vpc_id` - (String) The ID of attaching VPC to instance.

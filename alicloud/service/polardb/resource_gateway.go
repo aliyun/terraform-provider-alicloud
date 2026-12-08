@@ -36,7 +36,7 @@ func ResourceGateway() *schema.Resource {
 				Description: "The zone ID of the PolarDB gateway.",
 			},
 			"db_cluster_class": {
-				Type: schema.TypeString, Optional: true, ForceNew: true,
+				Type: schema.TypeString, Optional: true, Computed: true, ForceNew: true,
 				Description: "The specifications of the PolarDB gateway.",
 			},
 			"pay_type": {
@@ -71,7 +71,7 @@ func ResourceGateway() *schema.Resource {
 				Description: "The ID of the security group.",
 			},
 			"db_type": {
-				Type: schema.TypeString, Optional: true, ForceNew: true,
+				Type: schema.TypeString, Optional: true, Computed: true, ForceNew: true,
 				ValidateFunc: validators.StringInSlice([]string{"MySQL", "PostgreSQL"}, false),
 				Description:  "The database engine. Valid values: `MySQL`, `PostgreSQL`.",
 			},
@@ -169,6 +169,17 @@ func resourceGatewayCreate(d *schema.ResourceData, meta interface{}) error {
 		request["Period"] = d.Get("period")
 		request["UsedTime"] = d.Get("used_time")
 	}
+	if request["ZoneId"] == nil {
+		if v, ok := d.GetOk("vswitch_id"); ok {
+			// check vswitchId in zone
+			vpcService := VpcService{client}
+			vsw, err := vpcService.DescribeVSwitch(v.(string))
+			if err != nil {
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_polardb_gateway", "DescribeVSwitch", errs.AlibabaCloudSdkGoERROR)
+			}
+			request["ZoneId"] = vsw.ZoneId
+		}
+	}
 
 	response, err := client.RpcPost("polardb", "2017-08-01", action, nil, request, false)
 	logs.AddDebug(action, response, request)
@@ -203,6 +214,33 @@ func resourceGatewayRead(d *schema.ResourceData, meta interface{}) error {
 
 	if err = d.Set("region_id", client.RegionId); err != nil {
 		return errs.WrapError(err)
+	}
+	if value, ok := object["PayType"].(string); ok && value != "" {
+		if err = d.Set("pay_type", value); err != nil {
+			return errs.WrapError(err)
+		}
+	}
+	if value, ok := object["VpcId"].(string); ok && value != "" {
+		if err = d.Set("vpc_id", value); err != nil {
+			return errs.WrapError(err)
+		}
+	}
+	if value, ok := object["VSwitchId"].(string); ok && value != "" {
+		if err = d.Set("vswitch_id", value); err != nil {
+			return errs.WrapError(err)
+		}
+	}
+	if value, ok := object["DbType"].(string); ok && value != "" {
+		// The attribute API returns engine codes like "polardb_pg" while the schema
+		// validates "MySQL"/"PostgreSQL"; map them back so state stays plan-clean.
+		if err = d.Set("db_type", flattenPolarDBPolarFsDBType(value)); err != nil {
+			return errs.WrapError(err)
+		}
+	}
+	if value, ok := object["ClassCode"].(string); ok && value != "" {
+		if err = d.Set("db_cluster_class", value); err != nil {
+			return errs.WrapError(err)
+		}
 	}
 	if value, ok := object["Status"]; ok && value != nil {
 		if err = d.Set("status", value); err != nil {

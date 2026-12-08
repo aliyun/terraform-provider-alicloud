@@ -43,7 +43,7 @@ resource "alicloud_direct_mail_tag" "example" {
 
 The following arguments are supported:
 
-* `tag_name` - (Required) The name of the tag. The name must be `1` to `50` characters in length, and can contain letters and digits.
+* `tag_name` - (Required, String) The name of the tag. The name must be `1` to `50` characters in length, and can contain letters and digits.
 
 ## Attributes Reference
 

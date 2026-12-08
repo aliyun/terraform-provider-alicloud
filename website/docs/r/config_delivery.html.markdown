@@ -59,21 +59,21 @@ resource "alicloud_config_delivery" "default" {
 
 The following arguments are supported:
 
-* `configuration_item_change_notification` - (Optional) Indicates whether the specified destination receives resource change logs. If the value of this parameter is true, Cloud Config delivers the resource change logs to OSS, Log Service, or MNS when the configurations of the resources change. Valid values:
+* `configuration_item_change_notification` - (Optional, Bool) Indicates whether the specified destination receives resource change logs. If the value of this parameter is true, Cloud Config delivers the resource change logs to OSS, Log Service, or MNS when the configurations of the resources change. Valid values:
   - true: The specified destination receives resource change logs.
   - false: The specified destination does not receive resource change logs.
-* `configuration_snapshot` - (Optional) Indicates whether the specified destination receives scheduled resource snapshots. Cloud Config delivers scheduled resource snapshots at 04:00Z and 16:00Z to OSS, MNS, or Log Service every day. The time is displayed in UTC. Valid values:
+* `configuration_snapshot` - (Optional, Bool) Indicates whether the specified destination receives scheduled resource snapshots. Cloud Config delivers scheduled resource snapshots at 04:00Z and 16:00Z to OSS, MNS, or Log Service every day. The time is displayed in UTC. Valid values:
   - true: The specified destination receives scheduled resource snapshots.
   - false: The specified destination does not receive scheduled resource snapshots.
-* `delivery_channel_condition` - (Optional) The rule that is attached to the delivery channel.
+* `delivery_channel_condition` - (Optional, String) The rule that is attached to the delivery channel.
 
-* `configuration_item_change_notification` - (Optional) Indicates whether the specified destination receives resource change logs. If the value of this parameter is true, Cloud Config delivers the resource change logs to OSS, Log Service, or MNS when the configurations of the resources change. Valid values:
+* `configuration_item_change_notification` - (Optional, Bool) Indicates whether the specified destination receives resource change logs. If the value of this parameter is true, Cloud Config delivers the resource change logs to OSS, Log Service, or MNS when the configurations of the resources change. Valid values:
   - true: The specified destination receives resource change logs.
   - false: The specified destination does not receive resource change logs.
-* `configuration_snapshot` - (Optional) Indicates whether the specified destination receives scheduled resource snapshots. Cloud Config delivers scheduled resource snapshots at 04:00Z and 16:00Z to OSS, MNS, or Log Service every day. The time is displayed in UTC. Valid values:
+* `configuration_snapshot` - (Optional, Bool) Indicates whether the specified destination receives scheduled resource snapshots. Cloud Config delivers scheduled resource snapshots at 04:00Z and 16:00Z to OSS, MNS, or Log Service every day. The time is displayed in UTC. Valid values:
   - true: The specified destination receives scheduled resource snapshots.
   - false: The specified destination does not receive scheduled resource snapshots.
-* `delivery_channel_condition` - (Optional) The rule that is attached to the delivery channel.
+* `delivery_channel_condition` - (Optional, String) The rule that is attached to the delivery channel.
 
   This parameter is available when you deliver data of all types to MNS or deliver snapshots to Log Service.
 
@@ -84,21 +84,21 @@ The following arguments are supported:
   The setting of the resource types of the events to which you want to subscribe is in the following format: {"filterType":"ResourceType","values":["ACS::ACK::Cluster","ACS::ActionTrail::Trail","ACS::CBWP::CommonBandwidthPackage"],"multiple":true}, The values field indicates the resource types of the events to which you want to subscribe. The value of the field is a JSON array.
 
   Examples:[{"filterType":"ResourceType","values":["ACS::ActionTrail::Trail","ACS::CBWP::CommonBandwidthPackage","ACS::CDN::Domain","ACS::CEN::CenBandwidthPackage","ACS::CEN::CenInstance","ACS::CEN::Flowlog","ACS::DdosCoo::Instance"],"multiple":true}].
-* `delivery_channel_name` - (Optional) The name of the delivery channel.
-* `delivery_channel_target_arn` - (Required) The ARN of the delivery destination.
+* `delivery_channel_name` - (Optional, String) The name of the delivery channel.
+* `delivery_channel_target_arn` - (Required, String) The ARN of the delivery destination.
   - If the value of the DeliveryChannelType parameter is OSS, the value of this parameter is the ARN of the destination OSS bucket.
   - If the value of the DeliveryChannelType parameter is MNS, the value of this parameter is the ARN of the destination MNS topic.
   - If the value of the DeliveryChannelType parameter is SLS, the value of this parameter is the ARN of the destination Log Service Logstore.
-* `delivery_channel_type` - (Required, ForceNew) The type of the delivery channel. Valid values:
+* `delivery_channel_type` - (Required, ForceNew, String) The type of the delivery channel. Valid values:
   - OSS: Object Storage Service (OSS)
   - MNS: Message Service (MNS)
   - SLS: Log Service
-* `description` - (Optional) The description of the delivery channel.
-* `non_compliant_notification` - (Optional) Indicates whether the specified destination receives resource non-compliance events. If the value of this parameter is true, Cloud Config delivers resource non-compliance events to Log Service or MNS when resources are evaluated as non-compliant. Valid values:
+* `description` - (Optional, String) The description of the delivery channel.
+* `non_compliant_notification` - (Optional, Bool) Indicates whether the specified destination receives resource non-compliance events. If the value of this parameter is true, Cloud Config delivers resource non-compliance events to Log Service or MNS when resources are evaluated as non-compliant. Valid values:
   - true: The specified destination receives resource non-compliance events.
   - false: The specified destination does not receive resource non-compliance events.
-* `oversized_data_oss_target_arn` - (Optional) The oss ARN of the delivery channel when the value data oversized limit.  The value must be in one of the following formats:  acs:oss:{RegionId}:{Aliuid}:{bucketName} if your delivery destination is an Object Storage Service (OSS) bucket.
-* `status` - (Optional, Computed) The status of the delivery channel. Valid values:
+* `oversized_data_oss_target_arn` - (Optional, String) The oss ARN of the delivery channel when the value data oversized limit.  The value must be in one of the following formats:  acs:oss:{RegionId}:{Aliuid}:{bucketName} if your delivery destination is an Object Storage Service (OSS) bucket.
+* `status` - (Optional, Computed, Int) The status of the delivery channel. Valid values:
   - 0: The delivery channel is disabled.
   - 1: The delivery channel is enabled.
 
@@ -107,7 +107,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `delivery_channel_id` - The ID of the delivery channel. It is the same as the resource `id`.
+* `delivery_channel_id` - (String) The ID of the delivery channel. It is the same as the resource `id`.
 
 ## Timeouts
 

@@ -52,23 +52,23 @@ resource "alicloud_esa_image_transform" "default" {
 
 The following arguments are supported:
 
-* `enable` - (Required) Specifies whether to enable image transformation. Valid values:
+* `enable` - (Required, String) Specifies whether to enable image transformation. Valid values:
   - `on`: Enabled.
   - `off`: Disabled.
-* `rule` - (Optional) Rule content, using conditional expressions to match user requests. When adding global configuration, this parameter does not need to be set. There are two usage scenarios:
+* `rule` - (Optional, String) Rule content, using conditional expressions to match user requests. When adding global configuration, this parameter does not need to be set. There are two usage scenarios:
   - Match all incoming requests: value set to true
   - Match specified request: Set the value to a custom expression, for example: (http.host eq \"video.example.com\")
-* `rule_enable` - (Optional) Specifies whether to enable the rule. This parameter is not required when you add a global configuration. Valid values:
+* `rule_enable` - (Optional, String) Specifies whether to enable the rule. This parameter is not required when you add a global configuration. Valid values:
   - `on`: Enabled.
   - `off`: Disabled.
-* `rule_name` - (Optional) Rule name. When adding global configuration, this parameter does not need to be set.
+* `rule_name` - (Optional, String) Rule name. When adding global configuration, this parameter does not need to be set.
 * `sequence` - (Optional, Computed, Int, Available since v1.262.1) The rule execution order prioritizes lower numerical values. It is only applicable when setting or modifying the order of individual rule configurations.
-* `site_id` - (Required, ForceNew) The site ID, which can be obtained by calling the ListSites API.
+* `site_id` - (Required, ForceNew, String) The site ID, which can be obtained by calling the ListSites API.
 * `site_version` - (Optional, ForceNew, Int) The version number of the site configuration. For sites that have enabled configuration version management, this parameter can be used to specify the effective version of the configuration site, which defaults to `version` 0.
-* `auto_avif` - (Optional, Available since v2.2.0) Specifies whether to enable adaptive AVIF. Valid values:
+* `auto_avif` - (Optional, String, Available since v2.2.0) Specifies whether to enable adaptive AVIF. Valid values:
   - `on`: Enabled.
   - `off`: Disabled.
-* `auto_webp` - (Optional, Available since v2.2.0) Specifies whether to enable adaptive WebP. Valid values:
+* `auto_webp` - (Optional, String, Available since v2.2.0) Specifies whether to enable adaptive WebP. Valid values:
   - `on`: Enabled.
   - `off`: Disabled.
 
@@ -77,8 +77,8 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Image Transform. It formats as `<site_id>:<config_id>`.
-* `config_id` - The configuration ID.
-* `config_type` - (Available since v2.2.0) The configuration type.
+* `config_id` - (Int) The configuration ID.
+* `config_type` - (String, Available since v2.2.0) The configuration type.
 
 ## Timeouts
 

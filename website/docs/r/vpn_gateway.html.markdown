@@ -87,49 +87,50 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `auto_pay` - (Optional, Available since v1.160.0) Whether to pay automatically. Default value: `true`. Valid values:
+* `auto_pay` - (Optional, Bool, Available since v1.160.0) Whether to pay automatically. Default value: `true`. Valid values:
   - `false`: If automatic payment is not enabled, you need to go to the order center to complete the payment after the order is generated.
   - `true`: Enable automatic payment, automatic payment order.
-* `auto_propagate` - (Optional) Whether to automatically propagate the BGP route to the VPC. Value:  true: Propagate automatically.  false: does not propagate automatically.
-* `bandwidth` - (Required, ForceNew) The Bandwidth specification of the VPN gateway. Unit: Mbps.  If you want to create a public VPN gateway, the value is 5, 10, 20, 50, 100, 200, 500, or 1000. If you want to create a private VPN gateway, the value is 200 or 1000.
-* `description` - (Optional) The description of the VPN gateway.
-* `disaster_recovery_vswitch_id` - (Optional) The ID of the backup VSwitch to which the VPN gateway is attached.
-* `network_type` - (Optional, ForceNew) The network type of the VPN gateway. Value:  public (default): public VPN gateway. private: private network VPN gateway.
-* `payment_type` - (Optional, ForceNew, Computed) Type of payment. Value: Subscription: prepaid PayAsYouGo: Post-paid.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group.
-* `ssl_connections` - (Optional, ForceNew) Maximum number of clients.
+* `auto_propagate` - (Optional, Bool) Whether to automatically propagate the BGP route to the VPC. Value:  true: Propagate automatically.  false: does not propagate automatically.
+* `bandwidth` - (Required, ForceNew, Int) The Bandwidth specification of the VPN gateway. Unit: Mbps.  If you want to create a public VPN gateway, the value is 5, 10, 20, 50, 100, 200, 500, or 1000. If you want to create a private VPN gateway, the value is 200 or 1000.
+* `description` - (Optional, String) The description of the VPN gateway.
+* `disaster_recovery_vswitch_id` - (Optional, Computed, String) The ID of the backup VSwitch to which the VPN gateway is attached.
+* `network_type` - (Optional, ForceNew, Computed, String) The network type of the VPN gateway. Value:  public (default): public VPN gateway. private: private network VPN gateway.
+* `payment_type` - (Optional, ForceNew, Computed, String) Type of payment. Value: Subscription: prepaid PayAsYouGo: Post-paid.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
+* `ssl_connections` - (Optional, ForceNew, Computed, Int) Maximum number of clients.
 * `tags` - (Optional, Map) The Tag of.
-* `vswitch_id` - (Optional, ForceNew) The ID of the VSwitch to which the VPN gateway is attached.
-* `vpc_id` - (Required, ForceNew) The ID of the VPC to which the VPN gateway belongs.
-* `vpn_gateway_name` - (Optional) The name of the VPN gateway.
-* `vpn_type` - (Optional, ForceNew) The VPN gateway type. Value:  Normal (default): Normal type. NationalStandard: National Secret type.
-* `period` - (Optional) The filed is only required while the InstanceChargeType is PrePaid. Valid values: `1-9`, `12`, `24`, `36`. Default to `1`.
-* `enable_ipsec` - (Optional) Enable or Disable IPSec VPN. At least one type of VPN should be enabled.
-* `enable_ssl` - (Optional) Enable or Disable SSL VPN.  At least one type of VPN should be enabled.
+* `vswitch_id` - (Optional, ForceNew, Computed, String) The ID of the VSwitch to which the VPN gateway is attached.
+* `vpc_id` - (Required, ForceNew, String) The ID of the VPC to which the VPN gateway belongs.
+* `vpn_gateway_name` - (Optional, Computed, String) The name of the VPN gateway.
+* `vpn_type` - (Optional, ForceNew, Computed, String) The VPN gateway type. Value:  Normal (default): Normal type. NationalStandard: National Secret type.
+* `period` - (Optional, Int) The filed is only required while the InstanceChargeType is PrePaid. Valid values: `1-9`, `12`, `24`, `36`. Default to `1`.
+* `enable_ipsec` - (Optional, Bool) Enable or Disable IPSec VPN. At least one type of VPN should be enabled.
+* `enable_ssl` - (Optional, Bool) Enable or Disable SSL VPN.  At least one type of VPN should be enabled.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `instance_charge_type` - (Deprecated since v1.216.0). Field `instance_charge_type` has been deprecated from provider version 1.216.0. New field `payment_type` instead.
-* `name` - (Deprecated since v1.216.0). Field `name` has been deprecated from provider version 1.216.0. New field `vpn_gateway_name` instead.
+* `instance_charge_type` - (Deprecated since v1.216.0, String). Field `instance_charge_type` has been deprecated from provider version 1.216.0. New field `payment_type` instead.
+* `name` - (Deprecated since v1.216.0, String). Field `name` has been deprecated from provider version 1.216.0. New field `vpn_gateway_name` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the VPN gateway was created.
-* `status` - The status of the resource.
-* `internet_ip` - The internet ip of the VPN.
-* `business_status` - The business status of the VPN gateway.
-* `ssl_vpn_internet_ip` - The IP address of the SSL-VPN connection. This parameter is returned only when the VPN gateway is a public VPN gateway and supports only the single-tunnel mode. In addition, the VPN gateway must have the SSL-VPN feature enabled.
-* `disaster_recovery_internet_ip` - The backup public IP address of the VPN gateway. The second IP address assigned by the system to create an IPsec-VPN connection. This parameter is returned only when the VPN gateway supports the dual-tunnel mode.
+* `create_time` - (Int) The time when the VPN gateway was created.
+* `status` - (String) The status of the resource.
+* `internet_ip` - (String) The internet ip of the VPN.
+* `business_status` - (String) The business status of the VPN gateway.
+* `ssl_vpn_internet_ip` - (String) The IP address of the SSL-VPN connection. This parameter is returned only when the VPN gateway is a public VPN gateway and supports only the single-tunnel mode. In addition, the VPN gateway must have the SSL-VPN feature enabled.
+* `disaster_recovery_internet_ip` - (String) The backup public IP address of the VPN gateway. The second IP address assigned by the system to create an IPsec-VPN connection. This parameter is returned only when the VPN gateway supports the dual-tunnel mode.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 10 mins) Used when create the vpn gateway.
-* `delete` - (Defaults to 10 mins) Used when delete the vpn gateway.
+* `create` - (Defaults to 15 mins) Used when create the vpn gateway.
+* `delete` - (Defaults to 5 mins) Used when delete the vpn gateway.
+* `update` - (Defaults to 5 mins) Used when update the vpn gateway.
 
 ## Import
 

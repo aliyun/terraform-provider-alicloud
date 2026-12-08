@@ -106,8 +106,8 @@ resource "alicloud_ess_suspend_process" "default" {
 
 The following arguments are supported:
 
-* `scaling_group_id` - (Required, ForceNew) ID of the scaling group.
-* `process` - (Required, ForceNew) Activity type N that you want to suspend. Valid values are: `ScaleOut`,`ScaleIn`,`HealthCheck`,`AlarmNotification` and `ScheduledAction`.
+* `scaling_group_id` - (Required, ForceNew, String) ID of the scaling group.
+* `process` - (Required, ForceNew, String) Activity type N that you want to suspend. Valid values are: `ScaleOut`,`ScaleIn`,`HealthCheck`,`AlarmNotification` and `ScheduledAction`.
 
 ## Attributes Reference
 

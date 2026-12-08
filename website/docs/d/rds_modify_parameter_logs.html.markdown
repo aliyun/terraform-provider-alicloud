@@ -29,10 +29,10 @@ data "alicloud_rds_modify_parameter_logs" "example" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required) The db instance id.
-* `end_time` - (Required) The end time.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `start_time` - (Required) The start time.
+* `db_instance_id` - (Required, String) The db instance id.
+* `end_time` - (Required, String) The end time.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `start_time` - (Required, String) The start time.
 
 ## Attributes Reference
 
@@ -46,10 +46,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The logs supports the following attributes:
 
-* `modify_time` - The time when the parameter was reconfigured. This value is a UNIX timestamp. Unit: milliseconds.
-* `new_parameter_value` - The new value of the parameter.
-* `old_parameter_value` - The original value of the parameter.
-* `parameter_name` - The name of the parameter.
-* `status` - The status of the new value specified for the parameter. Valid values:
+* `modify_time` - (String) The time when the parameter was reconfigured. This value is a UNIX timestamp. Unit: milliseconds.
+* `new_parameter_value` - (String) The new value of the parameter.
+* `old_parameter_value` - (String) The original value of the parameter.
+* `parameter_name` - (String) The name of the parameter.
+* `status` - (String) The status of the new value specified for the parameter. Valid values:
   * **Applied**: The new value has taken effect.
   * **Syncing**: The new value is being applied and has not taken effect.

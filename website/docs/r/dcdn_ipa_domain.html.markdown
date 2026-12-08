@@ -54,11 +54,11 @@ resource "alicloud_dcdn_ipa_domain" "example" {
 
 The following arguments are supported:
 
-* `domain_name` - (Required, ForceNew) The domain name to be added to IPA. Wildcard domain names are supported. A wildcard domain name must start with a period (.).
-* `resource_group_id` - (Optional) The ID of the resource group. If you do not set this parameter, the system automatically assigns the ID of the default resource group.
-* `scope` - (Optional, ForceNew) The accelerated region. Valid values: `domestic`, `global`, `overseas`.
+* `domain_name` - (Required, ForceNew, String) The domain name to be added to IPA. Wildcard domain names are supported. A wildcard domain name must start with a period (.).
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group. If you do not set this parameter, the system automatically assigns the ID of the default resource group.
+* `scope` - (Optional, ForceNew, Computed, String) The accelerated region. Valid values: `domestic`, `global`, `overseas`.
 * `sources` - (Required) Sources. See [`sources`](#sources) below.
-* `status` - (Optional) The status of DCDN Ipa Domain. Valid values: `online`, `offline`. Default to `online`.
+* `status` - (Optional, Computed, String) The status of DCDN Ipa Domain. Valid values: `online`, `offline`. Default to `online`.
 
 ---
 
@@ -66,11 +66,11 @@ The following arguments are supported:
 
 The sources supports the following:
 
-* `content` - (Required) The address of the origin server. You can specify an IP address or a domain name.
-* `port` - (Required) The custom port number. Valid values: `0` to `65535`.
-* `priority` - (Required) The priority of the origin server. Valid values: `20` and `30`. Default value: `20`. A value of 20 specifies that the origin is a primary origin. A value of 30 specifies that the origin is a secondary origin.
-* `type` - (Required) The type of the origin server. Valid values: `ipaddr`, `domain`, `oss`.
-* `weight` - (Required) The weight of the origin server. You must specify a value that is less than `100`. Default value: `10`.
+* `content` - (Required, String) The address of the origin server. You can specify an IP address or a domain name.
+* `port` - (Required, Int) The custom port number. Valid values: `0` to `65535`.
+* `priority` - (Required, String) The priority of the origin server. Valid values: `20` and `30`. Default value: `20`. A value of 20 specifies that the origin is a primary origin. A value of 30 specifies that the origin is a secondary origin.
+* `type` - (Required, String) The type of the origin server. Valid values: `domain`, `ipaddr`.
+* `weight` - (Required, Int) The weight of the origin server. You must specify a value that is less than `100`. Default value: `10`.
 
 ## Attributes Reference
 
@@ -82,9 +82,9 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 10 mins) Used when Creating DCDN Ipa domain instance.
-* `update` - (Defaults to 5 mins) Used when Creating DCDN Ipa domain instance.
-* `delete` - (Defaults to 10 mins) Used when terminating the DCDN Ipa domain instance.
+* `create` - (Defaults to 20 mins) Used when Creating DCDN Ipa domain instance.
+* `delete` - (Defaults to 20 mins) Used when terminating the DCDN Ipa domain instance.
+* `update` - (Defaults to 10 mins) Used when Creating DCDN Ipa domain instance.
 
 ## Import
 

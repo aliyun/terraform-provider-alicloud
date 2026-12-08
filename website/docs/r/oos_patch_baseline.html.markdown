@@ -43,11 +43,11 @@ resource "alicloud_oos_patch_baseline" "default" {
 
 The following arguments are supported:
 
-* `approval_rules` - (Required) This value follows the json format. For more details, see the description of [ApprovalRules in the Request parameters table for details](https://www.alibabacloud.com/help/zh/operation-orchestration-service/latest/api-oos-2019-06-01-createpatchbaseline).
+* `approval_rules` - (Required, String) This value follows the json format. For more details, see the description of [ApprovalRules in the Request parameters table for details](https://www.alibabacloud.com/help/zh/operation-orchestration-service/latest/api-oos-2019-06-01-createpatchbaseline).
 * `approved_patches` - (Optional, List, Available since v1.219.0) List of approved patches.
-* `approved_patches_enable_non_security` - (Optional, Available since v1.219.0) Specifies whether approved patches include updates other than security updates.
-* `description` - (Optional) Description of the patch baseline.
-* `operation_system` - (Required, ForceNew) Operating system type. Supported values:
+* `approved_patches_enable_non_security` - (Optional, Bool, Available since v1.219.0) Specifies whether approved patches include updates other than security updates.
+* `description` - (Optional, String) Description of the patch baseline.
+* `operation_system` - (Required, ForceNew, String) Operating system type. Supported values:
   - Windows
   - Ubuntu
   - CentOS
@@ -59,10 +59,10 @@ The following arguments are supported:
   - Suse
   - RockyLinux
   - AlmaLinux.
-* `patch_baseline_name` - (Required, ForceNew) Patch baseline name.
+* `patch_baseline_name` - (Required, ForceNew, String) Patch baseline name.
 * `rejected_patches` - (Optional, List, Available since v1.210.0) List of rejected patches.
-* `rejected_patches_action` - (Optional, Computed, Available since v1.210.0) Rejected patches action. Valid values: `ALLOW_AS_DEPENDENCY`, `BLOCK`.
-* `resource_group_id` - (Optional, Computed, Available since v1.219.0) Resource group ID.
+* `rejected_patches_action` - (Optional, Computed, String, Available since v1.210.0) Rejected patches action. Valid values: `ALLOW_AS_DEPENDENCY`, `BLOCK`.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.219.0) Resource group ID.
 * `sources` - (Optional, List, Available since v1.219.0) List of patch source configurations.
 * `tags` - (Optional, Map) A key-value map of tags. The number of key-value pairs must be between 1 and 20.
 
@@ -71,7 +71,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Creation time.
+* `create_time` - (String) Creation time.
 
 ## Timeouts
 

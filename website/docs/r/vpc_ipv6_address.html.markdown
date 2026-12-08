@@ -72,23 +72,23 @@ resource "alicloud_vpc_ipv6_address" "default" {
 
 The following arguments are supported:
 
-* `address_type` - (Optional, ForceNew, Computed, Available since v1.245.0) The type of the IPv6 address. Value:
+* `address_type` - (Optional, ForceNew, Computed, String, Available since v1.245.0) The type of the IPv6 address. Value:
   - `IPv6Address` (default): indicates that the current instance is a single IPv6 address.
   - `IPv6Prefix`: indicates that the current instance is a contiguous block of IPv6 addresses.
-* `ipv6_address` - (Optional, ForceNew, Computed) IPv6 address
-* `ipv6_address_description` - (Optional) The description of the IPv6 Address. The description must be 2 to 256 characters in length. It cannot start with http:// or https://.
-* `ipv6_address_name` - (Optional) The name of the IPv6 Address. The name must be 2 to 128 characters in length, and can contain letters, digits, underscores (_), and hyphens (-). The name must start with a letter but cannot start with http:// or https://.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group to which the instance belongs.
+* `ipv6_address` - (Optional, ForceNew, Computed, String) IPv6 address
+* `ipv6_address_description` - (Optional, String) The description of the IPv6 Address. The description must be 2 to 256 characters in length. It cannot start with http:// or https://.
+* `ipv6_address_name` - (Optional, String) The name of the IPv6 Address. The name must be 2 to 128 characters in length, and can contain letters, digits, underscores (_), and hyphens (-). The name must start with a letter but cannot start with http:// or https://.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group to which the instance belongs.
 * `tags` - (Optional, Map) The tags for the resource.
-* `vswitch_id` - (Required, ForceNew) The VSwitchId of the IPv6 address.
+* `vswitch_id` - (Required, ForceNew, String) The VSwitchId of the IPv6 address.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource.
-* `status` - The status of the resource.  Available, Pending and Deleting.
+* `create_time` - (String) The creation time of the resource.
+* `status` - (String) The status of the resource.  Available, Pending and Deleting.
 
 ## Timeouts
 

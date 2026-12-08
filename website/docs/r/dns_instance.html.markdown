@@ -37,18 +37,18 @@ resource "alicloud_dns_instance" "this" {
 
 The following arguments are supported:
 
-* `payment_type` - (Optional, ForceNew) The billing method of the DNS instance. Valid values: `Subscription`. Default value: `Subscription`.
-* `dns_security` - (Required, ForceNew) DNS security level. Valid values: `no`, `basic`, `advanced`.
-* `domain_numbers` - (Required, ForceNew) Number of domain names bound.
-* `period` - (Optional) Creating a pre-paid instance, it must be set, the unit is month, please enter an integer multiple of 12 for annually paid products.
-* `renew_period` - (Optional, ForceNew) Automatic renewal period, the unit is month. When setting RenewalStatus to AutoRenewal, it must be set.
-* `renewal_status` - (Optional, ForceNew) Automatic renewal status. Valid values: `AutoRenewal`, `ManualRenewal`, default to `ManualRenewal`.
-* `version_code` - (Required, ForceNew) Paid package version. Valid values: `version_personal`, `version_enterprise_basic`, `version_enterprise_advanced`.
+* `payment_type` - (Optional, ForceNew, String) The billing method of the DNS instance. Valid values: `Subscription`. Default value: `Subscription`.
+* `dns_security` - (Required, ForceNew, String) DNS security level. Valid values: `no`, `basic`, `advanced`.
+* `domain_numbers` - (Required, ForceNew, String) Number of domain names bound.
+* `period` - (Optional, Int) Creating a pre-paid instance, it must be set, the unit is month, please enter an integer multiple of 12 for annually paid products.
+* `renew_period` - (Optional, ForceNew, Int) Automatic renewal period, the unit is month. When setting RenewalStatus to AutoRenewal, it must be set.
+* `renewal_status` - (Optional, ForceNew, Computed, String) Automatic renewal status. Valid values: `AutoRenewal`, `ManualRenewal`, default to `ManualRenewal`.
+* `version_code` - (Required, ForceNew, String) Paid package version. Valid values: `version_personal`, `version_enterprise_basic`, `version_enterprise_advanced`.
 
 ## Attributes Reference
 
 * `id` - ID of the DNS instance.
-* `version_name` - Paid package version name.
+* `version_name` - (String) Paid package version name.
 
 ## Import
 

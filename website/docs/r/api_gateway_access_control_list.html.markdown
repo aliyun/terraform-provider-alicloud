@@ -53,11 +53,11 @@ resource "alicloud_api_gateway_access_control_list" "default" {
 
 The following arguments are supported:
 
-* `access_control_list_name` - (Required, ForceNew) Access control list name.
-* `acl_entrys` - (Optional, Deprecated from v1.228.0) Information list of access control policies. You can add at most 50 IP addresses or CIDR blocks to an ACL in each call. If the IP address or CIDR block that you want to add to an ACL already exists, the IP address or CIDR block is not added. The entries that you add must be CIDR blocks. See [`acl_entrys`](#acl_entrys) below.
+* `access_control_list_name` - (Required, ForceNew, String) Access control list name.
+* `acl_entrys` - (Optional, Sensitive, Deprecated from v1.228.0) Information list of access control policies. You can add at most 50 IP addresses or CIDR blocks to an ACL in each call. If the IP address or CIDR block that you want to add to an ACL already exists, the IP address or CIDR block is not added. The entries that you add must be CIDR blocks. See [`acl_entrys`](#acl_entrys) below.
 
   -> **NOTE:** Field `acl_entrys` has been deprecated from provider version 1.228.0, and it will be removed in the future version. Please use the new resource `alicloud_api_gateway_acl_entry_attachment`.
-* `address_ip_version` - (Optional, ForceNew, Computed) The IP version. Valid values: `ipv4` and `ipv6`.
+* `address_ip_version` - (Optional, ForceNew, Computed, String) The IP version. Valid values: `ipv4` and `ipv6`.
 
 ---
 
@@ -65,8 +65,8 @@ The following arguments are supported:
 
 The acl_entrys supports the following:
 
-* `acl_entry_comment` - (Optional) The description of the ACL.
-* `acl_entry_ip` - (Optional) The entries that you want to add to the ACL. You can add CIDR blocks. Separate multiple CIDR blocks with commas (,).
+* `acl_entry_comment` - (Optional, String) The description of the ACL.
+* `acl_entry_ip` - (Optional, String) The entries that you want to add to the ACL. You can add CIDR blocks. Separate multiple CIDR blocks with commas (,).
 
 ## Attributes Reference
 

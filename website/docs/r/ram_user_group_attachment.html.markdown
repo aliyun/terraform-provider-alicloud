@@ -59,8 +59,8 @@ resource "alicloud_ram_user_group_attachment" "default" {
 
 The following arguments are supported:
 
-* `group_name` - (Required, ForceNew) The name of group.
-* `user_name` - (Required, ForceNew) The name of user.
+* `group_name` - (Required, ForceNew, String) The name of group.
+* `user_name` - (Required, ForceNew, String) The name of user.
 
 ## Attributes Reference
 

@@ -96,9 +96,9 @@ resource "alicloud_image_export" "default" {
 
 The following arguments are supported:
 
-* `image_id` - (Required, ForceNew) The source image ID.
-* `oss_bucket` - (Required, ForceNew) Save the exported OSS bucket.
-* `oss_prefix` - (Optional, ForceNew) The prefix of your OSS Object. It can be composed of numbers or letters, and the character length is 1 ~ 30.
+* `image_id` - (Required, ForceNew, String) The source image ID.
+* `oss_bucket` - (Required, ForceNew, String) Save the exported OSS bucket.
+* `oss_prefix` - (Optional, ForceNew, String) The prefix of your OSS Object. It can be composed of numbers or letters, and the character length is 1 ~ 30.
 
 ## Timeouts
 

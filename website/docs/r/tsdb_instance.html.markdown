@@ -52,12 +52,12 @@ resource "alicloud_tsdb_instance" "example" {
 
 The following arguments are supported:
 
-* `app_key` - (Optional) The app key.
-* `disk_category` - (Optional, ForceNew) The disk type of instance. Valid when the engine type is `tsdb_influxdb`. `cloud_ssd` refers to SSD disk, `cloud_efficiency` refers to efficiency disk, `cloud_essd` refers to ESSD PL1 disk. Valid values: `cloud_efficiency`, `cloud_essd`, `cloud_ssd`.
-* `duration` - (Optional, ForceNew) The duration.
-* `engine_type` - (Optional, ForceNew) The engine type of instance Enumerative: `tsdb_tsdb` refers to TSDB, `tsdb_influxdb` refers to TSDB for InfluxDB️.
-* `instance_alias` - (Optional) The alias of the instance.
-* `instance_class` - (Required) The specification of the instance.
+* `app_key` - (Optional, String) The app key.
+* `disk_category` - (Optional, ForceNew, String) The disk type of instance. Valid when the engine type is `tsdb_influxdb`. `cloud_ssd` refers to SSD disk, `cloud_efficiency` refers to efficiency disk, `cloud_essd` refers to ESSD PL1 disk. Valid values: `cloud_efficiency`, `cloud_essd`, `cloud_ssd`.
+* `duration` - (Optional, ForceNew, String) The duration.
+* `engine_type` - (Optional, ForceNew, String) The engine type of instance Enumerative: `tsdb_tsdb` refers to TSDB, `tsdb_influxdb` refers to TSDB for InfluxDB️.
+* `instance_alias` - (Optional, String) The alias of the instance.
+* `instance_class` - (Required, String) The specification of the instance.
   - Following enumerative value for TSDB for InfluxDB️ standart edition:
   - `influxdata.n1.mxlarge` refers to 2 CPU 8GB memory;
   - `influxdata.n1.xlarge` refers to 4 CPU 16GB memory;
@@ -80,17 +80,17 @@ The following arguments are supported:
   - `tsdb.24x.standard` refers to standard edition II;
   - `tsdb.48x.large` refers to ultimate edition I;
   - `tsdb.96x.large` refers to ultimate edition II.
-* `instance_storage` - (Required) The storage capacity of the instance. Unit: GB. For example, the value 50 indicates 50 GB. Does not support shrink storage.
-* `payment_type` - (Required, ForceNew) The billing method. Valid values: `PayAsYouGo` and `Subscription`. The `PayAsYouGo` value indicates the pay-as-you-go method, and the `Subscription` value indicates the subscription method.
-* `vswitch_id` - (Required, ForceNew) The vswitch id.
-* `zone_id` - (Optional, Computed, ForceNew) The zone ID of the instance.
+* `instance_storage` - (Required, String) The storage capacity of the instance. Unit: GB. For example, the value 50 indicates 50 GB. Does not support shrink storage.
+* `payment_type` - (Required, ForceNew, String) The billing method. Valid values: `PayAsYouGo` and `Subscription`. The `PayAsYouGo` value indicates the pay-as-you-go method, and the `Subscription` value indicates the subscription method.
+* `vswitch_id` - (Required, ForceNew, String) The vswitch id.
+* `zone_id` - (Optional, Computed, ForceNew, String) The zone ID of the instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Instance.
-* `status` - Instance status, enumerative: `ACTIVATION`, `DELETED`, `CREATING`, `CLASS_CHANGING`, `LOCKED`.
+* `status` - (String) Instance status, enumerative: `ACTIVATION`, `DELETED`, `CREATING`, `CLASS_CHANGING`, `LOCKED`.
 
 ## Timeouts
 

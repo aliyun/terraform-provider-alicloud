@@ -33,10 +33,10 @@ output "cloud_sso_scim_server_credential_id_1" {
 
 The following arguments are supported:
 
-* `directory_id` - (Required) The ID of the Directory.
-* `ids` - (Optional, Computed)  A list of SCIM Server Credential IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The Status of the resource. Valid values: `Disabled`, `Enabled`.
+* `directory_id` - (Required, String) The ID of the Directory.
+* `ids` - (Optional, Computed, List)  A list of SCIM Server Credential IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The Status of the resource. Valid values: `Disabled`, `Enabled`.
 
 ## Attributes Reference
 
@@ -50,11 +50,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The credentials supports the following attributes:
 
-* `create_time` - The CreateTime of the resource.
-* `credential_id` - The CredentialId of the resource.
-* `credential_secret` - The CredentialSecret of the resource.
-* `credential_type` - The CredentialType of the resource.
-* `directory_id` - The ID of the Directory.
-* `expire_time` - The ExpireTime of the resource.
-* `id` - The ID of the SCIM Server Credential.
-* `status` - The Status of the resource. Valid values: `Disabled`, `Enabled`.
+* `create_time` - (String) The CreateTime of the resource.
+* `credential_id` - (String) The CredentialId of the resource.
+* `credential_secret` - (String) The CredentialSecret of the resource.
+* `credential_type` - (String) The CredentialType of the resource.
+* `directory_id` - (String) The ID of the Directory.
+* `expire_time` - (String) The ExpireTime of the resource.
+* `id` - (String) The ID of the SCIM Server Credential.
+* `status` - (String) The Status of the resource. Valid values: `Disabled`, `Enabled`.

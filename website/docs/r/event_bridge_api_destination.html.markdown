@@ -62,9 +62,9 @@ resource "alicloud_event_bridge_api_destination" "default" {
 
 The following arguments are supported:
 
-* `connection_name` - (Required, ForceNew) The name of the connection.
-* `api_destination_name` - (Required, ForceNew) The name of the API destination.
-* `description` - (Optional) The description of the API destination.
+* `connection_name` - (Required, ForceNew, String) The name of the connection.
+* `api_destination_name` - (Required, ForceNew, String) The name of the API destination.
+* `description` - (Optional, String) The description of the API destination.
 * `http_api_parameters` - (Required, Set) The parameters that are configured for the API destination. See [`http_api_parameters`](#http_api_parameters) below.
 
 ---
@@ -73,15 +73,15 @@ The following arguments are supported:
 
 The http_api_parameters supports the following:
 
-* `endpoint` - (Required) The endpoint of the API destination.
-* `method` - (Required) The HTTP request method. Valid values: `GET`, `POST`, `HEAD`, `DELETE`, `PUT`, `PATCH`.
+* `endpoint` - (Required, String) The endpoint of the API destination.
+* `method` - (Required, String) The HTTP request method. Valid values: `GET`, `POST`, `HEAD`, `DELETE`, `PUT`, `PATCH`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Api Destination.
-* `create_time` - The creation time of the Api Destination.
+* `create_time` - (Int) The creation time of the Api Destination.
 
 ## Timeouts
 

@@ -66,13 +66,13 @@ resource "alicloud_bp_studio_application" "default" {
 
 The following arguments are supported:
 
-* `application_name` - (Required, ForceNew) The name of the application.
-* `template_id` - (Required, ForceNew) The id of the template.
-* `resource_group_id` - (Optional, ForceNew, Computed) The id of the resource group.
-* `area_id` - (Optional, ForceNew) The id of the area.
+* `application_name` - (Required, ForceNew, String) The name of the application.
+* `template_id` - (Required, ForceNew, String) The id of the template.
+* `resource_group_id` - (Optional, ForceNew, Computed, String) The id of the resource group.
+* `area_id` - (Optional, ForceNew, String) The id of the area.
 * `instances` - (Optional, ForceNew) The instance list. Support the creation of instances in the existing vpc under the application. See [`instances`](#instances) below.
-* `configuration` - (Optional, ForceNew) The configuration of the application.
-* `variables` - (Optional, ForceNew) The variables of the application.
+* `configuration` - (Optional, ForceNew, Map) The configuration of the application.
+* `variables` - (Optional, ForceNew, Map) The variables of the application.
 
 ---
 
@@ -80,16 +80,16 @@ The following arguments are supported:
 
 The instances supports the following:
 
-* `id` - (Optional, ForceNew) The id of the instance.
-* `node_name` - (Optional, ForceNew) The name of the instance.
-* `node_type` - (Optional, ForceNew) The type of the instance.
+* `id` - (Optional, ForceNew, String) The id of the instance.
+* `node_name` - (Optional, ForceNew, String) The name of the instance.
+* `node_type` - (Optional, ForceNew, String) The type of the instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Application.
-* `status` - The status of the Application.
+* `status` - (String) The status of the Application.
 
 ## Timeouts
 

@@ -56,26 +56,26 @@ resource "alicloud_eflo_subnet" "default" {
 
 The following arguments are supported:
 
-* `cidr` - (Required, ForceNew) CIDR network segment.
-* `subnet_name` - (Required) The Subnet name.
-* `type` - (Optional, ForceNew) Eflo subnet usage type. optional value:
+* `cidr` - (Required, ForceNew, String) CIDR network segment.
+* `subnet_name` - (Required, String) The Subnet name.
+* `type` - (Optional, ForceNew, String) Eflo subnet usage type. optional value:
   - General type is not filled in
   - OOB:OOB type
   - LB: LB type
-* `zone_id` - (Required, ForceNew) The zone ID  of the resource.
-* `vpd_id` - (Required, ForceNew) The Eflo VPD ID.
+* `zone_id` - (Required, ForceNew, String) The zone ID  of the resource.
+* `vpd_id` - (Required, ForceNew, String) The Eflo VPD ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above.The value is formulated as `<vpd_id>:<subnet_id>`.
-* `create_time` - The creation time of the resource.
-* `gmt_modified` - Modification time.
-* `message` - Error message.
-* `resource_group_id` - Resource Group ID.
-* `status` - The status of the resource.
-* `subnet_id` - The id of the subnet.
+* `create_time` - (String) The creation time of the resource.
+* `gmt_modified` - (String) Modification time.
+* `message` - (String) Error message.
+* `resource_group_id` - (String) Resource Group ID.
+* `status` - (String) The status of the resource.
+* `subnet_id` - (String) The id of the subnet.
 
 ## Timeouts
 

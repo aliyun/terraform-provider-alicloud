@@ -69,12 +69,12 @@ resource "alicloud_cms_prometheus_view" "default" {
 
 The following arguments are supported:
 
-* `auth_free_read_policy` - (Optional) Read password-free address whitelist policy.
+* `auth_free_read_policy` - (Optional, String) Read password-free address whitelist policy.
 * `enable_auth_free_read` - (Optional, Bool) Specifies whether to enable password-free read access. Valid values: `true`, `false`.
 * `prometheus_instances` - (Required, Set) The list of Prometheus instances. See [`prometheus_instances`](#prometheus_instances) below.
-* `prometheus_view_name` - (Required) The name of the Prometheus view.
-* `version` - (Required, ForceNew) The version. Valid values: `V1`, `V2`.
-* `workspace` - (Required, ForceNew) The workspace to which the environment belongs.
+* `prometheus_view_name` - (Required, String) The name of the Prometheus view.
+* `version` - (Required, ForceNew, String) The version. Valid values: `V1`, `V2`.
+* `workspace` - (Required, ForceNew, String) The workspace to which the environment belongs.
 
 ---
 
@@ -82,17 +82,17 @@ The following arguments are supported:
 
 The prometheus_instances supports the following:
 
-* `prometheus_instance_id` - (Required) The ID of the prometheus instance.
-* `region_id` - (Required) The region ID of the prometheus instance.
-* `user_id` - (Required) The user ID of the prometheus instance.
+* `prometheus_instance_id` - (Required, String) The ID of the prometheus instance.
+* `region_id` - (Required, String) The region ID of the prometheus instance.
+* `user_id` - (Required, String) The user ID of the prometheus instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the instance was created.
-* `region_id` - The region ID.
+* `create_time` - (String) The time when the instance was created.
+* `region_id` - (String) The region ID.
 
 ## Timeouts
 

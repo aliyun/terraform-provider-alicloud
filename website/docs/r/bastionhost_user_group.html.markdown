@@ -71,15 +71,15 @@ resource "alicloud_bastionhost_user_group" "default" {
 
 The following arguments are supported:
 
-* `comment` - (Optional) Specify the New Group of Remark Information. Supports up to 500 Characters.
-* `instance_id` - (Required, ForceNew) Specify the New Group of the Bastion Host of Instance Id.
-* `user_group_name` - (Required) Specify the New Group Name. Supports up to 128 Characters.
+* `comment` - (Optional, String) Specify the New Group of Remark Information. Supports up to 500 Characters.
+* `instance_id` - (Required, ForceNew, String) Specify the New Group of the Bastion Host of Instance Id.
+* `user_group_name` - (Required, String) Specify the New Group Name. Supports up to 128 Characters.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
-* `user_group_id` - The User Group self ID.
+* `user_group_id` - (String) The User Group self ID.
 * `id` - The resource ID of User Group. The value formats as `<instance_id>:<user_group_id>`.
 
 ## Import

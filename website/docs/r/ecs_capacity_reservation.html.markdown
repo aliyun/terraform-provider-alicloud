@@ -61,29 +61,29 @@ resource "alicloud_ecs_capacity_reservation" "default" {
 
 The following arguments are supported:
 
-* `capacity_reservation_name` - (Optional) Capacity reservation service name.
-* `description` - (Optional) description of the capacity reservation instance.
-* `end_time` - (Optional) The expiration time of the capacity reservation service. The time format follows the ISO 8601 standard and must use UTC +0 time, in the format `yyyy-MM-ddTHH:mm:ssZ`. This parameter takes effect only when `end_time_type` is set to `Limited`. Example: `2021-10-30T06:32:00Z`.
-* `end_time_type` - (Optional) Release mode of capacity reservation service. Value range:Limited: release at specified time. The EndTime parameter must be specified at the same time.Unlimited: manual release. No time limit.
-* `instance_amount` - (Required) The total number of instances that need to be reserved within the capacity reservation.
-* `instance_type` - (Required, ForceNew) Instance type. Currently, you can only set the capacity reservation service for one instance type.
-* `match_criteria` - (ForceNew, Optional) The type of private resource pool generated after the capacity reservation service takes effect. Value range:Open: Open mode.Target: dedicated mode.Default value: `Open`
-* `platform` - (ForceNew, Optional) platform of the capacity reservation, value range `windows`, `linux`.
-* `resource_group_id` - (ForceNew, Optional) The resource group id.
-* `tags` - (Optional) The tag of the resource.
-* `dry_run` - (Optional) Specifies whether to pre-check the API request. Valid values: `true` and `false`.
-* `zone_ids` - (ForceNew, Required) The ID of the zone in the region to which the capacity reservation service belongs. Currently, it is only supported to create a capacity reservation service in one zone.
+* `capacity_reservation_name` - (Optional, Computed, String) Capacity reservation service name.
+* `description` - (Optional, String) description of the capacity reservation instance.
+* `end_time` - (Optional, Computed, String) The expiration time of the capacity reservation service. The time format follows the ISO 8601 standard and must use UTC +0 time, in the format `yyyy-MM-ddTHH:mm:ssZ`. This parameter takes effect only when `end_time_type` is set to `Limited`. Example: `2021-10-30T06:32:00Z`.
+* `end_time_type` - (Optional, Computed, String) Release mode of capacity reservation service. Value range:Limited: release at specified time. The EndTime parameter must be specified at the same time.Unlimited: manual release. No time limit.
+* `instance_amount` - (Required, Int) The total number of instances that need to be reserved within the capacity reservation.
+* `instance_type` - (Required, ForceNew, String) Instance type. Currently, you can only set the capacity reservation service for one instance type.
+* `match_criteria` - (ForceNew, Optional, Computed, String) The type of private resource pool generated after the capacity reservation service takes effect. Value range:Open: Open mode.Target: dedicated mode.Default value: `Open`
+* `platform` - (ForceNew, Optional, Computed, String) platform of the capacity reservation, value range `windows`, `linux`.
+* `resource_group_id` - (ForceNew, Optional, String) The resource group id.
+* `tags` - (Optional, Map) The tag of the resource.
+* `dry_run` - (Optional, Bool) Specifies whether to pre-check the API request. Valid values: `true` and `false`.
+* `zone_ids` - (ForceNew, Required, List) The ID of the zone in the region to which the capacity reservation service belongs. Currently, it is only supported to create a capacity reservation service in one zone.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above.
-* `payment_type` - The payment type of the resource
-* `start_time_type` - The capacity is scheduled to take effect. Possible values:-Now: Effective immediately.-Later: the specified time takes effect.
-* `status` - The status of the capacity reservation.
-* `time_slot` - This parameter is under test and is not yet open for use.
-* `start_time` - time of the capacity reservation which become active.
+* `payment_type` - (String) The payment type of the resource
+* `start_time_type` - (String) The capacity is scheduled to take effect. Possible values:-Now: Effective immediately.-Later: the specified time takes effect.
+* `status` - (String) The status of the capacity reservation.
+* `time_slot` - (String) This parameter is under test and is not yet open for use.
+* `start_time` - (String) time of the capacity reservation which become active.
 
 ## Timeouts
 

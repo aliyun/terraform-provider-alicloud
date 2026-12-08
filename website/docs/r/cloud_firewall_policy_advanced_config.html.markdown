@@ -51,7 +51,7 @@ Terraform cannot destroy resource `alicloud_cloud_firewall_policy_advanced_confi
 
 The following arguments are supported:
 
-* `internet_switch` - (Required) Access control policy strict mode of on-state. Valid values:
+* `internet_switch` - (Required, String) Access control policy strict mode of on-state. Valid values:
   - `on`: strict mode enabled.
   - `off`: strict mode is turned off.
 
@@ -66,6 +66,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Policy Advanced Config.
+* `delete` - (Defaults to 5 mins) Used when delete the Policy Advanced Config.
 * `update` - (Defaults to 5 mins) Used when update the Policy Advanced Config.
 
 ## Import

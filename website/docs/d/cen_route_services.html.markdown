@@ -31,19 +31,19 @@ output "first_cen_route_service_id" {
 
 The following arguments are supported:
 
-* `access_region_id` - (Optional) The region of the network instances that access the cloud services.
-* `cen_id` - (Required) The ID of the CEN instance.
-* `host` - (Optional) The domain name or IP address of the cloud service.
-* `host_region_id` - (Optional) The region of the cloud service.
-* `host_vpc_id` - (Optional) The VPC associated with the cloud service.
-* `status` - (Optional) The status of the cloud service. Valid values: `Active`, `Creating` and `Deleting`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `access_region_id` - (Optional, String) The region of the network instances that access the cloud services.
+* `cen_id` - (Required, String) The ID of the CEN instance.
+* `host` - (Optional, String) The domain name or IP address of the cloud service.
+* `host_region_id` - (Optional, String) The region of the cloud service.
+* `host_vpc_id` - (Optional, String) The VPC associated with the cloud service.
+* `status` - (Optional, String) The status of the cloud service. Valid values: `Active`, `Creating` and `Deleting`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of CEN Route Service IDs.
+* `ids` - (List) A list of CEN Route Service IDs.
 * `services` - A list of CEN Route Services.
 
 ---
@@ -52,13 +52,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The services supports the following attributes:
 
-* `id` - The ID of the route service.
-* `access_region_id` - The region of the network instances that access the cloud services.
-* `cen_id` - The ID of the CEN instance.
-* `cidrs` - The IP address of the cloud service.
-* `description` - The description of the cloud service.
-* `host` - The domain name or IP address of the cloud service.
-* `host_region_id` - The region of the cloud service.
-* `host_vpc_id` - The VPC associated with the cloud service.
-* `status` - The status of the cloud service.
-* `update_interval` - The update interval. Default value: `5`. The value cannot be modified.
+* `id` - (String) The ID of the route service.
+* `access_region_id` - (String) The region of the network instances that access the cloud services.
+* `cen_id` - (String) The ID of the CEN instance.
+* `cidrs` - (List) The IP address of the cloud service.
+* `description` - (String) The description of the cloud service.
+* `host` - (String) The domain name or IP address of the cloud service.
+* `host_region_id` - (String) The region of the cloud service.
+* `host_vpc_id` - (String) The VPC associated with the cloud service.
+* `status` - (String) The status of the cloud service.
+* `update_interval` - (String) The update interval. Default value: `5`. The value cannot be modified.

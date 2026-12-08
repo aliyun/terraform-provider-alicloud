@@ -89,16 +89,16 @@ resource "alicloud_ga_basic_endpoint_group" "default" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the basic GA instance.
+* `accelerator_id` - (Required, ForceNew, String) The ID of the basic GA instance.
 * `endpoint_group_region` - (Required, ForceNew, String) The ID of the region to which the endpoint group belongs.
 
   You can call the [ListAvailableBusiRegions](https://www.alibabacloud.com/help/en/doc-detail/2253223.html) operation to query the region ID.
-* `endpoint_type` - (Optional, ForceNew, String) The type of the endpoint. Valid values:
+* `endpoint_type` - (Optional, ForceNew, Computed, String) The type of the endpoint. Valid values:
   - `ENI`: elastic network interface (ENI).
   - `SLB`: Classic Load Balancer (CLB) instance.
   - `ECS`: Elastic Compute Service (ECS) instance.
-* `endpoint_address` - (Optional, ForceNew) The address of the endpoint.
-* `endpoint_sub_address` - (Optional, ForceNew, String) The secondary address of the endpoint.
+* `endpoint_address` - (Optional, ForceNew, Computed, String) The address of the endpoint.
+* `endpoint_sub_address` - (Optional, ForceNew, Computed, String) The secondary address of the endpoint.
 
   This parameter is required only if the accelerated IP address is associated with the secondary private IP address of an ECS instance or an ENI.
   - If you set the endpoint type to `ECS`, you can set `endpoint_sub_address` to the secondary private IP address of the primary ENI. If you leave this parameter empty, the primary private IP address of the primary ENI is used.
@@ -115,7 +115,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Basic Endpoint Group.
-* `status` - The status of the Basic Endpoint Group.
+* `status` - (String) The status of the Basic Endpoint Group.
 
 ## Timeouts
 

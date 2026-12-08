@@ -30,6 +30,9 @@ terraform {
     alicloud = {
       source = "aliyun/alicloud"
     }
+    random = {
+      source = "hashicorp/random"
+    }
   }
 }
 
@@ -63,6 +66,9 @@ terraform {
   required_providers {
     alicloud = {
       source = "aliyun/alicloud"
+    }
+    random = {
+      source = "hashicorp/random"
     }
   }
 }
@@ -111,26 +117,26 @@ to create SLS project, store and store index one-click, like ECS instances.
 The following arguments are supported:
 
 * `policy` - (Optional, String, Available since v1.197.0) The project's access policy as a JSON string. Use `jsonencode` to encode a Terraform object or provide a JSON heredoc. Terraform checks the JSON syntax during planning.
-* `description` - (Optional) Description.
+* `description` - (Optional, String) Description.
 * `project_name` - (Optional, Computed, ForceNew, String, Available since v1.212.0) The globally unique project name. Specify exactly one of `project_name` and the deprecated `name`; use `project_name` for new configurations. Changing the name replaces the project. The naming rules are as follows:
   - The project name must be globally unique.
   - The name can contain only lowercase letters, digits, and hyphens (-).
   - It must start and end with a lowercase letter or number.
   - The value contains 3 to 63 characters.
-* `resource_group_id` - (Optional, Computed, Available since v1.212.0) The ID of the resource group.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.212.0) The ID of the resource group.
 * `tags` - (Optional, Map) Tag.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `name` - (Deprecated since v1.223.0). Field `name` has been deprecated from provider version 1.223.0. New field `project_name` instead.
+* `name` - (Deprecated since v1.223.0, String). Field `name` has been deprecated from provider version 1.223.0. New field `project_name` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - CreateTime.
-* `status` - The status of the resource.
+* `create_time` - (String) CreateTime.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

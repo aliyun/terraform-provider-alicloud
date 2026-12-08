@@ -30,10 +30,10 @@ output "cms_hybrid_monitor_sls_task_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Hybrid Monitor Sls Task IDs.
-* `keyword` - (Optional) The keyword that is used to search for metric import tasks.
-* `namespace` - (Optional) The name of the namespace.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Hybrid Monitor Sls Task IDs.
+* `keyword` - (Optional, String) The keyword that is used to search for metric import tasks.
+* `namespace` - (Optional, String) The name of the namespace.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -48,32 +48,32 @@ The following attributes are exported in addition to the arguments listed above:
 The tasks supports the following attributes:
 
 * `attach_labels` - The tags of the metric import task.
-* `collect_interval` - The interval between the cloud monitoring plug-in collecting host monitoring data.
-* `collect_target_endpoint` - The address where the cloudmonitor Plug-In collects the monitoring data of the host.
-* `collect_target_path` - When the cloud monitor Agent collects, the relative path of the collection.
-* `collect_target_type` - The type of the monitoring data. Valid values: `Spring`, `Tomcat`, `Nginx`, `Tengine`, `JVM`, `Redis`, `MySQL`, and `AWS`.
-* `collect_timout` - The timeout period for the cloudmonitor plug-in to collect host monitoring data.
-* `create_time` - Create the timestamp of the monitoring task. Unit: milliseconds.
-* `description` - Monitoring task description.
-* `extra_info` - Additional information for the instance.
-* `group_id` - The ID of the application Group.
-* `hybrid_monitor_sls_task_id` - The ID of the monitoring task.
-* `id` - The ID of the Hybrid Monitor Sls Task.
-* `instances` - A list of instances where monitoring data is collected in batches.
-* `log_file_path` - The path where on-premises log data is stored. On-premises log data is stored in the specified path of the host where CloudMonitor is deployed.
-* `log_process` - Local Log Monitoring and calculation method.
-* `log_sample` - The sample on-premises log.
-* `log_split` - The local log data is divided according to different matching patterns.
+* `collect_interval` - (Int) The interval between the cloud monitoring plug-in collecting host monitoring data.
+* `collect_target_endpoint` - (String) The address where the cloudmonitor Plug-In collects the monitoring data of the host.
+* `collect_target_path` - (String) When the cloud monitor Agent collects, the relative path of the collection.
+* `collect_target_type` - (String) The type of the monitoring data. Valid values: `Spring`, `Tomcat`, `Nginx`, `Tengine`, `JVM`, `Redis`, `MySQL`, and `AWS`.
+* `collect_timout` - (Int) The timeout period for the cloudmonitor plug-in to collect host monitoring data.
+* `create_time` - (String) Create the timestamp of the monitoring task. Unit: milliseconds.
+* `description` - (String) Monitoring task description.
+* `extra_info` - (String) Additional information for the instance.
+* `group_id` - (String) The ID of the application Group.
+* `hybrid_monitor_sls_task_id` - (String) The ID of the monitoring task.
+* `id` - (String) The ID of the Hybrid Monitor Sls Task.
+* `instances` - (List) A list of instances where monitoring data is collected in batches.
+* `log_file_path` - (String) The path where on-premises log data is stored. On-premises log data is stored in the specified path of the host where CloudMonitor is deployed.
+* `log_process` - (String) Local Log Monitoring and calculation method.
+* `log_sample` - (String) The sample on-premises log.
+* `log_split` - (String) The local log data is divided according to different matching patterns.
 * `match_express` - The matching condition of the instance in the application Group.
-* `match_express_relation` - The filter condition of the instance of the monitoring task.
-* `namespace` - The namespace to which the host belongs.
-* `network_type` - The network type of the host.
-* `sls_process` - The configurations of the logs that are imported from Log Service.
+* `match_express_relation` - (String) The filter condition of the instance of the monitoring task.
+* `namespace` - (String) The namespace to which the host belongs.
+* `network_type` - (String) The network type of the host.
+* `sls_process` - (String) The configurations of the logs that are imported from Log Service.
 * `sls_process_config` - The configurations of the logs that are imported from Log Service.
-* `task_name` - The name of the metric import task.
-* `task_type` - Monitoring Task type.
-* `upload_region` - The region where the host resides.
-* `yarm_config` - The configuration file of the Alibaba Cloud service that you want to monitor by using Hybrid Cloud Monitoring.
+* `task_name` - (String) The name of the metric import task.
+* `task_type` - (String) Monitoring Task type.
+* `upload_region` - (String) The region where the host resides.
+* `yarm_config` - (String) The configuration file of the Alibaba Cloud service that you want to monitor by using Hybrid Cloud Monitoring.
 
 ---
 
@@ -81,8 +81,8 @@ The tasks supports the following attributes:
 
 The attach_labels supports the following attributes:
 
-* `name` - The key of the tag.
-* `value` - The value of the tag.
+* `name` - (String) The key of the tag.
+* `value` - (String) The value of the tag.
 
 ---
 
@@ -90,9 +90,9 @@ The attach_labels supports the following attributes:
 
 The match_express supports the following attributes:
 
-* `function` - The method that is used to match the instance name.
-* `name` - The name of the instance.
-* `value` - The keyword that corresponds to the instance name.
+* `function` - (String) The method that is used to match the instance name.
+* `name` - (String) The name of the instance.
+* `value` - (String) The keyword that corresponds to the instance name.
 
 ---
 
@@ -111,8 +111,8 @@ The sls_process_config supports the following attributes:
 
 The express supports the following attributes:
 
-* `alias` - The alias of the extended field that specifies the result of basic operations that are performed on aggregation results.
-* `express` - The extended field that specifies the result of basic operations that are performed on aggregation results.
+* `alias` - (String) The alias of the extended field that specifies the result of basic operations that are performed on aggregation results.
+* `express` - (String) The extended field that specifies the result of basic operations that are performed on aggregation results.
 
 ---
 
@@ -121,7 +121,7 @@ The express supports the following attributes:
 The filter supports the following attributes:
 
 * `filters` - The conditions that are used to filter logs imported from Log Service.
-* `relation` - The relationship between multiple filter conditions.
+* `relation` - (String) The relationship between multiple filter conditions.
 
 ---
 
@@ -129,9 +129,9 @@ The filter supports the following attributes:
 
 The filters supports the following attributes:
 
-* `operator` - The method that is used to filter logs imported from Log Service.
-* `sls_key_name` - The name of the key that is used to filter logs imported from Log Service.
-* `value` - The value of the key that is used to filter logs imported from Log Service.
+* `operator` - (String) The method that is used to filter logs imported from Log Service.
+* `sls_key_name` - (String) The name of the key that is used to filter logs imported from Log Service.
+* `value` - (String) The value of the key that is used to filter logs imported from Log Service.
 
 ---
 
@@ -139,8 +139,8 @@ The filters supports the following attributes:
 
 The group_by supports the following attributes:
 
-* `alias` - The alias of the aggregation result.
-* `sls_key_name` - The name of the key that is used to aggregate logs imported from Log Service.
+* `alias` - (String) The alias of the aggregation result.
+* `sls_key_name` - (String) The name of the key that is used to aggregate logs imported from Log Service.
 
 ---
 
@@ -148,8 +148,8 @@ The group_by supports the following attributes:
 
 The statistics supports the following attributes:
 
-* `parameter_one` - The value of the function that is used to aggregate logs imported from Log Service.
-* `parameter_two` - The value of the function that is used to aggregate logs imported from Log Service.
-* `sls_key_name` - The name of the key that is used to aggregate logs imported from Log Service.
-* `alias` - The alias of the aggregation result.
-* `function` - The function that is used to aggregate log data within a statistical period.
+* `parameter_one` - (String) The value of the function that is used to aggregate logs imported from Log Service.
+* `parameter_two` - (String) The value of the function that is used to aggregate logs imported from Log Service.
+* `sls_key_name` - (String) The name of the key that is used to aggregate logs imported from Log Service.
+* `alias` - (String) The alias of the aggregation result.
+* `function` - (String) The function that is used to aggregate log data within a statistical period.

@@ -60,17 +60,17 @@ resource "alicloud_sls_metric_store" "default" {
 
 The following arguments are supported:
 
-* `project_name` - (Required, ForceNew) The name of the SLS project.
-* `metric_store_name` - (Required, ForceNew) The name of the MetricStore.
-* `ttl` - (Required) The data retention period in days. Minimum value is 1.
-* `shard_count` - (Required, ForceNew) The number of shards for the MetricStore.
-* `auto_split` - (Optional) Specifies whether to automatically split shards. Default value: `true`.
-* `max_split_shard_count` - (Optional) The maximum number of shards to split when auto-split is enabled. Valid values: `0` to `256`. Default value: `64`.
-* `append_meta` - (Optional) Specifies whether to record the IP address of the requester. Default value: `false`.
-* `hot_ttl` - (Optional) The data retention period in the hot storage tier, in days. Minimum value is `7`. Set to `-1` to retain data in the hot storage tier for the entire TTL.
-* `infrequent_access_ttl` - (Optional) The data retention period in the Infrequent Access (IA) storage tier, in days. It must be greater than `60`, and `hot_ttl + infrequent_access_ttl` must not be greater than `ttl`.
-* `mode` - (Optional, ForceNew) The type of the MetricStore. Valid values: `standard`. Default value: `standard`.
-* `encrypt_conf` - (Optional) The encryption configuration. See [`encrypt_conf`](#encrypt_conf) below.
+* `project_name` - (Required, ForceNew, String) The name of the SLS project.
+* `metric_store_name` - (Required, ForceNew, String) The name of the MetricStore.
+* `ttl` - (Required, Int) The data retention period in days. Minimum value is 1.
+* `shard_count` - (Required, ForceNew, Int) The number of shards for the MetricStore.
+* `auto_split` - (Optional, Bool) Specifies whether to automatically split shards. Default value: `true`.
+* `max_split_shard_count` - (Optional, Int) The maximum number of shards to split when auto-split is enabled. Valid values: `0` to `256`. Default value: `64`.
+* `append_meta` - (Optional, Bool) Specifies whether to record the IP address of the requester. Default value: `false`.
+* `hot_ttl` - (Optional, Computed, Int) The data retention period in the hot storage tier, in days. Minimum value is `7`. Set to `-1` to retain data in the hot storage tier for the entire TTL.
+* `infrequent_access_ttl` - (Optional, Int) The data retention period in the Infrequent Access (IA) storage tier, in days. It must be greater than `60`, and `hot_ttl + infrequent_access_ttl` must not be greater than `ttl`.
+* `mode` - (Optional, ForceNew, Computed, String) The type of the MetricStore. Valid values: `standard`. Default value: `standard`.
+* `encrypt_conf` - (Optional, Computed) The encryption configuration. See [`encrypt_conf`](#encrypt_conf) below.
 
 ---
 
@@ -78,8 +78,8 @@ The following arguments are supported:
 
 The `encrypt_conf` block supports:
 
-* `enable` - (Required) Specifies whether to enable encryption.
-* `encrypt_type` - (Optional, ForceNew) The encryption algorithm. Valid values: `default`.
+* `enable` - (Required, Bool) Specifies whether to enable encryption.
+* `encrypt_type` - (Optional, ForceNew, String) The encryption algorithm. Valid values: `default`.
 * `user_cmk_info` - (Optional, ForceNew) The BYOK (Bring Your Own Key) configuration. See [`user_cmk_info`](#encrypt_conf-user_cmk_info) below.
 
 ---
@@ -88,17 +88,17 @@ The `encrypt_conf` block supports:
 
 The encrypt_conf-user_cmk_info supports the following:
 
-* `cmk_key_id` - (Optional, ForceNew) The ID of the CMK (Customer Master Key).
-* `arn` - (Optional) The ARN of the RAM role that is authorized to use the CMK.
-* `region_id` - (Optional, ForceNew) The region ID of the CMK.
+* `cmk_key_id` - (Optional, ForceNew, Computed, String) The ID of the CMK (Customer Master Key).
+* `arn` - (Optional, Computed, String) The ARN of the RAM role that is authorized to use the CMK.
+* `region_id` - (Optional, ForceNew, Computed, String) The region ID of the CMK.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the MetricStore. The value is formatted as `<project_name>:<metric_store_name>`.
-* `create_time` - The time when the MetricStore was created.
-* `last_modify_time` - The time when the MetricStore was last modified.
+* `create_time` - (Int) The time when the MetricStore was created.
+* `last_modify_time` - (Int) The time when the MetricStore was last modified.
 
 ## Timeouts
 

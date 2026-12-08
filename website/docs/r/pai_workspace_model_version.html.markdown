@@ -99,12 +99,12 @@ resource "alicloud_pai_workspace_model_version" "default" {
 
 The following arguments are supported:
 
-* `approval_status` - (Optional) The approval status. Valid values:
+* `approval_status` - (Optional, Computed, String) The approval status. Valid values:
   - Pending: To be determined.
   - Approved: Allow to go online.
   - Rejected: Online is not allowed.
 * `extra_info` - (Optional, Map) Other information.
-* `format_type` - (Optional, ForceNew) The format of the model. Valid values:
+* `format_type` - (Optional, ForceNew, String) The format of the model. Valid values:
   - OfflineModel
   - SavedModel
   - Keras H5
@@ -115,7 +115,7 @@ The following arguments are supported:
   - PMML
   - AlinkModel
   - ONNX
-* `framework_type` - (Optional, ForceNew) The framework of the model. Valid values:
+* `framework_type` - (Optional, ForceNew, String) The framework of the model. Valid values:
   - Pytorch
   - XGBoost
   - Keras
@@ -126,17 +126,17 @@ The following arguments are supported:
 * `inference_spec` - (Optional, Map) Describes how to apply to downstream inference services.
 * `labels` - (Optional, List) List of model version labels. See [`labels`](#labels) below.
 * `metrics` - (Optional, Map) The metrics for the model. The serialized length is limited to 8192.
-* `model_id` - (Required, ForceNew) The model ID.
-* `options` - (Optional) The extended field. This is a JSON string.
-* `source_id` - (Optional) The source ID.
-* `source_type` - (Optional) The type of the model source. Valid values:
+* `model_id` - (Required, ForceNew, String) The model ID.
+* `options` - (Optional, String) The extended field. This is a JSON string.
+* `source_id` - (Optional, String) The source ID.
+* `source_type` - (Optional, Computed, String) The type of the model source. Valid values:
   - Custom: Custom.
   - PAIFlow:PAI workflow.
   - TrainingService:PAI training service.
 * `training_spec` - (Optional, Map) The training configurations. Used for fine-tuning and incremental training.
-* `uri` - (Required, ForceNew) The URI of the model version.
-* `version_description` - (Optional) The version descriptions.
-* `version_name` - (Optional, ForceNew, Computed) The Model version.
+* `uri` - (Required, ForceNew, String) The URI of the model version.
+* `version_description` - (Optional, String) The version descriptions.
+* `version_name` - (Optional, ForceNew, Computed, String) The Model version.
 
 ---
 
@@ -144,8 +144,8 @@ The following arguments are supported:
 
 The labels supports the following:
 
-* `key` - (Optional) label key.
-* `value` - (Optional) label value.
+* `key` - (Optional, String) label key.
+* `value` - (Optional, String) label value.
 
 ## Attributes Reference
 

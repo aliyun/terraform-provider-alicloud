@@ -77,11 +77,11 @@ EOF
 
 The following arguments are supported:
 
-* `aliyun_lang` - (Optional) The locale. The default is Chinese zh | en.
-* `config_yaml` - (Required) Yaml configuration string.
-* `env_custom_job_name` - (Required, ForceNew) Custom job name.
-* `environment_id` - (Required, ForceNew) Environment id.
-* `status` - (Optional, Computed) Status: run, stop.
+* `aliyun_lang` - (Optional, String) The locale. The default is Chinese zh | en.
+* `config_yaml` - (Required, String) Yaml configuration string.
+* `env_custom_job_name` - (Required, ForceNew, String) Custom job name.
+* `environment_id` - (Required, ForceNew, String) Environment id.
+* `status` - (Optional, Computed, String) Status: run, stop.
 
 ## Attributes Reference
 

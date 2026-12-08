@@ -143,43 +143,43 @@ resource "alicloud_dts_migration_job" "example" {
 
 The following arguments supported:
 
-* `dts_instance_id` - (Required, ForceNew) The Migration instance ID. The ID of `alicloud_dts_migration_instance`.
-* `dts_job_name` - (Optional, ForceNew) The name of migration job.
-* `instance_class` - (Optional) The instance class. Valid values: `large`, `medium`, `small`, `xlarge`, `xxlarge`.
-* `checkpoint` - (Optional, ForceNew) Start time in Unix timestamp format.
-* `data_initialization` - (Required, ForceNew) Whether to execute DTS supports schema migration.
-* `structure_initialization` - (Required, ForceNew) Whether to perform a database table structure to migrate.
-* `data_synchronization` - (Required, ForceNew) Whether to perform incremental data migration.
-* `db_list` - (Required, ForceNew) Migration object, in the format of JSON strings. For detailed definition instructions, please refer to [the description of migration, migration or subscription objects](https://help.aliyun.com/document_detail/209545.html).
+* `dts_instance_id` - (Required, ForceNew, String) The Migration instance ID. The ID of `alicloud_dts_migration_instance`.
+* `dts_job_name` - (Optional, ForceNew, Computed, String) The name of migration job.
+* `instance_class` - (Optional, Computed, String) The instance class. Valid values: `large`, `medium`, `small`, `xlarge`, `xxlarge`.
+* `checkpoint` - (Optional, ForceNew, Computed, String) Start time in Unix timestamp format.
+* `data_initialization` - (Required, ForceNew, Bool) Whether to execute DTS supports schema migration.
+* `structure_initialization` - (Required, ForceNew, Bool) Whether to perform a database table structure to migrate.
+* `data_synchronization` - (Required, ForceNew, Bool) Whether to perform incremental data migration.
+* `db_list` - (Required, ForceNew, String) Migration object, in the format of JSON strings. For detailed definition instructions, please refer to [the description of migration, migration or subscription objects](https://help.aliyun.com/document_detail/209545.html).
 * `data_check_configure` - (Optional, String, ForceNew, Available since v2.1.1) The data verification configuration of the migration job, in the format of a JSON string, such as parameter limits or alarm configurations. The `dataCheckDbList` field is required when this argument is set. For more information, see the DataCheckConfigure parameter description [datacheckconfigure-parameter](https://help.aliyun.com/zh/dts/developer-reference/datacheckconfigure-parameter).
-* `source_endpoint_ssl` - (Optional, Computed, Available since v1.287.0) The connection method of the source instance. Valid values: `0` (an unencrypted connection), `1` (an SSL-secured connection). Only supported when the source endpoint is accessed as a cloud instance or as a self-managed database hosted on ECS.
-* `destination_endpoint_ssl` - (Optional, Computed, Available since v1.287.0) The connection method of the destination instance. Valid values: `0` (an unencrypted connection), `1` (an SSL-secured connection), `3` (a connection using SCRAM-SHA-256, for a Kafka destination only). `1` is only supported when the destination endpoint is accessed as a cloud instance or as a self-managed database hosted on ECS.
-* `source_endpoint_instance_type` - (Required, ForceNew) The type of source instance. Valid values: `CEN`, `DG`, `DISTRIBUTED_DMSLOGICDB`, `ECS`, `EXPRESS`, `MONGODB`, `OTHER`, `PolarDB`, `POLARDBX20`, `RDS`.
-* `source_endpoint_engine_name` - (Required, ForceNew) The type of source database. Valid values: `AS400`, `DB2`, `DMSPOLARDB`, `HBASE`, `MARIADB`, `MONGODB`, `MSSQL`, `MySQL`, `ORACLE`, `PolarDB`, `POLARDBX20`, `POLARDB_O`, `POSTGRESQL`, `TERADATA`.
-* `source_endpoint_instance_id` - (Optional, ForceNew) The ID of source instance.
-* `source_endpoint_region` - (Optional, ForceNew) The region of source instance.
-* `source_endpoint_ip` - (Optional, ForceNew) The ip of source endpoint.
-* `source_endpoint_port` - (Optional, ForceNew) The port of source endpoint.
-* `source_endpoint_oracle_sid` - (Optional, ForceNew) The SID of Oracle database.
-* `source_endpoint_database_name` - (Optional, ForceNew) The name of migrate the database.
-* `source_endpoint_user_name` - (Optional, ForceNew) The username of database account.
-* `source_endpoint_password` - (Optional) The password of database account.
-* `source_endpoint_owner_id` - (Optional, ForceNew) The Alibaba Cloud account ID to which the source instance belongs.
-* `source_endpoint_role` - (Optional, ForceNew) The name of the role configured for the cloud account to which the source instance belongs.
-* `src_primary_vswitch_id` - (Optional, ForceNew, Available since v1.289.0) The ID of the primary vSwitch on the source side of a VPC NAT connection.
-* `src_secondary_vswitch_id` - (Optional, ForceNew, Available since v1.289.0) The ID of the secondary vSwitch on the source side of a VPC NAT connection.
-* `destination_endpoint_instance_type` - (Required, ForceNew) The type of destination instance. Valid values: `ADS`, `CEN`, `DATAHUB`, `DG`, `ECS`, `EXPRESS`, `GREENPLUM`, `MONGODB`, `OTHER`, `PolarDB`, `POLARDBX20`, `RDS`.
-* `destination_endpoint_engine_name` - (Required, ForceNew) The type of destination database. Valid values: `ADS`, `ADB30`, `AS400`, `DATAHUB`, `DB2`, `GREENPLUM`, `KAFKA`, `MARIADB`, `MONGODB`, `MSSQL`, `MySQL`, `ORACLE`, `PolarDB`, `POLARDBX20`, `POLARDB_O`, `PostgreSQL`.
-* `destination_endpoint_instance_id` - (Optional, ForceNew) The ID of destination instance.
-* `destination_endpoint_region` - (Optional, ForceNew) The region of destination instance.
-* `destination_endpoint_ip` - (Optional, ForceNew) The ip of source endpoint.
-* `destination_endpoint_port` - (Optional, ForceNew) The port of source endpoint.
-* `destination_endpoint_database_name` - (Optional, ForceNew) The name of migrate the database.
-* `destination_endpoint_user_name` - (Optional, ForceNew) The username of database account.
-* `destination_endpoint_password` - (Optional) The password of database account.
-* `destination_endpoint_oracle_sid` - (Optional, ForceNew) The SID of Oracle database.
-* `dest_primary_vswitch_id` - (Optional, ForceNew, Available since v1.289.0) The ID of the primary vSwitch on the destination side of a VPC NAT connection.
-* `dest_secondary_vswitch_id` - (Optional, ForceNew, Available since v1.289.0) The ID of the secondary vSwitch on the destination side of a VPC NAT connection.
+* `source_endpoint_ssl` - (Optional, Computed, String, Available since v1.287.0) The connection method of the source instance. Valid values: `0` (an unencrypted connection), `1` (an SSL-secured connection). Only supported when the source endpoint is accessed as a cloud instance or as a self-managed database hosted on ECS.
+* `destination_endpoint_ssl` - (Optional, Computed, String, Available since v1.287.0) The connection method of the destination instance. Valid values: `0` (an unencrypted connection), `1` (an SSL-secured connection), `3` (a connection using SCRAM-SHA-256, for a Kafka destination only). `1` is only supported when the destination endpoint is accessed as a cloud instance or as a self-managed database hosted on ECS.
+* `source_endpoint_instance_type` - (Required, ForceNew, String) The type of source instance. Valid values: `CEN`, `DG`, `DISTRIBUTED_DMSLOGICDB`, `ECS`, `EXPRESS`, `MONGODB`, `OTHER`, `PolarDB`, `POLARDBX20`, `RDS`.
+* `source_endpoint_engine_name` - (Required, ForceNew, String) The type of source database. Valid values: `AS400`, `DB2`, `DMSPOLARDB`, `HBASE`, `MARIADB`, `MONGODB`, `MSSQL`, `MySQL`, `ORACLE`, `PolarDB`, `POLARDBX20`, `POLARDB_O`, `POSTGRESQL`, `TERADATA`.
+* `source_endpoint_instance_id` - (Optional, ForceNew, String) The ID of source instance.
+* `source_endpoint_region` - (Optional, ForceNew, String) The region of source instance.
+* `source_endpoint_ip` - (Optional, ForceNew, String) The ip of source endpoint.
+* `source_endpoint_port` - (Optional, ForceNew, String) The port of source endpoint.
+* `source_endpoint_oracle_sid` - (Optional, ForceNew, String) The SID of Oracle database.
+* `source_endpoint_database_name` - (Optional, ForceNew, String) The name of migrate the database.
+* `source_endpoint_user_name` - (Optional, ForceNew, String) The username of database account.
+* `source_endpoint_password` - (Optional, String) The password of database account.
+* `source_endpoint_owner_id` - (Optional, ForceNew, String) The Alibaba Cloud account ID to which the source instance belongs.
+* `source_endpoint_role` - (Optional, ForceNew, String) The name of the role configured for the cloud account to which the source instance belongs.
+* `src_primary_vswitch_id` - (Optional, ForceNew, String, Available since v1.289.0) The ID of the primary vSwitch on the source side of a VPC NAT connection.
+* `src_secondary_vswitch_id` - (Optional, ForceNew, String, Available since v1.289.0) The ID of the secondary vSwitch on the source side of a VPC NAT connection.
+* `destination_endpoint_instance_type` - (Required, ForceNew, String) The type of destination instance. Valid values: `ADS`, `CEN`, `DATAHUB`, `DG`, `ECS`, `EXPRESS`, `GREENPLUM`, `MONGODB`, `OTHER`, `PolarDB`, `POLARDBX20`, `RDS`.
+* `destination_endpoint_engine_name` - (Required, ForceNew, String) The type of destination database. Valid values: `ADS`, `ADB30`, `AS400`, `DATAHUB`, `DB2`, `GREENPLUM`, `KAFKA`, `MARIADB`, `MONGODB`, `MSSQL`, `MySQL`, `ORACLE`, `PolarDB`, `POLARDBX20`, `POLARDB_O`, `PostgreSQL`.
+* `destination_endpoint_instance_id` - (Optional, ForceNew, String) The ID of destination instance.
+* `destination_endpoint_region` - (Optional, ForceNew, String) The region of destination instance.
+* `destination_endpoint_ip` - (Optional, ForceNew, String) The ip of source endpoint.
+* `destination_endpoint_port` - (Optional, ForceNew, String) The port of source endpoint.
+* `destination_endpoint_database_name` - (Optional, ForceNew, String) The name of migrate the database.
+* `destination_endpoint_user_name` - (Optional, ForceNew, String) The username of database account.
+* `destination_endpoint_password` - (Optional, String) The password of database account.
+* `destination_endpoint_oracle_sid` - (Optional, ForceNew, String) The SID of Oracle database.
+* `dest_primary_vswitch_id` - (Optional, ForceNew, String, Available since v1.289.0) The ID of the primary vSwitch on the destination side of a VPC NAT connection.
+* `dest_secondary_vswitch_id` - (Optional, ForceNew, String, Available since v1.289.0) The ID of the secondary vSwitch on the destination side of a VPC NAT connection.
 
   -> **NOTE:** `src_primary_vswitch_id`, `src_secondary_vswitch_id`, `dest_primary_vswitch_id` and `dest_secondary_vswitch_id` are only used when the job is created. They are not refreshed from the server, and are not populated by `terraform import`.
 
@@ -199,6 +199,13 @@ The following arguments supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Migration Job.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 10 mins) Used when create the resource.
+* `update` - (Defaults to 10 mins) Used when update the resource.
 
 ## Import
 

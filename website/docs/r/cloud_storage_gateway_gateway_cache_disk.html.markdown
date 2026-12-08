@@ -76,12 +76,12 @@ resource "alicloud_cloud_storage_gateway_gateway_cache_disk" "default" {
 
 The following arguments are supported:
 
-* `gateway_id` - (Required, ForceNew) The ID of the gateway.
+* `gateway_id` - (Required, ForceNew, String) The ID of the gateway.
 * `cache_disk_size_in_gb` - (Required, Int) The capacity of the cache disk.
-* `cache_disk_category` - (Optional, ForceNew) The type of the cache disk. Valid values: `cloud_efficiency`, `cloud_ssd`, `cloud_essd`.
+* `cache_disk_category` - (Optional, ForceNew, Computed, String) The type of the cache disk. Valid values: `cloud_efficiency`, `cloud_ssd`, `cloud_essd`.
 
   -> **NOTE:** From version 1.227.0, `cache_disk_category` can be set to `cloud_essd`.
-* `performance_level` - (Optional, ForceNew, Available since v1.227.0) The performance level (PL) of the Enterprise SSD (ESSD). Valid values: `PL1`, `PL2`, `PL3`.
+* `performance_level` - (Optional, ForceNew, String, Available since v1.227.0) The performance level (PL) of the Enterprise SSD (ESSD). Valid values: `PL1`, `PL2`, `PL3`.
 
   -> **NOTE:** If `cache_disk_category` is set to `cloud_essd`, `performance_level` is required.
 
@@ -90,9 +90,9 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Gateway Cache Disk. It formats as `<gateway_id>:<cache_id>:<local_file_path>`.
-* `cache_id` - The ID of the cache disk.
-* `local_file_path` - The path of the cache disk.
-* `status` - The status of the Gateway Cache Disk.
+* `cache_id` - (String) The ID of the cache disk.
+* `local_file_path` - (String) The path of the cache disk.
+* `status` - (Int) The status of the Gateway Cache Disk.
 
 ## Import
 

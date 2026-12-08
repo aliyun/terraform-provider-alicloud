@@ -66,24 +66,24 @@ resource "alicloud_esa_video_processing" "default" {
 
 The following arguments are supported:
 
-* `flv_seek_end` - (Optional) Custom FLV end parameters.
-* `flv_seek_start` - (Optional) Custom FLV start parameters.
-* `flv_video_seek_mode` - (Optional) FLV drag mode. Value range:
+* `flv_seek_end` - (Optional, String) Custom FLV end parameters.
+* `flv_seek_start` - (Optional, String) Custom FLV start parameters.
+* `flv_video_seek_mode` - (Optional, String) FLV drag mode. Value range:
   - `by_byte`: Drag by byte.
   - `by_time`: Drag by time.
-* `mp4_seek_end` - (Optional) Custom mp4 end parameters.
-* `mp4_seek_start` - (Optional) Custom mp4 start parameters.
-* `rule` - (Optional) Rule content, using conditional expressions to match user requests. When adding global configuration, this parameter does not need to be set. There are two usage scenarios:
+* `mp4_seek_end` - (Optional, String) Custom mp4 end parameters.
+* `mp4_seek_start` - (Optional, String) Custom mp4 start parameters.
+* `rule` - (Optional, String) Rule content, using conditional expressions to match user requests. When adding global configuration, this parameter does not need to be set. There are two usage scenarios:
   - Match all incoming requests: value set to true
   - Match specified request: Set the value to a custom expression, for example: (http.host eq \"video.example.com\")
-* `rule_enable` - (Optional) Rule switch. When adding global configuration, this parameter does not need to be set. Value range:
+* `rule_enable` - (Optional, String) Rule switch. When adding global configuration, this parameter does not need to be set. Value range:
   - `on`: open.
   - `off`: close.
-* `rule_name` - (Optional) Rule name. When adding global configuration, this parameter does not need to be set.
+* `rule_name` - (Optional, String) Rule name. When adding global configuration, this parameter does not need to be set.
 * `sequence` - (Optional, Int) The rule execution order prioritizes lower numerical values. It is only applicable when setting or modifying the order of individual rule configurations.
-* `site_id` - (Required, ForceNew) The site ID, which can be obtained by calling the ListSites API.
+* `site_id` - (Required, ForceNew, String) The site ID, which can be obtained by calling the ListSites API.
 * `site_version` - (Optional, ForceNew, Int) The version number of the site configuration. For sites that have enabled configuration version management, this parameter can be used to specify the effective version of the configuration site, which defaults to `version` 0.
-* `video_seek_enable` - (Optional) Drag and drop the play function switch. Value range:
+* `video_seek_enable` - (Optional, String) Drag and drop the play function switch. Value range:
   - `on`: open.
   - `off`: close.
 
@@ -92,7 +92,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<config_id>`.
-* `config_id` - Config Id
+* `config_id` - (Int) Config Id
 
 ## Timeouts
 

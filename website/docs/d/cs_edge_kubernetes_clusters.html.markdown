@@ -33,17 +33,17 @@ output "output" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) Cluster IDs to filter.
-* `name_regex` - (Optional) A regex string to filter results by cluster name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `enable_details` - (Optional) Boolean, false by default, only `id` and `name` are exported. Set to true if more details are needed, e.g., `vpc_id`, `security_group_id`, `connections`. See full list in attributes.
+* `ids` - (Optional, Computed, List) Cluster IDs to filter.
+* `name_regex` - (Optional, String) A regex string to filter results by cluster name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `enable_details` - (Optional, Bool) Boolean, false by default, only `id` and `name` are exported. Set to true if more details are needed, e.g., `vpc_id`, `security_group_id`, `connections`. See full list in attributes.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of matched Kubernetes clusters' ids.
-* `names` - A list of matched Kubernetes clusters' names.
+* `ids` - (List) A list of matched Kubernetes clusters' ids.
+* `names` - (List) A list of matched Kubernetes clusters' names.
 * `clusters` - A list of matched Kubernetes clusters.
 
 ---
@@ -52,12 +52,12 @@ The following attributes are exported in addition to the arguments listed above:
 
 The clusters supports the following:
 
-* `id` - The ID of the container cluster.
-* `name` - The name of the container cluster.
-* `availability_zone` - The ID of availability zone.
-* `vpc_id` - The ID of VPC where the current cluster is located.
-* `security_group_id` - The ID of security group where the current cluster worker node is located.
-* `nat_gateway_id` - The ID of nat gateway used to launch kubernetes cluster.
+* `id` - (String) The ID of the container cluster.
+* `name` - (String) The name of the container cluster.
+* `availability_zone` - (String) The ID of availability zone.
+* `vpc_id` - (String) The ID of VPC where the current cluster is located.
+* `security_group_id` - (String) The ID of security group where the current cluster worker node is located.
+* `nat_gateway_id` - (String) The ID of nat gateway used to launch kubernetes cluster.
 * `worker_nodes` - List of cluster worker nodes.
 * `connections` - A list of kubernetes cluster connection information.
 
@@ -67,9 +67,9 @@ The clusters supports the following:
 
 The worker_nodes supports the following:
 
-* `id` - ID of the node.
-* `name` - Node name.
-* `private_ip` - The private IP address of node.
+* `id` - (String) ID of the node.
+* `name` - (String) Node name.
+* `private_ip` - (String) The private IP address of node.
 
 ---
 
@@ -77,5 +77,5 @@ The worker_nodes supports the following:
 
 The connections supports the following:
 
-* `api_server_internet` - API Server Internet endpoint.
-* `api_server_intranet` - API Server Intranet endpoint.
+* `api_server_internet` - (String) API Server Internet endpoint.
+* `api_server_intranet` - (String) API Server Intranet endpoint.

@@ -26,18 +26,18 @@ data "alicloud_kvstore_zones" "zones_ids" {
 
 The following arguments are supported:
 
-* `multi` - (Optional) Indicate whether the zones can be used in a multi AZ configuration. Default to `false`. Multi AZ is usually used to launch Tair (Redis OSS-Compatible) And Memcache (KVStore) instances.
-* `instance_charge_type` - (Optional) Filter the results by a specific instance charge type. Valid values: `PrePaid` and `PostPaid`. Default to `PostPaid`.
-* `engine` - (Optional) Database type. Options are `Redis`, `Memcache`. Default to `Redis`.
-* `product_type` - (Optional, Available since v1.130.0+) The type of the service. Valid values: `Local`, `Tair_rdb`, `Tair_scm`, `Tair_essd`, `OnECS`.
+* `multi` - (Optional, Bool) Indicate whether the zones can be used in a multi AZ configuration. Default to `false`. Multi AZ is usually used to launch Tair (Redis OSS-Compatible) And Memcache (KVStore) instances.
+* `instance_charge_type` - (Optional, String) Filter the results by a specific instance charge type. Valid values: `PrePaid` and `PostPaid`. Default to `PostPaid`.
+* `engine` - (Optional, String) Database type. Options are `Redis`, `Memcache`. Default to `Redis`.
+* `product_type` - (Optional, String, Available since v1.130.0+) The type of the service. Valid values: `Local`, `Tair_rdb`, `Tair_scm`, `Tair_essd`, `OnECS`.
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of zone IDs.
+* `ids` - (List) A list of zone IDs.
 * `zones` - A list of availability zones.
 
 ---
@@ -46,5 +46,5 @@ The following attributes are exported in addition to the arguments listed above:
 
 The zones supports the following attributes:
 
-* `id` - ID of the zone.
-* `multi_zone_ids` - A list of zone ids in which the multi zone.
+* `id` - (String) ID of the zone.
+* `multi_zone_ids` - (List) A list of zone ids in which the multi zone.

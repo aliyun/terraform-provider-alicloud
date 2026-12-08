@@ -47,25 +47,25 @@ resource "alicloud_apig_domain" "default" {
 
 The following arguments are supported:
 
-* `ca_cert_identifier` - (Optional) CA certificate identifier
-* `cert_identifier` - (Optional) The certificate identifier.
-* `client_ca_cert` - (Optional) client CA certificate
-* `domain_name` - (Required, ForceNew) Domain name.
-* `domain_scope` - (Optional, Computed) domain scope. Valid values: `Dedicated`, `Serverless`. Defaults to `Dedicated` when not specified. **Note: The parameter is immutable after resource creation.** For a `Serverless` domain, `protocol` must be omitted (the domain is HTTPS-only, driven by `force_https`) and `cert_identifier` is not required (a managed certificate is used).
-* `force_https` - (Optional) Specifies whether to enable forced HTTPS redirection. Required for a `Serverless` domain and for a `Dedicated` domain when `protocol` is `HTTPS`; not validated for a `Dedicated` domain when `protocol` is `HTTP`.
-* `gateway_type` - (Optional) Gateway type. Valid values: `API`, `AI`. Defaults to `API` when not specified.
+* `ca_cert_identifier` - (Optional, String) CA certificate identifier
+* `cert_identifier` - (Optional, String) The certificate identifier.
+* `client_ca_cert` - (Optional, String) client CA certificate
+* `domain_name` - (Required, ForceNew, String) Domain name.
+* `domain_scope` - (Optional, Computed, String) domain scope. Valid values: `Dedicated`, `Serverless`. Defaults to `Dedicated` when not specified. **Note: The parameter is immutable after resource creation.** For a `Serverless` domain, `protocol` must be omitted (the domain is HTTPS-only, driven by `force_https`) and `cert_identifier` is not required (a managed certificate is used).
+* `force_https` - (Optional, Bool) Specifies whether to enable forced HTTPS redirection. Required for a `Serverless` domain and for a `Dedicated` domain when `protocol` is `HTTPS`; not validated for a `Dedicated` domain when `protocol` is `HTTP`.
+* `gateway_type` - (Optional, String) Gateway type. Valid values: `API`, `AI`. Defaults to `API` when not specified.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `http2_option` - (Optional) HTTP/2 settings.
-* `m_tls_enabled` - (Optional) Whether to enable mTLS mutual authentication
-* `protocol` - (Optional, Computed) The protocol types supported by the domain. Required for a `Dedicated` domain; must be omitted for a `Serverless` domain.
+* `http2_option` - (Optional, String) HTTP/2 settings.
+* `m_tls_enabled` - (Optional, Bool) Whether to enable mTLS mutual authentication
+* `protocol` - (Optional, Computed, String) The protocol types supported by the domain. Required for a `Dedicated` domain; must be omitted for a `Serverless` domain.
   - HTTP: Supports HTTP only.
   - HTTPS: Supports HTTPS only.
-* `resource_group_id` - (Optional, Computed) Resource group ID. See [the resource group documentation](https://help.aliyun.com/document_detail/151181.html).
+* `resource_group_id` - (Optional, Computed, String) Resource group ID. See [the resource group documentation](https://help.aliyun.com/document_detail/151181.html).
 * `tls_cipher_suites_config` - (Optional, Computed, Set) TLS cipher suites configuration. See [`tls_cipher_suites_config`](#tls_cipher_suites_config) below.
-* `tls_max` - (Optional) The maximum version of the TLS protocol supported, up to TLS 1.3.
-* `tls_min` - (Optional) Minimum TLS protocol version. TLS 1.0 is the minimum supported version.
+* `tls_max` - (Optional, String) The maximum version of the TLS protocol supported, up to TLS 1.3.
+* `tls_min` - (Optional, String) Minimum TLS protocol version. TLS 1.0 is the minimum supported version.
 
 ---
 
@@ -73,7 +73,7 @@ The following arguments are supported:
 
 The tls_cipher_suites_config supports the following:
 
-* `config_type` - (Optional) The configuration type, which can be Default or Custom.
+* `config_type` - (Optional, String) The configuration type, which can be Default or Custom.
 * `tls_cipher_suite` - (Optional, List) TLS cipher suite. See [`tls_cipher_suite`](#tls_cipher_suites_config-tls_cipher_suite) below.
 
 ---
@@ -82,7 +82,7 @@ The tls_cipher_suites_config supports the following:
 
 The tls_cipher_suites_config-tls_cipher_suite supports the following:
 
-* `name` - (Optional) The name of the cipher suite.
+* `name` - (Optional, String) The name of the cipher suite.
 * `support_versions` - (Optional, List) support versions
 
 ## Attributes Reference

@@ -44,11 +44,11 @@ output "alicloud_ga_domain_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of Ga Domain IDs.
-* `accelerator_id` - (Optional) The ID of the global acceleration instance.
-* `domain` - (Optional) The accelerated domain name to be added. only top-level domain names are supported, such as `example.com`.
-* `status` - (Optional) The status of the resource. Valid values: `illegal`, `inactive`, `active`, `unknown`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Ga Domain IDs.
+* `accelerator_id` - (Optional, String) The ID of the global acceleration instance.
+* `domain` - (Optional, String) The accelerated domain name to be added. only top-level domain names are supported, such as `example.com`.
+* `status` - (Optional, String) The status of the resource. Valid values: `illegal`, `inactive`, `active`, `unknown`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -62,7 +62,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The domains supports the following attributes:
 
-* `id` - The ID of the Ga Domain.
-* `accelerator_id` - The ID of the global acceleration instance.
-* `domain` - The accelerated domain name to be added.
-* `status` - The status of the resource
+* `id` - (String) The ID of the Ga Domain.
+* `accelerator_id` - (String) The ID of the global acceleration instance.
+* `domain` - (String) The accelerated domain name to be added.
+* `status` - (String) The status of the resource

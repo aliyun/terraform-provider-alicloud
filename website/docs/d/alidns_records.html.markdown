@@ -32,29 +32,29 @@ output "first_record_id" {
 
 The following arguments are supported:
 
-* `domain_name` - (Required) The domain name associated to the records.
-* `type` - (Optional) Record type. Valid values: `A`, `NS`, `MX`, `TXT`, `CNAME`, `SRV`, `AAAA`, `CAA`, `REDIRECT_URL`, `FORWORD_URL`.
-* `line` - (Optional) ISP line. For checking all resolution lines enumeration please visit [Alibaba Cloud DNS doc](https://www.alibabacloud.com/help/en/dns/resolve-line-enumeration)
-* `status` - (Optional) Record status. Valid values: `ENABLE` and `DISABLE`.
-* `ids` - (Optional) A list of record IDs.
-* `direction` - (Optional) Sorting direction. Valid values: `DESC`,`ASC`. Default to `AESC`.
-* `group_id` - (Optional) Domain name group ID.
-* `key_word` - (Optional) Keywords.
-* `lang` - (Optional) User language.
-* `order_by` - (Optional) Sort by. Sort from newest to oldest according to the time added by resolution.
-* `rr_key_word` - (Optional) The keywords recorded by the host are searched according to the `%RRKeyWord%` mode, and are not case sensitive.
-* `search_mode` - (Optional) Search mode, Valid values: `LIKE`, `EXACT`, `ADVANCED`, `LIKE` (fuzzy), `EXACT` (accurate) search supports KeyWord field, `ADVANCED` (advanced) mode supports other fields.
-* `type_key_word` - (Optional) Analyze type keywords, search by full match, not case sensitive.
-* `value_key_word` - (Optional) The keywords of the recorded value are searched according to the `%ValueKeyWord%` mode, and are not case sensitive.
-* `rr_regex` - (Optional) Host record regex.
-* `value_regex` - (Optional) Host record value regex.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `domain_name` - (Required, String) The domain name associated to the records.
+* `type` - (Optional, String) Record type. Valid values: `A`, `NS`, `MX`, `TXT`, `CNAME`, `SRV`, `AAAA`, `CAA`, `REDIRECT_URL`, `FORWORD_URL`.
+* `line` - (Optional, String) ISP line. For checking all resolution lines enumeration please visit [Alibaba Cloud DNS doc](https://www.alibabacloud.com/help/en/dns/resolve-line-enumeration)
+* `status` - (Optional, String) Record status. Valid values: `ENABLE` and `DISABLE`.
+* `ids` - (Optional, Computed, List) A list of record IDs.
+* `direction` - (Optional, String) Sorting direction. Valid values: `DESC`,`ASC`. Default to `AESC`.
+* `group_id` - (Optional, Int) Domain name group ID.
+* `key_word` - (Optional, String) Keywords.
+* `lang` - (Optional, String) User language.
+* `order_by` - (Optional, String) Sort by. Sort from newest to oldest according to the time added by resolution.
+* `rr_key_word` - (Optional, String) The keywords recorded by the host are searched according to the `%RRKeyWord%` mode, and are not case sensitive.
+* `search_mode` - (Optional, String) Search mode, Valid values: `LIKE`, `EXACT`, `ADVANCED`, `LIKE` (fuzzy), `EXACT` (accurate) search supports KeyWord field, `ADVANCED` (advanced) mode supports other fields.
+* `type_key_word` - (Optional, String) Analyze type keywords, search by full match, not case sensitive.
+* `value_key_word` - (Optional, String) The keywords of the recorded value are searched according to the `%ValueKeyWord%` mode, and are not case sensitive.
+* `rr_regex` - (Optional, String) Host record regex.
+* `value_regex` - (Optional, String) Host record value regex.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of record IDs.
+* `ids` - (List) A list of record IDs.
 * `records` - A list of records.
 
 ---
@@ -63,17 +63,17 @@ The following attributes are exported in addition to the arguments listed above:
 
 The records supports the following attributes:
 
-* `id` - ID of the resource.
-* `record_id` - ID of the record.
-* `domain_name` - Name of the domain record belongs to.
-* `rr` - Host record of the domain.
-* `value` - Host record value of the domain.
-* `type` - Type of the record.
-* `ttl` - TTL of the record.
-* `priority` - Priority of the `MX` record.
-* `line` - ISP line of the record.
-* `status` - Status of the record.
-* `locked` - Indicates whether the record is locked.
-* `remark` - The remark of the domain record.
+* `id` - (String) ID of the resource.
+* `record_id` - (String) ID of the record.
+* `domain_name` - (String) Name of the domain record belongs to.
+* `rr` - (String) Host record of the domain.
+* `value` - (String) Host record value of the domain.
+* `type` - (String) Type of the record.
+* `ttl` - (Int) TTL of the record.
+* `priority` - (Int) Priority of the `MX` record.
+* `line` - (String) ISP line of the record.
+* `status` - (String) Status of the record.
+* `locked` - (Bool) Indicates whether the record is locked.
+* `remark` - (String) The remark of the domain record.
 
   -> **NOTE:** Available in 1.144.0+.

@@ -51,7 +51,7 @@ resource "alicloud_wafv3_defense_template" "default" {
 
 The following arguments are supported:
 
-* `defense_scene` - (Required, ForceNew) The WAF protection scenario to be created. Valid values:
+* `defense_scene` - (Required, ForceNew, String) The WAF protection scenario to be created. Valid values:
   - `waf_base`: (Available since v1.269.0) indicates new web core protection.
   - `ip_blacklist`: indicates the IP address blacklist.
   - `custom_acl`: indicates a custom rule.
@@ -62,20 +62,20 @@ The following arguments are supported:
   - `dlp`: Indicates information leakage protection.
   - `spike_throttle`: indicates peak traffic throttling.
 
-* `defense_template_name` - (Required) The name of the protection rule template.
-* `description` - (Optional) The description of the protection rule template.
-* `instance_id` - (Required, ForceNew) The ID of the Web Application Firewall (WAF) instance.
+* `defense_template_name` - (Required, String) The name of the protection rule template.
+* `description` - (Optional, String) The description of the protection rule template.
+* `instance_id` - (Required, ForceNew, String) The ID of the Web Application Firewall (WAF) instance.
 * `resource_groups` - (Optional, Set, Available since v1.263.0) The name of the protected object group. After a protection template resource is created, you can modify the bound protection object group.
-* `resource_manager_resource_group_id` - (Optional) The ID of the Alibaba Cloud resource group.
+* `resource_manager_resource_group_id` - (Optional, String) The ID of the Alibaba Cloud resource group.
 
   -> **NOTE:** This parameter only applies during resource update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
 * `resources` - (Optional, Set, Available since v1.257.0) The list of protected objects to be bound. After a protection template resource is created, you can modify the bound protected objects.
-* `status` - (Required) The status of the protection rule template. Valid values:
+* `status` - (Required, String) The status of the protection rule template. Valid values:
   - `0`: disabled.
   - `1`: enabled.
-* `template_origin` - (Required, ForceNew) The origin of the protection rule template that you want to create. Set the value to `custom`. The value specifies that the protection rule template is a custom template.
-* `template_type` - (Required, ForceNew) The type of the protection rule template. Valid values:
+* `template_origin` - (Required, ForceNew, String) The origin of the protection rule template that you want to create. Set the value to `custom`. The value specifies that the protection rule template is a custom template.
+* `template_type` - (Required, ForceNew, String) The type of the protection rule template. Valid values:
   - **user_default:** default template.
   - **user_custom:** custom template.
 
@@ -84,7 +84,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<instance_id>:<defense_template_id>`.
-* `defense_template_id` - Template ID
+* `defense_template_id` - (Int) Template ID
 
 ## Timeouts
 

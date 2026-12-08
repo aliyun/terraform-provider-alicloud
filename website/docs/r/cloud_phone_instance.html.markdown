@@ -70,8 +70,8 @@ Terraform cannot destroy resource `alicloud_cloud_phone_instance`. Terraform wil
 
 The following arguments are supported:
 
-* `android_instance_group_id` - (Optional, ForceNew) The ID of the instance group to which the instance belongs
-* `android_instance_name` - (Optional) The instance name
+* `android_instance_group_id` - (Optional, ForceNew, String) The ID of the instance group to which the instance belongs
+* `android_instance_name` - (Optional, String) The instance name
 
 ## Attributes Reference
 
@@ -84,6 +84,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Instance.
+* `delete` - (Defaults to 5 mins) Used when delete the Instance.
 * `update` - (Defaults to 5 mins) Used when update the Instance.
 
 ## Import

@@ -81,15 +81,15 @@ resource "alicloud_express_connect_traffic_qos_rule" "default" {
 
 The following arguments are supported:
 
-* `dst_cidr` - (Optional) The traffic of the QoS rule matches the Destination IPv4 network segment.
+* `dst_cidr` - (Optional, String) The traffic of the QoS rule matches the Destination IPv4 network segment.
 
   -> **NOTE:**  If this parameter is not supported, enter `SrcIPv6Cidr` or **DstIPv6Cidr**.
 
-* `dst_ipv6_cidr` - (Optional) The QoS rule traffic matches the Destination IPv6 network segment.
+* `dst_ipv6_cidr` - (Optional, String) The QoS rule traffic matches the Destination IPv6 network segment.
 
   -> **NOTE:**  If this parameter is not supported, enter `SrcCidr` or **DstCidr**.
 
-* `dst_port_range` - (Optional, Computed) QoS rule traffic matches the destination port number range. Value range: `0` to `65535`. If not, the value is - 1. Currently, only a single port number is supported, and the start and end of the port number must be the same. The corresponding destination port number range is fixed for different protocol types. The values are as follows:
+* `dst_port_range` - (Optional, Computed, String) QoS rule traffic matches the destination port number range. Value range: `0` to `65535`. If not, the value is - 1. Currently, only a single port number is supported, and the start and end of the port number must be the same. The corresponding destination port number range is fixed for different protocol types. The values are as follows:
   - `ALL`:-1/-1, not editable.
   - **ICMP(IPv4)**:-1/-1, non-editable.
   - **ICMPv6(IPv6)**:-1/-1, non-editable.
@@ -108,7 +108,7 @@ The following arguments are supported:
   - `Redis`:6379/6379, non-editable.
 * `match_dscp` - (Optional, Computed, Int) The DSCP value of the traffic matched by the QoS rule. Value range: `0` to `63`. If not, the value is - 1.
 * `priority` - (Required, Int) QoS rule priority. Value range: `1` to `9000`. The larger the number, the higher the priority. The priority of a QoS rule cannot be repeated in the same QoS policy.
-* `protocol` - (Required) QoS rule protocol type, value:
+* `protocol` - (Required, String) QoS rule protocol type, value:
   - `ALL`
   - **ICMP(IPv4)**
   - **ICMPv6(IPv6)**
@@ -125,30 +125,30 @@ The following arguments are supported:
   - `RDP`
   - `PostgreSQL`
   - `Redis`
-* `qos_id` - (Required, ForceNew) The QoS policy ID.
-* `queue_id` - (Required, ForceNew) The QoS queue ID.
+* `qos_id` - (Required, ForceNew, String) The QoS policy ID.
+* `queue_id` - (Required, ForceNew, String) The QoS queue ID.
 * `remarking_dscp` - (Optional, Computed, Int) Modify The DSCP value in the flow. Value range: `0` to `63`. If the value is not modified, the value is - 1.
-* `rule_description` - (Optional) The description of the QoS rule.
+* `rule_description` - (Optional, String) The description of the QoS rule.
 The length is 0 to 256 characters and cannot start with `http://` or `https`.
-* `rule_name` - (Optional) The name of the QoS rule.
+* `rule_name` - (Optional, String) The name of the QoS rule.
 The length is 0 to 128 characters and cannot start with `http://` or `https`.
-* `src_cidr` - (Optional) The QoS rule traffic matches the source IPv4 CIDR block.
+* `src_cidr` - (Optional, String) The QoS rule traffic matches the source IPv4 CIDR block.
 
   -> **NOTE:**  If this parameter is not supported, enter `SrcIPv6Cidr` or **DstIPv6Cidr**.
 
-* `src_ipv6_cidr` - (Optional) The QoS rule traffic matches the source IPv6 network segment.
+* `src_ipv6_cidr` - (Optional, String) The QoS rule traffic matches the source IPv6 network segment.
 
   -> **NOTE:**  If this parameter is not supported, enter `SrcCidr` or **DstCidr**.
 
-* `src_port_range` - (Optional, Computed) The source port number of the QoS rule traffic matching. The value range is `0` to `65535`. If the traffic does not match, the value is - 1. Currently, only a single port number is supported, and the start and end of the port number must be the same.
+* `src_port_range` - (Optional, Computed, String) The source port number of the QoS rule traffic matching. The value range is `0` to `65535`. If the traffic does not match, the value is - 1. Currently, only a single port number is supported, and the start and end of the port number must be the same.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<qos_id>:<queue_id>:<rule_id>`.
-* `rule_id` - The ID of the QoS rule.
-* `status` - The status of the QoS rule. Value:
+* `rule_id` - (String) The ID of the QoS rule.
+* `status` - (String) The status of the QoS rule. Value:
 
 ## Timeouts
 

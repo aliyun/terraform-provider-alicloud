@@ -33,9 +33,9 @@ resource "alicloud_brain_industrial_pid_project" "example" {
 
 The following arguments are supported:
 
-* `pid_organization_id` - (Required) The ID of Pid Organization.
-* `pid_project_desc` - (Optional) The description of Pid Project.
-* `pid_project_name` - (Required) The name of Pid Project.
+* `pid_organization_id` - (Required, String) The ID of Pid Organization.
+* `pid_project_desc` - (Optional, String) The description of Pid Project.
+* `pid_project_name` - (Required, String) The name of Pid Project.
 
 ## Attributes Reference
 

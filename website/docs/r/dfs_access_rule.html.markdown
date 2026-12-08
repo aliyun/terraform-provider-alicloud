@@ -50,19 +50,19 @@ resource "alicloud_dfs_access_rule" "default" {
 
 The following arguments are supported:
 
-* `access_group_id` - (Required, ForceNew) Permission group resource ID. You must specify the permission group ID when creating a permission rule.
-* `description` - (Optional) Permission rule description.  No more than 32 characters in length.
-* `network_segment` - (Required, ForceNew) The IP address or network segment of the authorized object.
-* `priority` - (Required) Permission rule priority. When the same authorization object matches multiple rules, the high-priority rule takes effect. Value range: 1~100,1 is the highest priority.
-* `rw_access_type` - (Required) The read and write permissions of the authorized object on the file system. Value: RDWR: readable and writable RDONLY: Read only.
+* `access_group_id` - (Required, ForceNew, String) Permission group resource ID. You must specify the permission group ID when creating a permission rule.
+* `description` - (Optional, String) Permission rule description.  No more than 32 characters in length.
+* `network_segment` - (Required, ForceNew, String) The IP address or network segment of the authorized object.
+* `priority` - (Required, Int) Permission rule priority. When the same authorization object matches multiple rules, the high-priority rule takes effect. Value range: 1~100,1 is the highest priority.
+* `rw_access_type` - (Required, String) The read and write permissions of the authorized object on the file system. Value: RDWR: readable and writable RDONLY: Read only.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<access_group_id>:<access_rule_id>`.
-* `access_rule_id` - The unique identity of the permission rule, which is used to retrieve the permission rule for a specific day in the permission group.
-* `create_time` - Permission rule resource creation time.
+* `access_rule_id` - (String) The unique identity of the permission rule, which is used to retrieve the permission rule for a specific day in the permission group.
+* `create_time` - (String) Permission rule resource creation time.
 
 ## Timeouts
 

@@ -35,12 +35,12 @@ data "alicloud_kms_ciphertext" "encrypted" {
 
 The following arguments are supported:
 
-* `plaintext` - (Required) The plaintext to be encrypted which must be encoded in Base64.
-* `key_id` - (Required) The globally unique ID of the CMK.
-* `encryption_context` - (Optional) The Encryption context. If you specify this parameter here, it is also required when you call the Decrypt API operation. For more information, see [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm).
+* `plaintext` - (Required, Sensitive, String) The plaintext to be encrypted which must be encoded in Base64.
+* `key_id` - (Required, String) The globally unique ID of the CMK.
+* `encryption_context` - (Optional, Map) The Encryption context. If you specify this parameter here, it is also required when you call the Decrypt API operation. For more information, see [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ciphertext_blob` - The ciphertext of the data key encrypted with the primary CMK version.
+* `ciphertext_blob` - (String) The ciphertext of the data key encrypted with the primary CMK version.

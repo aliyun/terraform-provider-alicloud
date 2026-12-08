@@ -57,27 +57,27 @@ output "alicloud_esa_site_example_id" {
 
 The following arguments are supported:
 
-* `access_type` - (Optional) Access type. Value:-**NS**: Managed access via NS.-**CNAME**: access through CNAME.
-* `coverage` - (Optional) Acceleration area
-* `only_enterprise` - (Optional) Only the Enterprise version, pass **true** when the table only queries the enterprise version of the site.
+* `access_type` - (Optional, String) Access type. Value:-**NS**: Managed access via NS.-**CNAME**: access through CNAME.
+* `coverage` - (Optional, String) Acceleration area
+* `only_enterprise` - (Optional, Bool) Only the Enterprise version, pass **true** when the table only queries the enterprise version of the site.
 * `page_number` - (Optional) Current page number.
 * `page_size` - (Optional) Number of records per page.
-* `plan_subscribe_type` - (Optional) Package subscription type. Value:-**basicplan**: Basic version.-**standardplan**: Standard version.-**advancedplan**: Advanced version.-**enterpriseplan**: Enterprise Edition.
-* `resource_group_id` - (Optional) The ID of the resource group
-* `site_name` - (Optional) Site Name
-* `site_search_type` - (Optional) The search match pattern for the site name. The default value is exact match. Valid values: `prefix` (matches the prefix), `suffix` (matches the suffix), `exact` (exact match) and `fuzzy` (fuzzy match).
-* `status` - (Optional) The status of the resource
-* `tags` - (Optional) Resource tags
-* `ids` - (Optional, Computed) A list of Site IDs.
-* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `plan_subscribe_type` - (Optional, String) Package subscription type. Value:-**basicplan**: Basic version.-**standardplan**: Standard version.-**advancedplan**: Advanced version.-**enterpriseplan**: Enterprise Edition.
+* `resource_group_id` - (Optional, String) The ID of the resource group
+* `site_name` - (Optional, String) Site Name
+* `site_search_type` - (Optional, String) The search match pattern for the site name. The default value is exact match. Valid values: `prefix` (matches the prefix), `suffix` (matches the suffix), `exact` (exact match) and `fuzzy` (fuzzy match).
+* `status` - (Optional, String) The status of the resource
+* `tags` - (Optional, Map) Resource tags
+* `ids` - (Optional, Computed, List) A list of Site IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Group Metric Rule name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Site IDs.
-* `names` - A list of name of Sites.
+* `ids` - (List) A list of Site IDs.
+* `names` - (List) A list of name of Sites.
 * `sites` - A list of Site Entries.
 
 ---
@@ -86,14 +86,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 The sites supports the following attributes:
 
-* `access_type` - Access type. Value:-**NS**: Managed access via NS.-**CNAME**: access through CNAME.
-* `coverage` - Acceleration area
-* `create_time` - Creation time
-* `instance_id` - The ID of the associated package instance.
-* `modify_time` - Modification time
-* `name_server_list` - Site Resolution Name Server List
-* `resource_group_id` - The ID of the resource group
-* `site_id` - Site ID
-* `site_name` - Site Name
-* `status` - The status of the resource
-* `id` - The ID of the resource supplied above.
+* `access_type` - (String) Access type. Value:-**NS**: Managed access via NS.-**CNAME**: access through CNAME.
+* `coverage` - (String) Acceleration area
+* `create_time` - (String) Creation time
+* `instance_id` - (String) The ID of the associated package instance.
+* `modify_time` - (String) Modification time
+* `name_server_list` - (String) Site Resolution Name Server List
+* `resource_group_id` - (String) The ID of the resource group
+* `site_id` - (Int) Site ID
+* `site_name` - (String) Site Name
+* `status` - (String) The status of the resource
+* `id` - (Int) The ID of the resource supplied above.

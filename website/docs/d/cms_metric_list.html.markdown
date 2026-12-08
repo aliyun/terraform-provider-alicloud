@@ -44,7 +44,7 @@ The following arguments are supported:
 * `period` - (Optional, String) The interval at which monitoring data is collected. Unit: seconds. Valid values: `15`, `60`, `900`, `3600`.
 * `express` - (Optional, String) The aggregation method that is used to display the monitoring data. The value is a JSON string. Only the `groupby` field is supported. For example, `{"groupby":["userId","instanceId"]}`.
 * `length` - (Optional, Int) The maximum number of entries that are returned in a single query. The maximum value is `1440`. Defaults to `1000`.
-* `next_token` - (Optional, String) The pagination token that is used in the next request to retrieve more datapoints.
+* `next_token` - (Optional, Computed, String) The pagination token that is used in the next request to retrieve more datapoints.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`). The file is overwritten after every successful read, including when the metric does not exist (an empty result is written as `[]`); the read fails if the file cannot be written.
 
 ## Attributes Reference

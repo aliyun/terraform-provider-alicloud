@@ -104,11 +104,11 @@ resource "alicloud_agentloop_pipeline" "default" {
 
 The following arguments are supported:
 
-* `agent_space` - (Required, ForceNew) The name of the Agent Space to which the Pipeline belongs.
-* `description` - (Optional) The description of the Pipeline. It can be up to 256 characters in length and can be updated in place.
+* `agent_space` - (Required, ForceNew, String) The name of the Agent Space to which the Pipeline belongs.
+* `description` - (Optional, String) The description of the Pipeline. It can be up to 256 characters in length and can be updated in place.
 * `execute_policy` - (Optional, ForceNew, List) The execute policy of the Pipeline. See [`execute_policy`](#execute_policy) below.
 * `pipeline` - (Required, List) The definition of the Pipeline. It can be updated in place. See [`pipeline`](#pipeline) below.
-* `pipeline_name` - (Required, ForceNew) The name of the Pipeline. It must be 3 to 63 characters in length and can contain only lowercase letters, digits, and hyphens (`-`).
+* `pipeline_name` - (Required, ForceNew, String) The name of the Pipeline. It must be 3 to 63 characters in length and can contain only lowercase letters, digits, and hyphens (`-`).
 * `sink` - (Optional, ForceNew, List) The data sink of the Pipeline. See [`sink`](#sink) below.
 * `source` - (Optional, List) The data source of the Pipeline. The dataset source filter can be updated in place; changes to the source type, input fields, logstore source, or source dataset recreate the resource. See [`source`](#source) below.
 
@@ -118,7 +118,7 @@ The following arguments are supported:
 
 The execute_policy supports the following:
 
-* `mode` - (Optional, ForceNew) The execute mode of the Pipeline. Valid values: `RunOnce`, `Scheduled`.
+* `mode` - (Optional, ForceNew, String) The execute mode of the Pipeline. Valid values: `RunOnce`, `Scheduled`.
 * `run_once` - (Optional, ForceNew, List) The run-once policy. It is required when `mode` is `RunOnce`. See [`run_once`](#execute_policy-run_once) below.
 * `scheduled` - (Optional, ForceNew, List) The scheduled policy. It is required when `mode` is `Scheduled`. See [`scheduled`](#execute_policy-scheduled) below.
 
@@ -138,7 +138,7 @@ The run_once supports the following:
 The scheduled supports the following:
 
 * `from_time` - (Optional, ForceNew, Int) The start time of the schedule, in Unix milliseconds.
-* `interval` - (Optional, ForceNew) The run interval. Valid values: `1h`, `6h`, `12h`, `1d`.
+* `interval` - (Optional, ForceNew, String) The run interval. Valid values: `1h`, `6h`, `12h`, `1d`.
 
 ---
 
@@ -154,9 +154,9 @@ The pipeline supports the following:
 
 The nodes supports the following:
 
-* `id` - (Optional) The ID of the node.
+* `id` - (Optional, String) The ID of the node.
 * `parameters` - (Optional, Map) The parameters of the node. The parameters vary depending on the node type. A value that is a valid JSON document (e.g. `jsonencode(["a", "b"])` for an array, `"10"` for a number, `"true"` for a boolean) is sent in its parsed form; any other value is sent verbatim as a string.
-* `type` - (Optional, ForceNew) The type of the node.
+* `type` - (Optional, ForceNew, String) The type of the node.
 
 ---
 
@@ -166,7 +166,7 @@ The sink supports the following:
 
 * `condition` - (Optional, ForceNew, List) The condition sink. It is valid when `type` is `condition`. See [`condition`](#sink-condition) below.
 * `dataset` - (Optional, ForceNew, List) The dataset sink. It is valid when `type` is `dataset`. See [`dataset`](#sink-dataset) below.
-* `type` - (Optional, ForceNew) The type of the sink. Valid values: `dataset`, `condition`.
+* `type` - (Optional, ForceNew, String) The type of the sink. Valid values: `dataset`, `condition`.
 
 ---
 
@@ -175,7 +175,7 @@ The sink supports the following:
 The condition supports the following:
 
 * `default_sink` - (Optional, ForceNew, List) The default sink target when no route matches. See [`default_sink`](#sink-condition-default_sink) below.
-* `match_mode` - (Optional, ForceNew) The match mode of the routes. Valid values: `all`.
+* `match_mode` - (Optional, ForceNew, String) The match mode of the routes. Valid values: `all`.
 * `routes` - (Optional, ForceNew, List) The condition routes. See [`routes`](#sink-condition-routes) below.
 
 ---
@@ -185,7 +185,7 @@ The condition supports the following:
 The default_sink supports the following:
 
 * `dataset` - (Optional, ForceNew, List) The dataset sink target. See [`dataset`](#sink-condition-default_sink-dataset) below.
-* `type` - (Optional, ForceNew) The type of the sink target. Valid values: `dataset`.
+* `type` - (Optional, ForceNew, String) The type of the sink target. Valid values: `dataset`.
 
 ---
 
@@ -193,8 +193,8 @@ The default_sink supports the following:
 
 The dataset supports the following:
 
-* `agent_space` - (Optional, ForceNew) The name of the Agent Space to which the target dataset belongs.
-* `dataset` - (Optional, ForceNew) The name of the target dataset.
+* `agent_space` - (Optional, ForceNew, String) The name of the Agent Space to which the target dataset belongs.
+* `dataset` - (Optional, ForceNew, String) The name of the target dataset.
 
 ---
 
@@ -202,8 +202,8 @@ The dataset supports the following:
 
 The routes supports the following:
 
-* `expression` - (Optional, ForceNew) The filter expression of the route, written in SPL. Only the `where`, `project` and `extend` instructions are supported.
-* `id` - (Optional, ForceNew) The ID of the route.
+* `expression` - (Optional, ForceNew, String) The filter expression of the route, written in SPL. Only the `where`, `project` and `extend` instructions are supported.
+* `id` - (Optional, ForceNew, String) The ID of the route.
 * `sink` - (Optional, ForceNew, List) The sink target of the route. See [`sink`](#sink-condition-routes-sink) below.
 
 ---
@@ -213,7 +213,7 @@ The routes supports the following:
 The sink supports the following:
 
 * `dataset` - (Optional, ForceNew, List) The dataset sink target. See [`dataset`](#sink-condition-routes-sink-dataset) below.
-* `type` - (Optional, ForceNew) The type of the sink target. Valid values: `dataset`.
+* `type` - (Optional, ForceNew, String) The type of the sink target. Valid values: `dataset`.
 
 ---
 
@@ -221,8 +221,8 @@ The sink supports the following:
 
 The dataset supports the following:
 
-* `agent_space` - (Optional, ForceNew) The name of the Agent Space to which the target dataset belongs.
-* `dataset` - (Optional, ForceNew) The name of the target dataset.
+* `agent_space` - (Optional, ForceNew, String) The name of the Agent Space to which the target dataset belongs.
+* `dataset` - (Optional, ForceNew, String) The name of the target dataset.
 
 ---
 
@@ -230,8 +230,8 @@ The dataset supports the following:
 
 The dataset supports the following:
 
-* `agent_space` - (Optional, ForceNew) The name of the Agent Space to which the target dataset belongs.
-* `dataset` - (Optional, ForceNew) The name of the target dataset.
+* `agent_space` - (Optional, ForceNew, String) The name of the Agent Space to which the target dataset belongs.
+* `dataset` - (Optional, ForceNew, String) The name of the target dataset.
 
 ---
 
@@ -242,7 +242,7 @@ The source supports the following:
 * `dataset` - (Optional, List) The dataset source. It is valid when `type` is `dataset`. See [`dataset`](#source-dataset) below.
 * `input_fields` - (Optional, ForceNew, List) The input fields of the source. See [`input_fields`](#source-input_fields) below.
 * `logstore` - (Optional, ForceNew, List) The logstore source. It is valid when `type` is `logstore`. See [`logstore`](#source-logstore) below.
-* `type` - (Optional, ForceNew) The type of the source. Valid values: `dataset`, `logstore`.
+* `type` - (Optional, ForceNew, String) The type of the source. Valid values: `dataset`, `logstore`.
 
 ---
 
@@ -250,8 +250,8 @@ The source supports the following:
 
 The dataset supports the following:
 
-* `dataset` - (Optional, ForceNew) The name of the source dataset. The dataset must belong to the Agent Space of the Pipeline.
-* `filter` - (Optional) The filter expression of the source dataset. It can be updated in place.
+* `dataset` - (Optional, ForceNew, String) The name of the source dataset. The dataset must belong to the Agent Space of the Pipeline.
+* `filter` - (Optional, String) The filter expression of the source dataset. It can be updated in place.
 
 ---
 
@@ -259,8 +259,8 @@ The dataset supports the following:
 
 The input_fields supports the following:
 
-* `name` - (Optional, ForceNew) The name of the input field.
-* `type` - (Optional, ForceNew) The type of the input field. Valid values: `text`, `long`, `double`, `json`.
+* `name` - (Optional, ForceNew, String) The name of the input field.
+* `type` - (Optional, ForceNew, String) The type of the input field. Valid values: `text`, `long`, `double`, `json`.
 
 ---
 
@@ -268,18 +268,18 @@ The input_fields supports the following:
 
 The logstore supports the following:
 
-* `logstore` - (Optional) The name of the SLS logstore.
-* `project` - (Optional) The name of the SLS project.
-* `query` - (Optional) The query statement used to filter the logstore data, written in the SLS query and analysis syntax.
+* `logstore` - (Optional, String) The name of the SLS logstore.
+* `project` - (Optional, String) The name of the SLS project.
+* `query` - (Optional, String) The query statement used to filter the logstore data, written in the SLS query and analysis syntax.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Pipeline. It formats as `<agent_space>:<pipeline_name>`.
-* `create_time` - The creation time of the Pipeline, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
-* `region_id` - The region ID of the Pipeline.
-* `update_time` - The last update time of the Pipeline, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
+* `create_time` - (String) The creation time of the Pipeline, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
+* `region_id` - (String) The region ID of the Pipeline.
+* `update_time` - (String) The last update time of the Pipeline, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
 
 ## Timeouts
 

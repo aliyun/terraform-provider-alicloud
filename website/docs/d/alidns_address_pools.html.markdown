@@ -40,17 +40,17 @@ output "alidns_address_pool_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Address Pool IDs.
-* `instance_id` - (Required) The id of the instance.
-* `name_regex` - (Optional) A regex string to filter results by Address Pool name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List)  A list of Address Pool IDs.
+* `instance_id` - (Required, String) The id of the instance.
+* `name_regex` - (Optional, String) A regex string to filter results by Address Pool name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Address Pool names.
+* `names` - (List) A list of Address Pool names.
 * `pools` - A list of Alidns Address Pools.
 
 ---
@@ -59,18 +59,18 @@ The following attributes are exported in addition to the arguments listed above:
 
 The pools supports the following attributes:
 
-* `address_pool_id` - The first ID of the resource.
-* `address_pool_name` - The name of the address pool.
-* `create_time` - The time when the address pool was created.
-* `create_timestamp` - The timestamp that indicates when the address pool was created.
-* `id` - The ID of the Address Pool.
-* `instance_id` - The id of the instance.
-* `lba_strategy` - The load balancing policy of the address pool.
-* `type` - The type of the address pool.
-* `update_time` - The time when the address pool was updated.
-* `update_timestamp` - The timestamp that indicates when the address pool was updated.
-* `monitor_status` - Indicates whether health checks are configured.
-* `monitor_config_id` - The ID of the health check task.
+* `address_pool_id` - (String) The first ID of the resource.
+* `address_pool_name` - (String) The name of the address pool.
+* `create_time` - (String) The time when the address pool was created.
+* `create_timestamp` - (String) The timestamp that indicates when the address pool was created.
+* `id` - (String) The ID of the Address Pool.
+* `instance_id` - (String) The id of the instance.
+* `lba_strategy` - (String) The load balancing policy of the address pool.
+* `type` - (String) The type of the address pool.
+* `update_time` - (String) The time when the address pool was updated.
+* `update_timestamp` - (String) The timestamp that indicates when the address pool was updated.
+* `monitor_status` - (String) Indicates whether health checks are configured.
+* `monitor_config_id` - (String) The ID of the health check task.
 * `address` - The address lists of the Address Pool.
 
 ---
@@ -79,8 +79,8 @@ The pools supports the following attributes:
 
 The address supports the following attributes:
 
-* `address` - The address that you want to add to the address pool.
-* `attribute_info` - The source region of the address.
-* `lba_weight` - The weight of the address.
-* `mode` - The type of the address.
-* `remark` - The description of the address.
+* `address` - (String) The address that you want to add to the address pool.
+* `attribute_info` - (String) The source region of the address.
+* `lba_weight` - (Int) The weight of the address.
+* `mode` - (String) The type of the address.
+* `remark` - (String) The description of the address.

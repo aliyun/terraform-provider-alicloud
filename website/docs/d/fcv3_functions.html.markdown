@@ -37,18 +37,18 @@ output "alicloud_fcv3_function_example_id" {
 
 The following arguments are supported:
 
-* `resource_group_id` - (Optional) Resource Group ID
-* `ids` - (Optional, Computed) A list of Function IDs.
-* `name_regex` - (Optional) A regex string to filter results by function name.
-* `prefix` - (Optional) A prefix string to filter results by function name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `resource_group_id` - (Optional, String) Resource Group ID
+* `ids` - (Optional, Computed, List) A list of Function IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by function name.
+* `prefix` - (Optional, String) A prefix string to filter results by function name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Function IDs.
-* `names` - A list of name of Functions.
+* `ids` - (List) A list of Function IDs.
+* `names` - (List) A list of name of Functions.
 * `functions` - A list of Function Entries.
 
 ---
@@ -57,48 +57,48 @@ The following attributes are exported in addition to the arguments listed above:
 
 The functions supports the following attributes:
 
-* `code_size` - The code package size of the function returned by the system, in byte Example : 1024
-* `cpu` - The CPU specification of the function. The unit is vCPU, which is a multiple of the 0.05 vCPU.
-* `create_time` - The creation time of the function.
+* `code_size` - (Int) The code package size of the function returned by the system, in byte Example : 1024
+* `cpu` - (Float) The CPU specification of the function. The unit is vCPU, which is a multiple of the 0.05 vCPU.
+* `create_time` - (String) The creation time of the function.
 * `custom_container_config` - The configuration of the custom container runtime. After the configuration is successful, the function can use the custom container image to execute the function. code and customContainerConfig.
 * `custom_dns` - Function custom DNS configuration
 * `custom_runtime_config` - Customize the runtime configuration.
-* `description` - The description of the function. The function compute system does not use this attribute value, but we recommend that you set a concise and clear description for the function.
-* `disk_size` - The disk specification of the function, in MB. The optional value is 512 MB or 10240MB.
-* `environment_variables` - The environment variable set for the function, you can get the value of the environment variable in the function.
-* `function_arn` - ARN of function
-* `function_id` - The first ID of the resource
-* `function_name` - The function name. Consists of uppercase and lowercase letters, digits (0 to 9), underscores (_), and dashes (-). It must begin with an English letter (a ~ z), (A ~ Z), or an underscore (_). Case sensitive. The length is 1~128 characters.
+* `description` - (String) The description of the function. The function compute system does not use this attribute value, but we recommend that you set a concise and clear description for the function.
+* `disk_size` - (Int) The disk specification of the function, in MB. The optional value is 512 MB or 10240MB.
+* `environment_variables` - (Map) The environment variable set for the function, you can get the value of the environment variable in the function.
+* `function_arn` - (String) ARN of function
+* `function_id` - (String) The first ID of the resource
+* `function_name` - (String) The function name. Consists of uppercase and lowercase letters, digits (0 to 9), underscores (_), and dashes (-). It must begin with an English letter (a ~ z), (A ~ Z), or an underscore (_). Case sensitive. The length is 1~128 characters.
 * `gpu_config` - Function GPU configuration.
-* `handler` - Function Handler: the call entry for the function compute system to run your function.
-* `idle_timeout` - Destroy an instance when the instance no-request duration exceeds this attribute. -1 means that the threshold is cleared and the system default behavior is used.
-* `instance_concurrency` - Maximum instance concurrency.
-* `instance_isolation_mode` - Instance isolation mode
+* `handler` - (String) Function Handler: the call entry for the function compute system to run your function.
+* `idle_timeout` - (Int) Destroy an instance when the instance no-request duration exceeds this attribute. -1 means that the threshold is cleared and the system default behavior is used.
+* `instance_concurrency` - (Int) Maximum instance concurrency.
+* `instance_isolation_mode` - (String) Instance isolation mode
 * `instance_lifecycle_config` - Instance lifecycle callback method configuration.
-* `internet_access` - Allow function to access public network
+* `internet_access` - (Bool) Allow function to access public network
 * `invocation_restriction` - Invocation Restriction Detail
-* `last_modified_time` - Last time the function was Updated
-* `last_update_status` - The status of the last function update operation. When the function is created successfully, the value is Successful. Optional values are Successful, Failed, and InProgress.
-* `last_update_status_reason` - The reason that caused the last function to update the Operation State to the current value
-* `last_update_status_reason_code` - Status code of the reason that caused the last function update operation status to the current value
+* `last_modified_time` - (String) Last time the function was Updated
+* `last_update_status` - (String) The status of the last function update operation. When the function is created successfully, the value is Successful. Optional values are Successful, Failed, and InProgress.
+* `last_update_status_reason` - (String) The reason that caused the last function to update the Operation State to the current value
+* `last_update_status_reason_code` - (String) Status code of the reason that caused the last function update operation status to the current value
 * `layers` - The list of layers.
 * `log_config` - The logs generated by the function are written to the configured Logstore.
-* `memory_size` - The memory specification of the function. The unit is MB. The memory size is a multiple of 64MB. The minimum value is 128MB and the maximum value is 32GB. At the same time, the ratio of cpu to memorySize (calculated by GB) should be between 1:1 and 1:4.
+* `memory_size` - (Int) The memory specification of the function. The unit is MB. The memory size is a multiple of 64MB. The minimum value is 128MB and the maximum value is 32GB. At the same time, the ratio of cpu to memorySize (calculated by GB) should be between 1:1 and 1:4.
 * `nas_config` - NAS configuration. After this parameter is configured, the function can access the specified NAS resource.
 * `oss_mount_config` - OSS mount configuration
-* `resource_group_id` - Resource Group ID
-* `role` - The user is authorized to the RAM role of function compute. After the configuration, function compute will assume this role to generate temporary access credentials. In the function, you can use the temporary access credentials of the role to access the specified Alibaba cloud service, such as OSS and OTS
-* `runtime` - Function runtime type
-* `session_affinity` - The affinity policy of the function compute call request. To implement the request affinity of the MCP SSE protocol, set it to MCP_SSE. If Cookie affinity is used, it can be set to GENERATED_COOKIE. If Header affinity is used, it can be set to HEADER_FIELD. If it is not set or set to NONE, the affinity effect is not set, and the request is routed according to the default scheduling policy of the function calculation system.
-* `session_affinity_config` - When you set the sessionAffinity affinity type, you need to set the relevant affinity configuration. For example, the MCP_SSE affinity needs to fill in the mcpssessionaffinityconfig configuration. The Cookie affinity needs to be filled with the CookieSessionAffinityConfig configuration, and the Header Field affinity needs to be filled with the HeaderFieldSessionAffinityConfig configuration.
-* `state` - Function Status
-* `state_reason` - The reason why the function is in the current state
-* `state_reason_code` - The status code of the reason the function is in the current state.
-* `tags` - The tag of the resource
-* `timeout` - The maximum running time of the function, in seconds.
+* `resource_group_id` - (String) Resource Group ID
+* `role` - (String) The user is authorized to the RAM role of function compute. After the configuration, function compute will assume this role to generate temporary access credentials. In the function, you can use the temporary access credentials of the role to access the specified Alibaba cloud service, such as OSS and OTS
+* `runtime` - (String) Function runtime type
+* `session_affinity` - (String) The affinity policy of the function compute call request. To implement the request affinity of the MCP SSE protocol, set it to MCP_SSE. If Cookie affinity is used, it can be set to GENERATED_COOKIE. If Header affinity is used, it can be set to HEADER_FIELD. If it is not set or set to NONE, the affinity effect is not set, and the request is routed according to the default scheduling policy of the function calculation system.
+* `session_affinity_config` - (String) When you set the sessionAffinity affinity type, you need to set the relevant affinity configuration. For example, the MCP_SSE affinity needs to fill in the mcpssessionaffinityconfig configuration. The Cookie affinity needs to be filled with the CookieSessionAffinityConfig configuration, and the Header Field affinity needs to be filled with the HeaderFieldSessionAffinityConfig configuration.
+* `state` - (String) Function Status
+* `state_reason` - (String) The reason why the function is in the current state
+* `state_reason_code` - (String) The status code of the reason the function is in the current state.
+* `tags` - (Map) The tag of the resource
+* `timeout` - (Int) The maximum running time of the function, in seconds.
 * `tracing_config` - Tracing configuration
 * `vpc_config` - VPC configuration. After this parameter is configured, the function can access the specified VPC resources.
-* `id` - The ID of the resource supplied above.
+* `id` - (String) The ID of the resource supplied above.
 
 ---
 
@@ -107,15 +107,15 @@ The functions supports the following attributes:
 The custom_container_config supports the following attributes:
 
 * `acceleration_info` - Image Acceleration Information (Obsolete).
-* `acceleration_type` - Whether to enable Image acceleration. Valid values: `Default` (image acceleration is enabled) and `None` (image acceleration is disabled). (Obsolete).
-* `acr_instance_id` - ACR Enterprise version Image Repository ID, which must be entered when using ACR Enterprise version image. (Obsolete).
-* `command` - Container startup parameters.
-* `entrypoint` - Container start command.
+* `acceleration_type` - (String) Whether to enable Image acceleration. Valid values: `Default` (image acceleration is enabled) and `None` (image acceleration is disabled). (Obsolete).
+* `acr_instance_id` - (String) ACR Enterprise version Image Repository ID, which must be entered when using ACR Enterprise version image. (Obsolete).
+* `command` - (List) Container startup parameters.
+* `entrypoint` - (List) Container start command.
 * `health_check_config` - Function custom health check configuration.
-* `image` - The container Image address.
-* `port` - The listening port of the HTTP Server when the custom container runs.
+* `image` - (String) The container Image address.
+* `port` - (Int) The listening port of the HTTP Server when the custom container runs.
 * `registry_config` - The configuration of the custom image registry. The data source exposes `cert_config` and `network_config`; `auth_config` (registry username/password) is not returned by the ListFunctions API and is not available in the data source.
-* `resolved_image_uri` - The actual digest version of the deployed Image. The code version specified by this digest is used when the function starts.
+* `resolved_image_uri` - (String) The actual digest version of the deployed Image. The code version specified by this digest is used when the function starts.
 
 ---
 
@@ -123,7 +123,7 @@ The custom_container_config supports the following attributes:
 
 The acceleration_info supports the following attributes:
 
-* `status` - Image Acceleration Status.
+* `status` - (String) Image Acceleration Status.
 
 ---
 
@@ -131,12 +131,12 @@ The acceleration_info supports the following attributes:
 
 The health_check_config supports the following attributes:
 
-* `failure_threshold` - The health check failure threshold. The system considers the health check failure when the health check fails. The value range is 1~120. The default value is 3.
-* `http_get_url` - The URL of the container's custom health check.
-* `initial_delay_seconds` - The delay between the start of the container and the initiation of the health check. Value range 0~120. The default value is 0.
-* `period_seconds` - Health check cycle. The value range is 1~120. The default value is 3.
-* `success_threshold` - The threshold for the number of successful health checks. When the threshold is reached, the system considers that the health check is successful. The value range is 1~120. The default value is 1.
-* `timeout_seconds` - Health check timeout. Value range 1~3. The default value is 1.
+* `failure_threshold` - (Int) The health check failure threshold. The system considers the health check failure when the health check fails. The value range is 1~120. The default value is 3.
+* `http_get_url` - (String) The URL of the container's custom health check.
+* `initial_delay_seconds` - (Int) The delay between the start of the container and the initiation of the health check. Value range 0~120. The default value is 0.
+* `period_seconds` - (Int) Health check cycle. The value range is 1~120. The default value is 3.
+* `success_threshold` - (Int) The threshold for the number of successful health checks. When the threshold is reached, the system considers that the health check is successful. The value range is 1~120. The default value is 1.
+* `timeout_seconds` - (Int) Health check timeout. Value range 1~3. The default value is 1.
 
 ---
 
@@ -153,8 +153,8 @@ The registry_config supports the following attributes:
 
 The cert_config supports the following attributes:
 
-* `insecure` - Specifies whether to skip certificate verification.
-* `root_ca_cert_base64` - The Base64-encoded root CA certificate of the image registry.
+* `insecure` - (Bool) Specifies whether to skip certificate verification.
+* `root_ca_cert_base64` - (String) The Base64-encoded root CA certificate of the image registry.
 
 ---
 
@@ -162,9 +162,9 @@ The cert_config supports the following attributes:
 
 The network_config supports the following attributes:
 
-* `security_group_id` - The ID of the security group that can connect to the image registry.
-* `vpc_id` - The ID of the VPC that can connect to the image registry.
-* `vswitch_id` - The ID of the vSwitch that can connect to the image registry.
+* `security_group_id` - (String) The ID of the security group that can connect to the image registry.
+* `vpc_id` - (String) The ID of the VPC that can connect to the image registry.
+* `vswitch_id` - (String) The ID of the vSwitch that can connect to the image registry.
 
 ---
 
@@ -173,8 +173,8 @@ The network_config supports the following attributes:
 The custom_dns supports the following attributes:
 
 * `dns_options` - List of configuration items in the resolv.conf file. Each item corresponds to a key-value pair in the format of key:value, where the key is required.
-* `name_servers` - IP Address List of DNS servers.
-* `searches` - DNS search domain list.
+* `name_servers` - (List) IP Address List of DNS servers.
+* `searches` - (List) DNS search domain list.
 
 ---
 
@@ -182,8 +182,8 @@ The custom_dns supports the following attributes:
 
 The dns_options supports the following attributes:
 
-* `name` - Configuration Item Name.
-* `value` - Configuration Item Value.
+* `name` - (String) Configuration Item Name.
+* `value` - (String) Configuration Item Value.
 
 ---
 
@@ -191,10 +191,10 @@ The dns_options supports the following attributes:
 
 The custom_runtime_config supports the following attributes:
 
-* `args` - Instance startup parameters.
-* `command` - Instance start command.
+* `args` - (List) Instance startup parameters.
+* `command` - (List) Instance start command.
 * `health_check_config` - Function custom health check configuration.
-* `port` - The listening port of the HTTP Server.
+* `port` - (Int) The listening port of the HTTP Server.
 
 ---
 
@@ -202,12 +202,12 @@ The custom_runtime_config supports the following attributes:
 
 The health_check_config supports the following attributes:
 
-* `failure_threshold` - The health check failure threshold. The system considers the health check failure when the health check fails. The value range is 1~120. The default value is 3.
-* `http_get_url` - The URL of the container's custom health check. No more than 2048 characters in length.
-* `initial_delay_seconds` - The delay between the start of the container and the initiation of the health check. Value range 0~120. The default value is 0.
-* `period_seconds` - Health check cycle. The value range is 1~120. The default value is 3.
-* `success_threshold` - The threshold for the number of successful health checks. When the threshold is reached, the system considers that the health check is successful. The value range is 1~120. The default value is 1.
-* `timeout_seconds` - Health check timeout. Value range 1~3. The default value is 1.
+* `failure_threshold` - (Int) The health check failure threshold. The system considers the health check failure when the health check fails. The value range is 1~120. The default value is 3.
+* `http_get_url` - (String) The URL of the container's custom health check. No more than 2048 characters in length.
+* `initial_delay_seconds` - (Int) The delay between the start of the container and the initiation of the health check. Value range 0~120. The default value is 0.
+* `period_seconds` - (Int) Health check cycle. The value range is 1~120. The default value is 3.
+* `success_threshold` - (Int) The threshold for the number of successful health checks. When the threshold is reached, the system considers that the health check is successful. The value range is 1~120. The default value is 1.
+* `timeout_seconds` - (Int) Health check timeout. Value range 1~3. The default value is 1.
 
 ---
 
@@ -215,8 +215,8 @@ The health_check_config supports the following attributes:
 
 The gpu_config supports the following attributes:
 
-* `gpu_memory_size` - GPU memory specification, unit: MB, multiple of 1024MB.
-* `gpu_type` - GPU card architecture.-fc.gpu.tesla.1 indicates the type of the Tesla Architecture Series card of the GPU instance (the same as the NVIDIA T4 card type).-fc.gpu.ampere.1 indicates the GPU instance type of Ampere Architecture Series card (same as NVIDIA A10 card type).-fc.gpu.ada.1 Indicates the GPU instance Ada Lovelace architecture family card type.
+* `gpu_memory_size` - (Int) GPU memory specification, unit: MB, multiple of 1024MB.
+* `gpu_type` - (String) GPU card architecture.-fc.gpu.tesla.1 indicates the type of the Tesla Architecture Series card of the GPU instance (the same as the NVIDIA T4 card type).-fc.gpu.ampere.1 indicates the GPU instance type of Ampere Architecture Series card (same as NVIDIA A10 card type).-fc.gpu.ada.1 Indicates the GPU instance Ada Lovelace architecture family card type.
 
 ---
 
@@ -233,9 +233,9 @@ The instance_lifecycle_config supports the following attributes:
 
 The initializer supports the following attributes:
 
-* `command` - Lifecycle Initialization Phase Callback Instructions.
-* `handler` - The execution entry of the callback method, which is similar to the request handler.
-* `timeout` - The timeout time of the callback method, in seconds.
+* `command` - (List) Lifecycle Initialization Phase Callback Instructions.
+* `handler` - (String) The execution entry of the callback method, which is similar to the request handler.
+* `timeout` - (Int) The timeout time of the callback method, in seconds.
 
 ---
 
@@ -243,8 +243,8 @@ The initializer supports the following attributes:
 
 The pre_stop supports the following attributes:
 
-* `handler` - The execution entry of the callback method, which is similar to the request handler.
-* `timeout` - The timeout time of the callback method, in seconds.
+* `handler` - (String) The execution entry of the callback method, which is similar to the request handler.
+* `timeout` - (Int) The timeout time of the callback method, in seconds.
 
 ---
 
@@ -252,9 +252,9 @@ The pre_stop supports the following attributes:
 
 The invocation_restriction supports the following attributes:
 
-* `disable` - Whether invocation is disabled.
-* `last_modified_time` - Last modified time of invocation restriction.
-* `reason` - Disable Reason.
+* `disable` - (Bool) Whether invocation is disabled.
+* `last_modified_time` - (String) Last modified time of invocation restriction.
+* `reason` - (String) Disable Reason.
 
 ---
 
@@ -262,8 +262,8 @@ The invocation_restriction supports the following attributes:
 
 The layers supports the following attributes:
 
-* `arn` - The resource identifier of the layer version.
-* `size`- The size of the layer code package. Unit: bytes.
+* `arn` - (String) The resource identifier of the layer version.
+* `size`- (String) The size of the layer code package. Unit: bytes.
 
 ---
 
@@ -271,11 +271,11 @@ The layers supports the following attributes:
 
 The log_config supports the following attributes:
 
-* `enable_instance_metrics` - After this feature is enabled, you can view core metrics such as instance-level CPU usage, memory usage, instance network status, and the number of requests within an instance. false: The default value, which means that instance-level metrics are turned off. true: indicates that instance-level metrics are enabled.
-* `enable_request_metrics` - After this function is enabled, you can view the time and memory consumed by a call to all functions under this service. false: indicates that request-level metrics are turned off. true: The default value, indicating that request-level metrics are enabled.
-* `log_begin_rule` - Log Line First Matching Rules.
-* `logstore` - The Logstore name of log service.
-* `project` - The name of the log service Project.
+* `enable_instance_metrics` - (Bool) After this feature is enabled, you can view core metrics such as instance-level CPU usage, memory usage, instance network status, and the number of requests within an instance. false: The default value, which means that instance-level metrics are turned off. true: indicates that instance-level metrics are enabled.
+* `enable_request_metrics` - (Bool) After this function is enabled, you can view the time and memory consumed by a call to all functions under this service. false: indicates that request-level metrics are turned off. true: The default value, indicating that request-level metrics are enabled.
+* `log_begin_rule` - (String) Log Line First Matching Rules.
+* `logstore` - (String) The Logstore name of log service.
+* `project` - (String) The name of the log service Project.
 
 ---
 
@@ -283,9 +283,9 @@ The log_config supports the following attributes:
 
 The nas_config supports the following attributes:
 
-* `group_id` - Group ID.
+* `group_id` - (Int) Group ID.
 * `mount_points` - Mount point list.
-* `user_id` - Account ID.
+* `user_id` - (Int) Account ID.
 
 ---
 
@@ -293,9 +293,9 @@ The nas_config supports the following attributes:
 
 The mount_points supports the following attributes:
 
-* `enable_tls` - Use transport encryption to mount. Note: only general-purpose NAS supports transmission encryption.
-* `mount_dir` - Local Mount Directory.
-* `server_addr` - NAS server address.
+* `enable_tls` - (Bool) Use transport encryption to mount. Note: only general-purpose NAS supports transmission encryption.
+* `mount_dir` - (String) Local Mount Directory.
+* `server_addr` - (String) NAS server address.
 
 ---
 
@@ -311,11 +311,11 @@ The oss_mount_config supports the following attributes:
 
 The mount_points supports the following attributes:
 
-* `bucket_name` - OSS Bucket name.
-* `bucket_path` - Path of the mounted OSS Bucket.
-* `endpoint` - OSS access endpoint.
-* `mount_dir` - Mount Directory.
-* `read_only` - Read-only.
+* `bucket_name` - (String) OSS Bucket name.
+* `bucket_path` - (String) Path of the mounted OSS Bucket.
+* `endpoint` - (String) OSS access endpoint.
+* `mount_dir` - (String) Mount Directory.
+* `read_only` - (Bool) Read-only.
 
 ---
 
@@ -323,8 +323,8 @@ The mount_points supports the following attributes:
 
 The tracing_config supports the following attributes:
 
-* `params` - Tracing parameters.
-* `type` - The tracing protocol type. Currently, only Jaeger is supported.
+* `params` - (Map) Tracing parameters.
+* `type` - (String) The tracing protocol type. Currently, only Jaeger is supported.
 
 ---
 
@@ -332,6 +332,6 @@ The tracing_config supports the following attributes:
 
 The vpc_config supports the following attributes:
 
-* `security_group_id` - Security group ID.
-* `vswitch_ids` - Switch List.
-* `vpc_id` - VPC network ID.
+* `security_group_id` - (String) Security group ID.
+* `vswitch_ids` - (List) Switch List.
+* `vpc_id` - (String) VPC network ID.

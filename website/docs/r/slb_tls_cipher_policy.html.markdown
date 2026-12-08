@@ -39,16 +39,16 @@ resource "alicloud_slb_tls_cipher_policy" "example" {
 
 The following arguments are supported:
 
-* `tls_cipher_policy_name` - (Required) TLS policy name. Length is from 2 to 128, or in both the English and Chinese characters must be with an uppercase/lowercase letter or a Chinese character and the beginning, may contain numbers, in dot `.`, underscore `_` or dash `-`.
-* `tls_versions` - (Required) The version of TLS protocol. You can find the corresponding value description in the document center [What is Tls Cipher Policy](https://www.alibabacloud.com/help/doc-detail/196714.htm).
-* `ciphers` - (Required) The encryption algorithms supported. It depends on the value of `tls_versions`.
+* `tls_cipher_policy_name` - (Required, String) TLS policy name. Length is from 2 to 128, or in both the English and Chinese characters must be with an uppercase/lowercase letter or a Chinese character and the beginning, may contain numbers, in dot `.`, underscore `_` or dash `-`.
+* `tls_versions` - (Required, List) The version of TLS protocol. You can find the corresponding value description in the document center [What is Tls Cipher Policy](https://www.alibabacloud.com/help/doc-detail/196714.htm).
+* `ciphers` - (Required, List) The encryption algorithms supported. It depends on the value of `tls_versions`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Tls Cipher Policy.
-* `status` - TLS policy instance state.
+* `status` - (String) TLS policy instance state.
 
 ## Import
 

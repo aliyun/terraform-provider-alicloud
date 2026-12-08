@@ -76,11 +76,11 @@ resource "alicloud_max_compute_quota_plan" "default" {
 
 The following arguments are supported:
 
-* `is_effective` - (Optional) Whether to take effect immediately. Valid values: `true`.
+* `is_effective` - (Optional, Bool) Whether to take effect immediately. Valid values: `true`.
 
   -> **NOTE:** when other quota plans in the same quota group take effect, the effective quota group will become invalid. That is, IsEffective will become false. The effective quota plan cannot be deleted.
-* `nickname` - (Required, ForceNew) Quota Name
-* `plan_name` - (Required, ForceNew) The Quota plan name. Start with a letter, containing letters, numbers, and underscores (_). It is no more than 64 characters long.
+* `nickname` - (Required, ForceNew, String) Quota Name
+* `plan_name` - (Required, ForceNew, String) The Quota plan name. Start with a letter, containing letters, numbers, and underscores (_). It is no more than 64 characters long.
 * `quota` - (Optional, ForceNew, List) Quota property See [`quota`](#quota) below.
 
 ---
@@ -109,7 +109,7 @@ The quota-parameter supports the following:
 
 The quota-sub_quota_info_list supports the following:
 
-* `nick_name` - (Required, ForceNew) The nickname of the level-2 quota.
+* `nick_name` - (Required, ForceNew, String) The nickname of the level-2 quota.
 * `parameter` - (Optional, List) Level 2 Quota CU configuration See [`parameter`](#quota-sub_quota_info_list-parameter) below.
 
 ---
@@ -151,8 +151,8 @@ The quota supports the following attributes:
 
 The parameter supports the following attributes:
 
-* `max_cu` - The value of maxCU in Reserved CUs.
-* `min_cu` - The value of minCU in Reserved CUs.
+* `max_cu` - (Int) The value of maxCU in Reserved CUs.
+* `min_cu` - (Int) The value of minCU in Reserved CUs.
 
 ## Timeouts
 

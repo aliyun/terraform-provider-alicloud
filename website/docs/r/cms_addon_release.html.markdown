@@ -65,16 +65,16 @@ resource "alicloud_cms_addon_release" "default" {
 
 The following arguments are supported:
 
-* `addon_name` - (Required, ForceNew) The name of the add-on to integrate.
-* `addon_release_name` - (Optional, ForceNew) The name of the release after the integration.
-* `addon_version` - (Required) The version of the add-on to integrate.
-* `aliyun_lang` - (Optional, ForceNew) The language of the add-on. Valid values: `zh`, `en`.
-* `config` - (Optional) The metadata.
-* `env_type` - (Optional, ForceNew) The environment type. Valid values: `CS`, `ECS`, `Cloud`.
-* `integration_policy_id` - (Required, ForceNew) The ID of the environment policy.
-* `workspace` - (Optional, ForceNew) The name of the workspace where the add-on is installed.
+* `addon_name` - (Required, ForceNew, String) The name of the add-on to integrate.
+* `addon_release_name` - (Optional, ForceNew, Computed, String) The name of the release after the integration.
+* `addon_version` - (Required, String) The version of the add-on to integrate.
+* `aliyun_lang` - (Optional, ForceNew, Computed, String) The language of the add-on. Valid values: `zh`, `en`.
+* `config` - (Optional, String) The metadata.
+* `env_type` - (Optional, ForceNew, Computed, String) The environment type. Valid values: `CS`, `ECS`, `Cloud`.
+* `integration_policy_id` - (Required, ForceNew, String) The ID of the environment policy.
+* `workspace` - (Optional, ForceNew, Computed, String) The name of the workspace where the add-on is installed.
 * `entity_rules` - (Optional, List, Available since v2.2.0) The entity discovery rule model. See [`entity_rules`](#entity_rules) below.
-* `dry_run` - (Deprecated since v2.2.0) Field `dry_run` has been deprecated from provider version 2.2.0.
+* `dry_run` - (Deprecated since v2.2.0, Bool) Field `dry_run` has been deprecated from provider version 2.2.0.
 
 ---
 
@@ -82,7 +82,7 @@ The following arguments are supported:
 
 The entity_rules supports the following:
 
-* `resource_group_id` - (Optional) The resource group ID.
+* `resource_group_id` - (Optional, String) The resource group ID.
 * `instance_ids` - (Optional, Set) A collection of instance IDs.
 * `entity_types` - (Optional, Set) A collection of entity types.
 * `region_ids` - (Optional, Set) A collection of region IDs.
@@ -96,8 +96,8 @@ The entity_rules supports the following:
 
 The entity_rules-ip_match_rule supports the following:
 
-* `ip_field_key` - (Optional) The key of the IP address field.
-* `ip_cidr` - (Optional) The CIDR block to match against.
+* `ip_field_key` - (Optional, String) The key of the IP address field.
+* `ip_cidr` - (Optional, String) The CIDR block to match against.
 
 ---
 
@@ -105,8 +105,8 @@ The entity_rules-ip_match_rule supports the following:
 
 The entity_rules-tags supports the following:
 
-* `op` - (Optional) The operation. Valid values: `in`, `notIn`, `equals`, `startWith`, `endWith`, `inAll`, `notExist`.
-* `tag_key` - (Optional) The key of the tag.
+* `op` - (Optional, String) The operation. Valid values: `in`, `notIn`, `equals`, `startWith`, `endWith`, `inAll`, `notExist`.
+* `tag_key` - (Optional, String) The key of the tag.
 * `tag_values` - (Optional, Set) A collection of tag values.
 
 ---
@@ -115,8 +115,8 @@ The entity_rules-tags supports the following:
 
 The entity_rules-field_rules supports the following:
 
-* `op` - (Optional) The operation. Valid values: `in`, `notIn`, `equals`, `startWith`, `endWith`, `inAll`, `notExist`.
-* `field_key` - (Optional) The key of the property.
+* `op` - (Optional, String) The operation. Valid values: `in`, `notIn`, `equals`, `startWith`, `endWith`, `inAll`, `notExist`.
+* `field_key` - (Optional, String) The key of the property.
 * `field_values` - (Optional, Set) A collection of property values.
 
 ## Attributes Reference
@@ -124,8 +124,8 @@ The entity_rules-field_rules supports the following:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Addon Release. It formats as `<integration_policy_id>:<addon_release_name>`.
-* `create_time` - The time when the add-on was accessed.
-* `region_id` - The ID of the region.
+* `create_time` - (String) The time when the add-on was accessed.
+* `region_id` - (String) The ID of the region.
 
 ## Timeouts
 

@@ -70,12 +70,12 @@ resource "alicloud_mse_engine_namespace" "example" {
 
 The following arguments are supported:
 
-* `accept_language` - (Optional) The language type of the returned information. Valid values: `zh`, `en`.
-* `instance_id` - (Optional, ForceNew, Computed) The instance id of the cluster. It is formatted to `mse-cn-xxxxxxxxxxx`.Available since v1.232.0.
-* `cluster_id` - (Optional, ForceNew, Computed, Available since v1.232.0) The id of the cluster.It is formatted to `mse-xxxxxxxx`.
-* `namespace_id` - (Optional, ForceNew, Computed, Available since v1.232.0) The id of Namespace.
-* `namespace_show_name` - (Required) The name of the Engine Namespace.
-* `namespace_desc` - (Optional, Computed, Available since v1.232.0)The description of the namespace.
+* `accept_language` - (Optional, String) The language type of the returned information. Valid values: `zh`, `en`.
+* `instance_id` - (Optional, ForceNew, Computed, String) The instance id of the cluster. It is formatted to `mse-cn-xxxxxxxxxxx`.Available since v1.232.0.
+* `cluster_id` - (Optional, ForceNew, Computed, String, Available since v1.232.0) The id of the cluster.It is formatted to `mse-xxxxxxxx`.
+* `namespace_id` - (Optional, ForceNew, Computed, String, Available since v1.232.0) The id of Namespace.
+* `namespace_show_name` - (Required, String) The name of the Engine Namespace.
+* `namespace_desc` - (Optional, Computed, String, Available since v1.232.0)The description of the namespace.
 
   -> **NOTE:** You must set `cluster_id` or `instance_id` or both.
 
@@ -84,11 +84,11 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Engine Namespace. It is formatted to `<instance_id>:<namespace_id>`.
-* `quota` - (Available since v1.279.1) The maximum number of configurations allowed in the namespace.
-* `config_count` - (Available since v1.279.1) The current number of configurations in the namespace.
-* `service_count` - (Available since v1.279.1) The current number of services registered to the namespace.
-* `source_type` - (Available since v1.279.1) The source type of the namespace.
-* `type` - (Available since v1.279.1) The type of the namespace.
+* `quota` - (Int, Available since v1.279.1) The maximum number of configurations allowed in the namespace.
+* `config_count` - (Int, Available since v1.279.1) The current number of configurations in the namespace.
+* `service_count` - (String, Available since v1.279.1) The current number of services registered to the namespace.
+* `source_type` - (String, Available since v1.279.1) The source type of the namespace.
+* `type` - (Int, Available since v1.279.1) The type of the namespace.
 
 ## Timeouts
 

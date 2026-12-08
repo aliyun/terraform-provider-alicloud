@@ -38,15 +38,15 @@ resource "alicloud_data_works_folder" "example" {
 
 The following arguments are supported:
 
-* `folder_path` - (Required) Folder Path. The folder path composed with for part: `Business Flow/{Business Flow Name}/[folderDi|folderMaxCompute|folderGeneral|folderJdbc|folderUserDefined]/{Directory Name}`. The first segment of path must be `Business Flow`, and sencond segment of path must be a Business Flow Name within the project. The third part of path must be one of those keywords:`folderDi|folderMaxCompute|folderGeneral|folderJdbc|folderUserDefined`. Then the finial part of folder path can be specified in yourself.
-* `project_id` - (Optional, ForceNew, Available in v1.131.0+) The ID of the project.
-* `project_identifier` - (Optional, Available in v1.131.0+) The project identifier.
+* `folder_path` - (Required, String) Folder Path. The folder path composed with for part: `Business Flow/{Business Flow Name}/[folderDi|folderMaxCompute|folderGeneral|folderJdbc|folderUserDefined]/{Directory Name}`. The first segment of path must be `Business Flow`, and sencond segment of path must be a Business Flow Name within the project. The third part of path must be one of those keywords:`folderDi|folderMaxCompute|folderGeneral|folderJdbc|folderUserDefined`. Then the finial part of folder path can be specified in yourself.
+* `project_id` - (Optional, ForceNew, String, Available in v1.131.0+) The ID of the project.
+* `project_identifier` - (Optional, String, Available in v1.131.0+) The project identifier.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
-* `folder_id` - The ID of the Folder.
+* `folder_id` - (String) The ID of the Folder.
 * `id` - The resource ID of Folder. The value formats as `<folder_id>:<$.ProjectId>`.
 
 ## Import

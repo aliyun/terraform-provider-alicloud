@@ -99,9 +99,9 @@ The following arguments are supported:
 
 -> **NOTE:** The `alicloud_cen_bandwidth_limit` resource depends on the related "alicloud_cen_bandwidth_package_attachment" resource and "alicloud_cen_instance_attachment" resource.
 
-* `instance_id` - (Required, ForceNew) The ID of the CEN.
-* `region_ids` - (Required, ForceNew) List of the two regions to interconnect. Must be two different regions.
-* `bandwidth_limit` - (Required) The bandwidth configured for the interconnected regions communication.
+* `instance_id` - (Required, ForceNew, String) The ID of the CEN.
+* `region_ids` - (Required, ForceNew, Set) List of the two regions to interconnect. Must be two different regions.
+* `bandwidth_limit` - (Required, Int) The bandwidth configured for the interconnected regions communication.
 
 ## Timeouts
 

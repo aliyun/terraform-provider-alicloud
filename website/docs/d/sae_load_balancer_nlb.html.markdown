@@ -155,7 +155,7 @@ The instances support the following:
 The listeners support the following:
 
 * `protocol` - (String) The protocol of the listener. Valid values: `TCP`, `UDP`, `TCPSSL`.
-* `port` - (Number) The frontend port of the listener.
-* `target_port` - (Number) The backend port of the listener.
+* `port` - (Int) The frontend port of the listener.
+* `target_port` - (Int) The backend port of the listener.
 * `status` - (String) The status of the listener. Valid values: `Creating`, `Configuring`, `Bounded`, `Unbinding`, `Failed`.
 * `cert_ids` - (String) The IDs of the server certificates, separated by commas (`,`).

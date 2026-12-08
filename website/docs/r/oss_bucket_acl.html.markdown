@@ -66,8 +66,8 @@ Terraform cannot destroy resource `alicloud_oss_bucket_acl`. Terraform will remo
 
 The following arguments are supported:
 
-* `acl` - (Required) Bucket-level Access Control List (ACL)，Valid values: `private`, `public-read`, `public-read-write`.
-* `bucket` - (Required, ForceNew) The name of the bucket to which the current ACL configuration belongs.
+* `acl` - (Required, String) Bucket-level Access Control List (ACL)，Valid values: `private`, `public-read`, `public-read-write`.
+* `bucket` - (Required, ForceNew, String) The name of the bucket to which the current ACL configuration belongs.
 
 ## Attributes Reference
 
@@ -80,6 +80,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Bucket Acl.
+* `delete` - (Defaults to 5 mins) Used when delete the Bucket Acl.
 * `update` - (Defaults to 5 mins) Used when update the Bucket Acl.
 
 ## Import

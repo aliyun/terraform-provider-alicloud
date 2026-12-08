@@ -30,7 +30,7 @@ data "alicloud_brain_industrial_service" "open" {
 
 The following arguments are supported:
 
-* `enable` - (Optional) Setting the value to `On` to enable the service. If has been enabled, return the result. Valid values: `On` or `Off`. Default to `Off`.
+* `enable` - (Optional, String) Setting the value to `On` to enable the service. If has been enabled, return the result. Valid values: `On` or `Off`. Default to `Off`.
 
   -> **NOTE:** Setting `enable = "On"` to open the Brain Industrial service. The service can not closed once it is opened.
 
@@ -38,4 +38,4 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `status` - The current service enable status.
+* `status` - (String) The current service enable status.

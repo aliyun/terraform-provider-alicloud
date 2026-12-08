@@ -33,15 +33,15 @@ output "output" {
 
 The following arguments are supported:
 
-* `name_regex` - (Optional) A regex string to filter results by namespace name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_regex` - (Optional, String) A regex string to filter results by namespace name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of matched Container Registry namespaces. Its element is a namespace name.
-* `names` - A list of namespace names.
+* `ids` - (List) A list of matched Container Registry namespaces. Its element is a namespace name.
+* `names` - (List) A list of namespace names.
 * `namespaces` - A list of matched Container Registry namespaces.
 
 ---
@@ -50,6 +50,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The namespaces supports the following attributes:
 
-* `name` - Name of Container Registry namespace.
-* `auto_create` - Boolean, when it set to true, repositories are automatically created when pushing new images. If it set to false, you create repository for images before pushing.
-* `default_visibility` - `PUBLIC` or `PRIVATE`, default repository visibility in this namespace.
+* `name` - (String) Name of Container Registry namespace.
+* `auto_create` - (Bool) Boolean, when it set to true, repositories are automatically created when pushing new images. If it set to false, you create repository for images before pushing.
+* `default_visibility` - (String) `PUBLIC` or `PRIVATE`, default repository visibility in this namespace.

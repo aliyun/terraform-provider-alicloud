@@ -60,8 +60,8 @@ resource "alicloud_service_catalog_product_portfolio_association" "default" {
 
 The following arguments are supported:
 
-* `portfolio_id` - (Required, ForceNew) Product Portfolio ID
-* `product_id` - (Required, ForceNew) Product ID
+* `portfolio_id` - (Required, ForceNew, String) Product Portfolio ID
+* `product_id` - (Required, ForceNew, String) Product ID
 
 ## Attributes Reference
 

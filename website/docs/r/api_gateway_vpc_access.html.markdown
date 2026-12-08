@@ -98,18 +98,18 @@ resource "alicloud_api_gateway_vpc_access" "default" {
 
 The following arguments are supported:
 
-* `name` - (Required, ForceNew) The name of the authorization. The name must be unique.
-* `vpc_id` - (Required, ForceNew) The ID of the VPC. The VPC must be an available one that belongs to the same account as the API.
-* `instance_id` - (Required, ForceNew) The ID of an ECS or SLB instance in the VPC.
-* `port` - (Required, ForceNew) The port number that corresponds to the instance.
-* `vpc_target_host_name` - (Optional, ForceNew) The host of the backend service.
+* `name` - (Required, ForceNew, String) The name of the authorization. The name must be unique.
+* `vpc_id` - (Required, ForceNew, String) The ID of the VPC. The VPC must be an available one that belongs to the same account as the API.
+* `instance_id` - (Required, ForceNew, String) The ID of an ECS or SLB instance in the VPC.
+* `port` - (Required, ForceNew, Int) The port number that corresponds to the instance.
+* `vpc_target_host_name` - (Optional, ForceNew, String) The host of the backend service.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Vpc Access. It formats as `<name>:<vpc_id>:<instance_id>:<port>`.
-* `vpc_access_id` - The ID of the Vpc Access.
+* `vpc_access_id` - (String) The ID of the Vpc Access.
 
 ## Import
 

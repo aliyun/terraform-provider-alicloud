@@ -113,14 +113,14 @@ resource "alicloud_alb_ascript" "default" {
 
 The following arguments are supported:
 
-* `ascript_name` - (Required) AScript name.
-* `dry_run` - (Optional, Available since v1.241.0) Whether to PreCheck only this request
-* `enabled` - (Optional) Whether AScript is enabled.
-* `ext_attribute_enabled` - (Optional) Whether extension parameters are enabled. When ExtAttributeEnabled is true, ExtAttributes must be set.
+* `ascript_name` - (Required, String) AScript name.
+* `dry_run` - (Optional, Bool, Available since v1.241.0) Whether to PreCheck only this request
+* `enabled` - (Optional, Bool) Whether AScript is enabled.
+* `ext_attribute_enabled` - (Optional, Bool) Whether extension parameters are enabled. When ExtAttributeEnabled is true, ExtAttributes must be set.
 * `ext_attributes` - (Optional, List) Expand the list of attributes. When ExtAttributeEnabled is true, ExtAttributes must be set. See [`ext_attributes`](#ext_attributes) below.
-* `listener_id` - (Required, ForceNew) Listener ID of script attribution
-* `position` - (Required, ForceNew) Script execution location.
-* `script_content` - (Required) AScript script content.
+* `listener_id` - (Required, ForceNew, String) Listener ID of script attribution
+* `position` - (Required, ForceNew, String) Script execution location.
+* `script_content` - (Required, String) AScript script content.
 
 ---
 
@@ -128,15 +128,15 @@ The following arguments are supported:
 
 The ext_attributes supports the following:
 
-* `attribute_key` - (Optional) Key to extend attribute
-* `attribute_value` - (Optional) The value of the extended attribute
+* `attribute_key` - (Optional, String) Key to extend attribute
+* `attribute_value` - (Optional, String) The value of the extended attribute
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `status` - Script status
+* `status` - (String) Script status
 
 ## Timeouts
 

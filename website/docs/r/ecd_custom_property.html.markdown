@@ -46,7 +46,7 @@ resource "alicloud_ecd_custom_property" "example" {
 
 The following arguments are supported:
 
-* `property_key` - (Required) The Custom attribute key.
+* `property_key` - (Required, String) The Custom attribute key.
 * `property_values` - (Optional) Custom attribute sets the value of. See [`property_values`](#property_values) below.
 
 ---
@@ -55,8 +55,8 @@ The following arguments are supported:
 
 The property_values supports the following:
 
-* `property_value` - (Optional) The value of an attribute.
-* `property_value_id` - (Computed) The value of an attribute id.
+* `property_value` - (Optional, String) The value of an attribute.
+* `property_value_id` - (Computed, String) The value of an attribute id.
 
 ## Attributes Reference
 

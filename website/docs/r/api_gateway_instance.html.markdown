@@ -113,37 +113,37 @@ resource "alicloud_api_gateway_instance" "vpc_integration_instance" {
 
 The following arguments are supported:
 
-* `duration` - (Optional) The time of the instance package. Valid values:
+* `duration` - (Optional, Int) The time of the instance package. Valid values:
   - PricingCycle is **Month**, indicating monthly payment. The value range is **1** to **9**.
   - PricingCycle is **Year**, indicating annual payment. The value range is **1** to **3**.
 
 When the value of> ChargeType is **PrePaid**, this parameter is available and must be passed in.
 
-* `egress_ipv6_enable` - (Optional) Specifies whether IPv6 egress capability is enabled.
-* `https_policy` - (Required) Https policy.
-* `instance_name` - (Required) Instance name.
-* `instance_spec` - (Required) Instance spec.
-* `instance_type` - (Optional, ForceNew, Computed) The type of the instance. Valid values are:
+* `egress_ipv6_enable` - (Optional, Bool) Specifies whether IPv6 egress capability is enabled.
+* `https_policy` - (Required, String) Https policy.
+* `instance_name` - (Required, String) Instance name.
+* `instance_spec` - (Required, String) Instance spec.
+* `instance_type` - (Optional, ForceNew, Computed, String) The type of the instance. Valid values are:
   - `normal`: traditional dedicated instance (default).
   - `vpc_connect`: Vpc integration instance. When this type is selected, `instance_cidr`, `user_vpc_id` and `zone_vswitch_security_group` must be specified.
-* `payment_type` - (Required, ForceNew) The payment type of the resource.
-* `pricing_cycle` - (Optional) The subscription instance is of the subscription year or month type. This parameter is required when the Payment type is PrePaid. The value range is as follows:
+* `payment_type` - (Required, ForceNew, String) The payment type of the resource.
+* `pricing_cycle` - (Optional, String) The subscription instance is of the subscription year or month type. This parameter is required when the Payment type is PrePaid. The value range is as follows:
   - `year`: year.
   - `month`: month.
-* `ipv6_enabled` - (Optional, Available since v1.228.0) Specifies whether IPv6 ingress capability is enabled.
-* `user_vpc_id` - (Optional, ForceNew) User's VpcID.
-* `vpc_slb_intranet_enable` - (Optional) Whether the slb of the Vpc supports.
-* `zone_id` - (Optional, ForceNew) The zone where the instance is deployed.
-* `instance_cidr` - (Optional, ForceNew, Available since v1.228.0) The CIDR block for the instance deployment. Valid values are:
+* `ipv6_enabled` - (Optional, Bool, Available since v1.228.0) Specifies whether IPv6 ingress capability is enabled.
+* `user_vpc_id` - (Optional, ForceNew, String) User's VpcID.
+* `vpc_slb_intranet_enable` - (Optional, Bool) Whether the slb of the Vpc supports.
+* `zone_id` - (Optional, ForceNew, Computed, String) The zone where the instance is deployed.
+* `instance_cidr` - (Optional, ForceNew, Computed, String, Available since v1.228.0) The CIDR block for the instance deployment. Valid values are:
   - `192.168.0.0/16`.
   - `172.16.0.0/12`.
 * `zone_vswitch_security_group` - (Optional, ForceNew, Available since v1.228.0) Network configuration details for Vpc integration instance which includes the availability zone, VSwitch, and security group information. See [`zone_vswitch_security_group`](#zone_vswitch_security_group) below.
 * `to_connect_vpc_ip_block` - (Optional, Available since v1.228.0) A list of additional IP block that the VPC integration instance can access, conflict with `delete_vpc_ip_block`. See [`to_connect_vpc_ip_block`](#to_connect_vpc_ip_block) below.
-* `delete_vpc_ip_block` - (Optional, Available since v1.228.0) Indicates whether to delete the IP block that the VPC can access, conflict with `to_connect_vpc_ip_block`.
-* `skip_wait_switch` - (Optional, Available since v1.244.0) Specifies whether to skip the WAIT_SWITCH status of instance when modifying instance spec. Works only when instance spec change.
-* `ingress_vpc_id` - (Optional, Available since v1.246.0) The VpcID which the client at.
-* `ingress_vpc_owner_id` - (Optional, Available since v1.246.0) The user ID that the VpcID of `ingress_vpc_id` belongs to.
-* `ingress_vswitch_id` - (Optional, Available since v1.246.0) The VSwitch ID that belongs to the Vpc of `ingress_vpc_id`. Required when `ingress_vpc_id` is set.
+* `delete_vpc_ip_block` - (Optional, String, Available since v1.228.0) Indicates whether to delete the IP block that the VPC can access, conflict with `to_connect_vpc_ip_block`.
+* `skip_wait_switch` - (Optional, Bool, Available since v1.244.0) Specifies whether to skip the WAIT_SWITCH status of instance when modifying instance spec. Works only when instance spec change.
+* `ingress_vpc_id` - (Optional, String, Available since v1.246.0) The VpcID which the client at.
+* `ingress_vpc_owner_id` - (Optional, String, Available since v1.246.0) The user ID that the VpcID of `ingress_vpc_id` belongs to.
+* `ingress_vswitch_id` - (Optional, String, Available since v1.246.0) The VSwitch ID that belongs to the Vpc of `ingress_vpc_id`. Required when `ingress_vpc_id` is set.
 
 ---
 
@@ -151,10 +151,10 @@ When the value of> ChargeType is **PrePaid**, this parameter is available and mu
 
 The zone_vswitch_security_group supports the following:
 
-* `zone_id` - (Required) The zone ID.
-* `vswitch_id` - (Required) The VSwitch ID.
-* `cidr_block` - (Required) The CIDR block of the VSwitch.
-* `security_group` - (Required) The ID of the security group.
+* `zone_id` - (Required, String) The zone ID.
+* `vswitch_id` - (Required, String) The VSwitch ID.
+* `cidr_block` - (Required, String) The CIDR block of the VSwitch.
+* `security_group` - (Required, String) The ID of the security group.
 
 ---
 
@@ -162,20 +162,20 @@ The zone_vswitch_security_group supports the following:
 
 The to_connect_vpc_ip_block supports the following:
 
-* `zone_id` - (Optional) The zone ID.
-* `vswitch_id` - (Optional) The VSwitch ID.
-* `cidr_block` - (Required) The CIDR block of the VSwitch.
-* `customized` - (Optional) Specifies whether the IP block is customized.
+* `zone_id` - (Optional, String) The zone ID.
+* `vswitch_id` - (Optional, String) The VSwitch ID.
+* `cidr_block` - (Required, String) The CIDR block of the VSwitch.
+* `customized` - (Optional, Bool) Specifies whether the IP block is customized.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Creation time.
-* `status` - The status of the resource.
-* `support_ipv6` - Does ipv6 support.
-* `connect_cidr_blocks` - (Available since v1.228.0) The CIDR blocks that can be accessed by the Vpc integration instance.
+* `create_time` - (String) Creation time.
+* `status` - (String) The status of the resource.
+* `support_ipv6` - (Bool) Does ipv6 support.
+* `connect_cidr_blocks` - (String, Available since v1.228.0) The CIDR blocks that can be accessed by the Vpc integration instance.
 
 ## Timeouts
 

@@ -56,21 +56,22 @@ Terraform cannot destroy resource `alicloud_oss_bucket_cname_token`. Terraform w
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the bucket
-* `domain` - (Required, ForceNew) The custom domain
+* `bucket` - (Required, ForceNew, String) The name of the bucket
+* `domain` - (Required, ForceNew, String) The custom domain
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<bucket>:<domain>`.
-* `token` - Token used to verify domain ownership
+* `token` - (String) Token used to verify domain ownership
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Bucket Cname Token.
+* `delete` - (Defaults to 5 mins) Used when delete the Bucket Cname Token.
 
 ## Import
 

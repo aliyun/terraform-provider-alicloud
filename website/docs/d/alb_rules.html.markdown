@@ -133,19 +133,19 @@ output "alb_rule_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List)  A list of Rule IDs.
-* `name_regex` - (Optional) A regex string to filter results by Rule name.
+* `ids` - (Optional, Computed, List)  A list of Rule IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Rule name.
 * `load_balancer_ids` - (Optional, List) The load balancer ids.
 * `listener_ids` - (Optional, List) The listener ids.
 * `rule_ids` - (Optional, List) The rule ids.
-* `status` - (Optional) The status of the forwarding rule. Valid values: `Provisioning`, `Configuring`, `Available`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the forwarding rule. Valid values: `Provisioning`, `Configuring`, `Available`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Rule names.
+* `names` - (List) A list of Rule names.
 * `rules` - A list of Alb Rules.
 
 ---
@@ -154,15 +154,15 @@ The following attributes are exported in addition to the arguments listed above:
 
 The rules supports the following attributes:
 
-* `id` - The ID of the Rule.
-* `rule_id` - The ID of the Rule.
-* `load_balancer_id` - The ID of the Application Load Balancer (ALB) instance to which the forwarding rule belongs.
-* `listener_id` - The ID of the listener to which the forwarding rule belongs.
-* `rule_name` - The name of the forwarding rule.
-* `priority` - The priority of the rule.
+* `id` - (String) The ID of the Rule.
+* `rule_id` - (String) The ID of the Rule.
+* `load_balancer_id` - (String) The ID of the Application Load Balancer (ALB) instance to which the forwarding rule belongs.
+* `listener_id` - (String) The ID of the listener to which the forwarding rule belongs.
+* `rule_name` - (String) The name of the forwarding rule.
+* `priority` - (Int) The priority of the rule.
 * `rule_actions` - The actions of the forwarding rules.
 * `rule_conditions` - The conditions of the forwarding rule.
-* `status` - The status of the forwarding rule.
+* `status` - (String) The status of the forwarding rule.
 
 ---
 
@@ -170,8 +170,8 @@ The rules supports the following attributes:
 
 The rule_actions supports the following attributes:
 
-* `type` - The action type.
-* `order` - The order of the forwarding rule actions.
+* `type` - (String) The action type.
+* `order` - (Int) The order of the forwarding rule actions.
 * `fixed_response_config` - The configuration of the fixed response.
 * `forward_group_config` - The configurations of the destination server groups.
 * `insert_header_config` - The configuration of the inserted header field.
@@ -186,9 +186,9 @@ The rule_actions supports the following attributes:
 
 The fixed_response_config supports the following attributes:
 
-* `content` - The fixed response. The response cannot exceed 1 KB in size and can contain only ASCII characters.
-* `content_type` - The format of the fixed response.
-* `http_code` - The HTTP status code of the response.
+* `content` - (String) The fixed response. The response cannot exceed 1 KB in size and can contain only ASCII characters.
+* `content_type` - (String) The format of the fixed response.
+* `http_code` - (String) The HTTP status code of the response.
 
 ---
 
@@ -204,8 +204,8 @@ The forward_group_config supports the following attributes:
 
 The server_group_tuples supports the following attributes:
 
-* `server_group_id` - The ID of the destination server group to which requests are forwarded.
-* `weight` - The Weight of server group.
+* `server_group_id` - (String) The ID of the destination server group to which requests are forwarded.
+* `weight` - (Int) The Weight of server group.
 
 ---
 
@@ -213,9 +213,9 @@ The server_group_tuples supports the following attributes:
 
 The insert_header_config supports the following attributes:
 
-* `key` - The name of the inserted header field.
-* `value` - The content of the inserted header field.
-* `value_type` - The value type of the inserted header field.
+* `key` - (String) The name of the inserted header field.
+* `value` - (String) The content of the inserted header field.
+* `value_type` - (String) The value type of the inserted header field.
 
 ---
 
@@ -223,12 +223,12 @@ The insert_header_config supports the following attributes:
 
 The redirect_config supports the following attributes:
 
-* `host` - The host name of the destination to which requests are directed.
-* `http_code` - The redirect method.
-* `path` - The path of the destination to which requests are directed.
-* `port` - The port of the destination to which requests are redirected.
-* `protocol` - The protocol of the requests to be redirected.
-* `query` - The query string of the request to be redirected.
+* `host` - (String) The host name of the destination to which requests are directed.
+* `http_code` - (String) The redirect method.
+* `path` - (String) The path of the destination to which requests are directed.
+* `port` - (String) The port of the destination to which requests are redirected.
+* `protocol` - (String) The protocol of the requests to be redirected.
+* `query` - (String) The query string of the request to be redirected.
 
 ---
 
@@ -236,9 +236,9 @@ The redirect_config supports the following attributes:
 
 The rewrite_config supports the following attributes:
 
-* `host` - The host name of the destination to which requests are redirected within ALB.
-* `path` - The path to which requests are to be redirected within ALB.
-* `query` - The query string of the request to be redirected within ALB.
+* `host` - (String) The host name of the destination to which requests are redirected within ALB.
+* `path` - (String) The path to which requests are to be redirected within ALB.
+* `query` - (String) The query string of the request to be redirected within ALB.
 
 ---
 
@@ -246,7 +246,7 @@ The rewrite_config supports the following attributes:
 
 The traffic_limit_config supports the following attributes:
 
-* `qps` - The Number of requests per second.
+* `qps` - (Int) The Number of requests per second.
 
 ---
 
@@ -254,7 +254,7 @@ The traffic_limit_config supports the following attributes:
 
 The traffic_mirror_config supports the following attributes:
 
-* `target_type` - The Mirror target type.
+* `target_type` - (String) The Mirror target type.
 * `mirror_group_config` - The Traffic is mirrored to the server group.
 
 ---
@@ -271,7 +271,7 @@ The mirror_group_config supports the following attributes:
 
 The server_group_tuples supports the following attributes:
 
-* `server_group_id` - The ID of the destination server group to which requests are forwarded.
+* `server_group_id` - (String) The ID of the destination server group to which requests are forwarded.
 
 ---
 
@@ -279,7 +279,7 @@ The server_group_tuples supports the following attributes:
 
 The rule_conditions supports the following attributes:
 
-* `type` - The type of the forwarding rule.
+* `type` - (String) The type of the forwarding rule.
 * `cookie_config` - The configuration of the cookie.
 * `header_config` - The configuration of the header field.
 * `host_config` - The configuration of the host.
@@ -302,8 +302,8 @@ The cookie_config supports the following attributes:
 
 The values supports the following attributes:
 
-* `key` - The key of the cookie.
-* `value` - The value of the cookie.
+* `key` - (String) The key of the cookie.
+* `value` - (String) The value of the cookie.
 
 ---
 
@@ -311,8 +311,8 @@ The values supports the following attributes:
 
 The header_config supports the following attributes:
 
-* `key` - The key of the header field.
-* `values` - The value of the header field.
+* `key` - (String) The key of the header field.
+* `values` - (List) The value of the header field.
 
 ---
 
@@ -320,7 +320,7 @@ The header_config supports the following attributes:
 
 The host_config supports the following attributes:
 
-* `values` - The name of the host.
+* `values` - (List) The name of the host.
 
 ---
 
@@ -328,7 +328,7 @@ The host_config supports the following attributes:
 
 The method_config supports the following attributes:
 
-* `values` - The request method.
+* `values` - (List) The request method.
 
 ---
 
@@ -336,7 +336,7 @@ The method_config supports the following attributes:
 
 The path_config supports the following attributes:
 
-* `values` - The path of the request to be forwarded.
+* `values` - (List) The path of the request to be forwarded.
 
 ---
 
@@ -352,8 +352,8 @@ The query_string_config supports the following attributes:
 
 The values supports the following attributes:
 
-* `key` - The key of the query string.
-* `value` - The value of the query string.
+* `key` - (String) The key of the query string.
+* `value` - (String) The value of the query string.
 
 ---
 
@@ -361,4 +361,4 @@ The values supports the following attributes:
 
 The source_ip_config supports the following attributes:
 
-* `values` - Add one or more IP addresses or IP address segments.
+* `values` - (List) Add one or more IP addresses or IP address segments.

@@ -100,20 +100,20 @@ resource "alicloud_rocketmq_topic" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) Instance ID.
+* `instance_id` - (Required, ForceNew, String) Instance ID.
 * `max_send_tps` - (Optional, Int, Available since v1.247.0) The maximum TPS for message sending.
-* `message_type` - (Optional, ForceNew) Message type.
-* `remark` - (Optional) Custom remarks.
-* `topic_name` - (Required, ForceNew) Topic name and identification.
+* `message_type` - (Optional, ForceNew, String) Message type.
+* `remark` - (Optional, String) Custom remarks.
+* `topic_name` - (Required, ForceNew, String) Topic name and identification.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<instance_id>:<topic_name>`.
-* `create_time` - The creation time of the resource.
-* `region_id` - (Available since v1.247.0) The region ID to which the instance belongs.
-* `status` - The status of the resource.
+* `create_time` - (String) The creation time of the resource.
+* `region_id` - (String, Available since v1.247.0) The region ID to which the instance belongs.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

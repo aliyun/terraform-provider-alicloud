@@ -72,16 +72,16 @@ output "udp_listener_id" {
 
 The following arguments are supported:
 
-* `load_balancer_id` - (Required) The ID of the load balancer instance.
-* `ids` - (Optional, Computed) A list of Load Balancer Udp Listener IDs. The value is formulated as `<load_balancer_id>:<listener_port>`.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `load_balancer_id` - (Required, String) The ID of the load balancer instance.
+* `ids` - (Optional, Computed, List) A list of Load Balancer Udp Listener IDs. The value is formulated as `<load_balancer_id>:<listener_port>`.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Load Balancer Udp Listener IDs.
+* `ids` - (List) A list of Load Balancer Udp Listener IDs.
 * `listeners` - A list of Load Balancer Udp Listener Entries.
 
 ---
@@ -90,42 +90,42 @@ The following attributes are exported in addition to the arguments listed above:
 
 The listeners supports the following attributes:
 
-* `id` - The ID of the listener. The value is formulated as `<load_balancer_id>:<listener_port>`.
-* `listener_port` - The frontend port used by the load balancer instance.
-* `load_balancer_id` - The ID of the load balancer instance.
-* `protocol` - The protocol of the listener. The value is `udp`.
-* `description` - The description of the listener.
-* `status` - The status of the listener.
-* `backend_server_port` - The port used by the backend server of the load balancer instance.
+* `id` - (String) The ID of the listener. The value is formulated as `<load_balancer_id>:<listener_port>`.
+* `listener_port` - (Int) The frontend port used by the load balancer instance.
+* `load_balancer_id` - (String) The ID of the load balancer instance.
+* `protocol` - (String) The protocol of the listener. The value is `udp`.
+* `description` - (String) The description of the listener.
+* `status` - (String) The status of the listener.
+* `backend_server_port` - (Int) The port used by the backend server of the load balancer instance.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `eip_transmit` - Whether EIP transparent transmission is enabled.
+* `eip_transmit` - (String) Whether EIP transparent transmission is enabled.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `established_timeout` - The timeout period of the connection. Unit: seconds.
+* `established_timeout` - (Int) The timeout period of the connection. Unit: seconds.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `health_check_connect_port` - The port used for health checks.
+* `health_check_connect_port` - (Int) The port used for health checks.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `health_check_connect_timeout` - The amount of time to wait for a response from the health check. Unit: seconds.
+* `health_check_connect_timeout` - (Int) The amount of time to wait for a response from the health check. Unit: seconds.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `health_check_exp` - The expected response string for the UDP listener health check.
+* `health_check_exp` - (String) The expected response string for the UDP listener health check.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `health_check_interval` - The interval between two consecutive health checks. Unit: seconds.
+* `health_check_interval` - (Int) The interval between two consecutive health checks. Unit: seconds.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `health_check_req` - The request string for the UDP listener health check.
+* `health_check_req` - (String) The request string for the UDP listener health check.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `healthy_threshold` - The number of consecutive successful health checks that must occur before a backend server is declared healthy.
+* `healthy_threshold` - (Int) The number of consecutive successful health checks that must occur before a backend server is declared healthy.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `scheduler` - The scheduling algorithm.
+* `scheduler` - (String) The scheduling algorithm.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `unhealthy_threshold` - The number of consecutive failed health checks that must occur before a backend server is declared unhealthy.
+* `unhealthy_threshold` - (Int) The number of consecutive failed health checks that must occur before a backend server is declared unhealthy.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.

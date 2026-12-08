@@ -42,17 +42,17 @@ output "output" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Chart Namespace IDs.
-* `instance_id` - (Required) The ID of the Container Registry instance.
-* `name_regex` - (Optional) A regex string to filter results by name space name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Chart Namespace IDs.
+* `instance_id` - (Required, String) The ID of the Container Registry instance.
+* `name_regex` - (Optional, String) A regex string to filter results by name space name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of matched Container Registry Enterprise Edition namespaces.
-* `names` - A list of namespace names.
+* `ids` - (List) A list of matched Container Registry Enterprise Edition namespaces.
+* `names` - (List) A list of namespace names.
 * `namespaces` - A list of Cr Chart Namespaces.
 
 ---
@@ -61,9 +61,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The namespaces supports the following attributes:
 
-* `auto_create_repo` - Indicates whether a repository is automatically created when an image is pushed to the namespace.
-* `chart_namespace_id` - The ID of the namespace.
-* `default_repo_type` - The default repository type. Valid values: `PUBLIC`,`PRIVATE`.
-* `id` - The ID of the Chart Namespace.
-* `instance_id` - The ID of the namespace.
-* `namespace_name` - The name of the namespace.
+* `auto_create_repo` - (Bool) Indicates whether a repository is automatically created when an image is pushed to the namespace.
+* `chart_namespace_id` - (String) The ID of the namespace.
+* `default_repo_type` - (String) The default repository type. Valid values: `PUBLIC`,`PRIVATE`.
+* `id` - (String) The ID of the Chart Namespace.
+* `instance_id` - (String) The ID of the namespace.
+* `namespace_name` - (String) The name of the namespace.

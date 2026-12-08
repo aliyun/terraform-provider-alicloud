@@ -93,17 +93,24 @@ resource "alicloud_network_interface_attachment" "attachment" {
 
 The following argument are supported:
 
-* `instance_id` - (Required, ForceNew) The instance ID to attach.
-* `network_interface_id` - (Required, ForceNew) The ENI ID to attach.
-* `trunk_network_instance_id` - (Optional, ForceNew) The ID of the trunk network instance.
-* `network_card_index` - (Optional, ForceNew) The index of the network card.
-* `wait_for_network_configuration_ready` - (Optional) Whether to wait for the network configuration to be ready.
+* `instance_id` - (Required, ForceNew, String) The instance ID to attach.
+* `network_interface_id` - (Required, ForceNew, String) The ENI ID to attach.
+* `trunk_network_instance_id` - (Optional, ForceNew, String) The ID of the trunk network instance.
+* `network_card_index` - (Optional, ForceNew, Int) The index of the network card.
+* `wait_for_network_configuration_ready` - (Optional, Bool) Whether to wait for the network configuration to be ready.
 
 ## Attributes Reference
 
 In addition to all arguments above, the following attributes are exported:
 
 * `id` - The ID of the resource, formatted as `<network_interface_id>:<instance_id>`.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 2 mins) Used when create the resource.
+* `delete` - (Defaults to 1 mins) Used when delete the resource.
 
 ## Import
 

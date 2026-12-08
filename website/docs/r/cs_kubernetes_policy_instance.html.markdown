@@ -161,18 +161,18 @@ resource "alicloud_cs_kubernetes_policy_instance" "object" {
 
 The following arguments are supported:
 
-* `cluster_id` - (Required, ForceNew) Target cluster ID
-* `namespaces` - (Optional, Computed, List) Limits the namespace of the policy implementation. Empty indicates all namespaces.
+* `cluster_id` - (Required, ForceNew, String) Target cluster ID
+* `namespaces` - (Optional, List) Limits the namespace of the policy implementation. Empty indicates all namespaces.
 * `parameters` - (Optional, Map) The parameter configuration of the current rule instance. For more information about the parameters supported by each policy rule, see [Container Security Policy Rule Base Description](https://www.alibabacloud.com/help/doc-detail/359819.html).
-* `action` - (Optional) Policy Governance Implementation Actions
-* `policy_name` - (Required, ForceNew) Policy Name
+* `action` - (Optional, Computed, String) Policy Governance Implementation Actions
+* `policy_name` - (Required, ForceNew, String) Policy Name
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<cluster_id>:<policy_name>:<instance_name>`.
-* `instance_name` - Rule Instance Name
+* `instance_name` - (String) Rule Instance Name
 
 ## Timeouts
 

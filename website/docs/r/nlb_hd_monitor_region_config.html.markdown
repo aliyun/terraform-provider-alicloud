@@ -48,15 +48,15 @@ resource "alicloud_nlb_hd_monitor_region_config" "default" {
 
 The following arguments are supported:
 
-* `log_project` - (Required) The name of the LogProject.
-* `metric_store` - (Required) The name of the MetricStore.
+* `log_project` - (Required, String) The name of the LogProject.
+* `metric_store` - (Required, String) The name of the MetricStore.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `region_id` - The ID of the region in which the resource resides.
+* `region_id` - (String) The ID of the region in which the resource resides.
 
 ## Timeouts
 

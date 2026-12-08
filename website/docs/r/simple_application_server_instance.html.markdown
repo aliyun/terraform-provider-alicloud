@@ -65,18 +65,18 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `auto_renew` - (Optional) Specifies whether to enable auto-renewal. Unit: months. Valid values: `true` and `false`.
-* `auto_renew_period` - (Optional) The auto renew period. Valid values: `1`,`3`, `6`, `12`, `24`, `36`.
+* `auto_renew` - (Optional, Bool) Specifies whether to enable auto-renewal. Unit: months. Valid values: `true` and `false`.
+* `auto_renew_period` - (Optional, Int) The auto renew period. Valid values: `1`,`3`, `6`, `12`, `24`, `36`.
 
   -> **NOTE:** The attribute `auto_renew` is valid when the attribute is `true`.
-* `data_disk_size` - (Optional) The size of the data disk. Unit: GB. Valid values: `0` to `16380`.
-* `image_id` - (Required) The ID of the image.  You can use the `alicloud_simple_application_server_images` to query the available images in the specified region. The value must be an integral multiple of 20.
-* `instance_name` - (Optional) The name of the simple application server.
-* `password` - (Optional) The password of the simple application server. The password must be 8 to 30 characters in length. It must contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters. Special characters include: `( ) ~ ! @ # $ % ^ & * - + = | { } [ ] : ; < > , . ? /`.
-* `payment_type` - (Optional, ForceNew) The paymen type of the resource. Valid values: `Subscription`.
-* `period` - (Required) The period. Unit: months. Valid values: `1`,`3`, `6`, `12`, `24`, `36`.
-* `plan_id` - (Required) The ID of the plan. You can use the `alicloud_simple_application_server_plans`  to query all the plans provided by Simple Application Server in the specified region.
-* `status` - (Optional) The status of the simple application server. Valid values: `Resetting`, `Running`, `Stopped`.
+* `data_disk_size` - (Optional, Int) The size of the data disk. Unit: GB. Valid values: `0` to `16380`.
+* `image_id` - (Required, String) The ID of the image.  You can use the `alicloud_simple_application_server_images` to query the available images in the specified region. The value must be an integral multiple of 20.
+* `instance_name` - (Optional, String) The name of the simple application server.
+* `password` - (Optional, String) The password of the simple application server. The password must be 8 to 30 characters in length. It must contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters. Special characters include: `( ) ~ ! @ # $ % ^ & * - + = | { } [ ] : ; < > , . ? /`.
+* `payment_type` - (Optional, ForceNew, Computed, String) The paymen type of the resource. Valid values: `Subscription`.
+* `period` - (Required, Int) The period. Unit: months. Valid values: `1`,`3`, `6`, `12`, `24`, `36`.
+* `plan_id` - (Required, String) The ID of the plan. You can use the `alicloud_simple_application_server_plans`  to query all the plans provided by Simple Application Server in the specified region.
+* `status` - (Optional, Computed, String) The status of the simple application server. Valid values: `Resetting`, `Running`, `Stopped`.
 
 ## Attributes Reference
 

@@ -58,7 +58,7 @@ output "first_sub_quota_max_cu" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of quota nick names to filter results. The nick name of a quota is the ID of the `alicloud_max_compute_quota` resource. When set to `[]`, no nick name restriction is applied, every quota that matches the other filters is returned, and `ids` remains `[]` in state. When omitted, every matching quota is returned and `ids` contains the matched nick names.
+* `ids` - (Optional, Computed, List) A list of quota nick names to filter results. The nick name of a quota is the ID of the `alicloud_max_compute_quota` resource. When set to `[]`, no nick name restriction is applied, every quota that matches the other filters is returned, and `ids` remains `[]` in state. When omitted, every matching quota is returned and `ids` contains the matched nick names.
 * `name_regex` - (Optional, String) A regex string to filter results by quota nick name. The filter is applied on the provider side after all pages are read.
 * `payment_type` - (Optional, String) The billing method of the quotas. Valid values: `Subscription` and `PayAsYouGo`. When omitted, quotas of both billing methods are returned.
 

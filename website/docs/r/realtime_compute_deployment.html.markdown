@@ -96,17 +96,17 @@ The following arguments are supported:
 
 * `artifact` - (Required, List) Content of the deployment job See [`artifact`](#artifact) below.
 * `batch_resource_setting` - (Optional, List) Batch job resource settings See [`batch_resource_setting`](#batch_resource_setting) below.
-* `deployment_name` - (Required) Name of the deployment
+* `deployment_name` - (Required, String) Name of the deployment
 * `deployment_target` - (Required, List) Deployment target See [`deployment_target`](#deployment_target) below.
-* `description` - (Optional) Description
-* `engine_version` - (Optional, Computed) Engine version of the deployment instance
-* `execution_mode` - (Required, ForceNew) Execution mode. Valid values: `STREAMING` or `BATCH`.
+* `description` - (Optional, String) Description
+* `engine_version` - (Optional, Computed, String) Engine version of the deployment instance
+* `execution_mode` - (Required, ForceNew, String) Execution mode. Valid values: `STREAMING` or `BATCH`.
 * `flink_conf` - (Optional, Computed, Map) Flink configuration
 * `labels` - (Optional, Map) Deployment labels
 * `local_variables` - (Optional, Set) Job variables See [`local_variables`](#local_variables) below.
 * `logging` - (Optional, Computed, List) Job log configuration   See [`logging`](#logging) below.
-* `namespace` - (Required, ForceNew) Namespace name
-* `resource_id` - (Optional, ForceNew, Computed) Workspace resource ID
+* `namespace` - (Required, ForceNew, String) Namespace name
+* `resource_id` - (Optional, ForceNew, Computed, String) Workspace resource ID
 * `streaming_resource_setting` - (Optional, Computed, List) Resource settings for streaming mode See [`streaming_resource_setting`](#streaming_resource_setting) below.
 
 ---
@@ -116,7 +116,7 @@ The following arguments are supported:
 The artifact supports the following:
 
 * `jar_artifact` - (Optional, List) JarArtifact See [`jar_artifact`](#artifact-jar_artifact) below.
-* `kind` - (Required, ForceNew) Artifact type
+* `kind` - (Required, ForceNew, String) Artifact type
 * `python_artifact` - (Optional, List) PythonArtifact See [`python_artifact`](#artifact-python_artifact) below.
 * `sql_artifact` - (Optional, List) SqlArtifact See [`sql_artifact`](#artifact-sql_artifact) below.
 
@@ -127,9 +127,9 @@ The artifact supports the following:
 The artifact-jar_artifact supports the following:
 
 * `additional_dependencies` - (Optional, List) Full URL paths of additional dependencies; you can specify other dependencies required by the JAR here
-* `entry_class` - (Optional) Main class; you must specify the fully qualified class name
-* `jar_uri` - (Optional) Full URL path of the JAR job
-* `main_args` - (Optional) Arguments required by the main class
+* `entry_class` - (Optional, String) Main class; you must specify the fully qualified class name
+* `jar_uri` - (Optional, String) Full URL path of the JAR job
+* `main_args` - (Optional, String) Arguments required by the main class
 
 ---
 
@@ -140,9 +140,9 @@ The artifact-python_artifact supports the following:
 * `additional_dependencies` - (Optional, List) Full URL paths of additional dependencies
 * `additional_python_archives` - (Optional, List) URL paths of dependent Python archive files
 * `additional_python_libraries` - (Optional, List) URL paths of dependent Python library files
-* `entry_module` - (Optional) Entry module for Python
-* `main_args` - (Optional) Startup arguments
-* `python_artifact_uri` - (Optional) Full URL path of the Python job
+* `entry_module` - (Optional, String) Entry module for Python
+* `main_args` - (Optional, String) Startup arguments
+* `python_artifact_uri` - (Optional, String) Full URL path of the Python job
 
 ---
 
@@ -151,7 +151,7 @@ The artifact-python_artifact supports the following:
 The artifact-sql_artifact supports the following:
 
 * `additional_dependencies` - (Optional, List) Full URL path of additional files. If you need to use dependencies such as UDFs, connectors, or formats that are not registered on the VVP platform, you must add them using this method. Dependencies already registered on the platform do not require this approach.
-* `sql_script` - (Optional) Text content of the SQL job
+* `sql_script` - (Optional, String) Text content of the SQL job
 
 ---
 
@@ -179,7 +179,7 @@ The batch_resource_setting-basic_resource_setting supports the following:
 The batch_resource_setting-basic_resource_setting-jobmanager_resource_setting_spec supports the following:
 
 * `cpu` - (Optional, Float) CPU
-* `memory` - (Optional) Memory
+* `memory` - (Optional, String) Memory
 
 ---
 
@@ -188,7 +188,7 @@ The batch_resource_setting-basic_resource_setting-jobmanager_resource_setting_sp
 The batch_resource_setting-basic_resource_setting-taskmanager_resource_setting_spec supports the following:
 
 * `cpu` - (Optional, Float) CPU
-* `memory` - (Optional) Memory
+* `memory` - (Optional, String) Memory
 
 ---
 
@@ -196,8 +196,8 @@ The batch_resource_setting-basic_resource_setting-taskmanager_resource_setting_s
 
 The deployment_target supports the following:
 
-* `mode` - (Required) Deployment mode, valid values: `PER_JOB` or `SESSION`
-* `name` - (Required) Deployment target name
+* `mode` - (Required, String) Deployment mode, valid values: `PER_JOB` or `SESSION`
+* `name` - (Required, String) Deployment target name
 
 ---
 
@@ -205,8 +205,8 @@ The deployment_target supports the following:
 
 The local_variables supports the following:
 
-* `name` - (Optional) Job variable name
-* `value` - (Optional) Job variable value
+* `name` - (Optional, String) Job variable name
+* `value` - (Optional, String) Job variable value
 
 ---
 
@@ -214,10 +214,10 @@ The local_variables supports the following:
 
 The logging supports the following:
 
-* `log4j2_configuration_template` - (Optional, Computed) Custom log template
+* `log4j2_configuration_template` - (Optional, Computed, String) Custom log template
 * `log4j_loggers` - (Optional, Computed, Set) log4j configuration   See [`log4j_loggers`](#logging-log4j_loggers) below.
 * `log_reserve_policy` - (Optional, Computed, List) Log retention policy   See [`log_reserve_policy`](#logging-log_reserve_policy) below.
-* `logging_profile` - (Optional, Computed) Default system log template
+* `logging_profile` - (Optional, Computed, String) Default system log template
 
 ---
 
@@ -225,8 +225,8 @@ The logging supports the following:
 
 The logging-log4j_loggers supports the following:
 
-* `logger_level` - (Optional, Computed) Log output level
-* `logger_name` - (Optional, Computed) Class name for log output
+* `logger_level` - (Optional, Computed, String) Log output level
+* `logger_name` - (Optional, Computed, String) Class name for log output
 
 ---
 
@@ -235,7 +235,7 @@ The logging-log4j_loggers supports the following:
 The logging-log_reserve_policy supports the following:
 
 * `expiration_days` - (Optional, Computed, Int) Number of days to retain logs after log retention is enabled
-* `open_history` - (Optional, Computed) Whether to enable log retention
+* `open_history` - (Optional, Computed, Bool) Whether to enable log retention
 
 ---
 
@@ -245,7 +245,7 @@ The streaming_resource_setting supports the following:
 
 * `basic_resource_setting` - (Optional, Computed, List) Resource settings for basic mode See [`basic_resource_setting`](#streaming_resource_setting-basic_resource_setting) below.
 * `expert_resource_setting` - (Optional, Computed, List) Expert mode resource settings See [`expert_resource_setting`](#streaming_resource_setting-expert_resource_setting) below.
-* `resource_setting_mode` - (Optional, Computed) Resource mode used in streaming mode, valid values: `BASIC` or `EXPERT`
+* `resource_setting_mode` - (Optional, Computed, String) Resource mode used in streaming mode, valid values: `BASIC` or `EXPERT`
 
 ---
 
@@ -264,7 +264,7 @@ The streaming_resource_setting-basic_resource_setting supports the following:
 The streaming_resource_setting-expert_resource_setting supports the following:
 
 * `jobmanager_resource_setting_spec` - (Optional, List) Basic resource settings for JobManager See [`jobmanager_resource_setting_spec`](#streaming_resource_setting-expert_resource_setting-jobmanager_resource_setting_spec) below.
-* `resource_plan` - (Optional) Resource plan for expert mode
+* `resource_plan` - (Optional, String) Resource plan for expert mode
 
 ---
 
@@ -273,7 +273,7 @@ The streaming_resource_setting-expert_resource_setting supports the following:
 The streaming_resource_setting-expert_resource_setting-jobmanager_resource_setting_spec supports the following:
 
 * `cpu` - (Optional, Float) CPU
-* `memory` - (Optional) Memory
+* `memory` - (Optional, String) Memory
 
 ---
 
@@ -282,7 +282,7 @@ The streaming_resource_setting-expert_resource_setting-jobmanager_resource_setti
 The streaming_resource_setting-basic_resource_setting-jobmanager_resource_setting_spec supports the following:
 
 * `cpu` - (Optional, Computed, Float) CPU
-* `memory` - (Optional, Computed) Memory
+* `memory` - (Optional, Computed, String) Memory
 
 ---
 
@@ -291,14 +291,14 @@ The streaming_resource_setting-basic_resource_setting-jobmanager_resource_settin
 The streaming_resource_setting-basic_resource_setting-taskmanager_resource_setting_spec supports the following:
 
 * `cpu` - (Optional, Computed, Float) CPU
-* `memory` - (Optional, Computed) Memory
+* `memory` - (Optional, Computed, String) Memory
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<resource_id>:<namespace>:<deployment_id>`.
-* `deployment_id` - Resource property field representing the primary resource ID
+* `deployment_id` - (String) Resource property field representing the primary resource ID
 
 ## Timeouts
 

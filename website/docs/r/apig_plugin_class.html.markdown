@@ -56,32 +56,32 @@ resource "alicloud_apig_plugin_class" "default" {
 
 The following arguments are supported:
 
-* `alias` - (Optional, ForceNew) The alias of the plugin class.
-* `description` - (Required, ForceNew) The description of the plugin class, which introduces the main functions of the plugin.
+* `alias` - (Optional, ForceNew, String) The alias of the plugin class.
+* `description` - (Required, ForceNew, String) The description of the plugin class, which introduces the main functions of the plugin.
 * `execute_priority` - (Required, ForceNew, Int) The execution priority of the plugin. The larger the value, the higher the priority. The value must be greater than `0`.
-* `execute_stage` - (Required, ForceNew) The execution stage of the plugin. Valid values:
+* `execute_stage` - (Required, ForceNew, String) The execution stage of the plugin. Valid values:
   - `AUTHN`: The authentication stage.
   - `AUTHZ`: The authorization stage.
   - `STATS`: The statistics stage.
   - `UNSPECIFIED_PHASE`: The default stage.
-* `plugin_class_name` - (Required, ForceNew) The name of the plugin class.
-* `supported_min_gateway_version` - (Optional, ForceNew) The minimum gateway version supported by the plugin.
-* `version` - (Required, ForceNew) The version of the plugin class. The value increments from `1.0.0`.
-* `version_description` - (Required, ForceNew) The description of the current version.
-* `wasm_language` - (Required, ForceNew) The programming language of the wasm plugin. Valid values: `TinyGo`, `Cpp`, `Rust`, `AssemblyScript`, `Zig`.
-* `wasm_url` - (Required, ForceNew) The URL of the wasm plugin.
+* `plugin_class_name` - (Required, ForceNew, String) The name of the plugin class.
+* `supported_min_gateway_version` - (Optional, ForceNew, String) The minimum gateway version supported by the plugin.
+* `version` - (Required, ForceNew, String) The version of the plugin class. The value increments from `1.0.0`.
+* `version_description` - (Required, ForceNew, String) The description of the current version.
+* `wasm_language` - (Required, ForceNew, String) The programming language of the wasm plugin. Valid values: `TinyGo`, `Cpp`, `Rust`, `AssemblyScript`, `Zig`.
+* `wasm_url` - (Required, ForceNew, String) The URL of the wasm plugin.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. It is the same as `plugin_class_id`.
-* `document` - The document of the plugin class, which describes the functions and usage of the plugin in detail.
-* `status` - The publish status of the plugin class. Only a plugin class in the `Success` status can be installed. Valid values:
+* `document` - (String) The document of the plugin class, which describes the functions and usage of the plugin in detail.
+* `status` - (String) The publish status of the plugin class. Only a plugin class in the `Success` status can be installed. Valid values:
   - `Success`: The plugin class is published successfully.
   - `Failed`: The plugin class fails to be published.
   - `Publishing`: The plugin class is being published.
-* `type` - The type of the plugin class. Valid values:
+* `type` - (String) The type of the plugin class. Valid values:
   - `Auth`: The authentication and authorization plugin.
   - `FlowControl`: The traffic control plugin.
   - `FlowObservation`: The traffic observation plugin.

@@ -62,17 +62,17 @@ resource "alicloud_pai_workspace_run" "default" {
 
 The following arguments are supported:
 
-* `experiment_id` - (Required, ForceNew) Resource attribute field of the experiment ID to which Run belongs
-* `run_name` - (Optional) The name of the resource
-* `source_id` - (Optional, ForceNew) Attribute Resource field representing the source task ID
-* `source_type` - (Optional, ForceNew) Resource attribute fields representing the source type
+* `experiment_id` - (Required, ForceNew, String) Resource attribute field of the experiment ID to which Run belongs
+* `run_name` - (Optional, String) The name of the resource
+* `source_id` - (Optional, ForceNew, String) Attribute Resource field representing the source task ID
+* `source_type` - (Optional, ForceNew, String) Resource attribute fields representing the source type
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
+* `create_time` - (String) The creation time of the resource
 
 ## Timeouts
 

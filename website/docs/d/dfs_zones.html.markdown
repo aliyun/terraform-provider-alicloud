@@ -26,7 +26,7 @@ data alicloud_dfs_zones "default" {}
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -40,7 +40,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The zones supports the following attributes:
 
-* `zone_id` - The zone ID.
+* `zone_id` - (String) The zone ID.
 * `options` -  A list of available configurations of the Zone.
 
 ---
@@ -49,5 +49,5 @@ The zones supports the following attributes:
 
 The options supports the following attributes:
 
-* `storage_type` - The storage specifications of the File system. Valid values: `PERFORMANCE`, `STANDARD`.
-* `protocol_type` - The protocol type. Valid values: `HDFS`.
+* `storage_type` - (String) The storage specifications of the File system. Valid values: `PERFORMANCE`, `STANDARD`.
+* `protocol_type` - (String) The protocol type. Valid values: `HDFS`.

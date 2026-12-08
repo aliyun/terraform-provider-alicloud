@@ -85,11 +85,11 @@ resource "alicloud_alidns_address_pool" "default" {
 
 The following arguments are supported:
 
-* `address_pool_name` - (Required) The name of the address pool.
+* `address_pool_name` - (Required, String) The name of the address pool.
 * `address` - (Required) The address lists of the Address Pool. See [`address`](#address) below for details.
-* `instance_id` - (Required, ForceNew) The ID of the instance.
-* `lba_strategy` - (Required)The load balancing policy of the address pool. Valid values:`ALL_RR` or `RATIO`. `ALL_RR`: returns all addresses. `RATIO`: returns addresses by weight.
-* `type` - (Required, ForceNew) The type of the address pool. Valid values: `IPV4`, `IPV6`, `DOMAIN`.
+* `instance_id` - (Required, ForceNew, String) The ID of the instance.
+* `lba_strategy` - (Required, String)The load balancing policy of the address pool. Valid values:`ALL_RR` or `RATIO`. `ALL_RR`: returns all addresses. `RATIO`: returns addresses by weight.
+* `type` - (Required, ForceNew, String) The type of the address pool. Valid values: `IPV4`, `IPV6`, `DOMAIN`.
 
 ---
 
@@ -97,15 +97,15 @@ The following arguments are supported:
 
 The address supports the following:
 
-* `address` - (Required) The address that you want to add to the address pool.
-* `attribute_info` - (Required) The source region of the address. expressed as a JSON string. The structure is as follows:
+* `address` - (Required, String) The address that you want to add to the address pool.
+* `attribute_info` - (Required, String) The source region of the address. expressed as a JSON string. The structure is as follows:
   * `LineCodes`: List of home lineCodes.
   * `lineCodeRectifyType`: The rectification type of the line code. Default value: `AUTO`. Valid values: `NO_NEED`: no need for rectification. `RECTIFIED`: rectified. `AUTO`: automatic rectification.
-* `lba_weight` - (Optional) The weight of the address.
+* `lba_weight` - (Optional, Int) The weight of the address.
 
   -> **NOTE:** The attribute is valid when the attribute `lba_strategy` is `RATIO`.
-* `mode` - (Required) The type of the address. Valid values:`SMART`, `ONLINE` and `OFFLINE`.
-* `remark` - (Optional) The description of the address.
+* `mode` - (Required, String) The type of the address. Valid values:`SMART`, `ONLINE` and `OFFLINE`.
+* `remark` - (Optional, String) The description of the address.
 
 ## Attributes Reference
 

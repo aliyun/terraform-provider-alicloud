@@ -35,9 +35,9 @@ output "ecd_user_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of User IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the resource. Valid values: `Unlocked`, `Locked`.
+* `ids` - (Optional, Computed, List)  A list of User IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the resource. Valid values: `Unlocked`, `Locked`.
 
 ## Attributes Reference
 
@@ -51,8 +51,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The users supports the following attributes:
 
-* `email` - The email of the user email.
-* `end_user_id` - The Username. The custom setting is composed of lowercase letters, numbers and underscores, and the length is 3~24 characters.
-* `id` - The ID of the user id.
-* `phone` - The phone of the mobile phone number.
-* `status` - The status of the resource.
+* `email` - (String) The email of the user email.
+* `end_user_id` - (String) The Username. The custom setting is composed of lowercase letters, numbers and underscores, and the length is 3~24 characters.
+* `id` - (String) The ID of the user id.
+* `phone` - (String) The phone of the mobile phone number.
+* `status` - (String) The status of the resource.

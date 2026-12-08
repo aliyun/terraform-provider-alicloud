@@ -25,6 +25,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -111,6 +112,7 @@ func TestAccAliCloudCmsGroupMetricRule_basic0(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testAcc%sCmsGroupMetricRuletf-testacc-rule-name%d", acctest.DefaultRegionToTest, rand)
+	ruleID := uuid.NewString()
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceAliCloudCmsGroupMetricRuleBasicDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -121,7 +123,7 @@ func TestAccAliCloudCmsGroupMetricRule_basic0(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"rule_id":                "4a9a8978-a9cc-55ca-aa7c-530ccd91ae57",
+					"rule_id":                ruleID,
 					"group_id":               "${alicloud_cms_monitor_group.default.id}",
 					"group_metric_rule_name": name,
 					"metric_name":            "disk_writebytes",
@@ -141,7 +143,7 @@ func TestAccAliCloudCmsGroupMetricRule_basic0(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"rule_id":                "4a9a8978-a9cc-55ca-aa7c-530ccd91ae57",
+						"rule_id":                ruleID,
 						"group_id":               acctest.CHECKSET,
 						"group_metric_rule_name": name,
 						"metric_name":            "disk_writebytes",
@@ -393,6 +395,7 @@ func TestAccAliCloudCmsGroupMetricRule_basic0_twin(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testAcc%sCmsGroupMetricRuletf-testacc-rule-name%d", acctest.DefaultRegionToTest, rand)
+	ruleID := uuid.NewString()
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceAliCloudCmsGroupMetricRuleBasicDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -404,7 +407,7 @@ func TestAccAliCloudCmsGroupMetricRule_basic0_twin(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"rule_id":                "4a9a8978-a9cc-55ca-aa7c-530ccd91ae57",
+					"rule_id":                ruleID,
 					"group_id":               "${alicloud_cms_monitor_group.default.id}",
 					"group_metric_rule_name": name,
 					"metric_name":            "disk_writebytes",
@@ -458,7 +461,7 @@ func TestAccAliCloudCmsGroupMetricRule_basic0_twin(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"rule_id":                "4a9a8978-a9cc-55ca-aa7c-530ccd91ae57",
+						"rule_id":                ruleID,
 						"group_id":               acctest.CHECKSET,
 						"group_metric_rule_name": name,
 						"metric_name":            "disk_writebytes",

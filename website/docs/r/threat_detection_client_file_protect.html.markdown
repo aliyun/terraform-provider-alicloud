@@ -52,14 +52,14 @@ resource "alicloud_threat_detection_client_file_protect" "default" {
 
 The following arguments are supported:
 
-* `alert_level` - (Optional) 0 no alert 1 info 2 suspicious 3 critical.
-* `file_ops` - (Required) file operation.
-* `file_paths` - (Required) file path.
-* `proc_paths` - (Required) process path.
-* `rule_action` - (Required) rule action, pass or alert.
-* `rule_name` - (Required) ruleName.
-* `status` - (Optional, Computed) rule status 0 is disable 1 is enable.
-* `switch_id` - (Optional, ForceNew) switch id.
+* `alert_level` - (Optional, Int) 0 no alert 1 info 2 suspicious 3 critical.
+* `file_ops` - (Required, List) file operation.
+* `file_paths` - (Required, List) file path.
+* `proc_paths` - (Required, List) process path.
+* `rule_action` - (Required, String) rule action, pass or alert.
+* `rule_name` - (Required, String) ruleName.
+* `status` - (Optional, Computed, Int) rule status 0 is disable 1 is enable.
+* `switch_id` - (Optional, ForceNew, String) switch id.
 
 ## Attributes Reference
 

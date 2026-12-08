@@ -43,7 +43,7 @@ resource "alicloud_mhub_product" "example" {
 
 The following arguments are supported:
 
-* `product_name` - (Required) ProductName.
+* `product_name` - (Required, String) ProductName.
 
 ## Attributes Reference
 

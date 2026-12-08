@@ -29,13 +29,13 @@ resource "alicloud_hbase_instance" "hbase" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of zone IDs.
+* `ids` - (List) A list of zone IDs.
 * `zones` - A list of availability zones.
 
 ---
@@ -44,4 +44,4 @@ The following attributes are exported in addition to the arguments listed above:
 
 The zones supports the following attributes:
 
-* `id` - ID of the zone.
+* `id` - (String) ID of the zone.

@@ -16,6 +16,10 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_cms_contact",
 				Factory:  NewContactResource,
 			},
+			{
+				TypeName: "alicloud_cms_contact_group",
+				Factory:  NewContactGroupResource,
+			},
 		},
 		SDKResources: []conns.SDKResource{
 			{
@@ -241,6 +245,10 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_cms_contacts",
 				Factory:  NewContactsDataSource,
+			},
+			{
+				TypeName: "alicloud_cms_contact_groups",
+				Factory:  NewContactGroupsDataSource,
 			},
 		},
 	}

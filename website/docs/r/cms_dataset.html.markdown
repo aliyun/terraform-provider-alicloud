@@ -52,19 +52,19 @@ resource "alicloud_cms_dataset" "default" {
 
 The following arguments are supported:
 
-* `dataset_name` - (Required, ForceNew) The name of the resource.
-* `description` - (Optional) The description of the dataset.
-* `schema` - (Required, ForceNew) The schema definition of the dataset, in JSON format.
-* `workspace` - (Required, ForceNew) The name of the workspace to which the dataset belongs.
+* `dataset_name` - (Required, ForceNew, String) The name of the resource.
+* `description` - (Optional, String) The description of the dataset.
+* `schema` - (Required, ForceNew, String) The schema definition of the dataset, in JSON format.
+* `workspace` - (Required, ForceNew, String) The name of the workspace to which the dataset belongs.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. It is formatted as `<workspace>:<dataset_name>`.
-* `create_time` - The creation time of the resource.
-* `region_id` - The region ID of the resource.
-* `update_time` - The last modified time of the resource.
+* `create_time` - (String) The creation time of the resource.
+* `region_id` - (String) The region ID of the resource.
+* `update_time` - (String) The last modified time of the resource.
 
 ## Timeouts
 

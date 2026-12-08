@@ -49,14 +49,14 @@ resource "alicloud_esa_cache_reserve_instance" "default" {
 
 The following arguments are supported:
 
-* `auto_pay` - (Optional) Automatic payment.
-* `auto_renew` - (Optional) Whether to auto-renew:
+* `auto_pay` - (Optional, Bool) Automatic payment.
+* `auto_renew` - (Optional, Bool) Whether to auto-renew:
   - `true`: Auto-renew.
   - `false`: Do not auto-renew.
-* `cr_region` - (Optional, ForceNew) Cache holding area
+* `cr_region` - (Optional, ForceNew, String) Cache holding area
   - `HK`: Hong Kong, China
   - `CN`: Mainland China
-* `payment_type` - (Required, ForceNew) Specifies whether to enable auto payment.
+* `payment_type` - (Required, ForceNew, String) Specifies whether to enable auto payment.
 * `period` - (Optional, ForceNew, Int) Purchase period (unit: month).
 * `quota_gb` - (Optional, Int) Cache retention specification (unit: GB).
 
@@ -65,8 +65,8 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Instance purchase time.
-* `status` - The status of the cache reserve instance. , it is unavailable.
+* `create_time` - (String) Instance purchase time.
+* `status` - (String) The status of the cache reserve instance. , it is unavailable.
 
 ## Timeouts
 

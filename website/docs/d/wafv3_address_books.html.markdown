@@ -50,21 +50,21 @@ output "alicloud_wafv3_address_book_example_id" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required) The ID of the WAF instance.
+* `instance_id` - (Required, String) The ID of the WAF instance.
 
   -> **NOTE:**  You can call [DescribeInstance](https://next.api.alibabacloud.com/document/waf-openapi/2021-10-01/DescribeInstance) to view the ID of the current WAF instance.
 
-* `ids` - (Optional, Computed) A list of Address Book IDs. The value is formulated as `<instance_id>:<address_book_id>`.
-* `name_regex` - (Optional) A regex string to filter results by Address Book name.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` to fetch the `address_list` of each Address Book.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Address Book IDs. The value is formulated as `<instance_id>:<address_book_id>`.
+* `name_regex` - (Optional, String) A regex string to filter results by Address Book name.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` to fetch the `address_list` of each Address Book.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Address Book IDs.
-* `names` - A list of name of Address Books.
+* `ids` - (List) A list of Address Book IDs.
+* `names` - (List) A list of name of Address Books.
 * `books` - A list of Address Book Entries.
 
 ---
@@ -73,11 +73,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The books supports the following attributes:
 
-* `address_book_id` - The ID of the Address Book.
-* `address_book_name` - The name of the Address Book.
-* `address_book_type` - The type of the Address Book. Valid values: `ip`.
-* `address_list` - The address list of the Address Book.
+* `address_book_id` - (String) The ID of the Address Book.
+* `address_book_name` - (String) The name of the Address Book.
+* `address_book_type` - (String) The type of the Address Book. Valid values: `ip`.
+* `address_list` - (Set) The address list of the Address Book.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `description` - The description of the Address Book.
-* `id` - The resource ID. It is formatted as `<instance_id>:<address_book_id>`.
+* `description` - (String) The description of the Address Book.
+* `id` - (String) The resource ID. It is formatted as `<instance_id>:<address_book_id>`.

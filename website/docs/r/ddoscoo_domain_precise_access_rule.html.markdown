@@ -73,16 +73,16 @@ resource "alicloud_ddoscoo_domain_precise_access_rule" "default" {
 
 The following arguments are supported:
 
-* `action` - (Required) Action to take on match. Valid values:
+* `action` - (Required, String) Action to take on match. Valid values:
   - `accept`: Allow.
   - `block`: Block.
   - `challenge`: Challenge
 * `condition` - (Required, List) List of matching conditions. See [`condition`](#condition) below.
-* `domain` - (Required, ForceNew) Domain name of the website service.
+* `domain` - (Required, ForceNew, String) Domain name of the website service.
 
   -> **NOTE:**  The domain name must already have a website service forwarding rule configured. You can call [DescribeDomains](https://help.aliyun.com/document_detail/91724.html) to query all domain names.
 * `expires` - (Optional, Int) Rule validity period, in seconds. This parameter takes effect only when the rule's matching action is set to block (`action` is `block`), blocking access requests during the validity period. If this parameter is not specified, the rule remains effective permanently.
-* `name` - (Required, ForceNew) Rule name.
+* `name` - (Required, ForceNew, String) Rule name.
 
 ---
 
@@ -90,13 +90,13 @@ The following arguments are supported:
 
 The condition supports the following:
 
-* `content` - (Required) Matching content.
-* `field` - (Required) Matching field.
-* `header_name` - (Optional) Custom HTTP header field name.
+* `content` - (Required, String) Matching content.
+* `field` - (Required, String) Matching field.
+* `header_name` - (Optional, String) Custom HTTP header field name.
 
   -> **NOTE:**  Valid only when `Field` is `header`.
 
-* `match_method` - (Required) Matching method.
+* `match_method` - (Required, String) Matching method.
 
 ## Attributes Reference
 

@@ -32,21 +32,21 @@ output "alicloud_threat_detection_honeypot_preset_example_id" {
 
 The following arguments are supported:
 
-* `current_page` - (Optional) The current page number.
-* `honeypot_image_name` - (Optional) Honeypot mirror name
-* `lang` - (Optional) The language.
-* `node_id` - (Optional) Unique id of management node
-* `node_name` - (Optional) The name of the management node.
-* `preset_name` - (Optional) Honeypot template custom name
-* `ids` - (Optional, Computed) A list of Honeypot Preset IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `current_page` - (Optional, Int) The current page number.
+* `honeypot_image_name` - (Optional, String) Honeypot mirror name
+* `lang` - (Optional, String) The language.
+* `node_id` - (Optional, String) Unique id of management node
+* `node_name` - (Optional, String) The name of the management node.
+* `preset_name` - (Optional, String) Honeypot template custom name
+* `ids` - (Optional, Computed, List) A list of Honeypot Preset IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Honeypot Preset IDs.
+* `ids` - (List) A list of Honeypot Preset IDs.
 * `presets` - A list of Honeypot Preset Entries.
 
 ---
@@ -55,12 +55,12 @@ The following attributes are exported in addition to the arguments listed above:
 
 The presets supports the following attributes:
 
-* `honeypot_image_name` - Honeypot mirror name.
-* `honeypot_preset_id` - Unique ID of honeypot Template.
+* `honeypot_image_name` - (String) Honeypot mirror name.
+* `honeypot_preset_id` - (String) Unique ID of honeypot Template.
 * `meta` - Honeypot template custom parameters.
-* `node_id` - Unique id of management node.
-* `preset_name` - Honeypot template custom name.
-* `id` - The id of the Honeypot template.
+* `node_id` - (String) Unique id of management node.
+* `preset_name` - (String) Honeypot template custom name.
+* `id` - (String) The id of the Honeypot template.
 
 ---
 
@@ -68,6 +68,6 @@ The presets supports the following attributes:
 
 The meta supports the following attributes:
 
-* `portrait_option` - Social traceability.
-* `burp` - Burp counter.
-* `trojan_git` - Git countered.
+* `portrait_option` - (Bool) Social traceability.
+* `burp` - (String) Burp counter.
+* `trojan_git` - (String) Git countered.

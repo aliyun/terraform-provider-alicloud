@@ -128,17 +128,17 @@ resource "alicloud_dts_consumer_channel" "example" {
 
 The following arguments are supported:
 
-* `consumer_group_name` - (Required, ForceNew) The name of the consumer group.
-* `consumer_group_password` - (Required) The password of the consumer group account. The length of the `consumer_group_password` is limited to `8` to `32` characters. It can contain two or more of the following characters: uppercase letters, lowercase letters, digits, and special characters.
-* `consumer_group_user_name` - (Required, ForceNew) The username of the consumer group. The length of the `consumer_group_user_name` is limited to `1` to `16` characters. It can contain one or more of the following characters: uppercase letters, lowercase letters, digits, and underscores (_).
-* `dts_instance_id` - (Required) The ID of the subscription instance.
+* `consumer_group_name` - (Required, ForceNew, String) The name of the consumer group.
+* `consumer_group_password` - (Required, String) The password of the consumer group account. The length of the `consumer_group_password` is limited to `8` to `32` characters. It can contain two or more of the following characters: uppercase letters, lowercase letters, digits, and special characters.
+* `consumer_group_user_name` - (Required, ForceNew, String) The username of the consumer group. The length of the `consumer_group_user_name` is limited to `1` to `16` characters. It can contain one or more of the following characters: uppercase letters, lowercase letters, digits, and underscores (_).
+* `dts_instance_id` - (Required, String) The ID of the subscription instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Consumer Channel. The value formats as `<dts_instance_id>:<consumer_group_id>`.
-* `consumer_group_id` - The ID of the consumer group.
+* `consumer_group_id` - (String) The ID of the consumer group.
 
 ## Import
 

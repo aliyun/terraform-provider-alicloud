@@ -83,30 +83,36 @@ resource "alicloud_eci_openapi_image_cache" "default" {
 
 The following arguments are supported:
 
-* `image_cache_name` - (Required, ForceNew) The name of the image cache.
-* `images` - (Required, ForceNew) The images to be cached. The image name must be versioned.
-* `security_group_id` - (Required, ForceNew) The ID of the security group. You do not need to specify the same security group as the container group.
-* `vswitch_id` - (Required, ForceNew) The ID of the VSwitch. You do not need to specify the same VSwitch as the container group.
-* `eip_instance_id` - (Optional, ForceNew) The instance ID of the Elastic IP Address (EIP). If you want to pull images from the Internet, you must specify an EIP to make sure that the container group can access the Internet. You can also configure the network address translation (NAT) gateway. We recommend that you configure the NAT gateway for the Internet access. Refer to [Public Network Access Method](https://help.aliyun.com/document_detail/99146.html)
-* `image_cache_size` - (Optional, ForceNew) The size of the image cache. Default to `20`. Unit: GiB.
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
-* `retention_days` - (Optional, ForceNew) The retention days of the image cache. Once the image cache expires, it will be cleared. By default, the image cache never expires. Note: The image cache that fails to be created is retained for only one day.
-* `zone_id` - (Optional, ForceNew) The zone id to cache image.
+* `image_cache_name` - (Required, ForceNew, String) The name of the image cache.
+* `images` - (Required, ForceNew, Set) The images to be cached. The image name must be versioned.
+* `security_group_id` - (Required, ForceNew, String) The ID of the security group. You do not need to specify the same security group as the container group.
+* `vswitch_id` - (Required, ForceNew, String) The ID of the VSwitch. You do not need to specify the same VSwitch as the container group.
+* `eip_instance_id` - (Optional, ForceNew, String) The instance ID of the Elastic IP Address (EIP). If you want to pull images from the Internet, you must specify an EIP to make sure that the container group can access the Internet. You can also configure the network address translation (NAT) gateway. We recommend that you configure the NAT gateway for the Internet access. Refer to [Public Network Access Method](https://help.aliyun.com/document_detail/99146.html)
+* `image_cache_size` - (Optional, ForceNew, Int) The size of the image cache. Default to `20`. Unit: GiB.
+* `resource_group_id` - (Optional, ForceNew, String) The ID of the resource group.
+* `retention_days` - (Optional, ForceNew, Int) The retention days of the image cache. Once the image cache expires, it will be cleared. By default, the image cache never expires. Note: The image cache that fails to be created is retained for only one day.
+* `zone_id` - (Optional, ForceNew, String) The zone id to cache image.
 * `image_registry_credential` - (Optional, ForceNew) The Image Registry parameters about the image to be cached. See [`image_registry_credential`](#image_registry_credential) below.
 
 ---
 
 ### `image_registry_credential`
 
-* `server` - (Optional) The address of Image Registry without `http://` or `https://`.
-* `user_name` - (Optional) The user name of Image Registry.
-* `password` - (Optional) The password of the Image Registry.
+* `server` - (Optional, String) The address of Image Registry without `http://` or `https://`.
+* `user_name` - (Optional, String) The user name of Image Registry.
+* `password` - (Optional, String) The password of the Image Registry.
 
 ## Attributes Reference
 
 * `id` - The id of the image cache.
-* `container_group_id` - The ID of the container group job that is used to create the image cache.
-* `status` - The status of the image cache.
+* `container_group_id` - (String) The ID of the container group job that is used to create the image cache.
+* `status` - (String) The status of the image cache.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 60 mins) Used when create the resource.
 
 ## Import
 

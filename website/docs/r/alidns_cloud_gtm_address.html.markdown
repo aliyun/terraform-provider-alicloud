@@ -135,24 +135,24 @@ resource "alicloud_alidns_cloud_gtm_address" "default" {
 
 The following arguments are supported:
 
-* `name` - (Required) The name of the address. Used to identify the address in the Cloud GTM console.
-* `type` - (Required, ForceNew) The address type. Valid values: `IPv4`, `IPv6`, `domain`.
-* `address` - (Required) The address value. Must match `type`: an IPv4 address, an IPv6 address, or a domain name.
-* `enable_status` - (Required) Whether the address participates in DNS resolution. Valid values:
+* `name` - (Required, String) The name of the address. Used to identify the address in the Cloud GTM console.
+* `type` - (Required, ForceNew, String) The address type. Valid values: `IPv4`, `IPv6`, `domain`.
+* `address` - (Required, String) The address value. Must match `type`: an IPv4 address, an IPv6 address, or a domain name.
+* `enable_status` - (Required, String) Whether the address participates in DNS resolution. Valid values:
   * `enable` - The address participates in resolution when its health check is normal.
   * `disable` - The address does not participate in resolution regardless of health status.
-* `available_mode` - (Required) How the availability of the address is determined. Valid values:
+* `available_mode` - (Required, String) How the availability of the address is determined. Valid values:
   * `auto` - Availability is computed from the attached health-check tasks.
   * `manual` - Availability is set explicitly via `manual_available_status`; health-check results are informational only.
-* `manual_available_status` - (Optional) The manually-set availability status. Only meaningful when `available_mode` is `manual`. Valid values: `available`, `unavailable`.
-* `health_judgement` - (Required) The rule used to judge overall health when the address has multiple health-check tasks. Valid values:
+* `manual_available_status` - (Optional, String) The manually-set availability status. Only meaningful when `available_mode` is `manual`. Valid values: `available`, `unavailable`.
+* `health_judgement` - (Required, String) The rule used to judge overall health when the address has multiple health-check tasks. Valid values:
   * `any_ok` - Any task reports healthy.
   * `all_ok` - All tasks report healthy.
   * `p30_ok` - At least 30% of tasks report healthy.
   * `p50_ok` - At least 50% of tasks report healthy.
   * `p70_ok` - At least 70% of tasks report healthy.
 * `health_tasks` - (Optional, Set) The health-check tasks attached to this address. Each task references a Cloud GTM monitor template. See [`health_tasks`](#health_tasks) below.
-* `remark` - (Optional) The remark of the address. Passing an empty value clears the existing remark.
+* `remark` - (Optional, String) The remark of the address. Passing an empty value clears the existing remark.
 
 ---
 
@@ -160,7 +160,7 @@ The following arguments are supported:
 
 The `health_tasks` block supports:
 
-* `template_id` - (Optional) The ID of the Cloud GTM monitor template to probe this address with. Usually referenced as `alicloud_alidns_cloud_gtm_monitor_template.<name>.id`.
+* `template_id` - (Optional, String) The ID of the Cloud GTM monitor template to probe this address with. Usually referenced as `alicloud_alidns_cloud_gtm_monitor_template.<name>.id`.
 * `port` - (Optional, Int) The port to probe. If omitted, the default port of the template's protocol is used (for example, 80 for HTTP, 443 for HTTPS).
 
 ## Attributes Reference
@@ -168,7 +168,7 @@ The `health_tasks` block supports:
 The following attributes are exported:
 
 * `id` - The ID of the address. It is the same as the `address_id` returned by the API.
-* `create_time` - The creation time of the address.
+* `create_time` - (String) The creation time of the address.
 
 ## Timeouts
 

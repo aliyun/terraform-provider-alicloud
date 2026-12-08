@@ -43,7 +43,7 @@ Terraform cannot destroy resource `alicloud_ram_account_alias`. Terraform will r
 
 The following arguments are supported:
 
-* `account_alias` - (Required) The alias of the account.
+* `account_alias` - (Required, String) The alias of the account.
 It can be 3 to 32 characters in length and can contain lowercase letters, digits, and dashes (-).
 
 ## Attributes Reference
@@ -57,6 +57,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Account Alias.
+* `delete` - (Defaults to 5 mins) Used when delete the Account Alias.
 * `update` - (Defaults to 5 mins) Used when update the Account Alias.
 
 ## Import

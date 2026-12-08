@@ -73,19 +73,19 @@ resource "alicloud_cen_transit_router_vbr_attachment" "default" {
 
 The following arguments are supported:
 
-* `auto_publish_route_enabled` - (Optional) AutoPublishRouteEnabled
-* `cen_id` - (Optional, ForceNew, Computed) CenId
-* `order_type` - (Optional, Computed, Available since v1.276.0) The entity that pays the fees of the network instance. Valid values:
+* `auto_publish_route_enabled` - (Optional, Bool) AutoPublishRouteEnabled
+* `cen_id` - (Optional, ForceNew, Computed, String) CenId
+* `order_type` - (Optional, Computed, String, Available since v1.276.0) The entity that pays the fees of the network instance. Valid values:
 
   - `PayByCenOwner`: the Alibaba Cloud account that owns the CEN instance.
   - `PayByResourceOwner`: the Alibaba Cloud account that owns the network instance.
 * `tags` - (Optional, Map, Available since v1.193.1) The tag of the resource
-* `transit_router_attachment_description` - (Optional) TransitRouterAttachmentDescription
-* `transit_router_attachment_name` - (Optional) TransitRouterAttachmentName
-* `transit_router_id` - (Optional, ForceNew, Computed) TransitRouterId
-* `vbr_id` - (Required, ForceNew) VbrId
-* `vbr_owner_id` - (Optional, ForceNew, Computed, Int) VbrOwnerId
-* `resource_type` - (Optional, ForceNew) The resource type of the transit router vbr attachment. Default value: `VBR`. Valid values: `VBR`.
+* `transit_router_attachment_description` - (Optional, String) TransitRouterAttachmentDescription
+* `transit_router_attachment_name` - (Optional, String) TransitRouterAttachmentName
+* `transit_router_id` - (Optional, ForceNew, Computed, String) TransitRouterId
+* `vbr_id` - (Required, ForceNew, String) VbrId
+* `vbr_owner_id` - (Optional, ForceNew, Computed, String) VbrOwnerId
+* `resource_type` - (Optional, ForceNew, String) The resource type of the transit router vbr attachment. Default value: `VBR`. Valid values: `VBR`.
 * `dry_run` - (Optional, Bool) Specifies whether to perform a dry run. Default value: `false`. Valid values: `true`, `false`.
 * `route_table_association_enabled` - (Optional, Bool, Deprecated since v1.233.1) Whether to enabled route table association.
 
@@ -99,17 +99,17 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource.
-* `region_id` - RegionId.
-* `status` - The status of the resource.
-* `transit_router_attachment_id` - The first ID of the resource.
+* `create_time` - (String) The creation time of the resource.
+* `region_id` - (String) RegionId.
+* `status` - (String) The status of the resource.
+* `transit_router_attachment_id` - (String) The first ID of the resource.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Transit Router Vbr Attachment.
-* `delete` - (Defaults to 5 mins) Used when delete the Transit Router Vbr Attachment.
+* `create` - (Defaults to 10 mins) Used when create the Transit Router Vbr Attachment.
+* `delete` - (Defaults to 15 mins) Used when delete the Transit Router Vbr Attachment.
 * `update` - (Defaults to 5 mins) Used when update the Transit Router Vbr Attachment.
 
 ## Import

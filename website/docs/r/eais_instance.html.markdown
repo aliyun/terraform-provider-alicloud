@@ -72,17 +72,17 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `category` - (Optional) EAIS instance category, valid values: `eais`, `jupyter`, `ei`, default is `eais`.
+* `category` - (Optional, Computed, String) EAIS instance category, valid values: `eais`, `jupyter`, `ei`, default is `eais`.
 * `environment_var` - (Optional, List, Available since v1.246.0) Setting environment variables in eais instance on Initialization See [`environment_var`](#environment_var) below.
-* `force` - (Optional, Deprecated since v1.246.0) Whether to force the deletion when the instance status does not meet the deletion conditions.
-* `image` - (Optional, Available since v1.246.0) EAIS instance image.
-* `instance_name` - (Optional, ForceNew) Name of the instance
-* `instance_type` - (Required, ForceNew) EAIS instance type
-* `resource_group_id` - (Optional, Computed, Available since v1.246.0) The ID of the resource group
-* `security_group_id` - (Required, ForceNew) Security group ID
-* `status` - (Optional, Computed) The status of the resource
+* `force` - (Optional, Deprecated since v1.246.0, Bool) Whether to force the deletion when the instance status does not meet the deletion conditions.
+* `image` - (Optional, String, Available since v1.246.0) EAIS instance image.
+* `instance_name` - (Optional, ForceNew, Computed, String) Name of the instance
+* `instance_type` - (Required, ForceNew, String) EAIS instance type
+* `resource_group_id` - (Optional, Computed, String, Available since v1.246.0) The ID of the resource group
+* `security_group_id` - (Required, ForceNew, String) Security group ID
+* `status` - (Optional, Computed, String) The status of the resource
 * `tags` - (Optional, Map, Available since v1.246.0) The tags.
-* `vswitch_id` - (Required, ForceNew) Switch ID.
+* `vswitch_id` - (Required, ForceNew, String) Switch ID.
 
 ---
 
@@ -90,16 +90,16 @@ The following arguments are supported:
 
 The environment_var supports the following:
 
-* `key` - (Optional, Available since v1.246.0) Keys for environment variables
-* `value` - (Optional, Available since v1.246.0) Values of environment variables
+* `key` - (Optional, String, Available since v1.246.0) Keys for environment variables
+* `value` - (Optional, String, Available since v1.246.0) Values of environment variables
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `region_id` - Region ID
+* `create_time` - (String) The creation time of the resource
+* `region_id` - (String) Region ID
 
 ## Timeouts
 

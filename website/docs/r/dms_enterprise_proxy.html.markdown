@@ -130,10 +130,10 @@ resource "alicloud_dms_enterprise_proxy" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the database instance.
-* `password` - (Required, Sensitive) The password of the database account.
-* `tid` - (Optional) The ID of the tenant.
-* `username` - (Required, Sensitive) The username of the database account.
+* `instance_id` - (Required, ForceNew, String) The ID of the database instance.
+* `password` - (Required, Sensitive, String) The password of the database account.
+* `tid` - (Optional, String) The ID of the tenant.
+* `username` - (Required, Sensitive, String) The username of the database account.
 
 ## Attributes Reference
 

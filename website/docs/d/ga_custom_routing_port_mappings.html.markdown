@@ -31,11 +31,11 @@ output "ga_custom_routing_port_mappings_accelerator_id_1" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required) The ID of the GA instance.
-* `listener_id` - (Optional) The ID of the listener.
-* `endpoint_group_id` - (Optional) The ID of the endpoint group.
-* `status` - (Optional) The access policy of traffic for the backend instance. Valid Values: `allow`, `deny`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `accelerator_id` - (Required, String) The ID of the GA instance.
+* `listener_id` - (Optional, String) The ID of the listener.
+* `endpoint_group_id` - (Optional, String) The ID of the endpoint group.
+* `status` - (Optional, String) The access policy of traffic for the backend instance. Valid Values: `allow`, `deny`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -49,16 +49,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The custom_routing_port_mappings supports the following attributes:
 
-* `accelerator_id` - The ID of the GA instance.
-* `listener_id` - The ID of the listener.
-* `endpoint_group_id` - The ID of the endpoint group.
-* `endpoint_id` - The ID of the endpoint.
-* `accelerator_port` - The acceleration port.
-* `vswitch` - The ID of the endpoint (vSwitch).
-* `endpoint_group_region` - The ID of the region in which the endpoint group resides.
-* `protocols` - The protocol of the backend service.
+* `accelerator_id` - (String) The ID of the GA instance.
+* `listener_id` - (String) The ID of the listener.
+* `endpoint_group_id` - (String) The ID of the endpoint group.
+* `endpoint_id` - (String) The ID of the endpoint.
+* `accelerator_port` - (Int) The acceleration port.
+* `vswitch` - (String) The ID of the endpoint (vSwitch).
+* `endpoint_group_region` - (String) The ID of the region in which the endpoint group resides.
+* `protocols` - (List) The protocol of the backend service.
 * `destination_socket_address` - The service IP address and port of the backend instance.
-* `status` - The access policy of traffic for the backend instance.
+* `status` - (String) The access policy of traffic for the backend instance.
 
 ---
 
@@ -66,5 +66,5 @@ The custom_routing_port_mappings supports the following attributes:
 
 The destination_socket_address supports the following attributes:
 
-* `ip_address` - The service IP address of the backend instance.
-* `port` - The service port of the backend instance.
+* `ip_address` - (String) The service IP address of the backend instance.
+* `port` - (Int) The service port of the backend instance.

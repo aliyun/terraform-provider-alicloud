@@ -109,12 +109,12 @@ resource "alicloud_amqp_open_source_permission" "default" {
 
 The following arguments are supported:
 
-* `configure` - (Optional) Permission configuration, such as .*
-* `instance_id` - (Required, ForceNew) Instance ID
-* `read` - (Optional) Read permission, such as .*
-* `user_name` - (Required, ForceNew) Username
-* `vhost` - (Optional, ForceNew, Computed) Vhost of the instance
-* `write` - (Optional) Write permission, such as .*
+* `configure` - (Optional, String) Permission configuration, such as .*
+* `instance_id` - (Required, ForceNew, String) Instance ID
+* `read` - (Optional, String) Read permission, such as .*
+* `user_name` - (Required, ForceNew, String) Username
+* `vhost` - (Optional, ForceNew, Computed, String) Vhost of the instance
+* `write` - (Optional, String) Write permission, such as .*
 
 ## Attributes Reference
 

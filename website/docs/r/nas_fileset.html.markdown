@@ -70,12 +70,12 @@ resource "alicloud_nas_fileset" "example" {
 
 The following arguments are supported:
 
-* `deletion_protection` - (Optional, Computed, Available since v1.267.0) The instance release protection attribute, which specifies whether the instance can be released through the console or API( DeleteFileset).
+* `deletion_protection` - (Optional, Computed, Bool, Available since v1.267.0) The instance release protection attribute, which specifies whether the instance can be released through the console or API( DeleteFileset).
   - true: Enable instance release protection.
   - false (default): Turn off instance release protection
-* `description` - (Optional) Description of Fileset.
-* `file_system_id` - (Required, ForceNew) The ID of the file system.
-* `file_system_path` - (Required, ForceNew) The path of Fileset.
+* `description` - (Optional, String) Description of Fileset.
+* `file_system_id` - (Required, ForceNew, String) The ID of the file system.
+* `file_system_path` - (Required, ForceNew, String) The path of Fileset.
 * `dry_run` - (Optional, Bool) Specifies whether to perform a dry run. Default value: `false`. Valid values: `true`, `false`.
 
 ## Attributes Reference
@@ -83,9 +83,9 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<file_system_id>:<fileset_id>`.
-* `create_time` - The time when Fileset was created.
-* `fileset_id` - Fileset ID
-* `status` - The status of Fileset. Includes:
+* `create_time` - (String) The time when Fileset was created.
+* `fileset_id` - (String) Fileset ID
+* `status` - (String) The status of Fileset. Includes:
 
 ## Timeouts
 

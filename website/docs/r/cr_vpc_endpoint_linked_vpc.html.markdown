@@ -74,13 +74,13 @@ resource "alicloud_cr_vpc_endpoint_linked_vpc" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the instance.
-* `vpc_id` - (Required, ForceNew) The ID of the VPC.
-* `vswitch_id` - (Required, ForceNew) The ID of the vSwitch.
-* `module_name` - (Required, ForceNew) The name of the module that you want to access. Valid Values:
+* `instance_id` - (Required, ForceNew, String) The ID of the instance.
+* `vpc_id` - (Required, ForceNew, String) The ID of the VPC.
+* `vswitch_id` - (Required, ForceNew, String) The ID of the vSwitch.
+* `module_name` - (Required, ForceNew, String) The name of the module that you want to access. Valid Values:
   - `Registry`: the image repository.
   - `Chart`: a Helm chart.
-* `enable_create_dns_record_in_pvzt` - (Optional) Specifies whether to automatically create an Alibaba Cloud DNS PrivateZone record. Valid Values:
+* `enable_create_dns_record_in_pvzt` - (Optional, Bool) Specifies whether to automatically create an Alibaba Cloud DNS PrivateZone record. Valid Values:
   - `true`: automatically creates a PrivateZone record.
   - `false`: does not automatically create a PrivateZone record.
 
@@ -89,7 +89,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Vpc Endpoint Linked Vpc. It formats as `<instance_id>:<vpc_id>:<vswitch_id>:<module_name>`.
-* `status` - The status of the Vpc Endpoint Linked Vpc.
+* `status` - (String) The status of the Vpc Endpoint Linked Vpc.
 
 ## Timeouts
 

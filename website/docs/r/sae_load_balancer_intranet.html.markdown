@@ -107,8 +107,8 @@ resource "alicloud_sae_load_balancer_intranet" "default" {
 
 The following arguments are supported:
 
-* `app_id` - (Required) The target application ID that needs to be bound to the SLB.
-* `intranet_slb_id` - (Optional) The intranet SLB ID.
+* `app_id` - (Required, String) The target application ID that needs to be bound to the SLB.
+* `intranet_slb_id` - (Optional, String) The intranet SLB ID.
 * `intranet` - (Required) The bound private network SLB. See [`intranet`](#intranet) below.
 
 ---
@@ -117,17 +117,17 @@ The following arguments are supported:
 
 The intranet supports the following:
 
-* `protocol` - (Optional) The Network protocol. Valid values: `TCP` ,`HTTP`,`HTTPS`.
-* `https_cert_id` - (Optional) The SSL certificate. `https_cert_id` is required when HTTPS is selected
-* `target_port` - (Optional) The Container port.
-* `port` - (Optional) The SLB Port.
+* `protocol` - (Optional, String) The Network protocol. Valid values: `TCP` ,`HTTP`,`HTTPS`.
+* `https_cert_id` - (Optional, String) The SSL certificate. `https_cert_id` is required when HTTPS is selected
+* `target_port` - (Optional, Int) The Container port.
+* `port` - (Optional, Int) The SLB Port.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID. The value is the same as the application ID.
-* `intranet_ip` - Use designated private network SLBs that have been purchased to support non-shared instances.
+* `intranet_ip` - (String) Use designated private network SLBs that have been purchased to support non-shared instances.
 
 ## Import
 

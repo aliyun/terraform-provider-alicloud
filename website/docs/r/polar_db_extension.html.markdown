@@ -93,18 +93,18 @@ resource "alicloud_polar_db_extension" "default" {
 
 The following arguments are supported:
 
-* `account_name` - (Required, ForceNew) The database account name of the associated PolarDB cluster. Only support `Super` account.
-* `db_cluster_id` - (Required, ForceNew) The ID of the cluster.
-* `db_name` - (Required, ForceNew) PolarDB cluster database name.
-* `extension_name` - (Required, ForceNew) Information about the installed plug-ins under the specified database.
-* `installed_version` - (Optional, Computed) Installed version, only supports upgrading to the default version.
+* `account_name` - (Required, ForceNew, String) The database account name of the associated PolarDB cluster. Only support `Super` account.
+* `db_cluster_id` - (Required, ForceNew, String) The ID of the cluster.
+* `db_name` - (Required, ForceNew, String) PolarDB cluster database name.
+* `extension_name` - (Required, ForceNew, String) Information about the installed plug-ins under the specified database.
+* `installed_version` - (Optional, Computed, String) Installed version, only supports upgrading to the default version.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<db_cluster_id>:<account_name>:<db_name>:<extension_name>`.
-* `default_version` - Default version.
+* `default_version` - (String) Default version.
 
 ## Timeouts
 

@@ -59,8 +59,8 @@ resource "alicloud_dcdn_waf_domain" "example" {
 
 The following arguments are supported:
 
-* `client_ip_tag` - (Optional) The client ip tag.
-* `domain_name` - (Required, ForceNew) The accelerated domain name.
+* `client_ip_tag` - (Optional, String) The client ip tag.
+* `domain_name` - (Required, ForceNew, String) The accelerated domain name.
 
 ## Attributes Reference
 

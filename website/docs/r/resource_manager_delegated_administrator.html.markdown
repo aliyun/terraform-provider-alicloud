@@ -41,8 +41,8 @@ resource "alicloud_resource_manager_delegated_administrator" "default" {
 
 The following arguments are supported:
 
-* `account_id` - (Required, ForceNew) The Alibaba Cloud account ID of the member in the resource directory.
-* `service_principal` - (Required, ForceNew) The identifier of the trusted service.
+* `account_id` - (Required, ForceNew, String) The Alibaba Cloud account ID of the member in the resource directory.
+* `service_principal` - (Required, ForceNew, String) The identifier of the trusted service.
 
 ## Attributes Reference
 

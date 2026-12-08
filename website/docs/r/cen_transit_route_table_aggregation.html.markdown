@@ -54,7 +54,7 @@ resource "alicloud_cen_transit_route_table_aggregation" "example" {
 
 The following arguments are supported:
 
-* `transit_route_table_aggregation_cidr` - (Required, ForceNew) The destination CIDR block of the aggregate route.
+* `transit_route_table_aggregation_cidr` - (Required, ForceNew, String) The destination CIDR block of the aggregate route.
 
   -> **NOTE:**   The following CIDR blocks are not supported:
 
@@ -62,23 +62,23 @@ The following arguments are supported:
 
   -> **NOTE:** *   Multicast CIDR blocks, including 224.0.0.1 to 239.255.255.254.
 
-* `transit_route_table_aggregation_description` - (Optional) The list of propagation ranges of the aggregation route.
+* `transit_route_table_aggregation_description` - (Optional, String) The list of propagation ranges of the aggregation route.
 
   -> **NOTE:**   You must specify at least one of the following attributes: Aggregation Scope and Aggregate Scope List. We recommend that you specify the latter. The elements in the two attributes cannot be duplicate.
 
-* `transit_route_table_aggregation_name` - (Optional) The name of the aggregate route.
+* `transit_route_table_aggregation_name` - (Optional, String) The name of the aggregate route.
 The name can be empty or 1 to 128 characters in length, and cannot start with http:// or https://.
-* `transit_route_table_aggregation_scope` - (Optional) The scope of networks that you want to advertise the aggregate route.
+* `transit_route_table_aggregation_scope` - (Optional, String) The scope of networks that you want to advertise the aggregate route.
 The valid value is `VPC`, which indicates that the aggregate route is advertised to all VPCs that have associated forwarding correlation with the Enterprise Edition transit router and have route synchronization enabled.
 * `transit_route_table_aggregation_scope_list` - (Optional, Set) Aggregation Route Scopes
-* `transit_route_table_id` - (Required, ForceNew) The list of route table IDs of the Enterprise Edition transit router.
+* `transit_route_table_id` - (Required, ForceNew, String) The list of route table IDs of the Enterprise Edition transit router.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<transit_route_table_id>#<transit_route_table_aggregation_cidr>`.
-* `status` - The status of the resource
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

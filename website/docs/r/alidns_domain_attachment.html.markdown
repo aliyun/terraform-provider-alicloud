@@ -55,8 +55,8 @@ resource "alicloud_alidns_domain_attachment" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The id of the DNS instance.
-* `domain_names` - (Required) The domain names bound to the DNS instance.
+* `instance_id` - (Required, ForceNew, String) The id of the DNS instance.
+* `domain_names` - (Required, Set) The domain names bound to the DNS instance.
 
 ## Attributes Reference
 

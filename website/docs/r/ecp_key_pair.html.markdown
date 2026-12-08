@@ -39,8 +39,8 @@ resource "alicloud_ecp_key_pair" "example" {
 
 The following arguments are supported:
 
-* `key_pair_name` - (Required, ForceNew) The Key Name.
-* `public_key_body` - (Required) The public key body.
+* `key_pair_name` - (Required, ForceNew, String) The Key Name.
+* `public_key_body` - (Required, String) The public key body.
 
 ## Attributes Reference
 

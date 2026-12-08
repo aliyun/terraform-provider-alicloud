@@ -470,3 +470,96 @@ func initTestData(t *testing.T, data map[string]interface{}) *schema.ResourceDat
 	d := schema.TestResourceDataRaw(t, resourceSchema, data)
 	return d
 }
+
+func TestUnitExpectExpireTimeDiffSuppressFunc(t *testing.T) {
+	testCases := []struct {
+		name     string
+		oldValue string
+		newValue string
+		expected bool
+	}{
+		// The server serializes with seconds while the configuration uses minute
+		// precision; the same instant must not produce a permanent diff.
+		{"SameInstantDifferentPrecision", "2031-06-01T00:00:00Z", "2031-06-01T00:00Z", true},
+		{"SameInstantSamePrecision", "2031-06-01T00:00Z", "2031-06-01T00:00Z", true},
+		{"DifferentInstants", "2031-06-01T00:00:00Z", "2032-01-01T00:00Z", false},
+		{"MinuteBoundaryDifference", "2031-06-01T00:00:00Z", "2031-06-01T00:01Z", false},
+		{"UnparseableOld", "not-a-time", "2031-06-01T00:00Z", false},
+		{"EmptyNew", "2031-06-01T00:00:00Z", "", false},
+	}
+
+	d := initTestData(t, map[string]interface{}{})
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			result := expectExpireTimeDiffSuppressFunc("expect_expire_time", tc.oldValue, tc.newValue, d)
+			assert.Equal(t, tc.expected, result)
+		})
+	}
+}
+
+func TestUnitConvertExpectExpireTimeForModify(t *testing.T) {
+	testCases := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		// The service parses the string as Beijing wall-clock time and ignores
+		// the Z suffix, so the configured UTC instant is shifted +8h before
+		// sending (ACC taskId 40718: "2027-03-07T05:50Z" sent, the server
+		// reported "2027-03-06T21:50:00Z").
+		{"MinutePrecision", "2027-03-07T05:50Z", "2027-03-07T13:50Z"},
+		{"SecondsTruncatedToMinutes", "2027-03-07T05:50:23Z", "2027-03-07T13:50Z"},
+		{"DayRollover", "2027-03-07T20:00Z", "2027-03-08T04:00Z"},
+		{"UnparseableSentVerbatim", "not-a-time", "not-a-time"},
+		{"EmptySentVerbatim", "", ""},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.expected, convertExpectExpireTimeForModify(tc.input))
+		})
+	}
+}
+
+func TestUnitValidateExpectExpireTime(t *testing.T) {
+	testCases := []struct {
+		name     string
+		value    string
+		hasError bool
+	}{
+		// Documented minute-precision UTC format.
+		{"MinutePrecision", "2031-06-01T00:00Z", false},
+		// Read writes the server-serialized zero-seconds value back into
+		// state, and users copy it into the configuration.
+		{"ZeroSecondsServerForm", "2031-06-01T00:00:00Z", false},
+		// A zero-valued fractional part is the same instant as the plain
+		// zero-seconds form, so it stays accepted.
+		{"ZeroFractionServerForm", "2031-06-01T00:00:00.000Z", false},
+		// Boundary forms that must be rejected: the layouts match the
+		// uppercase Z literal exactly, so a lowercase z, an hour of 24, and
+		// a bare local time without the Z suffix all fail both layouts.
+		{"LowercaseZ", "2031-06-01T00:00z", true},
+		{"HourTwentyFour", "2031-06-01T24:00Z", true},
+		{"BareLocalTime", "2031-06-01T00:00", true},
+		// Non-zero seconds are truncated by ModifyBackupSetExpireTime, so the
+		// state never converges with the configuration; rejected up front.
+		{"NonZeroSeconds", "2031-06-01T00:00:30Z", true},
+		{"NonZeroNanoseconds", "2031-06-01T00:00:00.500Z", true},
+		// The attribute is documented as UTC; offsets and local forms are
+		// rejected so the +8h send-side compensation stays well-defined.
+		{"OffsetForm", "2031-06-01T08:00:00+08:00", true},
+		{"Unparseable", "not-a-time", true},
+		{"EmptyAllowed", "", false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := validateExpectExpireTime(tc.value, "expect_expire_time")
+			if tc.hasError {
+				assert.Len(t, errs, 1)
+			} else {
+				assert.Empty(t, errs)
+			}
+		})
+	}
+}

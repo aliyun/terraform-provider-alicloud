@@ -96,9 +96,9 @@ to create a VPC, several VSwitches and add several route entries one-click.
 
 The following arguments are supported:
 
-* `route_table_id` - (Required, ForceNew) The ID of the Route Table.
-* `destination_cidrblock` - (Optional, ForceNew) The destination CIDR block of the custom route entry.
-* `nexthop_type` - (Optional, ForceNew) The type of Next Hop. Valid values:
+* `route_table_id` - (Required, ForceNew, String) The ID of the Route Table.
+* `destination_cidrblock` - (Optional, ForceNew, String) The destination CIDR block of the custom route entry.
+* `nexthop_type` - (Optional, ForceNew, String) The type of Next Hop. Valid values:
   - `Instance`: An Elastic Compute Service (ECS) instance.
   - `HaVip`: A high-availability virtual IP address (HAVIP).
   - `RouterInterface`: A router interface.
@@ -112,10 +112,10 @@ The following arguments are supported:
   - `GatewayEndpoint`: A gateway endpoint.
   - `Ecr`: A Express Connect Router (ECR).
   - `GatewayLoadBalancerEndpoint`: The Gateway-based load balancing endpoint.
-* `nexthop_id` - (Optional, ForceNew) The ID of Next Hop.
-* `name` - (Optional, ForceNew, Available since v1.55.1) The name of the Route Entry. The name must be `1` to `128` characters in length, and cannot start with `http://` or `https://`.
-* `description` - (Optional, ForceNew, Available since v1.231.0) The description of the Route Entry. The description must be `1` to `256` characters in length, and cannot start with `http://` or `https://`.
-* `router_id` - (Deprecated) This argument has been deprecated. Please use other arguments to launch a custom route entry.
+* `nexthop_id` - (Optional, ForceNew, String) The ID of Next Hop.
+* `name` - (Optional, ForceNew, String, Available since v1.55.1) The name of the Route Entry. The name must be `1` to `128` characters in length, and cannot start with `http://` or `https://`.
+* `description` - (Optional, ForceNew, String, Available since v1.231.0) The description of the Route Entry. The description must be `1` to `256` characters in length, and cannot start with `http://` or `https://`.
+* `router_id` - (Deprecated, String) This argument has been deprecated. Please use other arguments to launch a custom route entry.
 
 ## Attributes Reference
 

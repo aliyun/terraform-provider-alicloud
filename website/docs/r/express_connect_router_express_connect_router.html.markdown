@@ -60,11 +60,11 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `alibaba_side_asn` - (Required, ForceNew) ASN representing resources.
-* `description` - (Optional) Represents the description of the leased line gateway.
-* `ecr_name` - (Optional) Name of the Gateway representing the leased line.
-* `regions` - (Optional) List of regions representing leased line gateways. See [`regions`](#regions) below.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group to which the ECR instance belongs.
+* `alibaba_side_asn` - (Required, ForceNew, Int) ASN representing resources.
+* `description` - (Optional, String) Represents the description of the leased line gateway.
+* `ecr_name` - (Optional, String) Name of the Gateway representing the leased line.
+* `regions` - (Optional, Computed) List of regions representing leased line gateways. See [`regions`](#regions) below.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group to which the ECR instance belongs.
   - A string consisting of letters, numbers, hyphens (-), and underscores (_), and the string length can be 0 to 64 characters.
 * `tags` - (Optional, Map) The tag of the resource.
 
@@ -74,16 +74,16 @@ The following arguments are supported:
 
 The regions supports the following:
 
-* `region_id` - (Optional) Representative region ID.
-* `transit_mode` - (Optional, Computed) Represents the forwarding mode of the current region.
+* `region_id` - (Optional, String) Representative region ID.
+* `transit_mode` - (Optional, Computed, String) Represents the forwarding mode of the current region.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Represents the creation time of the resource.
-* `status` - The status of the resource.
+* `create_time` - (String) Represents the creation time of the resource.
+* `status` - (String) The status of the resource.
 * `disabled_route_entries` - (Computed, List, Available since v2.3.0) The route entries that are currently disabled on the Express Connect Router. See [`disabled_route_entries`](#disabled_route_entries) below.
 * `granted_instances` - (Computed, List, Available since v2.3.0) The network instances granted to the Express Connect Router. See [`granted_instances`](#granted_instances) below.
 

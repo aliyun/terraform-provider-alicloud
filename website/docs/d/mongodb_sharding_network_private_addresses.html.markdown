@@ -32,10 +32,10 @@ output "mongodb_sharding_network_private_address_id_1" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required) The db instance id.
-* `node_id` - (Optional) The ID of the `mongos`, `shard`, or `Configserver` node in the sharded cluster instance.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `role` - (Optional) The role of the node. Valid values: `Primary` or `Secondary`.
+* `db_instance_id` - (Required, String) The db instance id.
+* `node_id` - (Optional, String) The ID of the `mongos`, `shard`, or `Configserver` node in the sharded cluster instance.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `role` - (Optional, String) The role of the node. Valid values: `Primary` or `Secondary`.
 
 ## Attributes Reference
 
@@ -49,14 +49,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 The addresses supports the following attributes:
 
-* `db_instance_id` - The db instance id.
-* `network_type` - The type of the network.
-* `network_address` - The endpoint of the instance.
-* `node_type` - The type of the node.
-* `port` - The port number.
-* `role` - The role of the node.
-* `vpc_id` - The ID of the VPC.
-* `expired_time` - The remaining duration of the classic network address. Unit: `seconds`.
-* `ip_address` - The IP address of the instance.
-* `vswitch_id` - The vSwitch ID of the VPC.
-* `node_id` - The ID of the `mongos`, `shard`, or `Configserver` node in the sharded cluster instance.
+* `db_instance_id` - (String) The db instance id.
+* `network_type` - (String) The type of the network.
+* `network_address` - (String) The endpoint of the instance.
+* `node_type` - (String) The type of the node.
+* `port` - (String) The port number.
+* `role` - (String) The role of the node.
+* `vpc_id` - (String) The ID of the VPC.
+* `expired_time` - (String) The remaining duration of the classic network address. Unit: `seconds`.
+* `ip_address` - (String) The IP address of the instance.
+* `vswitch_id` - (String) The vSwitch ID of the VPC.
+* `node_id` - (String) The ID of the `mongos`, `shard`, or `Configserver` node in the sharded cluster instance.

@@ -89,11 +89,11 @@ resource "alicloud_ram_role_policy_attachment" "attach" {
 
 The following arguments are supported:
 
-* `policy_name` - (Required, ForceNew) The name of the policy.
-* `policy_type` - (Required, ForceNew) Policy type.
+* `policy_name` - (Required, ForceNew, String) The name of the policy.
+* `policy_type` - (Required, ForceNew, String) Policy type.
   - Custom: Custom policy.
   - System: System policy.
-* `role_name` - (Required, ForceNew) The RAM role name.
+* `role_name` - (Required, ForceNew, String) The RAM role name.
 
 ## Attributes Reference
 

@@ -50,27 +50,27 @@ resource "alicloud_route_table" "default" {
 
 The following arguments are supported:
 
-* `associate_type` - (Optional, ForceNew, Computed) The type of cloud resource that is bound to the routing table. Value:
+* `associate_type` - (Optional, ForceNew, Computed, String) The type of cloud resource that is bound to the routing table. Value:
   - `VSwitch`: switch.
   - `Gateway`:IPv4 Gateway.
-* `description` - (Optional) Description of the routing table.
-* `route_propagation_enable` - (Optional, Available since v1.245.0) Route Table Receive Propagate Route State
-* `route_table_name` - (Optional) The name of the routing table.
+* `description` - (Optional, String) Description of the routing table.
+* `route_propagation_enable` - (Optional, Computed, Bool, Available since v1.245.0) Route Table Receive Propagate Route State
+* `route_table_name` - (Optional, Computed, String) The name of the routing table.
 * `tags` - (Optional, Map) The tag
-* `vpc_id` - (Required, ForceNew) The ID of VPC.
+* `vpc_id` - (Required, ForceNew, String) The ID of VPC.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `name` - (Deprecated since v1.119.1). Field `name` has been deprecated from provider version 1.119.1. New field `route_table_name` instead.
+* `name` - (Deprecated since v1.119.1, String). Field `name` has been deprecated from provider version 1.119.1. New field `route_table_name` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the routing table
-* `resource_group_id` - Resource group ID.
-* `status` - Routing table state
+* `create_time` - (String) The creation time of the routing table
+* `resource_group_id` - (String) Resource group ID.
+* `status` - (String) Routing table state
 
 ## Timeouts
 

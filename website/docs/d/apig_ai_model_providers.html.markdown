@@ -34,15 +34,15 @@ output "first_provider_id" {
 
 The following arguments are supported:
 
-* `gateway_id` - (Required) The ID of the AI gateway instance. The target instance must exist, belong to the current account, and be of the AI gateway type.
-* `ids` - (Optional, Computed) A list of Ai Model Provider IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `gateway_id` - (Required, String) The ID of the AI gateway instance. The target instance must exist, belong to the current account, and be of the AI gateway type.
+* `ids` - (Optional, Computed, List) A list of Ai Model Provider IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Ai Model Provider IDs.
+* `ids` - (List) A list of Ai Model Provider IDs.
 * `providers` - A list of Ai Model Provider Entries.
 
 ---
@@ -51,14 +51,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 The providers supports the following attributes:
 
-* `display_name` - Model supplier presentation name.
-* `gateway_id` - The ID of the AI gateway instance.
-* `model_count` - The number of model cards currently associated with the model supplier.
-* `model_provider` - Stable model vendor ID, no more than 128 characters in length.
-* `model_provider_id` - The first ID of the resource.
-* `source` - Model supplier source.
-* `update_time` - The last update time of the model vendor, in the format of yyyy-MM-dd HH:mm:ss.
-* `id` - The ID of the resource supplied above.
+* `display_name` - (String) Model supplier presentation name.
+* `gateway_id` - (String) The ID of the AI gateway instance.
+* `model_count` - (Int) The number of model cards currently associated with the model supplier.
+* `model_provider` - (String) Stable model vendor ID, no more than 128 characters in length.
+* `model_provider_id` - (String) The first ID of the resource.
+* `source` - (String) Model supplier source.
+* `update_time` - (String) The last update time of the model vendor, in the format of yyyy-MM-dd HH:mm:ss.
+* `id` - (String) The ID of the resource supplied above.
 * `bound_services` - A list of AI service summaries currently bound to this model vendor.
 * `model_cards` - A list of model cards currently associated with the model supplier.
 
@@ -68,16 +68,16 @@ The providers supports the following attributes:
 
 The bound_services supports the following attributes:
 
-* `service_id` - The ID of the AI service.
-* `name` - The name of the AI service.
-* `namespace` - The namespace of the AI service.
-* `source_type` - The source type of the AI service.
-* `group_name` - The group name of the AI service.
-* `qualifier` - The qualifier of the AI service.
-* `express_type` - The express type of the AI service.
-* `pai_workspace_id` - The PAI workspace ID.
-* `pai_workspace_name` - The PAI workspace name.
-* `status` - The status of the AI service.
+* `service_id` - (String) The ID of the AI service.
+* `name` - (String) The name of the AI service.
+* `namespace` - (String) The namespace of the AI service.
+* `source_type` - (String) The source type of the AI service.
+* `group_name` - (String) The group name of the AI service.
+* `qualifier` - (String) The qualifier of the AI service.
+* `express_type` - (String) The express type of the AI service.
+* `pai_workspace_id` - (String) The PAI workspace ID.
+* `pai_workspace_name` - (String) The PAI workspace name.
+* `status` - (String) The status of the AI service.
 
 ---
 
@@ -85,9 +85,9 @@ The bound_services supports the following attributes:
 
 The model_cards supports the following attributes:
 
-* `model_card_id` - The ID of the model card.
-* `gateway_id` - The gateway ID of the model card.
-* `model_provider` - The model provider identifier.
-* `model_name` - The model name.
-* `source` - The model source.
-* `update_time` - The last update time of the model card.
+* `model_card_id` - (String) The ID of the model card.
+* `gateway_id` - (String) The gateway ID of the model card.
+* `model_provider` - (String) The model provider identifier.
+* `model_name` - (String) The model name.
+* `source` - (String) The model source.
+* `update_time` - (String) The last update time of the model card.

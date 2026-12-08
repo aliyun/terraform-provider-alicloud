@@ -52,11 +52,11 @@ resource "alicloud_cr_repo" "example" {
 
 The following arguments are supported:
 
-* `namespace` - (Required, ForceNew) Name of container registry namespace where repository is located.
-* `name` - (Required, ForceNew) Name of container registry repository.
-* `summary` - (Required) The repository general information. It can contain 1 to 80 characters.
-* `repo_type` - (Required) `PUBLIC` or `PRIVATE`, repo's visibility.
-* `detail` - (Optional) The repository specific information. MarkDown format is supported, and the length limit is 2000.
+* `namespace` - (Required, ForceNew, String) Name of container registry namespace where repository is located.
+* `name` - (Required, ForceNew, String) Name of container registry repository.
+* `summary` - (Required, String) The repository general information. It can contain 1 to 80 characters.
+* `repo_type` - (Required, String) `PUBLIC` or `PRIVATE`, repo's visibility.
+* `detail` - (Optional, String) The repository specific information. MarkDown format is supported, and the length limit is 2000.
 
 ## Attributes Reference
 
@@ -71,9 +71,9 @@ The following attributes are exported:
 
 The domain_list supports the following attributes:
 
-* `public` - Domain of public endpoint.
-* `internal` - Domain of internal endpoint, only in some regions.
-* `vpc` - Domain of vpc endpoint.
+* `public` - (String) Domain of public endpoint.
+* `internal` - (String) Domain of internal endpoint, only in some regions.
+* `vpc` - (String) Domain of vpc endpoint.
 
 ## Import
 

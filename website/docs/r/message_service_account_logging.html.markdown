@@ -61,10 +61,10 @@ Terraform cannot destroy resource `alicloud_message_service_account_logging`. Te
 
 The following arguments are supported:
 
-* `log_enabled` - (Required) Whether to enable delivering the account operation logs to Simple Log Service (SLS).
-* `log_store_name` - (Optional) The name of the SLS Logstore that receives the logs. Required when `log_enabled` is `true`.
-* `project_name` - (Optional) The name of the SLS Project that the Logstore belongs to. Required when `log_enabled` is `true`.
-* `message_trace_enabled` - (Optional) Whether to enable the message trace feature.
+* `log_enabled` - (Required, Bool) Whether to enable delivering the account operation logs to Simple Log Service (SLS).
+* `log_store_name` - (Optional, Computed, String) The name of the SLS Logstore that receives the logs. Required when `log_enabled` is `true`.
+* `project_name` - (Optional, Computed, String) The name of the SLS Project that the Logstore belongs to. Required when `log_enabled` is `true`.
+* `message_trace_enabled` - (Optional, Computed, Bool) Whether to enable the message trace feature.
 
 ## Attributes Reference
 
@@ -77,6 +77,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Account Logging.
+* `delete` - (Defaults to 5 mins) Used when delete the Account Logging.
 * `update` - (Defaults to 5 mins) Used when update the Account Logging.
 
 ## Import

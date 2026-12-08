@@ -58,8 +58,8 @@ resource "alicloud_vpc_ipam_ipam_pool_cidr" "default" {
 
 The following arguments are supported:
 
-* `cidr` - (Optional, ForceNew, Computed) The CIDR address segment to be preset.
-* `ipam_pool_id` - (Required, ForceNew) The ID of the IPAM pool instance.
+* `cidr` - (Optional, ForceNew, Computed, String) The CIDR address segment to be preset.
+* `ipam_pool_id` - (Required, ForceNew, String) The ID of the IPAM pool instance.
 * `netmask_length` - (Optional, Int, Available since v1.272.0) Preset Cidr for an address pool by using a mask, supporting sub-pools and public top pools
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
@@ -69,7 +69,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<ipam_pool_id>#<cidr>`.
-* `status` - The status of the resource.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 
@@ -77,6 +77,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Ipam Pool Cidr.
 * `delete` - (Defaults to 5 mins) Used when delete the Ipam Pool Cidr.
+* `update` - (Defaults to 5 mins) Used when update the Ipam Pool Cidr.
 
 ## Import
 

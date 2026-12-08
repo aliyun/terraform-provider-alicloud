@@ -44,12 +44,12 @@ output "decrypted" {
 
 The following arguments are supported:
 
-* `encryption_context` - (Optional) The Encryption context. If you specify this parameter in the Encrypt or GenerateDataKey API operation, it is also required when you call the Decrypt API operation. For more information, see [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm).
-* `ciphertext_blob` - (Required) The ciphertext to be decrypted.
+* `encryption_context` - (Optional, Map) The Encryption context. If you specify this parameter in the Encrypt or GenerateDataKey API operation, it is also required when you call the Decrypt API operation. For more information, see [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm).
+* `ciphertext_blob` - (Required, String) The ciphertext to be decrypted.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `plaintext` -  The decrypted plaintext.
-* `key_id` - The globally unique ID of the CMK. It is the ID of the CMK used to decrypt ciphertext.
+* `plaintext` -  (String) The decrypted plaintext.
+* `key_id` - (String) The globally unique ID of the CMK. It is the ID of the CMK used to decrypt ciphertext.

@@ -122,15 +122,15 @@ resource "alicloud_gwlb_listener" "default" {
 
 The following arguments are supported:
 
-* `dry_run` - (Optional) Specifies whether to perform a dry run, without performing the actual request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to perform a dry run, without performing the actual request. Valid values:
 
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error code is returned. If the request passes the dry run, the `DryRunOperation` error code is returned.
   - `false` (default): performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
-* `listener_description` - (Optional) The description of the listener.
+* `listener_description` - (Optional, String) The description of the listener.
 
   The description must be 2 to 256 characters in length, and can contain letters, digits, commas (,), periods (.), semicolons (;), forward slashes (/), at signs (@), underscores (\_), and hyphens (-).
-* `load_balancer_id` - (Required, ForceNew) The GWLB instance ID.
-* `server_group_id` - (Required) The server group ID.
+* `load_balancer_id` - (Required, ForceNew, String) The GWLB instance ID.
+* `server_group_id` - (Required, String) The server group ID.
 * `tags` - (Optional, Map) The tags. You can specify at most 20 tags in each call.
 * `tcp_idle_timeout` - (Optional, Computed, Int) The timeout period of an idle TCP connection. Unit: seconds. Valid values: `60` to `6000`. Default value: `350`.
 
@@ -139,8 +139,8 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `region_id` - The region ID.
-* `status` - The status of the listener.
+* `region_id` - (String) The region ID.
+* `status` - (String) The status of the listener.
 
 ## Timeouts
 

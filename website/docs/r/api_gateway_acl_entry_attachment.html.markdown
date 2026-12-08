@@ -50,9 +50,9 @@ resource "alicloud_api_gateway_acl_entry_attachment" "default" {
 
 The following arguments are supported:
 
-* `acl_id` - (Required, ForceNew) The ID of the ACL that the entry will be attached to.
-* `entry` - (Required, ForceNew) The CIDR block of the entry to attach.
-* `comment` - (Optional, ForceNew) The comment for the entry.
+* `acl_id` - (Required, ForceNew, String) The ID of the ACL that the entry will be attached to.
+* `entry` - (Required, ForceNew, String) The CIDR block of the entry to attach.
+* `comment` - (Optional, ForceNew, String) The comment for the entry.
 
 ## Attributes Reference
 

@@ -67,9 +67,9 @@ Terraform cannot destroy resource `alicloud_oss_bucket_object_worm_configuration
 
 The following arguments are supported:
 
-* `bucket_name` - (Required, ForceNew) Bucket name
-* `object_worm_enabled` - (Required) Specifies whether to enable the object-level compliance retention policy configuration.
-* `rule` - (Optional, Set) Container that stores the list of retention policies.   See [`rule`](#rule) below.
+* `bucket_name` - (Required, ForceNew, String) Bucket name
+* `object_worm_enabled` - (Required, String) Specifies whether to enable the object-level compliance retention policy configuration.
+* `rule` - (Optional, Computed, Set) Container that stores the list of retention policies.   See [`rule`](#rule) below.
 
 ---
 
@@ -86,7 +86,7 @@ The rule supports the following:
 The rule-default_retention supports the following:
 
 * `days` - (Optional, Int) The number of days for compliant retention. This parameter is mutually exclusive with the Years parameter; only one of them can be specified.
-* `mode` - (Optional) Compliance retention mode.
+* `mode` - (Optional, String) Compliance retention mode.
 * `years` - (Optional, Int) Default retention period in years. Valid values: `1` to `100`. You can specify either Days or Years, but not both.
 
 ## Attributes Reference
@@ -100,6 +100,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Bucket Object Worm Configuration.
+* `delete` - (Defaults to 5 mins) Used when delete the Bucket Object Worm Configuration.
 * `update` - (Defaults to 5 mins) Used when update the Bucket Object Worm Configuration.
 
 ## Import

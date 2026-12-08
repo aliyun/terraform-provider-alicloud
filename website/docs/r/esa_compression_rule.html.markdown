@@ -78,23 +78,23 @@ resource "alicloud_esa_compression_rule" "default" {
 
 The following arguments are supported:
 
-* `brotli` - (Optional) Brotli compression. Value range:
+* `brotli` - (Optional, String) Brotli compression. Value range:
   - `on`: on.
   - `off`: off.
-* `gzip` - (Optional) Gzip compression. Value range:
+* `gzip` - (Optional, String) Gzip compression. Value range:
   - `on`: on.
   - `off`: off.
-* `rule` - (Optional) Rule content, using conditional expressions to match user requests. When adding global configuration, this parameter does not need to be set. There are two usage scenarios:
+* `rule` - (Optional, String) Rule content, using conditional expressions to match user requests. When adding global configuration, this parameter does not need to be set. There are two usage scenarios:
   - Match all incoming requests: value set to true
   - Match specified request: Set the value to a custom expression, for example: (http.host eq \"video.example.com\")
-* `rule_enable` - (Optional, Computed) Rule switch. When adding global configuration, this parameter does not need to be set. When the configuration leaves it out, the current server value is kept instead of sending an empty value, so an update never overwrites it with an invalid empty rule switch. Value range:
+* `rule_enable` - (Optional, Computed, String) Rule switch. When adding global configuration, this parameter does not need to be set. When the configuration leaves it out, the current server value is kept instead of sending an empty value, so an update never overwrites it with an invalid empty rule switch. Value range:
   - `on`: open.
   - `off`: close
-* `rule_name` - (Optional) Rule name. When adding global configuration, this parameter does not need to be set.
+* `rule_name` - (Optional, String) Rule name. When adding global configuration, this parameter does not need to be set.
 * `sequence` - (Optional, Computed, Int, Available since v1.262.0) The rule execution order prioritizes lower numerical values. It is only applicable when setting or modifying the order of individual rule configurations.
-* `site_id` - (Required, ForceNew) The site ID, which can be obtained by calling the ListSites API.
+* `site_id` - (Required, ForceNew, String) The site ID, which can be obtained by calling the ListSites API.
 * `site_version` - (Optional, ForceNew, Int) The version number of the site configuration. For sites that have enabled configuration version management, this parameter can be used to specify the effective version of the configuration site, which defaults to `version` 0.
-* `zstd` - (Optional) Zstd compression. Value range:
+* `zstd` - (Optional, String) Zstd compression. Value range:
   - `on`: on.
   - `off`: off.
 
@@ -103,7 +103,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<config_id>`.
-* `config_id` - Config Id
+* `config_id` - (Int) Config Id
 
 ## Timeouts
 

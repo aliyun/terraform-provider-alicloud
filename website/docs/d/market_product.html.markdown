@@ -37,8 +37,8 @@ output "first_product_package_version" {
 
 The following arguments are supported:
 
-* `product_code` - (Required) The product code of the market product.
-* `available_region` - (Optional, Available in 1.71.1+) A available region id used to filter market place Ecs images.
+* `product_code` - (Required, String) The product code of the market product.
+* `available_region` - (Optional, String, Available in 1.71.1+) A available region id used to filter market place Ecs images.
 
 ## Attributes Reference
 
@@ -52,9 +52,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The product supports the following attributes:
 
-* `code` - The code of the product.
-* `name` - The name of the product.
-* `description` - The description of the product.
+* `code` - (String) The code of the product.
+* `name` - (String) The name of the product.
+* `description` - (String) The description of the product.
 * `skus` - A list of one element containing sku attributes of an object.
 
 ---
@@ -63,8 +63,8 @@ The product supports the following attributes:
 
 The skus supports the following attributes:
 
-* `sku_code` - The sku code of this product sku.
-* `sku_name` - The sku name of this product sku.
+* `sku_code` - (String) The sku code of this product sku.
+* `sku_name` - (String) The sku name of this product sku.
 * `package_versions` - The list of package version details of this product sku,
 * `images` - The list of custom ECS images,
 
@@ -74,8 +74,8 @@ The skus supports the following attributes:
 
 The package_versions supports the following attributes:
 
-* `package_name` - The package name of this product sku package.
-* `package_version` - The package version of this product sku package. Currently, the API products can return `package_version`, but others can not for ensure.
+* `package_name` - (String) The package name of this product sku package.
+* `package_version` - (String) The package version of this product sku package. Currently, the API products can return `package_version`, but others can not for ensure.
 
 ---
 
@@ -83,6 +83,6 @@ The package_versions supports the following attributes:
 
 The images supports the following attributes:
 
-* `image_id` - The Ecs image id.
-* `image_name` - The Ecs image display name.
-* `region_id` - The Ecs image region.
+* `image_id` - (String) The Ecs image id.
+* `image_name` - (String) The Ecs image display name.
+* `region_id` - (String) The Ecs image region.

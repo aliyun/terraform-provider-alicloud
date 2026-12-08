@@ -77,7 +77,7 @@ The following arguments are supported:
 
 * `project_id` - (Required, ForceNew, Int) Project ID
 * `roles` - (Optional, List) List of roles owned by members. See [`roles`](#roles) below.
-* `user_id` - (Required, ForceNew) The user ID of the member.
+* `user_id` - (Required, ForceNew, String) The user ID of the member.
 
 ---
 
@@ -85,7 +85,7 @@ The following arguments are supported:
 
 The roles supports the following:
 
-* `code` - (Optional) Project Role Code.
+* `code` - (Optional, String) Project Role Code.
 
 ## Attributes Reference
 
@@ -93,7 +93,7 @@ The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<project_id>:<user_id>`.
 * `roles` - List of roles owned by members.
-* `status` - The status of the user in project
+* `status` - (String) The status of the user in project
 
 ---
 
@@ -101,8 +101,8 @@ The following attributes are exported:
 
 The roles supports the following attributes:
 
-* `name` - project role name
-* `type` - project role type
+* `name` - (String) project role name
+* `type` - (String) project role type
 
 ## Timeouts
 

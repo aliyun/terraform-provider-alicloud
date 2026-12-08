@@ -107,20 +107,20 @@ resource "alicloud_hbr_hana_backup_client" "default" {
 
 The following arguments are supported:
 
-* `vault_id` - (Required, ForceNew) The ID of the backup vault.
-* `client_info` - (Optional) The installation information of the HBR clients.
-* `alert_setting` - (Optional, ForceNew, Computed) The alert settings. Valid value: `INHERITED`.
-* `use_https` - (Optional, ForceNew) Specifies whether to transmit data over HTTPS. Valid values: `true`, `false`.
+* `vault_id` - (Required, ForceNew, String) The ID of the backup vault.
+* `client_info` - (Optional, String) The installation information of the HBR clients.
+* `alert_setting` - (Optional, ForceNew, Computed, String) The alert settings. Valid value: `INHERITED`.
+* `use_https` - (Optional, ForceNew, Bool) Specifies whether to transmit data over HTTPS. Valid values: `true`, `false`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Hana Backup Client. It formats as `<vault_id>:<client_id>`.
-* `client_id` - The ID of the backup client.
-* `instance_id` - The ID of the instance.
-* `cluster_id` - The ID of the SAP HANA instance.
-* `status` - The status of the Hana Backup Client.
+* `client_id` - (String) The ID of the backup client.
+* `instance_id` - (String) The ID of the instance.
+* `cluster_id` - (String) The ID of the SAP HANA instance.
+* `status` - (String) The status of the Hana Backup Client.
 
 ## Timeouts
 

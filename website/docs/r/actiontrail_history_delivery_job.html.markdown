@@ -79,15 +79,15 @@ resource "alicloud_actiontrail_history_delivery_job" "default" {
 
 The following arguments are supported:
 
-* `trail_name` - (Required, ForceNew) The Track Name.
+* `trail_name` - (Required, ForceNew, String) The Track Name.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `status` - The status of the resource
+* `create_time` - (String) The creation time of the resource
+* `status` - (Int) The status of the resource
 
 ## Timeouts
 

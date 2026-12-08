@@ -66,15 +66,15 @@ resource "alicloud_polardb_global_database_network" "default" {
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required, ForceNew) The ID of the primary cluster.
-* `description` - (Optional, Computed) The description of the Global Database Network.
+* `db_cluster_id` - (Required, ForceNew, String) The ID of the primary cluster.
+* `description` - (Optional, Computed, String) The description of the Global Database Network.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Global Database Network.
-* `status` - The status of the Global Database Network.
+* `status` - (String) The status of the Global Database Network.
 
 ## Timeouts
 

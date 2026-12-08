@@ -141,18 +141,18 @@ EOF
 
 The following arguments are supported:
 
-* `aliyun_lang` - (Optional) Language environment, default is Chinese zh | en.
-* `config_yaml` - (Required) Yaml configuration string.
-* `environment_id` - (Required, ForceNew) Environment id.
+* `aliyun_lang` - (Optional, String) Language environment, default is Chinese zh | en.
+* `config_yaml` - (Required, String) Yaml configuration string.
+* `environment_id` - (Required, ForceNew, String) Environment id.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<environment_id>:<namespace>:<env_service_monitor_name>`.
-* `env_service_monitor_name` - The name of the resource.
-* `namespace` - The namespace where the resource is located.
-* `status` - Status: run, stop.
+* `env_service_monitor_name` - (String) The name of the resource.
+* `namespace` - (String) The namespace where the resource is located.
+* `status` - (String) Status: run, stop.
 
 ## Timeouts
 

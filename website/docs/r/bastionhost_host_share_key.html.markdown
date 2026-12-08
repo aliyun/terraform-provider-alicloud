@@ -85,18 +85,18 @@ resource "alicloud_bastionhost_host_share_key" "default" {
 
 The following arguments are supported:
 
-* `host_share_key_name` - (Required) The name of the host shared key to be added. The name can be a maximum of 128 characters in length.
-* `instance_id` - (Required, ForceNew) The ID of the Bastion instance.
-* `pass_phrase` - (Optional, Sensitive) The password of the private key. The value is a Base64-encoded string.
-* `private_key` - (Required, Sensitive) The private key. The value is a Base64-encoded string.
+* `host_share_key_name` - (Required, String) The name of the host shared key to be added. The name can be a maximum of 128 characters in length.
+* `instance_id` - (Required, ForceNew, String) The ID of the Bastion instance.
+* `pass_phrase` - (Optional, Sensitive, String) The password of the private key. The value is a Base64-encoded string.
+* `private_key` - (Required, Sensitive, String) The private key. The value is a Base64-encoded string.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Host Share Key. The value formats as `<instance_id>:<host_share_key_id>`.
-* `host_share_key_id` - The first ID of the resource.
-* `private_key_finger_print` - The fingerprint of the private key.
+* `host_share_key_id` - (String) The first ID of the resource.
+* `private_key_finger_print` - (String) The fingerprint of the private key.
 
 ## Timeouts
 

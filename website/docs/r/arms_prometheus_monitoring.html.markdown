@@ -132,17 +132,17 @@ EOF
 
 The following arguments are supported:
 
-* `cluster_id` - (Required, ForceNew) The ID of the prometheus instance.
-* `config_yaml` - (Required) Yaml configuration for monitoring.
-* `status` - (Optional, Computed) Valid values: `stop`, `run`.
-* `type` - (Required, ForceNew) Monitoring type: `serviceMonitor`, `podMonitor`, `customJob`, `probe`.
+* `cluster_id` - (Required, ForceNew, String) The ID of the prometheus instance.
+* `config_yaml` - (Required, String) Yaml configuration for monitoring.
+* `status` - (Optional, Computed, String) Valid values: `stop`, `run`.
+* `type` - (Required, ForceNew, String) Monitoring type: `serviceMonitor`, `podMonitor`, `customJob`, `probe`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<cluster_id>:<monitoring_name>:<type>`.
-* `monitoring_name` - The name of the resource.
+* `monitoring_name` - (String) The name of the resource.
 
 ## Timeouts
 

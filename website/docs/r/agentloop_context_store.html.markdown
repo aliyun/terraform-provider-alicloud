@@ -64,11 +64,11 @@ resource "alicloud_agentloop_context_store" "default" {
 
 The following arguments are supported:
 
-* `agent_space` - (Required, ForceNew) The name of the Agent Space to which the Context Store belongs. It must be 2 to 64 characters in length.
+* `agent_space` - (Required, ForceNew, String) The name of the Agent Space to which the Context Store belongs. It must be 2 to 64 characters in length.
 * `config` - (Optional, List) The configuration of the Context Store. It is required when `context_type` is `experience`. `service_names` and `source` are read back from the API, so out-of-band changes are detected as drift. See [`config`](#config) below.
-* `context_store_name` - (Required, ForceNew) The name of the Context Store. It must be 2 to 64 characters in length, can contain only lowercase letters, digits, and underscores (`_`), and must be unique within the Agent Space.
-* `context_type` - (Required, ForceNew) The type of the Context Store, for example `experience` or `memory`.
-* `description` - (Optional) The description of the Context Store.
+* `context_store_name` - (Required, ForceNew, String) The name of the Context Store. It must be 2 to 64 characters in length, can contain only lowercase letters, digits, and underscores (`_`), and must be unique within the Agent Space.
+* `context_type` - (Required, ForceNew, String) The type of the Context Store, for example `experience` or `memory`.
+* `description` - (Optional, String) The description of the Context Store.
 
   -> **NOTE:** `description`, `config.service_names` and `config.metadata_field` are updated in place; an update replaces `service_names` and `metadata_field` as a whole. `config.source` cannot be changed after creation and `context_type` is not updated by the API, so changing either of them recreates the Context Store. Clearing `config.service_names` or removing the `config` block also recreates the Context Store, because the API keeps the stored service names when they are omitted and rejects an empty list.
 
@@ -80,7 +80,7 @@ The config supports the following:
 
 * `metadata_field` - (Optional, Map) The mapping between business metadata fields and storage fields. The map key is the business field name and the map value (string) is the field name used in storage, for example `userId = "user_id"`. An update replaces the whole mapping, and removing a key deletes it from the Context Store. The Get API returns the mapping mixed with internal keys, so this field is kept from the prior state and cannot be recovered by `terraform import`; the first apply after importing sends the configured mapping again in place.
 * `service_names` - (Optional, List) The list of service names whose data is imported into the Context Store. It must be a non-empty list when `context_type` is `experience`. An update replaces the whole list and keeps its order.
-* `source` - (Optional, ForceNew, List) The log data source of the Context Store. See [`source`](#config-source) below.
+* `source` - (Optional, ForceNew, Computed, List) The log data source of the Context Store. See [`source`](#config-source) below.
 
 ---
 
@@ -88,18 +88,18 @@ The config supports the following:
 
 The source supports the following:
 
-* `agent_space` - (Optional, ForceNew) The AgentSpace where the trace data source resides. If not specified, the AgentSpace of the Context Store is used. Cross-AgentSpace access is not supported: when specified, the value must match the AgentSpace of the Context Store.
-* `start_time` - (Optional, ForceNew) The start time for data backfill, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`). If not specified, the current time is used.
+* `agent_space` - (Optional, ForceNew, Computed, String) The AgentSpace where the trace data source resides. If not specified, the AgentSpace of the Context Store is used. Cross-AgentSpace access is not supported: when specified, the value must match the AgentSpace of the Context Store.
+* `start_time` - (Optional, ForceNew, Computed, String) The start time for data backfill, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`). If not specified, the current time is used.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Context Store. It formats as `<agent_space>:<context_store_name>`.
-* `create_time` - The creation time of the Context Store, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
-* `region_id` - The region ID of the Context Store.
-* `status` - The status of the Context Store.
-* `update_time` - The last update time of the Context Store, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
+* `create_time` - (String) The creation time of the Context Store, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
+* `region_id` - (String) The region ID of the Context Store.
+* `status` - (String) The status of the Context Store.
+* `update_time` - (String) The last update time of the Context Store, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
 
 ## Timeouts
 

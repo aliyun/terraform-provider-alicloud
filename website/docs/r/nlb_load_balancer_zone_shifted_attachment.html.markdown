@@ -84,16 +84,16 @@ resource "alicloud_nlb_load_balancer_zone_shifted_attachment" "default" {
 
 The following arguments are supported:
 
-* `load_balancer_id` - (Required, ForceNew) Network load balancer id
-* `vswitch_id` - (Required, ForceNew) The list of zones and vSwitch mappings
-* `zone_id` - (Required, ForceNew) ZoneId
+* `load_balancer_id` - (Required, ForceNew, String) Network load balancer id
+* `vswitch_id` - (Required, ForceNew, String) The list of zones and vSwitch mappings
+* `zone_id` - (Required, ForceNew, String) ZoneId
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<load_balancer_id>:<zone_id>:<vswitch_id>`.
-* `status` - Status
+* `status` - (String) Status
 
 ## Timeouts
 

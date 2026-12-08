@@ -63,27 +63,27 @@ resource "alicloud_polardb_primary_endpoint" "default" {
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required, ForceNew) The Id of cluster that can run database.
-* `ssl_enabled` - (Optional) Specifies how to modify the SSL encryption status. Valid values: `Disable`, `Enable`, `Update`.
-* `net_type` - (Optional) The network type of the endpoint address.
-* `ssl_auto_rotate` - (Optional) Specifies whether automatic rotation of SSL certificates is enabled. Valid values: `Enable`,`Disable`.
+* `db_cluster_id` - (Required, ForceNew, String) The Id of cluster that can run database.
+* `ssl_enabled` - (Optional, String) Specifies how to modify the SSL encryption status. Valid values: `Disable`, `Enable`, `Update`.
+* `net_type` - (Optional, String) The network type of the endpoint address.
+* `ssl_auto_rotate` - (Optional, String) Specifies whether automatic rotation of SSL certificates is enabled. Valid values: `Enable`,`Disable`.
 
   -> **NOTE:** For a PolarDB for MySQL cluster, this parameter is required, and only one connection string in each endpoint can enable the ssl, for other notes, see [Configure SSL encryption](https://www.alibabacloud.com/help/doc-detail/153182.htm).
   For a PolarDB for PostgreSQL cluster or a PolarDB-O cluster, this parameter is not required, by default, SSL encryption is enabled for all endpoints.
-* `db_endpoint_description` - (Optional) The name of the endpoint.
-* `connection_prefix` - (Optional) Prefix of the specified endpoint. The prefix must be 6 to 30 characters in length, and can contain lowercase letters, digits, and hyphens (-), must start with a letter and end with a digit or letter.
-* `port` - (Optional) Port of the specified endpoint. Valid values: `3000` to `5999`.
+* `db_endpoint_description` - (Optional, String) The name of the endpoint.
+* `connection_prefix` - (Optional, Computed, String) Prefix of the specified endpoint. The prefix must be 6 to 30 characters in length, and can contain lowercase letters, digits, and hyphens (-), must start with a letter and end with a digit or letter.
+* `port` - (Optional, Computed, String) Port of the specified endpoint. Valid values: `3000` to `5999`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The current instance connection resource ID. Composed of instance ID and connection string with format `<db_cluster_id>:<db_endpoint_id>`.
-* `endpoint_type` - Type of endpoint.
-* `ssl_connection_string` - The SSL connection string.
-* `ssl_expire_time` - The time when the SSL certificate expires. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
-* `db_endpoint_id` - The ID of the cluster endpoint.
-* `ssl_certificate_url` - The specifies SSL certificate download link.
+* `endpoint_type` - (String) Type of endpoint.
+* `ssl_connection_string` - (String) The SSL connection string.
+* `ssl_expire_time` - (String) The time when the SSL certificate expires. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
+* `db_endpoint_id` - (String) The ID of the cluster endpoint.
+* `ssl_certificate_url` - (String) The specifies SSL certificate download link.
 
 ## Import
 

@@ -71,12 +71,12 @@ resource "alicloud_selectdb_db_cluster" "default" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The InstanceId of DBInstance for DBCluster. Every DBCluster requires one DBInstance to rely on.
-* `payment_type` - (Required, ForceNew) The payment type of the resource. Valid values: `PayAsYouGo`,`Subscription`.
-* `db_cluster_class` - (Required) The DBCluster class. `db_cluster_class` has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
-* `cache_size` - (Required) The desired cache size on creating cluster. The number should be divided by 100.
-* `db_cluster_description` - (Required) The DBCluster description.
-* `desired_status` - (Optional) The desired status for the resource. Valid values: `STOPPING`, `STARTING`, `RESTART`.
+* `db_instance_id` - (Required, ForceNew, String) The InstanceId of DBInstance for DBCluster. Every DBCluster requires one DBInstance to rely on.
+* `payment_type` - (Required, ForceNew, String) The payment type of the resource. Valid values: `PayAsYouGo`,`Subscription`.
+* `db_cluster_class` - (Required, String) The DBCluster class. `db_cluster_class` has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
+* `cache_size` - (Required, Int) The desired cache size on creating cluster. The number should be divided by 100.
+* `db_cluster_description` - (Required, String) The DBCluster description.
+* `desired_status` - (Optional, String) The desired status for the resource. Valid values: `STOPPING`, `STARTING`, `RESTART`.
 * `desired_params` - (Optional) The modified parameter in DBCluster. See [`desired_params`](#desired_params) below.
 
 ---
@@ -85,24 +85,24 @@ The following arguments are supported:
 
 The desired_params supports the following:
 
-* `name` - (Optional) Parameter name.
-* `value` - (Optional) The new value of Parameter.
+* `name` - (Optional, String) Parameter name.
+* `value` - (Optional, String) The new value of Parameter.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of DBCluster. It formats as `<db_instance_id>:<db_cluster_id>`.
-* `db_cluster_id` - The id of the cluster.
-* `engine` - The engine of DBCluster. Always `selectdb`.
-* `engine_version` - The version of DBCluster.
-* `create_time` - The time when DBCluster is created.
-* `status` - The current status of the resource.
-* `cpu` - The cpu resource amount of DBCluster. Depends on `db_cluster_class`.
-* `memory` - The memory resource amount of DBCluster. Depends on `db_cluster_class`.
-* `region_id` - The ID of region for the cluster.
-* `zone_id` - The ID of zone for the cluster.
-* `vpc_id` - The ID of the VPC for the cluster.
+* `db_cluster_id` - (String) The id of the cluster.
+* `engine` - (String) The engine of DBCluster. Always `selectdb`.
+* `engine_version` - (String) The version of DBCluster.
+* `create_time` - (String) The time when DBCluster is created.
+* `status` - (String) The current status of the resource.
+* `cpu` - (Int) The cpu resource amount of DBCluster. Depends on `db_cluster_class`.
+* `memory` - (Int) The memory resource amount of DBCluster. Depends on `db_cluster_class`.
+* `region_id` - (String) The ID of region for the cluster.
+* `zone_id` - (String) The ID of zone for the cluster.
+* `vpc_id` - (String) The ID of the VPC for the cluster.
 * `param_change_logs` - The details about parameter changelogs in DBCluster returned.
 
 ---
@@ -111,13 +111,13 @@ The following attributes are exported:
 
 The param_change_logs supports the following attributes:
 
-* `name` - Changed parameter name.
-* `old_value` - The old value of parameter.
-* `new_value` - The new value of parameter.
-* `gmt_created` - When the parameter change is created.
-* `gmt_modified` - When the parameter change is modified.
-* `config_id` - The id of parameter change.
-* `is_applied` - Whether the parameter changing is applied.
+* `name` - (String) Changed parameter name.
+* `old_value` - (String) The old value of parameter.
+* `new_value` - (String) The new value of parameter.
+* `gmt_created` - (String) When the parameter change is created.
+* `gmt_modified` - (String) When the parameter change is modified.
+* `config_id` - (Int) The id of parameter change.
+* `is_applied` - (Bool) Whether the parameter changing is applied.
 
 ## Timeouts
 

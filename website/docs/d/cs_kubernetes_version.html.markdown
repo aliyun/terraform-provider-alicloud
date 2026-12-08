@@ -78,10 +78,10 @@ data "alicloud_cs_kubernetes_version" "extended" {
 
 The following arguments are supported.
 
-* `cluster_type` - (Required) The type of cluster. Its valid value are `Kubernetes` and `ManagedKubernetes`.
-* `kubernetes_version` - (Optional) The ACK released kubernetes version.
-* `support_policy` - (Optional, Available since v2.3.0) Version support policy used to filter metadata. Valid values: `Standard` and `Extended`. When omitted, ACK uses the Standard view. Use `Extended` to query extended support versions for ACK Pro clusters using the Default profile. Independent ACS and Edge version lines are not controlled by this policy.
-* `profile` - (Optional) The profile of cluster. Its valid value are `Default`, `Serverless`, `Edge` and `Acs`.
+* `cluster_type` - (Required, String) The type of cluster. Its valid value are `Kubernetes` and `ManagedKubernetes`.
+* `kubernetes_version` - (Optional, String) The ACK released kubernetes version.
+* `support_policy` - (Optional, String, Available since v2.3.0) Version support policy used to filter metadata. Valid values: `Standard` and `Extended`. When omitted, ACK uses the Standard view. Use `Extended` to query extended support versions for ACK Pro clusters using the Default profile. Independent ACS and Edge version lines are not controlled by this policy.
+* `profile` - (Optional, String) The profile of cluster. Its valid value are `Default`, `Serverless`, `Edge` and `Acs`.
 
 ## Attributes Reference
 
@@ -95,8 +95,8 @@ The following attributes are exported.
 
 The metadata supports the following attributes:
 
-* `version` - The ACK released kubernetes version.
-* `support_policy` - (Available since v2.3.0) The support policy required by the version (`Standard` or `Extended`).
+* `version` - (String) The ACK released kubernetes version.
+* `support_policy` - (String, Available since v2.3.0) The support policy required by the version (`Standard` or `Extended`).
 * `runtime` - The list of supported runtime.
 
 ---
@@ -105,5 +105,5 @@ The metadata supports the following attributes:
 
 The runtime supports the following attributes:
 
-* `name` - The runtime name.
-* `version` - The runtime version.
+* `name` - (String) The runtime name.
+* `version` - (String) The runtime version.

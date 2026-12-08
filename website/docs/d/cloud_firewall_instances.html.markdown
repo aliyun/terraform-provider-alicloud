@@ -29,8 +29,8 @@ output "cloud_firewall_instance_id_1" {
 
 The following arguments are supported:
 
-* `payment_type` - (Optional) The payment type of the cloud firewall instance. Valid values: `PayAsYouGo`,`Subscription`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `payment_type` - (Optional, String) The payment type of the cloud firewall instance. Valid values: `PayAsYouGo`,`Subscription`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -44,11 +44,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The instances supports the following attributes:
 
-* `status` - The Status of Instance.
-* `renewal_status` - Automatic renewal status. Valid values: `AutoRenewal`,`ManualRenewal`. Default Value: `ManualRenewal`.
-* `id` - The ID of the Instance.
-* `instance_id` - The first ID of the resource.
-* `end_time` - The end time of the resource..
-* `create_time` - The Creation time of the resource.
-* `renewal_duration_unit` - Automatic renewal period unit. Valid values: `Month`,`Year`.
-* `payment_type` - The payment type of the resource. Valid values: `Subscription`.
+* `status` - (String) The Status of Instance.
+* `renewal_status` - (String) Automatic renewal status. Valid values: `AutoRenewal`,`ManualRenewal`. Default Value: `ManualRenewal`.
+* `id` - (String) The ID of the Instance.
+* `instance_id` - (String) The first ID of the resource.
+* `end_time` - (String) The end time of the resource..
+* `create_time` - (String) The Creation time of the resource.
+* `renewal_duration_unit` - (String) Automatic renewal period unit. Valid values: `Month`,`Year`.
+* `payment_type` - (String) The payment type of the resource. Valid values: `Subscription`.

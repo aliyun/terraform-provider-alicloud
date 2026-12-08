@@ -98,14 +98,14 @@ resource "alicloud_alikafka_sasl_acl" "default" {
 
 The following arguments are supported:
 
-* `acl_operation_type` - (Required, ForceNew) Operation type. Valid values:
+* `acl_operation_type` - (Required, ForceNew, String) Operation type. Valid values:
   - `Write`: write
   - `Read`: read
   - `Describe`: read TransactionalId
   - `IdempotentWrite`: idempotent write to Cluster
   - `IDEMPOTENT_WRITE`: idempotent write to Cluster, only available for Serverless instances.
   - `DESCRIBE_CONFIGS`: query configuration, only available for Serverless instances.
-* `acl_operation_types` - (Optional, Available since v1.270.0) Batch authorization operation types. Multiple operations are separated by commas (,). Valid values:
+* `acl_operation_types` - (Optional, String, Available since v1.270.0) Batch authorization operation types. Multiple operations are separated by commas (,). Valid values:
   - `Write`: write
   - `Read`: read
   - `Describe`: read TransactionalId
@@ -114,27 +114,27 @@ The following arguments are supported:
   - `DESCRIBE_CONFIGS`: query configuration, only available for Serverless instances.
 
   -> **NOTE:**  `acl_operation_types` is only supported for Serverless instances.
-* `acl_permission_type` - (Optional, ForceNew, Available since v1.270.0) Authorization method. Value:
+* `acl_permission_type` - (Optional, ForceNew, Computed, String, Available since v1.270.0) Authorization method. Value:
   - `DENY`: deny.
   - `ALLOW`: allow.
 
   -> **NOTE:**  `acl_permission_type` is only supported for Serverless instances.
-* `acl_resource_name` - (Required, ForceNew) The resource name.
+* `acl_resource_name` - (Required, ForceNew, String) The resource name.
   - The name of the resource, which can be a topic name, Group ID, cluster name, or transaction ID.
   - You can use an asterisk (*) to represent all resources of this type.
-* `acl_resource_pattern_type` - (Required, ForceNew) Match the pattern. Valid values:
+* `acl_resource_pattern_type` - (Required, ForceNew, String) Match the pattern. Valid values:
   - `LITERAL`: exact match
   - `PREFIXED`: prefix matching
-* `acl_resource_type` - (Required, ForceNew) The resource type. Valid values:
+* `acl_resource_type` - (Required, ForceNew, String) The resource type. Valid values:
   - `Topic`: the message Topic.
   - `Group`: consumer Group.
   - `Cluster`: the instance.
   - `TransactionalId`: transaction ID.
-* `host` - (Optional, ForceNew) The host of the acl.
+* `host` - (Optional, ForceNew, Computed, String) The host of the acl.
 
   -> **NOTE:** From version 1.270.0, `host` can be set.
-* `instance_id` - (Required, ForceNew) The instance ID.
-* `username` - (Required, ForceNew) The user name.
+* `instance_id` - (Required, ForceNew, String) The instance ID.
+* `username` - (Required, ForceNew, String) The user name.
 
 ## Attributes Reference
 
@@ -145,11 +145,11 @@ The following attributes are exported:
 ## Timeouts
 
 -> **NOTE:** Available since v1.270.0.
-
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Sasl Acl.
 * `delete` - (Defaults to 5 mins) Used when delete the Sasl Acl.
+* `update` - (Defaults to 5 mins) Used when update the Sasl Acl.
 
 ## Import
 

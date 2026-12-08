@@ -43,24 +43,24 @@ resource "alicloud_router_interface" "interface" {
 
 The following arguments are supported:
 
-* `opposite_region` - (Required, ForceNew) The Region of peer side.
-* `router_type` - (Required, ForceNew) Router Type. Optional value: VRouter, VBR. Accepting side router interface type only be VRouter.
-* `opposite_router_type` - (Deprecated) It has been deprecated from version 1.11.0. Use the `opposite_router_type` of the `alicloud_router_interface_connection` resource instead.
-* `router_id` - (Required, ForceNew) The Router ID.
-* `opposite_router_id` - (Deprecated) It has been deprecated from version 1.11.0. Use the `opposite_router_id` of the `alicloud_router_interface_connection` resource instead.
-* `role` - (Required, ForceNew) The role the router interface plays. Optional value: `InitiatingSide`, `AcceptingSide`.
-* `specification` - (Optional) Specification of router interfaces. It is valid when `role` is `InitiatingSide`. The accepting side's role defaults to `Negative`. For more about the specification, refer to [Router interface specification](https://www.alibabacloud.com/help/doc-detail/36037.htm).
-* `access_point_id` - (Deprecated) It has been deprecated from version 1.11.0.
-* `opposite_access_point_id` - (Deprecated) It has been deprecated from version 1.11.0.
-* `opposite_interface_id` - (Deprecated) It has been deprecated from version 1.11.0. Use the `opposite_router_id` of the `alicloud_router_interface_connection` resource instead.
-* `opposite_interface_owner_id` - (Deprecated) It has been deprecated from version 1.11.0. Use the `opposite_interface_id` of the `alicloud_router_interface_connection` resource instead.
-* `name` - (Optional) Name of the router interface. Length must be 2-80 characters long. Only Chinese characters, English letters, numbers, period (.), underline (_), or dash (-) are permitted.
+* `opposite_region` - (Required, ForceNew, String) The Region of peer side.
+* `router_type` - (Required, ForceNew, String) Router Type. Optional value: VRouter, VBR. Accepting side router interface type only be VRouter.
+* `opposite_router_type` - (Deprecated, String) It has been deprecated from version 1.11.0. Use the `opposite_router_type` of the `alicloud_router_interface_connection` resource instead.
+* `router_id` - (Required, ForceNew, String) The Router ID.
+* `opposite_router_id` - (Deprecated, String) It has been deprecated from version 1.11.0. Use the `opposite_router_id` of the `alicloud_router_interface_connection` resource instead.
+* `role` - (Required, ForceNew, String) The role the router interface plays. Optional value: `InitiatingSide`, `AcceptingSide`.
+* `specification` - (Optional, String) Specification of router interfaces. It is valid when `role` is `InitiatingSide`. The accepting side's role defaults to `Negative`. For more about the specification, refer to [Router interface specification](https://www.alibabacloud.com/help/doc-detail/36037.htm).
+* `access_point_id` - (Deprecated, String) It has been deprecated from version 1.11.0.
+* `opposite_access_point_id` - (Deprecated, String) It has been deprecated from version 1.11.0.
+* `opposite_interface_id` - (Deprecated, String) It has been deprecated from version 1.11.0. Use the `opposite_router_id` of the `alicloud_router_interface_connection` resource instead.
+* `opposite_interface_owner_id` - (Deprecated, String) It has been deprecated from version 1.11.0. Use the `opposite_interface_id` of the `alicloud_router_interface_connection` resource instead.
+* `name` - (Optional, String) Name of the router interface. Length must be 2-80 characters long. Only Chinese characters, English letters, numbers, period (.), underline (_), or dash (-) are permitted.
                                                     If it is not specified, the default value is interface ID. The name cannot start with http:// and https://.
-* `description` - (Optional) Description of the router interface. It can be 2-256 characters long or left blank. It cannot start with http:// and https://.
-* `health_check_source_ip` - (Optional) Used as the Packet Source IP of health check for disaster recovery or ECMP. It is only valid when `router_type` is `VBR`. The IP must be an unused IP in the local VPC. It and `health_check_target_ip` must be specified at the same time.
-* `health_check_target_ip` - (Optional) Used as the Packet Target IP of health check for disaster recovery or ECMP. It is only valid when `router_type` is `VBR`. The IP must be an unused IP in the local VPC. It and `health_check_source_ip` must be specified at the same time.
-* `instance_charge_type` - (Optional, ForceNew) The billing method of the router interface. Valid values are "PrePaid" and "PostPaid". Default to `PostPaid`. Router Interface doesn't support "PrePaid" when region and `opposite_region` are the same.
-* `period` - (Optional) The duration that you will buy the resource, in month. It is valid when `instance_charge_type` is `PrePaid`. Valid values: `1-9`, `12`, `24`, `36`. At present, the provider does not support modify "period" and you can do that via web console.
+* `description` - (Optional, String) Description of the router interface. It can be 2-256 characters long or left blank. It cannot start with http:// and https://.
+* `health_check_source_ip` - (Optional, String) Used as the Packet Source IP of health check for disaster recovery or ECMP. It is only valid when `router_type` is `VBR`. The IP must be an unused IP in the local VPC. It and `health_check_target_ip` must be specified at the same time.
+* `health_check_target_ip` - (Optional, String) Used as the Packet Target IP of health check for disaster recovery or ECMP. It is only valid when `router_type` is `VBR`. The IP must be an unused IP in the local VPC. It and `health_check_source_ip` must be specified at the same time.
+* `instance_charge_type` - (Optional, ForceNew, String) The billing method of the router interface. Valid values are "PrePaid" and "PostPaid". Default to `PostPaid`. Router Interface doesn't support "PrePaid" when region and `opposite_region` are the same.
+* `period` - (Optional, Int) The duration that you will buy the resource, in month. It is valid when `instance_charge_type` is `PrePaid`. Valid values: `1-9`, `12`, `24`, `36`. At present, the provider does not support modify "period" and you can do that via web console.
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
 

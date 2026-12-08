@@ -106,17 +106,17 @@ output "alicloud_amqp_open_source_permission_example_id" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required) Instance ID.
-* `user_name` - (Required) Username.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` to query detailed attributes for each permission.
-* `ids` - (Optional, Computed) A list of Open Source Permission IDs. The value is formulated as `<user_name>:<vhost>:<instance_id>`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `instance_id` - (Required, String) Instance ID.
+* `user_name` - (Required, String) Username.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` to query detailed attributes for each permission.
+* `ids` - (Optional, Computed, List) A list of Open Source Permission IDs. The value is formulated as `<user_name>:<vhost>:<instance_id>`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Open Source Permission IDs.
+* `ids` - (List) A list of Open Source Permission IDs.
 * `permissions` - A list of Open Source Permission Entries.
 
 ---
@@ -125,10 +125,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The permissions supports the following attributes:
 
-* `configure` - Permission configuration, such as .
-* `instance_id` - Instance ID.
-* `read` - Read permission, such as .
-* `user_name` - Username.
-* `vhost` - Vhost of the instance.
-* `write` - Write permission, such as .
-* `id` - The ID of the resource supplied above.
+* `configure` - (String) Permission configuration, such as .
+* `instance_id` - (String) Instance ID.
+* `read` - (String) Read permission, such as .
+* `user_name` - (String) Username.
+* `vhost` - (String) Vhost of the instance.
+* `write` - (String) Write permission, such as .
+* `id` - (String) The ID of the resource supplied above.

@@ -44,19 +44,19 @@ output "mse_gateway_id_3" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `gateway_name` - (Optional) The name of the Gateway.
-* `ids` - (Optional, Computed)  A list of Gateway IDs.
-* `name_regex` - (Optional) A regex string to filter results by Gateway name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the gateway. Valid values: `0`, `1`, `2`, `3`, `4`, `6`, `8`, `9`, `10`, `11`, `12`, `13`.
-* `vpc_id` - (Optional) The ID of the VPC.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `gateway_name` - (Optional, String) The name of the Gateway.
+* `ids` - (Optional, Computed, List)  A list of Gateway IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Gateway name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the gateway. Valid values: `0`, `1`, `2`, `3`, `4`, `6`, `8`, `9`, `10`, `11`, `12`, `13`.
+* `vpc_id` - (Optional, String) The ID of the VPC.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Gateway names.
+* `names` - (List) A list of Gateway names.
 * `gateways` - A list of Mse Gateways.
 
 ---
@@ -65,16 +65,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The gateways supports the following attributes:
 
-* `backup_vswitch_id` - The backup vswitch id.
-* `gateway_name` - The name of the Gateway.
-* `gateway_unique_id` - Gateway unique identification.
-* `id` - The ID of the Gateway.
-* `payment_type` - The payment type of the resource.
-* `replica` - Number of Gateway Nodes.
-* `spec` - Gateway Node Specifications.
-* `status` - The status of the gateway.
-* `vpc_id` - The ID of the vpc.
-* `vswitch_id` - The ID of the vswitch.
+* `backup_vswitch_id` - (String) The backup vswitch id.
+* `gateway_name` - (String) The name of the Gateway.
+* `gateway_unique_id` - (String) Gateway unique identification.
+* `id` - (String) The ID of the Gateway.
+* `payment_type` - (String) The payment type of the resource.
+* `replica` - (String) Number of Gateway Nodes.
+* `spec` - (String) Gateway Node Specifications.
+* `status` - (String) The status of the gateway.
+* `vpc_id` - (String) The ID of the vpc.
+* `vswitch_id` - (String) The ID of the vswitch.
 * `slb_list` - A list of gateway Slb.
 
 ---
@@ -83,11 +83,11 @@ The gateways supports the following attributes:
 
 The slb_list supports the following attributes:
 
-* `associate_id` - The associate id.
-* `slb_id` - The ID of the gateway slb.
-* `slb_ip` - The ip of the gateway slb.
-* `slb_port` - The port of the gateway slb.
-* `type` - The type of the gateway slb.
-* `gmt_create` - The creation time of the gateway slb.
-* `gateway_slb_mode` - The Mode of the gateway slb.
-* `gateway_slb_status` - The Status of the gateway slb.
+* `associate_id` - (String) The associate id.
+* `slb_id` - (String) The ID of the gateway slb.
+* `slb_ip` - (String) The ip of the gateway slb.
+* `slb_port` - (String) The port of the gateway slb.
+* `type` - (String) The type of the gateway slb.
+* `gmt_create` - (String) The creation time of the gateway slb.
+* `gateway_slb_mode` - (String) The Mode of the gateway slb.
+* `gateway_slb_status` - (String) The Status of the gateway slb.

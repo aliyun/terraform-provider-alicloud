@@ -58,9 +58,9 @@ resource "alicloud_event_bridge_event_source_v2" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The detail describe of event source
-* `event_bus_name` - (Required, ForceNew) Name of the bus associated with the event source
-* `event_source_name` - (Required, ForceNew) The code name of event source
+* `description` - (Optional, String) The detail describe of event source
+* `event_bus_name` - (Required, ForceNew, String) Name of the bus associated with the event source
+* `event_source_name` - (Required, ForceNew, String) The code name of event source
 * `linked_external_source` - (Optional, Bool) Whether to connect to an external data source
 
   -> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
@@ -92,11 +92,11 @@ The source_http_event_parameters supports the following:
   - TRACE
   - CONNECT
 * `referer` - (Optional, List) Security domain name configuration. This parameter must be set only when SecurityConfig is set to referer. You can fill in the domain name.
-* `security_config` - (Optional) Select the type of security configuration. The optional range is as follows:
+* `security_config` - (Optional, String) Select the type of security configuration. The optional range is as follows:
   - none: No configuration is required.
   - ip:IP segment.
   - referer: Security domain name.
-* `type` - (Optional) The protocol type supported by the generated Webhook. The value description is as follows:
+* `type` - (Optional, String) The protocol type supported by the generated Webhook. The value description is as follows:
   - HTTP
   - HTTPS
   - HTTP&HTTPS
@@ -107,15 +107,15 @@ The source_http_event_parameters supports the following:
 
 The source_kafka_parameters supports the following:
 
-* `consumer_group` - (Optional) The Group ID of the consumer who subscribes to the Topic.
-* `instance_id` - (Optional) The instance ID.
-* `network` - (Optional) Network configuration: Default (Default network) and public network (self-built network).
-* `offset_reset` - (Optional) Consumption sites.
-* `region_id` - (Optional) The region ID.
-* `security_group_id` - (Optional) The ID of the security group.
-* `topic` - (Optional) The topic name.
-* `vswitch_ids` - (Optional) The vSwitch ID.
-* `vpc_id` - (Optional) The VPC ID.
+* `consumer_group` - (Optional, String) The Group ID of the consumer who subscribes to the Topic.
+* `instance_id` - (Optional, String) The instance ID.
+* `network` - (Optional, String) Network configuration: Default (Default network) and public network (self-built network).
+* `offset_reset` - (Optional, String) Consumption sites.
+* `region_id` - (Optional, String) The region ID.
+* `security_group_id` - (Optional, String) The ID of the security group.
+* `topic` - (Optional, String) The topic name.
+* `vswitch_ids` - (Optional, String) The vSwitch ID.
+* `vpc_id` - (Optional, String) The VPC ID.
 
 ---
 
@@ -123,9 +123,9 @@ The source_kafka_parameters supports the following:
 
 The source_mns_parameters supports the following:
 
-* `is_base64_decode` - (Optional) Whether to enable Base64 decoding. By default, it is selected, that is, Base64 decoding is enabled.
-* `queue_name` - (Optional) The name of the Queue of the lightweight message Queue (formerly MNS).
-* `region_id` - (Optional) The region of the lightweight message queue (formerly MNS).
+* `is_base64_decode` - (Optional, Bool) Whether to enable Base64 decoding. By default, it is selected, that is, Base64 decoding is enabled.
+* `queue_name` - (Optional, String) The name of the Queue of the lightweight message Queue (formerly MNS).
+* `region_id` - (Optional, String) The region of the lightweight message queue (formerly MNS).
 
 ---
 
@@ -135,7 +135,7 @@ The source_oss_event_parameters supports the following:
 
 * `event_types` - (Optional, List) OSS event type list.
 * `match_rules` - (Optional, List) Matching rules. The event source will deliver OSS events that meet the matching requirements to the bus.
-* `sts_role_arn` - (Optional) The ARN of the role. EventBridge will use this role to create MNS resources and deliver events to the corresponding bus.
+* `sts_role_arn` - (Optional, String) The ARN of the role. EventBridge will use this role to create MNS resources and deliver events to the corresponding bus.
 
 ---
 
@@ -143,10 +143,10 @@ The source_oss_event_parameters supports the following:
 
 The source_rabbit_mq_parameters supports the following:
 
-* `instance_id` - (Optional) The ID of the RabbitMQ instance. For more information, see Usage Restrictions (~~ 163289 ~~).
-* `queue_name` - (Optional) The name of the Queue of the RabbitMQ instance. For more information, see Usage Restrictions (~~ 163289 ~~).
-* `region_id` - (Optional) The region of the RabbitMQ instance.
-* `virtual_host_name` - (Optional) The name of the Vhost of the RabbitMQ instance. For more information, see Usage Restrictions (~~ 163289 ~~).
+* `instance_id` - (Optional, String) The ID of the RabbitMQ instance. For more information, see Usage Restrictions (~~ 163289 ~~).
+* `queue_name` - (Optional, String) The name of the Queue of the RabbitMQ instance. For more information, see Usage Restrictions (~~ 163289 ~~).
+* `region_id` - (Optional, String) The region of the RabbitMQ instance.
+* `virtual_host_name` - (Optional, String) The name of the Vhost of the RabbitMQ instance. For more information, see Usage Restrictions (~~ 163289 ~~).
 
 ---
 
@@ -154,26 +154,26 @@ The source_rabbit_mq_parameters supports the following:
 
 The source_rocketmq_parameters supports the following:
 
-* `auth_type` - (Optional) ACL or not.
-* `group_id` - (Optional) The Group ID of the RocketMQ version of message queue.
-* `instance_endpoint` - (Optional) Instance access point.
-* `instance_id` - (Optional) The ID of the RocketMQ instance. For more information, see Usage Restrictions (~~ 163289 ~~).
-* `instance_network` - (Optional) Instance network.
-* `instance_password` - (Optional) The instance password.
-* `instance_security_group_id` - (Optional) The ID of the security group.
-* `instance_type` - (Optional) The instance type. Only CLOUD_4 (4.0 instance on the cloud), CLOUD_5 (5.0 instance on the cloud), and SELF_BUILT (user-created MQ).
-* `instance_username` - (Optional) The instance user name.
-* `instance_vswitch_ids` - (Optional) The vSwitch ID.
-* `instance_vpc_id` - (Optional) The ID of the VPC.
-* `offset` - (Optional) The consumption point of the message. The value description is as follows:
+* `auth_type` - (Optional, String) ACL or not.
+* `group_id` - (Optional, String) The Group ID of the RocketMQ version of message queue.
+* `instance_endpoint` - (Optional, String) Instance access point.
+* `instance_id` - (Optional, String) The ID of the RocketMQ instance. For more information, see Usage Restrictions (~~ 163289 ~~).
+* `instance_network` - (Optional, String) Instance network.
+* `instance_password` - (Optional, String) The instance password.
+* `instance_security_group_id` - (Optional, String) The ID of the security group.
+* `instance_type` - (Optional, String) The instance type. Only CLOUD_4 (4.0 instance on the cloud), CLOUD_5 (5.0 instance on the cloud), and SELF_BUILT (user-created MQ).
+* `instance_username` - (Optional, String) The instance user name.
+* `instance_vswitch_ids` - (Optional, String) The vSwitch ID.
+* `instance_vpc_id` - (Optional, String) The ID of the VPC.
+* `offset` - (Optional, String) The consumption point of the message. The value description is as follows:
   - `CONSUME_FROM_LAST_OFFSET`: starts consumption from the latest point.
   - `CONSUME_FROM_FIRST_OFFSET`: starts consumption from the earliest point.
   - `CONSUME_FROM_TIMESTAMP`: starts consumption from the specified time point.
 Default value: `CONSUME_FROM_LAST_OFFSET`.
-* `region_id` - (Optional) The region of the RocketMQ instance.
-* `tag` - (Optional) The filter label of the message.
+* `region_id` - (Optional, String) The region of the RocketMQ instance.
+* `tag` - (Optional, String) The filter label of the message.
 * `timestamp` - (Optional, Float) The timestamp. This parameter is valid only when the value of the Offset parameter is CONSUME_FROM_TIMESTAMP.
-* `topic` - (Optional) The Topic name of the RocketMQ instance. For more information, see Usage Restrictions (~~ 163289 ~~).
+* `topic` - (Optional, String) The Topic name of the RocketMQ instance. For more information, see Usage Restrictions (~~ 163289 ~~).
 
 ---
 
@@ -181,10 +181,10 @@ Default value: `CONSUME_FROM_LAST_OFFSET`.
 
 The source_sls_parameters supports the following:
 
-* `consume_position` - (Optional, ForceNew) Start consumption point, which can be the earliest or latest point corresponding to begin and end respectively, or start consumption from a specified time, measured in seconds.
-* `log_store` - (Optional, ForceNew) The logstore of log service SLS.
-* `project` - (Optional, ForceNew) The log project of log service SLS.
-* `role_name` - (Optional, ForceNew) When authorizing event bus EventBridge to use this role to read SLS log content, the following conditions must be met: when creating the role used by the service in the RAM console, you need to select Alibaba Cloud Service and event bus for trusted service ". For the permissions policy of this role, see custom event source log service SLS.
+* `consume_position` - (Optional, ForceNew, String) Start consumption point, which can be the earliest or latest point corresponding to begin and end respectively, or start consumption from a specified time, measured in seconds.
+* `log_store` - (Optional, ForceNew, String) The logstore of log service SLS.
+* `project` - (Optional, ForceNew, String) The log project of log service SLS.
+* `role_name` - (Optional, ForceNew, String) When authorizing event bus EventBridge to use this role to read SLS log content, the following conditions must be met: when creating the role used by the service in the RAM console, you need to select Alibaba Cloud Service and event bus for trusted service ". For the permissions policy of this role, see custom event source log service SLS.
 
 ---
 
@@ -192,9 +192,9 @@ The source_sls_parameters supports the following:
 
 The source_scheduled_event_parameters supports the following:
 
-* `schedule` - (Optional) Cron expression
-* `time_zone` - (Optional) The Cron execution time zone.
-* `user_data` - (Optional) JSON string
+* `schedule` - (Optional, String) Cron expression
+* `time_zone` - (Optional, String) The Cron execution time zone.
+* `user_data` - (Optional, Computed, String) JSON string
 
 ## Attributes Reference
 
@@ -209,8 +209,8 @@ The following attributes are exported:
 
 The source_http_event_parameters supports the following attributes:
 
-* `public_web_hook_url` - The public network request URL.
-* `vpc_web_hook_url` - The intranet request URL.
+* `public_web_hook_url` - (List) The public network request URL.
+* `vpc_web_hook_url` - (List) The intranet request URL.
 
 ## Timeouts
 

@@ -58,12 +58,12 @@ data "alicloud_ram_access_key_policy" "default" {
 
 The following arguments are supported:
 
-* `user_access_key_id` - (Required) The ID of the access key whose network access restriction policy is to be read.
-* `user_principal_name` - (Optional) The logon name of the RAM user. Specify this parameter when reading the access key policy of another RAM user. If it is left empty, the policy of the specified access key of the current user is read.
+* `user_access_key_id` - (Required, String) The ID of the access key whose network access restriction policy is to be read.
+* `user_principal_name` - (Optional, String) The logon name of the RAM user. Specify this parameter when reading the access key policy of another RAM user. If it is left empty, the policy of the specified access key of the current user is read.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The data source ID. When `user_principal_name` is specified, the value is formatted as `<user_principal_name>:<user_access_key_id>`. Otherwise, it is `<user_access_key_id>`.
-* `access_key_policy` - The network access restriction policy in JSON format.
+* `access_key_policy` - (String) The network access restriction policy in JSON format.

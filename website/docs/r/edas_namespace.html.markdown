@@ -51,12 +51,12 @@ resource "alicloud_edas_namespace" "default" {
 
 The following arguments are supported:
 
-* `debug_enable` - (Optional) Specifies whether to enable remote debugging.
-* `description` - (Optional) The description of the namespace, The description can be up to `128` characters in length.
-* `namespace_logical_id` - (Required, ForceNew) The ID of the namespace.
+* `debug_enable` - (Optional, Computed, Bool) Specifies whether to enable remote debugging.
+* `description` - (Optional, String) The description of the namespace, The description can be up to `128` characters in length.
+* `namespace_logical_id` - (Required, ForceNew, String) The ID of the namespace.
   - The ID of a custom namespace is in the `region ID:namespace identifier` format. An example is `cn-beijing:tdy218`.
   - The ID of the default namespace is in the `region ID` format. An example is cn-beijing.
-* `namespace_name` - (Required) The name of the namespace, The name can be up to `63` characters in length.
+* `namespace_name` - (Required, String) The name of the namespace, The name can be up to `63` characters in length.
 
 ## Attributes Reference
 

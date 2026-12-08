@@ -61,7 +61,7 @@ resource "alicloud_ecs_elasticity_assurance" "default" {
 
 The following arguments are supported:
 
-* `assurance_times` - (Optional, ForceNew) The total number of times that the elasticity assurance can be applied. Set the value to Unlimited. This value indicates that the elasticity assurance can be applied an unlimited number of times within its effective duration. Default value: `Unlimited`.
+* `assurance_times` - (Optional, ForceNew, Computed, String) The total number of times that the elasticity assurance can be applied. Set the value to Unlimited. This value indicates that the elasticity assurance can be applied an unlimited number of times within its effective duration. Default value: `Unlimited`.
 * `auto_renew` - (Optional, Bool, Available since v1.261.0) Specifies whether to enable auto-renewal for the elasticity assurance. Valid values:
   - true
   - false
@@ -73,26 +73,26 @@ Default value: `false`.
   - Default value when `PeriodUnit` is set to Year: 12.
 
   -> **NOTE:**  If you set `AutoRenew` to true, you must specify this parameter.
-* `auto_renew_period_unit` - (Optional, Available since v1.261.0) Unit of duration. Value range:
+* `auto_renew_period_unit` - (Optional, Computed, String, Available since v1.261.0) Unit of duration. Value range:
   - Month: Month
   - Year: Year
 
 Default value: `Year`
 
-* `description` - (Optional) Description of flexible guarantee service.
+* `description` - (Optional, String) Description of flexible guarantee service.
 * `instance_amount` - (Required, Int) The total number of instances for which to reserve the capacity of an instance type. Valid values: `1` to `1000`.
 
   -> **NOTE:** From version 1.261.0, `instance_amount` can be modified.
-* `instance_type` - (Required, ForceNew) Instance type. Currently, only one instance type is supported.
-* `period` - (Optional) Length of purchase. The unit of duration is determined by the `period_unit` parameter. Default value: `1`.
+* `instance_type` - (Required, ForceNew, List) Instance type. Currently, only one instance type is supported.
+* `period` - (Optional, Int) Length of purchase. The unit of duration is determined by the `period_unit` parameter. Default value: `1`.
   - When the `period_unit` parameter is set to Month, the valid values are 1, 2, 3, 4, 5, 6, 7, 8, and 9.
   - When the `period_unit` parameter is set to Year, the valid values are 1, 2, 3, 4, and 5.
-* `period_unit` - (Optional) Duration unit. Value range:-Month: Month-Year: YearDefault value: Year
-* `private_pool_options_match_criteria` - (Optional, ForceNew) The matching mode of flexible guarantee service. Possible values:-Open: flexible guarantee service for Open mode.-Target: specifies the flexible guarantee service of the mode.
-* `private_pool_options_name` - (Optional) The name of the flexible protection service.
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
-* `start_time` - (Optional, ForceNew) Flexible guarantee service effective time.
-* `tags` - (Optional) The tag key-value pair information bound by the elastic guarantee service.
+* `period_unit` - (Optional, String) Duration unit. Value range:-Month: Month-Year: YearDefault value: Year
+* `private_pool_options_match_criteria` - (Optional, ForceNew, Computed, String) The matching mode of flexible guarantee service. Possible values:-Open: flexible guarantee service for Open mode.-Target: specifies the flexible guarantee service of the mode.
+* `private_pool_options_name` - (Optional, Computed, String) The name of the flexible protection service.
+* `resource_group_id` - (Optional, ForceNew, Computed, String) The ID of the resource group.
+* `start_time` - (Optional, ForceNew, Computed, String) Flexible guarantee service effective time.
+* `tags` - (Optional, Map) The tag key-value pair information bound by the elastic guarantee service.
 * `zone_ids` - (Required, ForceNew, List) The zone ID of the region to which the elastic Protection Service belongs. Currently, only the creation of flexible protection services in one available area is supported.
 
 ## Attributes Reference
@@ -100,13 +100,13 @@ Default value: `Year`
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above.
-* `elasticity_assurance_id` - The first ID of the resource
-* `end_time` - Flexible guarantee service failure time.
-* `instance_charge_type` - The billing method of the instance. Possible value: PostPaid. Currently, only pay-as-you-go is supported.
-* `region_id` - (Available since v1.261.0) The region ID of the elasticity assurance.
-* `start_time_type` - Flexible guarantee effective way. Possible values:-Now: Effective immediately.-Later: the specified time takes effect.
-* `status` - The status of flexible guarantee services. Possible values:-Preparing: in preparation.-Prepared: to take effect.-Active: in effect.-Released: Released.
-* `used_assurance_times` - This parameter is not yet available.
+* `elasticity_assurance_id` - (String) The first ID of the resource
+* `end_time` - (String) Flexible guarantee service failure time.
+* `instance_charge_type` - (String) The billing method of the instance. Possible value: PostPaid. Currently, only pay-as-you-go is supported.
+* `region_id` - (String, Available since v1.261.0) The region ID of the elasticity assurance.
+* `start_time_type` - (String) Flexible guarantee effective way. Possible values:-Now: Effective immediately.-Later: the specified time takes effect.
+* `status` - (String) The status of flexible guarantee services. Possible values:-Preparing: in preparation.-Prepared: to take effect.-Active: in effect.-Released: Released.
+* `used_assurance_times` - (Int) This parameter is not yet available.
 
 ## Timeouts
 

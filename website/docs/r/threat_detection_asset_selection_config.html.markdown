@@ -53,9 +53,9 @@ Terraform cannot destroy resource `alicloud_threat_detection_asset_selection_con
 
 The following arguments are supported:
 
-* `business_type` - (Required, ForceNew) The first ID of the resource
-* `platform` - (Optional, ForceNew) The operating system type.
-* `target_type` - (Required, ForceNew) Target object type.
+* `business_type` - (Required, ForceNew, String) The first ID of the resource
+* `platform` - (Optional, ForceNew, String) The operating system type.
+* `target_type` - (Required, ForceNew, String) Target object type.
 
 ## Attributes Reference
 
@@ -68,6 +68,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Asset Selection Config.
+* `delete` - (Defaults to 5 mins) Used when delete the Asset Selection Config.
 
 ## Import
 

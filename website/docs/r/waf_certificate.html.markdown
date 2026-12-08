@@ -46,12 +46,12 @@ resource "alicloud_waf_certificate" "default2" {
 
 The following arguments are supported:
 
-* `certificate` - (Optional, ForceNew, Conflicts with `certificate_id`) Certificate file content.
-* `certificate_name` - (Optional, ForceNew, Conflicts with `certificate_id`) Certificate file name.
-* `instance_id` - (Required, ForceNew) The ID of the WAF instance.
-* `domain` - (Required, ForceNew) The domain that you want to add to WAF.
-* `private_key` - (Optional, ForceNew, Conflicts with `certificate_id`) The private key.
-* `certificate_id` - (Optional, ForceNew, Conflicts with `certificate`, `certificate_name`, `private_key`) The certificate id is automatically generated when you upload your certificate content.
+* `certificate` - (Optional, ForceNew, Conflicts with `certificate_id`, String) Certificate file content.
+* `certificate_name` - (Optional, ForceNew, Computed, Conflicts with `certificate_id`, String) Certificate file name.
+* `instance_id` - (Required, ForceNew, String) The ID of the WAF instance.
+* `domain` - (Required, ForceNew, String) The domain that you want to add to WAF.
+* `private_key` - (Optional, ForceNew, Conflicts with `certificate_id`, String) The private key.
+* `certificate_id` - (Optional, ForceNew, Computed, Conflicts with `certificate`, `certificate_name`, `private_key`, String) The certificate id is automatically generated when you upload your certificate content.
 
   -> **NOTE:** you can also use Certificate ID saved in SSL.
 

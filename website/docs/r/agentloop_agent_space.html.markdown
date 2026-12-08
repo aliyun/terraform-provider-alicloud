@@ -47,22 +47,22 @@ resource "alicloud_agentloop_agent_space" "default" {
 
 The following arguments are supported:
 
-* `agent_space` - (Required, ForceNew) The name of the Agent Space. It must be 2 to 64 characters in length.
-* `cms_workspace` - (Optional) The name of an existing CMS (CloudMonitor) workspace to bind to the Agent Space, used for observability data. If omitted, the backend automatically creates a dedicated CMS workspace (recommended).
-* `description` - (Optional) The description of the Agent Space.
-* `mse_namespace_id` - (Optional, ForceNew) The ID of an existing MSE Nacos namespace to bind to the Agent Space. If omitted, the backend automatically creates a dedicated MSE namespace (recommended).
-* `trajectory_store_enabled` - (Optional, ForceNew) Whether to enable trajectory cleaning for the Agent Space. Valid values: `true`, `false`. Defaults to `false`. This field is only sent on creation and is not returned by the Get API, so it cannot be recovered by `terraform import`. After importing, either omit it from the configuration or add it to `lifecycle { ignore_changes = [trajectory_store_enabled] }`; otherwise setting it triggers a replacement of the Agent Space.
+* `agent_space` - (Required, ForceNew, String) The name of the Agent Space. It must be 2 to 64 characters in length.
+* `cms_workspace` - (Optional, Computed, String) The name of an existing CMS (CloudMonitor) workspace to bind to the Agent Space, used for observability data. If omitted, the backend automatically creates a dedicated CMS workspace (recommended).
+* `description` - (Optional, String) The description of the Agent Space.
+* `mse_namespace_id` - (Optional, ForceNew, Computed, String) The ID of an existing MSE Nacos namespace to bind to the Agent Space. If omitted, the backend automatically creates a dedicated MSE namespace (recommended).
+* `trajectory_store_enabled` - (Optional, ForceNew, Bool) Whether to enable trajectory cleaning for the Agent Space. Valid values: `true`, `false`. Defaults to `false`. This field is only sent on creation and is not returned by the Get API, so it cannot be recovered by `terraform import`. After importing, either omit it from the configuration or add it to `lifecycle { ignore_changes = [trajectory_store_enabled] }`; otherwise setting it triggers a replacement of the Agent Space.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is the same as `agent_space`.
-* `cms_workspace_bind_type` - The bind type of the CMS workspace. Valid values: `AutoCreated`, `UserSelected`.
-* `create_time` - The creation time of the Agent Space, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
-* `region_id` - The region ID of the Agent Space.
-* `sls_project` - The name of the SLS project used to store the trajectory data of the Agent Space.
-* `update_time` - The last update time of the Agent Space, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
+* `cms_workspace_bind_type` - (String) The bind type of the CMS workspace. Valid values: `AutoCreated`, `UserSelected`.
+* `create_time` - (String) The creation time of the Agent Space, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
+* `region_id` - (String) The region ID of the Agent Space.
+* `sls_project` - (String) The name of the SLS project used to store the trajectory data of the Agent Space.
+* `update_time` - (String) The last update time of the Agent Space, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
 
   -> **NOTE:** Deleting the Agent Space also deletes the auto-created companion resources (SLS project, CMS workspace and MSE namespace). Resources you selected and bound yourself via `cms_workspace` / `mse_namespace_id` are kept.
 

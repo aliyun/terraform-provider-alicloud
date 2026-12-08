@@ -30,9 +30,9 @@ output "first_region_route_entries_route_entry_cidr_block" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required) ID of the CEN instance.
-* `region_id` - (Required) ID of the region.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `instance_id` - (Required, String) ID of the CEN instance.
+* `region_id` - (Required, String) ID of the region.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -46,8 +46,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The entries supports the following attributes:
 
-* `cidr_block` - The destination CIDR block of the route entry.
-* `type` - Type of the route entry.
-* `next_hop_id` - ID of the next hop.
-* `next_hop_type` - Type of the next hop.
-* `next_hop_region_id` - ID of the region where the next hop is located.
+* `cidr_block` - (String) The destination CIDR block of the route entry.
+* `type` - (String) Type of the route entry.
+* `next_hop_id` - (String) ID of the next hop.
+* `next_hop_type` - (String) Type of the next hop.
+* `next_hop_region_id` - (String) ID of the region where the next hop is located.

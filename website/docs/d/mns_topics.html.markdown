@@ -29,14 +29,14 @@ output "first_topic_id" {
 
 The following arguments are supported:
 
-* `name_prefix` - (Optional) A string to filter resulting topics by their name prefixs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_prefix` - (Optional, String) A string to filter resulting topics by their name prefixs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of topic names.
+* `names` - (List) A list of topic names.
 * `topics` - A list of topics.
 
 ---
@@ -45,7 +45,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The topics supports the following attributes:
 
-* `id` - The id of the topic. The value is set to `name`.
-* `name` - The name of the topic.
-* `maximum_message_size` - This indicates the maximum length, in bytes, of any message body sent to the topic.
-* `logging_enabled` - Whether to enable logging.
+* `id` - (String) The id of the topic. The value is set to `name`.
+* `name` - (String) The name of the topic.
+* `maximum_message_size` - (Int) This indicates the maximum length, in bytes, of any message body sent to the topic.
+* `logging_enabled` - (Bool) Whether to enable logging.

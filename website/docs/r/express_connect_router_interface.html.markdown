@@ -89,38 +89,38 @@ resource "alicloud_express_connect_router_interface" "default" {
 
 The following arguments are supported:
 
-* `access_point_id` - (Optional, ForceNew) Access point ID
-* `auto_renew` - (Optional) Whether to enable automatic renewal. Value:
+* `access_point_id` - (Optional, ForceNew, String) Access point ID
+* `auto_renew` - (Optional, Bool) Whether to enable automatic renewal. Value:
   - `false` (default): disabled.
   - `true`: enabled.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `delete_health_check_ip` - (Optional) Whether to delete the health check IP address configured on the router interface. Value:
+* `delete_health_check_ip` - (Optional, Bool) Whether to delete the health check IP address configured on the router interface. Value:
   - `true`: deletes the health check IP address.
   - `false` (default): does not delete the health check IP address.
 
   -> **NOTE:** This parameter only applies during resource update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `description` - (Optional) The router interface description. It must be 2 to 256 characters in length and must start with a letter or a Chinese character, but cannot start with http:// or https.
-* `fast_link_mode` - (Optional, ForceNew) Whether the VBR router interface is created by using the fast connection mode. The fast connection mode can automatically complete the connection after the VBR and the router interfaces at both ends of the VPC are created. Value:
+* `description` - (Optional, String) The router interface description. It must be 2 to 256 characters in length and must start with a letter or a Chinese character, but cannot start with http:// or https.
+* `fast_link_mode` - (Optional, ForceNew, Bool) Whether the VBR router interface is created by using the fast connection mode. The fast connection mode can automatically complete the connection after the VBR and the router interfaces at both ends of the VPC are created. Value:
   - `true` : Yes.
   - `false`(default) : No.
 
   -> **NOTE:** - This parameter takes effect only when the value of `RouterType` is `VBR` and the value of `OppositeRouterType` is **VRouter.
   - When the `FastLinkMode` parameter is set to `true`, the `Role` parameter must be set to `InitiatingSide`,`AccessPointId`,`OppositeRouterType`,`opppiterouterid`, and `OppositeInterfaceOwnerId` are required.
 * `hc_rate` - (Optional, Int) Health check rate. Unit: milliseconds. The recommend value is 2000. Indicates the time interval for sending continuous detection packets during a specified health check.
-* `hc_threshold` - (Optional) Health check threshold. Unit: One. The recommend value is 8. Indicates the number of detection packets sent during the specified health check.
-* `health_check_source_ip` - (Optional) Health check source IP address
-* `health_check_target_ip` - (Optional) Health check destination IP address
-* `opposite_access_point_id` - (Optional, ForceNew) Peer access point ID
-* `opposite_interface_owner_id` - (Optional, ForceNew) Account ID of the peer router interface
-* `opposite_region_id` - (Required, ForceNew) Region of the connection peer
-* `opposite_router_id` - (Optional, ForceNew) The ID of the router to which the opposite router interface belongs.
-* `opposite_router_type` - (Optional, ForceNew, Computed) The router type associated with the peer router interface. Valid values:
+* `hc_threshold` - (Optional, String) Health check threshold. Unit: One. The recommend value is 8. Indicates the number of detection packets sent during the specified health check.
+* `health_check_source_ip` - (Optional, String) Health check source IP address
+* `health_check_target_ip` - (Optional, String) Health check destination IP address
+* `opposite_access_point_id` - (Optional, ForceNew, String) Peer access point ID
+* `opposite_interface_owner_id` - (Optional, ForceNew, String) Account ID of the peer router interface
+* `opposite_region_id` - (Required, ForceNew, String) Region of the connection peer
+* `opposite_router_id` - (Optional, ForceNew, String) The ID of the router to which the opposite router interface belongs.
+* `opposite_router_type` - (Optional, ForceNew, Computed, String) The router type associated with the peer router interface. Valid values:
   - VRouter: VPC router.
   - VBR: Virtual Border Router.
-* `payment_type` - (Optional, ForceNew, Computed) The payment method of the router interface. Valid values:
+* `payment_type` - (Optional, ForceNew, Computed, String) The payment method of the router interface. Valid values:
   - Subscription : PrePaid.
   - PayAsYouGo : PostPaid.
 * `period` - (Optional, Int) Purchase duration, value:
@@ -131,7 +131,7 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `pricing_cycle` - (Optional) The billing cycle of the prepaid fee. Valid values:
+* `pricing_cycle` - (Optional, String) The billing cycle of the prepaid fee. Valid values:
   - `Month` (default): monthly payment.
   - `Year`: Pay per Year.
 
@@ -139,16 +139,16 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `resource_group_id` - (Optional, Computed) The ID of the resource group
-* `role` - (Required, ForceNew) The role of the router interface. Valid values:
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group
+* `role` - (Required, ForceNew, String) The role of the router interface. Valid values:
   - InitiatingSide : the initiator of the connection.
   - AcceptingSide : Connect to the receiving end.
-* `router_id` - (Required, ForceNew) The ID of the router where the route entry is located.
-* `router_interface_name` - (Optional) Resource attribute field representing the resource name. It must be 2 to 128 characters in length and must start with a letter or a Chinese character, but cannot start with http:// or https.
-* `router_type` - (Required, ForceNew) The type of the router where the routing table resides. Valid values:
+* `router_id` - (Required, ForceNew, String) The ID of the router where the route entry is located.
+* `router_interface_name` - (Optional, String) Resource attribute field representing the resource name. It must be 2 to 128 characters in length and must start with a letter or a Chinese character, but cannot start with http:// or https.
+* `router_type` - (Required, ForceNew, String) The type of the router where the routing table resides. Valid values:
   - VRouter:VPC router
   - VBR: Border Router
-* `spec` - (Required) The specification of the router interface. The available specifications and corresponding bandwidth values are as follows:
+* `spec` - (Required, String) The specification of the router interface. The available specifications and corresponding bandwidth values are as follows:
   - Mini.2: 2 Mbps
   - Mini.5: 5 Mbps
   - Small.1: 10 Mbps
@@ -164,7 +164,7 @@ The following arguments are supported:
 
 When the Role is AcceptingSide (connecting to the receiving end), the Spec value is Negative, which means that the specification is not involved in creating the receiving end router interface.
 
-* `status` - (Optional, Computed) Resource attribute fields that represent the status of the resource. Value range:
+* `status` - (Optional, Computed, String) Resource attribute fields that represent the status of the resource. Value range:
   - Idle : Initialize.
   - Connecting : the initiator is in the process of Connecting.
   - AcceptingConnecting : the receiving end is being connected.
@@ -179,32 +179,32 @@ When the Role is AcceptingSide (connecting to the receiving end), the Spec value
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `auto_pay` - (Deprecated since v1.263.0). Field `name` has been deprecated from provider version 1.263.0.
-* `opposite_interface_id` - (Deprecated since v1.263.1). Field `router_table_id` has been deprecated from provider version 1.263.0.
+* `auto_pay` - (Deprecated since v1.263.0, Bool). Field `name` has been deprecated from provider version 1.263.0.
+* `opposite_interface_id` - (Deprecated since v1.263.1, String). Field `router_table_id` has been deprecated from provider version 1.263.0.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `bandwidth` - The bandwidth of the router interface
-* `business_status` - The service status of the router interface.
-* `connected_time` - Time the connection was established
-* `create_time` - The creation time of the resource
-* `cross_border` - CrossBorder
-* `end_time` - End Time of Prepaid
-* `has_reservation_data` - Whether there is renewal data
-* `opposite_bandwidth` - opposite bandwidth
-* `opposite_interface_business_status` - The service status of the router interface on the opposite end of the connection.
-* `opposite_interface_spec` - Specifications of the interface of the peer router.
-* `opposite_interface_status` - The status of the router interface on the peer of the connection.
-* `opposite_vpc_instance_id` - The peer VPC ID
-* `reservation_active_time` - ReservationActiveTime
-* `reservation_bandwidth` - Renew Bandwidth
-* `reservation_internet_charge_type` - Payment Type for Renewal
-* `reservation_order_type` - Renewal Order Type
-* `router_interface_id` - The first ID of the resource
-* `vpc_instance_id` - ID of the local VPC in the peering connection
+* `bandwidth` - (Int) The bandwidth of the router interface
+* `business_status` - (String) The service status of the router interface.
+* `connected_time` - (String) Time the connection was established
+* `create_time` - (String) The creation time of the resource
+* `cross_border` - (Bool) CrossBorder
+* `end_time` - (String) End Time of Prepaid
+* `has_reservation_data` - (String) Whether there is renewal data
+* `opposite_bandwidth` - (Int) opposite bandwidth
+* `opposite_interface_business_status` - (String) The service status of the router interface on the opposite end of the connection.
+* `opposite_interface_spec` - (String) Specifications of the interface of the peer router.
+* `opposite_interface_status` - (String) The status of the router interface on the peer of the connection.
+* `opposite_vpc_instance_id` - (String) The peer VPC ID
+* `reservation_active_time` - (String) ReservationActiveTime
+* `reservation_bandwidth` - (String) Renew Bandwidth
+* `reservation_internet_charge_type` - (String) Payment Type for Renewal
+* `reservation_order_type` - (String) Renewal Order Type
+* `router_interface_id` - (String) The first ID of the resource
+* `vpc_instance_id` - (String) ID of the local VPC in the peering connection
 
 ## Timeouts
 
