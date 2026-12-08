@@ -450,63 +450,91 @@ func (s *CbnService) CenInstanceAttachmentStateRefreshFunc(id string, failStates
 	}
 }
 
-func (s *CbnService) DescribeCenBandwidthPackage(id string) (object cbn.CenBandwidthPackage, err error) {
-	request := cbn.CreateDescribeCenBandwidthPackagesRequest()
-	request.RegionId = s.client.RegionId
-	filters := make([]cbn.DescribeCenBandwidthPackagesFilter, 0)
-	filters = append(filters, cbn.DescribeCenBandwidthPackagesFilter{
-		Key:   "CenBandwidthPackageId",
-		Value: &[]string{id},
-	})
-	request.Filter = &filters
+func (s *CbnService) DescribeCenBandwidthPackage(id string) (object map[string]interface{}, err error) {
+	var response map[string]interface{}
+	action := "DescribeCenBandwidthPackages"
+	client := s.client
+
+	request := make(map[string]interface{})
+
+	filterMaps := make([]map[string]interface{}, 0)
+	filterMap := map[string]interface{}{}
+	filterMap["Key"] = "CenBandwidthPackageId"
+	filterMap["Value"] = []string{id}
+	filterMaps = append(filterMaps, filterMap)
+	request["Filter"] = filterMaps
 
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(11*time.Minute, func() *retry.RetryError {
-		raw, err := s.client.WithCbnClient(func(cbnClient *cbn.Client) (interface{}, error) {
-			return cbnClient.DescribeCenBandwidthPackages(request)
-		})
+	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
+		response, err = client.RpcPost("Cbn", "2017-09-12", action, nil, request, true)
 		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"AliyunGoClientFailure", "ServiceUnavailable", "Throttling", "Throttling.User"}) {
+			if errs.IsExpectedErrors(err, []string{"AliyunGoClientFailure"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
-			if errs.IsExpectedErrors(err, []string{"ParameterCenInstanceId"}) {
-				err = errs.WrapErrorf(errs.NotFoundErr("CenBandwidthPackage", id), errs.NotFoundMsg, errs.ProviderERROR)
-				return retry.NonRetryableError(err)
-			}
-			err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 			return retry.NonRetryableError(err)
 		}
-		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
-		response, _ := raw.(*cbn.DescribeCenBandwidthPackagesResponse)
-
-		if len(response.CenBandwidthPackages.CenBandwidthPackage) < 1 {
-			err = errs.WrapErrorf(errs.NotFoundErr("CenBandwidthPackage", id), errs.NotFoundMsg, errs.ProviderERROR, response.RequestId)
-			return retry.NonRetryableError(err)
-		}
-		object = response.CenBandwidthPackages.CenBandwidthPackage[0]
 		return nil
 	})
-	return object, errs.WrapError(err)
+
+	logs.AddDebug(action, response, request)
+
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"ParameterCenInstanceId"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("Cen:BandwidthPackage", id), errs.NotFoundWithResponse, response)
+		}
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	resp, err := jsonpath.Get("$.CenBandwidthPackages.CenBandwidthPackage", response)
+	if err != nil {
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.CenBandwidthPackages.CenBandwidthPackage", response)
+	}
+
+	if v, ok := resp.([]interface{}); !ok || len(v) < 1 {
+		return object, errs.WrapErrorf(errs.NotFoundErr("Cen:BandwidthPackage", id), errs.NotFoundWithResponse, response)
+	}
+
+	for _, v := range resp.([]interface{}) {
+		if fmt.Sprint(v.(map[string]interface{})["CenBandwidthPackageId"]) == id {
+			return v.(map[string]interface{}), nil
+		}
+	}
+
+	return nil, errs.WrapErrorf(errs.NotFoundErr("Cen:BandwidthPackage", id), errs.NotFoundWithResponse, response)
 }
 
-func (s *CbnService) CenBandwidthPackageStateRefreshFunc(id string, failStates []string) retry.StateRefreshFunc {
+func (s *CbnService) CenBandwidthPackageStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
+	return s.CenBandwidthPackageStateRefreshFuncWithApi(id, field, failStates, s.DescribeCenBandwidthPackage)
+}
+
+func (s *CbnService) CenBandwidthPackageStateRefreshFuncWithApi(id string, field string, failStates []string, call func(id string) (map[string]interface{}, error)) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
-		object, err := s.DescribeCenBandwidthPackage(id)
+		object, err := call(id)
 		if err != nil {
 			if errs.NotFoundError(err) {
-				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
 			return nil, "", errs.WrapError(err)
 		}
 
-		for _, failState := range failStates {
-			if object.Status == failState {
-				return object, object.Status, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object.Status))
+		v, err := jsonpath.Get(field, object)
+		currentStatus := fmt.Sprint(v)
+
+		if strings.HasPrefix(field, "#") {
+			v, _ := jsonpath.Get(strings.TrimPrefix(field, "#"), object)
+			if v != nil {
+				currentStatus = "#CHECKSET"
 			}
 		}
-		return object, object.Status, nil
+
+		for _, failState := range failStates {
+			if currentStatus == failState {
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
+			}
+		}
+
+		return object, currentStatus, nil
 	}
 }
 
