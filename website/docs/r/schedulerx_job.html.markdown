@@ -222,6 +222,7 @@ The time_config supports the following:
   - `3`:fix_rate
   - `4`:second_delay
   - `100`:api
+  - `-1`:none. The job is not scheduled, and `time_expression` is not used for triggering; the configured value is stored and returned verbatim (the console uses the placeholder `/`).
 
 ## Attributes Reference
 
