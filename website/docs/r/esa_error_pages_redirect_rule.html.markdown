@@ -14,7 +14,7 @@ Error Code Redirection Rule.
 
 For information about ESA Error Pages Redirect Rule and how to use it, see [What is Error Pages Redirect Rule](https://next.api.alibabacloud.com/document/ESA/2024-09-10/CreateErrorPagesRedirectRule).
 
--> **NOTE:** Available since v2.4.0.
+-> **NOTE:** Available since v2.5.0.
 
 ## Example Usage
 
