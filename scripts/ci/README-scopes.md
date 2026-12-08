@@ -228,7 +228,11 @@ keeps wording assertions NOT_VERIFIED for independent QA. Test-only changes
 continue to select ACC without selecting documentation lifecycles.
 
 A self-contained HCL fence is one runnable scene and uses the standard
-lifecycle, import and cleanup checks. For grouped fences, linked HCL or adapted
+lifecycle, import and cleanup checks. A standalone identity `import` fence is
+validated as documentation-only and does not create a cloud task. When identity
+imports share a fence with a resource example, CI keeps the original source
+evidence and removes only the identity import blocks from the execution copy.
+ID-based import blocks remain unsupported. For grouped fences, linked HCL or adapted
 inputs, review a version-1 JSON contract at
 `ci/assets/document-examples/r/<resource>.json` (`d/<data_source>.json` for data
 sources). The matching page is `website/docs/r/<resource>.html.markdown`. For
