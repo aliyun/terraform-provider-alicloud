@@ -2,6 +2,7 @@
 package vpc
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"strings"
@@ -85,6 +86,16 @@ func resourceAliCloudVpcRouteTableAttachmentCreate(d *schema.ResourceData, meta 
 		return WrapErrorf(err, IdMsg, d.Id())
 	}
 
+	// AssociateRouteTable is asynchronous: the vSwitch stays Pending until the
+	// association finishes, and ECS refuses to create ENIs on a Pending vSwitch.
+	vswitchId := d.Get("vswitch_id").(string)
+	vswitchStateConf := BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, vpcRouteTableAttachmentVswitchAvailableRefreshFunc(vpcServiceV2, vswitchId))
+	waitCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutCreate))
+	defer cancel()
+	if _, err := vswitchStateConf.WaitForStateContext(waitCtx); err != nil {
+		return WrapErrorf(err, IdMsg, vswitchId)
+	}
+
 	return resourceAliCloudVpcRouteTableAttachmentRead(d, meta)
 }
 
@@ -156,5 +167,60 @@ func resourceAliCloudVpcRouteTableAttachmentDelete(d *schema.ResourceData, meta 
 	if _, err := stateConf.WaitForState(); err != nil {
 		return WrapErrorf(err, IdMsg, d.Id())
 	}
+
+	// UnassociateRouteTable is asynchronous too: the vSwitch stays Pending
+	// until the unbinding finishes, and ECS rejects ENIs on a Pending vSwitch.
+	// The attachment is already gone at this point, so a vSwitch that
+	// disappears during the wait completes the delete idempotently.
+	vswitchId := parts[1]
+	vswitchStateConf := BuildStateConf([]string{}, []string{"Available", "NotFound"}, d.Timeout(schema.TimeoutDelete), 5*time.Second, vpcRouteTableAttachmentVswitchGoneRefreshFunc(vpcServiceV2, vswitchId))
+	waitCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutDelete))
+	defer cancel()
+	if _, err := vswitchStateConf.WaitForStateContext(waitCtx); err != nil {
+		return WrapErrorf(err, IdMsg, vswitchId)
+	}
 	return nil
+}
+
+// vpcRouteTableAttachmentVswitchAbsent reports whether DescribeVSwitchAttributes
+// describes a vSwitch that no longer exists.
+func vpcRouteTableAttachmentVswitchAbsent(object map[string]interface{}) bool {
+	vswitch, ok := object["VSwitchId"]
+	return !ok || vswitch == nil || fmt.Sprint(vswitch) == ""
+}
+
+// vpcRouteTableAttachmentVswitchAvailableRefreshFunc fails fast when the
+// vSwitch is gone while Create waits for it, instead of polling until the
+// Create timeout.
+func vpcRouteTableAttachmentVswitchAvailableRefreshFunc(vpcServiceV2 VpcServiceV2, id string) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		object, err := vpcServiceV2.DescribeVpcVswitch(id)
+		if err != nil {
+			return nil, "", WrapError(err)
+		}
+		if vpcRouteTableAttachmentVswitchAbsent(object) {
+			return nil, "", WrapErrorf(NotFoundErr("Vswitch", id), NotFoundMsg, ProviderERROR)
+		}
+		return object, fmt.Sprint(object["Status"]), nil
+	}
+}
+
+// vpcRouteTableAttachmentVswitchGoneRefreshFunc reports "NotFound" when the
+// vSwitch is gone, whichever way DescribeVSwitchAttributes surfaces it (the
+// 400/404 error codes or a response without a VSwitchId), so the delete wait
+// completes instead of polling until the timeout.
+func vpcRouteTableAttachmentVswitchGoneRefreshFunc(vpcServiceV2 VpcServiceV2, id string) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		object, err := vpcServiceV2.DescribeVpcVswitch(id)
+		if err != nil {
+			if NotFoundError(err) || IsExpectedErrors(err, []string{"InvalidVSwitchId.NotFound", "InvalidVswitchID.NotFound"}) {
+				return object, "NotFound", nil
+			}
+			return nil, "", WrapError(err)
+		}
+		if vpcRouteTableAttachmentVswitchAbsent(object) {
+			return object, "NotFound", nil
+		}
+		return object, fmt.Sprint(object["Status"]), nil
+	}
 }
