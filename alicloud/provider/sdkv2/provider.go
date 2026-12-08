@@ -528,6 +528,10 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 		config.CdnEndpoint = strings.TrimSpace(endpoints["cdn"].(string))
 		config.KmsEndpoint = strings.TrimSpace(endpoints["kms"].(string))
 		config.OtsEndpoint = strings.TrimSpace(endpoints["ots"].(string))
+		config.OtsOpenapiEndpoint = strings.TrimSpace(endpoints["ots_openapi"].(string))
+		if err := connectivity.ValidateOtsOpenapiEndpoint(config.OtsOpenapiEndpoint); err != nil {
+			return nil, diag.FromErr(err)
+		}
 		config.CmsEndpoint = strings.TrimSpace(endpoints["cms"].(string))
 		config.PvtzEndpoint = strings.TrimSpace(endpoints["pvtz"].(string))
 		config.StsEndpoint = strings.TrimSpace(endpoints["sts"].(string))
@@ -785,7 +789,9 @@ func init() {
 
 		"kms_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom KMS endpoints.",
 
-		"ots_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom Table Store endpoints.",
+		"ots_endpoint": "Use this to override the endpoint of the Table Store data requests. The endpoint is used exactly as given, so a custom DNS, CNAME, or reverse proxy endpoint such as `ots-proxy.example.com:8443/api` keeps its scheme, port, and path and is not modified; an endpoint that already addresses one instance must simply point at that instance. Two forms identify a shared regional host and are expanded for each instance instead: an endpoint containing the `{instance}` placeholder, so `https://{instance}.ots.example.com:8443/api` is used as `https://myinstance.ots.example.com:8443/api` for the instance `myinstance`, and the official regional shared host `{region}.ots.aliyuncs.com`, so `cn-hangzhou.ots.aliyuncs.com` is used as `myinstance.cn-hangzhou.ots.aliyuncs.com`. When this is not set, the endpoint is resolved from the `OTS_ENDPOINT` environment variable or the local endpoint file, and falls back to `{instance}.{region}.ots.aliyuncs.com` when neither provides one. Use `ots_openapi` to override the OTS openapi endpoint. Without it, the VPC attachment calls of `alicloud_ots_instance_attachment` fall back to this endpoint, and the instance lifecycle calls also fall back to it whenever it names a custom site and they sign with V4 (`sign_version` default `v4` with `ots` not overridden to `v1`; the legacy V1 chain has no such fallback), so a private deployment whose openapi is reachable only through the site keeps working with only `ots` set; the two shared regional host forms described above — the `{instance}` template and the official regional shared host — address the data plane only, so they do not move the openapi, which keeps resolving its default `tablestore.{region}.aliyuncs.com` host. Set `ots_openapi` to move all instance openapi calls to one host. When this endpoint is used as the OTS openapi fallback, only the host and an optional port are accepted, so path, query, fragment, and userinfo components are rejected with an error.",
+
+		"ots_openapi_endpoint": "Use this to override the endpoint of the OTS openapi requests, which are published under the `tablestore` product code. It's typically used to connect to custom Table Store openapi endpoints. Only the host and an optional port are used, so a URL scheme is ignored, path, query, fragment, and userinfo components are rejected with an error, and an IPv4 or IPv6 endpoint is used unchanged without any instance name prefix. The same host-only rule applies when the endpoint is resolved from the `OTS_ENDPOINT` or `TABLESTORE_ENDPOINT` environment variables, the local endpoint file, or the `ots` endpoint fallback, so those components are rejected there as well. The Table Store data requests use the `ots` endpoint instead.",
 
 		"cms_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom Cloud Monitor endpoints.",
 
@@ -2052,6 +2058,13 @@ func endpointsSchema() *schema.Schema {
 					Description: descriptions["ots_endpoint"],
 				},
 
+				"ots_openapi": {
+					Type:        schema.TypeString,
+					Optional:    true,
+					Default:     "",
+					Description: descriptions["ots_openapi_endpoint"],
+				},
+
 				"cms": {
 					Type:        schema.TypeString,
 					Optional:    true,
@@ -2288,6 +2301,7 @@ func endpointsToHash(v interface{}) int {
 	buf.WriteString(fmt.Sprintf("%s-", m["cdn"].(string)))
 	buf.WriteString(fmt.Sprintf("%s-", m["kms"].(string)))
 	buf.WriteString(fmt.Sprintf("%s-", m["ots"].(string)))
+	buf.WriteString(fmt.Sprintf("%s-", m["ots_openapi"].(string)))
 	buf.WriteString(fmt.Sprintf("%s-", m["cms"].(string)))
 	buf.WriteString(fmt.Sprintf("%s-", m["pvtz"].(string)))
 	buf.WriteString(fmt.Sprintf("%s-", m["sts"].(string)))

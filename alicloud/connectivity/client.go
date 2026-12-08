@@ -26,6 +26,11 @@ func RedactLogValue(value interface{}) interface{} {
 	return client.RedactLogValue(value)
 }
 
+// ValidateOtsOpenapiEndpoint 保留旧包的 OTS openapi 端点校验入口。
+func ValidateOtsOpenapiEndpoint(endpoint string) error {
+	return client.ValidateOtsOpenapiEndpoint(endpoint)
+}
+
 // Temporarily maintain map for old ecs client methods and store special endpoint information
 var EndpointMap = map[string]string{
 	"cn-shenzhen-su18-b01":        "ecs.aliyuncs.com",
