@@ -36,17 +36,17 @@ output "event_bridge_event_bus_id_2" {
 
 The following arguments are supported:
 
-* `event_bus_type` - (Optional) The event bus type.
-* `ids` - (Optional, Computed)  A list of Event Bus IDs. Its element value is same as Event Bus Name.
-* `name_prefix` - (Optional) The name prefix.
-* `name_regex` - (Optional) A regex string to filter results by Event Bus name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `event_bus_type` - (Optional, String) The event bus type.
+* `ids` - (Optional, Computed, List)  A list of Event Bus IDs. Its element value is same as Event Bus Name.
+* `name_prefix` - (Optional, String) The name prefix.
+* `name_regex` - (Optional, String) A regex string to filter results by Event Bus name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Event Bus names.
+* `names` - (List) A list of Event Bus names.
 * `buses` - A list of Event Bridge Event Buses.
 
 ---
@@ -55,7 +55,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The buses supports the following attributes:
 
-* `create_time` - The time of this bus was created.
-* `description` - The description of event bus.
-* `event_bus_name` - The name of event bus.
-* `id` - The ID of the Event Bus. Its value is same as Queue Name.
+* `create_time` - (String) The time of this bus was created.
+* `description` - (String) The description of event bus.
+* `event_bus_name` - (String) The name of event bus.
+* `id` - (String) The ID of the Event Bus. Its value is same as Queue Name.

@@ -27,10 +27,10 @@ data "alicloud_log_service" "open" {
 
 The following arguments are supported:
 
-* `enable` - (Optional) Setting the value to `On` returns `Opened`. Setting it to `Off` returns an empty status. Valid values: `On` or `Off`. Default to `Off`.
+* `enable` - (Optional, String) Setting the value to `On` returns `Opened`. Setting it to `Off` returns an empty status. Valid values: `On` or `Off`. Default to `Off`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `status` - Returns `Opened` when `enable` is `On`, or an empty string otherwise. This is a compatibility value, not the actual service status.
+* `status` - (String) Returns `Opened` when `enable` is `On`, or an empty string otherwise. This is a compatibility value, not the actual service status.

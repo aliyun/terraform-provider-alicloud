@@ -136,17 +136,17 @@ resource "alicloud_eflo_cluster" "default" {
 
 The following arguments are supported:
 
-* `cluster_description` - (Optional, ForceNew) cluster description
-* `cluster_name` - (Optional, ForceNew) ClusterName
-* `cluster_type` - (Optional, ForceNew) cluster type
+* `cluster_description` - (Optional, ForceNew, String) cluster description
+* `cluster_name` - (Optional, ForceNew, String) ClusterName
+* `cluster_type` - (Optional, ForceNew, String) cluster type
 * `components` - (Optional, List) Component (software instance) See [`components`](#components) below. **Note: The parameter is immutable after resource creation.** It is applied only when the cluster is created; this resource does not update it for an existing cluster, and a change to this argument is not applied.
-* `hpn_zone` - (Optional) Cluster Number
-* `ignore_failed_node_tasks` - (Optional) Whether to allow skipping failed nodes. Default value: `False`
+* `hpn_zone` - (Optional, String) Cluster Number
+* `ignore_failed_node_tasks` - (Optional, Bool) Whether to allow skipping failed nodes. Default value: `False`
 * `networks` - (Optional, List) Network Information See [`networks`](#networks) below. **Note: The parameter is immutable after resource creation.** It is applied only when the cluster is created; this resource does not update it for an existing cluster, and a change to this argument is not applied.
 * `nimiz_vswitches` - (Optional, List) Node virtual switch
 * `node_groups` - (Optional, List) Node Group List See [`node_groups`](#node_groups) below. **Note: The parameter is immutable after resource creation.** It is applied only when the cluster is created; this resource does not update it for an existing cluster, and a change to this argument is not applied.
-* `open_eni_jumbo_frame` - (Optional) Whether the network interface supports jumbo frames
-* `resource_group_id` - (Optional, Computed) The ID of the resource group
+* `open_eni_jumbo_frame` - (Optional, Bool) Whether the network interface supports jumbo frames
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group
 * `tags` - (Optional, Map) tag
 
 ---
@@ -156,7 +156,7 @@ The following arguments are supported:
 The components supports the following:
 
 * `component_config` - (Optional, List) Component Configuration See [`component_config`](#components-component_config) below.
-* `component_type` - (Optional) Component Type
+* `component_type` - (Optional, String) Component Type
 
 ---
 
@@ -164,7 +164,7 @@ The components supports the following:
 
 The components-component_config supports the following:
 
-* `basic_args` - (Optional) Component Basic Parameters
+* `basic_args` - (Optional, String) Component Basic Parameters
 * `node_units` - (Optional, List) Node pool configuration, and is used to establish the corresponding relationship between node groups and node pools. When
 ComponentType = "ACKEdge" is required. Other values are empty.
 
@@ -176,11 +176,11 @@ The networks supports the following:
 
 * `ip_allocation_policy` - (Optional, List) IP allocation policy See [`ip_allocation_policy`](#networks-ip_allocation_policy) below.
 * `new_vpd_info` - (Optional, List) Vpd configuration information See [`new_vpd_info`](#networks-new_vpd_info) below.
-* `security_group_id` - (Optional) Security group ID
-* `tail_ip_version` - (Optional) IP version
-* `vswitch_id` - (Optional) Switch ID
-* `vswitch_zone_id` - (Optional) Switch ZoneID
-* `vpc_id` - (Optional) VPC ID
+* `security_group_id` - (Optional, String) Security group ID
+* `tail_ip_version` - (Optional, String) IP version
+* `vswitch_id` - (Optional, String) Switch ID
+* `vswitch_zone_id` - (Optional, String) Switch ZoneID
+* `vpc_id` - (Optional, String) VPC ID
 * `vpd_info` - (Optional, List) Multiplexing VPD information See [`vpd_info`](#networks-vpd_info) below.
 
 ---
@@ -199,12 +199,12 @@ The networks-ip_allocation_policy supports the following:
 
 The networks-new_vpd_info supports the following:
 
-* `cen_id` - (Optional) Cloud Enterprise Network ID
-* `cloud_link_cidr` - (Optional) Cloud chain cidr
-* `cloud_link_id` - (Optional) Cloud chain ID
-* `monitor_vpc_id` - (Optional) Proprietary Network
-* `monitor_vswitch_id` - (Optional) Proprietary network switch
-* `vpd_cidr` - (Optional) Cluster network segment
+* `cen_id` - (Optional, String) Cloud Enterprise Network ID
+* `cloud_link_cidr` - (Optional, String) Cloud chain cidr
+* `cloud_link_id` - (Optional, String) Cloud chain ID
+* `monitor_vpc_id` - (Optional, String) Proprietary Network
+* `monitor_vswitch_id` - (Optional, String) Proprietary network switch
+* `vpd_cidr` - (Optional, String) Cluster network segment
 * `vpd_subnets` - (Optional, List) Cluster Subnet See [`vpd_subnets`](#networks-new_vpd_info-vpd_subnets) below.
 
 ---
@@ -213,7 +213,7 @@ The networks-new_vpd_info supports the following:
 
 The networks-vpd_info supports the following:
 
-* `vpd_id` - (Optional) VPC ID
+* `vpd_id` - (Optional, String) VPC ID
 * `vpd_subnets` - (Optional, List) List of cluster subnet ID
 
 ---
@@ -222,9 +222,9 @@ The networks-vpd_info supports the following:
 
 The networks-new_vpd_info-vpd_subnets supports the following:
 
-* `subnet_cidr` - (Optional) Subnet cidr
-* `subnet_type` - (Optional) Subnet Type
-* `zone_id` - (Optional) Zone ID
+* `subnet_cidr` - (Optional, String) Subnet cidr
+* `subnet_type` - (Optional, String) Subnet Type
+* `zone_id` - (Optional, String) Zone ID
 
 ---
 
@@ -232,7 +232,7 @@ The networks-new_vpd_info-vpd_subnets supports the following:
 
 The networks-ip_allocation_policy-bond_policy supports the following:
 
-* `bond_default_subnet` - (Optional) Default bond cluster subnet
+* `bond_default_subnet` - (Optional, String) Default bond cluster subnet
 * `bonds` - (Optional, List) Bond information See [`bonds`](#networks-ip_allocation_policy-bond_policy-bonds) below.
 
 ---
@@ -242,7 +242,7 @@ The networks-ip_allocation_policy-bond_policy supports the following:
 The networks-ip_allocation_policy-machine_type_policy supports the following:
 
 * `bonds` - (Optional, List) Bond information See [`bonds`](#networks-ip_allocation_policy-machine_type_policy-bonds) below.
-* `machine_type` - (Optional) Model
+* `machine_type` - (Optional, String) Model
 
 ---
 
@@ -251,7 +251,7 @@ The networks-ip_allocation_policy-machine_type_policy supports the following:
 The networks-ip_allocation_policy-node_policy supports the following:
 
 * `bonds` - (Optional, List) Bond information See [`bonds`](#networks-ip_allocation_policy-node_policy-bonds) below.
-* `node_id` - (Optional) Node ID
+* `node_id` - (Optional, String) Node ID
 
 ---
 
@@ -259,8 +259,8 @@ The networks-ip_allocation_policy-node_policy supports the following:
 
 The networks-ip_allocation_policy-node_policy-bonds supports the following:
 
-* `name` - (Optional) The bond name
-* `subnet` - (Optional) IP source cluster subnet
+* `name` - (Optional, String) The bond name
+* `subnet` - (Optional, String) IP source cluster subnet
 
 ---
 
@@ -268,8 +268,8 @@ The networks-ip_allocation_policy-node_policy-bonds supports the following:
 
 The networks-ip_allocation_policy-machine_type_policy-bonds supports the following:
 
-* `name` - (Optional) The bond name
-* `subnet` - (Optional) IP source cluster subnet
+* `name` - (Optional, String) The bond name
+* `subnet` - (Optional, String) IP source cluster subnet
 
 ---
 
@@ -277,8 +277,8 @@ The networks-ip_allocation_policy-machine_type_policy-bonds supports the followi
 
 The networks-ip_allocation_policy-bond_policy-bonds supports the following:
 
-* `name` - (Optional) The bond name
-* `subnet` - (Optional) IP source cluster subnet
+* `name` - (Optional, String) The bond name
+* `subnet` - (Optional, String) IP source cluster subnet
 
 ---
 
@@ -287,18 +287,18 @@ The networks-ip_allocation_policy-bond_policy-bonds supports the following:
 The node_groups supports the following:
 
 * `file_system_mount_enabled` - (Optional, Bool, Available since v2.4.0) Whether to enable file system mounting.
-* `image_id` - (Optional) System Image ID
-* `key_pair_name` - (Optional, Available since v2.4.0) The name of the key pair.
-* `login_password` - (Optional, Sensitive, Available since v2.4.0) The login password for the node group.
-* `machine_type` - (Optional) Model
-* `node_group_description` - (Optional) Node Group Description
-* `node_group_name` - (Optional) Node Group Name
+* `image_id` - (Optional, String) System Image ID
+* `key_pair_name` - (Optional, String, Available since v2.4.0) The name of the key pair.
+* `login_password` - (Optional, Sensitive, String, Available since v2.4.0) The login password for the node group.
+* `machine_type` - (Optional, String) Model
+* `node_group_description` - (Optional, String) Node Group Description
+* `node_group_name` - (Optional, String) Node Group Name
 * `nodes` - (Optional, List) Node List See [`nodes`](#node_groups-nodes) below.
-* `ram_role_name` - (Optional, Available since v2.4.0) The RAM role name of the node.
+* `ram_role_name` - (Optional, String, Available since v2.4.0) The RAM role name of the node.
 * `system_disk` - (Optional, List, Available since v2.4.0) System disk configuration. See [`system_disk`](#node_groups-system_disk) below.
-* `user_data` - (Optional) Instance custom data. It needs to be encoded in Base64 mode, and the original data is at most 16KB.
+* `user_data` - (Optional, String) Instance custom data. It needs to be encoded in Base64 mode, and the original data is at most 16KB.
 * `virtual_gpu_enabled` - (Optional, Bool, Available since v2.4.0) Whether to enable GPU splitting.
-* `zone_id` - (Optional) Zone ID
+* `zone_id` - (Optional, String) Zone ID
 
 ---
 
@@ -306,17 +306,17 @@ The node_groups supports the following:
 
 The node_groups-nodes supports the following:
 
-* `hostname` - (Optional) Host name
-* `login_password` - (Optional) Login Password
-* `node_id` - (Optional) Node ID
-* `vswitch_id` - (Optional) Virtual Switch ID
-* `vpc_id` - (Optional) VPC ID
+* `hostname` - (Optional, String) Host name
+* `login_password` - (Optional, Sensitive, String) Login Password
+* `node_id` - (Optional, String) Node ID
+* `vswitch_id` - (Optional, String) Virtual Switch ID
+* `vpc_id` - (Optional, String) VPC ID
 
 ### `node_groups-system_disk`
 
 The node_groups-system_disk supports the following:
-* `category` - (Optional, Available since v2.4.0) The category of the system disk. Valid values: `cloud_essd`.
-* `performance_level` - (Optional, Available since v2.4.0) The performance level of the system disk. Valid values: `PL0`, `PL1`, `PL2`, `PL3`.
+* `category` - (Optional, String, Available since v2.4.0) The category of the system disk. Valid values: `cloud_essd`.
+* `performance_level` - (Optional, String, Available since v2.4.0) The performance level of the system disk. Valid values: `PL0`, `PL1`, `PL2`, `PL3`.
 * `size` - (Optional, Int, Available since v2.4.0) The size of the system disk, in GB.
 
 ## Attributes Reference
@@ -324,8 +324,8 @@ The node_groups-system_disk supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `status` - The status of the resource
+* `create_time` - (String) The creation time of the resource
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

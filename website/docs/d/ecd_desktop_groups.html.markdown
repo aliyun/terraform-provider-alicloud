@@ -82,21 +82,21 @@ output "alicloud_ecd_desktop_group_example_id" {
 
 The following arguments are supported:
 
-* `desktop_group_id` - (Optional) The ID of the desktop group.
-* `desktop_group_name` - (Optional) The name of the desktop group. Fuzzy search is supported.
-* `office_site_id` - (Optional) The ID of the office network to which the desktop groups belong.
-* `period_unit` - (Optional) The subscription duration unit of the desktop groups. Valid values: `Month` and `Year`.
-* `ids` - (Optional, Computed) A list of Desktop Group IDs.
-* `name_regex` - (Optional) A regex string to filter results by Desktop Group name.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `desktop_group_id` - (Optional, String) The ID of the desktop group.
+* `desktop_group_name` - (Optional, String) The name of the desktop group. Fuzzy search is supported.
+* `office_site_id` - (Optional, String) The ID of the office network to which the desktop groups belong.
+* `period_unit` - (Optional, String) The subscription duration unit of the desktop groups. Valid values: `Month` and `Year`.
+* `ids` - (Optional, Computed, List) A list of Desktop Group IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Desktop Group name.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Desktop Group IDs.
-* `names` - A list of name of Desktop Groups.
+* `ids` - (List) A list of Desktop Group IDs.
+* `names` - (List) A list of name of Desktop Groups.
 * `groups` - A list of Desktop Group Entries.
 
 ---
@@ -105,44 +105,44 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `allow_auto_setup` - Whether cloud desktops can be automatically created for the subscription desktop group.
+* `allow_auto_setup` - (Int) Whether cloud desktops can be automatically created for the subscription desktop group.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `allow_buffer_count` - The number of cloud desktops that are reserved in the desktop group.
+* `allow_buffer_count` - (Int) The number of cloud desktops that are reserved in the desktop group.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `bundle_id` - The ID of the desktop template.
-* `comments` - The remarks of the desktop group.
-* `cpu` - The number of vCPUs.
-* `create_time` - The time when the desktop group was created. The time follows the ISO 8601 standard in UTC.
-* `creator` - The ID of the Alibaba Cloud account that created the desktop group.
-* `data_disk_category` - The category of the data disk.
-* `data_disk_size` - The size of the data disk. Unit: GiB.
-* `desktop_group_id` - The ID of the desktop group.
-* `desktop_group_name` - The name of the desktop group.
-* `directory_id` - The ID of the directory.
-* `directory_type` - The type of the directory.
-* `end_user_count` - The number of end users authorized to use the desktop group.
-* `end_user_ids` - The list of IDs of the end users authorized to use the desktop group.
+* `bundle_id` - (String) The ID of the desktop template.
+* `comments` - (String) The remarks of the desktop group.
+* `cpu` - (Int) The number of vCPUs.
+* `create_time` - (String) The time when the desktop group was created. The time follows the ISO 8601 standard in UTC.
+* `creator` - (String) The ID of the Alibaba Cloud account that created the desktop group.
+* `data_disk_category` - (String) The category of the data disk.
+* `data_disk_size` - (String) The size of the data disk. Unit: GiB.
+* `desktop_group_id` - (String) The ID of the desktop group.
+* `desktop_group_name` - (String) The name of the desktop group.
+* `directory_id` - (String) The ID of the directory.
+* `directory_type` - (String) The type of the directory.
+* `end_user_count` - (Int) The number of end users authorized to use the desktop group.
+* `end_user_ids` - (List) The list of IDs of the end users authorized to use the desktop group.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `expired_time` - The time when the subscription desktop group expires. The time follows the ISO 8601 standard in UTC.
-* `gpu_count` - The number of GPUs.
-* `gpu_spec` - The GPU specifications.
-* `keep_duration` - The retention duration of a session after it is disconnected. Unit: milliseconds.
-* `max_desktops_count` - The maximum number of cloud desktops that the desktop group can contain.
-* `memory` - The memory size. Unit: MiB.
-* `min_desktops_count` - The minimum number of cloud desktops that the desktop group automatically creates.
-* `office_site_id` - The ID of the office network.
-* `office_site_name` - The name of the office network.
-* `office_site_type` - The type of the account system of the office network.
-* `own_bundle_name` - The name of the desktop template.
-* `pay_type` - The billing method.
-* `policy_group_id` - The ID of the policy group.
-* `policy_group_name` - The name of the policy group.
-* `res_type` - The type of the resource.
+* `expired_time` - (String) The time when the subscription desktop group expires. The time follows the ISO 8601 standard in UTC.
+* `gpu_count` - (Float) The number of GPUs.
+* `gpu_spec` - (String) The GPU specifications.
+* `keep_duration` - (Int) The retention duration of a session after it is disconnected. Unit: milliseconds.
+* `max_desktops_count` - (Int) The maximum number of cloud desktops that the desktop group can contain.
+* `memory` - (Int) The memory size. Unit: MiB.
+* `min_desktops_count` - (Int) The minimum number of cloud desktops that the desktop group automatically creates.
+* `office_site_id` - (String) The ID of the office network.
+* `office_site_name` - (String) The name of the office network.
+* `office_site_type` - (String) The type of the account system of the office network.
+* `own_bundle_name` - (String) The name of the desktop template.
+* `pay_type` - (String) The billing method.
+* `policy_group_id` - (String) The ID of the policy group.
+* `policy_group_name` - (String) The name of the policy group.
+* `res_type` - (Int) The type of the resource.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `system_disk_category` - The category of the system disk.
-* `system_disk_size` - The size of the system disk. Unit: GiB.
-* `id` - The ID of the resource supplied above.
+* `system_disk_category` - (String) The category of the system disk.
+* `system_disk_size` - (Int) The size of the system disk. Unit: GiB.
+* `id` - (String) The ID of the resource supplied above.

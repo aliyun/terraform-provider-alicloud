@@ -34,14 +34,14 @@ output "value" {
 
 The following arguments are supported:
 
-* `domain_name` - (Required) Verified domain name.
-* `type` - (Required) Txt verification function. Value:`ADD_SUB_DOMAIN`, `RETRIEVAL`.
-* `lang` - (Optional) User language.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `domain_name` - (Required, String) Verified domain name.
+* `type` - (Required, String) Txt verification function. Value:`ADD_SUB_DOMAIN`, `RETRIEVAL`.
+* `lang` - (Optional, String) User language.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `rr` - Host record.
-* `value` - Record the value.
+* `rr` - (String) Host record.
+* `value` - (String) Record the value.

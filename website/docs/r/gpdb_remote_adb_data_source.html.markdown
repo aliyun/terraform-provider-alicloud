@@ -121,23 +121,23 @@ resource "alicloud_gpdb_remote_adb_data_source" "default" {
 
 The following arguments are supported:
 
-* `data_source_name` - (Optional) Data Source Name
-* `local_database` - (Required, ForceNew) The database of the local instance which connection data.
-* `local_db_instance_id` - (Required, ForceNew) The instanceId of the local instance which connection data.
-* `manager_user_name` - (Required, ForceNew) The Management user name of the local instance.
-* `manager_user_password` - (Required) Password of the Manager user of the local instance
-* `remote_database` - (Required, ForceNew) The database of the remote instance which provide data.
-* `remote_db_instance_id` - (Required, ForceNew) The instanceId of the remote instance which provide data.
-* `user_name` - (Required) The user name used to connect to the remote instance
-* `user_password` - (Required) The user password used to connect to the remote instance
+* `data_source_name` - (Optional, String) Data Source Name
+* `local_database` - (Required, ForceNew, String) The database of the local instance which connection data.
+* `local_db_instance_id` - (Required, ForceNew, String) The instanceId of the local instance which connection data.
+* `manager_user_name` - (Required, ForceNew, String) The Management user name of the local instance.
+* `manager_user_password` - (Required, Sensitive, String) Password of the Manager user of the local instance
+* `remote_database` - (Required, ForceNew, String) The database of the remote instance which provide data.
+* `remote_db_instance_id` - (Required, ForceNew, String) The instanceId of the remote instance which provide data.
+* `user_name` - (Required, String) The user name used to connect to the remote instance
+* `user_password` - (Required, Sensitive, String) The user password used to connect to the remote instance
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<local_db_instance_id>:<remote_adb_data_source_id>`.
-* `remote_adb_data_source_id` - The first ID of the resource
-* `status` - The status of the resource
+* `remote_adb_data_source_id` - (Int) The first ID of the resource
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

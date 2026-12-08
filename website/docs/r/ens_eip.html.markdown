@@ -48,21 +48,21 @@ resource "alicloud_ens_eip" "default" {
 
 The following arguments are supported:
 
-* `bandwidth` - (Optional, Computed) The maximum bandwidth of the EIP. Default value: `5`. Valid values: `5` to `10000`. Unit: Mbit/s.
-* `description` - (Optional) The description of the EIP.
-* `eip_name` - (Optional) The name of the EIP.
-* `ens_region_id` - (Required, ForceNew) Ens node ID.
-* `internet_charge_type` - (Required, ForceNew) The metering method of the EIP. Valid value: `95BandwidthByMonth`.
-* `isp` - (Optional, ForceNew) The Internet service provider. Valid value: `cmcc`, `unicom`, `telecom`.
-* `payment_type` - (Required, ForceNew) The billing method of the EIP. Valid value: `PayAsYouGo`.
+* `bandwidth` - (Optional, Computed, Int) The maximum bandwidth of the EIP. Default value: `5`. Valid values: `5` to `10000`. Unit: Mbit/s.
+* `description` - (Optional, String) The description of the EIP.
+* `eip_name` - (Optional, String) The name of the EIP.
+* `ens_region_id` - (Required, ForceNew, String) Ens node ID.
+* `internet_charge_type` - (Required, ForceNew, String) The metering method of the EIP. Valid value: `95BandwidthByMonth`.
+* `isp` - (Optional, ForceNew, Computed, String) The Internet service provider. Valid value: `cmcc`, `unicom`, `telecom`.
+* `payment_type` - (Required, ForceNew, String) The billing method of the EIP. Valid value: `PayAsYouGo`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the EIP instance.
-* `status` - The status of the EIP.
+* `create_time` - (String) The creation time of the EIP instance.
+* `status` - (String) The status of the EIP.
 
 ## Timeouts
 

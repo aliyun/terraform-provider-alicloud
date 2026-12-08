@@ -74,12 +74,12 @@ output "domain_validation_list" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the certificate instance to submit the application on.
-* `domain` - (Optional, ForceNew, Computed) The domain names the certificate is requested for, separated by commas.
-* `csr` - (Optional, ForceNew, Computed) The content of the certificate signing request.
-* `validation_method` - (Optional, ForceNew, Computed) The domain ownership validation method. Valid values: `DNS` and `HTTP`.
-* `key_algorithm` - (Optional, ForceNew, Computed) The key algorithm the certificate is issued with, such as `RSA_2048`, `RSA_4096`, `ECC_256` or `SM2`.
-* `generate_csr_method` - (Optional, ForceNew, Computed) How the certificate signing request is produced. Valid values: `online` and `upload`.
+* `instance_id` - (Required, ForceNew, String) The ID of the certificate instance to submit the application on.
+* `domain` - (Optional, ForceNew, Computed, String) The domain names the certificate is requested for, separated by commas.
+* `csr` - (Optional, ForceNew, Computed, String) The content of the certificate signing request.
+* `validation_method` - (Optional, ForceNew, Computed, String) The domain ownership validation method. Valid values: `DNS` and `HTTP`.
+* `key_algorithm` - (Optional, ForceNew, Computed, String) The key algorithm the certificate is issued with, such as `RSA_2048`, `RSA_4096`, `ECC_256` or `SM2`.
+* `generate_csr_method` - (Optional, ForceNew, Computed, String) How the certificate signing request is produced. Valid values: `online` and `upload`.
 
   ~> **NOTE:** The five application settings above are stored on the certificate instance and are written there by the instance resource. `ApplyCertificate` accepts none of them — it submits whatever the instance holds at that moment. They are accepted here so that changing one of them replaces this resource and resubmits the application, since a different configuration means a different certificate is being requested. **Reference the corresponding attribute of `alicloud_ssl_certificates_service_instance` rather than hardcoding a value**; a configured value that disagrees with the instance is rejected when the resource is created.
 
@@ -88,10 +88,10 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `certificate_status` - The status of the certificate this application produces.
-* `pending_result` - The reason the application is pending, if the review has not passed.
-* `certificate_id` - The ID of the certificate produced by this application. Populated only after the certificate has been issued.
-* `cert_identifier` - The global certificate identifier of the certificate produced by this application. Populated only after the certificate has been issued.
+* `certificate_status` - (String) The status of the certificate this application produces.
+* `pending_result` - (String) The reason the application is pending, if the review has not passed.
+* `certificate_id` - (Int) The ID of the certificate produced by this application. Populated only after the certificate has been issued.
+* `cert_identifier` - (String) The global certificate identifier of the certificate produced by this application. Populated only after the certificate has been issued.
 * `domain_validation_list` - The domain ownership validation records that have to be published before the certificate authority can validate the domains.
 
   -> **NOTE:** Reference `certificate_id` and `cert_identifier` from `alicloud_ssl_certificates_service_certificate_validation` rather than from this resource. The values here are only populated once the certificate happens to have been issued by the time of a refresh, whereas the validation resource guarantees issuance has completed.
@@ -102,13 +102,13 @@ The following attributes are exported:
 
 The domain_validation_list supports the following attributes:
 
-* `domain` - The domain name to be validated.
-* `root_domain` - The root domain of the domain name to be validated. Use this value to locate the DNS zone when adding the validation record.
-* `validation_type` - The type of the validation record. Valid values: `TXT`, `CNAME` and `FILE`.
-* `validation_key` - The host record of the validation record.
-* `validation_value` - The value of the validation record.
-* `cname` - The record value used when the domain is validated through a CNAME record.
-* `cname_key` - The host record used when the domain is validated through a CNAME record.
+* `domain` - (String) The domain name to be validated.
+* `root_domain` - (String) The root domain of the domain name to be validated. Use this value to locate the DNS zone when adding the validation record.
+* `validation_type` - (String) The type of the validation record. Valid values: `TXT`, `CNAME` and `FILE`.
+* `validation_key` - (String) The host record of the validation record.
+* `validation_value` - (String) The value of the validation record.
+* `cname` - (String) The record value used when the domain is validated through a CNAME record.
+* `cname_key` - (String) The host record used when the domain is validated through a CNAME record.
 
 ## Timeouts
 

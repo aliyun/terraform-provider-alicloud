@@ -34,18 +34,18 @@ output "first_tunnel_id" {
 
 The following arguments are supported:
 
-* `instance_name` - (Required) The name of OTS instance.
-* `table_name` - (Required) The name of OTS table.
-* `ids` - (Optional) A list of tunnel IDs.
-* `name_regex` - (Optional) A regex string to filter results by tunnel name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `instance_name` - (Required, String) The name of OTS instance.
+* `table_name` - (Required, String) The name of OTS table.
+* `ids` - (Optional, Computed, List) A list of tunnel IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by tunnel name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of tunnel IDs.
-* `names` - A list of tunnel names.
+* `ids` - (List) A list of tunnel IDs.
+* `names` - (List) A list of tunnel names.
 * `tunnels` - A list of tunnels.
 
 ---
@@ -54,16 +54,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The tunnels supports the following attributes:
 
-* `id` - The resource ID. The value is `<instance_name>:<table_name>:<tunnel_name>`.
-* `instance_name` - The OTS instance name.
-* `table_name` - The table name of the OTS which could not be changed.
-* `tunnel_name` - The tunnel name of the OTS which could not be changed.
-* `tunnel_id` - The tunnel id of the OTS which could not be changed.
-* `tunnel_rpo` - The latest consumption time of the tunnel, unix time in nanosecond.
-* `tunnel_type` - The type of the OTS tunnel, valid values: `BaseAndStream`, `BaseData`, `Stream`.
-* `tunnel_stage` -  The stage of OTS tunnel, valid values: `InitBaseDataAndStreamShard`, `ProcessBaseData`, `ProcessStream`.
-* `expired` - Whether the tunnel has expired.
-* `create_time` - The creation time of the Tunnel.
+* `id` - (String) The resource ID. The value is `<instance_name>:<table_name>:<tunnel_name>`.
+* `instance_name` - (String) The OTS instance name.
+* `table_name` - (String) The table name of the OTS which could not be changed.
+* `tunnel_name` - (String) The tunnel name of the OTS which could not be changed.
+* `tunnel_id` - (String) The tunnel id of the OTS which could not be changed.
+* `tunnel_rpo` - (Int) The latest consumption time of the tunnel, unix time in nanosecond.
+* `tunnel_type` - (String) The type of the OTS tunnel, valid values: `BaseAndStream`, `BaseData`, `Stream`.
+* `tunnel_stage` -  (String) The stage of OTS tunnel, valid values: `InitBaseDataAndStreamShard`, `ProcessBaseData`, `ProcessStream`.
+* `expired` - (Bool) Whether the tunnel has expired.
+* `create_time` - (Int) The creation time of the Tunnel.
 * `channels` - The channels of OTS tunnel.
 
 ---
@@ -72,8 +72,8 @@ The tunnels supports the following attributes:
 
 The channels supports the following attributes:
 
-* `channel_id` - The id of the channel.
-* `channel_type` - The type of the channel, valid values: `BaseData`, `Stream`.
-* `channel_status` - The status of the channel, valid values: `WAIT`, `OPEN`, `CLOSING`, `CLOSE`, `TERMINATED`.
-* `client_id` - The client id of the channel.
-* `channel_rpo` - The latest consumption time of the channel, unix time in nanosecond
+* `channel_id` - (String) The id of the channel.
+* `channel_type` - (String) The type of the channel, valid values: `BaseData`, `Stream`.
+* `channel_status` - (String) The status of the channel, valid values: `WAIT`, `OPEN`, `CLOSING`, `CLOSE`, `TERMINATED`.
+* `client_id` - (String) The client id of the channel.
+* `channel_rpo` - (Int) The latest consumption time of the channel, unix time in nanosecond

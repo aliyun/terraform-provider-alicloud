@@ -60,10 +60,10 @@ resource "alicloud_sae_config_map" "default" {
 
 The following arguments are supported:
 
-* `data` - (Required) ConfigMap instance data.
-* `description` - (Optional) The Description of ConfigMap.
-* `name` - (Required, ForceNew) ConfigMap instance name.
-* `namespace_id` - (Required, ForceNew) The NamespaceId of ConfigMap.It can contain 2 to 32 lowercase characters.The value is in format `{RegionId}:{namespace}`
+* `data` - (Required, String) ConfigMap instance data.
+* `description` - (Optional, String) The Description of ConfigMap.
+* `name` - (Required, ForceNew, String) ConfigMap instance name.
+* `namespace_id` - (Required, ForceNew, String) The NamespaceId of ConfigMap.It can contain 2 to 32 lowercase characters.The value is in format `{RegionId}:{namespace}`
 
 ## Attributes Reference
 

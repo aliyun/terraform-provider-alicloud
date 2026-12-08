@@ -83,9 +83,9 @@ resource "alicloud_click_house_enterprise_db_cluster_public_endpoint" "default" 
 
 The following arguments are supported:
 
-* `connection_string_prefix` - (Required) The public network connection string prefix of the instance.
-* `db_instance_id` - (Required, ForceNew) The cluster ID.
-* `net_type` - (Required, ForceNew) Network type of the connection address. Valid values:
+* `connection_string_prefix` - (Required, String) The public network connection string prefix of the instance.
+* `db_instance_id` - (Required, ForceNew, String) The cluster ID.
+* `net_type` - (Required, ForceNew, String) Network type of the connection address. Valid values:
   - Public: Public network.
 
 ## Attributes Reference

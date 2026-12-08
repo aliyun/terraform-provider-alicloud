@@ -58,16 +58,16 @@ resource "alicloud_dms_enterprise_workspace" "default" {
 
 The following arguments are supported:
 
-* `description` - (Required) The description of the Workspace.
-* `vpc_id` - (Required, ForceNew) The ID of the VPC.
-* `workspace_name` - (Required) The name of the Workspace.
+* `description` - (Required, String) The description of the Workspace.
+* `vpc_id` - (Required, ForceNew, String) The ID of the VPC.
+* `workspace_name` - (Required, String) The name of the Workspace.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `region_id` - The region ID of the resource.
+* `region_id` - (String) The region ID of the resource.
 
 ## Timeouts
 

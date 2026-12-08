@@ -54,17 +54,17 @@ resource "alicloud_esa_routine_related_record" "default" {
 
 The following arguments are supported:
 
-* `name` - (Required, ForceNew) The routine name.
-* `record_name` - (Required, ForceNew) The record name.
-* `site_id` - (Required, ForceNew) The website ID.
+* `name` - (Required, ForceNew, String) The routine name.
+* `record_name` - (Required, ForceNew, String) The record name.
+* `site_id` - (Required, ForceNew, String) The website ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Routine Related Record. It formats as `<name>:<record_id>`.
-* `record_id` - The record ID.
-* `site_name` - (Available since v1.282.0) site name.
+* `record_id` - (Int) The record ID.
+* `site_name` - (String, Available since v1.282.0) site name.
 
 ## Timeouts
 

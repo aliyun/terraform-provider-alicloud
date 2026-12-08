@@ -116,11 +116,11 @@ resource "alicloud_cloud_storage_gateway_express_sync" "default" {
 
 The following arguments are supported:
 
-* `bucket_name` - (Required, ForceNew) The name of the OSS Bucket.
-* `bucket_prefix` - (Optional, ForceNew) The prefix of the OSS Bucket.
-* `bucket_region` - (Required, ForceNew) The region of the OSS Bucket.
-* `description` - (Optional, ForceNew) The description of the Express Sync. The length of the name is limited to `1` to `255` characters.
-* `express_sync_name` - (Required, ForceNew) The name of the ExpressSync. The length of the name is limited to `1` to `128` characters. It can contain uppercase and lowercase letters, Chinese characters, numbers, English periods (.), underscores (_), or hyphens (-), and must start with  letters.
+* `bucket_name` - (Required, ForceNew, String) The name of the OSS Bucket.
+* `bucket_prefix` - (Optional, ForceNew, String) The prefix of the OSS Bucket.
+* `bucket_region` - (Required, ForceNew, String) The region of the OSS Bucket.
+* `description` - (Optional, ForceNew, String) The description of the Express Sync. The length of the name is limited to `1` to `255` characters.
+* `express_sync_name` - (Required, ForceNew, String) The name of the ExpressSync. The length of the name is limited to `1` to `128` characters. It can contain uppercase and lowercase letters, Chinese characters, numbers, English periods (.), underscores (_), or hyphens (-), and must start with  letters.
 
 ## Attributes Reference
 

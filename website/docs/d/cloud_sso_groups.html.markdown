@@ -41,17 +41,17 @@ output "cloud_sso_group_id_2" {
 
 The following arguments are supported:
 
-* `directory_id` - (Required)  The ID of the Directory.
-* `ids` - (Optional, Computed)  A list of Group IDs.
-* `name_regex` - (Optional) A regex string to filter results by Group name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `provision_type` - (Optional) The ProvisionType of the Group. Valid values: `Manual`, `Synchronized`.
+* `directory_id` - (Required, String)  The ID of the Directory.
+* `ids` - (Optional, Computed, List)  A list of Group IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Group name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `provision_type` - (Optional, String) The ProvisionType of the Group. Valid values: `Manual`, `Synchronized`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Group names.
+* `names` - (List) A list of Group names.
 * `groups` - A list of Cloud Sso Groups.
 
 ---
@@ -60,10 +60,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `create_time` - The Created Time of the Directory.
-* `description` - The Description of the Directory.
-* `directory_id` -  The ID of the Directory.
-* `group_id` - The Group ID of the group.
-* `group_name` - The Name of the group.
-* `id` - The ID of the Group.
-* `provision_type` - The Provision Type of the Group. Valid values: `Manual`, `Synchronized`.
+* `create_time` - (String) The Created Time of the Directory.
+* `description` - (String) The Description of the Directory.
+* `directory_id` -  (String) The ID of the Directory.
+* `group_id` - (String) The Group ID of the group.
+* `group_name` - (String) The Name of the group.
+* `id` - (String) The ID of the Group.
+* `provision_type` - (String) The Provision Type of the Group. Valid values: `Manual`, `Synchronized`.

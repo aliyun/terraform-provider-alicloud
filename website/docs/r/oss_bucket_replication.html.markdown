@@ -124,15 +124,15 @@ resource "alicloud_oss_bucket_replication" "cross-region-replication" {
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the bucket.
+* `bucket` - (Required, ForceNew, String) The name of the bucket.
 * `prefix_set` - (Optional, ForceNew) The prefixes used to specify the object to replicate. Only objects that match the prefix are replicated to the destination bucket. See [`prefix_set`](#prefix_set) below.
 * `destination` - (Required, ForceNew) Specifies the destination for the rule. See [`destination`](#destination) below.
-* `action` - (Optional, ForceNew) The operations that can be synchronized to the destination bucket. You can set action to one or more of the following operation types. Valid values: `ALL`(contains PUT, DELETE, and ABORT), `PUT`, `DELETE` and `ABORT`. Defaults to `ALL`.
-* `historical_object_replication` - (Optional, ForceNew) Specifies whether to replicate historical data from the source bucket to the destination bucket before data replication is enabled. Can be `enabled` or `disabled`. Defaults to `enabled`.
-* `sync_role` - (Optional, ForceNew) Specifies the role that you authorize OSS to use to replicate data. If SSE-KMS is specified to encrypt the objects replicated to the destination bucket, it must be specified.
+* `action` - (Optional, ForceNew, String) The operations that can be synchronized to the destination bucket. You can set action to one or more of the following operation types. Valid values: `ALL`(contains PUT, DELETE, and ABORT), `PUT`, `DELETE` and `ABORT`. Defaults to `ALL`.
+* `historical_object_replication` - (Optional, ForceNew, String) Specifies whether to replicate historical data from the source bucket to the destination bucket before data replication is enabled. Can be `enabled` or `disabled`. Defaults to `enabled`.
+* `sync_role` - (Optional, ForceNew, String) Specifies the role that you authorize OSS to use to replicate data. If SSE-KMS is specified to encrypt the objects replicated to the destination bucket, it must be specified.
 * `source_selection_criteria` - (Optional, ForceNew) Specifies other conditions used to filter the source objects to replicate. See [`source_selection_criteria`](#source_selection_criteria) below.
 * `encryption_configuration` - (Optional, ForceNew) Specifies the encryption configuration for the objects replicated to the destination bucket. See [`encryption_configuration`](#encryption_configuration) below.
-* `progress` - (Optional) Specifies the progress for querying the progress of a data replication task of a bucket.
+* `progress` - (Optional, Computed) Specifies the progress for querying the progress of a data replication task of a bucket.
 * `rtc` - (Computed, Optional, Available since v1.262.0) Configures the Replication Time Control (RTC) feature for a data replication task of a bucket. See [`rtc`](#rtc) below.
 
 ---
@@ -141,7 +141,7 @@ The following arguments are supported:
 
 The prefix_set configuration block supports the following:
 
-* `prefixes` - (Required, ForceNew) The list of object key name prefix identifying one or more objects to which the rule applies.
+* `prefixes` - (Required, ForceNew, List) The list of object key name prefix identifying one or more objects to which the rule applies.
 
 `NOTE`: The prefix must be less than or equal to 1024 characters in length.
 
@@ -151,9 +151,9 @@ The prefix_set configuration block supports the following:
 
 The destination configuration block supports the following:
 
-* `bucket` - (Required, ForceNew) The destination bucket to which the data is replicated.
-* `location` - (Required, ForceNew) The region in which the destination bucket is located.
-* `transfer_type` - (Optional, ForceNew) The link used to transfer data in data replication.. Can be `internal` or `oss_acc`. Defaults to `internal`.
+* `bucket` - (Required, ForceNew, String) The destination bucket to which the data is replicated.
+* `location` - (Required, ForceNew, String) The region in which the destination bucket is located.
+* `transfer_type` - (Optional, ForceNew, String) The link used to transfer data in data replication.. Can be `internal` or `oss_acc`. Defaults to `internal`.
 
 `NOTE`: You can set transfer_type to oss_acc only when you create cross-region replication (CRR) rules.
 
@@ -171,7 +171,7 @@ The source_selection_criteria configuration block supports the following:
 
 The sse_kms_encrypted_objects configuration block supports the following:
 
-* `status` - (Optional, ForceNew) Specifies whether to replicate objects encrypted by using SSE-KMS. Can be `Enabled` or `Disabled`.
+* `status` - (Optional, ForceNew, String) Specifies whether to replicate objects encrypted by using SSE-KMS. Can be `Enabled` or `Disabled`.
 
 ---
 
@@ -179,7 +179,7 @@ The sse_kms_encrypted_objects configuration block supports the following:
 
 The encryption_configuration configuration block supports the following:
 
-* `replica_kms_key_id` - (Required, ForceNew) The CMK ID used in SSE-KMS.
+* `replica_kms_key_id` - (Required, ForceNew, String) The CMK ID used in SSE-KMS.
 
 `NOTE`: If the status of sse_kms_encrypted_objects is set to Enabled, you must specify the replica_kms_key_id.
 
@@ -189,8 +189,8 @@ The encryption_configuration configuration block supports the following:
 
 The rtc configuration block supports the following:
 
-* `enabled` - (Required) Specifies whether to enable the RTC feature. Set to `true` to enable or `false` to disable. This argument is required when the rtc block is defined.
-* `status` - (Computed) The current status of the RTC feature. This attribute is read-only and is only populated when `enabled` is set to `true`. Possible values are:
+* `enabled` - (Required, Bool) Specifies whether to enable the RTC feature. Set to `true` to enable or `false` to disable. This argument is required when the rtc block is defined.
+* `status` - (Computed, String) The current status of the RTC feature. This attribute is read-only and is only populated when `enabled` is set to `true`. Possible values are:
   * `enabling` - The feature is being activated but the historical data migration is still in progress.
   * `enabled` - The feature is fully active and the historical data migration has completed (or if historical migration was not selected for the task).
 
@@ -199,8 +199,8 @@ The rtc configuration block supports the following:
 The following attributes are exported:
 
 * `id` - The current replication configuration resource ID. Composed of bucket name and `rule_id` with format `<bucket>:<rule_id>`.
-* `rule_id` - The ID of the data replication rule.
-* `status` - The status of the data replication task. Can be starting, doing and closing.
+* `rule_id` - (String) The ID of the data replication rule.
+* `status` - (String) The status of the data replication task. Can be starting, doing and closing.
 * `progress` - Retrieves the progress of the data replication task. This status is returned only when the data replication task is in the doing state.
 
 ---
@@ -209,8 +209,8 @@ The following attributes are exported:
 
 The progress supports the following attributes:
 
-* `historical_object` - The percentage of the replicated historical data. This element is valid only when `historical_object_replication` is set to enabled.
-* `new_object` - The time used to distinguish new data from historical data. Data that is written to the source bucket before the time is replicated to the destination bucket as new data. The value of this element is in GMT.
+* `historical_object` - (String) The percentage of the replicated historical data. This element is valid only when `historical_object_replication` is set to enabled.
+* `new_object` - (String) The time used to distinguish new data from historical data. Data that is written to the source bucket before the time is replicated to the destination bucket as new data. The value of this element is in GMT.
 
 ## Timeouts
 

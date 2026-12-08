@@ -32,23 +32,23 @@ output "first_vpc_flow_log_id" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The Description of flow log.
-* `flow_log_name` - (Optional) The flow log name.
-* `ids` - (Optional, Computed)  A list of Flow Log IDs.
-* `log_store_name` - (Optional) The log store name.
-* `name_regex` - (Optional) A regex string to filter results by Flow Log name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `project_name` - (Optional) The project name.
-* `resource_id` - (Optional) The resource id.
-* `resource_type` - (Optional) The resource type. Valid values: `NetworkInterface`, `VPC`, `VSwitch`.
-* `status` - (Optional) The status of  flow log. Valid values: `Active`, `Inactive`.
-* `traffic_type` - (Optional) The traffic type. Valid values: `All`, `Allow`, `Drop`.
+* `description` - (Optional, String) The Description of flow log.
+* `flow_log_name` - (Optional, String) The flow log name.
+* `ids` - (Optional, Computed, List)  A list of Flow Log IDs.
+* `log_store_name` - (Optional, String) The log store name.
+* `name_regex` - (Optional, String) A regex string to filter results by Flow Log name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `project_name` - (Optional, String) The project name.
+* `resource_id` - (Optional, String) The resource id.
+* `resource_type` - (Optional, String) The resource type. Valid values: `NetworkInterface`, `VPC`, `VSwitch`.
+* `status` - (Optional, String) The status of  flow log. Valid values: `Active`, `Inactive`.
+* `traffic_type` - (Optional, String) The traffic type. Valid values: `All`, `Allow`, `Drop`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Flow Log names.
+* `names` - (List) A list of Flow Log names.
 * `logs` - A list of Vpc Flow Logs.
 
 ---
@@ -57,13 +57,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The logs supports the following attributes:
 
-* `description` - The Description of flow log.
-* `flow_log_id` - The flow log ID.
-* `flow_log_name` - The flow log name.
-* `id` - The ID of the Flow Log.
-* `log_store_name` - The log store name.
-* `project_name` - The project name.
-* `resource_id` - The resource id.
-* `resource_type` - The resource type.
-* `status` - The status of flow log.
-* `traffic_type` - The traffic type.
+* `description` - (String) The Description of flow log.
+* `flow_log_id` - (String) The flow log ID.
+* `flow_log_name` - (String) The flow log name.
+* `id` - (String) The ID of the Flow Log.
+* `log_store_name` - (String) The log store name.
+* `project_name` - (String) The project name.
+* `resource_id` - (String) The resource id.
+* `resource_type` - (String) The resource type.
+* `status` - (String) The status of flow log.
+* `traffic_type` - (String) The traffic type.

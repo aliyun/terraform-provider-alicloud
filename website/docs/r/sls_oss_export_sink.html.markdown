@@ -90,10 +90,10 @@ resource "alicloud_sls_oss_export_sink" "default" {
 The following arguments are supported:
 
 * `configuration` - (Required, List) OSSExportConfiguration See [`configuration`](#configuration) below.
-* `description` - (Optional) The description of the job.
-* `display_name` - (Required) The display name of the job.
-* `job_name` - (Required, ForceNew) The unique identifier of the OSS data shipping job.
-* `project` - (Required, ForceNew) The name of the project.
+* `description` - (Optional, String) The description of the job.
+* `display_name` - (Required, String) The display name of the job.
+* `job_name` - (Required, ForceNew, String) The unique identifier of the OSS data shipping job.
+* `project` - (Required, ForceNew, String) The name of the project.
 
 ---
 
@@ -102,8 +102,8 @@ The following arguments are supported:
 The configuration supports the following:
 
 * `from_time` - (Required, Int) The beginning of the time range to ship data. The value 1 specifies that the data shipping job ships data from the first log in the Logstore. Example value: 1718380800
-* `logstore` - (Required) The name of the Logstore.
-* `role_arn` - (Required) The Alibaba Cloud Resource Name (ARN) of the Resource Access Management (RAM) role that is used to read data from Simple Log Service. Example value: acs:ram::1234567890:role/aliyunlogdefaultrole
+* `logstore` - (Required, String) The name of the Logstore.
+* `role_arn` - (Required, String) The Alibaba Cloud Resource Name (ARN) of the Resource Access Management (RAM) role that is used to read data from Simple Log Service. Example value: acs:ram::1234567890:role/aliyunlogdefaultrole
 
 * `sink` - (Required, List) The configurations of the Object Storage Service (OSS) data shipping job. See [`sink`](#configuration-sink) below.
 * `to_time` - (Required, Int) The end of the time range to ship data. The value 0 specifies that the data shipping job continuously ships data until the job is manually stopped. Example value: 1718380800
@@ -114,12 +114,12 @@ The configuration supports the following:
 
 The configuration-sink supports the following:
 
-* `bucket` - (Required) The OSS bucket.
-* `buffer_interval` - (Required) The interval between two data shipping operations. Valid values: `300` to `900`. Unit: seconds.
+* `bucket` - (Required, String) The OSS bucket.
+* `buffer_interval` - (Required, String) The interval between two data shipping operations. Valid values: `300` to `900`. Unit: seconds.
 
-* `buffer_size` - (Required) The size of the OSS object to which data is shipped. Valid values: `5` to `256`. Unit: MB.
-* `compression_type` - (Required) Supports four compression types, such as snappy, gzip, zstd, and none.
-* `content_detail` - (Required, JsonString) The OSS file content details. Note: the value of this parameter should be updated based on the value of the contentType parameter.
+* `buffer_size` - (Required, String) The size of the OSS object to which data is shipped. Valid values: `5` to `256`. Unit: MB.
+* `compression_type` - (Required, String) Supports four compression types, such as snappy, gzip, zstd, and none.
+* `content_detail` - (Required, String) The OSS file content details. Note: the value of this parameter should be updated based on the value of the contentType parameter.
 
   If the contentType value is JSON, the parameters of the contentDetail value are as follows:
 
@@ -150,24 +150,24 @@ The configuration-sink supports the following:
   When the contentType value is set to orc, the parameters of the contentDetail value are as follows:
 
   The columns parameter is the key of the log in the source Logstore and must carry the data type of the key, for example:{"columns": [{"name": "a", "type": "string"}, {"name": "B", "type": "string"}, {"name": "c", "type": "string": "string"}]}
-* `content_type` - (Required) The storage format of the OSS object. Valid values: `json`, `parquet`, `csv`, and `orc`.
+* `content_type` - (Required, String) The storage format of the OSS object. Valid values: `json`, `parquet`, `csv`, and `orc`.
 * `delay_seconds` - (Optional, Int) The latency of data shipping. The value of this parameter cannot exceed the data retention period of the source Logstore.
-* `endpoint` - (Required) The OSS Endpoint can only be an OSS intranet Endpoint and only supports the same region. Example value: `https://oss-cn-hangzhou-internal.aliyuncs.com`
-* `path_format` - (Optional) The directory is dynamically generated according to the time. The default value is% Y/%m/%d/%H/%M. The corresponding generated directory is, for example, 2017/01/23/12/00. Note that the partition format cannot start and end. Example values:%Y/%m/%d
-* `path_format_type` - (Optional) The partition format type. only support time
-* `prefix` - (Optional) The prefix of the OSS object.
-* `role_arn` - (Required) The ARN of the RAM role that is used to write data to OSS. Example value: acs:ram::xxxxxxx
+* `endpoint` - (Required, String) The OSS Endpoint can only be an OSS intranet Endpoint and only supports the same region. Example value: `https://oss-cn-hangzhou-internal.aliyuncs.com`
+* `path_format` - (Optional, String) The directory is dynamically generated according to the time. The default value is% Y/%m/%d/%H/%M. The corresponding generated directory is, for example, 2017/01/23/12/00. Note that the partition format cannot start and end. Example values:%Y/%m/%d
+* `path_format_type` - (Optional, String) The partition format type. only support time
+* `prefix` - (Optional, String) The prefix of the OSS object.
+* `role_arn` - (Required, String) The ARN of the RAM role that is used to write data to OSS. Example value: acs:ram::xxxxxxx
 
-* `suffix` - (Optional) The suffix of the OSS object.
-* `time_zone` - (Required) The time zone. Example value: +0800
+* `suffix` - (Optional, String) The suffix of the OSS object.
+* `time_zone` - (Required, String) The time zone. Example value: +0800
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<project>:<job_name>`.
-* `create_time` - Creation time. Example value: 1718787534
-* `status` - The status of the post task. Example value: RUNNING
+* `create_time` - (Int) Creation time. Example value: 1718787534
+* `status` - (String) The status of the post task. Example value: RUNNING
 
 ## Timeouts
 

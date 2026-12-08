@@ -93,8 +93,8 @@ resource "alicloud_image_share_permission" "default" {
 
 The following arguments are supported:
 
-* `image_id` - (Required, ForceNew) The source image ID.
-* `account_id` - (Required, ForceNew) Alibaba Cloud Account ID. It is used to share images.
+* `image_id` - (Required, ForceNew, String) The source image ID.
+* `account_id` - (Required, ForceNew, String) Alibaba Cloud Account ID. It is used to share images.
 
 ## Attributes Reference
 

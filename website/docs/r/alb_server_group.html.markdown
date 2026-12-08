@@ -119,7 +119,7 @@ resource "alicloud_alb_server_group" "example" {
 The following arguments are supported:
 
 * `connection_drain_config` - (Optional, Computed, List, Available since v1.242.0) Elegant interrupt configuration. See [`connection_drain_config`](#connection_drain_config) below.
-* `cross_zone_enabled` - (Optional, Computed, Available since v1.242.0) Indicates whether cross-zone load balancing is enabled for the server group. Valid values:
+* `cross_zone_enabled` - (Optional, Computed, Bool, Available since v1.242.0) Indicates whether cross-zone load balancing is enabled for the server group. Valid values:
   - `true` (default)
   - `false`
 
@@ -130,16 +130,16 @@ The following arguments are supported:
   * Cross-zone load balancing can be disabled for server groups of the server and IP type, but not for server groups of the Function Compute type.
 
   * When cross-zone load balancing is disabled, session persistence cannot be enabled.
-* `dry_run` - (Optional, Available since v1.243.0) Whether to PreCheck only this request. Value:
+* `dry_run` - (Optional, Bool, Available since v1.243.0) Whether to PreCheck only this request. Value:
 true: Send a check request,
 false (default): Send a normal request.
 * `health_check_config` - (Required, List) The configuration of health checks See [`health_check_config`](#health_check_config) below.
-* `health_check_template_id` - (Optional, Available since v1.242.0) The ID of the resource group to which you want to transfer the cloud resource.
+* `health_check_template_id` - (Optional, String, Available since v1.242.0) The ID of the resource group to which you want to transfer the cloud resource.
 
   -> **NOTE:**   You can use resource groups to manage resources within your Alibaba Cloud account by group. This helps you resolve issues such as resource grouping and permission management for your Alibaba Cloud account. For more information, see [What is resource management?](https://www.alibabacloud.com/help/en/doc-detail/94475.html)
 
-* `ipv6_enabled` - (Optional, ForceNew, Available since v1.243.0) Enable Ipv6
-* `protocol` - (Optional, ForceNew, Computed) The backend protocol. Valid values:
+* `ipv6_enabled` - (Optional, ForceNew, Bool, Available since v1.243.0) Enable Ipv6
+* `protocol` - (Optional, ForceNew, Computed, String) The backend protocol. Valid values:
 
   * `HTTP`: allows you to associate an HTTPS, HTTP, or QUIC listener with the server group. This is the default value.
 
@@ -149,8 +149,8 @@ false (default): Send a normal request.
 
   -> **NOTE:**   You do not need to specify a backend protocol if you set `ServerGroupType` to `Fc`.
 
-* `resource_group_id` - (Optional, Computed) Elegant interrupt configuration.
-* `scheduler` - (Optional, Computed) The scheduling algorithm. Valid values:
+* `resource_group_id` - (Optional, Computed, String) Elegant interrupt configuration.
+* `scheduler` - (Optional, Computed, String) The scheduling algorithm. Valid values:
 
   * `Wrr` (default): The weighted round-robin algorithm is used. Backend servers that have higher weights receive more requests than those that have lower weights.
 
@@ -160,20 +160,20 @@ false (default): Send a normal request.
 
   -> **NOTE:**  This parameter takes effect when the `ServerGroupType` parameter is set to `Instance` or `Ip`.
 
-* `server_group_name` - (Required) The name of the server group. The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (\_), and hyphens (-). The name must start with a letter.
-* `server_group_type` - (Optional, ForceNew, Computed, Available since v1.193.0) The type of server group. Valid values:
+* `server_group_name` - (Required, String) The name of the server group. The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (\_), and hyphens (-). The name must start with a letter.
+* `server_group_type` - (Optional, ForceNew, Computed, String, Available since v1.193.0) The type of server group. Valid values:
 
   - `Instance` (default): allows you to add servers by specifying `Ecs`, `Eni`, or `Eci`.
   - `Ip`: allows you to add servers by specifying IP addresses.
   - `Fc`: allows you to add servers by specifying functions of Function Compute.
 * `servers` - (Optional, Set) List of servers. See [`servers`](#servers) below.
-* `service_name` - (Optional, Available since v1.243.0) Only applicable to the ALB Ingress scenario, indicating the K8s Service name corresponding to the server group.
-* `slow_start_config` - (Optional, List, Available since v1.242.0) Slow start configuration. See [`slow_start_config`](#slow_start_config) below.
-* `sticky_session_config` - (Optional, Computed, List) The configuration of health checks See [`sticky_session_config`](#sticky_session_config) below.
+* `service_name` - (Optional, String, Available since v1.243.0) Only applicable to the ALB Ingress scenario, indicating the K8s Service name corresponding to the server group.
+* `slow_start_config` - (Optional, Computed, List, Available since v1.242.0) Slow start configuration. See [`slow_start_config`](#slow_start_config) below.
+* `sticky_session_config` - (Optional, List) The configuration of health checks See [`sticky_session_config`](#sticky_session_config) below.
 * `tags` - (Optional, Map) The creation time of the resource
 * `uch_config` - (Optional, List, Available since v1.242.0) Url consistency hash parameter configuration See [`uch_config`](#uch_config) below.
-* `upstream_keepalive_enabled` - (Optional, Available since v1.242.0) Specifies whether to enable persistent TCP connections.
-* `vpc_id` - (Optional, ForceNew) The ID of the virtual private cloud (VPC). You can add only servers that are deployed in the specified VPC to the server group.
+* `upstream_keepalive_enabled` - (Optional, Bool, Available since v1.242.0) Specifies whether to enable persistent TCP connections.
+* `vpc_id` - (Optional, ForceNew, String) The ID of the virtual private cloud (VPC). You can add only servers that are deployed in the specified VPC to the server group.
 
   -> **NOTE:**   This parameter takes effect when the `ServerGroupType` parameter is set to `Instance` or `Ip`.
 
@@ -183,7 +183,7 @@ false (default): Send a normal request.
 
 The connection_drain_config supports the following:
 
-* `connection_drain_enabled` - (Optional, Computed, Available since v1.242.0) Specifies whether to enable connection draining. Valid values:
+* `connection_drain_enabled` - (Optional, Computed, Bool, Available since v1.242.0) Specifies whether to enable connection draining. Valid values:
 
   - `true`
   - `false` (default)
@@ -208,7 +208,7 @@ The health_check_config supports the following:
 
   -> **NOTE:**   This parameter takes effect only if you set `HealthCheckEnabled` to `true`.
 
-* `health_check_enabled` - (Required) Specifies whether to enable the health check feature. Valid values:
+* `health_check_enabled` - (Required, Bool) Specifies whether to enable the health check feature. Valid values:
 
   * `true`
 
@@ -216,7 +216,7 @@ The health_check_config supports the following:
 
   -> **NOTE:**   If the `ServerGroupType` parameter is set to `Instance` or `Ip`, the health check feature is enabled by default. If the `ServerGroupType` parameter is set to `Fc`, the health check feature is disabled by default.
 
-* `health_check_host` - (Optional, Computed) The domain name that is used for health checks.
+* `health_check_host` - (Optional, Computed, String) The domain name that is used for health checks.
 
   * **Backend Server Internal IP** (default): Use the internal IP address of backend servers as the health check domain name.
 
@@ -230,7 +230,7 @@ The health_check_config supports the following:
 
   -> **NOTE:**   This parameter takes effect only if `HealthCheckProtocol` is set to `HTTP`, `HTTPS`, or `gRPC`.
 
-* `health_check_http_version` - (Optional, Computed) The HTTP version that is used for health checks. Valid values:
+* `health_check_http_version` - (Optional, Computed, String) The HTTP version that is used for health checks. Valid values:
 
   * **HTTP1.0**
 
@@ -244,7 +244,7 @@ The health_check_config supports the following:
 
   -> **NOTE:**   This parameter takes effect only if you set `HealthCheckEnabled` to `true`.
 
-* `health_check_method` - (Optional, Computed) The HTTP method that is used for health checks. Valid values:
+* `health_check_method` - (Optional, Computed, String) The HTTP method that is used for health checks. Valid values:
 
   * `GET`: If the length of a response exceeds 8 KB, the response is truncated. However, the health check result is not affected.
 
@@ -254,13 +254,13 @@ The health_check_config supports the following:
 
   -> **NOTE:**   This parameter takes effect only if you set `HealthCheckEnabled` to true and `HealthCheckProtocol` to `HTTP`, `HTTPS`, or `gRPC`.
 
-* `health_check_path` - (Optional, Computed) The URL that is used for health checks.
+* `health_check_path` - (Optional, Computed, String) The URL that is used for health checks.
 
   The URL must be 1 to 80 characters in length, and can contain letters, digits, and the following special characters: `- / . % ? # & =`. It can also contain the following extended characters: `_ ; ~ ! ( ) * [ ] @ $ ^ : ' , +`. The URL must start with a forward slash (`/`).
 
   -> **NOTE:**   This parameter takes effect only if you set `HealthCheckEnabled` to `true` and `HealthCheckProtocol` to `HTTP` or `HTTPS`.
 
-* `health_check_protocol` - (Optional, Computed) The protocol that is used for health checks. Valid values:
+* `health_check_protocol` - (Optional, Computed, String) The protocol that is used for health checks. Valid values:
 
   - `HTTP`: HTTP health checks simulate browser behaviors by sending HEAD or GET requests to probe the availability of backend servers.
   - `HTTPS`: HTTPS health checks simulate browser behaviors by sending HEAD or GET requests to probe the availability of backend servers. HTTPS provides higher security than HTTP because HTTPS supports data encryption.
@@ -289,12 +289,12 @@ The health_check_config supports the following:
 
 The servers supports the following:
 
-* `description` - (Optional) The description of the backend server. The description must be 2 to 256 characters in length, and cannot start with http:// or https://.
+* `description` - (Optional, String) The description of the backend server. The description must be 2 to 256 characters in length, and cannot start with http:// or https://.
 * `port` - (Optional, Int) The port that is used by the backend server. Valid values: `1` to `65535`. You can specify at most 200 servers in each call.
 
   -> **NOTE:**   This parameter is required if you set `ServerType` to `Ecs`, `Eni`, `Eci`, or `Ip`. You do not need to set this parameter if `ServerType` is set to `Fc`.
 
-* `remote_ip_enabled` - (Optional, Available since v1.194.0) Specifies whether to enable the remote IP feature. You can specify at most 200 servers in each call. Default values:
+* `remote_ip_enabled` - (Optional, Computed, Bool, Available since v1.194.0) Specifies whether to enable the remote IP feature. You can specify at most 200 servers in each call. Default values:
 
   * `true`: enables the feature.
 
@@ -302,7 +302,7 @@ The servers supports the following:
 
   -> **NOTE:**   This parameter takes effect only when `ServerType` is set to `Ip`.
 
-* `server_id` - (Required) The ID of the backend server. You can specify at most 200 servers in each call.
+* `server_id` - (Required, String) The ID of the backend server. You can specify at most 200 servers in each call.
 
   * If the server group is of the `Instance` type, set ServerId to the ID of a resource of the `Ecs`, `Eni`, or `Eci` type.
 
@@ -310,11 +310,11 @@ The servers supports the following:
 
   -> **NOTE:**   You cannot perform this operation on a server group of the Function Compute type. You can call the [ListServerGroups](https://www.alibabacloud.com/help/en/doc-detail/213627.html) operation to query the type of server groups.
 
-* `server_ip` - (Optional) The IP address of the backend server. You can specify at most 200 servers in each call.
+* `server_ip` - (Optional, Computed, String) The IP address of the backend server. You can specify at most 200 servers in each call.
 
   -> **NOTE:**   You do not need to set this parameter if you set `ServerType` to `Fc`.
 
-* `server_type` - (Required, Available since v1.194.0) The type of the backend server. You can specify at most 200 servers in each call. Default values:
+* `server_type` - (Required, String, Available since v1.194.0) The type of the backend server. You can specify at most 200 servers in each call. Default values:
 
   - `Ecs`: Elastic Compute Service (ECS) instance
   - `Eni`: elastic network interface (ENI)
@@ -338,7 +338,7 @@ The slow_start_config supports the following:
   Valid values: `30` to `900`.
 
   Default value: `30`.
-* `slow_start_enabled` - (Optional, Computed, Available since v1.242.0) Indicates whether slow starts are enabled. Valid values:
+* `slow_start_enabled` - (Optional, Computed, Bool, Available since v1.242.0) Indicates whether slow starts are enabled. Valid values:
 
   - `true`
   - `false`
@@ -349,7 +349,7 @@ The slow_start_config supports the following:
 
 The sticky_session_config supports the following:
 
-* `cookie` - (Optional, Computed) The cookie to be configured on the server.
+* `cookie` - (Optional, Computed, String) The cookie to be configured on the server.
 
   The cookie must be 1 to 200 characters in length and can contain only ASCII characters and digits. It cannot contain commas (,), semicolons (;), or space characters. It cannot start with a dollar sign ($).
 
@@ -363,7 +363,7 @@ The sticky_session_config supports the following:
 
   -> **NOTE:**   This parameter takes effect only when `StickySessionEnabled` is set to `true` and `StickySessionType` is set to `Insert`.
 
-* `sticky_session_enabled` - (Optional) Specifies whether to enable session persistence. Valid values:
+* `sticky_session_enabled` - (Optional, Bool) Specifies whether to enable session persistence. Valid values:
 
   * `true`
 
@@ -371,7 +371,7 @@ The sticky_session_config supports the following:
 
   -> **NOTE:**   This parameter takes effect when the `ServerGroupType` parameter is set to `Instance` or `Ip`.
 
-* `sticky_session_type` - (Optional, Computed) The method that is used to handle a cookie. Valid values:
+* `sticky_session_type` - (Optional, Computed, String) The method that is used to handle a cookie. Valid values:
 
   * `Insert`: inserts a cookie.
 
@@ -389,17 +389,17 @@ The sticky_session_config supports the following:
 
 The uch_config supports the following:
 
-* `type` - (Optional, Available since v1.242.0) The parameter type. Only QueryString can be filled.
-* `value` - (Optional, Available since v1.242.0) Consistency hash parameter value
+* `type` - (Optional, String, Available since v1.242.0) The parameter type. Only QueryString can be filled.
+* `value` - (Optional, String, Available since v1.242.0) Consistency hash parameter value
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
+* `create_time` - (String) The creation time of the resource
 * `servers` - List of servers.
-* `status` - The status of the resource
+* `status` - (String) The status of the resource
 
 ---
 
@@ -407,8 +407,8 @@ The following attributes are exported:
 
 The servers supports the following attributes:
 
-* `server_group_id` - The ID of the server group.
-* `status` - The addition status of the backend server. Value:
+* `server_group_id` - (String) The ID of the server group.
+* `status` - (String) The addition status of the backend server. Value:
 
 ## Timeouts
 

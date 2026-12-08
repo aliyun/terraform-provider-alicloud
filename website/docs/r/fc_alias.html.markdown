@@ -49,10 +49,10 @@ resource "alicloud_fc_alias" "example" {
 
 The following arguments are supported:
 
-* `alias_name` - (Required, ForceNew) Name for the alias you are creating.
-* `description` - (Optional) Description of the alias.
-* `service_name` - (Required, ForceNew) The Function Compute service name.
-* `service_version` - (Required) The Function Compute service version for which you are creating the alias. Pattern: (LATEST|[0-9]+).
+* `alias_name` - (Required, ForceNew, String) Name for the alias you are creating.
+* `description` - (Optional, String) Description of the alias.
+* `service_name` - (Required, ForceNew, String) The Function Compute service name.
+* `service_version` - (Required, String) The Function Compute service version for which you are creating the alias. Pattern: (LATEST|[0-9]+).
 * `routing_config` - (Optional) The Function Compute alias' route configuration settings. See [`routing_config`](#routing_config) below.
 
 ---
@@ -61,7 +61,7 @@ The following arguments are supported:
 
 The routing_config supports the following:
 
-* `additional_version_weights` - (Optional) A map that defines the proportion of events that should be sent to different versions of a Function Compute service.
+* `additional_version_weights` - (Optional, Map) A map that defines the proportion of events that should be sent to different versions of a Function Compute service.
 
 ## Import
 

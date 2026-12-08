@@ -38,15 +38,15 @@ output "face_config" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Face Config IDs.
-* `name_regex` - (Optional) A regex string to filter results by `biz_name`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Face Config IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by `biz_name`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Face Config names.
+* `names` - (List) A list of Face Config names.
 
 * `configs` - A list of Cloudauth Face Configs.
 
@@ -56,8 +56,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The configs supports the following attributes:
 
-* `biz_name` - Scene name.
-* `biz_type` - Scene type.
+* `biz_name` - (String) Scene name.
+* `biz_type` - (String) Scene type.
 
   -> **NOTE:** The biz_type cannot exceed 32 characters and can only use English letters, numbers and dashes (-).
-* `gmt_updated` - The Update Time.
+* `gmt_updated` - (String) The Update Time.

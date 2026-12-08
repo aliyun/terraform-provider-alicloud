@@ -65,11 +65,11 @@ resource "alicloud_log_resource" "example" {
 
 The following arguments are supported:
 
-* `name` - (Required, ForceNew) The meta store's name, can be used as table name.
-* `type` - (Required) The meta store's type, userdefine e.g.
-* `description` - (Optional) The meta store's description.
-* `schema` - (Required) The meta store's schema info, which is json string format, used to define table's fields.
-* `ext_info` - (Optional) The ext info of meta store.
+* `name` - (Required, ForceNew, String) The meta store's name, can be used as table name.
+* `type` - (Required, String) The meta store's type, userdefine e.g.
+* `description` - (Optional, String) The meta store's description.
+* `schema` - (Required, String) The meta store's schema info, which is json string format, used to define table's fields.
+* `ext_info` - (Optional, String) The ext info of meta store.
 
 ## Attributes Reference
 

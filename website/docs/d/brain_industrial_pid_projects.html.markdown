@@ -34,17 +34,17 @@ output "first_brain_industrial_pid_project_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Pid Project IDs.
-* `name_regex` - (Optional) A regex string to filter results by Pid Project name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `pid_organization_id` - (Optional) The ID of Pid Organization.
-* `pid_project_name` - (Optional) The name of Pid Project.
+* `ids` - (Optional, Computed, List)  A list of Pid Project IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Pid Project name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `pid_organization_id` - (Optional, String) The ID of Pid Organization.
+* `pid_project_name` - (Optional, String) The name of Pid Project.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Pid Project names.
+* `names` - (List) A list of Pid Project names.
 * `projects` - A list of Brain Industrial Pid Projects.
 
 ---
@@ -53,8 +53,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The projects supports the following attributes:
 
-* `id` - The ID of the Pid Project.
-* `pid_organization_id` - The ID of Pid Organization.
-* `pid_project_desc` - The description of Pid Project.
-* `pid_project_id` - The ID of Pid Project.
-* `pid_project_name` - The name of Pid Project.
+* `id` - (String) The ID of the Pid Project.
+* `pid_organization_id` - (String) The ID of Pid Organization.
+* `pid_project_desc` - (String) The description of Pid Project.
+* `pid_project_id` - (String) The ID of Pid Project.
+* `pid_project_name` - (String) The name of Pid Project.

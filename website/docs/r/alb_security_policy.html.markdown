@@ -39,19 +39,25 @@ resource "alicloud_alb_security_policy" "default" {
 
 The following arguments are supported:
 
-* `resource_group_id` - (Optional) The ID of the resource group.
-* `security_policy_name` - (Required) The name of the resource. The name must be 2 to 128 characters in length and must start with a letter. It can contain digits, periods (.), underscores (_), and hyphens (-).
-* `dry_run` - (Optional) The dry run.
-* `tls_versions` - (Required) The TLS protocol versions that are supported. Valid values: `TLSv1.0`, `TLSv1.1`, `TLSv1.2` and `TLSv1.3`.
-* `ciphers` - (Required) The supported cipher suites, which are determined by the TLS protocol version.The specified cipher suites must be supported by at least one TLS protocol version that you select.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
+* `security_policy_name` - (Required, String) The name of the resource. The name must be 2 to 128 characters in length and must start with a letter. It can contain digits, periods (.), underscores (_), and hyphens (-).
+* `dry_run` - (Optional, Bool) The dry run.
+* `tls_versions` - (Required, List) The TLS protocol versions that are supported. Valid values: `TLSv1.0`, `TLSv1.1`, `TLSv1.2` and `TLSv1.3`.
+* `ciphers` - (Required, List) The supported cipher suites, which are determined by the TLS protocol version.The specified cipher suites must be supported by at least one TLS protocol version that you select.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Security Policy.
-* `status` - The status of the resource.
+* `status` - (String) The status of the resource.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `update` - (Defaults to 16 mins) Used when update the resource.
 
 ## Import
 

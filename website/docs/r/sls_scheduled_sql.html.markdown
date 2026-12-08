@@ -92,17 +92,17 @@ resource "alicloud_sls_scheduled_sql" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) Job description.
-* `display_name` - (Required) Task display name.
-* `project` - (Required, ForceNew) A short description of struct.
+* `description` - (Optional, String) Job description.
+* `display_name` - (Required, String) Task display name.
+* `project` - (Required, ForceNew, String) A short description of struct.
 * `schedule` - (Required, ForceNew, Set) Schedule type. This field generally does not need to be specified. If you have strict scheduling requirements—for example, running an import job every Monday at 8:00 AM—you can use a cron expression. See [`schedule`](#schedule) below.
 * `scheduled_sql_configuration` - (Required, ForceNew, Set) Task configuration. See [`scheduled_sql_configuration`](#scheduled_sql_configuration) below.
-* `scheduled_sql_name` - (Required, ForceNew) The job name. The naming rules are as follows:
+* `scheduled_sql_name` - (Required, ForceNew, String) The job name. The naming rules are as follows:
   - Job names must be unique within the same project.
   - The name can contain only lowercase letters, digits, hyphens (-), and underscores (_).
   - The name must start and end with a lowercase letter or digit.
   - The length must be between 2 and 64 characters.
-* `status` - (Optional, Computed, Available since v1.271.0) The status of the scheduled SQL job.
+* `status` - (Optional, Computed, String, Available since v1.271.0) The status of the scheduled SQL job.
 
 ---
 
@@ -110,12 +110,12 @@ The following arguments are supported:
 
 The schedule supports the following:
 
-* `cron_expression` - (Optional) Cron expression with a minimum precision of minutes in 24-hour format. For example, 0 0/1 ** * means checking once every hour starting from 00:00. When type is set to Cron, cronExpression must be specified.
+* `cron_expression` - (Optional, String) Cron expression with a minimum precision of minutes in 24-hour format. For example, 0 0/1 ** * means checking once every hour starting from 00:00. When type is set to Cron, cronExpression must be specified.
 * `delay` - (Optional, Int) Delay duration.
-* `interval` - (Optional) Time interval, such as 5m or 1h.
-* `run_immediately` - (Optional) Specifies whether to run the OSS import job immediately after it is created.
-* `time_zone` - (Optional) Time zone.
-* `type` - (Optional) The check frequency type. Log Service checks query and analysis results based on the frequency you configure. Valid values:
+* `interval` - (Optional, String) Time interval, such as 5m or 1h.
+* `run_immediately` - (Optional, Bool) Specifies whether to run the OSS import job immediately after it is created.
+* `time_zone` - (Optional, String) Time zone.
+* `type` - (Optional, String) The check frequency type. Log Service checks query and analysis results based on the frequency you configure. Valid values:
 FixedRate: Checks query and analysis results at fixed intervals.
 Cron: Uses a cron expression to specify the interval and checks query and analysis results accordingly.
 Weekly: Checks query and analysis results once at a fixed time on a specific day of the week.
@@ -128,23 +128,23 @@ Hourly: Checks query and analysis results once every hour.
 
 The scheduled_sql_configuration supports the following:
 
-* `data_format` - (Optional, ForceNew) Write mode.
-* `dest_endpoint` - (Optional) The destination endpoint.
-* `dest_logstore` - (Optional) The destination Logstore.
-* `dest_project` - (Optional) The destination project.
-* `dest_role_arn` - (Optional) Destination write role ARN.
+* `data_format` - (Optional, ForceNew, String) Write mode.
+* `dest_endpoint` - (Optional, String) The destination endpoint.
+* `dest_logstore` - (Optional, String) The destination Logstore.
+* `dest_project` - (Optional, String) The destination project.
+* `dest_role_arn` - (Optional, String) Destination write role ARN.
 * `from_time` - (Optional, ForceNew, Int) The start time of the schedule.
-* `from_time_expr` - (Optional) SQL time window - start.
+* `from_time_expr` - (Optional, String) SQL time window - start.
 * `max_retries` - (Optional, Int) Maximum number of retries.
 * `max_run_time_in_seconds` - (Optional, Int) SQL timeout.
 * `parameters` - (Optional, Map) Parameter configuration.
-* `resource_pool` - (Optional) Resource pool.
-* `role_arn` - (Optional) Source read role ARN.
-* `script` - (Optional) SQL statement.
-* `source_logstore` - (Optional, ForceNew) The source Logstore.
-* `sql_type` - (Optional) SQL type.
+* `resource_pool` - (Optional, String) Resource pool.
+* `role_arn` - (Optional, String) Source read role ARN.
+* `script` - (Optional, String) SQL statement.
+* `source_logstore` - (Optional, ForceNew, String) The source Logstore.
+* `sql_type` - (Optional, String) SQL type.
 * `to_time` - (Optional, ForceNew, Int) Scheduled end time.
-* `to_time_expr` - (Optional) End of the SQL time window.
+* `to_time_expr` - (Optional, String) End of the SQL time window.
 
 ## Attributes Reference
 

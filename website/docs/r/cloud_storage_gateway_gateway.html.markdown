@@ -75,37 +75,37 @@ resource "alicloud_cloud_storage_gateway_gateway" "default" {
 
 The following arguments are supported:
 
-* `storage_bundle_id` - (Required, ForceNew) The ID of the gateway cluster.
-* `type` - (Required, ForceNew) The type of the gateway. Valid values: `File`, `Iscsi`.
-* `location` - (Required, ForceNew) The location of the gateway. Valid values: `Cloud`, `On_Premise`.
-* `gateway_name` - (Required) The name of the gateway. The name must be `1` to `60` characters in length and can contain letters, digits, periods (.), underscores (_), and hyphens (-). It must start with a letter.
-* `gateway_class` - (Optional) The specification of the gateway. Valid values: `Basic`, `Standard`, `Enhanced`, `Advanced`.
+* `storage_bundle_id` - (Required, ForceNew, String) The ID of the gateway cluster.
+* `type` - (Required, ForceNew, String) The type of the gateway. Valid values: `File`, `Iscsi`.
+* `location` - (Required, ForceNew, String) The location of the gateway. Valid values: `Cloud`, `On_Premise`.
+* `gateway_name` - (Required, String) The name of the gateway. The name must be `1` to `60` characters in length and can contain letters, digits, periods (.), underscores (_), and hyphens (-). It must start with a letter.
+* `gateway_class` - (Optional, String) The specification of the gateway. Valid values: `Basic`, `Standard`, `Enhanced`, `Advanced`.
 
   -> **NOTE:** If `location` is set to `Cloud`, `gateway_class` is required. Otherwise, `gateway_class` will be ignored. If `payment_type` is set to `Subscription`, `gateway_class` cannot be modified.
-* `vswitch_id` - (Optional, ForceNew) The ID of the VSwitch.
+* `vswitch_id` - (Optional, ForceNew, String) The ID of the VSwitch.
 
   -> **NOTE:** If `location` is set to `Cloud`, `vswitch_id` is required. Otherwise, `vswitch_id` will be ignored.
-* `public_network_bandwidth` - (Optional, Int) The public bandwidth of the gateway. Default value: `5`. Valid values: `5` to `200`.
+* `public_network_bandwidth` - (Optional, Computed, Int) The public bandwidth of the gateway. Default value: `5`. Valid values: `5` to `200`.
 
   -> **NOTE:** `public_network_bandwidth` is only valid when `location` is `Cloud`. If `payment_type` is set to `Subscription`, `public_network_bandwidth` cannot be modified.
-* `payment_type` - (Optional, ForceNew) The Payment type of gateway. Valid values: `PayAsYouGo`, `Subscription`.
+* `payment_type` - (Optional, ForceNew, String) The Payment type of gateway. Valid values: `PayAsYouGo`, `Subscription`.
 
   -> **NOTE:** Since version 1.233.0, `payment_type` can be set to `Subscription`, but even after the gateway is created by Terraform, you still need to make purchases on the console.
-* `description` - (Optional) The description of the gateway.
+* `description` - (Optional, String) The description of the gateway.
 * `release_after_expiration` - (Optional, Bool, ForceNew) Specifies whether to release the gateway after the subscription expires. Valid values:
   - `true`: The gateway is released after it expires. The gateway becomes unavailable seven days after the gateway expires.
   - `false`: The gateway is not released after it expires. After the gateway expires, its billing method is changed to `PayAsYouGo`.
 
   -> **NOTE:** `release_after_expiration` is only valid when `payment_type` is `Subscription`.
-* `reason_type` - (Optional) The type of the reason why you want to delete the gateway.
-* `reason_detail` - (Optional) The detailed reason why you want to delete the gateway.
+* `reason_type` - (Optional, String) The type of the reason why you want to delete the gateway.
+* `reason_detail` - (Optional, String) The detailed reason why you want to delete the gateway.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Gateway.
-* `status` - The status of the Gateway.
+* `status` - (String) The status of the Gateway.
 
 ## Timeouts
 

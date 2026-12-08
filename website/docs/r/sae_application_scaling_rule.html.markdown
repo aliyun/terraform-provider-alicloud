@@ -135,14 +135,14 @@ resource "alicloud_sae_application_scaling_rule" "default" {
 
 The following arguments are supported:
 
-* `app_id` - (Required, ForceNew) Application ID.
-* `min_ready_instance_ratio` - (Optional) The min ready instance ratio.
-* `min_ready_instances` - (Optional) The min ready instances.
-* `scaling_rule_enable` - (Optional) True whether the auto scaling policy is enabled. The value description is as follows: true: enabled state. false: disabled status. Valid values: `false`, `true`.
-* `scaling_rule_name` - (Required, ForceNew) The name of a custom elastic scaling policy. In the application, the policy name cannot be repeated. It must start with a lowercase letter, and can only contain lowercase letters, numbers, and dashes (-), and no more than 32 characters. After the scaling policy is successfully created, the policy name cannot be modified.
-* `scaling_rule_type` - (Required, ForceNew) Flexible strategy type. Valid values: `mix`, `timing` and `metric`.
+* `app_id` - (Required, ForceNew, String) Application ID.
+* `min_ready_instance_ratio` - (Optional, Int) The min ready instance ratio.
+* `min_ready_instances` - (Optional, Int) The min ready instances.
+* `scaling_rule_enable` - (Optional, Computed, Bool) True whether the auto scaling policy is enabled. The value description is as follows: true: enabled state. false: disabled status. Valid values: `false`, `true`.
+* `scaling_rule_name` - (Required, ForceNew, String) The name of a custom elastic scaling policy. In the application, the policy name cannot be repeated. It must start with a lowercase letter, and can only contain lowercase letters, numbers, and dashes (-), and no more than 32 characters. After the scaling policy is successfully created, the policy name cannot be modified.
+* `scaling_rule_type` - (Required, ForceNew, String) Flexible strategy type. Valid values: `mix`, `timing` and `metric`.
 * `scaling_rule_timer` - (Optional) Configuration of Timing Resilient Policies. See [`scaling_rule_timer`](#scaling_rule_timer) below.
-* `scaling_rule_metric` - (Optional) Monitor the configuration of the indicator elasticity strategy. See [`scaling_rule_metric`](#scaling_rule_metric) below.
+* `scaling_rule_metric` - (Optional) Monitor the configuration of the indicator elasticity strategy. See [`scaling_rule_metric`](#scaling_rule_metric) below. At least one of `scaling_rule_metric` and `scaling_rule_timer` must be specified.
 
 ---
 
@@ -150,9 +150,9 @@ The following arguments are supported:
 
 The scaling_rule_timer supports the following:
 
-* `begin_date` - (Optional) The Start date. When the `begin_date` and `end_date` values are empty. it indicates long-term execution and is the default value.
-* `end_date` - (Optional) The End Date. When the `begin_date` and `end_date` values are empty. it indicates long-term execution and is the default value.
-* `period` - (Optional) The period in which a timed elastic scaling strategy is executed.
+* `begin_date` - (Optional, String) The Start date. When the `begin_date` and `end_date` values are empty. it indicates long-term execution and is the default value.
+* `end_date` - (Optional, String) The End Date. When the `begin_date` and `end_date` values are empty. it indicates long-term execution and is the default value.
+* `period` - (Optional, String) The period in which a timed elastic scaling strategy is executed.
 * `schedules` - (Optional) Resilient Scaling Strategy Trigger Timing. See [`schedules`](#scaling_rule_timer-schedules) below.
 
 ---
@@ -161,14 +161,14 @@ The scaling_rule_timer supports the following:
 
 The schedules supports the following:
 
-* `at_time` - (Optional) Trigger point in time. When supporting format: minutes, for example: `08:00`.
-* `target_replicas` - (Optional) This parameter can specify the number of instances to be applied or the minimum number of surviving instances per deployment. value range [1,50]. ->
+* `at_time` - (Optional, String) Trigger point in time. When supporting format: minutes, for example: `08:00`.
+* `target_replicas` - (Optional, Int) This parameter can specify the number of instances to be applied or the minimum number of surviving instances per deployment. value range [1,50]. ->
 
   -> **NOTE:** The attribute is valid when the attribute `scaling_rule_type` is `timing`.
-* `max_replicas` - (Optional) Maximum number of instances applied. ->
+* `max_replicas` - (Optional, Int) Maximum number of instances applied. ->
 
   -> **NOTE:** The attribute is valid when the attribute `scaling_rule_type` is `mix`.
-* `min_replicas` - (Optional) Minimum number of instances applied. ->
+* `min_replicas` - (Optional, Int) Minimum number of instances applied. ->
 
   -> **NOTE:** The attribute is valid when the attribute `scaling_rule_type` is `mix`.
 
@@ -178,8 +178,8 @@ The schedules supports the following:
 
 The scaling_rule_metric supports the following:
 
-* `max_replicas` - (Optional) Maximum number of instances applied.
-* `min_replicas` - (Optional) Minimum number of instances applied.
+* `max_replicas` - (Optional, Int) Maximum number of instances applied.
+* `min_replicas` - (Optional, Int) Minimum number of instances applied.
 * `metrics` - (Optional) Indicator rule configuration. See [`metrics`](#scaling_rule_metric-metrics) below.
 * `scale_up_rules` - (Optional) Apply expansion rules. See [`scale_up_rules`](#scaling_rule_metric-scale_up_rules) below.
 * `scale_down_rules` - (Optional) Apply shrink rules. See [`scale_down_rules`](#scaling_rule_metric-scale_down_rules) below.
@@ -190,9 +190,9 @@ The scaling_rule_metric supports the following:
 
 The scale_up_rules supports the following:
 
-* `step` - (Optional) Elastic expansion or contraction step size. the maximum number of instances to be scaled in per unit time.
-* `stabilization_window_seconds` - (Optional) Cooling time for expansion or contraction. Valid values: `0` to `3600`. Unit: seconds. The default is `0` seconds.
-* `disabled` - (Optional) Whether shrinkage is prohibited.
+* `step` - (Optional, Int) Elastic expansion or contraction step size. the maximum number of instances to be scaled in per unit time.
+* `stabilization_window_seconds` - (Optional, Int) Cooling time for expansion or contraction. Valid values: `0` to `3600`. Unit: seconds. The default is `0` seconds.
+* `disabled` - (Optional, Bool) Whether shrinkage is prohibited.
 
 ---
 
@@ -200,9 +200,9 @@ The scale_up_rules supports the following:
 
 The scale_down_rules supports the following:
 
-* `step` - (Optional) Elastic expansion or contraction step size. the maximum number of instances to be scaled in per unit time.
-* `stabilization_window_seconds` - (Optional) Cooling time for expansion or contraction. Valid values: `0` to `3600`. Unit: seconds. The default is `0` seconds.
-* `disabled` - (Optional) Whether shrinkage is prohibited.
+* `step` - (Optional, Int) Elastic expansion or contraction step size. the maximum number of instances to be scaled in per unit time.
+* `stabilization_window_seconds` - (Optional, Int) Cooling time for expansion or contraction. Valid values: `0` to `3600`. Unit: seconds. The default is `0` seconds.
+* `disabled` - (Optional, Bool) Whether shrinkage is prohibited.
 
 ---
 
@@ -210,8 +210,8 @@ The scale_down_rules supports the following:
 
 The metrics supports the following:
 
-* `metric_target_average_utilization` - (Optional) According to different `metric_type`, set the target value of the corresponding monitoring index.
-* `metric_type` - (Optional) Monitoring indicator trigger condition. Valid values: `CPU`, `MEMORY`, `tcpActiveConn`, `QPS`, `RT`, `SLB_QPS`, `SLB_RT`, `INTRANET_SLB_QPS` and `INTRANET_SLB_RT`. The values are described as follows:
+* `metric_target_average_utilization` - (Optional, Int) According to different `metric_type`, set the target value of the corresponding monitoring index.
+* `metric_type` - (Optional, String) Monitoring indicator trigger condition. Valid values: `CPU`, `MEMORY`, `tcpActiveConn`, `QPS`, `RT`, `SLB_QPS`, `SLB_RT`, `INTRANET_SLB_QPS` and `INTRANET_SLB_RT`. The values are described as follows:
   - CPU: CPU usage.
   - MEMORY: MEMORY usage.
   - tcpActiveConn: The average number of TCP active connections for a single instance in 30 seconds.
@@ -223,10 +223,10 @@ The metrics supports the following:
   - INTRANET_SLB_RT: The average response time of private network SLB within 15 seconds.
 
   -> **NOTE:** From version 1.206.0, `metric_type` can be set to `QPS`, `RT`, `INTRANET_SLB_QPS`, `INTRANET_SLB_RT`.
-* `slb_id` - (Optional, Available in 1.206.0+) SLB ID.
-* `slb_project` - (Optional, Available in 1.206.0+) The project of the Log Service.
-* `slb_log_store` - (Optional, Available in 1.206.0+) The log store of the Log Service.
-* `vport` - (Optional, Available in 1.206.0+) SLB listening port.
+* `slb_id` - (Optional, String, Available in 1.206.0+) SLB ID.
+* `slb_project` - (Optional, String, Available in 1.206.0+) The project of the Log Service.
+* `slb_log_store` - (Optional, String, Available in 1.206.0+) The log store of the Log Service.
+* `vport` - (Optional, String, Available in 1.206.0+) SLB listening port.
 
 ## Attributes Reference
 

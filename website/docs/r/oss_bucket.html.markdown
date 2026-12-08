@@ -744,25 +744,25 @@ resource "alicloud_oss_bucket" "bucket-accelerate" {
 
 The following arguments are supported:
 
-* `bucket` - (Optional, ForceNew) The name of the bucket. If omitted, Terraform will assign a random and unique name.
-* `acl` - (Optional, Computed, Deprecated since 1.220.0) The [canned ACL](https://www.alibabacloud.com/help/doc-detail/31898.htm) to apply. Can be "private", "public-read" and "public-read-write". This property has been deprecated since 1.220.0, please use the resource `alicloud_oss_bucket_acl` instead.
+* `bucket` - (Optional, ForceNew, Computed, String) The name of the bucket. If omitted, Terraform will assign a random and unique name.
+* `acl` - (Optional, Computed, Deprecated since 1.220.0, String) The [canned ACL](https://www.alibabacloud.com/help/doc-detail/31898.htm) to apply. Can be "private", "public-read" and "public-read-write". This property has been deprecated since 1.220.0, please use the resource `alicloud_oss_bucket_acl` instead.
 * `cors_rule` - (Optional) A rule of  [Cross-Origin Resource Sharing](https://www.alibabacloud.com/help/doc-detail/31903.htm). The items of core rule are no more than 10 for every OSS bucket. See [`cors_rule`](#cors_rule) below.
 * `website` - (Optional) A website configuration. See [`website`](#website) below.
 * `logging` - (Optional) A Settings of [bucket logging](https://www.alibabacloud.com/help/doc-detail/31900.htm). See [`logging`](#logging) below.
-* `logging_isenable` - (Optional, Deprecated from 1.37.0.) The flag of using logging enable container. Defaults true.
+* `logging_isenable` - (Optional, Deprecated from 1.37.0., Bool) The flag of using logging enable container. Defaults true.
 * `referer_config` - (Optional) The configuration of [referer](https://www.alibabacloud.com/help/doc-detail/31901.htm). See [`referer_config`](#referer_config) below.
 * `lifecycle_rule` - (Optional) A configuration of [object lifecycle management](https://www.alibabacloud.com/help/doc-detail/31904.htm). See [`lifecycle_rule`](#lifecycle_rule) below.
-* `policy` - (Optional, Available since 1.41.0) Json format text of bucket policy [bucket policy management](https://www.alibabacloud.com/help/doc-detail/100680.htm).
-* `storage_class` - (Optional, ForceNew) The [storage class](https://www.alibabacloud.com/help/doc-detail/51374.htm) to apply. Can be "Standard", "IA", "Archive", "ColdArchive" and "DeepColdArchive". Defaults to `Standard`. "ColdArchive" is available since 1.203.0. "DeepColdArchive" is available since 1.209.0.
-* `redundancy_type` - (Optional, ForceNew, Available since 1.91.0) The [redundancy type](https://www.alibabacloud.com/help/doc-detail/90589.htm) to enable. Can be "LRS", and "ZRS". Defaults to `LRS`.
+* `policy` - (Optional, String, Available since 1.41.0) Json format text of bucket policy [bucket policy management](https://www.alibabacloud.com/help/doc-detail/100680.htm).
+* `storage_class` - (Optional, ForceNew, String) The [storage class](https://www.alibabacloud.com/help/doc-detail/51374.htm) to apply. Can be "Standard", "IA", "Archive", "ColdArchive" and "DeepColdArchive". Defaults to `Standard`. "ColdArchive" is available since 1.203.0. "DeepColdArchive" is available since 1.209.0.
+* `redundancy_type` - (Optional, ForceNew, String, Available since 1.91.0) The [redundancy type](https://www.alibabacloud.com/help/doc-detail/90589.htm) to enable. Can be "LRS", and "ZRS". Defaults to `LRS`.
 * `server_side_encryption_rule` - (Optional, Available since 1.45.0) A configuration of server-side encryption. See [`server_side_encryption_rule`](#server_side_encryption_rule) below.
-* `tags` - (Optional, Available since 1.45.0) A mapping of tags to assign to the bucket. The items are no more than 10 for a bucket.
+* `tags` - (Optional, Map, Available since 1.45.0) A mapping of tags to assign to the bucket. The items are no more than 10 for a bucket.
 * `versioning` - (Optional, Available since 1.45.0) A state of versioning. See [`versioning`](#versioning) below.
-* `force_destroy` - (Optional, Available since 1.45.0) A boolean that indicates all objects should be deleted from the bucket so that the bucket can be destroyed without error. These objects are not recoverable. Defaults to `false`.
+* `force_destroy` - (Optional, Bool, Available since 1.45.0) A boolean that indicates all objects should be deleted from the bucket so that the bucket can be destroyed without error. These objects are not recoverable. Defaults to `false`.
 * `transfer_acceleration` - (Optional, Available since 1.123.1) A transfer acceleration status of a bucket. See [`transfer_acceleration`](#transfer_acceleration) below.
-* `lifecycle_rule_allow_same_action_overlap` - (Optional, Available since 1.208.1) A boolean that indicates lifecycle rules allow prefix overlap.
-* `access_monitor` - (Optional, Available since 1.208.1) A access monitor status of a bucket. See [`access_monitor`](#access_monitor) below.
-* `resource_group_id` - (Optional, Available since 1.219.0) The ID of the resource group to which the bucket belongs.
+* `lifecycle_rule_allow_same_action_overlap` - (Optional, Bool, Available since 1.208.1) A boolean that indicates lifecycle rules allow prefix overlap.
+* `access_monitor` - (Optional, Computed, Available since 1.208.1) A access monitor status of a bucket. See [`access_monitor`](#access_monitor) below.
+* `resource_group_id` - (Optional, Computed, String, Available since 1.219.0) The ID of the resource group to which the bucket belongs.
 
 ---
 
@@ -770,11 +770,11 @@ The following arguments are supported:
 
 The cors_rule configuration block supports the following:
 
-* `allowed_headers` - (Optional) Specifies which headers are allowed.
-* `allowed_methods` - (Required) Specifies which methods are allowed. Can be GET, PUT, POST, DELETE or HEAD.
-* `allowed_origins` - (Required) Specifies which origins are allowed.
-* `expose_headers` - (Optional) Specifies expose header in the response.
-* `max_age_seconds` - (Optional) Specifies time in seconds that browser can cache the response for a preflight request.
+* `allowed_headers` - (Optional, List) Specifies which headers are allowed.
+* `allowed_methods` - (Required, List) Specifies which methods are allowed. Can be GET, PUT, POST, DELETE or HEAD.
+* `allowed_origins` - (Required, List) Specifies which origins are allowed.
+* `expose_headers` - (Optional, List) Specifies expose header in the response.
+* `max_age_seconds` - (Optional, Int) Specifies time in seconds that browser can cache the response for a preflight request.
 
 ---
 
@@ -782,8 +782,8 @@ The cors_rule configuration block supports the following:
 
 The website configuration block supports the following:
 
-* `index_document` - (Required) Alicloud OSS returns this index document when requests are made to the root domain or any of the subfolders.
-* `error_document` - (Optional) An absolute path to the document to return in case of a 4XX error.
+* `index_document` - (Required, String) Alicloud OSS returns this index document when requests are made to the root domain or any of the subfolders.
+* `error_document` - (Optional, String) An absolute path to the document to return in case of a 4XX error.
 
 ---
 
@@ -791,8 +791,8 @@ The website configuration block supports the following:
 
 The logging configuration block supports the following:
 
-* `target_bucket` - (Required) The name of the bucket that will receive the log objects.
-* `target_prefix` - (Optional) To specify a key prefix for log objects.
+* `target_bucket` - (Required, String) The name of the bucket that will receive the log objects.
+* `target_prefix` - (Optional, String) To specify a key prefix for log objects.
 
 ---
 
@@ -800,8 +800,8 @@ The logging configuration block supports the following:
 
 The referer_config configuration block supports the following:
 
-* `allow_empty` - (Optional, Type: bool) Allows referer to be empty. Defaults false.
-* `referers` - (Required, Type: list) The list of referer.
+* `allow_empty` - (Optional, Computed, Type: bool, Bool) Allows referer to be empty. Defaults false.
+* `referers` - (Required, Type: list, List) The list of referer.
 
 ---
 
@@ -809,15 +809,15 @@ The referer_config configuration block supports the following:
 
 The lifecycle_rule configuration block supports the following:
 
-* `id` - (Optional) Unique identifier for the rule. If omitted, OSS bucket will assign a unique name.
-* `prefix` - (Optional, Available since v1.90.0) Object key prefix identifying one or more objects to which the rule applies. Default value is null, the rule applies to all objects in a bucket.
-* `enabled` - (Required, Type: bool) Specifies lifecycle rule status.
+* `id` - (Optional, Computed, String) Unique identifier for the rule. If omitted, OSS bucket will assign a unique name.
+* `prefix` - (Optional, String, Available since v1.90.0) Object key prefix identifying one or more objects to which the rule applies. Default value is null, the rule applies to all objects in a bucket.
+* `enabled` - (Required, Type: bool, Bool) Specifies lifecycle rule status.
 * `expiration` - (Optional, Type: set) Specifies a period in the object's expire. See [`expiration`](#lifecycle_rule-expiration) below.
 * `transitions` - (Optional, Type: set, Available since 1.62.1) Specifies the time when an object is converted to the IA or archive storage class during a valid life cycle. See [`transitions`](#lifecycle_rule-transitions) below.
 * `abort_multipart_upload` - (Optional, Type: set, Available since 1.121.2) Specifies the number of days after initiating a multipart upload when the multipart upload must be completed. See [`abort_multipart_upload`](#lifecycle_rule-abort_multipart_upload) below.
 * `noncurrent_version_expiration` - (Optional, Type: set, Available since 1.121.2) Specifies when noncurrent object versions expire. See [`noncurrent_version_expiration`](#lifecycle_rule-noncurrent_version_expiration) below.
 * `noncurrent_version_transition` - (Optional, Type: set, Available since 1.121.2) Specifies when noncurrent object versions transitions. See [`noncurrent_version_transition`](#lifecycle_rule-noncurrent_version_transition) below.
-* `tags` - (Optional, Available since 1.209.0) Key-value map of resource tags. All of these tags must exist in the object's tag set in order for the rule to apply.
+* `tags` - (Optional, Map, Available since 1.209.0) Key-value map of resource tags. All of these tags must exist in the object's tag set in order for the rule to apply.
 * `filter` - (Optional, Available since 1.209.1) Configuration block used to identify objects that a Lifecycle rule applies to. See [`filter`](#lifecycle_rule-filter) below.
 
 `NOTE`: At least one of expiration, transitions, abort_multipart_upload, noncurrent_version_expiration and noncurrent_version_transition should be configured.
@@ -828,10 +828,10 @@ The lifecycle_rule configuration block supports the following:
 
 The expiration configuration block supports the following:
 
-* `date` - (Optional) Specifies the date after which you want the corresponding action to take effect. The value obeys ISO8601 format like `2017-03-09`.
-* `days` - (Optional, Type: int) Specifies the number of days after object creation when the specific rule action takes effect.
-* `created_before_date` - (Optional, Available since 1.121.2) Specifies the time before which the rules take effect. The date must conform to the ISO8601 format and always be UTC 00:00. For example: 2002-10-11T00:00:00.000Z indicates that objects updated before 2002-10-11T00:00:00.000Z are deleted or converted to another storage class, and objects updated after this time (including this time) are not deleted or converted.
-* `expired_object_delete_marker` - (Optional, Type: bool, Available since 1.121.2) On a versioned bucket (versioning-enabled or versioning-suspended bucket), you can add this element in the lifecycle configuration to direct OSS to delete expired object delete markers. This cannot be specified with Days, Date or CreatedBeforeDate in a Lifecycle Expiration Policy.
+* `date` - (Optional, String) Specifies the date after which you want the corresponding action to take effect. The value obeys ISO8601 format like `2017-03-09`.
+* `days` - (Optional, Type: int, Int) Specifies the number of days after object creation when the specific rule action takes effect.
+* `created_before_date` - (Optional, String, Available since 1.121.2) Specifies the time before which the rules take effect. The date must conform to the ISO8601 format and always be UTC 00:00. For example: 2002-10-11T00:00:00.000Z indicates that objects updated before 2002-10-11T00:00:00.000Z are deleted or converted to another storage class, and objects updated after this time (including this time) are not deleted or converted.
+* `expired_object_delete_marker` - (Optional, Type: bool, Bool, Available since 1.121.2) On a versioned bucket (versioning-enabled or versioning-suspended bucket), you can add this element in the lifecycle configuration to direct OSS to delete expired object delete markers. This cannot be specified with Days, Date or CreatedBeforeDate in a Lifecycle Expiration Policy.
 
 `NOTE`: One and only one of "date", "days", "created_before_date" and "expired_object_delete_marker" can be specified in one expiration configuration.
 
@@ -841,11 +841,11 @@ The expiration configuration block supports the following:
 
 The transitions configuration block supports the following:
 
-* `created_before_date` - (Optional) Specifies the time before which the rules take effect. The date must conform to the ISO8601 format and always be UTC 00:00. For example: 2002-10-11T00:00:00.000Z indicates that objects updated before 2002-10-11T00:00:00.000Z are deleted or converted to another storage class, and objects updated after this time (including this time) are not deleted or converted.
-* `days` - (Optional, Type: int) Specifies the number of days after object creation when the specific rule action takes effect.
-* `storage_class` - (Required) Specifies the storage class that objects that conform to the rule are converted into. The storage class of the objects in a bucket of the IA storage class can be converted into Archive but cannot be converted into Standard. Values: `IA`, `Archive`, `ColdArchive`, `DeepColdArchive`. ColdArchive is available since 1.203.0. DeepColdArchive is available since 1.209.0.
-* `is_access_time` - (Optional, Type: bool, Available since 1.208.1) Specifies whether the lifecycle rule applies to objects based on their last access time. If set to `true`, the rule applies to objects based on their last access time; if set to `false`, the rule applies to objects based on their last modified time. If configure the rule based on the last access time, please enable `access_monitor` first.
-* `return_to_std_when_visit` - (Optional, Type: bool, Available since 1.208.1) Specifies whether to convert the storage class of non-Standard objects back to Standard after the objects are accessed. It takes effect only when the IsAccessTime parameter is set to true. If set to `true`, converts the storage class of the objects to Standard; if set to `false`, does not convert the storage class of the objects to Standard.
+* `created_before_date` - (Optional, String) Specifies the time before which the rules take effect. The date must conform to the ISO8601 format and always be UTC 00:00. For example: 2002-10-11T00:00:00.000Z indicates that objects updated before 2002-10-11T00:00:00.000Z are deleted or converted to another storage class, and objects updated after this time (including this time) are not deleted or converted.
+* `days` - (Optional, Type: int, Int) Specifies the number of days after object creation when the specific rule action takes effect.
+* `storage_class` - (Required, String) Specifies the storage class that objects that conform to the rule are converted into. The storage class of the objects in a bucket of the IA storage class can be converted into Archive but cannot be converted into Standard. Values: `IA`, `Archive`, `ColdArchive`, `DeepColdArchive`. ColdArchive is available since 1.203.0. DeepColdArchive is available since 1.209.0.
+* `is_access_time` - (Optional, Type: bool, Bool, Available since 1.208.1) Specifies whether the lifecycle rule applies to objects based on their last access time. If set to `true`, the rule applies to objects based on their last access time; if set to `false`, the rule applies to objects based on their last modified time. If configure the rule based on the last access time, please enable `access_monitor` first.
+* `return_to_std_when_visit` - (Optional, Type: bool, Bool, Available since 1.208.1) Specifies whether to convert the storage class of non-Standard objects back to Standard after the objects are accessed. It takes effect only when the IsAccessTime parameter is set to true. If set to `true`, converts the storage class of the objects to Standard; if set to `false`, does not convert the storage class of the objects to Standard.
 `NOTE`: One and only one of "created_before_date" and "days" can be specified in one transition configuration.
 
 ---
@@ -854,8 +854,8 @@ The transitions configuration block supports the following:
 
 The abort_multipart_upload configuration block supports the following:
 
-* `created_before_date` - (Optional) Specifies the time before which the rules take effect. The date must conform to the ISO8601 format and always be UTC 00:00. For example: 2002-10-11T00:00:00.000Z indicates that parts created before 2002-10-11T00:00:00.000Z are deleted, and parts created after this time (including this time) are not deleted.
-* `days` - (Optional, Type: int) Specifies the number of days after object creation when the specific rule action takes effect.
+* `created_before_date` - (Optional, String) Specifies the time before which the rules take effect. The date must conform to the ISO8601 format and always be UTC 00:00. For example: 2002-10-11T00:00:00.000Z indicates that parts created before 2002-10-11T00:00:00.000Z are deleted, and parts created after this time (including this time) are not deleted.
+* `days` - (Optional, Type: int, Int) Specifies the number of days after object creation when the specific rule action takes effect.
 
 `NOTE`: One and only one of "created_before_date" and "days" can be specified in one abort_multipart_upload configuration.
 
@@ -865,7 +865,7 @@ The abort_multipart_upload configuration block supports the following:
 
 The noncurrent_version_expiration configuration block supports the following:
 
-* `days` - (Required, Type: int) Specifies the number of days noncurrent object versions expire.
+* `days` - (Required, Type: int, Int) Specifies the number of days noncurrent object versions expire.
 
 ---
 
@@ -873,10 +873,10 @@ The noncurrent_version_expiration configuration block supports the following:
 
 The noncurrent_version_transition configuration block supports the following:
 
-* `days` - (Required, Type: int) Specifies the number of days noncurrent object versions transition.
+* `days` - (Required, Type: int, Int) Specifies the number of days noncurrent object versions transition.
 * `storage_class` - (Required, String) Specifies the storage class that objects that conform to the rule are converted into. The storage class of the objects in a bucket of the IA storage class can be converted into Archive but cannot be converted into Standard. For [OSS lifecycle transitions](https://www.alibabacloud.com/help/en/oss/developer-reference/putbucketlifecycle), use the service-supported targets. Valid values: `IA`, `Archive`, `ColdArchive`, `DeepColdArchive`. The provider also accepts `Standard` during configuration validation, but OSS does not document it as a transition target. Use `return_to_std_when_visit` with `is_access_time` to restore Standard storage after access. ColdArchive is available since 1.203.0. DeepColdArchive is available since 1.209.0.
-* `is_access_time` - (Optional, Type: bool, Available since 1.208.1) Specifies whether the lifecycle rule applies to objects based on their last access time. If set to `true`, the rule applies to objects based on their last access time; if set to `false`, the rule applies to objects based on their last modified time. If configure the rule based on the last access time, please enable `access_monitor` first.
-* `return_to_std_when_visit` - (Optional, Type: bool, Available since 1.208.1) Specifies whether to convert the storage class of non-Standard objects back to Standard after the objects are accessed. It takes effect only when the IsAccessTime parameter is set to true. If set to `true`, converts the storage class of the objects to Standard; if set to `false`, does not convert the storage class of the objects to Standard.
+* `is_access_time` - (Optional, Type: bool, Bool, Available since 1.208.1) Specifies whether the lifecycle rule applies to objects based on their last access time. If set to `true`, the rule applies to objects based on their last access time; if set to `false`, the rule applies to objects based on their last modified time. If configure the rule based on the last access time, please enable `access_monitor` first.
+* `return_to_std_when_visit` - (Optional, Type: bool, Bool, Available since 1.208.1) Specifies whether to convert the storage class of non-Standard objects back to Standard after the objects are accessed. It takes effect only when the IsAccessTime parameter is set to true. If set to `true`, converts the storage class of the objects to Standard; if set to `false`, does not convert the storage class of the objects to Standard.
 
 ---
 
@@ -885,8 +885,8 @@ The noncurrent_version_transition configuration block supports the following:
 The filter configuration block supports the following:
 
 * `not`- (Optional) The condition that is matched by objects to which the lifecycle rule does not apply. See [`not`](#lifecycle_rule-filter-not) below.
-* `object_size_greater_than` - (Optional) Minimum object size (in bytes) to which the rule applies.
-* `object_size_less_than` - (Optional) Maximum object size (in bytes) to which the rule applies.
+* `object_size_greater_than` - (Optional, Int) Minimum object size (in bytes) to which the rule applies.
+* `object_size_less_than` - (Optional, Int) Maximum object size (in bytes) to which the rule applies.
 
 ---
 
@@ -894,7 +894,7 @@ The filter configuration block supports the following:
 
 The not configuration block supports the following:
 
-* `prefix` - (Optional) The prefix in the names of the objects to which the lifecycle rule does not apply.
+* `prefix` - (Optional, String) The prefix in the names of the objects to which the lifecycle rule does not apply.
 * `tag` - (Optional) The tag of the objects to which the lifecycle rule does not apply. See [`tag`](#lifecycle_rule-filter-not-tag) below.
 
 ---
@@ -903,8 +903,8 @@ The not configuration block supports the following:
 
 The tag configuration block supports the following:
 
-* `key` - (Required) The key of the tag that is specified for the objects.
-* `value` - (Required) The value of the tag that is specified for the objects.
+* `key` - (Required, String) The key of the tag that is specified for the objects.
+* `value` - (Required, String) The value of the tag that is specified for the objects.
 
 ---
 
@@ -912,9 +912,9 @@ The tag configuration block supports the following:
 
 The server_side_encryption_rule configuration block supports the following:
 
-* `sse_algorithm` - (Required) The server-side encryption algorithm to use. Possible values: `AES256` and `KMS`.
-* `kms_master_key_id` - (Optional, Available since 1.92.0) The alibaba cloud KMS master key ID used for the SSE-KMS encryption.
-* `kms_data_encryption` - (Optional, Available since 1.246.0) The algorithm used to encrypt objects. If this element is not specified, objects are encrypted with AES256. This element is valid only when the value of SSEAlgorithm is set to KMS. Valid values: `SM4`.
+* `sse_algorithm` - (Required, String) The server-side encryption algorithm to use. Possible values: `AES256` and `KMS`.
+* `kms_master_key_id` - (Optional, String, Available since 1.92.0) The alibaba cloud KMS master key ID used for the SSE-KMS encryption.
+* `kms_data_encryption` - (Optional, String, Available since 1.246.0) The algorithm used to encrypt objects. If this element is not specified, objects are encrypted with AES256. This element is valid only when the value of SSEAlgorithm is set to KMS. Valid values: `SM4`.
 
 ---
 
@@ -922,7 +922,7 @@ The server_side_encryption_rule configuration block supports the following:
 
 The versioning configuration block supports the following:
 
-* `status` - (Required) Specifies the versioning state of a bucket. Valid values: `Enabled` and `Suspended`.
+* `status` - (Required, String) Specifies the versioning state of a bucket. Valid values: `Enabled` and `Suspended`.
 
 ---
 
@@ -930,7 +930,7 @@ The versioning configuration block supports the following:
 
 The transfer_acceleration configuration block supports the following:
 
-* `enabled` - (Required, Type: bool) Specifies the accelerate status of a bucket.
+* `enabled` - (Required, Type: bool, Bool) Specifies the accelerate status of a bucket.
 
 ---
 
@@ -938,18 +938,18 @@ The transfer_acceleration configuration block supports the following:
 
 The access_monitor configuration block supports the following:
 
-* `status` - (Optional) The access monitor state of a bucket. If you want to manage objects based on the last access time of the objects, specifies the status to `Enabled`. Valid values: `Enabled` and `Disabled`.
+* `status` - (Optional, Computed, String) The access monitor state of a bucket. If you want to manage objects based on the last access time of the objects, specifies the status to `Enabled`. Valid values: `Enabled` and `Disabled`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The name of the bucket.
-* `creation_date` - The creation date of the bucket.
-* `extranet_endpoint` - The extranet access endpoint of the bucket.
-* `intranet_endpoint` - The intranet access endpoint of the bucket.
-* `location` - The location of the bucket.
-* `owner` - The bucket owner.
+* `creation_date` - (String) The creation date of the bucket.
+* `extranet_endpoint` - (String) The extranet access endpoint of the bucket.
+* `intranet_endpoint` - (String) The intranet access endpoint of the bucket.
+* `location` - (String) The location of the bucket.
+* `owner` - (String) The bucket owner.
 
 ## Import
 

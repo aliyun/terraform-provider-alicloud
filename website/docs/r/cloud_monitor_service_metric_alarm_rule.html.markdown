@@ -70,14 +70,14 @@ The following arguments are supported:
 
   -> **NOTE:**  Single-metric and multi-metric conditions are mutually exclusive and cannot be configured simultaneously.
   See [`composite_expression`](#composite_expression) below.
-* `contact_groups` - (Required, ForceNew) Alarm contact groups. Alarm notifications are sent to the contacts in these groups.
+* `contact_groups` - (Required, ForceNew, String) Alarm contact groups. Alarm notifications are sent to the contacts in these groups.
 
   -> **NOTE:**  An alarm contact group is a collection of one or more alarm contacts. For information about how to create alarm contacts and alarm contact groups, see [PutContact](https://help.aliyun.com/document_detail/114923.html) and [PutContactGroup](https://help.aliyun.com/document_detail/114929.html).
 
-* `effective_interval` - (Optional) The time range during which the alert rule is effective.
-* `email_subject` - (Optional) Subject of alert emails.
+* `effective_interval` - (Optional, Computed, String) The time range during which the alert rule is effective.
+* `email_subject` - (Optional, Computed, String) Subject of alert emails.
 * `escalations` - (Optional, Set) The trigger conditions for alert levels. See [`escalations`](#escalations) below.
-* `interval` - (Optional) The trigger interval of the alarm rule. Unit: seconds.
+* `interval` - (Optional, Computed, String) The trigger interval of the alarm rule. Unit: seconds.
 
   -> **NOTE:** For information about how to query the statistical period of a metric, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
 
@@ -87,26 +87,26 @@ The following arguments are supported:
 
   -> **NOTE:**  This feature is equivalent to the Label in Prometheus alerts.
   See [`labels`](#labels) below.
-* `metric_alarm_rule_id` - (Required, ForceNew) The ID of the alarm rule.
+* `metric_alarm_rule_id` - (Required, ForceNew, String) The ID of the alarm rule.
 
 You can specify a new alarm rule ID or use an existing alarm rule ID from CloudMonitor. For information about how to query alarm rule IDs, see [DescribeMetricRuleList](https://help.aliyun.com/document_detail/114941.html).
 
 -> **NOTE:**  Specifying a new alarm rule ID creates a threshold-based alarm rule.
 
-* `metric_name` - (Required, ForceNew) The name of the metric. For information about how to query metric names, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
+* `metric_name` - (Required, ForceNew, String) The name of the metric. For information about how to query metric names, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
 
   -> **NOTE:**  When you create a Prometheus alert rule for Enterprise Cloud Monitoring, this parameter specifies the metric store name. For information about how to obtain the metric store name, see [DescribeHybridMonitorNamespaceList](https://help.aliyun.com/document_detail/428880.html).
 
-* `namespace` - (Required, ForceNew) The namespace of the cloud service metric data. For information about how to query the namespace of a cloud service, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
+* `namespace` - (Required, ForceNew, String) The namespace of the cloud service metric data. For information about how to query the namespace of a cloud service, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
 
   -> **NOTE:**  When you create a Prometheus alert rule for Enterprise Cloud Monitoring, this parameter must be set to `acs_prometheus`.
 
-* `no_data_policy` - (Optional, Computed) The policy to apply when no monitoring data is available. Valid values:
+* `no_data_policy` - (Optional, Computed, String) The policy to apply when no monitoring data is available. Valid values:
   - KEEP_LAST_STATE (default): No action is taken.
   - INSUFFICIENT_DATA: The alert status is set to "Insufficient Data."
   - OK: The alert status is set to "OK."
-* `no_effective_interval` - (Optional) The time range during which the alarm rule is inactive.
-* `period` - (Optional) The statistical period of the metric. Unit: seconds. By default, this is the original reporting period of the metric.
+* `no_effective_interval` - (Optional, Computed, String) The time range during which the alarm rule is inactive.
+* `period` - (Optional, Computed, String) The statistical period of the metric. Unit: seconds. By default, this is the original reporting period of the metric.
 
   -> **NOTE:**  For information about how to query the statistical period of a metric, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
 
@@ -114,24 +114,24 @@ You can specify a new alarm rule ID or use an existing alarm rule ID from CloudM
 
   -> **NOTE:**  You must specify this parameter only when you create a Prometheus alert rule for Enterprise Cloud Monitor.
   See [`prometheus`](#prometheus) below.
-* `resources` - (Required) Resource information, for example: `[{"instanceId":"i-uf6j91r34rnwawoo****"}]`, `[{"userId":"100931896542****"}]`.
+* `resources` - (Required, String) Resource information, for example: `[{"instanceId":"i-uf6j91r34rnwawoo****"}]`, `[{"userId":"100931896542****"}]`.
 For dimensions supported in resource information, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
-* `rule_name` - (Required, ForceNew) Alert rule name.
+* `rule_name` - (Required, ForceNew, String) Alert rule name.
 
 You can enter a new alert rule name or use an existing alert rule name in CloudMonitor. For information about how to query alert rule names, see [DescribeMetricRuleList](https://help.aliyun.com/document_detail/114941.html).
 
 -> **NOTE:**  Entering a new alert rule name creates a threshold-based alert rule.
 
-* `send_ok` - (Optional, Computed) Specifies whether to send recovery notifications.
-* `silence_time` - (Optional) Channel silence period. Unit: seconds. Default value: `86400`.
+* `send_ok` - (Optional, Computed, Bool) Specifies whether to send recovery notifications.
+* `silence_time` - (Optional, Computed, String) Channel silence period. Unit: seconds. Default value: `86400`.
 
   -> **NOTE:**  The channel silence period specifies how long to wait before resending an alarm notification if the alarm condition has not returned to normal after the initial alarm.
 
-* `status` - (Optional, Computed) The enabled status of the alarm rule. Valid values:
+* `status` - (Optional, Computed, Bool) The enabled status of the alarm rule. Valid values:
   - true: enabled.
   - false: disabled.
 * `targets` - (Optional, Computed, Set, Available since v1.288.0) The push channels that receive the alert, in addition to the alert contact groups. Up to 5 targets are supported. See [`targets`](#targets) below.
-* `webhook` - (Optional) The URL address specified for callback when an alert is triggered. A POST request is sent to this URL.
+* `webhook` - (Optional, String) The URL address specified for callback when an alert is triggered. A POST request is sent to this URL.
 
 ---
 
@@ -140,14 +140,14 @@ You can enter a new alert rule name or use an existing alert rule name in CloudM
 The composite_expression supports the following:
 
 * `expression_list` - (Optional, Set) A list of alert conditions created using standard expressions. See [`expression_list`](#composite_expression-expression_list) below.
-* `expression_list_join` - (Optional) The logical relationship between multiple metric-based alert conditions. Valid values:
+* `expression_list_join` - (Optional, String) The logical relationship between multiple metric-based alert conditions. Valid values:
   - `&&`: An alert is triggered only when all metrics meet their respective alert conditions. That is, an alert is triggered only when every expression in ExpressionList evaluates to `true`.
   - `||`: An alert is triggered as soon as any one metric meets its alert condition.
-* `expression_raw` - (Optional) The alert condition created by an expression. This includes, but is not limited to, the following scenarios:
+* `expression_raw` - (Optional, String) The alert condition created by an expression. This includes, but is not limited to, the following scenarios:
   - Configure an alert blacklist for specific resources. For example: `$instanceId != 'i-io8kfvcpp7x5****' && $Average > 50` means that even if the `Average` metric of instance `i-io8kfvcpp7x5****` in the alert rule exceeds 50, no alert will be triggered.
   - Set a special alert threshold for a specified instance in the rule. For example: `$Average > ($instanceId == 'i-io8kfvcpp7x5****' ? 80 : 50)` means that an alert is triggered only when the `Average` metric of instance `i-io8kfvcpp7x5****` exceeds 80, while for other instances, an alert is triggered when their `Average` exceeds 50.
   - Limit the number of instances exceeding the threshold in the rule. For example: `count($Average > 20) > 3` means that an alert is triggered only when more than three instances in the alert rule have an `Average` metric greater than 20.
-* `level` - (Optional) The alert severity level. Valid values:
+* `level` - (Optional, String) The alert severity level. Valid values:
   - CRITICAL: Critical.
   - WARN: Warning.
   - INFO: Information.
@@ -159,7 +159,7 @@ The composite_expression supports the following:
 
 The composite_expression-expression_list supports the following:
 
-* `comparison_operator` - (Optional) Threshold comparison operator. Valid values:
+* `comparison_operator` - (Optional, String) Threshold comparison operator. Valid values:
   - GreaterThanOrEqualToThreshold: greater than or equal to
   - GreaterThanThreshold: greater than
   - LessThanOrEqualToThreshold: less than or equal to
@@ -171,10 +171,10 @@ The composite_expression-expression_list supports the following:
   - LessThanLastWeek: lower than the same time last week
   - GreaterThanLastPeriod: higher than the previous period
   - LessThanLastPeriod: lower than the previous period
-* `metric_name` - (Optional) The name of the cloud service metric.
+* `metric_name` - (Optional, String) The name of the cloud service metric.
 * `period` - (Optional, Int) Aggregation period of the metric.
 Unit: seconds.
-* `statistics` - (Optional) Statistical method of the metric. Valid values:
+* `statistics` - (Optional, String) Statistical method of the metric. Valid values:
   - $Maximum: maximum value.
   - $Minimum: minimum value.
   - $Average: average value.
@@ -182,7 +182,7 @@ Unit: seconds.
 
   -> **NOTE:**  `$` is the unified prefix symbol for metrics. For supported cloud services, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
 
-* `threshold` - (Optional) Alert threshold.
+* `threshold` - (Optional, String) Alert threshold.
 
 ---
 
@@ -200,7 +200,7 @@ The escalations supports the following:
 
 The escalations-critical supports the following:
 
-* `comparison_operator` - (Optional) The comparison operator for the Critical-level threshold. Valid values:
+* `comparison_operator` - (Optional, String) The comparison operator for the Critical-level threshold. Valid values:
   - GreaterThanOrEqualToThreshold: greater than or equal to
   - GreaterThanThreshold: greater than
   - LessThanOrEqualToThreshold: less than or equal to
@@ -212,8 +212,8 @@ The escalations-critical supports the following:
   - LessThanLastWeek: decreased compared to the same time last week
   - GreaterThanLastPeriod: increased compared to the previous period
   - LessThanLastPeriod: decreased compared to the previous period
-* `statistics` - (Optional) Statistical method for Critical-level alerts.
-* `threshold` - (Optional) Threshold for Critical-level alerts.
+* `statistics` - (Optional, String) Statistical method for Critical-level alerts.
+* `threshold` - (Optional, String) Threshold for Critical-level alerts.
 * `times` - (Optional, Int) The number of consecutive occurrences required to trigger a Critical-level alarm. An alarm is triggered only when the metric exceeds the threshold for this specified number of consecutive times.
 
 ---
@@ -222,7 +222,7 @@ The escalations-critical supports the following:
 
 The escalations-info supports the following:
 
-* `comparison_operator` - (Optional) Comparison operator for Info-level thresholds. Valid values:
+* `comparison_operator` - (Optional, String) Comparison operator for Info-level thresholds. Valid values:
   - GreaterThanOrEqualToThreshold: Greater than or equal to
   - GreaterThanThreshold: Greater than
   - LessThanOrEqualToThreshold: Less than or equal to
@@ -234,8 +234,8 @@ The escalations-info supports the following:
   - LessThanLastWeek: Decreased compared to the same time last week
   - GreaterThanLastPeriod: Increased compared to the previous period
   - LessThanLastPeriod: Decreased compared to the previous period
-* `statistics` - (Optional) Statistical method used for Info-level alerts.
-* `threshold` - (Optional) Threshold value for Info-level alerts.
+* `statistics` - (Optional, String) Statistical method used for Info-level alerts.
+* `threshold` - (Optional, String) Threshold value for Info-level alerts.
 * `times` - (Optional, Int) Number of consecutive occurrences required to trigger an Info-level alert. The alert is triggered only when the metric exceeds the threshold for this specified number of consecutive times.
 
 ---
@@ -244,7 +244,7 @@ The escalations-info supports the following:
 
 The escalations-warn supports the following:
 
-* `comparison_operator` - (Optional) Comparison operator for the Warn-level threshold. Valid values:
+* `comparison_operator` - (Optional, String) Comparison operator for the Warn-level threshold. Valid values:
   - GreaterThanOrEqualToThreshold: greater than or equal to
   - GreaterThanThreshold: greater than
   - LessThanOrEqualToThreshold: less than or equal to
@@ -256,8 +256,8 @@ The escalations-warn supports the following:
   - LessThanLastWeek: lower than the same time last week
   - GreaterThanLastPeriod: higher than the previous period
   - LessThanLastPeriod: lower than the previous period
-* `statistics` - (Optional) Statistical method for Warn-level alerts.
-* `threshold` - (Optional) Threshold for Warn-level alerts.
+* `statistics` - (Optional, String) Statistical method for Warn-level alerts.
+* `threshold` - (Optional, String) Threshold for Warn-level alerts.
 * `times` - (Optional, Int) Number of consecutive occurrences required to trigger a Warn-level alert. The alert is triggered only if the metric exceeds the threshold for this number of consecutive times.
 
 ---
@@ -266,8 +266,8 @@ The escalations-warn supports the following:
 
 The labels supports the following:
 
-* `key` - (Optional) The tag key.
-* `value` - (Optional) Label value.
+* `key` - (Optional, String) The tag key.
+* `value` - (Optional, String) Label value.
 
   -> **NOTE:**  The label value supports template parameters, which are replaced with actual label values.
 
@@ -281,11 +281,11 @@ The prometheus supports the following:
 
   -> **NOTE:**  This feature is equivalent to Annotations in Prometheus.
   See [`annotations`](#prometheus-annotations) below.
-* `level` - (Optional) Alert severity level. Valid values:
+* `level` - (Optional, String) Alert severity level. Valid values:
   - CRITICAL: Critical
   - WARN: Warning
   - INFO: Information
-* `prom_ql` - (Optional) The PromQL query statement.
+* `prom_ql` - (Optional, String) The PromQL query statement.
 
   -> **NOTE:**  The data retrieved by the PromQL query statement is used as alert data. Include the alert threshold in this statement.
 
@@ -297,8 +297,8 @@ The prometheus supports the following:
 
 The prometheus-annotations supports the following:
 
-* `key` - (Optional) The key of the annotation.
-* `value` - (Optional) The value of the annotation.
+* `key` - (Optional, String) The key of the annotation.
+* `value` - (Optional, String) The value of the annotation.
 
 ---
 
@@ -306,23 +306,23 @@ The prometheus-annotations supports the following:
 
 The targets supports the following:
 
-* `target_id` - (Optional) The ID of the alert trigger target. It only needs to be unique within the alert rule. The API rejects a target that omits it.
-* `arn` - (Optional) The Alibaba Cloud Resource Name (ARN) of the resource that receives the alert. The API rejects a target that omits it. Simple Message Queue (formerly MNS) (SMQ), Auto Scaling, Simple Log Service and Function Compute are supported:
+* `target_id` - (Optional, String) The ID of the alert trigger target. It only needs to be unique within the alert rule. The API rejects a target that omits it.
+* `arn` - (Optional, String) The Alibaba Cloud Resource Name (ARN) of the resource that receives the alert. The API rejects a target that omits it. Simple Message Queue (formerly MNS) (SMQ), Auto Scaling, Simple Log Service and Function Compute are supported:
   - SMQ: `acs:mns:{regionId}:{userId}:/{Resource type}/{Resource name}/message`. {regionId}: the region ID of the SMQ queue or topic. {userId}: the ID of the Alibaba Cloud account that owns the resource. {Resource type}: the type of the resource that receives the alert. Valid values: `queues`, `topics`. {Resource name}: the queue name if the resource type is queues, or the topic name if the resource type is topics.
   - Auto Scaling: `acs:ess:{regionId}:{userId}:scalingGroupId/{Scaling group ID}:scalingRuleId/{Scaling rule ID}`
   - Simple Log Service: `acs:log:{regionId}:{userId}:project/{Project name}/logstore/{Logstore name}`
   - Function Compute: `acs:fc:{regionId}:{userId}:services/{Service name}/functions/{Function name}`
-* `level` - (Optional, Computed) The level of the alert. Valid values: `INFO`, `WARN`, `CRITICAL`. The value is matched case-insensitively, so `Info`, `Warn` and `Critical` are accepted as well.
-* `json_params` - (Optional) The parameters of the alert callback, in the JSON format.
+* `level` - (Optional, Computed, String) The level of the alert. Valid values: `INFO`, `WARN`, `CRITICAL`. The value is matched case-insensitively, so `Info`, `Warn` and `Critical` are accepted as well.
+* `json_params` - (Optional, String) The parameters of the alert callback, in the JSON format.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `dimensions` - The monitoring dimensions for the specified resource.
+* `dimensions` - (String) The monitoring dimensions for the specified resource.
 * `escalations` - The trigger conditions for alert levels.
-* `source_type` - The type of the alarm rule.
+* `source_type` - (String) The type of the alarm rule.
 
 ---
 
@@ -340,7 +340,7 @@ The escalations supports the following attributes:
 
 The critical supports the following attributes:
 
-* `pre_condition` - The precondition for triggering a Critical-level alarm.
+* `pre_condition` - (String) The precondition for triggering a Critical-level alarm.
 
 ---
 
@@ -348,7 +348,7 @@ The critical supports the following attributes:
 
 The info supports the following attributes:
 
-* `pre_condition` - Precondition for triggering an Info-level alert.
+* `pre_condition` - (String) Precondition for triggering an Info-level alert.
 
 ---
 
@@ -356,7 +356,7 @@ The info supports the following attributes:
 
 The warn supports the following attributes:
 
-* `pre_condition` - Precondition for triggering a Warn-level alert.
+* `pre_condition` - (String) Precondition for triggering a Warn-level alert.
 
 ## Timeouts
 

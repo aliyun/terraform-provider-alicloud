@@ -50,16 +50,16 @@ resource "alicloud_oos_state_configuration" "default" {
 
 The following arguments are supported:
 
-* `configure_mode` - (Optional, Computed) Configuration mode. Valid values: `ApplyAndAutoCorrect`, `ApplyAndMonitor`, `ApplyOnly`.
-* `description` - (Optional) The description of the resource.
-* `parameters` - (Optional) The parameter of the Template. This field is in the format of JSON strings. For detailed definition instructions, please refer to [Metadata types that are supported by a configuration list](https://www.alibabacloud.com/help/en/doc-detail/208276.html).
-* `resource_group_id` - (Optional, Computed) The ID of the resource group.
-* `schedule_expression` - (Required) Timing expression.
-* `schedule_type` - (Required) Timing type. Valid values: `rate`.
-* `tags` - (Optional) The tag of the resource.
-* `targets` - (Required) The Target resources.  This field is in the format of JSON strings. For detailed definition instructions, please refer to [Parameter](https://www.alibabacloud.com/help/en/doc-detail/120674.html).
-* `template_name` - (Required, ForceNew) The name of the template.
-* `template_version` - (Optional, Computed, ForceNew) The version number. If you do not specify this parameter, the system uses the latest version.
+* `configure_mode` - (Optional, Computed, String) Configuration mode. Valid values: `ApplyAndAutoCorrect`, `ApplyAndMonitor`, `ApplyOnly`.
+* `description` - (Optional, String) The description of the resource.
+* `parameters` - (Optional, String) The parameter of the Template. This field is in the format of JSON strings. For detailed definition instructions, please refer to [Metadata types that are supported by a configuration list](https://www.alibabacloud.com/help/en/doc-detail/208276.html).
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
+* `schedule_expression` - (Required, String) Timing expression.
+* `schedule_type` - (Required, String) Timing type. Valid values: `rate`.
+* `tags` - (Optional, Map) The tag of the resource.
+* `targets` - (Required, String) The Target resources.  This field is in the format of JSON strings. For detailed definition instructions, please refer to [Parameter](https://www.alibabacloud.com/help/en/doc-detail/120674.html).
+* `template_name` - (Required, ForceNew, String) The name of the template.
+* `template_version` - (Optional, Computed, ForceNew, String) The version number. If you do not specify this parameter, the system uses the latest version.
 
 ## Attributes Reference
 

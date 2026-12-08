@@ -141,26 +141,26 @@ output "output_calicloud_fcv3_trigger_intranet" {
 
 The following arguments are supported:
 
-* `description` - (Optional) Description of the trigger
-* `function_name` - (Required, ForceNew) Function Name
-* `invocation_role` - (Optional) The role required by the event source (such as OSS) to call the function.
-* `qualifier` - (Required, ForceNew) The version or alias of the function
-* `source_arn` - (Optional, ForceNew) Trigger Event source ARN
-* `trigger_config` - (Optional) Trigger configuration. The configuration varies for different types of triggers.
-* `trigger_name` - (Optional, ForceNew, Computed) Trigger Name
-* `trigger_type` - (Required, ForceNew) The type of the trigger. Currently, the supported types include oss, log, http, timer, tablestore, `cdn_events`, `mns_topic` and eventbridge.
+* `description` - (Optional, String) Description of the trigger
+* `function_name` - (Required, ForceNew, String) Function Name
+* `invocation_role` - (Optional, String) The role required by the event source (such as OSS) to call the function.
+* `qualifier` - (Required, ForceNew, String) The version or alias of the function
+* `source_arn` - (Optional, ForceNew, Computed, String) Trigger Event source ARN
+* `trigger_config` - (Optional, String) Trigger configuration. The configuration varies for different types of triggers.
+* `trigger_name` - (Optional, ForceNew, Computed, String) Trigger Name
+* `trigger_type` - (Required, ForceNew, String) The type of the trigger. Currently, the supported types include oss, log, http, timer, tablestore, `cdn_events`, `mns_topic` and eventbridge.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<function_name>:<trigger_name>`.
-* `create_time` - Creation time
+* `create_time` - (String) Creation time
 * `http_trigger` - (Available since v1.234.0) HTTP trigger information
-* `last_modified_time` - (Available since v1.234.0) The last modified time of the trigger
-* `status` - The state of the trigger
-* `target_arn` - (Available since v1.234.0) Resource identity of the function
-* `trigger_id` - (Available since v1.234.0) Trigger ID
+* `last_modified_time` - (String, Available since v1.234.0) The last modified time of the trigger
+* `status` - (String) The state of the trigger
+* `target_arn` - (String, Available since v1.234.0) Resource identity of the function
+* `trigger_id` - (String, Available since v1.234.0) Trigger ID
 
 ---
 
@@ -168,8 +168,8 @@ The following attributes are exported:
 
 The http_trigger supports the following attributes:
 
-* `url_internet` - The public domain name address. On the Internet, you can access the HTTP Trigger through the HTTP protocol or HTTPS protocol.
-* `url_intranet` - The private domain name address. In a VPC, you can access the HTTP Trigger through HTTP or HTTPS.
+* `url_internet` - (String) The public domain name address. On the Internet, you can access the HTTP Trigger through the HTTP protocol or HTTPS protocol.
+* `url_intranet` - (String) The private domain name address. In a VPC, you can access the HTTP Trigger through HTTP or HTTPS.
 
 ## Timeouts
 

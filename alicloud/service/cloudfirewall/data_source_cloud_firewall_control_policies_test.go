@@ -2,11 +2,13 @@ package cloudfirewall_test
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 func TestAccAliCloudCloudFirewallControlPoliciesDataSource(t *testing.T) {
@@ -49,6 +51,17 @@ func TestAccAliCloudCloudFirewallControlPoliciesDataSource(t *testing.T) {
 			"proto": `"${alicloud_cloud_firewall_control_policy.default.proto}"`,
 		}),
 		FakeConfig: testAccCheckAliCloudCloudFirewallControlPoliciesDataSourceName(rand, map[string]string{
+			"proto": `"TCP"`,
+		}),
+	}
+	protoUdpConf := acctest.DataSourceTestAccConfig{
+		ExistConfig: testAccCheckAliCloudCloudFirewallControlPoliciesUdpDataSourceName(rand, map[string]string{
+			"proto": `"UDP"`,
+		}),
+		ExistChangMap: map[string]string{
+			"policies.0.proto": "UDP",
+		},
+		FakeConfig: testAccCheckAliCloudCloudFirewallControlPoliciesUdpDataSourceName(rand, map[string]string{
 			"proto": `"TCP"`,
 		}),
 	}
@@ -120,7 +133,7 @@ func TestAccAliCloudCloudFirewallControlPoliciesDataSource(t *testing.T) {
 	preCheck := func() {
 		acctest.PreCheck(t)
 	}
-	alicloudCloudFirewallControlPoliciesCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, aclActionConf, descriptionConf, destinationConf, ipVersionConf, protoConf, sourceConf, allConf)
+	alicloudCloudFirewallControlPoliciesCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, aclActionConf, descriptionConf, destinationConf, ipVersionConf, protoConf, protoUdpConf, sourceConf, allConf)
 }
 
 func testAccCheckAliCloudCloudFirewallControlPoliciesDataSourceName(rand int, attrMap map[string]string) string {
@@ -151,6 +164,60 @@ func testAccCheckAliCloudCloudFirewallControlPoliciesDataSourceName(rand int, at
 	data "alicloud_cloud_firewall_control_policies" "default" {
 		direction = alicloud_cloud_firewall_control_policy.default.direction
   		acl_uuid = alicloud_cloud_firewall_control_policy.default.acl_uuid
+		%s
+	}
+`, rand, strings.Join(pairs, " \n "))
+	return config
+}
+
+func TestAccAliCloudCloudFirewallControlPoliciesDataSourceInvalidProto(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: `
+data "alicloud_cloud_firewall_control_policies" "invalid_proto" {
+  direction = "out"
+  proto     = " UDP"
+}
+`,
+				ExpectError: regexp.MustCompile(`expected proto to be one of \[TCP UDP ANY ICMP\], got +UDP`),
+			},
+		},
+	})
+}
+
+func testAccCheckAliCloudCloudFirewallControlPoliciesUdpDataSourceName(rand int, attrMap map[string]string) string {
+	var pairs []string
+	for k, v := range attrMap {
+		pairs = append(pairs, k+" = "+v)
+	}
+
+	config := fmt.Sprintf(`
+	variable "description" {
+		default = "tf-testAccCloudFirewallControlPoliciesUdp-%d"
+	}
+
+	resource "alicloud_cloud_firewall_control_policy" "udp" {
+		application_name = "ANY"
+		acl_action       = "accept"
+		description      = var.description
+		destination_type = "net"
+		destination      = "100.1.1.0/24"
+		direction        = "out"
+		proto            = "UDP"
+		source           = "1.2.3.0/24"
+		source_type      = "net"
+		ip_version       = "4"
+		lang             = "zh"
+	}
+
+	data "alicloud_cloud_firewall_control_policies" "default" {
+		direction = alicloud_cloud_firewall_control_policy.udp.direction
+		acl_uuid  = alicloud_cloud_firewall_control_policy.udp.acl_uuid
 		%s
 	}
 `, rand, strings.Join(pairs, " \n "))

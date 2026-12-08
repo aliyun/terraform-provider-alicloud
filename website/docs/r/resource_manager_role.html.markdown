@@ -56,19 +56,19 @@ resource "alicloud_resource_manager_role" "example" {
 
 The following arguments are supported:
 
-* `assume_role_policy_document` - (Required) The content of the permissions strategy that plays a role.
-* `description` - (Optional, ForceNew) The description of the Resource Manager role.
-* `max_session_duration` - (Optional) Role maximum session time. Valid values: `3600-43200`. Default to `3600`.
-* `role_name` - (Required, ForceNew) Role Name. The length is 1 ~ 64 characters, which can include English letters, numbers, dots "." and dashes "-".
+* `assume_role_policy_document` - (Required, String) The content of the permissions strategy that plays a role.
+* `description` - (Optional, ForceNew, String) The description of the Resource Manager role.
+* `max_session_duration` - (Optional, Int) Role maximum session time. Valid values: `3600-43200`. Default to `3600`.
+* `role_name` - (Required, ForceNew, String) Role Name. The length is 1 ~ 64 characters, which can include English letters, numbers, dots "." and dashes "-".
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - This ID of Resource Manager role. The value is set to `role_name`.
-* `role_id` - This ID of Resource Manager role. The value is set to `role_name`.
-* `arn` - The resource descriptor of the role.
-* `update_date` - Role update time.
+* `role_id` - (String) This ID of Resource Manager role. The value is set to `role_name`.
+* `arn` - (String) The resource descriptor of the role.
+* `update_date` - (String) Role update time.
 
 ## Import
 

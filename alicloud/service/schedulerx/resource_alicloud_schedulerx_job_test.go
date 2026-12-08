@@ -660,3 +660,154 @@ resource "alicloud_schedulerx_app_group" "CreateAppGroup" {
 }
 
 // Test Schedulerx Job. <<< Resource test cases, automatically generated.
+
+// Case time_type -1 (none): the SchedulerX API round-trips the configured
+// time_expression verbatim (create and update both store the sent value, and
+// omitting/emptying it keeps the stored value; verified against the live API,
+// Aone 83397603). A configured expression must therefore converge without a
+// permanent plan diff for none-scheduled jobs, including the console-style
+// placeholder "/" reported by the user.
+func TestAccAliCloudSchedulerxJob_timeTypeNone(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_schedulerx_job.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudSchedulerxJobMapTimeTypeNone)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return schedulerx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeJob")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sschedulerxjob%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudSchedulerxJobBasicDependenceTimeTypeNone)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"status":          "Enable",
+					"max_attempt":     "0",
+					"description":     "Job资源用例自动生成的任务",
+					"job_name":        name,
+					"max_concurrency": "1",
+					"time_config": []map[string]interface{}{
+						{
+							"time_type":       "-1",
+							"time_expression": "/",
+						},
+					},
+					"namespace": "${alicloud_schedulerx_namespace.CreateNameSpace.namespace_uid}",
+					"group_id":  "${alicloud_schedulerx_app_group.CreateAppGroup.group_id}",
+					"job_type":  "shell",
+					"content":   "echo 'hello'",
+					"job_monitor_info": []map[string]interface{}{
+						{
+							"monitor_config": []map[string]interface{}{
+								{
+									"timeout":      "7200",
+									"send_channel": "webhook",
+								},
+							},
+						},
+					},
+					"namespace_source": "schedulerx",
+					"attempt_interval": "30",
+					"execute_mode":     "standalone",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"status":                        "Enable",
+						"max_attempt":                   "0",
+						"description":                   "Job资源用例自动生成的任务",
+						"job_name":                      name,
+						"max_concurrency":               "1",
+						"time_config.0.time_type":       "-1",
+						"time_config.0.time_expression": "/",
+						"namespace":                     acctest.CHECKSET,
+						"group_id":                      acctest.CHECKSET,
+						"job_type":                      "shell",
+						"content":                       "echo 'hello'",
+						"namespace_source":              "schedulerx",
+						"attempt_interval":              "30",
+						"execute_mode":                  "standalone",
+					}),
+				),
+			},
+			{
+				// No-op for time_config: an unrelated update must keep the
+				// configured expression converged instead of drifting to "/".
+				Config: testAccConfig(map[string]interface{}{
+					"description": "Job资源用例自动生成的任务-更新",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description":                   "Job资源用例自动生成的任务-更新",
+						"time_config.0.time_type":       "-1",
+						"time_config.0.time_expression": "/",
+					}),
+				),
+			},
+			{
+				// time_expression carries no scheduling semantics for none, but the
+				// API stores and returns it verbatim: switching the configured
+				// expression under time_type -1 must apply and converge.
+				Config: testAccConfig(map[string]interface{}{
+					"time_config": []map[string]interface{}{
+						{
+							"time_type":       "-1",
+							"time_expression": "5 22 3 */1 *",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"time_config.0.time_type":       "-1",
+						"time_config.0.time_expression": "5 22 3 */1 *",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"fail_times", "namespace_source", "success_notice_enable", "task_dispatch_mode", "template", "timezone"},
+			},
+		},
+	})
+}
+
+var AlicloudSchedulerxJobMapTimeTypeNone = map[string]string{
+	"job_id": acctest.CHECKSET,
+}
+
+func AlicloudSchedulerxJobBasicDependenceTimeTypeNone(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+    default = "%s"
+}
+
+resource "alicloud_schedulerx_namespace" "CreateNameSpace" {
+  namespace_name = var.name
+  description    = "namespace for time_type none test"
+}
+
+resource "alicloud_schedulerx_app_group" "CreateAppGroup" {
+  namespace             = alicloud_schedulerx_namespace.CreateNameSpace.namespace_uid
+  group_id              = "test-appgroup-pop-autotest"
+  description           = "appgroup for time_type none test"
+  monitor_contacts_json = "[{\"name\":\"用户-手机\"},{\"name\":\"用户-钉钉\"}]"
+  app_name              = "test-appgroup-pop-autotest"
+  app_version           = "1"
+  namespace_name        = alicloud_schedulerx_namespace.CreateNameSpace.namespace_name
+  monitor_config_json   = "{\"sendChannel\":\"sms,ding\",\"alarmType\":\"Contacts\",\"webhookIsAtAll\":\"false\"}"
+  app_type              = "2"
+  max_jobs              = "100"
+  namespace_source      = "schedulerx"
+}
+
+
+`, name)
+}

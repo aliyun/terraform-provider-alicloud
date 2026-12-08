@@ -173,12 +173,12 @@ resource "alicloud_vpc_route_target_group" "default" {
 
 The following arguments are supported:
 
-* `config_mode` - (Required, ForceNew) The configuration mode of the route target group. Supported modes include:
+* `config_mode` - (Required, ForceNew, String) The configuration mode of the route target group. Supported modes include:
   - **Active-Standby**: active-standby mode.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group to which the route target group belongs.
-* `route_target_group_description` - (Optional) The description of the route target group.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group to which the route target group belongs.
+* `route_target_group_description` - (Optional, String) The description of the route target group.
 The description must be 1 to 256 characters in length and cannot start with http:// or https://.
-* `route_target_group_name` - (Optional) The name of the route target group.
+* `route_target_group_name` - (Optional, String) The name of the route target group.
 The name must be 1 to 128 characters in length and cannot start with http:// or https://.
 * `route_target_member_list` - (Required, List) The member list of the route target group.
 **Note: The parameter is immutable after resource creation. In active-standby mode, member weight and type cannot be changed via UpdateRouteTargetGroup; switching active/standby uses a separate SwitchActiveRouteTarget operation.
@@ -188,7 +188,7 @@ In active/standby mode, the following restrictions apply to route target group m
 2. The route target group members must belong to different zones. See [`route_target_member_list`](#route_target_member_list) below.
 
 * `tags` - (Optional, Map) The tags of the route target group.
-* `vpc_id` - (Required, ForceNew) The ID of the VPC to which the route target group belongs.
+* `vpc_id` - (Required, ForceNew, String) The ID of the VPC to which the route target group belongs.
 
 ---
 
@@ -196,8 +196,8 @@ In active/standby mode, the following restrictions apply to route target group m
 
 The route_target_member_list supports the following:
 
-* `member_id` - (Required) The instance ID of the route target member.
-* `member_type` - (Required) The instance type of the route target configuration. The following type is currently supported:
+* `member_id` - (Required, String) The instance ID of the route target member.
+* `member_type` - (Required, String) The instance type of the route target configuration. The following type is currently supported:
   - GatewayLoadBalancerEndpoint.
 * `weight` - (Required, Int) Sets the weight attribute for the current route target configuration.
 
@@ -211,9 +211,9 @@ In active-standby mode, the weight can only be set to 0 or 100:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the route target group was created.
+* `create_time` - (String) The time when the route target group was created.
 * `route_target_member_list` - The member list of the route target group.
-* `status` - The status of the route target group. Valid values: `Pending`, `Available`.
+* `status` - (String) The status of the route target group. Valid values: `Pending`, `Available`.
 
 ---
 
@@ -221,8 +221,8 @@ The following attributes are exported:
 
 The route_target_member_list supports the following attributes:
 
-* `enable_status` - Indicates the enable status of the current route target configuration. Valid values: `Enable`, `Disable`.
-* `health_check_status` - The health check status of the current route target configuration.
+* `enable_status` - (String) Indicates the enable status of the current route target configuration. Valid values: `Enable`, `Disable`.
+* `health_check_status` - (String) The health check status of the current route target configuration.
 
 ## Timeouts
 

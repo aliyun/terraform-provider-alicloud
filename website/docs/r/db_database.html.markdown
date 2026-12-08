@@ -94,8 +94,8 @@ resource "alicloud_db_database" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The instance ID. You can call the DescribeDBInstances operation to query the instance ID.
-* `data_base_name` - (Optional, ForceNew, Available since v1.267.0) The name of the database.
+* `instance_id` - (Required, ForceNew, String) The instance ID. You can call the DescribeDBInstances operation to query the instance ID.
+* `data_base_name` - (Optional, ForceNew, Computed, String, Available since v1.267.0) The name of the database.
 
   -> **NOTE:**
   The name must be 2 to 64 characters in length.
@@ -103,7 +103,7 @@ The following arguments are supported:
   The name can contain lowercase letters, digits, underscores (_), and hyphens (-).
   The name must be unique within the instance.
   For more information about invalid characters, see [Forbidden keywords table](https://help.aliyun.com/zh/rds/developer-reference/forbidden-keywords?spm=api-workbench.api_explorer.0.0.20e15f16d1z52p).
-* `character_set` - (Optional, ForceNew) Character set. The value range is limited to the following:
+* `character_set` - (Optional, ForceNew, String) Character set. The value range is limited to the following:
   - MySQL: [ utf8, gbk, latin1, utf8mb4 ] \(`utf8mb4` only supports versions 5.5 and 5.6\).
   - SQLServer: [ Chinese_PRC_CI_AS, Chinese_PRC_CS_AS, SQL_Latin1_General_CP1_CI_AS, SQL_Latin1_General_CP1_CS_AS, Chinese_PRC_BIN ]
   - PostgreSQL: Valid values for PostgreSQL databases: a value in the `character set,<Collate>,<Ctype>` format. Example: `UTF8,C,en_US.utf8`.
@@ -113,7 +113,7 @@ The following arguments are supported:
   - MariaDB: [ utf8, gbk, latin1, utf8mb4 ]
 
   More details refer to [API Docs](https://www.alibabacloud.com/help/zh/doc-detail/26258.htm)
-* `description` - (Optional) Database description. It cannot begin with https://. It must start with a Chinese character or English letter. It can include Chinese and English characters, underlines (_), hyphens (-), and numbers. The length may be 2-256 characters.
+* `description` - (Optional, String) Database description. It cannot begin with https://. It must start with a Chinese character or English letter. It can include Chinese and English characters, underlines (_), hyphens (-), and numbers. The length may be 2-256 characters.
 * `account_name` - (Optional, ForceNew, String, Available since v2.2.0) The name of the account to be granted permissions on the database when you create the database. You can call the DescribeAccounts operation to query the account name.
 
   -> **NOTE:** The account must belong to the instance specified by `instance_id` and must exist before the database is created.
@@ -121,7 +121,7 @@ The following arguments are supported:
 
   -> **NOTE:** The valid values depend on the database engine. `DDLOnly` and `DMLOnly` are supported only by MySQL and MariaDB; `DBOwner` is supported only by SQL Server and PostgreSQL. This argument requires `account_name` to be set.
 * `collation_name` - (Optional, ForceNew, String, Available since v2.2.0) The collation of the database. This parameter is supported only for MySQL instances. Specify a collation that matches `character_set`, for example `gbk_chinese_ci` for `gbk` or `utf8mb4_general_ci` for `utf8mb4`.
-* `name` - (Optional, ForceNew, Deprecated from v1.267.0) The attribute has been deprecated from 1.267.0 and using `data_base_name` instead.
+* `name` - (Optional, ForceNew, Deprecated from v1.267.0, String) The attribute has been deprecated from 1.267.0 and using `data_base_name` instead.
 
   -> **NOTE:** The value of "data_base_name" or "character_set"  does not support modification.
 
@@ -130,7 +130,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<instance_id>:<data_base_name>`.
-* `status` - The status of the resource
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

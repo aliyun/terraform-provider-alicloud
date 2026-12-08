@@ -95,15 +95,15 @@ resource "alicloud_sls_logtail_config" "default" {
 
 The following arguments are supported:
 
-* `create_time` - (Optional, ForceNew, Available since v1.255.0) The creation time of the resource
-* `input_detail` - (Optional, ForceNew) The detailed configuration entered by logtail.
-* `input_type` - (Optional, ForceNew) Method of log entry
+* `create_time` - (Optional, ForceNew, Computed, String, Available since v1.255.0) The creation time of the resource
+* `input_detail` - (Optional, ForceNew, String) The detailed configuration entered by logtail.
+* `input_type` - (Optional, ForceNew, String) Method of log entry
 * `last_modify_time` - (Optional, ForceNew, Computed, Int) Last modification time, unix timestamp
-* `log_sample` - (Optional, ForceNew) Sample log
-* `logtail_config_name` - (Optional, ForceNew, Computed, Available since v1.255.0) The name of the resource
+* `log_sample` - (Optional, ForceNew, String) Sample log
+* `logtail_config_name` - (Optional, ForceNew, Computed, String, Available since v1.255.0) The name of the resource
 * `output_detail` - (Optional, ForceNew, List, Available since v1.255.0) Detailed configuration of logtail output See [`output_detail`](#output_detail) below.
-* `output_type` - (Optional, ForceNew) Log output mode. You can only upload data to log service.
-* `project_name` - (Required, ForceNew, Available since v1.255.0) Project name
+* `output_type` - (Optional, ForceNew, String) Log output mode. You can only upload data to log service.
+* `project_name` - (Required, ForceNew, String, Available since v1.255.0) Project name
 
 ---
 
@@ -111,9 +111,9 @@ The following arguments are supported:
 
 The output_detail supports the following:
 
-* `endpoint` - (Optional, ForceNew, Available since v1.255.0) The endpoint of the log project.
-* `logstore_name` - (Optional, ForceNew, Available since v1.255.0) The name of the output target logstore.
-* `region` - (Optional, ForceNew, Available since v1.255.0) Region
+* `endpoint` - (Optional, ForceNew, Computed, String, Available since v1.255.0) The endpoint of the log project.
+* `logstore_name` - (Optional, ForceNew, String, Available since v1.255.0) The name of the output target logstore.
+* `region` - (Optional, ForceNew, Computed, String, Available since v1.255.0) Region
 
 ## Attributes Reference
 

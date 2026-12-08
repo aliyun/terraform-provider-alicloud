@@ -40,23 +40,23 @@ resource "alicloud_resource_manager_resource_directory" "default" {
 
 The following arguments are supported:
 
-* `member_account_display_name_sync_status` - (Optional, Computed, Available since v1.259.0) The status of the Member Display Name Synchronization feature. Valid values:
+* `member_account_display_name_sync_status` - (Optional, Computed, String, Available since v1.259.0) The status of the Member Display Name Synchronization feature. Valid values:
   - Enabled
   - Disabled
-* `member_deletion_status` - (Optional, Computed) The status of the member deletion feature. Valid values:
+* `member_deletion_status` - (Optional, Computed, String) The status of the member deletion feature. Valid values:
   - Enabled: The feature is enabled. You can call the DeleteAccount operation to delete members of the resource account type.
   - Disabled: The feature is disabled. You cannot delete members of the resource account type.
-* `status` - (Optional, Computed, Available since v1.120.0) ScpStatus
+* `status` - (Optional, Computed, String, Available since v1.120.0) ScpStatus
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the resource directory was created
-* `master_account_id` - The ID of the master account
-* `master_account_name` - The name of the master account
-* `root_folder_id` - The ID of the root folder
+* `create_time` - (String) The time when the resource directory was created
+* `master_account_id` - (String) The ID of the master account
+* `master_account_name` - (String) The name of the master account
+* `root_folder_id` - (String) The ID of the root folder
 
 ## Timeouts
 

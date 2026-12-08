@@ -80,21 +80,21 @@ resource "alicloud_cen_transit_router_ecr_attachment" "default" {
 
 The following arguments are supported:
 
-* `cen_id` - (Optional, ForceNew) CenId
-* `ecr_id` - (Required, ForceNew) EcrId
+* `cen_id` - (Optional, ForceNew, String) CenId
+* `ecr_id` - (Required, ForceNew, String) EcrId
 * `ecr_owner_id` - (Optional, ForceNew, Int) EcrOwnerId
 * `tags` - (Optional, Map) The tag of the resource
-* `transit_router_attachment_description` - (Optional) TransitRouterAttachmentDescription
-* `transit_router_ecr_attachment_name` - (Optional) TransitRouterAttachmentName
-* `transit_router_id` - (Optional, ForceNew) TransitRouterId
+* `transit_router_attachment_description` - (Optional, String) TransitRouterAttachmentDescription
+* `transit_router_ecr_attachment_name` - (Optional, String) TransitRouterAttachmentName
+* `transit_router_id` - (Optional, ForceNew, String) TransitRouterId
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource.
-* `status` - The status of the resource.
+* `create_time` - (String) The creation time of the resource.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

@@ -56,10 +56,10 @@ resource "alicloud_vpc_route_entry" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional, Available since v1.231.0) Description of the route entry.
-* `destination_cidr_block` - (Required, ForceNew, Available since v1.245.0) The destination network segment of the routing entry.
-* `nexthop_id` - (Optional) The ID of the next hop instance of the custom route entry.
-* `nexthop_type` - (Optional) The type of the next hop of the custom route entry. Valid values:
+* `description` - (Optional, String, Available since v1.231.0) Description of the route entry.
+* `destination_cidr_block` - (Required, ForceNew, String, Available since v1.245.0) The destination network segment of the routing entry.
+* `nexthop_id` - (Optional, Computed, String) The ID of the next hop instance of the custom route entry.
+* `nexthop_type` - (Optional, Computed, String) The type of the next hop of the custom route entry. Valid values:
   - `Instance` (default): The ECS Instance.
   - `HaVip`: a highly available virtual IP address.
   - `RouterInterface`: indicates the router interface.
@@ -74,9 +74,9 @@ The following arguments are supported:
   - `Ecr`: Leased line gateway.
   - `GatewayLoadBalancerEndpoint`: The Gateway-based load balancing endpoint.
 * `next_hops` - (Optional, ForceNew, Computed, List, Available since v1.245.0) Next jump See [`next_hops`](#next_hops) below.
-* `route_entry_name` - (Optional, Available since v1.245.0) The name of the route entry.
+* `route_entry_name` - (Optional, Computed, String, Available since v1.245.0) The name of the route entry.
 * `route_publish_targets` - (Optional, List, Available since v1.245.0) Route publish status and publish target type See [`route_publish_targets`](#route_publish_targets) below.
-* `route_table_id` - (Required, ForceNew) Routing table ID
+* `route_table_id` - (Required, ForceNew, String) Routing table ID
 
 ---
 
@@ -84,8 +84,8 @@ The following arguments are supported:
 
 The next_hops supports the following:
 
-* `nexthop_id` - (Optional, ForceNew, Computed, Available since v1.245.0) ID of next hop
-* `nexthop_type` - (Optional, ForceNew, Computed, Available since v1.245.0) type of next hop
+* `nexthop_id` - (Optional, ForceNew, Computed, String, Available since v1.245.0) ID of next hop
+* `nexthop_type` - (Optional, ForceNew, Computed, String, Available since v1.245.0) type of next hop
 * `weight` - (Optional, ForceNew, Int, Available since v1.245.0) The weight of the route entry.
 
 ---
@@ -94,8 +94,8 @@ The next_hops supports the following:
 
 The route_publish_targets supports the following:
 
-* `target_instance_id` - (Optional, Available since v1.245.0) Route publish target instance id.
-* `target_type` - (Required, Available since v1.245.0) Route publish target type
+* `target_instance_id` - (Optional, Computed, String, Available since v1.245.0) Route publish target instance id.
+* `target_type` - (Required, String, Available since v1.245.0) Route publish target type
 
 ## Attributes Reference
 
@@ -104,7 +104,7 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above.The value is formulated as `<route_table_id>:<destination_cidr_block>`.
 * `next_hops` - Next jump
 * `route_publish_targets` - Route publish status and publish target type
-* `status` - The status of the route entry.
+* `status` - (String) The status of the route entry.
 
 ---
 
@@ -112,8 +112,8 @@ The following attributes are exported:
 
 The next_hops supports the following attributes:
 
-* `enabled` - Whether the route is available.
-* `next_hop_region_id` - The region of the next instance.
+* `enabled` - (Int) Whether the route is available.
+* `next_hop_region_id` - (String) The region of the next instance.
 * `next_hop_related_info` - Next hop information.
 
 ---
@@ -122,9 +122,9 @@ The next_hops supports the following attributes:
 
 The next_hop_related_info supports the following attributes:
 
-* `instance_id` - InstanceId
-* `instance_type` - InstanceType
-* `region_id` - The region of the instance associated with the next hop.
+* `instance_id` - (String) InstanceId
+* `instance_type` - (String) InstanceType
+* `region_id` - (String) The region of the instance associated with the next hop.
 
 ---
 
@@ -132,7 +132,7 @@ The next_hop_related_info supports the following attributes:
 
 The route_publish_targets supports the following attributes:
 
-* `publish_status` - Route Publish Status
+* `publish_status` - (String) Route Publish Status
 
 ## Timeouts
 

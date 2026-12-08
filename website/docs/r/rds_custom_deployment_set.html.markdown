@@ -51,20 +51,20 @@ resource "alicloud_rds_custom_deployment_set" "default" {
 
 The following arguments are supported:
 
-* `custom_deployment_set_name` - (Optional, ForceNew) The name of the resource
-* `description` - (Optional, ForceNew) Deployment set description information. It must be 2 to 256 characters in length and cannot start with http:// or https.
+* `custom_deployment_set_name` - (Optional, ForceNew, String) The name of the resource
+* `description` - (Optional, ForceNew, String) Deployment set description information. It must be 2 to 256 characters in length and cannot start with http:// or https.
 * `group_count` - (Optional, Int) Set the number of groups for the deployment set group high availability policy. Value range: 1~7.
 
   Default value: `3`
 
   -> **NOTE:**  This parameter takes effect only when `Strategy = AvailabilityGroup`.
 
-* `on_unable_to_redeploy_failed_instance` - (Optional) After the instance in the deployment set is down and migrated, there is no emergency solution for the scattered instance inventory. Value range:
+* `on_unable_to_redeploy_failed_instance` - (Optional, String) After the instance in the deployment set is down and migrated, there is no emergency solution for the scattered instance inventory. Value range:
   - `CancelMembershipAndStart`: removes the instance from the deployment set and starts the instance immediately after the instance is down and migrated.
   - `KeepStopped`: The deployment set of the instance is maintained. The instance remains in the stopped state.
 
   Default value: `CancelMembershipAndStart`.
-* `strategy` - (Optional, ForceNew, Computed) Deployment strategy. Value range:
+* `strategy` - (Optional, ForceNew, Computed, String) Deployment strategy. Value range:
   - `Availability`: High Availability policy.
   - `AvailabilityGroup`: the high availability policy of the deployment set group.
   - `LowLatency`: Network low latency policy.
@@ -76,7 +76,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `status` - The status of the resource
+* `status` - (String) The status of the resource
 
 ## Timeouts
 
@@ -84,6 +84,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Custom Deployment Set.
 * `delete` - (Defaults to 5 mins) Used when delete the Custom Deployment Set.
+* `update` - (Defaults to 5 mins) Used when update the Custom Deployment Set.
 
 ## Import
 

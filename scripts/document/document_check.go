@@ -736,8 +736,8 @@ func checkDocument(docsFileName string) int {
 						exitCode = 1
 					}
 				}
-				if importBlockOpen && text != "```shell" {
-					fmt.Printf("\n[Error] line %d: Expected: %s. Got: %s.", line, "```shell", text)
+				if importBlockOpen && text != "```shell" && text != "```terraform" {
+					fmt.Printf("\n[Error] line %d: Expected: %s or %s. Got: %s.", line, "```shell", "```terraform", text)
 					exitCode = 1
 				}
 				continue

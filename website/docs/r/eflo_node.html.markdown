@@ -131,39 +131,39 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `install_pai` - (Optional) Whether to buy PAI. default value `false`.
-* `billing_cycle` - (Optional) Billing cycle
+* `install_pai` - (Optional, Bool) Whether to buy PAI. default value `false`.
+* `billing_cycle` - (Optional, String) Billing cycle
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `classify` - (Optional) Classification
+* `classify` - (Optional, String) Classification
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `cluster_id` - (Optional, Available since v1.265.0) Cluster id
-* `computing_server` - (Optional, ForceNew, Computed, Deprecated since v1.265.0) Node Model
-* `discount_level` - (Optional) Offer Information
+* `cluster_id` - (Optional, Computed, String, Available since v1.265.0) Cluster id
+* `computing_server` - (Optional, ForceNew, Computed, Deprecated since v1.265.0, String) Node Model
+* `discount_level` - (Optional, String) Offer Information
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `hostname` - (Optional, Available since v1.265.0) Host name
-* `hpn_zone` - (Optional, ForceNew) Cluster Number
+* `hostname` - (Optional, Computed, String, Available since v1.265.0) Host name
+* `hpn_zone` - (Optional, ForceNew, String) Cluster Number
 * `ip_allocation_policy` - (Optional, List, Available since v1.265.0) IP address combination policy: only one policy type can be selected for each policy, and multiple policies can be combined. See [`ip_allocation_policy`](#ip_allocation_policy) below.
-* `login_password` - (Optional, Available since v1.265.0) Login Password
-* `machine_type` - (Optional, ForceNew, Computed, Available since v1.261.0) Model
-* `node_group_id` - (Optional, Available since v1.265.0) node group id
-* `node_type` - (Optional, Computed, Available since v1.265.0) node type
-* `payment_ratio` - (Optional) Down payment ratio
+* `login_password` - (Optional, Sensitive, String, Available since v1.265.0) Login Password
+* `machine_type` - (Optional, ForceNew, Computed, String, Available since v1.261.0) Model
+* `node_group_id` - (Optional, Computed, String, Available since v1.265.0) node group id
+* `node_type` - (Optional, Computed, String, Available since v1.265.0) node type
+* `payment_ratio` - (Optional, String) Down payment ratio
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `payment_type` - (Optional, ForceNew, Computed, Available since v1.261.0) The payment method of the node. Value range: Subscription: fixed fee installment; PayAsYouGo: pay by volume.
+* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.261.0) The payment method of the node. Value range: Subscription: fixed fee installment; PayAsYouGo: pay by volume.
 The default is Subscription.
 * `period` - (Optional, Int) Prepaid cycle. The unit is Month, please enter an integer multiple of 12 for the annual payment product.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `product_form` - (Optional) Form
+* `product_form` - (Optional, String) Form
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
@@ -171,28 +171,28 @@ The default is Subscription.
 
   -> **NOTE:**  When setting `RenewalStatus` to `AutoRenewal`, it must be set.
 
-* `renewal_status` - (Optional) Automatic renewal status, value:
+* `renewal_status` - (Optional, String) Automatic renewal status, value:
   - AutoRenewal: automatic renewal.
   - ManualRenewal: manual renewal.
 
 The default ManualRenewal.
 
-* `resource_group_id` - (Optional, Computed) The ID of the resource group
-* `server_arch` - (Optional) Architecture
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group
+* `server_arch` - (Optional, String) Architecture
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `stage_num` - (Optional) Number of stages
+* `stage_num` - (Optional, String) Number of stages
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `status` - (Optional, Computed) The status of the resource
+* `status` - (Optional, Computed, String) The status of the resource
 * `tags` - (Optional, Map) The tag of the resource
-* `user_data` - (Optional, Available since v1.265.0) Custom Data
-* `vswitch_id` - (Optional, Available since v1.265.0) Switch ID
-* `vpc_id` - (Optional, Available since v1.265.0) VPC ID
-* `zone` - (Optional, ForceNew) Availability Zone
-* `data_disk` - (Optional, List, Available since v1.265.0) The data disk of the cloud disk to be attached to the node. See [`data_disk`](#data_disk) below.
+* `user_data` - (Optional, Computed, String, Available since v1.265.0) Custom Data
+* `vswitch_id` - (Optional, Computed, String, Available since v1.265.0) Switch ID
+* `vpc_id` - (Optional, Computed, String, Available since v1.265.0) VPC ID
+* `zone` - (Optional, ForceNew, String) Availability Zone
+* `data_disk` - (Optional, Computed, List, Available since v1.265.0) The data disk of the cloud disk to be attached to the node. See [`data_disk`](#data_disk) below.
 
 ---
 
@@ -200,8 +200,8 @@ The default ManualRenewal.
 
 The data_disk supports the following:
 
-* `category` - (Optional) Data disk type
-* `performance_level` - (Optional) Performance level
+* `category` - (Optional, String) Data disk type
+* `performance_level` - (Optional, String) Performance level
 * `size` - (Optional, Int) Data disk size
 
 ---
@@ -220,7 +220,7 @@ The ip_allocation_policy supports the following:
 
 The ip_allocation_policy-bond_policy supports the following:
 
-* `bond_default_subnet` - (Optional, Available since v1.265.0) Default bond cluster subnet
+* `bond_default_subnet` - (Optional, String, Available since v1.265.0) Default bond cluster subnet
 * `bonds` - (Optional, List, Available since v1.265.0) Bond information See [`bonds`](#ip_allocation_policy-bond_policy-bonds) below.
 
 ---
@@ -230,7 +230,7 @@ The ip_allocation_policy-bond_policy supports the following:
 The ip_allocation_policy-machine_type_policy supports the following:
 
 * `bonds` - (Optional, List, Available since v1.265.0) Bond information See [`bonds`](#ip_allocation_policy-machine_type_policy-bonds) below.
-* `machine_type` - (Optional, Available since v1.265.0) Model
+* `machine_type` - (Optional, String, Available since v1.265.0) Model
 
 ---
 
@@ -239,8 +239,8 @@ The ip_allocation_policy-machine_type_policy supports the following:
 The ip_allocation_policy-node_policy supports the following:
 
 * `bonds` - (Optional, List, Available since v1.265.0) Bond information See [`bonds`](#ip_allocation_policy-node_policy-bonds) below.
-* `hostname` - (Optional, Available since v1.265.0) Host name
-* `node_id` - (Optional, Available since v1.265.0) Node ID
+* `hostname` - (Optional, String, Available since v1.265.0) Host name
+* `node_id` - (Optional, String, Available since v1.265.0) Node ID
 
 ---
 
@@ -248,8 +248,8 @@ The ip_allocation_policy-node_policy supports the following:
 
 The ip_allocation_policy-node_policy-bonds supports the following:
 
-* `name` - (Optional, Available since v1.265.0) Bond Name
-* `subnet` - (Optional, Available since v1.265.0) IP source cluster subnet
+* `name` - (Optional, String, Available since v1.265.0) Bond Name
+* `subnet` - (Optional, String, Available since v1.265.0) IP source cluster subnet
 
 ---
 
@@ -257,8 +257,8 @@ The ip_allocation_policy-node_policy-bonds supports the following:
 
 The ip_allocation_policy-machine_type_policy-bonds supports the following:
 
-* `name` - (Optional, Available since v1.265.0) Bond Name
-* `subnet` - (Optional, Available since v1.265.0) IP source cluster subnet
+* `name` - (Optional, String, Available since v1.265.0) Bond Name
+* `subnet` - (Optional, String, Available since v1.265.0) IP source cluster subnet
 
 ---
 
@@ -266,16 +266,16 @@ The ip_allocation_policy-machine_type_policy-bonds supports the following:
 
 The ip_allocation_policy-bond_policy-bonds supports the following:
 
-* `name` - (Optional, Available since v1.265.0) Bond Name
-* `subnet` - (Optional, Available since v1.265.0) IP source cluster subnet
+* `name` - (Optional, String, Available since v1.265.0) Bond Name
+* `subnet` - (Optional, String, Available since v1.265.0) IP source cluster subnet
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `region_id` - The region ID of the resource
+* `create_time` - (String) The creation time of the resource
+* `region_id` - (String) The region ID of the resource
 
 ## Timeouts
 

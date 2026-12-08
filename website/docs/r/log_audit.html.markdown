@@ -198,9 +198,9 @@ resource "alicloud_log_audit" "example" {
 
 The following arguments are supported:
 
-* `display_name` - (Required, ForceNew) Name of SLS log audit.
-* `aliuid` - (Required, ForceNew) Aliuid value of your account.
-* `variable_map` - (Optional) Log audit detailed configuration.
+* `display_name` - (Required, ForceNew, String) Name of SLS log audit.
+* `aliuid` - (Required, ForceNew, String) Aliuid value of your account.
+* `variable_map` - (Optional, Map) Log audit detailed configuration.
   * `actiontrail_enabled` - (Optional) Actiontrail action log switch. Default false.
   * `actiontrail_ttl` - (Optional) Actiontril action log TTL. Default 180.
 
@@ -347,8 +347,8 @@ The following arguments are supported:
   - `idaas_user_ttl` - (Optional) IDaaS user behavior log. Default 180.
   - `idaas_user_collection_policy` - (Optional) IDaaS user behavior log collection policy script. Default empty.
 
-* `multi_account` - (Optional) Multi-account configuration, please fill in multiple aliuid.
-* `resource_directory_type` - (Optional, Available in 1.135.0+) Resource Directory type. Optional values are all or custom. If the value is custom, argument `multi_account` should be provided.
+* `multi_account` - (Optional, Set) Multi-account configuration, please fill in multiple aliuid.
+* `resource_directory_type` - (Optional, String, Available in 1.135.0+) Resource Directory type. Optional values are all or custom. If the value is custom, argument `multi_account` should be provided.
 
 ## Attributes Reference
 

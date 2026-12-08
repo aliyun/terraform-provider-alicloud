@@ -29,16 +29,16 @@ output "first_fc_service_name" {
 
 The following arguments are supported:
 
-* `name_regex` - (Optional) A regex string to filter results by FC service name.
-* `ids` (Optional, Available in 1.53.0+) - A list of FC services ids.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_regex` - (Optional, String) A regex string to filter results by FC service name.
+* `ids` (Optional, Computed, List, Available in 1.53.0+) - A list of FC services ids.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of FC services ids.
-* `names` - A list of FC services names.
+* `ids` - (List) A list of FC services ids.
+* `names` - (List) A list of FC services names.
 * `services` - A list of FC services.
 
 ---
@@ -47,13 +47,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The services supports the following attributes:
 
-* `id` - FC service ID.
-* `name` - FC service name.
-* `description` - FC service description.
-* `role` - FC service role ARN.
-* `internet_access` - Indicate whether the service can access to internet or not.
-* `creation_time` - FC service creation time.
-* `last_modification_time` - FC service last modification time.
+* `id` - (String) FC service ID.
+* `name` - (String) FC service name.
+* `description` - (String) FC service description.
+* `role` - (String) FC service role ARN.
+* `internet_access` - (Bool) Indicate whether the service can access to internet or not.
+* `creation_time` - (String) FC service creation time.
+* `last_modification_time` - (String) FC service last modification time.
 * `log_config` - A list of one element containing information about the associated log store.
 * `vpc_config` - A list of one element containing information about accessible VPC resources.
 * `nas_config` - A list of one element about the nas configuration.
@@ -64,8 +64,8 @@ The services supports the following attributes:
 
 The log_config supports the following attributes:
 
-* `project` - Log Service project name.
-* `logstore` - Log Service store name.
+* `project` - (String) Log Service project name.
+* `logstore` - (String) Log Service store name.
 
 ---
 
@@ -73,9 +73,9 @@ The log_config supports the following attributes:
 
 The vpc_config supports the following attributes:
 
-* `vpc_id` - Associated VPC ID.
-* `vswitch_ids` - Associated vSwitch IDs.
-* `security_group_id` - Associated security group ID.
+* `vpc_id` - (String) Associated VPC ID.
+* `vswitch_ids` - (List) Associated vSwitch IDs.
+* `security_group_id` - (String) Associated security group ID.
 
 ---
 
@@ -83,8 +83,8 @@ The vpc_config supports the following attributes:
 
 The nas_config supports the following attributes:
 
-* `user_id` - The user id of the NAS file system.
-* `group_id` - The group id of the NAS file system.
+* `user_id` - (Int) The user id of the NAS file system.
+* `group_id` - (Int) The group id of the NAS file system.
 * `mount_points` - The mount points configuration.
 
 ---
@@ -93,5 +93,5 @@ The nas_config supports the following attributes:
 
 The mount_points supports the following attributes:
 
-* `server_addr` - The address of the remote NAS directory.
-* `mount_dir` - The local address where to mount your remote NAS directory.
+* `server_addr` - (String) The address of the remote NAS directory.
+* `mount_dir` - (String) The local address where to mount your remote NAS directory.

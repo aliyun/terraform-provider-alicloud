@@ -32,13 +32,13 @@ output "first_quotas_quota_alarm_id" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, Computed) A list of Quota Alarm IDs.
-* `name_regex` - (Optional) A regex string to filter results by Quota Alarm name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `product_code` - (Optional) The Product Code.
-* `quota_action_code` - (Optional) The Quota Action Code.
-* `quota_alarm_name` - (Optional) The name of Quota Alarm.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List) A list of Quota Alarm IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Quota Alarm name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `product_code` - (Optional, String) The Product Code.
+* `quota_action_code` - (Optional, String) The Quota Action Code.
+* `quota_alarm_name` - (Optional, String) The name of Quota Alarm.
 * `quota_dimensions` - (Optional) The Quota Dimensions. See [`quota_dimensions`](#quota_dimensions) below.
 
 ---
@@ -47,14 +47,14 @@ The following arguments are supported:
 
 The quota_dimensions supports the following:
 
-* `key` - (Optional) The key of `quota_dimensions`.
-* `value` - (Optional) The value of `quota_dimensions`.
+* `key` - (Optional, String) The key of `quota_dimensions`.
+* `value` - (Optional, String) The value of `quota_dimensions`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Quota Alarm names.
+* `names` - (List) A list of Quota Alarm names.
 * `alarms` - A list of Quotas Quota Alarms. Each element contains the following attributes:
 
 ---
@@ -63,15 +63,15 @@ The following attributes are exported in addition to the arguments listed above:
 
 The alarms supports the following attributes:
 
-* `alarm_id` - The first ID of the resource.
-* `id` - The ID of the Quota Alarm.
-* `product_code` - The Product Code.
-* `quota_action_code` - The Quota Action Code.
-* `quota_alarm_name` - The name of Quota Alarm.
+* `alarm_id` - (String) The first ID of the resource.
+* `id` - (String) The ID of the Quota Alarm.
+* `product_code` - (String) The Product Code.
+* `quota_action_code` - (String) The Quota Action Code.
+* `quota_alarm_name` - (String) The name of Quota Alarm.
 * `quota_dimensions` - The Quota Dimensions. See [`quota_dimensions`](#alarms-quota_dimensions) below.
-* `threshold` - The threshold of Quota Alarm.
-* `threshold_percent` - The threshold percent of Quota Alarm.
-* `web_hook` - The WebHook of Quota Alarm.
+* `threshold` - (Float) The threshold of Quota Alarm.
+* `threshold_percent` - (Float) The threshold percent of Quota Alarm.
+* `web_hook` - (String) The WebHook of Quota Alarm.
 
 ---
 
@@ -79,5 +79,5 @@ The alarms supports the following attributes:
 
 The quota_dimensions supports the following:
 
-* `key` - The key of `quota_dimensions`.
-* `value` - The value of `quota_dimensions`.
+* `key` - (String) The key of `quota_dimensions`.
+* `value` - (String) The value of `quota_dimensions`.

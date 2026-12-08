@@ -29,7 +29,7 @@ output "sddp_instance_id" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -43,13 +43,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The instances supports the following attributes:
 
-* `authed` - Whether the required RAM authorization is configured.
-* `id` - The ID of the instance.
-* `instance_id` - The ID of the instance.
-* `instance_num` - The number of instances.
-* `odps_set` - Whether the authorized MaxCompute (ODPS) assets.
-* `oss_bucket_set` - Whether the authorized oss assets.
-* `oss_size` - The OSS size of the instance.
-* `payment_type` - The payment type of the resource. Valid values: `Subscription`.
-* `rds_set` - Whether the authorized rds assets.
-* `status` - The status of the resource.
+* `authed` - (Bool) Whether the required RAM authorization is configured.
+* `id` - (String) The ID of the instance.
+* `instance_id` - (String) The ID of the instance.
+* `instance_num` - (String) The number of instances.
+* `odps_set` - (Bool) Whether the authorized MaxCompute (ODPS) assets.
+* `oss_bucket_set` - (Bool) Whether the authorized oss assets.
+* `oss_size` - (String) The OSS size of the instance.
+* `payment_type` - (String) The payment type of the resource. Valid values: `Subscription`.
+* `rds_set` - (Bool) Whether the authorized rds assets.
+* `status` - (String) The status of the resource.

@@ -75,9 +75,9 @@ resource "alicloud_alb_acl_entry_attachment" "default" {
 
 The following arguments are supported:
 
-* `acl_id` - (Required, ForceNew) The ID of the ACL.
-* `entry` - (Optional, ForceNew, Deprecated from v1.292.0+) The CIDR block of the ACL entry. Exactly one of `entry` and `entries` must be specified. Field `entry` has been deprecated from provider version 1.292.0 and it will be removed in the future version. Please use the new field `entries`.
-* `description` - (Optional, ForceNew) The description of the entry. Only valid when `entry` is set. The description must be `1` to `256` characters in length.
+* `acl_id` - (Required, ForceNew, String) The ID of the ACL.
+* `entry` - (Optional, ForceNew, Deprecated from v1.292.0+, String) The CIDR block of the ACL entry. Exactly one of `entry` and `entries` must be specified. Field `entry` has been deprecated from provider version 1.292.0 and it will be removed in the future version. Please use the new field `entries`.
+* `description` - (Optional, ForceNew, String) The description of the entry. Only valid when `entry` is set. The description must be `1` to `256` characters in length.
 * `entries` - (Optional, Available since v1.292.0) One or more entry blocks. Exactly one of `entry` and `entries` must be specified. The order of the blocks is not significant. See [`entries`](#entries) below for details.
 
 ---
@@ -86,16 +86,16 @@ The following arguments are supported:
 
 The entries supports the following:
 
-* `entry` - (Required) The CIDR block of the ACL entry.
-* `description` - (Optional) The description of the ACL entry. The description must be `1` to `256` characters in length.
-* `status` - (Computed) The status of the ACL entry. Valid values: `Adding`, `Available` and `Removing`.
+* `entry` - (Required, String) The CIDR block of the ACL entry.
+* `description` - (Optional, String) The description of the ACL entry. The description must be `1` to `256` characters in length.
+* `status` - (Computed, String) The status of the ACL entry. Valid values: `Adding`, `Available` and `Removing`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource. The value formats as `<acl_id>:<entry>` when `entry` is set, or `<acl_id>` when `entries` is set.
-* `status` - The status of the resource. Only exported when `entry` is set. When `entries` is set, the status of each entry is exported in its `entries` block.
+* `status` - (String) The status of the resource. Only exported when `entry` is set. When `entries` is set, the status of each entry is exported in its `entries` block.
 
 ## Timeouts
 

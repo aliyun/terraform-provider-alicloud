@@ -55,19 +55,19 @@ resource "alicloud_esa_site_origin_client_certificate" "default" {
 
 The following arguments are supported:
 
-* `certificate` - (Required, ForceNew) The certificate content.
-* `private_key` - (Required, ForceNew) The private key of the certificate.
-* `site_id` - (Required, ForceNew) Site ID.
-* `site_origin_client_certificate_name` - (Optional, ForceNew) The certificate name.
+* `certificate` - (Required, ForceNew, String) The certificate content.
+* `private_key` - (Required, ForceNew, Sensitive, String) The private key of the certificate.
+* `site_id` - (Required, ForceNew, String) Site ID.
+* `site_origin_client_certificate_name` - (Optional, ForceNew, String) The certificate name.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<site_origin_client_certificate_id>`.
-* `create_time` - The time when the certificate was created.
-* `site_origin_client_certificate_id` - The certificate ID on ESA.
-* `status` - The status of the certificate.
+* `create_time` - (String) The time when the certificate was created.
+* `site_origin_client_certificate_id` - (String) The certificate ID on ESA.
+* `status` - (String) The status of the certificate.
 
 ## Timeouts
 

@@ -103,33 +103,33 @@ resource "alicloud_log_etl" "example" {
 
 The following arguments are supported:
 
-* `etl_name` - (Required, ForceNew) The name of the log etl job.
-* `description` - (Optional) Description of the log etl job.
-* `project` - (Required, ForceNew) The name of the project where the etl job is located.
-* `display_name` - (Required) Log service etl job alias.
-* `schedule` - (Optional) Job scheduling type, the default value is Resident.
-* `etl_type` - (Optional) Log service etl type, the default value is `ETL`.
-* `status` - (Optional) Log project tags. the default value is RUNNING, Only 4 values are supported: `STARTING`，`RUNNING`，`STOPPING`，`STOPPED`.
-* `create_time` - (Optional) The etl job create time.
-* `last_modified_time` - (Optional) ETL job last modified time.
-* `access_key_id` - (Optional, Sensitive, Available since v1.261.0) Source logstore access key id.
-* `kms_encrypted_access_key_id` - (Optional) An KMS encrypts access key id used to a log etl job. If the `access_key_id` is filled in, this field will be ignored.
-* `kms_encryption_access_key_id_context` - (Optional) An KMS encryption context used to decrypt `kms_encrypted_access_key_id` before creating or updating an instance with `kms_encrypted_access_key_id`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set. When it is changed, the instance will reboot to make the change take effect.
-* `access_key_secret` - (Optional, Sensitive, Available since v1.261.0) Source logstore access key secret.
-* `kms_encrypted_access_key_secret` - (Optional) An KMS encrypts access key secret used to a log etl job. If the `access_key_secret` is filled in, this field will be ignored.
-* `kms_encryption_access_key_secret_context` - (Optional) An KMS encryption context used to decrypt `kms_encrypted_access_key_secret` before creating or updating an instance with `kms_encrypted_access_key_secret`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set. When it is changed, the instance will reboot to make the change take effect.
-* `lang` - (Optional, Available since v1.261.0) The language of the etl job.
+* `etl_name` - (Required, ForceNew, String) The name of the log etl job.
+* `description` - (Optional, String) Description of the log etl job.
+* `project` - (Required, ForceNew, String) The name of the project where the etl job is located.
+* `display_name` - (Required, String) Log service etl job alias.
+* `schedule` - (Optional, String) Job scheduling type, the default value is Resident.
+* `etl_type` - (Optional, String) Log service etl type, the default value is `ETL`.
+* `status` - (Optional, Computed, String) Log project tags. the default value is RUNNING, Only 4 values are supported: `STARTING`，`RUNNING`，`STOPPING`，`STOPPED`.
+* `create_time` - (Optional, Computed, Int) The etl job create time.
+* `last_modified_time` - (Optional, Computed, Int) ETL job last modified time.
+* `access_key_id` - (Optional, Sensitive, String, Available since v1.261.0) Source logstore access key id.
+* `kms_encrypted_access_key_id` - (Optional, String) An KMS encrypts access key id used to a log etl job. If the `access_key_id` is filled in, this field will be ignored.
+* `kms_encryption_access_key_id_context` - (Optional, Map) An KMS encryption context used to decrypt `kms_encrypted_access_key_id` before creating or updating an instance with `kms_encrypted_access_key_id`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set. When it is changed, the instance will reboot to make the change take effect.
+* `access_key_secret` - (Optional, Sensitive, String, Available since v1.261.0) Source logstore access key secret.
+* `kms_encrypted_access_key_secret` - (Optional, String) An KMS encrypts access key secret used to a log etl job. If the `access_key_secret` is filled in, this field will be ignored.
+* `kms_encryption_access_key_secret_context` - (Optional, Map) An KMS encryption context used to decrypt `kms_encrypted_access_key_secret` before creating or updating an instance with `kms_encrypted_access_key_secret`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set. When it is changed, the instance will reboot to make the change take effect.
+* `lang` - (Optional, String, Available since v1.261.0) The language of the etl job.
 
-* `from_time` - (Optional) The start time of the processing job, if not set the value is 0, indicates to start processing from the oldest data.
-* `to_time` - (Optional) Deadline of processing job, if not set the value is 0, indicates that new data will be processed continuously.
+* `from_time` - (Optional, Int) The start time of the processing job, if not set the value is 0, indicates to start processing from the oldest data.
+* `to_time` - (Optional, Int) Deadline of processing job, if not set the value is 0, indicates that new data will be processed continuously.
 
   -> **NOTE:** `from_time` and `to_time` no modification allowed after successful creation.
 
-* `script` - (Required) Processing operation grammar.
-* `version` - (Optional) Log etl job version. the default value is `2`.
-* `logstore` - (Required) The source logstore of the processing job.
-* `parameters` - (Optional) Advanced parameter configuration of processing operations.
-* `role_arn` - (Optional) Sts role info under source logstore. `role_arn` and `(access_key_id, access_key_secret)` fill in at most one. If you do not fill in both, then you must fill in `(kms_encrypted_access_key_id, kms_encrypted_access_key_secret, kms_encryption_access_key_id_context, kms_encryption_access_key_secret_context)` to use KMS to get the key pair.
+* `script` - (Required, String) Processing operation grammar.
+* `version` - (Optional, Int) Log etl job version. the default value is `2`.
+* `logstore` - (Required, String) The source logstore of the processing job.
+* `parameters` - (Optional, Map) Advanced parameter configuration of processing operations.
+* `role_arn` - (Optional, String) Sts role info under source logstore. `role_arn` and `(access_key_id, access_key_secret)` fill in at most one. If you do not fill in both, then you must fill in `(kms_encrypted_access_key_id, kms_encrypted_access_key_secret, kms_encryption_access_key_id_context, kms_encryption_access_key_secret_context)` to use KMS to get the key pair.
 * `etl_sinks` - (Required) Target logstore configuration for delivery after data processing. See [`etl_sinks`](#etl_sinks) below.
 
 ---
@@ -138,17 +138,17 @@ The following arguments are supported:
 
 The etl_sinks supports the following:
 
-* `access_key_id` - (Optional, Sensitive) Delivery target logstore access key id.
-* `kms_encrypted_access_key_id` - (Optional) An KMS encrypts access key id used to a log etl job. If the `access_key_id` is filled in, this field will be ignored.
-* `access_key_secret` - (Optional, Sensitive) Delivery target logstore access key secret.
-* `kms_encrypted_access_key_secret` - (Optional) An KMS encrypts access key secret used to a log etl job. If the `access_key_secret` is filled in, this field will be ignored.
-* `endpoint` - (Required) Delivery target logstore region.
-* `name` - (Required) Delivery target name.
-* `project` - (Required) The project where the target logstore is delivered.
-* `logstore` - (Required) Delivery target logstore.
-* `role_arn` - (Optional) Sts role info under delivery target logstore. `role_arn` and `(access_key_id, access_key_secret)` fill in at most one. If you do not fill in both, then you must fill in `(kms_encrypted_access_key_id, kms_encrypted_access_key_secret)` to use KMS to get the key pair.
-* `type` - (Optional)  ETL sinks type, the default value is AliyunLOG.
-* `datasets` - (Optional, Available since v1.261.0) LogETL datasets.
+* `access_key_id` - (Optional, Sensitive, String) Delivery target logstore access key id.
+* `kms_encrypted_access_key_id` - (Optional, String) An KMS encrypts access key id used to a log etl job. If the `access_key_id` is filled in, this field will be ignored.
+* `access_key_secret` - (Optional, Sensitive, String) Delivery target logstore access key secret.
+* `kms_encrypted_access_key_secret` - (Optional, String) An KMS encrypts access key secret used to a log etl job. If the `access_key_secret` is filled in, this field will be ignored.
+* `endpoint` - (Required, String) Delivery target logstore region.
+* `name` - (Required, String) Delivery target name.
+* `project` - (Required, String) The project where the target logstore is delivered.
+* `logstore` - (Required, String) Delivery target logstore.
+* `role_arn` - (Optional, String) Sts role info under delivery target logstore. `role_arn` and `(access_key_id, access_key_secret)` fill in at most one. If you do not fill in both, then you must fill in `(kms_encrypted_access_key_id, kms_encrypted_access_key_secret)` to use KMS to get the key pair.
+* `type` - (Optional, String)  ETL sinks type, the default value is AliyunLOG.
+* `datasets` - (Optional, List, Available since v1.261.0) LogETL datasets.
 
 ## Attributes Reference
 

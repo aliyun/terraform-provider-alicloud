@@ -41,17 +41,17 @@ resource "alicloud_chatbot_publish_task" "default" {
 ## Argument Reference
 
 The following arguments are supported:
-* `agent_key` - (Optional) The business space key. If you do not set it, the default business space is accessed. The key value is obtained on the business management page of the primary account.
-* `biz_type` - (Required, ForceNew) The type of the publishing unit. Please use the CreateInstancePublishTask API to publish the robot.
-* `data_id_list` - (Optional) Additional release information. Currently supported: If the BizType is faq, enter the category Id in this field to indicate that only the knowledge under these categories is published.
+* `agent_key` - (Optional, Computed, String) The business space key. If you do not set it, the default business space is accessed. The key value is obtained on the business management page of the primary account.
+* `biz_type` - (Required, ForceNew, String) The type of the publishing unit. Please use the CreateInstancePublishTask API to publish the robot.
+* `data_id_list` - (Optional, List) Additional release information. Currently supported: If the BizType is faq, enter the category Id in this field to indicate that only the knowledge under these categories is published.
 
 ## Attributes Reference
 
 The following attributes are exported:
 * `id` - The `key` of the resource supplied above.
-* `create_time` - UTC time of task creation
-* `modify_time` - UTC time for task modification
-* `status` - The status of the task.
+* `create_time` - (String) UTC time of task creation
+* `modify_time` - (String) UTC time for task modification
+* `status` - (String) The status of the task.
 
 ## Timeouts
 

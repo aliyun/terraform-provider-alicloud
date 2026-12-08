@@ -83,10 +83,10 @@ resource "alicloud_api_gateway_plugin" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of the plug-in, which cannot exceed 200 characters.
-* `plugin_data` - (Required) The definition statement of the plug-in. Plug-in definition statements in the JSON and YAML formats are supported.
-* `plugin_name` - (Required) The name of the plug-in that you want to create. It can contain uppercase English letters, lowercase English letters, Chinese characters, numbers, and underscores (_). It must be 4 to 50 characters in length and cannot start with an underscore (_).
-* `plugin_type` - (Required, ForceNew) The type of the plug-in. Valid values:
+* `description` - (Optional, String) The description of the plug-in, which cannot exceed 200 characters.
+* `plugin_data` - (Required, String) The definition statement of the plug-in. Plug-in definition statements in the JSON and YAML formats are supported.
+* `plugin_name` - (Required, String) The name of the plug-in that you want to create. It can contain uppercase English letters, lowercase English letters, Chinese characters, numbers, and underscores (_). It must be 4 to 50 characters in length and cannot start with an underscore (_).
+* `plugin_type` - (Required, ForceNew, String) The type of the plug-in. Valid values:
   - "trafficControl"
   - "ipControl"
   - "backendSignature"
@@ -108,7 +108,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Create time.
+* `create_time` - (String) Create time.
 
 ## Timeouts
 

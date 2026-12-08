@@ -77,16 +77,16 @@ resource "alicloud_vpn_ipsec_server" "foo" {
 
 The following arguments are supported:
 
-* `client_ip_pool` - (Required) The client CIDR block. It refers to the CIDR block that is allocated to the virtual interface of the client.
-* `dry_run` - (Optional) The dry run.
-* `effect_immediately` - (Optional) Specifies whether you want the configuration to immediately take effect.
-* `ipsec_server_name` - (Optional) The name of the IPsec server. The name must be `2` to `128` characters in length, and can contain digits, hyphens (-), and underscores (_). It must start with a letter.
-* `local_subnet` - (Required) The local CIDR block. It refers to the CIDR block of the virtual private cloud (VPC) that is used to connect with the client. Separate multiple CIDR blocks with commas (,). Example: `192.168.1.0/24,192.168.2.0/24`.
-* `psk` - (Optional) The pre-shared key. The pre-shared key is used to authenticate the VPN gateway and the client. By default, the system generates a random string that is 16 bits in length. You can also specify the pre-shared key. It can contain at most 100 characters.
-* `psk_enabled` - (Optional) Whether to enable the pre-shared key authentication method. The value is only `true`, which indicates that the pre-shared key authentication method is enabled.
-* `vpn_gateway_id` - (Required, ForceNew) The ID of the VPN gateway.
-* `ike_config` - (Optional) The configuration of Phase 1 negotiations. See [`ike_config`](#ike_config) below.
-* `ipsec_config` - (Optional) The configuration of Phase 2 negotiations. See [`ipsec_config`](#ipsec_config) below.
+* `client_ip_pool` - (Required, String) The client CIDR block. It refers to the CIDR block that is allocated to the virtual interface of the client.
+* `dry_run` - (Optional, Bool) The dry run.
+* `effect_immediately` - (Optional, Bool) Specifies whether you want the configuration to immediately take effect.
+* `ipsec_server_name` - (Optional, String) The name of the IPsec server. The name must be `2` to `128` characters in length, and can contain digits, hyphens (-), and underscores (_). It must start with a letter.
+* `local_subnet` - (Required, String) The local CIDR block. It refers to the CIDR block of the virtual private cloud (VPC) that is used to connect with the client. Separate multiple CIDR blocks with commas (,). Example: `192.168.1.0/24,192.168.2.0/24`.
+* `psk` - (Optional, Computed, String) The pre-shared key. The pre-shared key is used to authenticate the VPN gateway and the client. By default, the system generates a random string that is 16 bits in length. You can also specify the pre-shared key. It can contain at most 100 characters.
+* `psk_enabled` - (Optional, Bool) Whether to enable the pre-shared key authentication method. The value is only `true`, which indicates that the pre-shared key authentication method is enabled.
+* `vpn_gateway_id` - (Required, ForceNew, String) The ID of the VPN gateway.
+* `ike_config` - (Optional, Computed) The configuration of Phase 1 negotiations. See [`ike_config`](#ike_config) below.
+* `ipsec_config` - (Optional, Computed) The configuration of Phase 2 negotiations. See [`ipsec_config`](#ipsec_config) below.
 
 ---
 
@@ -94,14 +94,14 @@ The following arguments are supported:
 
 The ike_config supports the following:
 
-* `ike_auth_alg` - (Optional) The authentication algorithm that is used in Phase 1 negotiations. Default value: `sha1`.
-* `ike_enc_alg` - (Optional) The encryption algorithm that is used in Phase 1 negotiations. Default value: `aes`.
-* `ike_lifetime` - (Optional) IkeLifetime: the SA lifetime determined by Phase 1 negotiations. Valid values: `0` to `86400`. Default value: `86400`. Unit: `seconds`.
-* `ike_mode` - (Optional) The IKE negotiation mode. Default value: `main`.
-* `ike_pfs` - (Optional) The Diffie-Hellman key exchange algorithm that is used in Phase 1 negotiations. Default value: `group2`.
-* `ike_version` - (Optional) The IKE version. Valid values: `ikev1` and `ikev2`. Default value: `ikev2`.
-* `local_id` - (Optional) The identifier of the IPsec server. The value can be a fully qualified domain name (FQDN) or an IP address. The default value is the public IP address of the VPN gateway.
-* `remote_id` - (Optional) The identifier of the customer gateway. The value can be an FQDN or an IP address. By default, this parameter is not specified.
+* `ike_auth_alg` - (Optional, String) The authentication algorithm that is used in Phase 1 negotiations. Default value: `sha1`.
+* `ike_enc_alg` - (Optional, String) The encryption algorithm that is used in Phase 1 negotiations. Default value: `aes`.
+* `ike_lifetime` - (Optional, Int) IkeLifetime: the SA lifetime determined by Phase 1 negotiations. Valid values: `0` to `86400`. Default value: `86400`. Unit: `seconds`.
+* `ike_mode` - (Optional, String) The IKE negotiation mode. Default value: `main`.
+* `ike_pfs` - (Optional, String) The Diffie-Hellman key exchange algorithm that is used in Phase 1 negotiations. Default value: `group2`.
+* `ike_version` - (Optional, String) The IKE version. Valid values: `ikev1` and `ikev2`. Default value: `ikev2`.
+* `local_id` - (Optional, String) The identifier of the IPsec server. The value can be a fully qualified domain name (FQDN) or an IP address. The default value is the public IP address of the VPN gateway.
+* `remote_id` - (Optional, String) The identifier of the customer gateway. The value can be an FQDN or an IP address. By default, this parameter is not specified.
 
 ---
 
@@ -109,10 +109,10 @@ The ike_config supports the following:
 
 The ipsec_config supports the following:
 
-* `ipsec_enc_alg` - (Optional) The encryption algorithm that is used in Phase 2 negotiations. Default value: `aes`.
-* `ipsec_lifetime` - (Optional) The SA lifetime determined by Phase 2 negotiations. Valid values: `0` to `86400`. Default value: `86400`. Unit: `seconds`.
-* `ipsec_pfs` - (Optional) Forwards packets of all protocols. The Diffie-Hellman key exchange algorithm used in Phase 2 negotiations. Default value: `group2`.
-* `ipsec_auth_alg` - (Optional) The authentication algorithm that is used in Phase 2 negotiations. Default value: `sha1`.
+* `ipsec_enc_alg` - (Optional, String) The encryption algorithm that is used in Phase 2 negotiations. Default value: `aes`.
+* `ipsec_lifetime` - (Optional, Int) The SA lifetime determined by Phase 2 negotiations. Valid values: `0` to `86400`. Default value: `86400`. Unit: `seconds`.
+* `ipsec_pfs` - (Optional, String) Forwards packets of all protocols. The Diffie-Hellman key exchange algorithm used in Phase 2 negotiations. Default value: `group2`.
+* `ipsec_auth_alg` - (Optional, String) The authentication algorithm that is used in Phase 2 negotiations. Default value: `sha1`.
 
 ## Attributes Reference
 

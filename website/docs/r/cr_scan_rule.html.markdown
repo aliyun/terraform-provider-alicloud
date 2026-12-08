@@ -63,31 +63,31 @@ resource "alicloud_cr_scan_rule" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) Instance ID
+* `instance_id` - (Required, ForceNew, String) Instance ID
 * `namespaces` - (Optional, List) Set of namespaces:
   - This parameter must not be empty when the scan scope is NAMESPACE.
   - This parameter must contain exactly one namespace when the scan scope is REPO.
 * `repo_names` - (Optional, List) Repository list:
   - This parameter must be empty when the scan scope is NAMESPACE.
   - This parameter must not be empty when the scan scope is REPO.
-* `repo_tag_filter_pattern` - (Required) Regular expression for matching tags that trigger a scan
-* `rule_name` - (Required) Event rule name
-* `scan_scope` - (Required) Scan scope
-* `scan_type` - (Required, ForceNew) Scan type:
+* `repo_tag_filter_pattern` - (Required, String) Regular expression for matching tags that trigger a scan
+* `rule_name` - (Required, String) Event rule name
+* `scan_scope` - (Required, String) Scan scope
+* `scan_type` - (Required, ForceNew, String) Scan type:
   - `VUL`: Artifact vulnerability scan
   - `SBOM`: Artifact content analysis
 
 The default value of this parameter is `VUL`.
 
-* `trigger_type` - (Required) Trigger type
+* `trigger_type` - (Required, String) Trigger type
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<instance_id>:<scan_rule_id>`.
-* `create_time` - Creation time
-* `scan_rule_id` - Rule ID
+* `create_time` - (Int) Creation time
+* `scan_rule_id` - (String) Rule ID
 
 ## Timeouts
 

@@ -87,19 +87,19 @@ output "first_user_id" {
 
 The following arguments are supported:
 
-* `name_regex` - (Optional) A regex string to filter resulting users by their names.
-* `ids` (Optional, Available since v1.53.0) - A list of ram user IDs.
-* `group_name` - (Optional) Filter results by a specific group name. Returned users are in the specified group.
-* `policy_type` - (Optional) Filter results by a specific policy type. Valid values are `Custom` and `System`. If you set this parameter, you must set `policy_name` as well.
-* `policy_name` - (Optional) Filter results by a specific policy name. If you set this parameter without setting `policy_type`, the later will be automatically set to `System`. Returned users are attached to the specified policy.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_regex` - (Optional, String) A regex string to filter resulting users by their names.
+* `ids` (Optional, Computed, List, Available since v1.53.0) - A list of ram user IDs.
+* `group_name` - (Optional, String) Filter results by a specific group name. Returned users are in the specified group.
+* `policy_type` - (Optional, String) Filter results by a specific policy type. Valid values are `Custom` and `System`. If you set this parameter, you must set `policy_name` as well.
+* `policy_name` - (Optional, String) Filter results by a specific policy name. If you set this parameter without setting `policy_type`, the later will be automatically set to `System`. Returned users are attached to the specified policy.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of ram user IDs.
-* `names` - A list of ram user's name.
+* `ids` - (List) A list of ram user IDs.
+* `names` - (List) A list of ram user's name.
 * `users` - A list of users.
 
 ---
@@ -108,6 +108,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The users supports the following attributes:
 
-* `id` - The original id is user's name, but it is user id in 1.37.0+.
-* `name` - Name of the user.
-* `create_date` - Creation date of the user.
+* `id` - (String) The original id is user's name, but it is user id in 1.37.0+.
+* `name` - (String) Name of the user.
+* `create_date` - (String) Creation date of the user.

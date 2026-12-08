@@ -61,8 +61,8 @@ resource "alicloud_amqp_virtual_host" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) InstanceId.
-* `virtual_host_name` - (Required, ForceNew) VirtualHostName.
+* `instance_id` - (Required, ForceNew, String) InstanceId.
+* `virtual_host_name` - (Required, ForceNew, String) VirtualHostName.
 
 ## Attributes Reference
 

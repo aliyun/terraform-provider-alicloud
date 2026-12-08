@@ -51,16 +51,16 @@ output "alicloud_redis_global_security_ip_group_example_id" {
 
 The following arguments are supported:
 
-* `engine` - (Optional) The engine type of the resource, such as Redis or Tair.
-* `global_security_group_id` - (Optional) The ID of the IP whitelist template.
-* `ids` - (Optional, Computed) A list of Global Security Ip Group IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `engine` - (Optional, String) The engine type of the resource, such as Redis or Tair.
+* `global_security_group_id` - (Optional, String) The ID of the IP whitelist template.
+* `ids` - (Optional, Computed, List) A list of Global Security Ip Group IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Global Security Ip Group IDs.
+* `ids` - (List) A list of Global Security Ip Group IDs.
 * `groups` - A list of Global Security Ip Group Entries.
 
 ---
@@ -69,8 +69,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `global_ip_list` - The IP address in the whitelist template.
-* `global_ip_group_name` - The name of the IP whitelist template.
-* `global_security_group_id` - The ID of the IP whitelist template.
-* `region_id` - The region ID of the resource.
-* `id` - The ID of the resource supplied above.
+* `global_ip_list` - (String) The IP address in the whitelist template.
+* `global_ip_group_name` - (String) The name of the IP whitelist template.
+* `global_security_group_id` - (String) The ID of the IP whitelist template.
+* `region_id` - (String) The region ID of the resource.
+* `id` - (String) The ID of the resource supplied above.

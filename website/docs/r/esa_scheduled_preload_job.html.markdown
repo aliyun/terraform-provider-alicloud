@@ -50,14 +50,14 @@ resource "alicloud_esa_scheduled_preload_job" "default" {
 
 The following arguments are supported:
 
-* `insert_way` - (Required, ForceNew) The method to submit the URLs to be prefetched.
-* `oss_url` - (Optional) Preheat OSS files regularly and fill in the OSS file address. Note: The OSS file contains the URL that you need to warm up.
+* `insert_way` - (Required, ForceNew, String) The method to submit the URLs to be prefetched.
+* `oss_url` - (Optional, String) Preheat OSS files regularly and fill in the OSS file address. Note: The OSS file contains the URL that you need to warm up.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `scheduled_preload_job_name` - (Required, ForceNew) The task name.
-* `site_id` - (Required, ForceNew) The site ID.
-* `url_list` - (Optional) A list of URLs to be preheated, which is used when uploading a preheated file in the text box mode.
+* `scheduled_preload_job_name` - (Required, ForceNew, String) The task name.
+* `site_id` - (Required, ForceNew, String) The site ID.
+* `url_list` - (Optional, String) A list of URLs to be preheated, which is used when uploading a preheated file in the text box mode.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
@@ -66,8 +66,8 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<scheduled_preload_job_id>`.
-* `create_time` - The time when the task was created.
-* `scheduled_preload_job_id` - The ID of the prefetch task.
+* `create_time` - (String) The time when the task was created.
+* `scheduled_preload_job_id` - (String) The ID of the prefetch task.
 
 ## Timeouts
 
@@ -75,6 +75,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Scheduled Preload Job.
 * `delete` - (Defaults to 5 mins) Used when delete the Scheduled Preload Job.
+* `update` - (Defaults to 5 mins) Used when update the Scheduled Preload Job.
 
 ## Import
 

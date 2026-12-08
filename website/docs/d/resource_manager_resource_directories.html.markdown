@@ -27,7 +27,7 @@ output "resource_directory_id" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -41,9 +41,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The directories supports the following attributes:
 
-* `id` - The ID of resource directory.
-* `master_account_id`- The ID of the master account.
-* `master_account_name`- The name of the master account.
-* `resource_directory_id` - The ID of the resource directory.
-* `root_folder_id` - The ID of the root folder.
-* `status` - (Available in 1.120.0+.) The status of the control policy.
+* `id` - (String) The ID of resource directory.
+* `master_account_id`- (String) The ID of the master account.
+* `master_account_name`- (String) The name of the master account.
+* `resource_directory_id` - (String) The ID of the resource directory.
+* `root_folder_id` - (String) The ID of the root folder.
+* `status` - (String, Available in 1.120.0+.) The status of the control policy.

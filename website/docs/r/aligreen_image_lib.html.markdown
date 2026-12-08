@@ -56,10 +56,10 @@ resource "alicloud_aligreen_image_lib" "default" {
 The following arguments are supported:
 
 * `biz_types` - (Optional, List) List of business scenarios. For example: ["bizTypeA", "bizTypeB", "bizTypeC"]
-* `category` - (Required, ForceNew) The category of the image library. Valid values: `BLACK`: a blacklist, WHITE: a whitelist, REVIEW: a review list
-* `enable` - (Optional, Computed) Specifies whether to enable the image library. Valid values: `true`: Enable the image library. This is the default value. false: Disable the image library.
-* `image_lib_name` - (Required) The name of the image library defined by the customer. It can contain no more than 20 characters in Chinese, English, and underscore (_).
-* `scene` - (Required, ForceNew) The moderation scenario to which the custom image library applies. Valid values: `PORN`: pornography detection, AD: ad detection, ILLEGAL: terrorist content detection
+* `category` - (Required, ForceNew, String) The category of the image library. Valid values: `BLACK`: a blacklist, WHITE: a whitelist, REVIEW: a review list
+* `enable` - (Optional, Computed, Bool) Specifies whether to enable the image library. Valid values: `true`: Enable the image library. This is the default value. false: Disable the image library.
+* `image_lib_name` - (Required, String) The name of the image library defined by the customer. It can contain no more than 20 characters in Chinese, English, and underscore (_).
+* `scene` - (Required, ForceNew, String) The moderation scenario to which the custom image library applies. Valid values: `PORN`: pornography detection, AD: ad detection, ILLEGAL: terrorist content detection
 
 ## Attributes Reference
 

@@ -43,14 +43,14 @@ resource "alicloud_scdn_domain" "example" {
 
 The following arguments are supported:
 
-* `biz_name` - (Optional, Deprecated) Attribute perm has been deprecated and suggest removing it from your template.
+* `biz_name` - (Optional, Deprecated, String) Attribute perm has been deprecated and suggest removing it from your template.
 * `cert_infos` - (Optional) Certificate Information. See [`cert_infos`](#cert_infos) below for details.
-* `check_url` - (Optional) The health check url.
-* `domain_name` - (Required, ForceNew) The name of domain.
-* `force_set` - (Optional) Whether to set certificate forcibly.
-* `resource_group_id` - (Optional, Computed) The resource group id.
+* `check_url` - (Optional, String) The health check url.
+* `domain_name` - (Required, ForceNew, String) The name of domain.
+* `force_set` - (Optional, String) Whether to set certificate forcibly.
+* `resource_group_id` - (Optional, Computed, String) The resource group id.
 * `sources` - (Required) The Origin Server Information. See [`sources`](#sources) below for details.
-* `status` - (Optional, Computed) The status of the resource. Valid values: `offline`, `online`.
+* `status` - (Optional, Computed, String) The status of the resource. Valid values: `offline`, `online`.
 
 ---
 
@@ -58,11 +58,11 @@ The following arguments are supported:
 
 The `sources` block supports the following:
 
-* `content` - (Required) The Back-to-Source Address.
-* `enabled` - (Optional) The source status. Valid values: `online`, `offline`.
+* `content` - (Required, String) The Back-to-Source Address.
+* `enabled` - (Optional, Computed, String) The source status. Valid values: `online`, `offline`.
 * `port` - (Required, Int) Port.
-* `priority` - (Required) Priority.
-* `type` - (Required) The Origin Server Type. Valid values:
+* `priority` - (Required, String) Priority.
+* `type` - (Required, String) The Origin Server Type. Valid values:
   * `ipaddr`: IP Source Station.
   * `domain`: the Domain Name.
   * `oss`: OSS Bucket as a Source Station.
@@ -73,14 +73,14 @@ The `sources` block supports the following:
 
 The `cert_infos` block supports the following:
 
-* `cert_name` - (Optional) The certificate name when HTTPS is enabled.
-* `cert_type` - (Optional) Certificate Type. Valid values:
+* `cert_name` - (Optional, String) The certificate name when HTTPS is enabled.
+* `cert_type` - (Optional, String) Certificate Type. Valid values:
   * `upload`: Certificate.
   * `cas`: Certificate Authority Certificate.
   * `free`: Free Certificate.
-* `ssl_pri` - (Optional) Private Key. Required when uploading a certificate.
-* `ssl_protocol` - (Optional) Whether to enable SSL certificate. Valid values: `on`, `off`.
-* `ssl_pub` - (Optional) The public key when HTTPS is enabled.
+* `ssl_pri` - (Optional, Sensitive, String) Private Key. Required when uploading a certificate.
+* `ssl_protocol` - (Optional, String) Whether to enable SSL certificate. Valid values: `on`, `off`.
+* `ssl_pub` - (Optional, String) The public key when HTTPS is enabled.
 
 ## Attributes Reference
 

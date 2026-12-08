@@ -55,11 +55,11 @@ resource "alicloud_pai_workspace_experiment" "default" {
 
 The following arguments are supported:
 
-* `accessibility` - (Optional, Computed) Experimental Visibility
-* `artifact_uri` - (Required, ForceNew) ArtifactUri is default OSS storage path of the output of trials in the experiment
-* `experiment_name` - (Required) Name is the name of the experiment, unique in a namespace
+* `accessibility` - (Optional, Computed, String) Experimental Visibility
+* `artifact_uri` - (Required, ForceNew, String) ArtifactUri is default OSS storage path of the output of trials in the experiment
+* `experiment_name` - (Required, String) Name is the name of the experiment, unique in a namespace
 * `labels` - (Optional, Set, Available since v2.1.0) Labels are tags of the experiment. See [`labels`](#labels) below.
-* `workspace_id` - (Required, ForceNew) WorkspaceId is the workspace id which contains the experiment
+* `workspace_id` - (Required, ForceNew, String) WorkspaceId is the workspace id which contains the experiment
 
 ---
 
@@ -67,15 +67,15 @@ The following arguments are supported:
 
 The labels supports the following:
 
-* `key` - (Optional, Available since v2.1.0) The key of the experiment label.
-* `value` - (Optional, Available since v2.1.0) The value of the experiment label.
+* `key` - (Optional, String, Available since v2.1.0) The key of the experiment label.
+* `value` - (Optional, String, Available since v2.1.0) The value of the experiment label.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - GmtCreateTime is time when this entity is created.
+* `create_time` - (String) GmtCreateTime is time when this entity is created.
 
 ## Timeouts
 

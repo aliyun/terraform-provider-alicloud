@@ -42,10 +42,10 @@ resource "alicloud_alidns_custom_line" "default" {
 
 The following arguments are supported:
 
-* `custom_line_name` - (Required) The name of the Custom Line.
-* `domain_name` - (Required, ForceNew) The Domain name.
+* `custom_line_name` - (Required, String) The name of the Custom Line.
+* `domain_name` - (Required, ForceNew, String) The Domain name.
 * `ip_segment_list` - (Required) The IP segment list. See [`ip_segment_list`](#ip_segment_list) below for details.
-* `lang` - (Optional) The lang.
+* `lang` - (Optional, String) The lang.
 
 ---
 
@@ -53,8 +53,8 @@ The following arguments are supported:
 
 The ip_segment_list supports the following:
 
-* `start_ip` - (Required) The start IP address of the CIDR block.
-* `end_ip` - (Required) The end IP address of the CIDR block.
+* `start_ip` - (Required, String) The start IP address of the CIDR block.
+* `end_ip` - (Required, String) The end IP address of the CIDR block.
 
 ## Attributes Reference
 

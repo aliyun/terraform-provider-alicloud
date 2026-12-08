@@ -82,15 +82,15 @@ resource "alicloud_config_compliance_pack" "default" {
 
 The following arguments are supported:
 
-* `compliance_pack_name` - (Required) The Compliance Package Name.
+* `compliance_pack_name` - (Required, String) The Compliance Package Name.
 
   -> **NOTE:** From version 1.146.0, `compliance_pack_name` can be modified.
-* `description` - (Required) The Description of compliance pack.
+* `description` - (Required, String) The Description of compliance pack.
 * `risk_level` - (Required, Int) The Risk Level. Valid values:
   - `1`: critical.
   - `2`: warning.
   - `3`: info.
-* `compliance_pack_template_id` - (Optional, ForceNew) Compliance Package Template Id.
+* `compliance_pack_template_id` - (Optional, ForceNew, String) Compliance Package Template Id.
 * `config_rule_ids` - (Optional, Set, Available since v1.141.0) A list of Config Rule IDs. See [`config_rule_ids`](#config_rule_ids) below.
 * `config_rules` - (Optional, Set, Deprecated since v1.141.0) A list of Config Rules. See [`config_rules`](#config_rules) below. Use `config_rule_ids` instead.
 
@@ -100,7 +100,7 @@ The following arguments are supported:
 
 The config_rule_ids supports the following:
 
-* `config_rule_id` - (Optional) The rule ID of Config Rule.
+* `config_rule_id` - (Optional, String) The rule ID of Config Rule.
 
 ---
 
@@ -108,7 +108,7 @@ The config_rule_ids supports the following:
 
 The config_rules supports the following:
 
-* `managed_rule_identifier` - (Required) The Managed Rule Identifier.
+* `managed_rule_identifier` - (Required, String) The Managed Rule Identifier.
 * `config_rule_parameters` - (Optional, Set) A list of Config Rule Parameters. See [`config_rule_parameters`](#config_rules-config_rule_parameters) below.
 
 ---
@@ -117,15 +117,15 @@ The config_rules supports the following:
 
 The config_rule_parameters supports the following:
 
-* `parameter_name` - (Optional) The parameter name.
-* `parameter_value` - (Optional) The parameter value.
+* `parameter_name` - (Optional, String) The parameter name.
+* `parameter_value` - (Optional, String) The parameter value.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Compliance Pack.
-* `status` -  The status of the Compliance Pack.
+* `status` -  (String) The status of the Compliance Pack.
 
 ## Timeouts
 

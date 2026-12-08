@@ -31,19 +31,19 @@ output "first_group_id" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Default to `false`. Set it to `true` to get more details of the security groups.
-* `ids` - (Optional) A list of Security Group IDs.
-* `name_regex` - (Optional) A regex string to filter results by Security Group name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `security_group_id` - (Optional) The ID of the Security Group.
-* `security_group_name` - (Optional) The name of the Security Group.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` to get more details of the security groups.
+* `ids` - (Optional, Computed, List) A list of Security Group IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Security Group name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `security_group_id` - (Optional, String) The ID of the Security Group.
+* `security_group_name` - (Optional, String) The name of the Security Group.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
-* `ids` - A list of Security Group IDs.
-* `names` - A list of Security Group names.
+* `ids` - (List) A list of Security Group IDs.
+* `names` - (List) A list of Security Group names.
 * `groups` - A list of Security Groups.
 
 ---
@@ -52,13 +52,13 @@ The following attributes are exported:
 
 The groups supports the following attributes:
 
-* `create_time` - Creation time of the security group, UTC time.
-* `description` - Security group description information.
-* `id` - The ID of the Security Group.
-* `instance_count` - Number of instances associated with a security group.
+* `create_time` - (String) Creation time of the security group, UTC time.
+* `description` - (String) Security group description information.
+* `id` - (String) The ID of the Security Group.
+* `instance_count` - (Int) Number of instances associated with a security group.
 * `permissions` - A collection of rules for a security group instance.
-* `security_group_id` - The ID of the Security Group.
-* `security_group_name` - Security group name.
+* `security_group_id` - (String) The ID of the Security Group.
+* `security_group_name` - (String) Security group name.
 
 ---
 
@@ -66,15 +66,15 @@ The groups supports the following attributes:
 
 The permissions supports the following attributes:
 
-* `creation_time` - Creation time, UTC time.
-* `description` - Rule description information.
-* `dest_cidr_ip` - Destination IP address segment for outbound authorization.
-* `direction` - Authorized direction.
-* `ip_protocol` - IP protocol.
-* `ipv6_dest_cidr_ip` - The target IPv6 address segment.
-* `ipv6_source_cidr_ip` - The source IPv6 address segment.
-* `policy` - Authorization Policy.
-* `port_range` - Source end port range.
-* `priority` - Rule Priority.
-* `source_cidr_ip` - Source IP address segment, used for inbound authorization.
-* `source_port_range` - The port range of the source security group.
+* `creation_time` - (String) Creation time, UTC time.
+* `description` - (String) Rule description information.
+* `dest_cidr_ip` - (String) Destination IP address segment for outbound authorization.
+* `direction` - (String) Authorized direction.
+* `ip_protocol` - (String) IP protocol.
+* `ipv6_dest_cidr_ip` - (String) The target IPv6 address segment.
+* `ipv6_source_cidr_ip` - (String) The source IPv6 address segment.
+* `policy` - (String) Authorization Policy.
+* `port_range` - (String) Source end port range.
+* `priority` - (Int) Rule Priority.
+* `source_cidr_ip` - (String) Source IP address segment, used for inbound authorization.
+* `source_port_range` - (String) The port range of the source security group.

@@ -123,9 +123,9 @@ resource "alicloud_sae_grey_tag_route" "default" {
 
 The following arguments are supported:
 
-* `app_id` - (Required, ForceNew) The ID  of the SAE Application.
-* `grey_tag_route_name` - (Required, ForceNew) The name of GreyTagRoute.
-* `description` - (Optional) The description of GreyTagRoute.
+* `app_id` - (Required, ForceNew, String) The ID  of the SAE Application.
+* `grey_tag_route_name` - (Required, ForceNew, String) The name of GreyTagRoute.
+* `description` - (Optional, String) The description of GreyTagRoute.
 * `sc_rules` - (Optional, Set) The grayscale rule created for SpringCloud Application. See [`sc_rules`](#sc_rules) below.
 * `dubbo_rules` - (Optional, Set) The grayscale rule created for Dubbo Application. See [`dubbo_rules`](#dubbo_rules) below.
 
@@ -135,8 +135,8 @@ The following arguments are supported:
 
 The sc_rules supports the following:
 
-* `path` - (Optional) The path corresponding to the grayscale rule.
-* `condition` - (Optional) The conditional Patterns for Grayscale Rules. Valid values: `AND`, `OR`.
+* `path` - (Optional, String) The path corresponding to the grayscale rule.
+* `condition` - (Optional, String) The conditional Patterns for Grayscale Rules. Valid values: `AND`, `OR`.
 * `items` - (Optional, Set) A list of conditions items. See [`items`](#sc_rules-items) below.
 
 ---
@@ -145,11 +145,11 @@ The sc_rules supports the following:
 
 The items supports the following:
 
-* `name` - (Optional) The name of the parameter.
-* `type` - (Optional) The compare types. Valid values: `param`, `cookie`, `header`.
-* `cond` - (Optional) The comparison operator. Valid values: `>`, `<`, `>=`, `<=`, `==`, `!=`.
-* `value` - (Optional) The value of the parameter.
-* `operator` - (Optional) The operator. Valid values: `rawvalue`, `list`, `mod`, `deterministic_proportional_steaming_division`.
+* `name` - (Optional, String) The name of the parameter.
+* `type` - (Optional, String) The compare types. Valid values: `param`, `cookie`, `header`.
+* `cond` - (Optional, String) The comparison operator. Valid values: `>`, `<`, `>=`, `<=`, `==`, `!=`.
+* `value` - (Optional, String) The value of the parameter.
+* `operator` - (Optional, String) The operator. Valid values: `rawvalue`, `list`, `mod`, `deterministic_proportional_steaming_division`.
 
 ---
 
@@ -157,11 +157,11 @@ The items supports the following:
 
 The dubbo_rules supports the following:
 
-* `method_name` - (Optional) The method name
-* `service_name` - (Optional) The service name.
-* `version` - (Optional) The service version.
-* `group` - (Optional) The service group.
-* `condition` - (Optional) The Conditional Patterns for Grayscale Rules. Valid values: `AND`, `OR`.
+* `method_name` - (Optional, String) The method name
+* `service_name` - (Optional, String) The service name.
+* `version` - (Optional, String) The service version.
+* `group` - (Optional, String) The service group.
+* `condition` - (Optional, String) The Conditional Patterns for Grayscale Rules. Valid values: `AND`, `OR`.
 * `items` - (Optional, Set) A list of conditions items. See [`items`](#dubbo_rules-items) below.
 
 ---
@@ -171,10 +171,10 @@ The dubbo_rules supports the following:
 The items supports the following:
 
 * `index` - (Optional, Int) The parameter number.
-* `expr` - (Optional) The parameter value gets the expression.
-* `cond` - (Optional) The comparison operator. Valid values: `>`, `<`, `>=`, `<=`, `==`, `!=`.
-* `value` - (Optional) The value of the parameter.
-* `operator` - (Optional) The operator. Valid values: `rawvalue`, `list`, `mod`, `deterministic_proportional_steaming_division`.
+* `expr` - (Optional, String) The parameter value gets the expression.
+* `cond` - (Optional, String) The comparison operator. Valid values: `>`, `<`, `>=`, `<=`, `==`, `!=`.
+* `value` - (Optional, String) The value of the parameter.
+* `operator` - (Optional, String) The operator. Valid values: `rawvalue`, `list`, `mod`, `deterministic_proportional_steaming_division`.
 
 ## Attributes Reference
 

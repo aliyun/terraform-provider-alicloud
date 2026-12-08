@@ -43,15 +43,15 @@ output "mhub_product_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Product IDs.
-* `name_regex` - (Optional) A regex string to filter results by Product name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Product IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Product name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Product names.
+* `names` - (List) A list of Product names.
 * `products` - A list of Mhub Products.
 
 ---
@@ -60,6 +60,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The products supports the following attributes:
 
-* `id` - The ID of the Product.
-* `product_id` - The ID of the Product.
-* `product_name` - The name of the Product.
+* `id` - (String) The ID of the Product.
+* `product_id` - (String) The ID of the Product.
+* `product_name` - (String) The name of the Product.

@@ -78,9 +78,9 @@ resource "alicloud_ga_acl_attachment" "default" {
 
 The following arguments are supported:
 
-* `listener_id` - (Required, ForceNew) The ID of the listener.
-* `acl_id` - (Required, ForceNew) The ID of an ACL.
-* `acl_type` - (Required, ForceNew) The type of the ACL. Valid values:
+* `listener_id` - (Required, ForceNew, String) The ID of the listener.
+* `acl_id` - (Required, ForceNew, String) The ID of an ACL.
+* `acl_type` - (Required, ForceNew, String) The type of the ACL. Valid values:
   - `white`: Only requests from IP addresses or address segments in the selected access control list are forwarded. The whitelist applies to scenarios where applications only allow specific IP addresses. There are certain business risks in setting up a whitelist. Once the whitelist is set, only the IP addresses in the whitelist can access global acceleration listeners. If whitelist access is enabled, but no IP is added to the access policy group, the global acceleration listener will not forward the request.
   - `black`: All requests from IP addresses or address segments in the selected access control list are not forwarded. Blacklists are applicable to scenarios where applications restrict access to specific IP addresses. If blacklist access is enabled and no IP is added to the access policy group, the global acceleration listener forwards all requests.
 * `dry_run` - (Optional, Bool) The dry run.
@@ -90,7 +90,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID of Acl Attachment. The value formats as `<listener_id>:<acl_id>`.
-* `status` - The status of the Acl Attachment.
+* `status` - (String) The status of the Acl Attachment.
 
 ## Timeouts
 

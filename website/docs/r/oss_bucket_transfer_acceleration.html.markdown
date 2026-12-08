@@ -69,8 +69,8 @@ Terraform cannot destroy resource `alicloud_oss_bucket_transfer_acceleration`. T
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the Bucket.
-* `enabled` - (Optional) Specifies whether to enable transfer acceleration for the bucket. Valid values: `true`: transfer acceleration for the bucket is enabled. false: transfer acceleration for the bucket is disabled.
+* `bucket` - (Required, ForceNew, String) The name of the Bucket.
+* `enabled` - (Optional, Bool) Specifies whether to enable transfer acceleration for the bucket. Valid values: `true`: transfer acceleration for the bucket is enabled. false: transfer acceleration for the bucket is disabled.
 
 ## Attributes Reference
 
@@ -83,6 +83,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Bucket Transfer Acceleration.
+* `delete` - (Defaults to 5 mins) Used when delete the Bucket Transfer Acceleration.
 * `update` - (Defaults to 5 mins) Used when update the Bucket Transfer Acceleration.
 
 ## Import

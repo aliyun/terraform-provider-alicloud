@@ -54,14 +54,14 @@ resource "alicloud_data_works_project" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) Workspace Description
-* `dev_environment_enabled` - (Optional, Computed, Available since v1.237.0) Is Development Environment Enabled
-* `dev_role_disabled` - (Optional, Computed, Available since v1.237.0) Is Development Role Disabled
-* `display_name` - (Required) Workspace Display Name
-* `pai_task_enabled` - (Required, Available since v1.237.0) Create PAI Workspace Together
-* `project_name` - (Required, ForceNew) Workspace Name
-* `resource_group_id` - (Optional, Computed, Available since v1.237.0) Aliyun Resource Group Id
-* `status` - (Optional, Computed) Workspace Status
+* `description` - (Optional, String) Workspace Description
+* `dev_environment_enabled` - (Optional, Computed, Bool, Available since v1.237.0) Is Development Environment Enabled
+* `dev_role_disabled` - (Optional, Computed, Bool, Available since v1.237.0) Is Development Role Disabled
+* `display_name` - (Required, String) Workspace Display Name
+* `pai_task_enabled` - (Required, Bool, Available since v1.237.0) Create PAI Workspace Together
+* `project_name` - (Required, ForceNew, String) Workspace Name
+* `resource_group_id` - (Optional, Computed, String, Available since v1.237.0) Aliyun Resource Group Id
+* `status` - (Optional, Computed, String) Workspace Status
 * `tags` - (Optional, Map, Available since v1.237.0) Aliyun Resource Tag
 
 ## Attributes Reference

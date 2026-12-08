@@ -45,19 +45,19 @@ resource "alicloud_kvcachestore_kv_cache_store" "default" {
 The following arguments are supported:
 
 * `capacity` - (Required, Int) The storage capacity of the instance. Unit: GiB. The minimum value is `307200` (300 TiB), and the value must be a multiple of `307200`.
-* `description` - (Optional) The description of the instance.
-* `hpn_zone` - (Required, ForceNew) The cluster ID (HPN zone) of the instance.
-* `name` - (Optional) The name of the instance.
-* `payment_type` - (Optional, ForceNew, Computed) The payment type of the instance. Valid values: `PREPAY`, `POSTPAY`.
-* `zone_id` - (Required, ForceNew) The zone ID of the instance.
+* `description` - (Optional, String) The description of the instance.
+* `hpn_zone` - (Required, ForceNew, String) The cluster ID (HPN zone) of the instance.
+* `name` - (Optional, String) The name of the instance.
+* `payment_type` - (Optional, ForceNew, Computed, String) The payment type of the instance. Valid values: `PREPAY`, `POSTPAY`.
+* `zone_id` - (Required, ForceNew, String) The zone ID of the instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is the KvcsId of the instance.
-* `create_time` - The creation time of the instance (ISO 8601).
-* `status` - The status of the instance. Valid values: `Creating`, `Available`, `InUse`, `Stopping`, `Stopped`, `Deleting`.
+* `create_time` - (String) The creation time of the instance (ISO 8601).
+* `status` - (String) The status of the instance. Valid values: `Creating`, `Available`, `InUse`, `Stopping`, `Stopped`, `Deleting`.
 
 ## Timeouts
 

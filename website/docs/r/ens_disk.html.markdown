@@ -45,14 +45,14 @@ resource "alicloud_ens_disk" "default" {
 
 The following arguments are supported:
 
-* `category` - (Required, ForceNew) The category of the disk. Valid values: `cloud_efficiency` (high-efficiency cloud disk), `cloud_ssd` (full Flash cloud disk).
-* `disk_name` - (Optional) The name of the disk.
-* `encrypted` - (Optional, ForceNew) Specifies whether to encrypt the new system disk. Valid values: `true`, `false`(default).
-* `ens_region_id` - (Required, ForceNew) The ID of the edge node.
-* `kms_key_id` - (Optional, ForceNew) The ID of the KMS key used by the cloud disk. If `encrypted` is set to `true`, the service default key is used when KMSKeyId is empty.
-* `payment_type` - (Required, ForceNew) The billing method of the instance. Valid values: `PayAsYouGo`.
+* `category` - (Required, ForceNew, String) The category of the disk. Valid values: `cloud_efficiency` (high-efficiency cloud disk), `cloud_ssd` (full Flash cloud disk).
+* `disk_name` - (Optional, String) The name of the disk.
+* `encrypted` - (Optional, ForceNew, Bool) Specifies whether to encrypt the new system disk. Valid values: `true`, `false`(default).
+* `ens_region_id` - (Required, ForceNew, String) The ID of the edge node.
+* `kms_key_id` - (Optional, ForceNew, Computed, String) The ID of the KMS key used by the cloud disk. If `encrypted` is set to `true`, the service default key is used when KMSKeyId is empty.
+* `payment_type` - (Required, ForceNew, String) The billing method of the instance. Valid values: `PayAsYouGo`.
 * `size` - (Optional, Int) The size of the disk instance. Unit: GiB.
-* `snapshot_id` - (Optional, ForceNew) The ID of the snapshot used to create the cloud disk.
+* `snapshot_id` - (Optional, ForceNew, String) The ID of the snapshot used to create the cloud disk.
 
 The SnapshotId and Size parameters have the following limitations:
 
@@ -66,8 +66,8 @@ The SnapshotId and Size parameters have the following limitations:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the disk was created.
-* `status` - The status of the disk.
+* `create_time` - (String) The time when the disk was created.
+* `status` - (String) The status of the disk.
 
 ## Timeouts
 

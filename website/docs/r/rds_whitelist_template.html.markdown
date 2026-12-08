@@ -37,10 +37,10 @@ The following arguments are supported:
 
 -> **NOTE:** Each instance can add up to 1000 IPs or IP segments, meaning that the total number of IPs or IP segments in all IP whitelist groups cannot exceed 1000. When there are many IPs, it is recommended to merge them into IP segments and fill them in, such as 10.23.XX.XX/24.
 
-* `ip_white_list` - (Required) IP whitelist, multiple IP addresses should be separated by commas (,) and cannot be duplicated.Supports the following two formats:
+* `ip_white_list` - (Required, String) IP whitelist, multiple IP addresses should be separated by commas (,) and cannot be duplicated.Supports the following two formats:
   - IP address format, for example: 10.23.XX.XX.
   - CIDR format, for example: 10.23.XX.XX/24 (no inter domain routing, 24 represents the length of the prefix in the address, ranging from 1 to 32).
-* `template_name` - (Required) Whitelist template name. Passed in when creating a template, and cannot have the same name under the same account, starting with a letter.
+* `template_name` - (Required, String) Whitelist template name. Passed in when creating a template, and cannot have the same name under the same account, starting with a letter.
 
 ## Attributes Reference
 

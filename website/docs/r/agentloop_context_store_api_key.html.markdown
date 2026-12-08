@@ -68,9 +68,9 @@ resource "alicloud_agentloop_context_store_api_key" "default" {
 
 The following arguments are supported:
 
-* `agent_space` - (Required, ForceNew) The name of the Agent Space to which the Context Store belongs.
-* `context_store_name` - (Required, ForceNew) The name of the Context Store.
-* `name` - (Required, ForceNew) The name of the Api Key.
+* `agent_space` - (Required, ForceNew, String) The name of the Agent Space to which the Context Store belongs.
+* `context_store_name` - (Required, ForceNew, String) The name of the Context Store.
+* `name` - (Required, ForceNew, String) The name of the Api Key.
 
   -> **NOTE:** The backend reserves the name after an Api Key is deleted by design: a deleted name cannot be reused (recreating it returns `APIKeyNameConflict`), it is invisible to `List`, and the reservation cannot be cleared through the API. Always use a unique name, e.g. suffixed with `random_uuid` as shown in the example.
 
@@ -79,9 +79,9 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Context Store Api Key. It formats as `<agent_space>:<context_store_name>:<name>`.
-* `api_key` - (Sensitive) The Api Key of the Context Store. The complete Api Key is only returned at creation time and is never refreshed from the Get API (which only returns a masked value), so it cannot be recovered by `terraform import`.
-* `create_time` - The creation time of the Api Key, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
-* `region_id` - The region ID of the Api Key.
+* `api_key` - (Sensitive, String) The Api Key of the Context Store. The complete Api Key is only returned at creation time and is never refreshed from the Get API (which only returns a masked value), so it cannot be recovered by `terraform import`.
+* `create_time` - (String) The creation time of the Api Key, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
+* `region_id` - (String) The region ID of the Api Key.
 
 ## Timeouts
 

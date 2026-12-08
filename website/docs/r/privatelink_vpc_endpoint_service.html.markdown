@@ -42,31 +42,31 @@ resource "alicloud_privatelink_vpc_endpoint_service" "example" {
 
 The following arguments are supported:
 
-* `address_ip_version` - (Optional, Computed, Available since v1.239.0) The IP address version.
-* `auto_accept_connection` - (Optional) Indicates whether the endpoint service automatically accepts endpoint connection requests. Valid values:
+* `address_ip_version` - (Optional, Computed, String, Available since v1.239.0) The IP address version.
+* `auto_accept_connection` - (Optional, Bool) Indicates whether the endpoint service automatically accepts endpoint connection requests. Valid values:
   - `true`
   - `false`
 * `connect_bandwidth` - (Optional, Computed, Int) The default bandwidth of the endpoint connection. Valid values: `100` to `10240`. Unit: Mbit/s. When `service_resource_type` is `slb`, this field can be read from the remote API. When `service_resource_type` is `nlb`, `alb`, or `gwlb`, this field can be configured but is not returned by the remote API.
-* `dry_run` - (Optional) Specifies whether to perform only a dry run, without performing the actual request.
+* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request.
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error message is returned. If the request passes the dry run, the DryRunOperation error code is returned.
   - **false (default)**: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
-* `payer` - (Optional, ForceNew, Computed) The payer of the endpoint service. Valid values:
+* `payer` - (Optional, ForceNew, Computed, String) The payer of the endpoint service. Valid values:
   - `Endpoint`: the service consumer.
   - `EndpointService`: the service provider.
 * `resource` - (Optional, Computed, Set, Available since v1.287.0) The service resources to associate with the endpoint service when it is created. A maximum of 10 service resources can be specified at creation. See [`resource`](#resource) below. This argument manages the full lifecycle of the associated service resources; do not use it together with the standalone `alicloud_privatelink_vpc_endpoint_service_resource` resource for the same endpoint service, as the two would conflict.
-* `resource_group_id` - (Optional, Computed) The resource group ID.
-* `service_description` - (Optional) The description of the endpoint service.
-* `service_resource_type` - (Optional, ForceNew, Computed) The service resource type. Value:
+* `resource_group_id` - (Optional, Computed, String) The resource group ID.
+* `service_description` - (Optional, String) The description of the endpoint service.
+* `service_resource_type` - (Optional, ForceNew, Computed, String) The service resource type. Value:
   - `slb`: indicates that the service resource type is Classic Load Balancer (CLB).
   - `alb`: indicates that the service resource type is Application Load Balancer (ALB).
   - `nlb`: indicates that the service resource type is Network Load Balancer (NLB).
   - `gwlb`: indicates that the service resource type is Gateway Load Balancer (GWLB).
-* `service_support_ipv6` - (Optional, Computed) Specifies whether to enable IPv6 for the endpoint service. Valid values:
+* `service_support_ipv6` - (Optional, Computed, Bool) Specifies whether to enable IPv6 for the endpoint service. Valid values:
   - `true`
   - **false (default)**
 * `supported_region_list` - (Optional, Computed, Set, Available since v1.282.0) The list of remote region IDs that are supported by the endpoint service.
 * `tags` - (Optional, Map) The list of tags.
-* `zone_affinity_enabled` - (Optional, Computed) Specifies whether to first resolve the domain name of the nearest endpoint that is associated with the endpoint service. Valid values:
+* `zone_affinity_enabled` - (Optional, Computed, Bool) Specifies whether to first resolve the domain name of the nearest endpoint that is associated with the endpoint service. Valid values:
   - `true`
   - **false (default)**
 
@@ -76,25 +76,25 @@ The following arguments are supported:
 
 The `resource` block supports the following:
 
-* `resource_id` - (Optional) The ID of the service resource.
-* `resource_type` - (Optional) The type of the service resource. Valid values:
+* `resource_id` - (Optional, String) The ID of the service resource.
+* `resource_type` - (Optional, String) The type of the service resource. Valid values:
   - `slb`: Classic Load Balancer (CLB).
   - `alb`: Application Load Balancer (ALB).
   - `nlb`: Network Load Balancer (NLB).
   - `gwlb`: Gateway Load Balancer (GWLB).
-* `zone_id` - (Optional) The zone ID of the service resource.
+* `zone_id` - (Optional, Computed, String) The zone ID of the service resource.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the endpoint service was created.
-* `region_id` - The ID of the region to which the endpoint service belongs.
-* `service_business_status` - The service state of the endpoint service.
-* `service_domain` - The domain name of the endpoint service.
-* `status` - The state of the endpoint service.
-* `vpc_endpoint_service_name` - The name of the endpoint service.
+* `create_time` - (String) The time when the endpoint service was created.
+* `region_id` - (String) The ID of the region to which the endpoint service belongs.
+* `service_business_status` - (String) The service state of the endpoint service.
+* `service_domain` - (String) The domain name of the endpoint service.
+* `status` - (String) The state of the endpoint service.
+* `vpc_endpoint_service_name` - (String) The name of the endpoint service.
 
 ## Timeouts
 

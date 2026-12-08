@@ -29,7 +29,7 @@ resource "alicloud_dns_group" "group" {
 
 The following arguments are supported:
 
-* `name` - (Required) Name of the domain group.
+* `name` - (Required, String) Name of the domain group.
 
 ## Attributes Reference
 

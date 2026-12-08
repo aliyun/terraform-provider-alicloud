@@ -68,7 +68,7 @@ resource "alicloud_mongodb_public_network_address" "default" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The instance ID.
+* `db_instance_id` - (Required, ForceNew, String) The instance ID.
 
 ## Attributes Reference
 
@@ -83,12 +83,12 @@ The following attributes are exported:
 
 The replica_sets supports the following attributes:
 
-* `connection_port` - The connection port of the node.
-* `replica_set_role` - The role of the node.
-* `connection_domain` - The connection address of the node.
-* `network_type` - The network type, should be always "Public".
-* `role_id` - The id of the role.
-* `connection_type` - The connection type.
+* `connection_port` - (String) The connection port of the node.
+* `replica_set_role` - (String) The role of the node.
+* `connection_domain` - (String) The connection address of the node.
+* `network_type` - (String) The network type, should be always "Public".
+* `role_id` - (String) The id of the role.
+* `connection_type` - (String) The connection type.
 
 ## Import
 

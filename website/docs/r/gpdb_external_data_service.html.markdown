@@ -83,19 +83,19 @@ resource "alicloud_gpdb_external_data_service" "default" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) Instance ID
-* `service_description` - (Optional) Service Description
-* `service_name` - (Required, ForceNew) Service Name
-* `service_spec` - (Required) Service Specifications
+* `db_instance_id` - (Required, ForceNew, String) Instance ID
+* `service_description` - (Optional, String) Service Description
+* `service_name` - (Required, ForceNew, String) Service Name
+* `service_spec` - (Required, String) Service Specifications
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<db_instance_id>:<service_id>`.
-* `create_time` - The creation time of the resource
-* `service_id` - Service ID
-* `status` - The status of the resource
+* `create_time` - (String) The creation time of the resource
+* `service_id` - (Int) Service ID
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

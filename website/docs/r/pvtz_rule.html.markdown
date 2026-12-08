@@ -95,11 +95,11 @@ resource "alicloud_pvtz_rule" "default" {
 
 The following arguments are supported:
 
-* `endpoint_id` - (Required, ForceNew) The ID of the Endpoint.
+* `endpoint_id` - (Required, ForceNew, String) The ID of the Endpoint.
 * `forward_ips` - (Required) Forwarding target. See [`forward_ips`](#forward_ips) below.
-* `rule_name` - (Required, ForceNew) The name of the resource.
-* `type` - (Optional, ForceNew) The type of the rule. Valid values: `OUTBOUND`.
-* `zone_name` - (Required, ForceNew) The name of the forwarding zone.
+* `rule_name` - (Required, ForceNew, String) The name of the resource.
+* `type` - (Optional, ForceNew, String) The type of the rule. Valid values: `OUTBOUND`.
+* `zone_name` - (Required, ForceNew, String) The name of the forwarding zone.
 
 ---
 
@@ -107,8 +107,8 @@ The following arguments are supported:
 
 The forward_ips supports the following:
 
-* `ip` - (Required) The ip of the forwarding destination.
-* `port` - (Required) The port of the forwarding destination.
+* `ip` - (Required, String) The ip of the forwarding destination.
+* `port` - (Required, Int) The port of the forwarding destination.
 
 ## Attributes Reference
 

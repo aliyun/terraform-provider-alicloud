@@ -33,18 +33,26 @@ resource "alicloud_polardb_gateway_consumer_group" "example" {
 
 ## Argument Reference
 
-* `gateway_id` - (Required, ForceNew, Available since v2.1.0) The ID of the PolarDB AI gateway.
-* `name` - (Required, ForceNew, Available since v2.1.0) The name of the consumer group.
-* `nickname` - (Optional, Available since v2.1.0) The nickname of the consumer group.
+* `gateway_id` - (Required, ForceNew, String, Available since v2.1.0) The ID of the PolarDB AI gateway.
+* `name` - (Required, ForceNew, String, Available since v2.1.0) The name of the consumer group.
+* `nickname` - (Optional, String, Available since v2.1.0) The nickname of the consumer group.
 
 ## Attributes Reference
 
 * `id` - The resource ID in the format `<gateway_id>:<consumer_group_id>`.
-* `consumer_group_id` - (Available since v2.1.0) The consumer group ID returned by the service API.
-* `is_default` - (Available since v2.1.0) Whether the consumer group is the default group.
-* `allowed_models` - (Available since v2.1.0) The models that the consumer group is allowed to access.
-* `create_time` - (Available since v2.1.0) The creation time.
-* `modify_time` - (Available since v2.1.0) The last modification time.
+* `consumer_group_id` - (String, Available since v2.1.0) The consumer group ID returned by the service API.
+* `is_default` - (String, Available since v2.1.0) Whether the consumer group is the default group.
+* `allowed_models` - (String, Available since v2.1.0) The models that the consumer group is allowed to access.
+* `create_time` - (String, Available since v2.1.0) The creation time.
+* `modify_time` - (String, Available since v2.1.0) The last modification time.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 5 mins) Used when create the resource.
+* `delete` - (Defaults to 5 mins) Used when delete the resource.
+* `update` - (Defaults to 5 mins) Used when update the resource.
 
 ## Import
 

@@ -54,7 +54,7 @@ resource "alicloud_cloud_sso_delegate_account" "default" {
 
 The following arguments are supported:
 
-* `account_id` - (Required, ForceNew) Delegate administrator account Id
+* `account_id` - (Required, ForceNew, String) Delegate administrator account Id
 
 ## Attributes Reference
 

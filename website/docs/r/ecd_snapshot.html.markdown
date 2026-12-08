@@ -88,17 +88,17 @@ resource "alicloud_ecd_snapshot" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional, ForceNew) The description of the Snapshot.
-* `desktop_id` - (Required, ForceNew) The ID of the Desktop.
-* `snapshot_name` - (Required, ForceNew) The name of the Snapshot.
-* `source_disk_type` - (Required, ForceNew) The type of the disk for which to create a snapshot. Valid values: `SYSTEM`, `DATA`.
+* `description` - (Optional, ForceNew, String) The description of the Snapshot.
+* `desktop_id` - (Required, ForceNew, String) The ID of the Desktop.
+* `snapshot_name` - (Required, ForceNew, String) The name of the Snapshot.
+* `source_disk_type` - (Required, ForceNew, String) The type of the disk for which to create a snapshot. Valid values: `SYSTEM`, `DATA`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Snapshot.
-* `status` - The status of the snapshot.
+* `status` - (String) The status of the snapshot.
 
 ## Timeouts
 

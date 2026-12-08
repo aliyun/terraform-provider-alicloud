@@ -5,7 +5,7 @@ import (
 )
 
 // ServicePackage registers the RDS product's SDKv2 resources and data sources
-// plus the package's Framework data sources. The factories are the unexported
+// plus the package's Framework resources and data sources. The factories are the unexported
 // SDKv2 builders moved here from the flat layout; they stay unexported because
 // registration happens within the package.
 func ServicePackage() conns.ServicePackage {
@@ -61,9 +61,13 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_rds_slots", Factory: dataSourceAlicloudRdsSlots},
 			{TypeName: "alicloud_rds_class_details", Factory: dataSourceAlicloudRdsClassDetails},
 		},
+		Resources: []conns.Resource{
+			{TypeName: "alicloud_rds_db_instance_security_group_rule", Factory: NewDbInstanceSecurityGroupRuleResource},
+		},
 		DataSources: []conns.DataSource{
 			{TypeName: "alicloud_rds_db_instance_performance", Factory: NewDbInstancePerformanceDataSource},
 			{TypeName: "alicloud_rds_databases", Factory: NewDatabasesDataSource},
+			{TypeName: "alicloud_rds_db_instance_security_group_rules", Factory: NewDbInstanceSecurityGroupRulesDataSource},
 		},
 	}
 }

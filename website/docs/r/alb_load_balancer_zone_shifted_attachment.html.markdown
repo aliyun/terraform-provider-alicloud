@@ -97,16 +97,16 @@ resource "alicloud_alb_load_balancer_zone_shifted_attachment" "default" {
 
 The following arguments are supported:
 
-* `load_balancer_id` - (Required, ForceNew) The ID of the load balancing instance.
-* `vswitch_id` - (Required, ForceNew) The VSwitch corresponding to the zone. By default, each zone uses one VSwitch and one subnet.
-* `zone_id` - (Required, ForceNew) The ID of the zone.
+* `load_balancer_id` - (Required, ForceNew, String) The ID of the load balancing instance.
+* `vswitch_id` - (Required, ForceNew, String) The VSwitch corresponding to the zone. By default, each zone uses one VSwitch and one subnet.
+* `zone_id` - (Required, ForceNew, String) The ID of the zone.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<load_balancer_id>:<vswitch_id>:<zone_id>`.
-* `status` - Availability zone status. Value:
+* `status` - (String) Availability zone status. Value:
 
 ## Timeouts
 

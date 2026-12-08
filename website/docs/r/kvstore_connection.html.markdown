@@ -77,24 +77,24 @@ resource "alicloud_kvstore_connection" "default" {
 
 The following arguments are supported:
 
-* `connection_string_prefix` - (Required) The prefix of the public endpoint. The prefix can be 8 to 64 characters in length, and can contain lowercase letters and digits. It must start with a lowercase letter.
-* `instance_id`- (Required, ForceNew) The ID of the instance.
-* `port` - (Required) The service port number of the instance.
+* `connection_string_prefix` - (Required, String) The prefix of the public endpoint. The prefix can be 8 to 64 characters in length, and can contain lowercase letters and digits. It must start with a lowercase letter.
+* `instance_id`- (Required, ForceNew, String) The ID of the instance.
+* `port` - (Required, String) The service port number of the instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance.
-* `connection_string` - The public connection string of Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance.
+* `connection_string` - (String) The public connection string of Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when creating the Tair (Redis OSS-Compatible) And Memcache (KVStore) connection (until it reaches the initial `Normal` status).
-* `update` - (Defaults to 5 mins) Used when updating the Tair (Redis OSS-Compatible) And Memcache (KVStore) connection (until it reaches the initial `Normal` status).
-* `delete` - (Defaults to 30 mins) Used when deleting the Tair (Redis OSS-Compatible) And Memcache (KVStore) connection (until it reaches the initial `Normal` status).
+* `delete` - (Defaults to 5 mins) Used when deleting the Tair (Redis OSS-Compatible) And Memcache (KVStore) connection (until it reaches the initial `Normal` status).
+* `update` - (Defaults to 30 mins) Used when updating the Tair (Redis OSS-Compatible) And Memcache (KVStore) connection (until it reaches the initial `Normal` status).
 
 ## Import
 

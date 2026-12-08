@@ -40,22 +40,22 @@ resource "alicloud_dms_enterprise_logic_database" "default" {
 
 The following arguments are supported:
 
-* `alias` - (Required) Logical Library alias.
-* `database_ids` - (Required) Sub-Database ID
+* `alias` - (Required, String) Logical Library alias.
+* `database_ids` - (Required, List) Sub-Database ID
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above.
-* `db_type` - Database type.
-* `env_type` - Environment type, return value is as follows:-product: production environment-dev: development environment-pre: Advance Environment-test: test environment-sit:SIT environment-uat:UAT environment-pet: Pressure measurement environment-stag:STAG environment
-* `logic` - Whether it is a logical Library, the return value is true.
-* `logic_database_id` - (Optional) The ID of the logical Library.
-* `owner_id_list` - The user ID list of the logical library Owner.
-* `owner_name_list` - The nickname list of the logical library Owner.
-* `schema_name` - Logical Library name.
-* `search_name` - Logical library search name.
+* `db_type` - (String) Database type.
+* `env_type` - (String) Environment type, return value is as follows:-product: production environment-dev: development environment-pre: Advance Environment-test: test environment-sit:SIT environment-uat:UAT environment-pet: Pressure measurement environment-stag:STAG environment
+* `logic` - (Bool) Whether it is a logical Library, the return value is true.
+* `logic_database_id` - (Optional, String) The ID of the logical Library.
+* `owner_id_list` - (List) The user ID list of the logical library Owner.
+* `owner_name_list` - (List) The nickname list of the logical library Owner.
+* `schema_name` - (String) Logical Library name.
+* `search_name` - (String) Logical library search name.
 
 ## Timeouts
 

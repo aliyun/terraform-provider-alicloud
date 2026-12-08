@@ -43,17 +43,17 @@ resource "alicloud_nas_log_analysis" "default" {
 
 The following arguments are supported:
 
-* `file_system_id` - (Required, ForceNew) The ID of the file system for which log delivery is enabled.
+* `file_system_id` - (Required, ForceNew, String) The ID of the file system for which log delivery is enabled.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `logstore` - The name of the Logstore that receives NAS logs.
-* `project` - The name of the project that receives NAS logs.
-* `region` - The Simple Log Service region of the log project.
-* `role_arn` - The ARN of the service role used by NAS to deliver logs to Simple Log Service.
+* `logstore` - (String) The name of the Logstore that receives NAS logs.
+* `project` - (String) The name of the project that receives NAS logs.
+* `region` - (String) The Simple Log Service region of the log project.
+* `role_arn` - (String) The ARN of the service role used by NAS to deliver logs to Simple Log Service.
 
 ## Timeouts
 

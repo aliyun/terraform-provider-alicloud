@@ -190,20 +190,20 @@ resource "alicloud_ots_table" "default" {
 
 The following arguments are supported:
 
-* `instance_name` - (Required, ForceNew) The name of the OTS instance in which table will located.
-* `table_name` - (Required, ForceNew) The table name of the OTS instance. If changed, a new table would be created.
+* `instance_name` - (Required, ForceNew, String) The name of the OTS instance in which table will located.
+* `table_name` - (Required, ForceNew, String) The table name of the OTS instance. If changed, a new table would be created.
 * `primary_key` - (Required, ForceNew) The property of `TableMeta` which indicates the structure information of a table. It describes the attribute value of primary key. The number of `primary_key` should not be less than one and not be more than four. See [`primary_key`](#primary_key) below.
 * `enable_local_txn` - (Optional, ForceNew, Bool, Available since v2.3.0) Specifies whether to enable local transactions for the table. Defaults to `false`. This field can only be set when the table is created; it cannot be enabled for an existing table through Terraform, and changing it forces a new resource. The value is not returned by the table describe API, so after `terraform import` it is `false` in state and declaring `true` for an imported table forces a new resource.
 * `defined_column` - (Optional, Available since v1.187.0) The property of `TableMeta` which indicates the structure information of a table. It describes the attribute value of defined column. The number of `defined_column` should not be more than 32. See [`defined_column`](#defined_column) below.
 * `stream_specification` - (Optional, List, Available since v2.5.0) The stream configuration of the table. Only one block is allowed. Stream records the incremental changes of the table data, and the records expire after the configured retention period. See [`stream_specification`](#stream_specification) below.
-* `time_to_live` - (Required) The retention time of data stored in this table (unit: second). The value maximum is 2147483647 and -1 means never expired.
-* `max_version` - (Required) The maximum number of versions stored in this table. The valid value is 1-2147483647.
-* `allow_update` - (Optional, Available since v1.224.0) Whether allow data update operations. Default value is true. Skipping the resource state refresh step may result in unnecessary execution plan when upgrading from an earlier version.
-* `deviation_cell_version_in_sec` - (Optional, Available in 1.42.0+) The max version offset of the table. The valid value is 1-9223372036854775807. Defaults to `86400`.
-* `enable_sse` - (Optional, Available since v1.172.0) Whether enable OTS server side encryption. Default value is false. **Note: The parameter is immutable after resource creation.
-* `sse_key_type` - (Optional, Available since v1.172.0) The key type of OTS server side encryption. `SSE_KMS_SERVICE`, `SSE_BYOK` is allowed. **Note: The parameter is immutable after resource creation.
-* `sse_key_id` - (Optional, Available since v1.224.0) . The key ID of secret. `sse_key_id` is valid only when `sse_key_type` is set to `SSE_BYOK`. **Note: The parameter is immutable after resource creation.
-* `sse_role_arn` - (Optional, Available since v1.224.0) The arn of role that can access kms service. `sse_role_arn` is valid only when `sse_key_type` is set to `SSE_BYOK`. **Note: The parameter is immutable after resource creation.
+* `time_to_live` - (Required, Int) The retention time of data stored in this table (unit: second). The value maximum is 2147483647 and -1 means never expired.
+* `max_version` - (Required, Int) The maximum number of versions stored in this table. The valid value is 1-2147483647.
+* `allow_update` - (Optional, Bool, Available since v1.224.0) Whether allow data update operations. Default value is true. Skipping the resource state refresh step may result in unnecessary execution plan when upgrading from an earlier version.
+* `deviation_cell_version_in_sec` - (Optional, String, Available in 1.42.0+) The max version offset of the table. The valid value is 1-9223372036854775807. Defaults to `86400`.
+* `enable_sse` - (Optional, Bool, Available since v1.172.0) Whether enable OTS server side encryption. Default value is false. **Note: The parameter is immutable after resource creation.
+* `sse_key_type` - (Optional, String, Available since v1.172.0) The key type of OTS server side encryption. `SSE_KMS_SERVICE`, `SSE_BYOK` is allowed. **Note: The parameter is immutable after resource creation.
+* `sse_key_id` - (Optional, String, Available since v1.224.0) . The key ID of secret. `sse_key_id` is valid only when `sse_key_type` is set to `SSE_BYOK`. **Note: The parameter is immutable after resource creation.
+* `sse_role_arn` - (Optional, String, Available since v1.224.0) The arn of role that can access kms service. `sse_role_arn` is valid only when `sse_key_type` is set to `SSE_BYOK`. **Note: The parameter is immutable after resource creation.
 
 ---
 
@@ -211,8 +211,8 @@ The following arguments are supported:
 
 The defined_column supports the following:
 
-* `name` - (Required, Available since v1.187.0) Name for defined column.
-* `type` - (Required, Available since v1.187.0) Type for defined column. `Integer`, `String`, `Binary`, `Double`, `Boolean` is allowed.
+* `name` - (Required, String, Available since v1.187.0) Name for defined column.
+* `type` - (Required, String, Available since v1.187.0) Type for defined column. `Integer`, `String`, `Binary`, `Double`, `Boolean` is allowed.
 
 ---
 
@@ -220,8 +220,8 @@ The defined_column supports the following:
 
 The primary_key supports the following:
 
-* `name` - (Required, ForceNew) Name for primary key.
-* `type` - (Required, ForceNew) Type for primary key. Only `Integer`, `String` or `Binary` is allowed.
+* `name` - (Required, ForceNew, String) Name for primary key.
+* `type` - (Required, ForceNew, String) Type for primary key. Only `Integer`, `String` or `Binary` is allowed.
 * `auto_increment` - (Optional, ForceNew, Bool, Available since v2.3.0) Specifies whether the primary key column is auto-incremented. Defaults to `false`. The primary key column must be of type `Integer`, cannot be the first primary key (the partition key) of the table, and only one primary key column in a table can enable `auto_increment`. Changing this field forces a new resource.
 
 ---

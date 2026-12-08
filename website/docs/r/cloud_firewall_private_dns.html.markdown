@@ -81,29 +81,29 @@ resource "alicloud_cloud_firewall_private_dns" "default" {
 
 The following arguments are supported:
 
-* `access_instance_name` - (Required) The name of Private DNS instance
+* `access_instance_name` - (Required, String) The name of Private DNS instance
 * `domain_name_list` - (Optional, Set) Private DNS domain name list
 * `firewall_type` - (Required, ForceNew, List) The type of firewall
-* `ip_protocol` - (Optional, ForceNew) IP protocol
+* `ip_protocol` - (Optional, ForceNew, String) IP protocol
 * `member_uid` - (Optional, ForceNew, Int) The member Uid
 * `port` - (Optional, ForceNew, Int) The Port of Private DNS instance
-* `primary_dns` - (Optional) Primary DNS IP
-* `primary_vswitch_id` - (Optional, ForceNew) Primary zone Switch ID
-* `primary_vswitch_ip` - (Optional, ForceNew) Primary zone switch IP
-* `private_dns_type` - (Required) The type of Private DNS instance
-* `region_no` - (Required, ForceNew) The region ID of Private DNS instance
-* `standby_dns` - (Optional) Standby DNS IP
-* `standby_vswitch_id` - (Optional, ForceNew) Standby zone switch ID
-* `standby_vswitch_ip` - (Optional, ForceNew) Standby zone switch IP address
-* `vpc_id` - (Required, ForceNew) The ID of the VPC.
+* `primary_dns` - (Optional, String) Primary DNS IP
+* `primary_vswitch_id` - (Optional, ForceNew, String) Primary zone Switch ID
+* `primary_vswitch_ip` - (Optional, ForceNew, String) Primary zone switch IP
+* `private_dns_type` - (Required, String) The type of Private DNS instance
+* `region_no` - (Required, ForceNew, String) The region ID of Private DNS instance
+* `standby_dns` - (Optional, String) Standby DNS IP
+* `standby_vswitch_id` - (Optional, ForceNew, String) Standby zone switch ID
+* `standby_vswitch_ip` - (Optional, ForceNew, String) Standby zone switch IP address
+* `vpc_id` - (Required, ForceNew, String) The ID of the VPC.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<access_instance_id>:<region_no>`.
-* `access_instance_id` - The id of Private DNS instance
-* `status` - status
+* `access_instance_id` - (String) The id of Private DNS instance
+* `status` - (String) status
 
 ## Timeouts
 

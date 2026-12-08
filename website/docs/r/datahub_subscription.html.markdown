@@ -54,18 +54,18 @@ resource "alicloud_datahub_subscription" "example" {
 
 The following arguments are supported:
 
-* `project_name` - (Required, ForceNew) The name of the datahub project that the subscription belongs to. Its length is limited to 3-32 and only characters such as letters, digits and '_' are allowed. It is case-insensitive.
-* `topic_name` - (Required, ForceNew) The name of the datahub topic that the subscription belongs to. Its length is limited to 1-128 and only characters such as letters, digits and '_' are allowed. It is case-insensitive.
-* `comment` - (Optional) Comment of the datahub subscription. It cannot be longer than 255 characters.
+* `project_name` - (Required, ForceNew, String) The name of the datahub project that the subscription belongs to. Its length is limited to 3-32 and only characters such as letters, digits and '_' are allowed. It is case-insensitive.
+* `topic_name` - (Required, ForceNew, String) The name of the datahub topic that the subscription belongs to. Its length is limited to 1-128 and only characters such as letters, digits and '_' are allowed. It is case-insensitive.
+* `comment` - (Optional, String) Comment of the datahub subscription. It cannot be longer than 255 characters.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the datahub subscription as terraform resource. It was composed of project name, topic name and practical subscription ID generated from server side. Format to `<project_name>:<topic_name>:<sub_id>`.
-* `sub_id` - The identidy of the subscription, generate from server side.
-* `create_time` - Create time of the datahub subscription. It is a human-readable string rather than 64-bits UTC.
-* `last_modify_time` - Last modify time of the datahub subscription. It is the same as `create_time` at the beginning. It is also a human-readable string rather than 64-bits UTC.
+* `sub_id` - (String) The identidy of the subscription, generate from server side.
+* `create_time` - (String) Create time of the datahub subscription. It is a human-readable string rather than 64-bits UTC.
+* `last_modify_time` - (String) Last modify time of the datahub subscription. It is the same as `create_time` at the beginning. It is also a human-readable string rather than 64-bits UTC.
 
 ## Import
 

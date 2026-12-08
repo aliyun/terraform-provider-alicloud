@@ -56,10 +56,10 @@ resource "alicloud_threat_detection_honeypot_preset" "default" {
 
 The following arguments are supported:
 
-* `honeypot_image_name` - (Required, ForceNew) Honeypot mirror name
+* `honeypot_image_name` - (Required, ForceNew, String) Honeypot mirror name
 * `meta` - (Required, ForceNew) Honeypot template custom parameters. See [`meta`](#meta) below.
-* `node_id` - (Required, ForceNew) Unique id of management node
-* `preset_name` - (Required) Honeypot template custom name
+* `node_id` - (Required, ForceNew, String) Unique id of management node
+* `preset_name` - (Required, String) Honeypot template custom name
 
 ---
 
@@ -67,16 +67,16 @@ The following arguments are supported:
 
 The meta supports the following:
 
-* `portrait_option` - (Optional) Social traceability.
-* `burp` - (Required) Burp counter.
-* `trojan_git` - (Optional) Git countered.
+* `portrait_option` - (Optional, Bool) Social traceability.
+* `burp` - (Required, String) Burp counter.
+* `trojan_git` - (Optional, String) Git countered.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above.
-* `honeypot_preset_id` - Unique ID of honeypot Template
+* `honeypot_preset_id` - (String) Unique ID of honeypot Template
 
 ## Timeouts
 

@@ -77,27 +77,27 @@ resource "alicloud_vpc_nat_ip" "example" {
 
 The following arguments are supported:
 
-* `dry_run` - (Optional, Computed) Specifies whether to only precheck the request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to only precheck the request. Valid values:
   - `true`: Sends a dry-run request without creating the NAT IP address. The check includes verifying the validity of the AccessKey, RAM user permissions, and whether all required parameters are provided. If the check fails, an error is returned. If the check passes, the error code `DryRunOperation` is returned.
   - `false` (default): Sends a normal request. If the check passes, a 2xx HTTP status code is returned and the NAT IP address is created.
 
   -> **NOTE:** This parameter is only evaluated during resource creation, update and deletion. Modifying it in isolation will not trigger any action.
 
-* `nat_gateway_id` - (Required, ForceNew) The ID of the Virtual Private Cloud (VPC) NAT gateway for which you want to create the NAT IP address.
-* `nat_ip` - (Optional, ForceNew) The NAT IP address to be created.
-* `nat_ip_cidr` - (Required, ForceNew) The CIDR block to which the NAT IP address belongs.
-* `ipv4_prefix` - (Optional, Computed, ForceNew, Available since v2.5.0) The IP prefix CIDR block to be created. The CIDR block must be located in the reserved CIDR block of the vSwitch to which the NAT gateway belongs, and the reserved CIDR block cannot be occupied. The CIDR block must also be contained in `nat_ip_cidr`. The prefix mask must be `/28`. When `ipv4_prefix_count` is specified, the prefix is automatically allocated and returned by the API. This parameter is used during resource creation and, when present, is also sent during deletion as the prefix release selector. It cannot be modified.
-* `ipv4_prefix_count` - (Optional, ForceNew, Available since v2.5.0) The number of IP prefixes to be automatically allocated. The IP prefixes are randomly allocated from the unallocated reserved CIDR blocks of the vSwitch to which the NAT gateway belongs. Valid values: `1`. Although the API accepts `1` to `10`, each `alicloud_vpc_nat_ip` resource owns one prefix and one NAT IP identity; values greater than `1` would leave additional NAT IP addresses unmanaged, so they are rejected during plan. Use one `alicloud_vpc_nat_ip` per prefix when more than one prefix is required. This parameter is only used during resource creation and is not returned by the API.
-* `nat_ip_description` - (Optional) The description of the NAT IP address. The description must be `2` to `256` characters in length and start with a letter. The description cannot start with `http://` or `https://`.
-* `nat_ip_name` - (Optional) The name of the NAT IP address. The name must be `2` to `128` characters in length, and can contain letters, digits, periods (.), underscores (_), and hyphens (-). It must start with a letter. The name must start with a letter and cannot start with `http://` or `https://`.
+* `nat_gateway_id` - (Required, ForceNew, String) The ID of the Virtual Private Cloud (VPC) NAT gateway for which you want to create the NAT IP address.
+* `nat_ip` - (Optional, ForceNew, Computed, String) The NAT IP address to be created.
+* `nat_ip_cidr` - (Required, ForceNew, String) The CIDR block to which the NAT IP address belongs.
+* `ipv4_prefix` - (Optional, Computed, ForceNew, String, Available since v2.5.0) The IP prefix CIDR block to be created. The CIDR block must be located in the reserved CIDR block of the vSwitch to which the NAT gateway belongs, and the reserved CIDR block cannot be occupied. The CIDR block must also be contained in `nat_ip_cidr`. The prefix mask must be `/28`. When `ipv4_prefix_count` is specified, the prefix is automatically allocated and returned by the API. This parameter is used during resource creation and, when present, is also sent during deletion as the prefix release selector. It cannot be modified.
+* `ipv4_prefix_count` - (Optional, ForceNew, Int, Available since v2.5.0) The number of IP prefixes to be automatically allocated. The IP prefixes are randomly allocated from the unallocated reserved CIDR blocks of the vSwitch to which the NAT gateway belongs. Valid values: `1`. Although the API accepts `1` to `10`, each `alicloud_vpc_nat_ip` resource owns one prefix and one NAT IP identity; values greater than `1` would leave additional NAT IP addresses unmanaged, so they are rejected during plan. Use one `alicloud_vpc_nat_ip` per prefix when more than one prefix is required. This parameter is only used during resource creation and is not returned by the API.
+* `nat_ip_description` - (Optional, String) The description of the NAT IP address. The description must be `2` to `256` characters in length and start with a letter. The description cannot start with `http://` or `https://`.
+* `nat_ip_name` - (Optional, String) The name of the NAT IP address. The name must be `2` to `128` characters in length, and can contain letters, digits, periods (.), underscores (_), and hyphens (-). It must start with a letter. The name must start with a letter and cannot start with `http://` or `https://`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<nat_gateway_id>:<nat_ip_id>`.
-* `nat_ip_id` - Ihe ID of the Nat Ip.
-* `status` - The status of the NAT IP address.
+* `nat_ip_id` - (String) Ihe ID of the Nat Ip.
+* `status` - (String) The status of the NAT IP address.
 
 ## Timeouts
 

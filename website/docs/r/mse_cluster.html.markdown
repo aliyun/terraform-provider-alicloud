@@ -69,11 +69,11 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `acl_entry_list` - (Optional) The whitelist.
+* `acl_entry_list` - (Optional, Set) The whitelist.
 
   -> **NOTE:** This attribute is invalid when the value of `pub_network_flow` is `0` and the value of `net_type` is `privatenet`.
-* `cluster_alias_name` - (Optional, Computed) The alias of MSE Cluster.
-* `cluster_specification` - (Required) The engine specification of MSE Cluster.
+* `cluster_alias_name` - (Optional, Computed, String) The alias of MSE Cluster.
+* `cluster_specification` - (Required, String) The engine specification of MSE Cluster.
 
   -> **NOTE:** From version 1.188.0, `cluster_specification` can be modified. If you were an international user, please use the specification version ending with `_200_c`.Valid values:
 
@@ -95,34 +95,34 @@ The following arguments are supported:
     - `MSE_SC_2_4_200_c`: 2C4G
   - Serverless Edition
     - `MSE_SC_SERVERLESS`: Available since v1.232.0
-* `cluster_type` - (Required, ForceNew) The type of MSE Cluster.
-* `cluster_version` - (Required, ForceNew) The version of MSE Cluster. See [details](https://www.alibabacloud.com/help/en/mse/developer-reference/api-mse-2019-05-31-createcluster)
-* `version_code` - (Optional) The version code of MSE Cluster. You can keep the instance version up to date by setting the value to `LATEST` (Available since v1.257.0).
-* `disk_type` - (Optional) The type of Disk.
-* `instance_count` - (Required) The count of instance.
+* `cluster_type` - (Required, ForceNew, String) The type of MSE Cluster.
+* `cluster_version` - (Required, ForceNew, String) The version of MSE Cluster. See [details](https://www.alibabacloud.com/help/en/mse/developer-reference/api-mse-2019-05-31-createcluster)
+* `version_code` - (Optional, Computed, String) The version code of MSE Cluster. You can keep the instance version up to date by setting the value to `LATEST` (Available since v1.257.0).
+* `disk_type` - (Optional, String) The type of Disk.
+* `instance_count` - (Required, Int) The count of instance.
 
   -> **NOTE:** From version 1.188.0, `instance_count` can be modified.
-* `net_type` - (Required, ForceNew) The type of network. Valid values: `privatenet` and `pubnet` and `both`(Available since v1.232.0).
-* `payment_type` - (Optional, ForceNew, Computed, Available since v1.220.0) Payment type: Subscription (prepaid), PayAsYouGo (postpaid). Default PayAsYouGo.
-* `tags` - (Optional, Map, Computed, Available since v1.220.0) The tag of the resource.
-* `resource_group_id` - (Optional, Computed, Available since v1.220.0) The resource group of the resource.
-* `private_slb_specification` - (Optional) The specification of private network SLB.
-* `pub_network_flow` - (Required from 1.173.0) The public network bandwidth.
-* `pub_slb_specification` - (Optional) The specification of public network SLB. Serverless Instance could ignore this parameter.
-* `vswitch_id` - (Optional) The id of VSwitch.
-* `mse_version` - (Optional, ForceNew, Computed, Available since v1.177.0) The version of MSE. Valid values: `mse_dev` or `mse_pro` or `mse_serverless`(Available since v1.232.0).
-* `connection_type` - (Optional, ForceNew, Available since v1.183.0) The connection type. Valid values: `slb`,`single_eni`(Available since v1.232.0). If your region is one of `ap-southeast-6、us-west-1、eu-central-1、us-east-1、ap-southeast-1`,and your cluster's `mse_version` is `mse_dev`,please use `single_eni`.
-* `request_pars` - (Optional, Available since v1.183.0) The extended request parameters in the JSON format.
-* `vpc_id` - (Optional, Available since v1.185.0) The id of the VPC.
+* `net_type` - (Required, ForceNew, String) The type of network. Valid values: `privatenet` and `pubnet` and `both`(Available since v1.232.0).
+* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.220.0) Payment type: Subscription (prepaid), PayAsYouGo (postpaid). Default PayAsYouGo.
+* `tags` - (Optional, Map, Available since v1.220.0) The tag of the resource.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.220.0) The resource group of the resource.
+* `private_slb_specification` - (Optional, String) The specification of private network SLB.
+* `pub_network_flow` - (Required from 1.173.0, String) The public network bandwidth.
+* `pub_slb_specification` - (Optional, String) The specification of public network SLB. Serverless Instance could ignore this parameter.
+* `vswitch_id` - (Optional, String) The id of VSwitch.
+* `mse_version` - (Optional, ForceNew, Computed, String, Available since v1.177.0) The version of MSE. Valid values: `mse_basic`, `mse_dev`, `mse_pro`, `mse_serverless`(Available since v1.232.0).
+* `connection_type` - (Optional, ForceNew, Computed, String, Available since v1.183.0) The connection type. Valid values: `slb`,`single_eni`(Available since v1.232.0). If your region is one of `ap-southeast-6、us-west-1、eu-central-1、us-east-1、ap-southeast-1`,and your cluster's `mse_version` is `mse_dev`,please use `single_eni`.
+* `request_pars` - (Optional, String, Available since v1.183.0) The extended request parameters in the JSON format.
+* `vpc_id` - (Optional, Computed, String, Available since v1.185.0) The id of the VPC.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The id of the resource.The instance id of cluster.
-* `cluster_id` - (Available since v1.162.0) The cluster id of Cluster.
-* `app_version` - (Available since v1.205.0) The application version.
-* `status` - The status of MSE Cluster.
+* `cluster_id` - (String, Available since v1.162.0) The cluster id of Cluster.
+* `app_version` - (String, Available since v1.205.0) The application version.
+* `status` - (String) The status of MSE Cluster.
 
 ## Timeouts
 

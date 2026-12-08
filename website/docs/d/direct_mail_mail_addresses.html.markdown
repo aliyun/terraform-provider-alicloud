@@ -30,11 +30,11 @@ output "direct_mail_mail_address_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Mail Address IDs.
-* `key_word` - (Optional) The key word about account email address.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `sendtype` - (Optional) Account type. Valid values: `batch`, `trigger`.
-* `status` - (Optional) Account Status. Valid values: `0`, `1`. Freeze: 1, normal: 0.
+* `ids` - (Optional, Computed, List)  A list of Mail Address IDs.
+* `key_word` - (Optional, String) The key word about account email address.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `sendtype` - (Optional, String) Account type. Valid values: `batch`, `trigger`.
+* `status` - (Optional, String) Account Status. Valid values: `0`, `1`. Freeze: 1, normal: 0.
 
 ## Attributes Reference
 
@@ -48,16 +48,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The addresses supports the following attributes:
 
-* `id` - The ID of the Mail Address.
-* `account_name` - The sender address.
-* `create_time` - The creation of the record time.
-* `daily_count` - On the quota limit.
-* `daily_req_count` - On the quota.
-* `domain_status` - Domain name status. Valid values: `0`, `1`.
-* `mail_address_id` - The sender address ID.
-* `month_count` - Monthly quota limit.
-* `month_req_count` - Months amount.
-* `reply_address` - Return address.
-* `reply_status` - If using STMP address status.
-* `sendtype` - Account type.
-* `status` - Account Status. Valid values: `0`, `1`. Freeze: 1, normal: 0.
+* `id` - (String) The ID of the Mail Address.
+* `account_name` - (String) The sender address.
+* `create_time` - (String) The creation of the record time.
+* `daily_count` - (String) On the quota limit.
+* `daily_req_count` - (String) On the quota.
+* `domain_status` - (String) Domain name status. Valid values: `0`, `1`.
+* `mail_address_id` - (String) The sender address ID.
+* `month_count` - (String) Monthly quota limit.
+* `month_req_count` - (String) Months amount.
+* `reply_address` - (String) Return address.
+* `reply_status` - (String) If using STMP address status.
+* `sendtype` - (String) Account type.
+* `status` - (String) Account Status. Valid values: `0`, `1`. Freeze: 1, normal: 0.

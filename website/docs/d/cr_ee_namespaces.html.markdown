@@ -32,17 +32,17 @@ output "output" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required) ID of Container Registry Enterprise Edition instance.
-* `ids` - (Optional) A list of ids to filter results by namespace id. Each item formats as `<instance_id>:<namespace_name>`.
-* `name_regex` - (Optional) A regex string to filter results by namespace name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `instance_id` - (Required, String) ID of Container Registry Enterprise Edition instance.
+* `ids` - (Optional, Computed, List) A list of ids to filter results by namespace id. Each item formats as `<instance_id>:<namespace_name>`.
+* `name_regex` - (Optional, String) A regex string to filter results by namespace name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of matched Container Registry Enterprise Edition namespaces. Each item formats as `<instance_id>:<namespace_name>`. Before 1.161.0, its element is a namespace uuid.
-* `names` - A list of namespace names.
+* `ids` - (List) A list of matched Container Registry Enterprise Edition namespaces. Each item formats as `<instance_id>:<namespace_name>`. Before 1.161.0, its element is a namespace uuid.
+* `names` - (List) A list of namespace names.
 * `namespaces` - A list of matched Container Registry Enterprise Edition namespaces.
 
 ---
@@ -51,10 +51,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The namespaces supports the following attributes:
 
-* `instance_id` - ID of Container Registry Enterprise Edition instance.
-* `id` - ID of Container Registry Enterprise Edition namespace. It formats as `<instance_id>:<namespace_name>`. Before 1.161.0, it is a namespace uuid.
-* `name` - Name of Container Registry Enterprise Edition namespace.
-* `namespace_name` - Name of Container Registry Enterprise Edition namespace.
-* `namespace_id` - Container Registry Enterprise Edition namespace id. It is a uuid.
-* `auto_create` - Boolean, when it set to true, repositories are automatically created when pushing new images. If it set to false, you create repository for images before pushing.
-* `default_visibility` - `PUBLIC` or `PRIVATE`, default repository visibility in this namespace.
+* `instance_id` - (String) ID of Container Registry Enterprise Edition instance.
+* `id` - (String) ID of Container Registry Enterprise Edition namespace. It formats as `<instance_id>:<namespace_name>`. Before 1.161.0, it is a namespace uuid.
+* `name` - (String) Name of Container Registry Enterprise Edition namespace.
+* `namespace_name` - (String) Name of Container Registry Enterprise Edition namespace.
+* `namespace_id` - (String) Container Registry Enterprise Edition namespace id. It is a uuid.
+* `auto_create` - (Bool) Boolean, when it set to true, repositories are automatically created when pushing new images. If it set to false, you create repository for images before pushing.
+* `default_visibility` - (String) `PUBLIC` or `PRIVATE`, default repository visibility in this namespace.

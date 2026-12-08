@@ -81,21 +81,21 @@ resource "alicloud_realtime_compute_sql_file" "default" {
 
 The following arguments are supported:
 
-* `batch_mode` - (Optional, Computed) Whether the SQL query script runs in batch mode.
-* `description` - (Optional) The description of the SQL file.
-* `name` - (Required) The name of the SQL file.
-* `namespace` - (Required, ForceNew) The name of the namespace.
-* `parent_id` - (Optional, Computed) The ID of the parent folder of the SQL file. If not specified, the SQL file is created under the root folder of SQL scripts.
-* `session_cluster_name` - (Required) The name of the session cluster that runs the SQL query script.
-* `sql_script` - (Required) The SQL script content.
-* `workspace` - (Optional, ForceNew, Computed) The ID of the workspace.
+* `batch_mode` - (Optional, Computed, String) Whether the SQL query script runs in batch mode.
+* `description` - (Optional, String) The description of the SQL file.
+* `name` - (Required, String) The name of the SQL file.
+* `namespace` - (Required, ForceNew, String) The name of the namespace.
+* `parent_id` - (Optional, Computed, String) The ID of the parent folder of the SQL file. If not specified, the SQL file is created under the root folder of SQL scripts.
+* `session_cluster_name` - (Required, String) The name of the session cluster that runs the SQL query script.
+* `sql_script` - (Required, String) The SQL script content.
+* `workspace` - (Optional, ForceNew, Computed, String) The ID of the workspace.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<workspace>:<namespace>:<sql_file_id>`.
-* `sql_file_id` - The ID of the SQL file.
+* `sql_file_id` - (String) The ID of the SQL file.
 
 ## Timeouts
 

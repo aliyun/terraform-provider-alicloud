@@ -106,11 +106,11 @@ resource "alicloud_rocketmq_consumer_group" "default" {
 The following arguments are supported:
 
 * `consume_retry_policy` - (Required, Set) Consumption retry strategy. See [`consume_retry_policy`](#consume_retry_policy) below.
-* `consumer_group_id` - (Required, ForceNew) The first ID of the resource.
-* `delivery_order_type` - (Optional) Delivery order.
-* `instance_id` - (Required, ForceNew) Instance ID.
+* `consumer_group_id` - (Required, ForceNew, String) The first ID of the resource.
+* `delivery_order_type` - (Optional, String) Delivery order.
+* `instance_id` - (Required, ForceNew, String) Instance ID.
 * `max_receive_tps` - (Optional, Int, Available since v1.247.0) Maximum received message tps.
-* `remark` - (Optional) Custom remarks.
+* `remark` - (Optional, String) Custom remarks.
 
 ---
 
@@ -118,18 +118,18 @@ The following arguments are supported:
 
 The consume_retry_policy supports the following:
 
-* `dead_letter_target_topic` - (Optional, Available since v1.247.0) The dead-letter topic. If the consumer fails to consume a message in an abnormal situation and the message is still unsuccessful after retrying, the message will be delivered to the dead letter Topic for subsequent business recovery or backtracking.
-* `max_retry_times` - (Optional) Maximum number of retries.
-* `retry_policy` - (Optional) Consume retry policy.
+* `dead_letter_target_topic` - (Optional, String, Available since v1.247.0) The dead-letter topic. If the consumer fails to consume a message in an abnormal situation and the message is still unsuccessful after retrying, the message will be delivered to the dead letter Topic for subsequent business recovery or backtracking.
+* `max_retry_times` - (Optional, Int) Maximum number of retries.
+* `retry_policy` - (Optional, String) Consume retry policy.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<instance_id>:<consumer_group_id>`.
-* `create_time` - The creation time of the resource.
-* `region_id` - (Available since v1.247.0) The ID of the region in which the instance resides.
-* `status` - The status of the resource.
+* `create_time` - (String) The creation time of the resource.
+* `region_id` - (String, Available since v1.247.0) The ID of the region in which the instance resides.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

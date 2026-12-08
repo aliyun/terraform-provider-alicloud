@@ -263,10 +263,10 @@ The following arguments are supported:
 
 * `auth_config` - (Optional, Set) Permission authentication configuration See [`auth_config`](#auth_config) below.
 * `cert_config` - (Optional, Computed, Set) HTTPS certificate information See [`cert_config`](#cert_config) below.
-* `certificate_id` - (Optional, Computed, Available since v1.290.0) The ID of an SSL certificate managed by SSL Certificates Service (CAS). When set, the provider resolves the certificate and private key from the referenced SSL certificate and binds them as the HTTPS certificate for the custom domain, so that a certificate managed in SSL Certificates Service can be referenced without pasting the PEM material. It conflicts with `cert_config.0.certificate` and `cert_config.0.private_key`. The resolved private key is never persisted to state.
+* `certificate_id` - (Optional, Computed, String, Available since v1.290.0) The ID of an SSL certificate managed by SSL Certificates Service (CAS). When set, the provider resolves the certificate and private key from the referenced SSL certificate and binds them as the HTTPS certificate for the custom domain, so that a certificate managed in SSL Certificates Service can be referenced without pasting the PEM material. It conflicts with `cert_config.0.certificate` and `cert_config.0.private_key`. The resolved private key is never persisted to state.
 * `cors_config` - (Optional, Set, Available since v1.270.0) Cross-Origin Resource Sharing (CORS) configuration, used to control which origins can access resources under the custom domain. See [`cors_config`](#cors_config) below.
-* `custom_domain_name` - (Optional, ForceNew, Computed) The name of the resource
-* `protocol` - (Optional) The protocol type supported by the domain name. HTTP: only HTTP protocol is supported. HTTPS: only HTTPS is supported. HTTP,HTTPS: Supports HTTP and HTTPS protocols.
+* `custom_domain_name` - (Optional, ForceNew, Computed, String) The name of the resource
+* `protocol` - (Optional, String) The protocol type supported by the domain name. HTTP: only HTTP protocol is supported. HTTPS: only HTTPS is supported. HTTP,HTTPS: Supports HTTP and HTTPS protocols.
 * `route_config` - (Optional, Set) Route matching rule configuration See [`route_config`](#route_config) below.
 * `tls_config` - (Optional, Computed, Set) TLS configuration information See [`tls_config`](#tls_config) below.
 * `waf_config` - (Optional, Set) Web application firewall configuration information See [`waf_config`](#waf_config) below.
@@ -277,8 +277,8 @@ The following arguments are supported:
 
 The auth_config supports the following:
 
-* `auth_info` - (Optional) Authentication Information
-* `auth_type` - (Optional) Authentication type. anonymous, function, or jwt.
+* `auth_info` - (Optional, String) Authentication Information
+* `auth_type` - (Optional, String) Authentication type. anonymous, function, or jwt.
 
 ---
 
@@ -286,9 +286,9 @@ The auth_config supports the following:
 
 The cert_config supports the following:
 
-* `cert_name` - (Optional) Certificate Name
-* `certificate` - (Optional) PEM format certificate
-* `private_key` - (Optional) Private Key in PEM format
+* `cert_name` - (Optional, String) Certificate Name
+* `certificate` - (Optional, String) PEM format certificate
+* `private_key` - (Optional, Sensitive, String) Private Key in PEM format
 
 ---
 
@@ -296,7 +296,7 @@ The cert_config supports the following:
 
 The cors_config supports the following:
 
-* `allow_credentials` - (Optional, Available since v1.270.0) Whether to allow credentials (such as Cookies, Authorization headers, etc.). When AllowCredentials is true, AllowOrigins cannot use the wildcard '*'.
+* `allow_credentials` - (Optional, Bool, Available since v1.270.0) Whether to allow credentials (such as Cookies, Authorization headers, etc.). When AllowCredentials is true, AllowOrigins cannot use the wildcard '*'.
 * `allow_headers` - (Optional, List, Available since v1.270.0) List of allowed request headers, such as Content-Type, Authorization, etc.
 * `allow_methods` - (Optional, List, Available since v1.270.0) List of allowed HTTP methods, such as GET, POST, PUT, DELETE, etc.
 * `allow_origins` - (Optional, List, Available since v1.270.0) List of allowed origins. Supports wildcard '*' to allow all origins (when AllowCredentials is false), specific domains like `https://example.com`, or an array of multiple domains.
@@ -317,10 +317,10 @@ The route_config supports the following:
 
 The route_config-routes supports the following:
 
-* `function_name` - (Optional) Function name
+* `function_name` - (Optional, String) Function name
 * `methods` - (Optional, List) List of supported HTTP methods
-* `path` - (Optional) Route matching rule
-* `qualifier` - (Optional) Version or Alias
+* `path` - (Optional, String) Route matching rule
+* `qualifier` - (Optional, String) Version or Alias
 * `rewrite_config` - (Optional, Computed, Set) Override Configuration See [`rewrite_config`](#route_config-routes-rewrite_config) below.
 
 ---
@@ -339,8 +339,8 @@ The route_config-routes-rewrite_config supports the following:
 
 The route_config-routes-rewrite_config-equal_rules supports the following:
 
-* `match` - (Optional) Matching Rules
-* `replacement` - (Optional) Replace Rules
+* `match` - (Optional, String) Matching Rules
+* `replacement` - (Optional, String) Replace Rules
 
 ---
 
@@ -348,8 +348,8 @@ The route_config-routes-rewrite_config-equal_rules supports the following:
 
 The route_config-routes-rewrite_config-regex_rules supports the following:
 
-* `match` - (Optional) Matching Rules
-* `replacement` - (Optional) Replace Rules
+* `match` - (Optional, String) Matching Rules
+* `replacement` - (Optional, String) Replace Rules
 
 ---
 
@@ -357,8 +357,8 @@ The route_config-routes-rewrite_config-regex_rules supports the following:
 
 The route_config-routes-rewrite_config-wildcard_rules supports the following:
 
-* `match` - (Optional) Matching Rules
-* `replacement` - (Optional) Replace Rules
+* `match` - (Optional, String) Matching Rules
+* `replacement` - (Optional, String) Replace Rules
 
 ---
 
@@ -367,8 +367,8 @@ The route_config-routes-rewrite_config-wildcard_rules supports the following:
 The tls_config supports the following:
 
 * `cipher_suites` - (Optional, List) List of TLS cipher suites
-* `max_version` - (Optional) The maximum version of TLS. Enumeration values: TLSv1.3, TLSv1.2, TLSv1.1, TLSv1.0
-* `min_version` - (Optional) TLS minimum version number. Enumeration values: TLSv1.3, TLSv1.2, TLSv1.1, TLSv1.0
+* `max_version` - (Optional, String) The maximum version of TLS. Enumeration values: TLSv1.3, TLSv1.2, TLSv1.1, TLSv1.0
+* `min_version` - (Optional, String) TLS minimum version number. Enumeration values: TLSv1.3, TLSv1.2, TLSv1.1, TLSv1.0
 
 ---
 
@@ -376,18 +376,18 @@ The tls_config supports the following:
 
 The waf_config supports the following:
 
-* `enable_waf` - (Optional) Enable WAF protection
+* `enable_waf` - (Optional, Bool) Enable WAF protection
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `account_id` - The ID of your Alibaba Cloud account (primary account).
-* `api_version` - API version of Function Compute.
-* `create_time` - The creation time of the resource.
-* `last_modified_time` - The last time the custom domain name was Updated.
-* `subdomain_count` - Number of subdomains.
+* `account_id` - (String) The ID of your Alibaba Cloud account (primary account).
+* `api_version` - (String) API version of Function Compute.
+* `create_time` - (String) The creation time of the resource.
+* `last_modified_time` - (String) The last time the custom domain name was Updated.
+* `subdomain_count` - (String) Number of subdomains.
 
 ## Timeouts
 

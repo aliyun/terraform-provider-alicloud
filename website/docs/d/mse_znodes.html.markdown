@@ -41,18 +41,18 @@ output "mse_znode_id_2" {
 
 The following arguments are supported:
 
-* `accept_language` - (Optional) The language type of the returned information. Valid values: `zh` or `en`.
-* `ids` - (Optional, Computed)  A list of Znode IDs.
-* `name_regex` - (Optional) A regex string to filter results by Znode name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `cluster_id` - (Required) The ID of the Cluster.
-* `path` - (Required) The Node path.
+* `accept_language` - (Optional, String) The language type of the returned information. Valid values: `zh` or `en`.
+* `ids` - (Optional, Computed, List)  A list of Znode IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Znode name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `cluster_id` - (Required, String) The ID of the Cluster.
+* `path` - (Required, String) The Node path.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Znode names.
+* `names` - (List) A list of Znode names.
 * `znodes` - A list of Mse Znodes.
 
 ---
@@ -61,9 +61,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The znodes supports the following attributes:
 
-* `cluster_id` - The ID of the Cluster.
-* `data` - The Node data.
-* `dir` - Node list information, the value is as follows:
-* `id` - The ID of the Znode. The value formats as `<cluster_id>:<path>`.
-* `path` - The Node path.
-* `znode_name` - The Node name.
+* `cluster_id` - (String) The ID of the Cluster.
+* `data` - (String) The Node data.
+* `dir` - (Bool) Node list information, the value is as follows:
+* `id` - (String) The ID of the Znode. The value formats as `<cluster_id>:<path>`.
+* `path` - (String) The Node path.
+* `znode_name` - (String) The Node name.

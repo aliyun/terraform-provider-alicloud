@@ -45,8 +45,8 @@ resource "alicloud_arms_alert_contact_group" "example" {
 
 The following arguments are supported:
 
-* `alert_contact_group_name` - (Required) The name of the resource.
-* `contact_ids` - (Optional) The list id of alert contact.
+* `alert_contact_group_name` - (Required, String) The name of the resource.
+* `contact_ids` - (Optional, Set) The list id of alert contact.
 
 ## Attributes Reference
 

@@ -100,12 +100,12 @@ resource "alicloud_message_service_event_rule" "default" {
 
 The following arguments are supported:
 
-* `delivery_mode` - (Optional, ForceNew) -DIRECT: directly delivers to a single queue (1:1) without creating a Topic;
+* `delivery_mode` - (Optional, ForceNew, Computed, String) -DIRECT: directly delivers to a single queue (1:1) without creating a Topic;
   - BROADCAST: BROADCAST to all subscription queues (1:N). You need to create a Topic;
 * `endpoint` - (Optional, ForceNew, List) Message Receiving Terminal Endpoint Object. See [`endpoint`](#endpoint) below.
 * `event_types` - (Required, ForceNew, List) Event Type List
 * `match_rules` - (Optional, ForceNew, List) Matching rules, or relationships between multiple rules. See [`match_rules`](#match_rules) below.
-* `rule_name` - (Required, ForceNew) The event notification rule name.
+* `rule_name` - (Required, ForceNew, String) The event notification rule name.
 
 ---
 
@@ -113,8 +113,8 @@ The following arguments are supported:
 
 The endpoint supports the following:
 
-* `endpoint_type` - (Optional, ForceNew) Message receiving terminal endpoint type
-* `endpoint_value` - (Optional, ForceNew) Message Receiving Terminal Endpoint
+* `endpoint_type` - (Optional, ForceNew, String) Message receiving terminal endpoint type
+* `endpoint_value` - (Optional, ForceNew, String) Message Receiving Terminal Endpoint
 
 ---
 

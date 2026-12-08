@@ -91,12 +91,12 @@ resource "alicloud_bastionhost_user" "ram_user" {
 
 The following arguments are supported:
 
-* `comment` - (Optional) Specify the New of the User That Created the Remark Information. Supports up to 500 Characters.
-* `display_name` - (Optional) Specify the New Created the User's Display Name. Supports up to 128 Characters.
-* `email` - (Optional) Specify the New User's Mailbox.
-* `instance_id` - (Required, ForceNew) You Want to Query the User the Bastion Host ID of.
-* `mobile` - (Optional) Specify the New of the User That Created a Different Mobile Phone Number from Your.
-* `mobile_country_code` - (Optional) Specify the New Create User Mobile Phone Number of the International Domain Name. The Default Value Is the CN. Valid Values:
+* `comment` - (Optional, String) Specify the New of the User That Created the Remark Information. Supports up to 500 Characters.
+* `display_name` - (Optional, Computed, String) Specify the New Created the User's Display Name. Supports up to 128 Characters.
+* `email` - (Optional, String) Specify the New User's Mailbox.
+* `instance_id` - (Required, ForceNew, String) You Want to Query the User the Bastion Host ID of.
+* `mobile` - (Optional, String) Specify the New of the User That Created a Different Mobile Phone Number from Your.
+* `mobile_country_code` - (Optional, Computed, String) Specify the New Create User Mobile Phone Number of the International Domain Name. The Default Value Is the CN. Valid Values:
   * CN: Mainland China (+86)
   * HK: hong Kong, China (+852)
   * MO: Macau, China (+853)
@@ -116,26 +116,26 @@ The following arguments are supported:
   * PH: philippines (+63)
   * CH: Switzerland (+41)
   * SE: Sweden (+46)
-* `password` - (Optional, Sensitive) Specify the New User's Password. Supports up to 128 Characters. Description of the New User as the Source of the Local User That Is, Source Value for Local, this Parameter Is Required.
-* `source` - (Required, ForceNew) Specify the New of the User That Created the Source. Valid Values:
+* `password` - (Optional, Sensitive, String) Specify the New User's Password. Supports up to 128 Characters. Description of the New User as the Source of the Local User That Is, Source Value for Local, this Parameter Is Required.
+* `source` - (Required, ForceNew, String) Specify the New of the User That Created the Source. Valid Values:
   * Local: Local User
   * Ram: Ram User
   * AD: AD-authenticated User
   * LDAP: LDAP-authenticated User
 
   -> **NOTE:** From version 1.199.0, `source` can be set to `AD`, `LDAP`.
-* `source_user_id` - (Optional, ForceNew) Specify the Newly Created User Is Uniquely Identified. Indicates That the Parameter Is a Bastion Host Corresponding to the User with the Ram User's Unique Identifier. The Newly Created User Source Grant Permission to a RAM User (That Is, Source Used as a Ram), this Parameter Is Required. You Can Call Access Control of Listusers Interface from the Return Data Userid to Obtain the Parameters.
-* `status` - (Optional) The status of the resource. Valid values: `Frozen`, `Normal`, `RemoteDNChanged`.
+* `source_user_id` - (Optional, ForceNew, String) Specify the Newly Created User Is Uniquely Identified. Indicates That the Parameter Is a Bastion Host Corresponding to the User with the Ram User's Unique Identifier. The Newly Created User Source Grant Permission to a RAM User (That Is, Source Used as a Ram), this Parameter Is Required. You Can Call Access Control of Listusers Interface from the Return Data Userid to Obtain the Parameters.
+* `status` - (Optional, Computed, String) The status of the resource. Valid values: `Frozen`, `Normal`, `RemoteDNChanged`.
 
   -> **NOTE:** Set to `Frozen` to lock the account, or `Normal` to unlock it. `RemoteDNChanged` is only returned by the API to indicate that the user's remote DN (Distinguished Name) setting is incorrect; configuring it takes no effect.
-* `user_name` - (Required, ForceNew) Specify the New User Name. This Parameter Is Only by Letters, Lowercase Letters, Numbers, and Underscores (_), Supports up to 128 Characters.
+* `user_name` - (Required, ForceNew, String) Specify the New User Name. This Parameter Is Only by Letters, Lowercase Letters, Numbers, and Underscores (_), Supports up to 128 Characters.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of User. The value formats as `<instance_id>:<user_id>`.
-* `user_id` - The User ID.
+* `user_id` - (String) The User ID.
 
 ## Timeouts
 

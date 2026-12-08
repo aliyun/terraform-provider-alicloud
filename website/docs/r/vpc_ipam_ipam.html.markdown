@@ -51,11 +51,11 @@ resource "alicloud_vpc_ipam_ipam" "default" {
 
 The following arguments are supported:
 
-* `ipam_description` - (Optional) The description of IPAM.
+* `ipam_description` - (Optional, String) The description of IPAM.
 It must be 2 to 256 characters in length and must start with an uppercase letter or a Chinese character, but cannot start with `http://` or `https`. If the description is not filled in, it is blank. The default value is blank.
-* `ipam_name` - (Optional) The name of the resource.
-* `operating_region_list` - (Required, List) List of IPAM effective regions.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group.
+* `ipam_name` - (Optional, String) The name of the resource.
+* `operating_region_list` - (Required, Set) List of IPAM effective regions.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
 * `tags` - (Optional, Map) The tag of the resource.
 
 ## Attributes Reference
@@ -63,11 +63,11 @@ It must be 2 to 256 characters in length and must start with an uppercase letter
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource.
-* `private_default_scope_id` - After an IPAM is created, the scope of the private network IPAM created by the system by default.
-* `public_default_scope_id` - After an IPAM is created, the public network IPAM is created by default.
-* `region_id` - The region ID of the resource.
-* `status` - The status of the resource.
+* `create_time` - (String) The creation time of the resource.
+* `private_default_scope_id` - (String) After an IPAM is created, the scope of the private network IPAM created by the system by default.
+* `public_default_scope_id` - (String) After an IPAM is created, the public network IPAM is created by default.
+* `region_id` - (String) The region ID of the resource.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

@@ -30,16 +30,16 @@ output "tid" {
 
 The following arguments are supported:
 
-* `status` - (Optional) The status of the user tenant.
-* `ids` - (Optional) A list of DMS User Tenant IDs (TID).
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the user tenant.
+* `ids` - (Optional, Computed, List) A list of DMS User Tenant IDs (TID).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of DMS User Tenant IDs (UID).
-* `names` - A list of DMS User Tenant names.
+* `ids` - (List) A list of DMS User Tenant IDs (UID).
+* `names` - (List) A list of DMS User Tenant names.
 * `tenants` - A list of DMS User Tenants.
 
 ---
@@ -48,7 +48,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The tenants supports the following attributes:
 
-* `id` - The user tenant id.
-* `tid` - The user tenant id. Same as id.
-* `tenant_name` - The name of the user tenant.
-* `status` - The status of the user tenant.
+* `id` - (String) The user tenant id.
+* `tid` - (String) The user tenant id. Same as id.
+* `tenant_name` - (String) The name of the user tenant.
+* `status` - (String) The status of the user tenant.

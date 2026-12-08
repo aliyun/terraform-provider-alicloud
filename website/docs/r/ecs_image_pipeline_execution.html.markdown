@@ -79,8 +79,8 @@ Terraform cannot destroy resource `alicloud_ecs_image_pipeline_execution`. Terra
 
 The following arguments are supported:
 
-* `image_pipeline_id` - (Required, ForceNew) The ID of the image template.
-* `status` - (Optional, Computed) The status of the image build task. Valid values:
+* `image_pipeline_id` - (Required, ForceNew, String) The ID of the image template.
+* `status` - (Optional, Computed, String) The status of the image build task. Valid values:
   - CANCELLED: canceled. The build process has been canceled.
 
 ## Attributes Reference
@@ -88,13 +88,14 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the image build task was created.
+* `create_time` - (String) The time when the image build task was created.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Image Pipeline Execution.
+* `delete` - (Defaults to 5 mins) Used when delete the Image Pipeline Execution.
 * `update` - (Defaults to 5 mins) Used when update the Image Pipeline Execution.
 
 ## Import

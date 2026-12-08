@@ -68,24 +68,24 @@ resource "alicloud_vpc_ipv6_gateway" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of the IPv6 gateway. The description must be 0 to 256 characters in length and cannot start with `http://` or `https://`.
-* `ipv6_gateway_name` - (Optional) The name of the IPv6 gateway. The name must be 0 to 128 characters in length and cannot start with `http://` or `https://`.
-* `resource_group_id` - (Optional, Computed, Available since v1.205.0) The ID of the resource group to which the instance belongs.
-* `spec` - (Optional, Computed, Deprecated since v1.205.0) IPv6 gateways do not distinguish between specifications. This parameter is no longer used.
+* `description` - (Optional, String) The description of the IPv6 gateway. The description must be 0 to 256 characters in length and cannot start with `http://` or `https://`.
+* `ipv6_gateway_name` - (Optional, String) The name of the IPv6 gateway. The name must be 0 to 128 characters in length and cannot start with `http://` or `https://`.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.205.0) The ID of the resource group to which the instance belongs.
+* `spec` - (Optional, Computed, Deprecated since v1.205.0, String) IPv6 gateways do not distinguish between specifications. This parameter is no longer used.
 * `tags` - (Optional, Map, Available since v1.205.0) The tags for the resource.
-* `vpc_id` - (Required, ForceNew) The ID of the virtual private cloud (VPC) for which you want to create the IPv6 gateway.
+* `vpc_id` - (Required, ForceNew, String) The ID of the virtual private cloud (VPC) for which you want to create the IPv6 gateway.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `business_status` - The status of the IPv6 gateway.
-* `create_time` - The creation time of the resource.
-* `expired_time` - The expiration time of IPv6 gateway.
-* `instance_charge_type` - The charge type of IPv6 gateway.
-* `ipv6_gateway_id` - Resource primary key attribute field.
-* `status` - The status of the resource. Valid values: `Available`, `Pending` and `Deleting`.
+* `business_status` - (String) The status of the IPv6 gateway.
+* `create_time` - (String) The creation time of the resource.
+* `expired_time` - (String) The expiration time of IPv6 gateway.
+* `instance_charge_type` - (String) The charge type of IPv6 gateway.
+* `ipv6_gateway_id` - (String) Resource primary key attribute field.
+* `status` - (String) The status of the resource. Valid values: `Available`, `Pending` and `Deleting`.
 
 ## Timeouts
 

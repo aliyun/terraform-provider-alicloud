@@ -55,20 +55,20 @@ resource "alicloud_cms_metric_rule_template" "example" {
 
 The following arguments are supported:
 
-* `metric_rule_template_name` - (Required, ForceNew) The name of the alert template.
-* `description` - (Optional) The description of the alert template.
-* `group_id` - (Optional) The ID of the application group.
-* `apply_mode` - (Optional) The mode in which the alert template is applied. Valid values:
+* `metric_rule_template_name` - (Required, ForceNew, String) The name of the alert template.
+* `description` - (Optional, String) The description of the alert template.
+* `group_id` - (Optional, String) The ID of the application group.
+* `apply_mode` - (Optional, String) The mode in which the alert template is applied. Valid values:
   - `GROUP_INSTANCE_FIRST`: The metrics in the application group take precedence.
   - `ALARM_TEMPLATE_FIRST`: The metrics specified in the alert template take precedence.
-* `notify_level` - (Optional) The alert notification method. Valid values:
+* `notify_level` - (Optional, String) The alert notification method. Valid values:
   - `2`: Alert notifications are sent by using Phone, SMS, Email, TradeManager and DingTalk chatbots.
   - `3`: Alert notifications are sent by using SMS, Email, TradeManager and DingTalk chatbots.
   - `4`: Alert notifications are sent by using TradeManager and DingTalk chatbots.
 * `silence_time` - (Optional, Int) The mute period during which notifications are not repeatedly sent for an alert. Unit: seconds. Default value: `86400`. Valid values: `0` to `86400`.
-* `webhook` - (Optional) The callback URL to which a POST request is sent when an alert is triggered based on the alert rule.
-* `enable_start_time` - (Optional) The beginning of the time period during which the alert rule is effective. Valid values: `00` to `23`. The value `00` indicates 00:00 and the value `23` indicates 23:00.
-* `enable_end_time` - (Optional) The end of the time period during which the alert rule is effective. Valid values: `00` to `23`. The value `00` indicates 00:59 and the value `23` indicates 23:59.
+* `webhook` - (Optional, String) The callback URL to which a POST request is sent when an alert is triggered based on the alert rule.
+* `enable_start_time` - (Optional, String) The beginning of the time period during which the alert rule is effective. Valid values: `00` to `23`. The value `00` indicates 00:00 and the value `23` indicates 23:00.
+* `enable_end_time` - (Optional, String) The end of the time period during which the alert rule is effective. Valid values: `00` to `23`. The value `00` indicates 00:59 and the value `23` indicates 23:59.
 * `alert_templates` - (Optional, Set) The details of alert rules that are generated based on the alert template. See [`alert_templates`](#alert_templates) below.
 
 ---
@@ -77,17 +77,17 @@ The following arguments are supported:
 
 The alert_templates supports the following:
 
-* `rule_name` - (Required) The name of the alert rule.
-* `metric_name` - (Required) The name of the metric.
+* `rule_name` - (Required, String) The name of the alert rule.
+* `metric_name` - (Required, String) The name of the metric.
 
   -> **NOTE:** For more information, see [DescribeMetricMetaList](https://www.alibabacloud.com/help/doc-detail/98846.htm) or [Appendix 1: Metrics](https://www.alibabacloud.com/help/doc-detail/28619.htm).
-* `namespace` - (Required) The namespace of the cloud service.
+* `namespace` - (Required, String) The namespace of the cloud service.
 
   -> **NOTE:** For more information, see [DescribeMetricMetaList](https://www.alibabacloud.com/help/doc-detail/98846.htm) or [Appendix 1: Metrics](https://www.alibabacloud.com/help/doc-detail/28619.htm).
-* `category` - (Required) The abbreviation of the Alibaba Cloud service name.
+* `category` - (Required, String) The abbreviation of the Alibaba Cloud service name.
 
   -> **NOTE:** To obtain the abbreviation of an Alibaba Cloud service name, call the [DescribeProjectMeta](https://www.alibabacloud.com/help/en/cms/developer-reference/api-cms-2019-01-01-describeprojectmeta) operation. The metricCategory tag in the Labels response parameter indicates the abbreviation of the Alibaba Cloud service name.
-* `webhook` - (Optional) The callback URL to which a POST request is sent when an alert is triggered based on the alert rule.
+* `webhook` - (Optional, String) The callback URL to which a POST request is sent when an alert is triggered based on the alert rule.
 * `escalations` - (Optional, Set) The information about the trigger condition based on the alert level. See [`escalations`](#alert_templates-escalations) below.
 
 ---
@@ -106,10 +106,10 @@ The escalations supports the following:
 
 The critical supports the following:
 
-* `comparison_operator` - (Optional) The comparison operator of the threshold for critical-level alerts. Valid values: `GreaterThanOrEqualToThreshold`, `GreaterThanThreshold`, `LessThanOrEqualToThreshold`, `LessThanThreshold`, `NotEqualToThreshold`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
-* `statistics` - (Optional) The statistical aggregation method for critical-level alerts.
-* `threshold` - (Optional) The threshold for critical-level alerts.
-* `times` - (Optional) The consecutive number of times for which the metric value is measured before a critical-level alert is triggered.
+* `comparison_operator` - (Optional, String) The comparison operator of the threshold for critical-level alerts. Valid values: `GreaterThanOrEqualToThreshold`, `GreaterThanThreshold`, `LessThanOrEqualToThreshold`, `LessThanThreshold`, `NotEqualToThreshold`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
+* `statistics` - (Optional, String) The statistical aggregation method for critical-level alerts.
+* `threshold` - (Optional, String) The threshold for critical-level alerts.
+* `times` - (Optional, String) The consecutive number of times for which the metric value is measured before a critical-level alert is triggered.
 
 ---
 
@@ -117,10 +117,10 @@ The critical supports the following:
 
 The info supports the following:
 
-* `comparison_operator` - (Optional) The comparison operator of the threshold for info-level alerts. Valid values: `GreaterThanOrEqualToThreshold`, `GreaterThanThreshold`, `LessThanOrEqualToThreshold`, `LessThanThreshold`, `NotEqualToThreshold`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
-* `statistics` - (Optional) The statistical aggregation method for info-level alerts.
-* `threshold` - (Optional) The threshold for info-level alerts.
-* `times` - (Optional) The consecutive number of times for which the metric value is measured before an info-level alert is triggered.
+* `comparison_operator` - (Optional, String) The comparison operator of the threshold for info-level alerts. Valid values: `GreaterThanOrEqualToThreshold`, `GreaterThanThreshold`, `LessThanOrEqualToThreshold`, `LessThanThreshold`, `NotEqualToThreshold`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
+* `statistics` - (Optional, String) The statistical aggregation method for info-level alerts.
+* `threshold` - (Optional, String) The threshold for info-level alerts.
+* `times` - (Optional, String) The consecutive number of times for which the metric value is measured before an info-level alert is triggered.
 
 ---
 
@@ -128,17 +128,17 @@ The info supports the following:
 
 The warn supports the following:
 
-* `comparison_operator` - (Optional) The comparison operator of the threshold for warn-level alerts. Valid values: `GreaterThanOrEqualToThreshold`, `GreaterThanThreshold`, `LessThanOrEqualToThreshold`, `LessThanThreshold`, `NotEqualToThreshold`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
-* `statistics` - (Optional) The statistical aggregation method for warn-level alerts.
-* `threshold` - (Optional) The threshold for warn-level alerts.
-* `times` - (Optional) The consecutive number of times for which the metric value is measured before a warn-level alert is triggered.
+* `comparison_operator` - (Optional, String) The comparison operator of the threshold for warn-level alerts. Valid values: `GreaterThanOrEqualToThreshold`, `GreaterThanThreshold`, `LessThanOrEqualToThreshold`, `LessThanThreshold`, `NotEqualToThreshold`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
+* `statistics` - (Optional, String) The statistical aggregation method for warn-level alerts.
+* `threshold` - (Optional, String) The threshold for warn-level alerts.
+* `times` - (Optional, String) The consecutive number of times for which the metric value is measured before a warn-level alert is triggered.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Metric Rule Template.
-* `rest_version` - The version of the alert template.
+* `rest_version` - (String) The version of the alert template.
 
 ## Import
 

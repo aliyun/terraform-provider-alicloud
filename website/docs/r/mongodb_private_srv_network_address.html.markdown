@@ -78,14 +78,14 @@ resource "alicloud_mongodb_private_srv_network_address" "default" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The instance ID.
+* `db_instance_id` - (Required, ForceNew, String) The instance ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `private_srv_connection_string_uri` - Private network SRV highly available connection address
+* `private_srv_connection_string_uri` - (String) Private network SRV highly available connection address
 
 ## Timeouts
 

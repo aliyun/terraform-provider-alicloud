@@ -61,8 +61,8 @@ The attack_path_asset_list supports the following:
 
 * `asset_sub_type` - (Required, Int) Cloud product asset subtype.
 * `asset_type` - (Required, Int) The asset type of the cloud product asset.
-* `instance_id` - (Required) The ID of the cloud product instance.
-* `region_id` - (Required) The region ID of the cloud product.
+* `instance_id` - (Required, String) The ID of the cloud product instance.
+* `region_id` - (Required, String) The region ID of the cloud product.
 * `vendor` - (Required, Int) Cloud product asset vendor. Valid values: `0`.
 
 ## Attributes Reference

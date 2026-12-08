@@ -104,18 +104,18 @@ resource "alicloud_cloud_firewall_nat_firewall" "default" {
 
 The following arguments are supported:
 
-* `firewall_switch` - (Optional) Safety protection switch. Value:-**open**: open-**close**: close.
-* `lang` - (Optional) Lang.
-* `nat_gateway_id` - (Required, ForceNew) NAT gateway ID.
+* `firewall_switch` - (Optional, String) Safety protection switch. Value:-**open**: open-**close**: close.
+* `lang` - (Optional, String) Lang.
+* `nat_gateway_id` - (Required, ForceNew, String) NAT gateway ID.
 * `nat_route_entry_list` - (Required, ForceNew) The list of routes to be switched by the NAT gateway. See [`nat_route_entry_list`](#nat_route_entry_list) below.
-* `proxy_name` - (Required, ForceNew) NAT firewall name.
-* `region_no` - (Required, ForceNew) Region.
-* `status` - (Optional, Computed) The status of the resource.
-* `strict_mode` - (Optional, ForceNew) Whether strict mode is enabled 1-Enable strict mode 0-Disable strict mode.
-* `vswitch_id` - (Optional) The switch ID. Required for switch manual mode.
-* `vpc_id` - (Required, ForceNew) The ID of the VPC instance.
-* `vswitch_auto` - (Optional) Whether to use switch automatic mode. Value: **true**: Use automatic mode: **false**: Use manual mode.
-* `vswitch_cidr` - (Optional) The network segment of the virtual switch. Required for Switch automatic mode.
+* `proxy_name` - (Required, ForceNew, String) NAT firewall name.
+* `region_no` - (Required, ForceNew, String) Region.
+* `status` - (Optional, Computed, String) The status of the resource.
+* `strict_mode` - (Optional, ForceNew, Int) Whether strict mode is enabled 1-Enable strict mode 0-Disable strict mode.
+* `vswitch_id` - (Optional, String) The switch ID. Required for switch manual mode.
+* `vpc_id` - (Required, ForceNew, String) The ID of the VPC instance.
+* `vswitch_auto` - (Optional, String) Whether to use switch automatic mode. Value: **true**: Use automatic mode: **false**: Use manual mode.
+* `vswitch_cidr` - (Optional, String) The network segment of the virtual switch. Required for Switch automatic mode.
 
 ---
 
@@ -123,10 +123,10 @@ The following arguments are supported:
 
 The nat_route_entry_list supports the following:
 
-* `destination_cidr` - (Required, ForceNew) The destination network segment of the default route.
-* `nexthop_id` - (Required, ForceNew) The next hop address of the original NAT gateway.
-* `nexthop_type` - (Required, ForceNew) The network type of the next hop. Value: NatGateway : NAT Gateway.
-* `route_table_id` - (Required, ForceNew) The route table where the default route of the NAT gateway is located.
+* `destination_cidr` - (Required, ForceNew, String) The destination network segment of the default route.
+* `nexthop_id` - (Required, ForceNew, String) The next hop address of the original NAT gateway.
+* `nexthop_type` - (Required, ForceNew, String) The network type of the next hop. Value: NatGateway : NAT Gateway.
+* `route_table_id` - (Required, ForceNew, String) The route table where the default route of the NAT gateway is located.
 
 ## Attributes Reference
 
@@ -138,7 +138,7 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Nat Firewall.
+* `create` - (Defaults to 10 mins) Used when create the Nat Firewall.
 * `delete` - (Defaults to 5 mins) Used when delete the Nat Firewall.
 * `update` - (Defaults to 5 mins) Used when update the Nat Firewall.
 

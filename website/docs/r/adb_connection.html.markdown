@@ -63,17 +63,17 @@ resource "alicloud_adb_connection" "default" {
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required, ForceNew) The Id of cluster that can run database.
-* `connection_prefix` - (Optional, ForceNew) Prefix of the cluster public endpoint. The prefix must be 6 to 30 characters in length, and can contain lowercase letters, digits, and hyphens (-), must start with a letter and end with a digit or letter. Default to `<db_cluster_id> + tf`.
+* `db_cluster_id` - (Required, ForceNew, String) The Id of cluster that can run database.
+* `connection_prefix` - (Optional, ForceNew, Computed, String) Prefix of the cluster public endpoint. The prefix must be 6 to 30 characters in length, and can contain lowercase letters, digits, and hyphens (-), must start with a letter and end with a digit or letter. Default to `<db_cluster_id> + tf`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The current cluster connection resource ID. Composed of cluster ID and connection string with format `<db_cluster_id>:<connection_prefix>`.
-* `port` - Connection cluster port.
-* `connection_string` - Connection cluster string.
-* `ip_address` - The ip address of connection string.
+* `port` - (String) Connection cluster port.
+* `connection_string` - (String) Connection cluster string.
+* `ip_address` - (String) The ip address of connection string.
 
 ## Import
 

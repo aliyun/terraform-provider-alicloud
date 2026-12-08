@@ -30,18 +30,18 @@ output "alicloud_service_catalog_product_version_example_id" {
 
 The following arguments are supported:
 
-* `product_id` - (Required) Product ID
-* `ids` - (Optional, Computed) A list of Product Version IDs.
-* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `product_id` - (Required, String) Product ID
+* `ids` - (Optional, Computed, List) A list of Product Version IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Group Metric Rule name.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Product Version IDs.
-* `names` - A list of name of Product Versions.
+* `ids` - (List) A list of Product Version IDs.
+* `names` - (List) A list of name of Product Versions.
 * `product_versions` - A list of Product Version Entries.
 * `versions` - (Deprecated since v1.197.0) A list of Product Version Entries.
 
@@ -51,16 +51,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The product_versions supports the following attributes:
 
-* `id` - ID of product version.
-* `active` - Whether the version is activated
-* `create_time` - The creation time of the resource
-* `description` - Version description
-* `guidance` - Administrator guidance
-* `product_id` - Product ID.
-* `product_version_id` - The first ID of the resource
-* `product_version_name` - The name of the resource
-* `template_type` - Template Type
-* `template_url` - Template URL
+* `id` - (String) ID of product version.
+* `active` - (Bool) Whether the version is activated
+* `create_time` - (String) The creation time of the resource
+* `description` - (String) Version description
+* `guidance` - (String) Administrator guidance
+* `product_id` - (String) Product ID.
+* `product_version_id` - (String) The first ID of the resource
+* `product_version_name` - (String) The name of the resource
+* `template_type` - (String) Template Type
+* `template_url` - (String) Template URL
 
 ---
 
@@ -68,13 +68,13 @@ The product_versions supports the following attributes:
 
 The versions supports the following attributes:
 
-* `id` - ID of product version.
-* `active` - Whether the version is activated
-* `create_time` - The creation time of the resource
-* `description` - Version description
-* `guidance` - Administrator guidance
-* `product_id` - Product ID.
-* `product_version_id` - The first ID of the resource
-* `product_version_name` - The name of the resource
-* `template_type` - Template Type
-* `template_url` - Template URL
+* `id` - (String) ID of product version.
+* `active` - (Bool) Whether the version is activated
+* `create_time` - (String) The creation time of the resource
+* `description` - (String) Version description
+* `guidance` - (String) Administrator guidance
+* `product_id` - (String) Product ID.
+* `product_version_id` - (String) The first ID of the resource
+* `product_version_name` - (String) The name of the resource
+* `template_type` - (String) Template Type
+* `template_url` - (String) Template URL

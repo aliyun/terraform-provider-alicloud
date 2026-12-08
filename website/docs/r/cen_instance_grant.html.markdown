@@ -87,9 +87,9 @@ resource "alicloud_cen_instance_grant" "child_account" {
 
 The following arguments are supported:
 
-* `cen_id` - (Required, ForceNew) The ID of the CEN.
-* `child_instance_id` - (Required, ForceNew) The ID of the child instance to grant.
-* `cen_owner_id` - (Required, ForceNew) The owner UID of the  CEN which the child instance granted to.
+* `cen_id` - (Required, ForceNew, String) The ID of the CEN.
+* `child_instance_id` - (Required, ForceNew, String) The ID of the child instance to grant.
+* `cen_owner_id` - (Required, ForceNew, String) The owner UID of the  CEN which the child instance granted to.
 
 ## Attributes Reference
 

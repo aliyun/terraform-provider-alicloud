@@ -57,20 +57,20 @@ resource "alicloud_ims_oidc_provider" "default" {
 The following arguments are supported:
 
 * `client_ids` - (Optional, Set) Client ID.
-* `description` - (Optional) Description of OIDC identity provider.
+* `description` - (Optional, String) Description of OIDC identity provider.
 * `fingerprints` - (Optional, Set) The authentication fingerprint of the HTTPS CA certificate.
 * `issuance_limit_time` - (Optional, Computed, Int) The earliest time when an external IdP is allowed to issue an ID Token. If the iat field in the ID Token is greater than the current time, the request is rejected.
 Unit: hours. Value range: 1~168.
-* `issuer_url` - (Required, ForceNew) The issuer URL of the OIDC identity provider.
-* `oidc_provider_name` - (Required, ForceNew) The name of the OIDC identity provider.
+* `issuer_url` - (Required, ForceNew, String) The issuer URL of the OIDC identity provider.
+* `oidc_provider_name` - (Required, ForceNew, String) The name of the OIDC identity provider.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `arn` - ARN of OIDC identity provider.
-* `create_time` - Creation Time (UTC time).
+* `arn` - (String) ARN of OIDC identity provider.
+* `create_time` - (String) Creation Time (UTC time).
 
 ## Timeouts
 

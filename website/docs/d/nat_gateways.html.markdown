@@ -46,26 +46,26 @@ data "alicloud_nat_gateways" "foo" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of NAT gateways IDs.
-* `name_regex` - (Optional) A regex string to filter nat gateways by name.
-* `vpc_id` - (Optional) The ID of the VPC.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `dry_run` - (Optional, Available in 1.121.0+) Specifies whether to only precheck the request.
-* `nat_gateway_name` - (Optional, Available in 1.121.0+) The name of NAT gateway.
-* `nat_type` - (Optional, Available in 1.121.0+) The nat type of NAT gateway. Valid values `Enhanced` and `Normal`.
-* `payment_type` - (Optional, Available in 1.121.0+) The payment type of NAT gateway. Valid values `PayAsYouGo` and `Subscription`.
-* `resource_group_id` - (Optional, Available in 1.121.0+) The resource group id of NAT gateway.
-* `specification` - (Optional, Available in 1.121.0+) The specification of NAT gateway. Valid values `Middle`, `Large`, `Small` and `XLarge.1`. Default value is `Small`.
-* `status` - (Optional, Available in 1.121.0+) The status of NAT gateway. Valid values `Available`, `Converting`, `Creating`, `Deleting` and `Modifying`.
-* `tags` - (Optional, Available in 1.121.0+) The tags of NAT gateway.
-* `enable_details` - (Optional, Available in 1.121.0+) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List) A list of NAT gateways IDs.
+* `name_regex` - (Optional, String) A regex string to filter nat gateways by name.
+* `vpc_id` - (Optional, String) The ID of the VPC.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `dry_run` - (Optional, Bool, Available in 1.121.0+) Specifies whether to only precheck the request.
+* `nat_gateway_name` - (Optional, String, Available in 1.121.0+) The name of NAT gateway.
+* `nat_type` - (Optional, String, Available in 1.121.0+) The nat type of NAT gateway. Valid values `Enhanced` and `Normal`.
+* `payment_type` - (Optional, String, Available in 1.121.0+) The payment type of NAT gateway. Valid values `PayAsYouGo` and `Subscription`.
+* `resource_group_id` - (Optional, String, Available in 1.121.0+) The resource group id of NAT gateway.
+* `specification` - (Optional, String, Available in 1.121.0+) The specification of NAT gateway. Valid values `Middle`, `Large`, `Small` and `XLarge.1`. Default value is `Small`.
+* `status` - (Optional, String, Available in 1.121.0+) The status of NAT gateway. Valid values `Available`, `Converting`, `Creating`, `Deleting` and `Modifying`.
+* `tags` - (Optional, Map, Available in 1.121.0+) The tags of NAT gateway.
+* `enable_details` - (Optional, Bool, Available in 1.121.0+) Default to `false`. Set it to `true` can output more details about resource attributes.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - (Optional) A list of Nat gateways IDs.
-* `names` - A list of Nat gateways names.
+* `ids` - (Optional, List) A list of Nat gateways IDs.
+* `names` - (List) A list of Nat gateways names.
 * `gateways` - A list of Nat gateways.
 
 ---
@@ -74,26 +74,26 @@ The following attributes are exported in addition to the arguments listed above:
 
 The gateways supports the following attributes:
 
-* `id` - The ID of the NAT gateway.
-* `name` - Name of the NAT gateway.
-* `description` - The description of the NAT gateway.
-* `spec` - The specification of the NAT gateway.
-* `status` - The status of the NAT gateway.
-* `snat_table_ids` - The ID of the SNAT table that is associated with the NAT gateway.
-* `forward_table_ids` - The ID of the DNAT table.
-* `vpc_id` - The ID of the VPC.
-* `ip_lists` - The ip address of the bind eip.
-* `business_status` - The state of the NAT gateway.
-* `deletion_protection` - Indicates whether deletion protection is enabled.
-* `ecs_metric_enabled` - Indicates whether the traffic monitoring feature is enabled.
-* `expired_time` - The time when the NAT gateway expires.
-* `internet_charge_type` - The metering method of the NAT gateway.
-* `nat_gateway_id` - The ID of the NAT gateway.
-* `nat_gateway_name` - The name of the NAT gateway.
-* `network_type` - (Available in 1.137.0+) Indicates the type of the created NAT gateway. Valid values `internet` and `intranet`.
-* `nat_type` - The type of the NAT gateway.
-* `payment_type` - The billing method of the NAT gateway.
-* `resource_group_id` - The ID of the resource group.
-* `specification` - The specification of the NAT gateway.
-* `vswitch_id` - The ID of the vSwitch to which the NAT gateway belongs.
-* `tags` - The tags of NAT gateway.
+* `id` - (String) The ID of the NAT gateway.
+* `name` - (String) Name of the NAT gateway.
+* `description` - (String) The description of the NAT gateway.
+* `spec` - (String) The specification of the NAT gateway.
+* `status` - (String) The status of the NAT gateway.
+* `snat_table_ids` - (List) The ID of the SNAT table that is associated with the NAT gateway.
+* `forward_table_ids` - (List) The ID of the DNAT table.
+* `vpc_id` - (String) The ID of the VPC.
+* `ip_lists` - (List) The ip address of the bind eip.
+* `business_status` - (String) The state of the NAT gateway.
+* `deletion_protection` - (Bool) Indicates whether deletion protection is enabled.
+* `ecs_metric_enabled` - (Bool) Indicates whether the traffic monitoring feature is enabled.
+* `expired_time` - (String) The time when the NAT gateway expires.
+* `internet_charge_type` - (String) The metering method of the NAT gateway.
+* `nat_gateway_id` - (String) The ID of the NAT gateway.
+* `nat_gateway_name` - (String) The name of the NAT gateway.
+* `network_type` - (String, Available in 1.137.0+) Indicates the type of the created NAT gateway. Valid values `internet` and `intranet`.
+* `nat_type` - (String) The type of the NAT gateway.
+* `payment_type` - (String) The billing method of the NAT gateway.
+* `resource_group_id` - (String) The ID of the resource group.
+* `specification` - (String) The specification of the NAT gateway.
+* `vswitch_id` - (String) The ID of the vSwitch to which the NAT gateway belongs.
+* `tags` - (Map) The tags of NAT gateway.

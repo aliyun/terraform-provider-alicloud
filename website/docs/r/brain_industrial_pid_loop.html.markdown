@@ -36,20 +36,20 @@ resource "alicloud_brain_industrial_pid_loop" "example" {
 ## Argument Reference
 
 The following arguments are supported:
-* `pid_loop_configuration` - (Required) The Pid Loop Configuration.
-* `pid_loop_dcs_type` - (Required, ForceNew) The dcs type of Pid Loop. Valid values: `standard`.
-* `pid_loop_desc` - (Optional) The desc of Pid Loop.
-* `pid_loop_is_crucial` - (Required) Whether is crucial Pid Loop.
-* `pid_loop_name` - (Required) The name of Pid Loop.
-* `pid_loop_type` - (Required) The type of Pid Loop. Valid values: `0`, `1`, `2`, `3`, `4`, `5`.
-* `pid_project_id` - (Required) The pid project id.
+* `pid_loop_configuration` - (Required, String) The Pid Loop Configuration.
+* `pid_loop_dcs_type` - (Required, ForceNew, String) The dcs type of Pid Loop. Valid values: `standard`.
+* `pid_loop_desc` - (Optional, String) The desc of Pid Loop.
+* `pid_loop_is_crucial` - (Required, Bool) Whether is crucial Pid Loop.
+* `pid_loop_name` - (Required, String) The name of Pid Loop.
+* `pid_loop_type` - (Required, String) The type of Pid Loop. Valid values: `0`, `1`, `2`, `3`, `4`, `5`.
+* `pid_project_id` - (Required, String) The pid project id.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Pid Loop.
-* `status` - The status of Pid Loop.
+* `status` - (String) The status of Pid Loop.
 
 ## Import
 

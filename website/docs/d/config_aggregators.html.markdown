@@ -32,17 +32,17 @@ output "first_config_aggregator_id" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, Computed)  A list of aggregator ids.
-* `name_regex` - (Optional) A regex string to filter results by aggregator name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the resource. Valid values: `Creating`, `Deleting`, `Normal`.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List)  A list of aggregator ids.
+* `name_regex` - (Optional, String) A regex string to filter results by aggregator name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the resource. Valid values: `Creating`, `Deleting`, `Normal`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Aggregator names.
+* `names` - (List) A list of Aggregator names.
 * `aggregators` - A list of config aggregators.
 
 ---
@@ -51,14 +51,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 The aggregators supports the following attributes:
 
-* `account_id` - The Aliyun Uid.
+* `account_id` - (String) The Aliyun Uid.
 * `aggregator_accounts` - Account information in aggregator.
-* `aggregator_id` - The id of aggregator.
-* `aggregator_name` - The name of aggregator.
-* `aggregator_type` - The type of aggregator.
-* `description` - The description of aggregator.
-* `id` - The id of the aggregator.
-* `status` - The status of the resource.
+* `aggregator_id` - (String) The id of aggregator.
+* `aggregator_name` - (String) The name of aggregator.
+* `aggregator_type` - (String) The type of aggregator.
+* `description` - (String) The description of aggregator.
+* `id` - (String) The id of the aggregator.
+* `status` - (String) The status of the resource.
 
 ---
 
@@ -66,6 +66,6 @@ The aggregators supports the following attributes:
 
 The aggregator_accounts supports the following attributes:
 
-* `account_id` - Aggregator account uid.
-* `account_name` - Aggregator account name.
-* `account_type` - Aggregator account source type.
+* `account_id` - (String) Aggregator account uid.
+* `account_name` - (String) Aggregator account name.
+* `account_type` - (String) Aggregator account source type.

@@ -55,16 +55,16 @@ resource "alicloud_oss_bucket_data_redundancy_transition" "default" {
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) Storage space name.
+* `bucket` - (Required, ForceNew, String) Storage space name.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<bucket>:<task_id>`.
-* `create_time` - Stores the creation time of the redundant transformation task.
-* `status` - Stores the state of the redundant translation task. The values are as follows:  Queueing: in the queue.  Processing: In progress.  Finished: Finished.
-* `task_id` - Unique identification of the storage redundancy conversion task.
+* `create_time` - (String) Stores the creation time of the redundant transformation task.
+* `status` - (String) Stores the state of the redundant translation task. The values are as follows:  Queueing: in the queue.  Processing: In progress.  Finished: Finished.
+* `task_id` - (String) Unique identification of the storage redundancy conversion task.
 
 ## Timeouts
 

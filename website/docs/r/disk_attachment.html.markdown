@@ -59,19 +59,26 @@ resource "alicloud_disk_attachment" "ecs_disk_att" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) ID of the Instance to attach to.
-* `disk_id` - (Required, ForceNew) ID of the Disk to be attached.
-* `bootable` - (Optional, ForceNew) Whether the disk is bootable.
-* `delete_with_instance` - (Optional) Whether to delete the disk with the instance.
-* `key_pair_name` - (Optional, ForceNew) The name of the key pair.
-* `password` - (Optional, ForceNew) The password of the instance.
+* `instance_id` - (Required, ForceNew, String) ID of the Instance to attach to.
+* `disk_id` - (Required, ForceNew, String) ID of the Disk to be attached.
+* `bootable` - (Optional, ForceNew, Bool) Whether the disk is bootable.
+* `delete_with_instance` - (Optional, Bool) Whether to delete the disk with the instance.
+* `key_pair_name` - (Optional, ForceNew, String) The name of the key pair.
+* `password` - (Optional, ForceNew, String) The password of the instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The Disk Attachment ID and it formats as `<disk_id>:<instance_id>`.
-* `device` - The device name allocated to the disk.
+* `device` - (String) The device name allocated to the disk.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 10 mins) Used when create the resource.
+* `delete` - (Defaults to 10 mins) Used when delete the resource.
 
 ## Import
 

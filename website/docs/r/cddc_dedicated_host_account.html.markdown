@@ -84,10 +84,10 @@ resource "alicloud_cddc_dedicated_host_account" "default" {
 
 The following arguments are supported:
 
-* `account_name` - (Required, ForceNew) The name of the Dedicated host account. The account name must be 2 to 16 characters in length, contain lower case letters, digits, and underscore(_). At the same time, the name must start with a letter and end with a letter or number.
-* `account_password` - (Required, Sensitive) The password of the Dedicated host account. The account password must be 6 to 32 characters in length, and can contain letters, digits, and special characters `!@#$%^&*()_+-=`.
-* `account_type` - (Optional, ForceNew) The type of the Dedicated host account. Valid values: `Admin`, `Normal`.
-* `dedicated_host_id` - (Required, ForceNew) The ID of Dedicated the host.
+* `account_name` - (Required, ForceNew, String) The name of the Dedicated host account. The account name must be 2 to 16 characters in length, contain lower case letters, digits, and underscore(_). At the same time, the name must start with a letter and end with a letter or number.
+* `account_password` - (Required, Sensitive, String) The password of the Dedicated host account. The account password must be 6 to 32 characters in length, and can contain letters, digits, and special characters `!@#$%^&*()_+-=`.
+* `account_type` - (Optional, ForceNew, String) The type of the Dedicated host account. Valid values: `Admin`, `Normal`.
+* `dedicated_host_id` - (Required, ForceNew, String) The ID of Dedicated the host.
 
 ## Attributes Reference
 

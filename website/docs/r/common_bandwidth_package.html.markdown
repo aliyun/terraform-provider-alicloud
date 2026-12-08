@@ -60,26 +60,26 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 ## Argument Reference
 
 The following arguments are supported:
-* `bandwidth` - (Required) The maximum bandwidth of the Internet Shared Bandwidth instance. Unit: Mbit/s.
+* `bandwidth` - (Required, String) The maximum bandwidth of the Internet Shared Bandwidth instance. Unit: Mbit/s.
 Valid values: `1` to `1000`. Default value: `1`.
-* `bandwidth_package_name` - (Optional, Computed, Available since v1.120.0) The description of the EIP bandwidth plan. The description must be 2 to 256 characters in length. It must start with a letter but cannot start with `http://` or `https://`.
-* `deletion_protection` - (Optional, Available since v1.124.4) Specifies whether to enable deletion protection. Valid values:
+* `bandwidth_package_name` - (Optional, Computed, String, Available since v1.120.0) The description of the EIP bandwidth plan. The description must be 2 to 256 characters in length. It must start with a letter but cannot start with `http://` or `https://`.
+* `deletion_protection` - (Optional, Bool, Available since v1.124.4) Specifies whether to enable deletion protection. Valid values:
 
   - `true`: yes
   - `false`: no
-* `description` - (Optional) The description of the Internet Shared Bandwidth instance.
+* `description` - (Optional, String) The description of the Internet Shared Bandwidth instance.
 The description must be 0 to 256 characters in length and cannot start with `http://` or `https://`.
-* `force` - (Optional) Specifies whether to forcefully delete the Internet Shared Bandwidth instance. Valid values:
+* `force` - (Optional, String) Specifies whether to forcefully delete the Internet Shared Bandwidth instance. Valid values:
 
   - `false` (default): deletes the Internet Shared Bandwidth instance only when no EIPs are associated with the Internet Shared Bandwidth instance.
   - `true`: disassociates all EIPs from the Internet Shared Bandwidth instance and deletes the Internet Shared Bandwidth instance.
-* `internet_charge_type` - (Optional, ForceNew, Computed) Billing method of Internet Shared Bandwidth. Valid values:
+* `internet_charge_type` - (Optional, ForceNew, String) Billing method of Internet Shared Bandwidth. Valid values:
 `PayByTraffic`: billed by primary traffic.
 
   - `PayByBandwidth` (default): Billing by bandwidth.
   - `PayBy95`: Billed as Enhanced 95.
   - `PayByDominantTraffic`: billed by primary traffic.
-* `isp` - (Optional, ForceNew, Computed, Available since v1.90.1) The line type. Valid values:
+* `isp` - (Optional, ForceNew, Computed, String, Available since v1.90.1) The line type. Valid values:
 
   - `BGP` (default) All regions support BGP (Multi-ISP).
   - `BGP_PRO` BGP (Multi-ISP) Pro lines are available in the China (Hong Kong), Singapore, Japan (Tokyo), Philippines (Manila), Malaysia (Kuala Lumpur), Indonesia (Jakarta), and Thailand (Bangkok) regions.
@@ -100,25 +100,25 @@ If your services are deployed in China East 1 Finance, this parameter is require
 
   -> **NOTE:** This parameter is available only on the Alibaba Cloud China site.
 
-* `resource_group_id` - (Optional, Computed, Available since v1.115.0) The ID of the resource group to which you want to move the resource.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.115.0) The ID of the resource group to which you want to move the resource.
 
   -> **NOTE:**   You can use resource groups to facilitate resource grouping and permission management for an Alibaba Cloud. For more information, see [What is resource management?](https://www.alibabacloud.com/help/en/doc-detail/94475.html)
 
 * `security_protection_types` - (Optional, ForceNew, List, Available since v1.184.0) The edition of Anti-DDoS. If you do not set this parameter, Anti-DDoS Origin Basic is used. If you set the value to AntiDDoS_Enhanced, Anti-DDoS Pro(Premium) is used. It is valid when `internet_charge_type` is `PayBy95`.
 * `tags` - (Optional, Map) The tag of the resource
-* `zone` - (Optional, Available since v1.120.0) The zone of the Internet Shared Bandwidth instance. This parameter is required if you create an Internet Shared Bandwidth instance for a cloud box.
+* `zone` - (Optional, String, Available since v1.120.0) The zone of the Internet Shared Bandwidth instance. This parameter is required if you create an Internet Shared Bandwidth instance for a cloud box.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
-* `name` - (Deprecated since v1.120.0). Field `name` has been deprecated from provider version 1.120.0. New field `bandwidth_package_name` instead.
+* `name` - (Deprecated since v1.120.0, String). Field `name` has been deprecated from provider version 1.120.0. New field `bandwidth_package_name` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 * `id` - The ID of the resource supplied above.
-* `payment_type` - The billing type of the Internet Shared Bandwidth instance. Valid values: `PayAsYouGo`, `Subscription`.
-* `create_time` - The creation time.
-* `region_id` - The pagination token that is used in the next request to retrieve a new page of results.
-* `status` - The status of the Internet Shared Bandwidth instance. Default value: `Available`.
+* `payment_type` - (String) The billing type of the Internet Shared Bandwidth instance. Valid values: `PayAsYouGo`, `Subscription`.
+* `create_time` - (String) The creation time.
+* `region_id` - (String) The pagination token that is used in the next request to retrieve a new page of results.
+* `status` - (String) The status of the Internet Shared Bandwidth instance. Default value: `Available`.
 
 ## Timeouts
 

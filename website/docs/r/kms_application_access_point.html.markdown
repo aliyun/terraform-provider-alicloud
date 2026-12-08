@@ -43,9 +43,9 @@ resource "alicloud_kms_application_access_point" "default" {
 
 The following arguments are supported:
 
-* `application_access_point_name` - (Required, ForceNew) Application Access Point Name.
-* `description` - (Optional) Description .
-* `policies` - (Required) The policies that have bound to the Application Access Point (AAP).
+* `application_access_point_name` - (Required, ForceNew, String) Application Access Point Name.
+* `description` - (Optional, String) Description .
+* `policies` - (Required, List) The policies that have bound to the Application Access Point (AAP).
 
 ## Attributes Reference
 

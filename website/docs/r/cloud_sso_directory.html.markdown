@@ -44,16 +44,16 @@ resource "alicloud_cloud_sso_directory" "default" {
 
 The following arguments are supported:
 
-* `directory_global_access_status` - (Optional, Computed, Available since v1.248.0) Directory Global Acceleration activation status
-* `directory_name` - (Optional) DirectoryName
-* `login_preference` - (Optional, List, Available since v1.248.0) Login preferences See [`login_preference`](#login_preference) below.
-* `mfa_authentication_status` - (Optional, Computed) MFA Authentication Status
-* `mfa_authentication_setting_info` - (Optional, List, Available since v1.248.0) Global MFA verification configuration. See [`mfa_authentication_setting_info`](#mfa_authentication_setting_info) below.
+* `directory_global_access_status` - (Optional, Computed, String, Available since v1.248.0) Directory Global Acceleration activation status
+* `directory_name` - (Optional, String) DirectoryName
+* `login_preference` - (Optional, Computed, List, Available since v1.248.0) Login preferences See [`login_preference`](#login_preference) below.
+* `mfa_authentication_status` - (Optional, Computed, String) MFA Authentication Status
+* `mfa_authentication_setting_info` - (Optional, Computed, List, Available since v1.248.0) Global MFA verification configuration. See [`mfa_authentication_setting_info`](#mfa_authentication_setting_info) below.
 * `password_policy` - (Optional, Computed, List, Available since v1.248.0) Password policy See [`password_policy`](#password_policy) below.
 * `saml_identity_provider_configuration` - (Optional, Computed, List) Identity Provider (IDP) See [`saml_identity_provider_configuration`](#saml_identity_provider_configuration) below.
-* `scim_synchronization_status` - (Optional, Computed) SCIM Synchronization Status
+* `scim_synchronization_status` - (Optional, Computed, String) SCIM Synchronization Status
 * `saml_service_provider` - (Optional, Computed, List, Available since v1.248.0) SP information. See [`saml_service_provider`](#saml_service_provider) below.
-* `user_provisioning_configuration` - (Optional, List, Available since v1.248.0) User Provisioning configuration See [`user_provisioning_configuration`](#user_provisioning_configuration) below.
+* `user_provisioning_configuration` - (Optional, Computed, List, Available since v1.248.0) User Provisioning configuration See [`user_provisioning_configuration`](#user_provisioning_configuration) below.
 
 ---
 
@@ -61,8 +61,8 @@ The following arguments are supported:
 
 The login_preference supports the following:
 
-* `allow_user_to_get_credentials` - (Optional, Computed, Available since v1.248.0) Whether the user can obtain the program access credential in the portal after logging in.
-* `login_network_masks` - (Optional, Available since v1.248.0) IP address whitelist
+* `allow_user_to_get_credentials` - (Optional, Computed, Bool, Available since v1.248.0) Whether the user can obtain the program access credential in the portal after logging in.
+* `login_network_masks` - (Optional, String, Available since v1.248.0) IP address whitelist
 
 ---
 
@@ -70,8 +70,8 @@ The login_preference supports the following:
 
 The mfa_authentication_setting_info supports the following:
 
-* `mfa_authentication_advance_settings` - (Optional, Computed, Available since v1.248.0) Global MFA validation policy
-* `operation_for_risk_login` - (Optional, Computed, Available since v1.248.0) MFA verification policy for abnormal logon.
+* `mfa_authentication_advance_settings` - (Optional, Computed, String, Available since v1.248.0) Global MFA validation policy
+* `operation_for_risk_login` - (Optional, Computed, String, Available since v1.248.0) MFA verification policy for abnormal logon.
 
 ---
 
@@ -83,7 +83,7 @@ The password_policy supports the following:
 * `max_password_age` - (Optional, Computed, Int, Available since v1.248.0) Password validity period.
 * `min_password_different_chars` - (Optional, Computed, Int, Available since v1.248.0) The minimum number of different characters in a password.
 * `min_password_length` - (Optional, Computed, Int, Available since v1.248.0) Minimum password length.
-* `password_not_contain_username` - (Optional, Computed, Available since v1.248.0) Whether the user name is not allowed in the password.
+* `password_not_contain_username` - (Optional, Computed, Bool, Available since v1.248.0) Whether the user name is not allowed in the password.
 * `password_reuse_prevention` - (Optional, Computed, Int, Available since v1.248.0) Historical password check policy.
 
 ---
@@ -92,12 +92,12 @@ The password_policy supports the following:
 
 The saml_identity_provider_configuration supports the following:
 
-* `binding_type` - (Optional, ForceNew, Computed, Available since v1.248.0) The Binding method for initiating a SAML request.
-* `encoded_metadata_document` - (Optional, Computed) EncodedMetadataDocument
-* `entity_id` - (Optional, ForceNew, Available since v1.248.0) EntityId
-* `login_url` - (Optional, ForceNew, Available since v1.248.0) LoginUrl
-* `sso_status` - (Optional, Computed) SSOStatus
-* `want_request_signed` - (Optional, ForceNew, Available since v1.248.0) SP Request whether the signature is required
+* `binding_type` - (Optional, ForceNew, Computed, String, Available since v1.248.0) The Binding method for initiating a SAML request.
+* `encoded_metadata_document` - (Optional, Sensitive, String) EncodedMetadataDocument
+* `entity_id` - (Optional, ForceNew, Computed, String, Available since v1.248.0) EntityId
+* `login_url` - (Optional, ForceNew, Computed, String, Available since v1.248.0) LoginUrl
+* `sso_status` - (Optional, Computed, String) SSOStatus
+* `want_request_signed` - (Optional, ForceNew, Computed, Bool, Available since v1.248.0) SP Request whether the signature is required
 
 ---
 
@@ -105,9 +105,9 @@ The saml_identity_provider_configuration supports the following:
 
 The saml_service_provider supports the following:
 
-* `authn_sign_algo` - (Optional, Computed, Available since v1.248.0) Signature algorithms supported by AuthNRequest
-* `certificate_type` - (Optional, Computed, Available since v1.248.0) Type of certificate used for signing in the SSO process
-* `support_encrypted_assertion` - (Optional, Computed, Available since v1.248.0) Whether IdP-side encryption of Assertion is supported.
+* `authn_sign_algo` - (Optional, Computed, String, Available since v1.248.0) Signature algorithms supported by AuthNRequest
+* `certificate_type` - (Optional, Computed, String, Available since v1.248.0) Type of certificate used for signing in the SSO process
+* `support_encrypted_assertion` - (Optional, Computed, Bool, Available since v1.248.0) Whether IdP-side encryption of Assertion is supported.
 
 ---
 
@@ -115,15 +115,15 @@ The saml_service_provider supports the following:
 
 The user_provisioning_configuration supports the following:
 
-* `default_landing_page` - (Optional, Available since v1.248.0) The duration of the Session after the user logs in.
-* `session_duration` - (Optional, Available since v1.248.0) The duration of the Session after the user logs in.
+* `default_landing_page` - (Optional, Computed, String, Available since v1.248.0) The duration of the Session after the user logs in.
+* `session_duration` - (Optional, Computed, String, Available since v1.248.0) The duration of the Session after the user logs in.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - CreateTime
+* `create_time` - (String) CreateTime
 * `password_policy` - Password policy
 * `saml_identity_provider_configuration` - Identity Provider (IDP)
 * `saml_service_provider` - SP information.
@@ -134,12 +134,12 @@ The following attributes are exported:
 
 The password_policy supports the following attributes:
 
-* `hard_expire` - Whether to restrict login after Password Expiration
-* `max_password_length` - Maximum password length.
-* `require_lower_case_chars` - Whether lowercase letters are required in the password.
-* `require_numbers` - Whether numbers are required in the password.
-* `require_symbols` - Whether symbols are required in the password.
-* `require_upper_case_chars` - Whether uppercase letters are required in the password.
+* `hard_expire` - (Bool) Whether to restrict login after Password Expiration
+* `max_password_length` - (Int) Maximum password length.
+* `require_lower_case_chars` - (Bool) Whether lowercase letters are required in the password.
+* `require_numbers` - (Bool) Whether numbers are required in the password.
+* `require_symbols` - (Bool) Whether symbols are required in the password.
+* `require_upper_case_chars` - (Bool) Whether uppercase letters are required in the password.
 
 ---
 
@@ -147,9 +147,9 @@ The password_policy supports the following attributes:
 
 The saml_identity_provider_configuration supports the following attributes:
 
-* `certificate_ids` - Certificate ID list
-* `create_time` - CreateTime
-* `update_time` - UpdateTime
+* `certificate_ids` - (List) Certificate ID list
+* `create_time` - (String) CreateTime
+* `update_time` - (String) UpdateTime
 
 ---
 
@@ -157,9 +157,9 @@ The saml_identity_provider_configuration supports the following attributes:
 
 The saml_service_provider supports the following attributes:
 
-* `acs_url` - ACS URL of SP.
-* `encoded_metadata_document` - SP metadata document (Base64 encoding).
-* `entity_id` - SP identity.
+* `acs_url` - (String) ACS URL of SP.
+* `encoded_metadata_document` - (String) SP metadata document (Base64 encoding).
+* `entity_id` - (String) SP identity.
 
 ## Timeouts
 

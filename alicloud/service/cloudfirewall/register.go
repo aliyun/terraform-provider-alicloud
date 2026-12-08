@@ -47,5 +47,8 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_cloud_firewall_vpc_firewalls", Factory: DataSourceCloudFirewallVpcFirewalls},
 			{TypeName: "alicloud_cloud_firewall_vpc_firewall_control_policies", Factory: DataSourceCloudFirewallVpcFirewallControlPolicies},
 		},
+		Resources: []conns.Resource{
+			{TypeName: "alicloud_cloud_firewall_asset", Factory: NewAssetResource},
+		},
 	}
 }

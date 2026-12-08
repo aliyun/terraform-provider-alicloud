@@ -51,23 +51,23 @@ resource "alicloud_nas_smb_acl_attachment" "example" {
 
 The following arguments are supported:
 
-* `file_system_id` - (Required, ForceNew) The ID of the file system.
-* `keytab` - (Required) The string that is generated after the system encodes the keytab file by using Base64.
-* `keytab_md5` - (Required) The string that is generated after the system encodes the keytab file by using MD5.
-* `enable_anonymous_access` - (Optional) Specifies whether to allow anonymous access. Valid values:
+* `file_system_id` - (Required, ForceNew, String) The ID of the file system.
+* `keytab` - (Required, String) The string that is generated after the system encodes the keytab file by using Base64.
+* `keytab_md5` - (Required, String) The string that is generated after the system encodes the keytab file by using MD5.
+* `enable_anonymous_access` - (Optional, Bool) Specifies whether to allow anonymous access. Valid values:
   - `true`: The file system allows anonymous access.
   - `false`: The file system denies anonymous access. Default value: `false`.
-* `encrypt_data` - (Optional) Specifies whether to enable encryption in transit. Valid values:
+* `encrypt_data` - (Optional, Bool) Specifies whether to enable encryption in transit. Valid values:
   - `true`: Enables encryption in transit.
   - `false`: Disables encryption in transit. Default value: `false`.
-* `reject_unencrypted_access` - (Optional) Specifies whether to deny access from non-encrypted clients. Valid values:
+* `reject_unencrypted_access` - (Optional, Bool) Specifies whether to deny access from non-encrypted clients. Valid values:
   - `true`: The file system denies access from non-encrypted clients.
   - `false`: The file system allows access from non-encrypted clients. Default value: `false`.
-* `super_admin_sid` - (Optional) The ID of a super admin. The ID must meet the following requirements:
+* `super_admin_sid` - (Optional, String) The ID of a super admin. The ID must meet the following requirements:
   - The ID starts with `S` and does not contain letters except `S`.
   - The ID contains at least three hyphens (`-`) as delimiters.
   - Example: `S-1-5-22` and `S-1-5-22-23`.
-* `home_dir_path` - (Optional) The home directory of each user. Each user-specific home directory must meet the following requirements:
+* `home_dir_path` - (Optional, String) The home directory of each user. Each user-specific home directory must meet the following requirements:
   - Each segment starts with a forward slash (`/`) or a backslash (`\`).
   - Each segment does not contain the following special characters: `<>":?*.`
   - Each segment is 0 to 255 characters in length.
@@ -79,7 +79,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - This ID of this resource. The value is formate as `<file_system_id>`.
-* `enabled` - Specifies whether to enable the ACL feature. Valid values:
+* `enabled` - (String) Specifies whether to enable the ACL feature. Valid values:
   - `true`: Enables the ACL feature.
   - `false`: Disables the ACL feature.
-* `auth_method` - The method that is used to authenticate network identities.
+* `auth_method` - (String) The method that is used to authenticate network identities.

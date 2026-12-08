@@ -49,19 +49,19 @@ resource "alicloud_cen_traffic_marking_policy" "example" {
 
 The following arguments are supported:
 
-* `description` - (Optional) TrafficMarkingPolicyDescription
-* `dry_run` - (Optional) Whether to PreCheck only this request. Value:
+* `description` - (Optional, String) TrafficMarkingPolicyDescription
+* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Value:
   - `true`: The check request is sent without creating a traffic marking policy. Check items include whether required parameters, request format, and business restrictions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
   - `false` (default): A normal request is sent, and a traffic marking policy is directly created after the check is passed.
-* `force` - (Optional, Available since v1.248.0) Whether to forcibly delete the traffic marker policy. Valid values:
+* `force` - (Optional, Bool, Available since v1.248.0) Whether to forcibly delete the traffic marker policy. Valid values:
   - `false` (default value): Before deleting a traffic marking policy, check whether a traffic classification rule exists under the policy. If a flow classification rule exists, deletion is not allowed and the corresponding error is returned.
   - `true`: When you delete a traffic marking policy, all traffic classification rules under the policy are deleted by default.
 * `marking_dscp` - (Required, ForceNew, Int) MarkingDscp
 * `priority` - (Required, ForceNew, Int) Priority
-* `traffic_marking_policy_name` - (Optional) TrafficMarkingPolicyName
+* `traffic_marking_policy_name` - (Optional, String) TrafficMarkingPolicyName
 * `traffic_match_rules` - (Optional, Set, Available since v1.230.1) List of stream classification rules.
 You can add up to 50 stream classification rules at a time. See [`traffic_match_rules`](#traffic_match_rules) below.
-* `transit_router_id` - (Required, ForceNew) TransitRouterId
+* `transit_router_id` - (Required, ForceNew, String) TransitRouterId
 
 ---
 
@@ -69,8 +69,8 @@ You can add up to 50 stream classification rules at a time. See [`traffic_match_
 
 The traffic_match_rules supports the following:
 
-* `address_family` - (Optional, Computed) IP Address Family
-* `dst_cidr` - (Optional, Computed) The destination network segment of the traffic message.
+* `address_family` - (Optional, Computed, String) IP Address Family
+* `dst_cidr` - (Optional, Computed, String) The destination network segment of the traffic message.
 The flow classification matches the traffic of the destination IP address in the destination network segment. If the flow classification rule is not set, it means that the flow classification rule matches the traffic of any destination IP address.
 * `dst_port_range` - (Optional, Computed, List) The destination port of the traffic message. Valid values: `-1`, `1` to `65535`.
 
@@ -88,9 +88,9 @@ The flow classification rule matches the flow with the specified DSCP value. If 
 
 -> **NOTE:**  The current DSCP value refers to the DSCP value that the traffic message has carried before entering the cross-region connection.
 
-* `protocol` - (Optional, Computed) The protocol type of the traffic message.
+* `protocol` - (Optional, Computed, String) The protocol type of the traffic message.
 Stream classification rules can match traffic of multiple protocol types, such as `HTTP`, `HTTPS`, `TCP`, `UDP`, `SSH`, and **Telnet. For more protocol types, please log on to the [Cloud Enterprise Network Management Console](https://cen.console.aliyun.com/cen/list) to view.
-* `src_cidr` - (Optional, Computed) The source network segment of the traffic message.
+* `src_cidr` - (Optional, Computed, String) The source network segment of the traffic message.
 The flow classification rule matches the traffic of the source IP address in the source network segment. If the flow classification rule is not set, it means that the flow classification rule matches the traffic of any source IP address.
 * `src_port_range` - (Optional, Computed, List) The source port of the traffic message. Valid values: `-1`, `1` to `65535`.
 
@@ -102,9 +102,9 @@ The current parameter supports entering up to two port numbers. The input format
 - If you enter two port numbers, such as 1 and 200, the system defaults to `match` the traffic with the source port in the range of 1 to 200.
 - If you enter two port numbers and one of them is - 1, the other port must also be - 1, indicating that it matches any source port.
 
-* `traffic_match_rule_description` - (Optional, Computed) The description information of the stream classification rule.
+* `traffic_match_rule_description` - (Optional, Computed, String) The description information of the stream classification rule.
 The description must be 2 to 128 characters in length and can contain numbers, dashes (-), and underscores (_).
-* `traffic_match_rule_name` - (Optional, Computed) The name of the stream classification rule.
+* `traffic_match_rule_name` - (Optional, Computed, String) The name of the stream classification rule.
 The name must be 2 to 128 characters in length and can contain numbers, dashes (-), and underscores (_).
 
 ## Attributes Reference
@@ -112,8 +112,8 @@ The name must be 2 to 128 characters in length and can contain numbers, dashes (
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<transit_router_id>:<traffic_marking_policy_id>`.
-* `status` - The status of the resource
-* `traffic_marking_policy_id` - The first ID of the resource
+* `status` - (String) The status of the resource
+* `traffic_marking_policy_id` - (String) The first ID of the resource
 
 ## Timeouts
 

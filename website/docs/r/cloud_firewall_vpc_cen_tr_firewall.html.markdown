@@ -147,36 +147,36 @@ resource "alicloud_cloud_firewall_vpc_cen_tr_firewall" "default" {
 
 The following arguments are supported:
 
-* `cen_id` - (Required, ForceNew) The ID of the Cloud Enterprise Network (CEN) instance.
-* `firewall_description` - (Optional, ForceNew) The description of the firewall.
-* `firewall_name` - (Required) The name of the Cloud Firewall instance.
-* `firewall_vpc_cidr` - (Optional, ForceNew) The CIDR block of the firewall VPC in automatic mode.
-* `firewall_vpc_id` - (Optional, ForceNew, Available since v2.2.0) The ID of the VPC where the firewall ENI is created in manual mode.
-* `firewall_vswitch_id` - (Optional, ForceNew, Available since v2.2.0) The ID of the vSwitch where the firewall ENI is created in manual mode.
-* `region_no` - (Required, ForceNew) The region ID of transit router instance I.
-* `route_mode` - (Required, ForceNew) The routing mode. Valid values:
+* `cen_id` - (Required, ForceNew, String) The ID of the Cloud Enterprise Network (CEN) instance.
+* `firewall_description` - (Optional, ForceNew, String) The description of the firewall.
+* `firewall_name` - (Required, String) The name of the Cloud Firewall instance.
+* `firewall_vpc_cidr` - (Optional, ForceNew, String) The CIDR block of the firewall VPC in automatic mode.
+* `firewall_vpc_id` - (Optional, ForceNew, Computed, String, Available since v2.2.0) The ID of the VPC where the firewall ENI is created in manual mode.
+* `firewall_vswitch_id` - (Optional, ForceNew, Computed, String, Available since v2.2.0) The ID of the vSwitch where the firewall ENI is created in manual mode.
+* `region_no` - (Required, ForceNew, String) The region ID of transit router instance I.
+* `route_mode` - (Required, ForceNew, String) The routing mode. Valid values:
   - `managed`: automatic mode. You only need to specify `firewall_vpc_cidr`. The `firewall_subnet_cidr`, `tr_attachment_slave_cidr`, and `tr_attachment_master_cidr` are deprecated and do not need to be specified.
   - `manual`: (Available since v2.2.0) manual mode for custom VPCs. You must specify `firewall_vpc_id`, `firewall_vswitch_id`, `tr_attachment_master_zone`, and `tr_attachment_slave_zone`.
   - `semi-managed`: (Available since v2.2.0) manual mode for managed VPCs. You only need to specify `firewall_vpc_cidr`.
 
   -> **NOTE:**  If this parameter is not specified, VPC border firewalls in all routing modes are queried.
 
-* `tr_attachment_master_zone` - (Optional, ForceNew) The primary zone of the vSwitch.
-* `tr_attachment_slave_zone` - (Optional, ForceNew) The secondary zone of the vSwitch.
-* `transit_router_id` - (Required, ForceNew) The ID of the transit router instance.
-* `firewall_subnet_cidr` - (Optional, ForceNew, Deprecated since v2.2.0) Field `firewall_subnet_cidr` has been deprecated from provider version 2.2.0.
-* `tr_attachment_master_cidr` - (Optional, ForceNew, Deprecated since v2.2.0) Field `tr_attachment_master_cidr` has been deprecated from provider version 2.2.0.
-* `tr_attachment_slave_cidr` - (Optional, ForceNew, Deprecated since v2.2.0) Field `tr_attachment_slave_cidr` has been deprecated from provider version 2.2.0.
+* `tr_attachment_master_zone` - (Optional, ForceNew, String) The primary zone of the vSwitch.
+* `tr_attachment_slave_zone` - (Optional, ForceNew, String) The secondary zone of the vSwitch.
+* `transit_router_id` - (Required, ForceNew, String) The ID of the transit router instance.
+* `firewall_subnet_cidr` - (Optional, ForceNew, Deprecated since v2.2.0, String) Field `firewall_subnet_cidr` has been deprecated from provider version 2.2.0.
+* `tr_attachment_master_cidr` - (Optional, ForceNew, Deprecated since v2.2.0, String) Field `tr_attachment_master_cidr` has been deprecated from provider version 2.2.0.
+* `tr_attachment_slave_cidr` - (Optional, ForceNew, Deprecated since v2.2.0, String) Field `tr_attachment_slave_cidr` has been deprecated from provider version 2.2.0.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `firewall_eni_id` - The ID of the firewall ENI.
-* `firewall_eni_vpc_id` - The ID of the VPC where the firewall ENI resides.
-* `firewall_vpc_attachment_id` - The attachment ID used in the firewall VPC to connect to the transit router (TR) in automatic mode.
-* `status` - The status of the firewall.
+* `firewall_eni_id` - (String) The ID of the firewall ENI.
+* `firewall_eni_vpc_id` - (String) The ID of the VPC where the firewall ENI resides.
+* `firewall_vpc_attachment_id` - (String) The attachment ID used in the firewall VPC to connect to the transit router (TR) in automatic mode.
+* `status` - (String) The status of the firewall.
 
 ## Timeouts
 

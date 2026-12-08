@@ -39,10 +39,10 @@ output "actiontrail_history_delivery_job_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of History Delivery Job IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the task. Valid values: `0`, `1`, `2`, `3`. `0`: The task is initializing. `1`: The task is delivering historical events. `2`: The delivery of historical events is complete. `3`: The task fails.
-* `enable_details` - (Optional) Whether to enable details for the jobs. Default value: `false`.
+* `ids` - (Optional, Computed, List)  A list of History Delivery Job IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, Int) The status of the task. Valid values: `0`, `1`, `2`, `3`. `0`: The task is initializing. `1`: The task is delivering historical events. `2`: The delivery of historical events is complete. `3`: The task fails.
+* `enable_details` - (Optional, Bool) Whether to enable details for the jobs. Default value: `false`.
 
 ## Attributes Reference
 
@@ -56,15 +56,15 @@ The following attributes are exported in addition to the arguments listed above:
 
 The jobs supports the following attributes:
 
-* `create_time` - The time when the task was created.
-* `end_time` - The time when the task ended.
-* `history_delivery_job_id` -  The resource ID in terraform of History Delivery Job.
-* `home_region` - The home region of the trail.
-* `id` - The ID of the History Delivery Job.
-* `start_time` - The time when the task started.
-* `status` - The status of the task. Valid values: `0`, `1`, `2`, `3`. `0`: The task is initializing. `1`: The task is delivering historical events. `2`: The delivery of historical events is complete. `3`: The task fails.
-* `trail_name` - The name of the trail.
-* `updated_time` - The time when the task was updated.
+* `create_time` - (String) The time when the task was created.
+* `end_time` - (String) The time when the task ended.
+* `history_delivery_job_id` -  (String) The resource ID in terraform of History Delivery Job.
+* `home_region` - (String) The home region of the trail.
+* `id` - (String) The ID of the History Delivery Job.
+* `start_time` - (String) The time when the task started.
+* `status` - (Int) The status of the task. Valid values: `0`, `1`, `2`, `3`. `0`: The task is initializing. `1`: The task is delivering historical events. `2`: The delivery of historical events is complete. `3`: The task fails.
+* `trail_name` - (String) The name of the trail.
+* `updated_time` - (String) The time when the task was updated.
 * `job_status` - Detail status of delivery job.
 
 ---
@@ -73,5 +73,5 @@ The jobs supports the following attributes:
 
 The job_status supports the following attributes:
 
-* `region` - The region of the delivery job.
-* `status` - The status of the task. Valid values: `0`, `1`, `2`, `3`. `0`: The task is initializing. `1`: The task is delivering historical events. `2`: The delivery of historical events is complete. `3`: The task fails.
+* `region` - (String) The region of the delivery job.
+* `status` - (Int) The status of the task. Valid values: `0`, `1`, `2`, `3`. `0`: The task is initializing. `1`: The task is delivering historical events. `2`: The delivery of historical events is complete. `3`: The task fails.

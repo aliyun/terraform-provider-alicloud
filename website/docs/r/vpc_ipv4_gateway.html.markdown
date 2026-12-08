@@ -54,26 +54,26 @@ resource "alicloud_vpc_ipv4_gateway" "default" {
 
 The following arguments are supported:
 
-* `dry_run` - (Optional) Whether to PreCheck only this request. Value:-**true**: The check request is sent without creating an IPv4 Gateway. Check items include whether required parameters, request format, and business restrictions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.-**false** (default): Sends a normal request, returns an HTTP 2xx status code and directly creates an IPv4 Gateway.
-* `enabled` - (Optional, Computed, Available since v1.193.1) Whether the IPv4 gateway is active or not. Valid values are `true` and `false`.
-* `internet_mode` - (Optional, Available since v1.249.0) The public network traffic mode of the VPC after the IPv4 Gateway is deleted:
+* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Value:-**true**: The check request is sent without creating an IPv4 Gateway. Check items include whether required parameters, request format, and business restrictions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.-**false** (default): Sends a normal request, returns an HTTP 2xx status code and directly creates an IPv4 Gateway.
+* `enabled` - (Optional, Computed, Bool, Available since v1.193.1) Whether the IPv4 gateway is active or not. Valid values are `true` and `false`.
+* `internet_mode` - (Optional, String, Available since v1.249.0) The public network traffic mode of the VPC after the IPv4 Gateway is deleted:
   - `public`: Public network direct access
   - `private`: IPv4 Gateway centralized control
-* `ipv4_gateway_description` - (Optional) The description of the IPv4 gateway. The description must be 2 to 256 characters in length. It must start with a letter but cannot start with http:// or https://.
-* `ipv4_gateway_name` - (Optional) The name of the IPv4 gateway. The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (_), and hyphens (-). It must start with a letter.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group to which the instance belongs.
+* `ipv4_gateway_description` - (Optional, String) The description of the IPv4 gateway. The description must be 2 to 256 characters in length. It must start with a letter but cannot start with http:// or https://.
+* `ipv4_gateway_name` - (Optional, String) The name of the IPv4 gateway. The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (_), and hyphens (-). It must start with a letter.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group to which the instance belongs.
 * `tags` - (Optional, Map) The tags of the current resource.
-* `vpc_id` - (Required, ForceNew) The ID of the virtual private cloud (VPC) where you want to create the IPv4 gateway. You can create only one IPv4 gateway in a VPC.
+* `vpc_id` - (Required, ForceNew, String) The ID of the virtual private cloud (VPC) where you want to create the IPv4 gateway. You can create only one IPv4 gateway in a VPC.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `ipv4_gateway_id` - Resource primary key field.
-* `ipv4_gateway_route_table_id` - ID of the route table associated with IPv4 Gateway
-* `status` - The status of the resource
+* `create_time` - (String) The creation time of the resource
+* `ipv4_gateway_id` - (String) Resource primary key field.
+* `ipv4_gateway_route_table_id` - (String) ID of the route table associated with IPv4 Gateway
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

@@ -61,27 +61,27 @@ resource "alicloud_esa_network_optimization" "default" {
 
 The following arguments are supported:
 
-* `grpc` - (Optional) Whether to enable GRPC, default is disabled. Value range:
+* `grpc` - (Optional, String) Whether to enable GRPC, default is disabled. Value range:
   - `on`: Enabled
   - `off`: Disabled
-* `http2_origin` - (Optional) Whether to enable HTTP2 origin, default is disabled. Value range:
+* `http2_origin` - (Optional, String) Whether to enable HTTP2 origin, default is disabled. Value range:
   - `on`: Enabled
   - `off`: Disabled
-* `rule` - (Optional) Rule content, using conditional expressions to match user requests. When adding global configuration, this parameter does not need to be set. There are two usage scenarios:
+* `rule` - (Optional, String) Rule content, using conditional expressions to match user requests. When adding global configuration, this parameter does not need to be set. There are two usage scenarios:
   - Match all incoming requests: value set to true
   - Match specified request: Set the value to a custom expression, for example: (http.host eq \"video.example.com\")
-* `rule_enable` - (Optional) Rule switch. When adding global configuration, this parameter does not need to be set. Value range:
+* `rule_enable` - (Optional, String) Rule switch. When adding global configuration, this parameter does not need to be set. Value range:
   - `on`: open.
   - `off`: close.
-* `rule_name` - (Optional) Rule name.
+* `rule_name` - (Optional, String) Rule name.
 * `sequence` - (Optional, Computed, Int, Available since v1.262.1) The rule execution order prioritizes lower numerical values. It is only applicable when setting or modifying the order of individual rule configurations.
-* `site_id` - (Required, ForceNew) Site ID.
+* `site_id` - (Required, ForceNew, String) Site ID.
 * `site_version` - (Optional, ForceNew, Int) The version number of the site configuration. For sites that have enabled configuration version management, this parameter can be used to specify the effective version of the configuration site, which defaults to `0`.
-* `smart_routing` - (Optional) Whether to enable smart routing service, default is disabled. Value range:
+* `smart_routing` - (Optional, String) Whether to enable smart routing service, default is disabled. Value range:
   - `on`: Enabled
   - `off`: Disabled
-* `upload_max_filesize` - (Optional) Maximum upload file size, in MB, value range: `100～500`.
-* `websocket` - (Optional) Whether to enable Websocket, default is enabled. Value range:
+* `upload_max_filesize` - (Optional, String) Maximum upload file size, in MB, value range: `100～500`.
+* `websocket` - (Optional, String) Whether to enable Websocket, default is enabled. Value range:
   - `on`: Enabled
   - `off`: Disabled
 
@@ -90,7 +90,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<config_id>`.
-* `config_id` - ConfigId of the configuration, which can be obtained by calling the ListNetworkOptimizations.
+* `config_id` - (Int) ConfigId of the configuration, which can be obtained by calling the ListNetworkOptimizations.
 
 ## Timeouts
 

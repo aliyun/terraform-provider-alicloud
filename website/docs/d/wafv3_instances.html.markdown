@@ -28,14 +28,14 @@ output "alicloud_wafv3_instance_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Available since 1.239.0) A list of WAF v3 instance IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List, Available since 1.239.0) A list of WAF v3 instance IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Instance IDs.
+* `ids` - (List) A list of Instance IDs.
 * `instances` - A list of Instance Entries.
 
 ---
@@ -44,7 +44,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The instances supports the following attributes:
 
-* `create_time` - The creation time of the resource.
-* `instance_id` - The first ID of the resource.
-* `id` - The ID of the resource.
-* `status` - The status of the resource.
+* `create_time` - (String) The creation time of the resource.
+* `instance_id` - (String) The first ID of the resource.
+* `id` - (String) The ID of the resource.
+* `status` - (String) The status of the resource.

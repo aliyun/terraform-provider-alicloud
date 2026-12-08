@@ -117,12 +117,12 @@ resource "alicloud_schedulerx_job" "default" {
 The following arguments are supported:
 
 * `attempt_interval` - (Optional, Int) Error retry interval, unit s, default value 30.
-* `class_name` - (Optional) Full path of the task interface class.
+* `class_name` - (Optional, String) Full path of the task interface class.
 
   This field is available only when your task is of the Java task type.
-* `content` - (Optional) The script code of the python, shell, and go task types.
-* `description` - (Optional) Task description.
-* `execute_mode` - (Required) Task execution mode, the possible results are as follows:
+* `content` - (Optional, String) The script code of the python, shell, and go task types.
+* `description` - (Optional, String) Task description.
+* `execute_mode` - (Required, String) Task execution mode, the possible results are as follows:
   - `standalone`: stand-alone operation
   - `broadcast`: broadcast running
   - `parallel`: parallel computing
@@ -130,25 +130,25 @@ The following arguments are supported:
   - `batch`: Grid Computing
   - `shard`: shard running
 * `fail_times` - (Optional, Int) Number of consecutive failed alarms
-* `group_id` - (Required, ForceNew) The application ID, which is obtained from the **application management** page of the console.
+* `group_id` - (Required, ForceNew, String) The application ID, which is obtained from the **application management** page of the console.
 * `job_monitor_info` - (Optional, List) Task monitoring information See [`job_monitor_info`](#job_monitor_info) below.
-* `job_name` - (Required) JobName
-* `job_type` - (Required, ForceNew) Job Type
+* `job_name` - (Required, String) JobName
+* `job_type` - (Required, ForceNew, String) Job Type
 * `map_task_xattrs` - (Optional, List) Advanced configuration, limited to parallel computing, memory grid, and grid computing. See [`map_task_xattrs`](#map_task_xattrs) below.
 * `max_attempt` - (Optional, Int) The maximum number of error retries, which is set based on business requirements. The default value is 0.
-* `max_concurrency` - (Optional) The maximum number of instances running at the same time. The default value is 1, that is, the last trigger is not completed, and the next trigger will not be performed even at the running time.
-* `namespace` - (Required, ForceNew) Namespace, which is obtained on the `Namespace` page of the console.
-* `namespace_source` - (Optional) Special third parties are required.
-* `parameters` - (Optional) User-defined parameters, which can be obtained at runtime.
-* `status` - (Optional, Computed) Task status. The values are as follows:
+* `max_concurrency` - (Optional, String) The maximum number of instances running at the same time. The default value is 1, that is, the last trigger is not completed, and the next trigger will not be performed even at the running time.
+* `namespace` - (Required, ForceNew, String) Namespace, which is obtained on the `Namespace` page of the console.
+* `namespace_source` - (Optional, String) Special third parties are required.
+* `parameters` - (Optional, String) User-defined parameters, which can be obtained at runtime.
+* `status` - (Optional, Computed, String) Task status. The values are as follows:
   - `1`: Enabled and can be triggered normally.
   - `0`: Disabled and will not be triggered.
-* `success_notice_enable` - (Optional) Success Notification Switch
-* `task_dispatch_mode` - (Optional) Advanced configuration of parallel grid tasks, push model or pull model
-* `template` - (Optional) K8s task type custom task template
+* `success_notice_enable` - (Optional, Bool) Success Notification Switch
+* `task_dispatch_mode` - (Optional, String) Advanced configuration of parallel grid tasks, push model or pull model
+* `template` - (Optional, String) K8s task type custom task template
 * `time_config` - (Required, List) Time configuration information See [`time_config`](#time_config) below.
-* `timezone` - (Optional) Time Zone
-* `x_attrs` - (Optional, Computed) Task Extension Field
+* `timezone` - (Optional, String) Time Zone
+* `x_attrs` - (Optional, Computed, String) Task Extension Field
 
 ---
 
@@ -165,10 +165,10 @@ The job_monitor_info supports the following:
 
 The job_monitor_info-contact_info supports the following:
 
-* `ding` - (Optional) DingTalk swarm robot webhook address
-* `user_mail` - (Optional) User Email Address
-* `user_name` - (Optional) The user name
-* `user_phone` - (Optional) The user's mobile phone number
+* `ding` - (Optional, String) DingTalk swarm robot webhook address
+* `user_mail` - (Optional, String) User Email Address
+* `user_name` - (Optional, String) The user name
+* `user_phone` - (Optional, String) The user's mobile phone number
 
 ---
 
@@ -176,18 +176,18 @@ The job_monitor_info-contact_info supports the following:
 
 The job_monitor_info-monitor_config supports the following:
 
-* `fail_enable` - (Optional, Computed) Enable failure alarm
-* `miss_worker_enable` - (Optional, Computed) Whether no available Machine alarm is on
-* `send_channel` - (Optional, Computed) Alarm sending form
+* `fail_enable` - (Optional, Computed, Bool) Enable failure alarm
+* `miss_worker_enable` - (Optional, Computed, Bool) Whether no available Machine alarm is on
+* `send_channel` - (Optional, Computed, String) Alarm sending form
   - sms: sms alarm
   - phone: phone alarm
   - mail: mail alarm
   - webhook:webhook alarm
 * `timeout` - (Optional, Computed, Int) Timeout threshold, unit s, default 7200.
-* `timeout_enable` - (Optional, Computed) Time-out alarm switch. The values are as follows:
+* `timeout_enable` - (Optional, Computed, Bool) Time-out alarm switch. The values are as follows:
   - `true`: On
   - `false`: closed
-* `timeout_kill_enable` - (Optional, Computed) The trigger switch is terminated by timeout and is turned off by default.
+* `timeout_kill_enable` - (Optional, Computed, Bool) The trigger switch is terminated by timeout and is turned off by default.
   - `true`: On
   - `false`: closed
 
@@ -210,9 +210,9 @@ The map_task_xattrs supports the following:
 
 The time_config supports the following:
 
-* `calendar` - (Optional) The cron type can optionally fill in a custom calendar.
+* `calendar` - (Optional, String) The cron type can optionally fill in a custom calendar.
 * `data_offset` - (Optional, Int) Cron type can choose time offset, unit s.
-* `time_expression` - (Optional, Computed) Time expressions. Currently, the following types of time expressions are supported:
+* `time_expression` - (Optional, Computed, String) Time expressions. Currently, the following types of time expressions are supported:
   - `api`: No time expression.
   - `fix_rate`: the specific fixed frequency value. For example, 30 indicates that the frequency is triggered every 30 seconds.
   - `cron`: a standard cron expression.
@@ -222,13 +222,14 @@ The time_config supports the following:
   - `3`:fix_rate
   - `4`:second_delay
   - `100`:api
+  - `-1`:none. The job is not scheduled, and `time_expression` is not used for triggering; the configured value is stored and returned verbatim (the console uses the placeholder `/`).
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<namespace>:<group_id>:<job_id>`.
-* `job_id` - JobId
+* `job_id` - (Int) JobId
 
 ## Timeouts
 

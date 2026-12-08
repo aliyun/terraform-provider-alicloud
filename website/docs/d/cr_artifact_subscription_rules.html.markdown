@@ -26,18 +26,18 @@ data "alicloud_cr_artifact_subscription_rules" "example" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required) Instance ID
-* `namespace_name` - (Optional) Namespace name
-* `repo_name` - (Optional) Repository name
-* `ids` - (Optional, Computed) A list of Artifact Subscription Rule IDs. The value is formulated as `<instance_id>:<artifact_subscription_rule_id>`.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `instance_id` - (Required, String) Instance ID
+* `namespace_name` - (Optional, String) Namespace name
+* `repo_name` - (Optional, String) Repository name
+* `ids` - (Optional, Computed, List) A list of Artifact Subscription Rule IDs. The value is formulated as `<instance_id>:<artifact_subscription_rule_id>`.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Artifact Subscription Rule IDs.
+* `ids` - (List) A list of Artifact Subscription Rule IDs.
 * `rules` - A list of Artifact Subscription Rule Entries.
 
 ---
@@ -46,22 +46,22 @@ The following attributes are exported in addition to the arguments listed above:
 
 The rules supports the following attributes:
 
-* `accelerate` - Whether to enable acceleration.
-* `artifact_subscription_rule_id` - The first ID of the resource.
-* `create_time` - Creation time.
-* `instance_id` - Instance ID.
-* `modified_time` - Modification time.
-* `namespace_name` - Namespace name.
-* `override` - Whether to override existing tags.
-* `platform` - Subscription platform list.
-* `region_id` - The region ID of the resource.
+* `accelerate` - (Bool) Whether to enable acceleration.
+* `artifact_subscription_rule_id` - (String) The first ID of the resource.
+* `create_time` - (String) Creation time.
+* `instance_id` - (String) Instance ID.
+* `modified_time` - (String) Modification time.
+* `namespace_name` - (String) Namespace name.
+* `override` - (Bool) Whether to override existing tags.
+* `platform` - (List) Subscription platform list.
+* `region_id` - (String) The region ID of the resource.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `repo_name` - Repository name.
-* `source_domain` - Source domain.
-* `source_namespace_name` - Source namespace name.
-* `source_provider` - Source image registry provider, e.
-* `source_repo_name` - Source repository name.
-* `tag_count` - Number of tags to subscribe.
-* `tag_regexp` - Regular expression for subscribing tags.
-* `id` - The ID of the resource supplied above.
+* `repo_name` - (String) Repository name.
+* `source_domain` - (String) Source domain.
+* `source_namespace_name` - (String) Source namespace name.
+* `source_provider` - (String) Source image registry provider, e.
+* `source_repo_name` - (String) Source repository name.
+* `tag_count` - (Int) Number of tags to subscribe.
+* `tag_regexp` - (String) Regular expression for subscribing tags.
+* `id` - (String) The ID of the resource supplied above.

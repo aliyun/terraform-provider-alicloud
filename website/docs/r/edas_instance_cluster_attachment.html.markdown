@@ -88,14 +88,22 @@ resource "alicloud_edas_instance_cluster_attachment" "default" {
 
 The following arguments are supported:
 
-* `cluster_id` - (Required, ForceNew) The ID of the cluster that you want to create the application.
-* `instance_ids` - (Required, ForceNew) The ID of instance. Type: list.
+* `cluster_id` - (Required, ForceNew, String) The ID of the cluster that you want to create the application.
+* `instance_ids` - (Required, ForceNew, List) The ID of instance. Type: list.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above. The value is formulated as `<cluster_id>:<instance_id1,instance_id2>`.
-* `status_map` - The status map of the resource supplied above. The key is `instance_id` and the values are 1(running) 0(converting) -1(failed) and -2(offline).
-* `ecu_map` - The ecu map of the resource supplied above. The key is `instance_id` and the value is `ecu_id`.
-* `cluster_member_ids` - The cluster members map of the resource supplied above. The key is `instance_id` and the value is `cluster_member_id`.
+* `status_map` - (Map) The status map of the resource supplied above. The key is `instance_id` and the values are 1(running) 0(converting) -1(failed) and -2(offline).
+* `ecu_map` - (Map) The ecu map of the resource supplied above. The key is `instance_id` and the value is `ecu_id`.
+* `cluster_member_ids` - (Map) The cluster members map of the resource supplied above. The key is `instance_id` and the value is `cluster_member_id`.
+
+## Import
+
+Edas Instance Cluster Attachment can be imported using the id, e.g.
+
+```shell
+$ terraform import alicloud_edas_instance_cluster_attachment.example <id>
+```

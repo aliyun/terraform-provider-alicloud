@@ -58,19 +58,19 @@ resource "alicloud_amqp_static_account" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) Amqp instance ID.
-* `access_key` - (Required, ForceNew) Access key.
-* `secret_key` - (Required, ForceNew) Secret key.
+* `instance_id` - (Required, ForceNew, String) Amqp instance ID.
+* `access_key` - (Required, ForceNew, String) Access key.
+* `secret_key` - (Required, ForceNew, Sensitive, String) Secret key.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Static Account. It formats as `<instance_id>:<access_key>`.
-* `user_name` - The static username.
-* `password` - The static password.
-* `master_uid` - The ID of the user's primary account.
-* `create_time` - The time when the pair of static username and password was created. Unix timestamp, to millisecond level.
+* `user_name` - (String) The static username.
+* `password` - (String) The static password.
+* `master_uid` - (String) The ID of the user's primary account.
+* `create_time` - (String) The time when the pair of static username and password was created. Unix timestamp, to millisecond level.
 
 ## Timeouts
 

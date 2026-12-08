@@ -81,17 +81,17 @@ output "account_id" {
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required) The DBCluster id.
-* `ids` - (Optional, Computed)  A list of Account IDs. Its element value is same as Account Name.
-* `name_regex` - (Optional) A regex string to filter results by Account name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the resource. Valid Status: `Creating`,`Available`,`Deleting`.
+* `db_cluster_id` - (Required, String) The DBCluster id.
+* `ids` - (Optional, Computed, List)  A list of Account IDs. Its element value is same as Account Name.
+* `name_regex` - (Optional, String) A regex string to filter results by Account name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the resource. Valid Status: `Creating`,`Available`,`Deleting`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Account names.
+* `names` - (List) A list of Account names.
 * `accounts` - A list of Click House Accounts.
 
 ---
@@ -100,9 +100,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The accounts supports the following attributes:
 
-* `account_description` - In Chinese, English letter. May contain Chinese and English characters, lowercase letters, numbers, and underscores (_), the dash (-). Cannot start with http:// and https:// at the beginning. Length is from 2 to 256 characters.
-* `account_name` - Account name: lowercase letters, numbers, underscores, lowercase letter; length no more than 16 characters.
-* `account_type` - The Valid Account type: `Normal`, `Super`.
-* `db_cluster_id` - The DBCluster id.
-* `id` - The ID of the Account. Its value is same as Queue Name.
-* `status` - The status of the resource.
+* `account_description` - (String) In Chinese, English letter. May contain Chinese and English characters, lowercase letters, numbers, and underscores (_), the dash (-). Cannot start with http:// and https:// at the beginning. Length is from 2 to 256 characters.
+* `account_name` - (String) Account name: lowercase letters, numbers, underscores, lowercase letter; length no more than 16 characters.
+* `account_type` - (String) The Valid Account type: `Normal`, `Super`.
+* `db_cluster_id` - (String) The DBCluster id.
+* `id` - (String) The ID of the Account. Its value is same as Queue Name.
+* `status` - (String) The status of the resource.

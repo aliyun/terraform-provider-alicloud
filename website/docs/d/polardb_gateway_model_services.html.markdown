@@ -17,19 +17,19 @@ Provides a list of PolarDB AI Gateway model services. API keys are intentionally
 
 ```terraform
 data "alicloud_polardb_gateway_model_services" "example" {
-  gateway_id = "pg-abc"
+  gateway_id = alicloud_polardb_gateway.example.id
   protocol   = "openai"
 }
 ```
 
 ## Argument Reference
 
-* `gateway_id` - (Required, Available since v2.1.0) The gateway ID.
-* `ids` - (Optional, Available since v2.1.0) A list of model service IDs.
-* `name` - (Optional, Available since v2.1.0) The model service name.
-* `model_category` - (Optional, Available since v2.1.0) The model category.
-* `protocol` - (Optional, Available since v2.1.0) The protocol.
-* `status` - (Optional, Available since v2.1.0) The status.
+* `gateway_id` - (Required, String, Available since v2.1.0) The gateway ID.
+* `ids` - (Optional, List, Available since v2.1.0) A list of model service IDs.
+* `name` - (Optional, String, Available since v2.1.0) The model service name.
+* `model_category` - (Optional, String, Available since v2.1.0) The model category.
+* `protocol` - (Optional, String, Available since v2.1.0) The protocol.
+* `status` - (Optional, String, Available since v2.1.0) The status.
 
 ## Attributes Reference
 
@@ -41,14 +41,14 @@ data "alicloud_polardb_gateway_model_services" "example" {
 
 The services supports the following attributes:
 
-* `id` - The model service ID.
-* `name` - The model service name.
-* `model_category` - The model category.
-* `protocol` - The upstream protocol.
-* `status` - The model service status.
-* `base_url` - The upstream service URL.
-* `vendor` - The model service vendor.
-* `create_time` - The creation time.
-* `input_cost_points_per_million` - The input cost points.
-* `output_cost_points_per_million` - The output cost points.
-* `request_cost_points` - The per-request cost points.
+* `id` - (String) The model service ID.
+* `name` - (String) The model service name.
+* `model_category` - (String) The model category.
+* `protocol` - (String) The upstream protocol.
+* `status` - (String) The model service status.
+* `base_url` - (String) The upstream service URL.
+* `vendor` - (String) The model service vendor.
+* `create_time` - (String) The creation time.
+* `input_cost_points_per_million` - (String) The input cost points.
+* `output_cost_points_per_million` - (String) The output cost points.
+* `request_cost_points` - (String) The per-request cost points.

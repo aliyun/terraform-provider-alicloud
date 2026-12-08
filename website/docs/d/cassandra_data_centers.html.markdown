@@ -29,17 +29,17 @@ data "alicloud_cassandra_data_centers" "cassandra" {
 
 The following arguments are supported:
 
-* `name_regex` - (Optional) A regex string to apply to the cluster name.
-* `ids` - (Optional) The list of Cassandra data center ids.
-* `cluster_id` - (Required) The cluster id of dataCenters belongs to.
-* `output_file` - (Optional) The name of file that can save the collection of data centers after running `terraform plan`.
+* `name_regex` - (Optional, String) A regex string to apply to the cluster name.
+* `ids` - (Optional, Computed, List) The list of Cassandra data center ids.
+* `cluster_id` - (Required, String) The cluster id of dataCenters belongs to.
+* `output_file` - (Optional, String) The name of file that can save the collection of data centers after running `terraform plan`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - The list of Cassandra data center ids.
-* `names` - The name list of Cassandra data centers.
+* `ids` - (List) The list of Cassandra data center ids.
+* `names` - (List) The name list of Cassandra data centers.
 * `centers` - A list of Cassandra data centers.
 
 ---
@@ -48,19 +48,19 @@ The following attributes are exported in addition to the arguments listed above:
 
 The centers supports the following attributes:
 
-* `cluster_id` - The ID of the Cassandra cluster.
-* `commodity_instance` - The commodity ID of the Cassandra dataCenter.
-* `data_center_id` - The id of the Cassandra dataCenter.
-* `data_center_name` - The name of the Cassandra dataCenter.
-* `disk_size` - One node disk size, unit:GB.
-* `disk_type` - `cloud_ssd` or `cloud_efficiency`.
-* `instance_type` - The instance type of the Cassandra dataCenter, eg: cassandra.c.large.
-* `lock_mode` - The lock mode of the dataCenter.
-* `node_count` - The node count of dataCenter.
-* `status` - Status of the dataCenter.
-* `created_time` - The created time of the dataCenter.
-* `expire_time` - The expire time of the dataCenter.
-* `zone_id` - Zone ID the dataCenter belongs to.
-* `vpc_id` - VPC ID the dataCenter belongs to.
-* `vswitch_id` - VSwitch ID the dataCenter belongs to.
-* `pay_type` - Billing method. Value options are `Subscription` for Pay-As-You-Go and `PayAsYouGo` for yearly or monthly subscription.
+* `cluster_id` - (String) The ID of the Cassandra cluster.
+* `commodity_instance` - (String) The commodity ID of the Cassandra dataCenter.
+* `data_center_id` - (String) The id of the Cassandra dataCenter.
+* `data_center_name` - (String) The name of the Cassandra dataCenter.
+* `disk_size` - (Int) One node disk size, unit:GB.
+* `disk_type` - (String) `cloud_ssd` or `cloud_efficiency`.
+* `instance_type` - (String) The instance type of the Cassandra dataCenter, eg: cassandra.c.large.
+* `lock_mode` - (String) The lock mode of the dataCenter.
+* `node_count` - (Int) The node count of dataCenter.
+* `status` - (String) Status of the dataCenter.
+* `created_time` - (String) The created time of the dataCenter.
+* `expire_time` - (String) The expire time of the dataCenter.
+* `zone_id` - (String) Zone ID the dataCenter belongs to.
+* `vpc_id` - (String) VPC ID the dataCenter belongs to.
+* `vswitch_id` - (String) VSwitch ID the dataCenter belongs to.
+* `pay_type` - (String) Billing method. Value options are `Subscription` for Pay-As-You-Go and `PayAsYouGo` for yearly or monthly subscription.

@@ -50,8 +50,8 @@ resource "alicloud_ga_basic_accelerator" "default" {
 
 The following arguments are supported:
 
-* `bandwidth_billing_type` - (Optional, ForceNew) The bandwidth billing method. Valid values: `BandwidthPackage`, `CDT`, `CDT95`.
-* `payment_type` - (Optional, ForceNew, Available since v1.208.1) The payment type. Default value: `Subscription`. Valid values: `PayAsYouGo`, `Subscription`.
+* `bandwidth_billing_type` - (Optional, ForceNew, String) The bandwidth billing method. Valid values: `BandwidthPackage`, `CDT`, `CDT95`.
+* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.208.1) The payment type. Default value: `Subscription`. Valid values: `PayAsYouGo`, `Subscription`.
 * `cross_border_status` - (Optional, Bool, Available since v1.208.1) Indicates whether cross-border acceleration is enabled. Default value: `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
@@ -61,8 +61,8 @@ The following arguments are supported:
 * `duration` - (Optional, Int) The subscription duration. Default value: `1`.
   * If the `pricing_cycle` parameter is set to `Month`, the valid values for the `duration` parameter are `1` to `9`.
   * If the `pricing_cycle` parameter is set to `Year`, the valid values for the `duration` parameter are `1` to `3`.
-* `pricing_cycle` - (Optional) The billing cycle. Default value: `Month`. Valid values: `Month`, `Year`.
-* `auto_use_coupon` - (Optional) Specifies whether to automatically pay bills by using coupons. Default value: `false`.
+* `pricing_cycle` - (Optional, String) The billing cycle. Default value: `Month`. Valid values: `Month`, `Year`.
+* `auto_use_coupon` - (Optional, String) Specifies whether to automatically pay bills by using coupons. Default value: `false`.
 
   -> **NOTE:** This parameter is required only if `auto_pay` is set to `true`.
 * `auto_renew` - (Optional, Bool) Specifies whether to enable auto-renewal for the GA Basic Accelerator instance. Default value: `false`. Valid values:
@@ -71,22 +71,22 @@ The following arguments are supported:
 * `auto_renew_duration` - (Optional, Int) The auto-renewal period. Unit: months. Default value: `1`. Valid values: `1` to `12`.
 
   -> **NOTE:** This parameter is required only if `auto_renew` is set to `true`.
-* `promotion_option_no` - (Optional, Available since v1.208.1) The code of the coupon.
+* `promotion_option_no` - (Optional, String, Available since v1.208.1) The code of the coupon.
 
   -> **NOTE:** The `promotion_option_no` takes effect only for accounts registered on the international site (alibabacloud.com).
-* `resource_group_id` - (Optional, Available since v1.226.0) The ID of the resource group.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.226.0) The ID of the resource group.
 
   -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
-* `basic_accelerator_name` - (Optional) The name of the Global Accelerator Basic Accelerator instance.
-* `description` - (Optional) The description of the Global Accelerator Basic Accelerator instance.
-* `tags` - (Optional, Available since v1.207.1) A mapping of tags to assign to the resource.
+* `basic_accelerator_name` - (Optional, String) The name of the Global Accelerator Basic Accelerator instance.
+* `description` - (Optional, String) The description of the Global Accelerator Basic Accelerator instance.
+* `tags` - (Optional, Map, Available since v1.207.1) A mapping of tags to assign to the resource.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Basic Accelerator.
-* `status` - The status of the Basic Accelerator instance.
+* `status` - (String) The status of the Basic Accelerator instance.
 
 ## Timeouts
 

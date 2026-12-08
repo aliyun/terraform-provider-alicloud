@@ -133,12 +133,12 @@ resource "alicloud_data_works_di_job" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) Description of the integration task
+* `description` - (Optional, String) Description of the integration task
 * `destination_data_source_settings` - (Required, ForceNew, List) Destination data source See [`destination_data_source_settings`](#destination_data_source_settings) below.
-* `destination_data_source_type` - (Required, ForceNew) The type of the target data source. Enumerated values: Hologres and Hive.
-* `job_name` - (Required, ForceNew) Task Name.
+* `destination_data_source_type` - (Required, ForceNew, String) The type of the target data source. Enumerated values: Hologres and Hive.
+* `job_name` - (Required, ForceNew, String) Task Name.
 * `job_settings` - (Optional, ForceNew, List) The dimension settings of the synchronization task, including the DDL processing policy, the source and destination column data type mapping policy, and the task runtime parameters. See [`job_settings`](#job_settings) below.
-* `migration_type` - (Required, ForceNew) Synchronization type, optional enumeration values are:
+* `migration_type` - (Required, ForceNew, String) Synchronization type, optional enumeration values are:
 
   Fulllandrealtimeincremental (full and real-time incremental)
 
@@ -152,7 +152,7 @@ The following arguments are supported:
 * `project_id` - (Optional, ForceNew, Computed, Int) Project Id
 * `resource_settings` - (Required, ForceNew, List) Resource Group Properties See [`resource_settings`](#resource_settings) below.
 * `source_data_source_settings` - (Required, ForceNew, List) Source data source setting List See [`source_data_source_settings`](#source_data_source_settings) below.
-* `source_data_source_type` - (Required, ForceNew) The type of the source data source. The enumerated value is MySQL.
+* `source_data_source_type` - (Required, ForceNew, String) The type of the source data source. The enumerated value is MySQL.
 * `table_mappings` - (Required, List) Synchronize object transformation mapping list See [`table_mappings`](#table_mappings) below.
 * `transformation_rules` - (Optional, List) Definition list of synchronization object conversion rules See [`transformation_rules`](#transformation_rules) below.
 
@@ -162,7 +162,7 @@ The following arguments are supported:
 
 The destination_data_source_settings supports the following:
 
-* `data_source_name` - (Optional, ForceNew) Destination data source name
+* `data_source_name` - (Optional, ForceNew, String) Destination data source name
 
 ---
 
@@ -170,7 +170,7 @@ The destination_data_source_settings supports the following:
 
 The job_settings supports the following:
 
-* `channel_settings` - (Optional) Channel-related task settings, in the form of a Json String.
+* `channel_settings` - (Optional, String) Channel-related task settings, in the form of a Json String.
 
   For example,
 {"structInfo":"MANAGED","storageType":"TEXTFILE","writeMode":"APPEND","partitionColumns":[{"columnName":"pt","columnType":"STRING","comment":""}],"fieldDelimiter":""}
@@ -185,8 +185,8 @@ The job_settings supports the following:
 
 The job_settings-column_data_type_settings supports the following:
 
-* `destination_data_type` - (Optional) The destination type of the mapping relationship
-* `source_data_type` - (Optional) The source type of the mapping type
+* `destination_data_type` - (Optional, String) The destination type of the mapping relationship
+* `source_data_type` - (Optional, String) The source type of the mapping type
 
 ---
 
@@ -194,12 +194,12 @@ The job_settings-column_data_type_settings supports the following:
 
 The job_settings-cycle_schedule_settings supports the following:
 
-* `cycle_migration_type` - (Optional, ForceNew) The type of synchronization that requires periodic scheduling. Value range:
+* `cycle_migration_type` - (Optional, ForceNew, String) The type of synchronization that requires periodic scheduling. Value range:
 
   Full: Full
 
   OfflineIncremental: offline increment
-* `schedule_parameters` - (Optional) Scheduling Parameters
+* `schedule_parameters` - (Optional, String) Scheduling Parameters
 
 ---
 
@@ -207,14 +207,14 @@ The job_settings-cycle_schedule_settings supports the following:
 
 The job_settings-ddl_handling_settings supports the following:
 
-* `action` - (Optional) Processing action, optional enumeration value:
+* `action` - (Optional, String) Processing action, optional enumeration value:
 
   Ignore (Ignore)
 
   Critical (error)
 
   Normal (Normal processing)
-* `type` - (Optional) DDL type, optional enumeration value:
+* `type` - (Optional, String) DDL type, optional enumeration value:
 
   RenameColumn (rename column)
 
@@ -232,7 +232,7 @@ The job_settings-ddl_handling_settings supports the following:
 
 The job_settings-runtime_settings supports the following:
 
-* `name` - (Optional) Set name, optional ENUM value:
+* `name` - (Optional, String) Set name, optional ENUM value:
 
   runtime.offline.speed.limit.mb (valid when runtime.offline.speed.limit.enable = true)
 
@@ -249,7 +249,7 @@ The job_settings-runtime_settings supports the following:
   src.offline.datasource.max.connection (maximum number of source connections for offline batch tasks)
 
   runtime.realtime.concurrent (real-time task concurrency)
-* `value` - (Optional) Runtime setting value
+* `value` - (Optional, String) Runtime setting value
 
 ---
 
@@ -268,7 +268,7 @@ The resource_settings supports the following:
 The resource_settings-offline_resource_settings supports the following:
 
 * `requested_cu` - (Optional, Float) Offline resource group cu
-* `resource_group_identifier` - (Optional) Offline resource group name
+* `resource_group_identifier` - (Optional, String) Offline resource group name
 
 ---
 
@@ -277,7 +277,7 @@ The resource_settings-offline_resource_settings supports the following:
 The resource_settings-realtime_resource_settings supports the following:
 
 * `requested_cu` - (Optional, Float) Real-time resource group cu
-* `resource_group_identifier` - (Optional) Real-time resource group name
+* `resource_group_identifier` - (Optional, String) Real-time resource group name
 
 ---
 
@@ -286,7 +286,7 @@ The resource_settings-realtime_resource_settings supports the following:
 The resource_settings-schedule_resource_settings supports the following:
 
 * `requested_cu` - (Optional, Float) Scheduling resource group cu
-* `resource_group_identifier` - (Optional) Scheduling resource group name
+* `resource_group_identifier` - (Optional, String) Scheduling resource group name
 
 ---
 
@@ -294,7 +294,7 @@ The resource_settings-schedule_resource_settings supports the following:
 
 The source_data_source_settings supports the following:
 
-* `data_source_name` - (Optional, ForceNew) Data source name of a single source
+* `data_source_name` - (Optional, ForceNew, String) Data source name of a single source
 * `data_source_properties` - (Optional, ForceNew, List) Single Source Data Source Properties See [`data_source_properties`](#source_data_source_settings-data_source_properties) below.
 
 ---
@@ -303,8 +303,8 @@ The source_data_source_settings supports the following:
 
 The source_data_source_settings-data_source_properties supports the following:
 
-* `encoding` - (Optional, ForceNew) Data Source Encoding
-* `timezone` - (Optional, ForceNew) Data Source Time Zone
+* `encoding` - (Optional, ForceNew, String) Data Source Encoding
+* `timezone` - (Optional, ForceNew, String) Data Source Time Zone
 
 ---
 
@@ -321,10 +321,10 @@ The table_mappings supports the following:
 
 The table_mappings-source_object_selection_rules supports the following:
 
-* `action` - (Optional) Select an action. Value range: Include/Exclude
-* `expression` - (Optional) Expression, such as `mysql_table_1`
-* `expression_type` - (Optional) Expression type, value range: Exact/Regex
-* `object_type` - (Optional) Object type, optional enumeration value:
+* `action` - (Optional, String) Select an action. Value range: Include/Exclude
+* `expression` - (Optional, String) Expression, such as `mysql_table_1`
+* `expression_type` - (Optional, String) Expression type, value range: Exact/Regex
+* `object_type` - (Optional, String) Object type, optional enumeration value:
 
   Table (Table)
 
@@ -336,7 +336,7 @@ The table_mappings-source_object_selection_rules supports the following:
 
 The table_mappings-transformation_rules supports the following:
 
-* `rule_action_type` - (Optional) Action type, optional enumeration value:
+* `rule_action_type` - (Optional, String) Action type, optional enumeration value:
 
   DefinePrimaryKey (defines the primary key)
 
@@ -353,8 +353,8 @@ The table_mappings-transformation_rules supports the following:
   DefineRuntimeSettings (defines advanced configuration parameters)
 
   DefinePartitionKey (defines partition column)
-* `rule_name` - (Optional) The rule name, which is unique under an action type + the target type of the action action.
-* `rule_target_type` - (Optional) Target type of action, optional enumeration value:
+* `rule_name` - (Optional, String) The rule name, which is unique under an action type + the target type of the action action.
+* `rule_target_type` - (Optional, String) Target type of action, optional enumeration value:
 
   Table (Table)
 
@@ -366,7 +366,7 @@ The table_mappings-transformation_rules supports the following:
 
 The transformation_rules supports the following:
 
-* `rule_action_type` - (Optional) Action type, optional enumeration value:
+* `rule_action_type` - (Optional, String) Action type, optional enumeration value:
 
   DefinePrimaryKey (defines the primary key)
 
@@ -377,11 +377,11 @@ The transformation_rules supports the following:
   HandleDml(DML handling)
 
   DefineIncrementalCondition
-* `rule_expression` - (Optional) Regular expression, in json string format.
+* `rule_expression` - (Optional, String) Regular expression, in json string format.
 
   Example renaming rule (Rename): {"expression":"${srcDatasourceName}_${srcDatabaseName}_0922","variables":[{"variableName":"srcDatabaseName","variableRules":[{"from":"fromdb","to":"todb"}]}]}
-* `rule_name` - (Optional) Rule Name
-* `rule_target_type` - (Optional) Target type of action, optional enumeration value:
+* `rule_name` - (Optional, String) Rule Name
+* `rule_target_type` - (Optional, String) Target type of action, optional enumeration value:
 
   Table (Table)
 
@@ -392,7 +392,7 @@ The transformation_rules supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<project_id>:<di_job_id>`.
-* `di_job_id` - Integration Task Id
+* `di_job_id` - (Int) Integration Task Id
 
 ## Timeouts
 

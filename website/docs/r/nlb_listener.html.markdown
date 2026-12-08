@@ -119,13 +119,13 @@ resource "alicloud_nlb_listener" "default" {
 
 The following arguments are supported:
 
-* `alpn_enabled` - (Optional, Computed) Specifies whether to enable Application-Layer Protocol Negotiation (ALPN). Valid values:
+* `alpn_enabled` - (Optional, Computed, Bool) Specifies whether to enable Application-Layer Protocol Negotiation (ALPN). Valid values:
   - `true`
   - `false` (default)
 
   -> **NOTE:**  Effective only for TCPSSL listener
 
-* `alpn_policy` - (Optional) The ALPN policy. Valid values:
+* `alpn_policy` - (Optional, String) The ALPN policy. Valid values:
   - `HTTP1Only`: uses only HTTP 1.x. The priority of HTTP 1.1 is higher than the priority of HTTP 1.0.
   - `HTTP2Only`: uses only HTTP 2.0.
   - `HTTP2Optional`: preferentially uses HTTP 1.x over HTTP 2.0. The priority of HTTP 1.1 is higher than the priority of HTTP 1.0, and the priority of HTTP 1.0 is higher than the priority of HTTP 2.0.
@@ -139,7 +139,7 @@ The following arguments are supported:
 
   -> **NOTE:**  Only one CA certificate is supported.
 
-* `ca_enabled` - (Optional, Computed) Specifies whether to enable mutual authentication. Valid values:
+* `ca_enabled` - (Optional, Computed, Bool) Specifies whether to enable mutual authentication. Valid values:
   - `true` : yes
   - `false` (default): no
 * `certificate_ids` - (Optional, List) The list of server certificates. This parameter takes effect only for listeners that use SSL over TCP.
@@ -152,38 +152,38 @@ The following arguments are supported:
   -> **NOTE:**  This parameter is required when `ListenerPort` is set to `0`.
 
 * `idle_timeout` - (Optional, Computed, Int) The timeout period of idle connections. Unit: seconds. Valid values: `1` to `900`. Default value: `900`.
-* `listener_description` - (Optional) Enter a name for the listener.
+* `listener_description` - (Optional, String) Enter a name for the listener.
 The description must be 2 to 256 characters in length, and can contain letters, digits, commas (,), periods (.), semicolons (;), forward slashes (/), at signs (@), underscores (\_), and hyphens (-).
 * `listener_port` - (Required, ForceNew, Int) The listener port. Valid values: `0` to `65535`.
 If you set the value to `0`, the listener listens by port range. If you set the value to `0`, you must specify `StartPort` and `EndPort`.
-* `listener_protocol` - (Required, ForceNew) The listening protocol. Valid values: `TCP`, `UDP`, and `TCPSSL`.
-* `load_balancer_id` - (Required, ForceNew) The ID of the Network Load Balancer (NLB) instance.
+* `listener_protocol` - (Required, ForceNew, String) The listening protocol. Valid values: `TCP`, `UDP`, and `TCPSSL`.
+* `load_balancer_id` - (Required, ForceNew, String) The ID of the Network Load Balancer (NLB) instance.
 * `mss` - (Optional, Int) The maximum size of a TCP segment. Unit: bytes. Valid values: `0` to `1500`. `0` specifies that the maximum segment size remains unchanged.
 
   -> **NOTE:**  This parameter is supported only by TCP listeners and listeners that use SSL over TCP.
 
 * `proxy_protocol_config` - (Optional, Computed, List, Available since v1.243.0) The Proxy Protocol is used to carry the VpcId, PrivateLinkEpId, and PrivateLinkEpsId information to the backend server for configuration. See [`proxy_protocol_config`](#proxy_protocol_config) below.
-* `proxy_protocol_enabled` - (Optional, Computed) Specifies whether to use the Proxy protocol to pass client IP addresses to backend servers. Valid values:
+* `proxy_protocol_enabled` - (Optional, Computed, Bool) Specifies whether to use the Proxy protocol to pass client IP addresses to backend servers. Valid values:
   - `true`
   - `false` (default)
-* `sec_sensor_enabled` - (Optional, Computed) Specifies whether to enable fine-grained monitoring. Valid values:
+* `sec_sensor_enabled` - (Optional, Computed, Bool) Specifies whether to enable fine-grained monitoring. Valid values:
   - `true`
   - `false` (default)
 
   -> **NOTE:**  Before enabling this function, ensure that the HdMonitor storage has been configured in the region. Otherwise, create listener may fails.
 
-* `security_policy_id` - (Optional, Computed) The security policy ID. System security policies and custom security policies are supported.
+* `security_policy_id` - (Optional, Computed, String) The security policy ID. System security policies and custom security policies are supported.
 
 Valid values: `tls_cipher_policy\_1\_0` (default), `tls_cipher_policy\_1\_1`, `tls_cipher_policy\_1\_2`, `tls_cipher_policy\_1\_2\_strict`, and `tls_cipher_policy\_1\_2\_strict_with\_1\_3`.
 
 -> **NOTE:**  This parameter takes effect only for listeners that use SSL over TCP.
 
-* `server_group_id` - (Required) The ID of the server group.
+* `server_group_id` - (Required, String) The ID of the server group.
 * `start_port` - (Optional, ForceNew, Int) The first port in the listener port range. Valid values: `0` to `65535`.
 
   -> **NOTE:**  This parameter is required when `ListenerPort` is set to `0`.
 
-* `status` - (Optional, Computed) The status of the resource. Valid values: `Running`, `Stopped`. When you want to enable this instance, you can set the property value to `Running`;
+* `status` - (Optional, Computed, String) The status of the resource. Valid values: `Running`, `Stopped`. When you want to enable this instance, you can set the property value to `Running`;
 * `tags` - (Optional, Map) The tag of the resource
 
 ---
@@ -192,16 +192,16 @@ Valid values: `tls_cipher_policy\_1\_0` (default), `tls_cipher_policy\_1\_1`, `t
 
 The proxy_protocol_config supports the following:
 
-* `proxy_protocol_config_private_link_ep_id_enabled` - (Optional, Computed, Available since v1.243.0) Whether to enable carrying PrivateLinkEpId to backend servers through Proxy Protocol.
-* `proxy_protocol_config_private_link_eps_id_enabled` - (Optional, Available since v1.243.0) Whether to enable carrying PrivateLinkEpsId to backend servers through the Proxy Protocol.
-* `proxy_protocol_config_vpc_id_enabled` - (Optional, Available since v1.243.0) Whether to enable carrying VpcId to backend servers through Proxy Protocol.
+* `proxy_protocol_config_private_link_ep_id_enabled` - (Optional, Computed, Bool, Available since v1.243.0) Whether to enable carrying PrivateLinkEpId to backend servers through Proxy Protocol.
+* `proxy_protocol_config_private_link_eps_id_enabled` - (Optional, Bool, Available since v1.243.0) Whether to enable carrying PrivateLinkEpsId to backend servers through the Proxy Protocol.
+* `proxy_protocol_config_vpc_id_enabled` - (Optional, Bool, Available since v1.243.0) Whether to enable carrying VpcId to backend servers through Proxy Protocol.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `region_id` - The ID of the region where the Network Load Balancer (NLB) instance is deployed.
+* `region_id` - (String) The ID of the region where the Network Load Balancer (NLB) instance is deployed.
 You can call the [DescribeRegions](https://www.alibabacloud.com/help/en/doc-detail/443657.html) operation to query the most recent region list.
 
 ## Timeouts

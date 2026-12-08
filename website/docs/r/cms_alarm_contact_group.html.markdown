@@ -37,10 +37,10 @@ resource "alicloud_cms_alarm_contact_group" "example" {
 
 The following arguments are supported:
 
-* `alarm_contact_group_name` - (Required, ForceNew) The name of the alarm group.
-* `contacts` - (Optional) The name of the alert contact.
-* `describe` - (Optional) The description of the alert group.
-* `enable_subscribed` - (Optional) Whether to open weekly subscription.
+* `alarm_contact_group_name` - (Required, ForceNew, String) The name of the alarm group.
+* `contacts` - (Optional, Set) The name of the alert contact.
+* `describe` - (Optional, String) The description of the alert group.
+* `enable_subscribed` - (Optional, Computed, Bool) Whether to open weekly subscription.
 
 ## Attributes Reference
 

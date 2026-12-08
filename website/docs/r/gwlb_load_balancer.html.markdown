@@ -84,19 +84,19 @@ resource "alicloud_gwlb_load_balancer" "default" {
 
 The following arguments are supported:
 
-* `address_ip_version` - (Optional, ForceNew, Computed) The IP version. Valid values:
+* `address_ip_version` - (Optional, ForceNew, Computed, String) The IP version. Valid values:
 
   - `Ipv4`: IPv4 (default)
-* `dry_run` - (Optional) Specifies whether to perform a dry run, without performing the actual request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to perform a dry run, without performing the actual request. Valid values:
 
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error code is returned. If the request passes the dry run, the `DryRunOperation` error code is returned.
   - `false` (default): performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
-* `load_balancer_name` - (Optional) The GWLB instance name.
+* `load_balancer_name` - (Optional, String) The GWLB instance name.
 
   The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (\_), and hyphens (-). The name must start with a letter.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
 * `tags` - (Optional, Map) The tag keys. You can specify at most 20 tags in each call.
-* `vpc_id` - (Required, ForceNew) The virtual private cloud (VPC) ID.
+* `vpc_id` - (Required, ForceNew, String) The virtual private cloud (VPC) ID.
 * `zone_mappings` - (Required, Set) The mappings between zones and vSwitches. You must specify at least one zone. You can specify at most 20 zones. If the region supports two or more zones, we recommend that you select two or more zones. See [`zone_mappings`](#zone_mappings) below.
 
 ---
@@ -105,16 +105,16 @@ The following arguments are supported:
 
 The zone_mappings supports the following:
 
-* `vswitch_id` - (Required) The ID of the vSwitch in the zone. You can specify only one vSwitch (subnet) in each zone of a GWLB instance.
-* `zone_id` - (Required) The zone ID. You can call the DescribeZones operation to query the most recent zone list.
+* `vswitch_id` - (Required, String) The ID of the vSwitch in the zone. You can specify only one vSwitch (subnet) in each zone of a GWLB instance.
+* `zone_id` - (Required, String) The zone ID. You can call the DescribeZones operation to query the most recent zone list.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the resource was created. The time follows the ISO 8601 standard in the **yyyy-MM-ddTHH:mm:ssZ** format. The time is displayed in UTC.
-* `status` - The GWLB instance status.
+* `create_time` - (String) The time when the resource was created. The time follows the ISO 8601 standard in the **yyyy-MM-ddTHH:mm:ssZ** format. The time is displayed in UTC.
+* `status` - (String) The GWLB instance status.
 
 * `zone_mappings` - The mappings between zones and vSwitches. You must specify at least one zone. You can specify at most 20 zones. If the region supports two or more zones, we recommend that you select two or more zones.
 
@@ -132,8 +132,8 @@ The zone_mappings supports the following attributes:
 
 The load_balancer_addresses supports the following attributes:
 
-* `eni_id` - The ID of the elastic network interface (ENI) used by the GWLB instance.
-* `private_ipv4_address` - The private IPv4 address.
+* `eni_id` - (String) The ID of the elastic network interface (ENI) used by the GWLB instance.
+* `private_ipv4_address` - (String) The private IPv4 address.
 
 ## Timeouts
 

@@ -52,15 +52,15 @@ resource "alicloud_cen_transit_router_grant_attachment" "example" {
 
 The following arguments are supported:
 
-* `cen_id` - (Required, ForceNew) CEN instance ID
-* `cen_owner_id` - (Required, ForceNew, Int) The ID of the account of the CEN instance.
-* `instance_id` - (Required, ForceNew) The ID of the network instance.
-* `instance_type` - (Required, ForceNew) The type of the network instance.
+* `cen_id` - (Required, ForceNew, String) CEN instance ID
+* `cen_owner_id` - (Required, ForceNew, String) The ID of the account of the CEN instance.
+* `instance_id` - (Required, ForceNew, String) The ID of the network instance.
+* `instance_type` - (Required, ForceNew, String) The type of the network instance.
   - `VPC`: VPC instance.
   - `VBR`: VBR instance.
   - `CCN`: CCN instance.
   - `VPN`:IPsec connection.
-* `order_type` - (Optional, Computed) Cross-account authorization Payment type, you can select an instance account or a CEN account to pay.
+* `order_type` - (Optional, Computed, String) Cross-account authorization Payment type, you can select an instance account or a CEN account to pay.
 
 ## Attributes Reference
 

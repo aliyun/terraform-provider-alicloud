@@ -25,10 +25,10 @@ data "alicloud_dcdn_kv_account" "status" {
 
 The following arguments are supported:
 
-* `status` - (Optional, Computed) The status of the KV feature for your account. Valid values: `online`, `offline`.
+* `status` - (Optional, Computed, String) The status of the KV feature for your account. Valid values: `online`, `offline`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `status` - The current kv account enable status.
+* `status` - (String) The current kv account enable status.

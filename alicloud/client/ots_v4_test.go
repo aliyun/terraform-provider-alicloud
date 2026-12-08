@@ -25,9 +25,9 @@ import (
 
 // newLocalOtsClient points the four OTS request paths of a client at a local
 // test server. The ots endpoint is stored under the control-plane product key
-// and the table/tunnel SDKs read OtsEndpoint directly; the REST data plane
-// deliberately does not get a "tablestore" endpoints entry so the OtsEndpoint
-// fallback can be exercised.
+// and the table/tunnel SDKs read OtsEndpoint directly; the REST path gets no
+// "tablestore" endpoints entry so the fallback chains (openapi override,
+// env/rule loader) can be exercised.
 func newLocalOtsClient(t *testing.T, endpoint string, region string, v4 bool) *AliyunClient {
 	t.Helper()
 	credential, err := credentials.NewCredential(new(credentials.Config).
@@ -148,6 +148,29 @@ func TestUnitOtsV4SignVersionOnWire(t *testing.T) {
 		}
 	})
 
+	t.Run("control plane/v4 openapi override", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if got := r.URL.Query().Get("InstanceName"); got != instance {
+				t.Errorf("InstanceName query = %q, want %q", got, instance)
+			}
+			verifyWireV4(t, r, "ots", region)
+			respondOtsJson(w)
+		}))
+		defer server.Close()
+		// The openapi override points at the local server while the generic
+		// "ots" entry and the data-plane ots endpoint point at non-resolving
+		// hosts: OtsPopV4 must mirror WithOtsClient and prefer ots_openapi
+		// instead of letting rpcRequest resolve the generic entry.
+		c := newLocalOtsClient(t, "hijack-ots.invalid", region, true)
+		c.config.OtsOpenapiEndpoint = server.URL
+		response, err := c.OtsPopV4("GET", "ListVpcInfoByInstance", map[string]interface{}{
+			"InstanceName": instance,
+		})
+		if err != nil || response["RequestId"] != "request-id" {
+			t.Fatalf("unexpected API response: %v, %v", response, err)
+		}
+	})
+
 	t.Run("REST/v4", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if got := r.URL.Query().Get("InstanceName"); got != instance {
@@ -157,8 +180,36 @@ func TestUnitOtsV4SignVersionOnWire(t *testing.T) {
 			respondOtsJson(w)
 		}))
 		defer server.Close()
-		// Only OtsEndpoint is configured: the REST data plane must fall back to
-		// it for EO stations where no public cloud endpoint rule applies.
+		// The openapi override points at the local server while the ots
+		// data-plane endpoint and the generic "ots" entry point at
+		// non-resolving hosts: the V4 REST path must mirror NewOtsRoaClient
+		// and prefer ots_openapi instead of letting the data-plane override
+		// hijack the control-plane host.
+		c := newLocalOtsClient(t, "hijack-ots.invalid", region, true)
+		c.config.OtsOpenapiEndpoint = server.URL
+		response, err := c.OtsRestV4("tablestore", "2020-12-09", "/v2/openapi/getinstance", "GET",
+			map[string]*string{"InstanceName": tea.String(instance)}, nil, nil)
+		if err != nil || response["RequestId"] != "request-id" {
+			t.Fatalf("unexpected API response: %v, %v", response, err)
+		}
+	})
+
+	t.Run("REST/v4 custom site before the env loader", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if got := r.URL.Query().Get("InstanceName"); got != instance {
+				t.Errorf("InstanceName query = %q, want %q", got, instance)
+			}
+			verifyWireV4(t, r, "tablestore", region)
+			respondOtsJson(w)
+		}))
+		defer server.Close()
+		// No openapi override and no "tablestore" endpoints entry: a custom-site
+		// ots endpoint serves the openapi calls even when TABLESTORE_ENDPOINT
+		// is set, because the legacy custom-site fallback precedes the env
+		// loader — the routing the Aone 80198121 V4 verification reported on
+		// master.
+		clearOtsEndpointEnv(t)
+		t.Setenv("TABLESTORE_ENDPOINT", "hijack-env.invalid")
 		c := newLocalOtsClient(t, strings.TrimPrefix(server.URL, "http://"), region, true)
 		response, err := c.OtsRestV4("tablestore", "2020-12-09", "/v2/openapi/getinstance", "GET",
 			map[string]*string{"InstanceName": tea.String(instance)}, nil, nil)
@@ -313,6 +364,119 @@ func TestUnitOtsV4SignVersionOnWire(t *testing.T) {
 			t.Fatalf("list tunnels through the legacy tunnel client: %v", err)
 		}
 	})
+}
+
+// TestUnitOtsV4RestOtsEndpointFallback covers the control-plane endpoint
+// precedence of the V4 REST path when only endpoints.ots is set — the Aone
+// 80198121 private-site configuration, which routed the openapi calls to the
+// configured private host on master. A custom-site ots endpoint keeps serving
+// the control-plane openapi (the legacy fallback), while the data-plane-only
+// forms — the {instance} template and the official regional shared host — are
+// skipped so the control plane keeps resolving its own endpoint.
+func TestUnitOtsV4RestOtsEndpointFallback(t *testing.T) {
+	clearProxyEnv(t)
+	const region = "cn-hangzhou"
+	const instance = "test-instance"
+
+	restGetInstance := func(c *AliyunClient) (map[string]interface{}, error) {
+		return c.OtsRestV4("tablestore", "2020-12-09", "/v2/openapi/getinstance", "GET",
+			map[string]*string{"InstanceName": tea.String(instance)}, nil, nil)
+	}
+
+	t.Run("custom private site routes the openapi calls", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if got := r.URL.Query().Get("InstanceName"); got != instance {
+				t.Errorf("InstanceName query = %q, want %q", got, instance)
+			}
+			verifyWireV4(t, r, "tablestore", region)
+			respondOtsJson(w)
+		}))
+		defer server.Close()
+		// Only endpoints.ots is set — no ots_openapi override, no
+		// "tablestore" endpoints entry, no env entry: the private control
+		// host of the Aone 80198121 configuration must serve the openapi
+		// calls, the routing master's OtsRestV4 kept for private sites.
+		clearOtsEndpointEnv(t)
+		c := newLocalOtsClient(t, strings.TrimPrefix(server.URL, "http://"), region, true)
+		response, err := restGetInstance(c)
+		if err != nil || response["RequestId"] != "request-id" {
+			t.Fatalf("unexpected API response: %v, %v", response, err)
+		}
+	})
+
+	t.Run("official regional shared host stays data-plane only", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if got := r.URL.Query().Get("InstanceName"); got != instance {
+				t.Errorf("InstanceName query = %q, want %q", got, instance)
+			}
+			verifyWireV4(t, r, "tablestore", region)
+			respondOtsJson(w)
+		}))
+		defer server.Close()
+		// endpoints.ots is the official regional shared data host while the
+		// env control keeps the openapi host local: the shared form is
+		// data-plane only, so the control plane must resolve the env
+		// endpoint instead of routing the openapi to the data host.
+		clearOtsEndpointEnv(t)
+		t.Setenv("TABLESTORE_ENDPOINT", strings.TrimPrefix(server.URL, "http://"))
+		c := newLocalOtsClient(t, "cn-hangzhou.ots.aliyuncs.com", region, true)
+		response, err := restGetInstance(c)
+		if err != nil || response["RequestId"] != "request-id" {
+			t.Fatalf("unexpected API response: %v, %v", response, err)
+		}
+	})
+
+	t.Run("instance template stays data-plane only", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if got := r.URL.Query().Get("InstanceName"); got != instance {
+				t.Errorf("InstanceName query = %q, want %q", got, instance)
+			}
+			verifyWireV4(t, r, "tablestore", region)
+			respondOtsJson(w)
+		}))
+		defer server.Close()
+		// The Aone 80198121 data-plane template form: the placeholder marks
+		// the endpoint as data-plane only, so the control plane keeps the
+		// env endpoint instead of a host still carrying the placeholder.
+		clearOtsEndpointEnv(t)
+		t.Setenv("TABLESTORE_ENDPOINT", strings.TrimPrefix(server.URL, "http://"))
+		c := newLocalOtsClient(t, "{instance}.cn-hangzhou-idpt-5.ots.idptcloud05cs.com", region, true)
+		response, err := restGetInstance(c)
+		if err != nil || response["RequestId"] != "request-id" {
+			t.Fatalf("unexpected API response: %v, %v", response, err)
+		}
+	})
+}
+
+// TestUnitIsOtsCustomSiteEndpoint pins the classification the control-plane
+// fallback consults: private sites and per-instance public hosts qualify,
+// the {instance} template and the official regional shared host do not.
+func TestUnitIsOtsCustomSiteEndpoint(t *testing.T) {
+	for _, tc := range []struct {
+		endpoint string
+		want     bool
+	}{
+		{"", false},
+		// custom sites qualify, with or without scheme and port
+		{"tablestore-intranet.cn-hangzhou-idpt-5.idptcloud05cs.com", true},
+		{"https://tablestore-intranet.cn-hangzhou-idpt-5.idptcloud05cs.com", true},
+		{"tablestore-intranet.cn-hangzhou-idpt-5.idptcloud05cs.com:8443", true},
+		// a path does not disqualify: the host-only openapi validation that
+		// follows the fallback rejects it
+		{"ots-proxy.example.com:8443/api", true},
+		// per-instance public hosts are custom sites, not shared hosts
+		{"myinstance.cn-hangzhou.ots.aliyuncs.com", true},
+		// data-plane-only forms do not qualify
+		{"{instance}.ots.example.com", false},
+		{"https://{instance}.cn-hangzhou-idpt-5.ots.idptcloud05cs.com", false},
+		{"cn-hangzhou.ots.aliyuncs.com", false},
+		{"https://cn-hangzhou.ots.aliyuncs.com", false},
+		{"cn-hangzhou.ots.aliyuncs.com:8080", false},
+	} {
+		if got := isOtsCustomSiteEndpoint(tc.endpoint); got != tc.want {
+			t.Errorf("isOtsCustomSiteEndpoint(%q) = %t, want %t", tc.endpoint, got, tc.want)
+		}
+	}
 }
 
 func TestUnitOtsV4Preconditions(t *testing.T) {

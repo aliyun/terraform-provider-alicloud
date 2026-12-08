@@ -63,17 +63,17 @@ resource "alicloud_mse_gateway" "example" {
 
 The following arguments are supported:
 
-* `backup_vswitch_id` - (Optional, ForceNew) The backup vswitch id.
-* `enterprise_security_group` - (Optional) Whether the enterprise security group type.
-* `gateway_name` - (Optional) The name of the Gateway .
-* `internet_slb_spec` - (Optional) Public network SLB specifications.
-* `replica` - (Required, ForceNew) Number of Gateway Nodes.
-* `slb_spec` - (Optional) Private network SLB specifications.
-* `spec` - (Required, ForceNew) Gateway Node Specifications. Valid values: `MSE_GTW_2_4_200_c`, `MSE_GTW_4_8_200_c`, `MSE_GTW_8_16_200_c`, `MSE_GTW_16_32_200_c`.
-* `vswitch_id` - (Required, ForceNew) The ID of the vswitch.
-* `vpc_id` - (Required, ForceNew) The ID of the vpc.
-* `delete_slb` - (Optional) Whether to delete the SLB purchased on behalf of the gateway at the same time.
-* `resource_group_id` - (Optional, Computed, Available since v1.295.0) The ID of the resource group which the gateway belongs.
+* `backup_vswitch_id` - (Optional, ForceNew, String) The backup vswitch id.
+* `enterprise_security_group` - (Optional, Bool) Whether the enterprise security group type.
+* `gateway_name` - (Optional, String) The name of the Gateway .
+* `internet_slb_spec` - (Optional, String) Public network SLB specifications.
+* `replica` - (Required, ForceNew, Int) Number of Gateway Nodes.
+* `slb_spec` - (Optional, String) Private network SLB specifications.
+* `spec` - (Required, ForceNew, String) Gateway Node Specifications. Valid values: `MSE_GTW_2_4_200_c`, `MSE_GTW_4_8_200_c`, `MSE_GTW_8_16_200_c`, `MSE_GTW_16_32_200_c`.
+* `vswitch_id` - (Required, ForceNew, String) The ID of the vswitch.
+* `vpc_id` - (Required, ForceNew, String) The ID of the vpc.
+* `delete_slb` - (Optional, Bool) Whether to delete the SLB purchased on behalf of the gateway at the same time.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.295.0) The ID of the resource group which the gateway belongs.
 * `tags` - (Optional, Map, Available since v1.295.0) A mapping of tags to assign to the resource.
 
 ## Attributes Reference
@@ -81,7 +81,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Gateway.
-* `status` - The status of the gateway.
+* `status` - (String) The status of the gateway.
 * `slb_list` - A list of gateway Slb.
 
 ---
@@ -90,14 +90,14 @@ The following attributes are exported:
 
 The slb_list supports the following attributes:
 
-* `associate_id` - The associate id.
-* `slb_id` - The ID of the gateway slb.
-* `slb_ip` - The ip of the gateway slb.
-* `slb_port` - The port of the gateway slb.
-* `type` - The type of the gateway slb.
-* `gmt_create` - The creation time of the gateway slb.
-* `gateway_slb_mode` - The Mode of the gateway slb.
-* `gateway_slb_status` - The Status of the gateway slb.
+* `associate_id` - (String) The associate id.
+* `slb_id` - (String) The ID of the gateway slb.
+* `slb_ip` - (String) The ip of the gateway slb.
+* `slb_port` - (String) The port of the gateway slb.
+* `type` - (String) The type of the gateway slb.
+* `gmt_create` - (String) The creation time of the gateway slb.
+* `gateway_slb_mode` - (String) The Mode of the gateway slb.
+* `gateway_slb_status` - (String) The Status of the gateway slb.
 
 ## Timeouts
 

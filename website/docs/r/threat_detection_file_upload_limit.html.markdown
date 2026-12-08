@@ -49,7 +49,7 @@ Terraform cannot destroy resource `alicloud_threat_detection_file_upload_limit`.
 
 The following arguments are supported:
 
-* `limit` - (Required) File Upload Threshold.
+* `limit` - (Required, Int) File Upload Threshold.
 
 ## Attributes Reference
 
@@ -62,6 +62,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the File Upload Limit.
+* `delete` - (Defaults to 5 mins) Used when delete the File Upload Limit.
 * `update` - (Defaults to 5 mins) Used when update the File Upload Limit.
 
 ## Import

@@ -118,17 +118,17 @@ resource "alicloud_arms_env_feature" "default" {
 
 The following arguments are supported:
 
-* `env_feature_name` - (Required, ForceNew) The name of the resource.
-* `environment_id` - (Required, ForceNew) The first ID of the resource.
-* `feature_version` - (Required) Version information of the Feature. You can query Feature information by using ListEnvironmentFeatures.
+* `env_feature_name` - (Required, ForceNew, String) The name of the resource.
+* `environment_id` - (Required, ForceNew, String) The first ID of the resource.
+* `feature_version` - (Required, String) Version information of the Feature. You can query Feature information by using ListEnvironmentFeatures.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<environment_id>:<env_feature_name>`.
-* `namespace` - Namespace.
-* `status` - Status.
+* `namespace` - (String) Namespace.
+* `status` - (String) Status.
 
 ## Timeouts
 

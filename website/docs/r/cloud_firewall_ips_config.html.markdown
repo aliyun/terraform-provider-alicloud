@@ -63,7 +63,7 @@ The following arguments are supported:
 * `cti_rules` - (Optional, Int) Threat intelligence. Value:
   - 1: Open.
   - 0: Closed (Default).
-* `lang` - (Optional) Language
+* `lang` - (Optional, String) Language
 * `max_sdl` - (Optional, Int) Sensitive data detection Daily detection traffic limit. Defaults to `0`.
 * `patch_rules` - (Optional, Int) Virtual patch switch. Value:
   - 1: Open.
@@ -84,6 +84,9 @@ The following attributes are exported:
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 5 mins) Used when create the IPS Config.
+* `delete` - (Defaults to 5 mins) Used when delete the IPS Config.
 * `update` - (Defaults to 5 mins) Used when update the IPS Config.
 
 ## Import

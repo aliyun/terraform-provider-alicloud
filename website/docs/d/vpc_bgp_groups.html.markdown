@@ -38,17 +38,17 @@ output "vpc_bgp_group_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Bgp Group IDs.
-* `name_regex` - (Optional) A regex string to filter results by Bgp Group name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `router_id` - (Optional) The ID of the virtual border router (VBR) that is associated with the BGP group.
-* `status` - (Optional) The status of the resource. Valid values: `Available`, `Deleting` and `Pending`.
+* `ids` - (Optional, Computed, List)  A list of Bgp Group IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Bgp Group name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `router_id` - (Optional, String) The ID of the virtual border router (VBR) that is associated with the BGP group.
+* `status` - (Optional, String) The status of the resource. Valid values: `Available`, `Deleting` and `Pending`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Bgp Group names.
+* `names` - (List) A list of Bgp Group names.
 * `groups` - A list of Vpc Bgp Groups.
 
 ---
@@ -57,16 +57,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `auth_key` - The key used by the BGP group.
-* `bgp_group_name` - The name of the BGP group.
-* `description` - Description of the BGP group.
-* `hold` - The hold time to wait for the incoming BGP message. If no message has been passed in after the hold time, the BGP neighbor is considered disconnected.
-* `id` - The ID of the Bgp Group.
-* `ip_version` - IP version.
-* `is_fake_asn` - Whether the AS number is false.
-* `keepalive` - The keepalive time.
-* `local_asn` - The local AS number.
-* `peer_asn` - The autonomous system (AS) number of the BGP peer.
-* `route_limit` - Routing limits.
-* `router_id` - The ID of the VBR.
-* `status` - The status of the resource.
+* `auth_key` - (String) The key used by the BGP group.
+* `bgp_group_name` - (String) The name of the BGP group.
+* `description` - (String) Description of the BGP group.
+* `hold` - (String) The hold time to wait for the incoming BGP message. If no message has been passed in after the hold time, the BGP neighbor is considered disconnected.
+* `id` - (String) The ID of the Bgp Group.
+* `ip_version` - (String) IP version.
+* `is_fake_asn` - (Bool) Whether the AS number is false.
+* `keepalive` - (String) The keepalive time.
+* `local_asn` - (Int) The local AS number.
+* `peer_asn` - (Int) The autonomous system (AS) number of the BGP peer.
+* `route_limit` - (String) Routing limits.
+* `router_id` - (String) The ID of the VBR.
+* `status` - (String) The status of the resource.

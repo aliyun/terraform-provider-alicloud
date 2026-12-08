@@ -112,19 +112,19 @@ resource "alicloud_rds_db_instance_endpoint_address" "default" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The ID of the instance.
-* `db_instance_endpoint_id` - (Required, ForceNew) The Endpoint ID of the instance.
-* `connection_string_prefix` - (Required) The prefix of the public endpoint.
-* `port` - (Required) The port number of the public endpoint.
+* `db_instance_id` - (Required, ForceNew, String) The ID of the instance.
+* `db_instance_endpoint_id` - (Required, ForceNew, String) The Endpoint ID of the instance.
+* `connection_string_prefix` - (Required, String) The prefix of the public endpoint.
+* `port` - (Required, String) The port number of the public endpoint.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of endpoint public connection.The value formats as `<db_instance_id>:<db_instance_endpoint_id>`.
-* `ip_address` - The IP address of the endpoint.
-* `connection_string` - The endpoint of the instance.
-* `ip_type` - The type of the IP address.
+* `ip_address` - (String) The IP address of the endpoint.
+* `connection_string` - (String) The endpoint of the instance.
+* `ip_type` - (String) The type of the IP address.
 
 ## Timeouts
 

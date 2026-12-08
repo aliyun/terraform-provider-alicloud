@@ -63,15 +63,15 @@ resource "alicloud_route_table_attachment" "foo" {
 
 The following arguments are supported:
 
-* `route_table_id` - (Required, ForceNew) The ID of the route table to be bound to the switch.
-* `vswitch_id` - (Required, ForceNew) The ID of the switch to bind the route table.
+* `route_table_id` - (Required, ForceNew, String) The ID of the route table to be bound to the switch.
+* `vswitch_id` - (Required, ForceNew, String) The ID of the switch to bind the route table.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<route_table_id>:<vswitch_id>`.
-* `status` - The status of the resource.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

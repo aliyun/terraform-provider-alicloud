@@ -71,19 +71,19 @@ resource "alicloud_fnf_flow" "example" {
 
 The following arguments are supported:
 
-* `definition` - (Required) The definition of the flow. It must comply with the Flow Definition Language (FDL) syntax.
-* `description` - (Required) The description of the flow.
-* `name` - (Required, ForceNew) The name of the flow. The name must be unique in an Alibaba Cloud account.
-* `role_arn` - (Optional) The ARN of the specified RAM role that Serverless Workflow uses to assume the role when Serverless Workflow executes a flow.
-* `type` - (Required) The type of the flow. Valid values are `FDL` or `DEFAULT`.
+* `definition` - (Required, String) The definition of the flow. It must comply with the Flow Definition Language (FDL) syntax.
+* `description` - (Required, String) The description of the flow.
+* `name` - (Required, ForceNew, String) The name of the flow. The name must be unique in an Alibaba Cloud account.
+* `role_arn` - (Optional, String) The ARN of the specified RAM role that Serverless Workflow uses to assume the role when Serverless Workflow executes a flow.
+* `type` - (Required, String) The type of the flow. Valid values are `FDL` or `DEFAULT`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Flow. The value same as `name`.
-* `flow_id` - The unique ID of the flow.
-* `last_modified_time` - The time when the flow was last modified.
+* `flow_id` - (String) The unique ID of the flow.
+* `last_modified_time` - (String) The time when the flow was last modified.
 
 ## Timeouts
 

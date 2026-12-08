@@ -2,6 +2,7 @@
 package cr
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"strings"
@@ -181,13 +182,36 @@ func resourceAliCloudCrInstance() *schema.Resource {
 			"renew_period": {
 				Type:     schema.TypeInt,
 				Optional: true,
-				ForceNew: true,
+				// renew_period is Optional+Computed: when the config omits it,
+				// helper/schema's diffString drops the removal (removed &&
+				// Computed returns no diff), so the period observed by Read from
+				// QueryAvailableInstances (RenewalDuration) is preserved and an
+				// unmanaged renewal on an existing Subscription instance plans no
+				// change. Optional-only previously planned renew_period 12→0 while
+				// renewal_status kept AutoRenewal, and the update failed at the
+				// required-period guard below on two successive runs — a change in
+				// failure mode versus the baseline replacement plan (the MR
+				// 31041171 P1). An explicit switch to AutoRenewal is still validated
+				// by the guard: with no observed period in state it fails locally
+				// naming renew_period, and with one it stages that period.
+				// The DiffSuppressFunc below only guards the explicitly configured
+				// case: renew_period drives auto-renewal only; for ManualRenewal the
+				// API retains a dormant RenewalDuration from the last AutoRenewal
+				// setting, so suppress drift between that dormant value and the
+				// configured renew_period (the in-place renewal switch must not
+				// produce a spurious non-empty plan).
+				Computed: true,
+				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+					if v, ok := d.GetOk("renewal_status"); ok && v.(string) == "AutoRenewal" {
+						return false
+					}
+					return true
+				},
 			},
 			"renewal_status": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ForceNew:     true,
 				ValidateFunc: validators.StringInSlice([]string{"AutoRenewal", "ManualRenewal"}, false),
 			},
 			"repo_quota": {
@@ -389,8 +413,8 @@ func resourceAliCloudCrInstanceRead(d *schema.ResourceData, meta interface{}) er
 	d.Set("end_time", objectRaw["EndTime"])
 	d.Set("payment_type", objectRaw["SubscriptionType"])
 	d.Set("region_id", objectRaw["Region"])
-	d.Set("renew_period", objectRaw["RenewalDuration"])
 	d.Set("renewal_status", objectRaw["RenewStatus"])
+	d.Set("renew_period", objectRaw["RenewalDuration"])
 
 	objectRaw, err = crServiceV2.DescribeInstanceListInstanceEndpoint(d.Id())
 	if err != nil && !errs.NotFoundError(err) {
@@ -536,6 +560,107 @@ func resourceAliCloudCrInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		logs.AddDebug(action, response, request)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+	}
+
+	// Renewal attributes (renewal_status / renew_period) are updated in place via
+	// the BssOpenApi SetRenewal action instead of forcing a Subscription instance
+	// refund-and-recreate. payment_type remains ForceNew by design.
+	//
+	// When renewal settings are configured explicitly, CreateInstance already
+	// carries them (RenewalStatus / RenewPeriod), and a new resource's prior
+	// state is empty, so during the create-time Update pass
+	// d.HasChange("renewal_status") fires spuriously and would send a second
+	// billing request; callers who can buy the instance but lack
+	// bss:ModifyPrepaidInstanceAutoRenew would fail the apply after a successful
+	// purchase. Guard the whole renewal block with !d.IsNewResource() and let the
+	// remaining post-create initialization run as usual; in-place renewal changes
+	// take effect on subsequent updates.
+	if !d.IsNewResource() {
+		update = false
+		action = "SetRenewal"
+		request = make(map[string]interface{})
+		query = make(map[string]interface{})
+		request["InstanceIDs"] = d.Id()
+		request["ProductCode"] = "acr"
+		request["ProductType"] = "acr_ee_public_cn"
+		if client.IsInternationalAccount() {
+			request["ProductType"] = "acr_ee_public_intl"
+		}
+		request["SubscriptionType"] = d.Get("payment_type")
+		// SetRenewal requires RenewalStatus; only stage the renewal request when a
+		// status is known (config or read-back state), so a create-time Update with
+		// renewal_status omitted but renew_period set does not call SetRenewal with
+		// an empty required parameter.
+		renewalStatus := d.Get("renewal_status").(string)
+		if renewalStatus != "" {
+			if d.HasChange("renewal_status") {
+				update = true
+			}
+			request["RenewalStatus"] = renewalStatus
+			// CR EE instances are monthly subscriptions (the schema exposes no
+			// period-unit attribute), so the renewal period unit is "M" (Month).
+			// SetRenewal requires RenewalPeriodUnit when RenewalStatus is AutoRenewal;
+			// it is optional for ManualRenewal, so it is only set for AutoRenewal.
+			renewalPeriodStaged := false
+			if renewalStatus == "AutoRenewal" {
+				request["RenewalPeriodUnit"] = "M"
+				// RenewalPeriod is meaningful only for AutoRenewal; for ManualRenewal
+				// the API ignores it and retains a dormant RenewalDuration, so it is
+				// only staged for AutoRenewal. GetOk (which excludes the zero value)
+				// plus an explicit > 0 check is used instead of the deprecated
+				// GetOkExists, so an explicitly configured renew_period = 0 is never
+				// sent as RenewalPeriod = 0.
+				if v, ok := d.GetOk("renew_period"); ok && v.(int) > 0 {
+					request["RenewalPeriod"] = v
+					renewalPeriodStaged = true
+				}
+			}
+			if d.HasChange("renew_period") {
+				update = true
+			}
+			// SetRenewal rejects AutoRenewal without a positive RenewalPeriod. When
+			// the renewal request is about to be sent, fail locally with a message
+			// naming the missing attribute instead of sending the incomplete
+			// request and waiting for the server to reject it.
+			if update && renewalStatus == "AutoRenewal" && !renewalPeriodStaged {
+				return errs.WrapError(fmt.Errorf("attribute '%s' is required when '%s' is %v ", "renew_period", "renewal_status", renewalStatus))
+			}
+		}
+		var endpoint string
+		if update {
+			// SetRenewal only flips renewal billing attributes on an instance
+			// that already exists, so it is an idempotent write: run it under
+			// the shared DefaultWritePolicy with SDK auto-retry disabled, so
+			// RetryWithPolicy is the single owner of retry decisions.
+			//
+			// Site correction: a Subscription instance bought while the
+			// account was misjudged as domestic may be billed under the
+			// international product code. The first NotApplicable on a
+			// non-international account switches ProductType to
+			// acr_ee_public_intl and the international BssOpenApi endpoint
+			// exactly once and retries; after the correction (or on a properly
+			// detected international account) NotApplicable is terminal, so
+			// the update fails fast instead of hammering the endpoint without
+			// backoff until the whole Update timeout elapses.
+			siteCorrected := false
+			response, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutUpdate),
+				helper.DefaultWritePolicy().WithExtraRetryable(func(err error) bool {
+					if siteCorrected || client.IsInternationalAccount() || !errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
+						return false
+					}
+					siteCorrected = true
+					request["ProductType"] = "acr_ee_public_intl"
+					endpoint = connectivity.BssOpenAPIEndpointInternational
+					return true
+				}),
+				func() (map[string]interface{}, error) {
+					return client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, query, request, false, endpoint)
+				})
+			logs.AddDebug(action, response, request)
+			if err != nil {
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			}
 		}
 	}
 

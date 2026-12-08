@@ -148,26 +148,26 @@ output "alicloud_wafv3_defense_rule_example_id" {
 
 The following arguments are supported:
 
-* `defense_type` - (Optional) The protection rule type. Value:
+* `defense_type` - (Optional, String) The protection rule type. Value:
   - `template` (default): indicates the template protection rule.
   - `resource`: indicates the rule of the protected object dimension.
-* `instance_id` - (Required) The ID of the Web Application Firewall (WAF) instance.
-* `query` - (Optional) The query condition is converted into a string in JSON format constructed with a series of parameters.
+* `instance_id` - (Required, String) The ID of the Web Application Firewall (WAF) instance.
+* `query` - (Optional, String) The query condition is converted into a string in JSON format constructed with a series of parameters.
 
   -> **NOTE:**  The results of the protection rules vary according to different query conditions. For more information, see **Query parameter description**.
 
-* `rule_type` - (Optional) The protection rule type. Value:
+* `rule_type` - (Optional, String) The protection rule type. Value:
   - `whitelist`: whitelist rules
   - `defense` (default): protection rules
-* `ids` - (Optional, Computed) A list of Defense Rule IDs. The value is formulated as `<instance_id>:<defense_type>:<rule_id>`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `enable_details` - (Optional) Default to `false`. Set it to `true` to call the per-rule `DescribeDefenseRule` API and fetch the full `config` block for each rule.
+* `ids` - (Optional, Computed, List) A list of Defense Rule IDs. The value is formulated as `<instance_id>:<defense_type>:<rule_id>`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` to call the per-rule `DescribeDefenseRule` API and fetch the full `config` block for each rule.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Defense Rule IDs.
+* `ids` - (List) A list of Defense Rule IDs.
 * `rules` - A list of Defense Rule Entries.
 
 ---
@@ -177,16 +177,16 @@ The following attributes are exported in addition to the arguments listed above:
 The rules supports the following attributes:
 
 * `config` - Rule configuration content, in JSON format, constructed with a series of parameters.
-* `defense_origin` - Sources of protection.
-* `defense_scene` - The WAF protection scenario to be created.
-* `defense_type` - The protection rule type.
-* `gmt_modified` - The modification time of the protection rule.
-* `resource` - The protection object corresponding to the rule to be queried.
-* `rule_id` - The protection rule ID.
-* `rule_name` - The rule name.
-* `rule_status` - Protection rule status.
-* `template_id` - The protection template ID of the protection rule to be created.
-* `id` - The ID of the resource supplied above.
+* `defense_origin` - (String) Sources of protection.
+* `defense_scene` - (String) The WAF protection scenario to be created.
+* `defense_type` - (String) The protection rule type.
+* `gmt_modified` - (String) The modification time of the protection rule.
+* `resource` - (String) The protection object corresponding to the rule to be queried.
+* `rule_id` - (Int) The protection rule ID.
+* `rule_name` - (String) The rule name.
+* `rule_status` - (Int) Protection rule status.
+* `template_id` - (Int) The protection template ID of the protection rule to be created.
+* `id` - (String) The ID of the resource supplied above.
 
 ---
 
@@ -194,29 +194,29 @@ The rules supports the following attributes:
 
 The config supports the following attributes:
 
-* `abroad_regions` - The regions outside China from which you want to block requests.
+* `abroad_regions` - (String) The regions outside China from which you want to block requests.
 * `account_identifiers` - The policies for account extraction.
-* `auto_update` - Whether the new Web core protection rules are automatically updated.
-* `bypass_regular_rules` - The list of regular rule IDs that are not detected.
-* `bypass_regular_types` - The regular rule type is not detected.
-* `bypass_tags` - The modules to which the whitelist applies.
-* `cc_effect` - Set the effective range of the speed limit.
-* `cc_status` - Whether to open the speed limit.
-* `cn_regions` - The regions in China from which you want to block requests.
-* `codec_list` - The type to enable decoding.
+* `auto_update` - (Bool) Whether the new Web core protection rules are automatically updated.
+* `bypass_regular_rules` - (Set) The list of regular rule IDs that are not detected.
+* `bypass_regular_types` - (Set) The regular rule type is not detected.
+* `bypass_tags` - (Set) The modules to which the whitelist applies.
+* `cc_effect` - (String) Set the effective range of the speed limit.
+* `cc_status` - (Int) Whether to open the speed limit.
+* `cn_regions` - (String) The regions in China from which you want to block requests.
+* `codec_list` - (Set) The type to enable decoding.
 * `conditions` - The traffic characteristics of ACL, which are described in JSON format.
 * `gray_config` - The canary release configuration for the rule.
-* `gray_status` - Specifies whether to enable canary release for the rule.
-* `mode` - The HTTP flood protection mode.
-* `protocol` - The protocol type of the cached page address.
+* `gray_status` - (Int) Specifies whether to enable canary release for the rule.
+* `mode` - (Int) The HTTP flood protection mode.
+* `protocol` - (String) The protocol type of the cached page address.
 * `rate_limit` - The detailed speed limit configuration, which is described in the JSON string format.
-* `remote_addr` - The IP addresses that you want to add to the blacklist.
-* `rule_action` - Protection rule action.
-* `throttle_threhold` - The throttling threshold.
-* `throttle_type` - The throttling method.
+* `remote_addr` - (Set) The IP addresses that you want to add to the blacklist.
+* `rule_action` - (String) Protection rule action.
+* `throttle_threhold` - (Int) The throttling threshold.
+* `throttle_type` - (String) The throttling method.
 * `time_config` - The scheduled rule configuration.
-* `ua` - The User-Agent string that is allowed for access to the address.
-* `url` - The address of the cached page.
+* `ua` - (String) The User-Agent string that is allowed for access to the address.
+* `url` - (String) The address of the cached page.
 * `waf_base_config` - The configuration of the Web core protection rules to be modified.
 
 ---
@@ -225,11 +225,11 @@ The config supports the following attributes:
 
 The account_identifiers supports the following attributes:
 
-* `decode_type` - The authentication mode.
-* `key` - The field from which you want to extract account information.
-* `position` - The field that stores the decoded account information.
-* `priority` - The priority of the current extraction configuration.
-* `sub_key` - The child match field.
+* `decode_type` - (String) The authentication mode.
+* `key` - (String) The field from which you want to extract account information.
+* `position` - (String) The field that stores the decoded account information.
+* `priority` - (Int) The priority of the current extraction configuration.
+* `sub_key` - (String) The child match field.
 
 ---
 
@@ -237,10 +237,10 @@ The account_identifiers supports the following attributes:
 
 The conditions supports the following attributes:
 
-* `key` - Match field.
-* `op_value` - Logical character.
-* `sub_key` - Custom child match fields.
-* `values` - Match the content and fill in the corresponding content as needed.
+* `key` - (String) Match field.
+* `op_value` - (String) Logical character.
+* `sub_key` - (String) Custom child match fields.
+* `values` - (String) Match the content and fill in the corresponding content as needed.
 
 ---
 
@@ -248,9 +248,9 @@ The conditions supports the following attributes:
 
 The gray_config supports the following attributes:
 
-* `gray_rate` - The percentage of traffic for which the canary release takes effect.
-* `gray_sub_key` - The sub-feature of the statistical object.
-* `gray_target` - The type of the canary release object.
+* `gray_rate` - (Int) The percentage of traffic for which the canary release takes effect.
+* `gray_sub_key` - (String) The sub-feature of the statistical object.
+* `gray_target` - (String) The type of the canary release object.
 
 ---
 
@@ -258,12 +258,12 @@ The gray_config supports the following attributes:
 
 The rate_limit supports the following attributes:
 
-* `interval` - The statistical period, in seconds.
+* `interval` - (Int) The statistical period, in seconds.
 * `status` - Response code frequency setting.
-* `sub_key` - The characteristics of the statistical object.
-* `target` - The type of the statistical object.
-* `threshold` - The maximum number of requests that can be sent from a statistical object.
-* `ttl` - The period of time during which you want the specified action to be valid.
+* `sub_key` - (String) The characteristics of the statistical object.
+* `target` - (String) The type of the statistical object.
+* `threshold` - (Int) The maximum number of requests that can be sent from a statistical object.
+* `ttl` - (Int) The period of time during which you want the specified action to be valid.
 
 ---
 
@@ -271,9 +271,9 @@ The rate_limit supports the following attributes:
 
 The status supports the following attributes:
 
-* `code` - Required.
-* `count` - The threshold for the number of occurrences.
-* `ratio` - The threshold for the proportion of occurrences (percentage).
+* `code` - (Int) Required.
+* `count` - (Int) The threshold for the number of occurrences.
+* `ratio` - (Int) The threshold for the proportion of occurrences (percentage).
 
 ---
 
@@ -282,8 +282,8 @@ The status supports the following attributes:
 The time_config supports the following attributes:
 
 * `time_periods` - The time period during which the rule is effective.
-* `time_scope` - The effective period of the rule.
-* `time_zone` - The time zone in which the rule is effective.
+* `time_scope` - (String) The effective period of the rule.
+* `time_zone` - (Int) The time zone in which the rule is effective.
 * `week_time_periods` - The periodic time period during which the rule is effective.
 
 ---
@@ -292,8 +292,8 @@ The time_config supports the following attributes:
 
 The time_periods supports the following attributes:
 
-* `end` - The end time of the rule.
-* `start` - The start time of the rule.
+* `end` - (Int) The end time of the rule.
+* `start` - (Int) The start time of the rule.
 
 ---
 
@@ -301,7 +301,7 @@ The time_periods supports the following attributes:
 
 The week_time_periods supports the following attributes:
 
-* `day` - The time period of each day when the rule is effective.
+* `day` - (String) The time period of each day when the rule is effective.
 * `day_periods` - The time period of each day when the rule is effective.
 
 ---
@@ -310,8 +310,8 @@ The week_time_periods supports the following attributes:
 
 The day_periods supports the following attributes:
 
-* `end` - The end time of each day when the rule is effective.
-* `start` - The start time of each day when the rule is effective.
+* `end` - (Int) The end time of each day when the rule is effective.
+* `start` - (Int) The start time of each day when the rule is effective.
 
 ---
 
@@ -319,9 +319,9 @@ The day_periods supports the following attributes:
 
 The waf_base_config supports the following attributes:
 
-* `rule_batch_operation_config` - The batch operation on rules.
+* `rule_batch_operation_config` - (String) The batch operation on rules.
 * `rule_detail` - The configuration of the Web core protection rules to be modified.
-* `rule_type` - The type of the rule.
+* `rule_type` - (String) The type of the rule.
 
 ---
 
@@ -329,6 +329,6 @@ The waf_base_config supports the following attributes:
 
 The rule_detail supports the following attributes:
 
-* `rule_action` - Web core protection rule action.
-* `rule_id` - The ID of the core Web protection rule.
-* `rule_status` - The status of Web core protection rules.
+* `rule_action` - (String) Web core protection rule action.
+* `rule_id` - (String) The ID of the core Web protection rule.
+* `rule_status` - (Int) The status of Web core protection rules.

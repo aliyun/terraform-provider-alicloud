@@ -49,19 +49,19 @@ resource "alicloud_nas_auto_snapshot_policy" "default" {
 
 The following arguments are supported:
 
-* `auto_snapshot_policy_name` - (Optional) The name of the automatic snapshot policy. Limits:
+* `auto_snapshot_policy_name` - (Optional, String) The name of the automatic snapshot policy. Limits:
   - The name must be `2` to `128` characters in length,
   - The name must start with a letter.
   - The name can contain digits, colons (:), underscores (_), and hyphens (-). The name cannot start with `http://` or `https://`.
   - The value of this parameter is empty by default.
-* `file_system_type` - (Optional, ForceNew, Computed, Available since v1.223.2) The file system type.
-* `repeat_weekdays` - (Required) The day on which an auto snapshot is created.
+* `file_system_type` - (Optional, ForceNew, Computed, String, Available since v1.223.2) The file system type.
+* `repeat_weekdays` - (Required, Set) The day on which an auto snapshot is created.
   - A maximum of 7 time points can be selected.
   - The format is  an JSON array of ["1", "2", … "7"]  and the time points are separated by commas (,).
-* `retention_days` - (Optional, Computed) The number of days for which you want to retain auto snapshots. Unit: days. Valid values:
+* `retention_days` - (Optional, Computed, Int) The number of days for which you want to retain auto snapshots. Unit: days. Valid values:
   - `-1`: the default value. Auto snapshots are permanently retained. After the number of auto snapshots exceeds the upper limit, the earliest auto snapshot is automatically deleted.
   - `1` to `65536`: Auto snapshots are retained for the specified days. After the retention period of auto snapshots expires, the auto snapshots are automatically deleted.
-* `time_points` - (Required) The point in time at which an auto snapshot is created.
+* `time_points` - (Required, Set) The point in time at which an auto snapshot is created.
   - A maximum of 24 time points can be selected.
   - The format is  an JSON array of ["0", "1", … "23"] and the time points are separated by commas (,).
 
@@ -70,8 +70,8 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Creation time.
-* `status` - The status of the automatic snapshot policy.
+* `create_time` - (String) Creation time.
+* `status` - (String) The status of the automatic snapshot policy.
 
 ## Timeouts
 

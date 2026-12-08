@@ -48,12 +48,12 @@ resource "alicloud_polardb_global_security_ip_group" "default" {
 
 The following arguments are supported:
 
-* `global_ip_group_name` - (Required) The name of the IP whitelist template. The name of the IP whitelist template must meet the following requirements:
+* `global_ip_group_name` - (Required, String) The name of the IP whitelist template. The name of the IP whitelist template must meet the following requirements:
 
   - The name can contain lowercase letters, digits, and underscores (\_).
   - The name must start with a letter and end with a letter or digit.
   - The name must be 2 to 120 characters in length.
-* `global_ip_list` - (Required) The IP address in the whitelist template.
+* `global_ip_list` - (Required, String) The IP address in the whitelist template.
 
   -> **NOTE:**   Multiple IP addresses are separated by commas (,). You can create up to 1,000 IP addresses or CIDR blocks for all IP whitelists.
 
@@ -62,7 +62,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `region_id` - The region ID of the IP whitelist template.
+* `region_id` - (String) The region ID of the IP whitelist template.
 
 ## Timeouts
 

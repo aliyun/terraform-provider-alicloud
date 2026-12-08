@@ -528,6 +528,10 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 		config.CdnEndpoint = strings.TrimSpace(endpoints["cdn"].(string))
 		config.KmsEndpoint = strings.TrimSpace(endpoints["kms"].(string))
 		config.OtsEndpoint = strings.TrimSpace(endpoints["ots"].(string))
+		config.OtsOpenapiEndpoint = strings.TrimSpace(endpoints["ots_openapi"].(string))
+		if err := connectivity.ValidateOtsOpenapiEndpoint(config.OtsOpenapiEndpoint); err != nil {
+			return nil, diag.FromErr(err)
+		}
 		config.CmsEndpoint = strings.TrimSpace(endpoints["cms"].(string))
 		config.PvtzEndpoint = strings.TrimSpace(endpoints["pvtz"].(string))
 		config.StsEndpoint = strings.TrimSpace(endpoints["sts"].(string))
@@ -785,7 +789,9 @@ func init() {
 
 		"kms_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom KMS endpoints.",
 
-		"ots_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom Table Store endpoints.",
+		"ots_endpoint": "Use this to override the endpoint of the Table Store data requests. The endpoint is used exactly as given, so a custom DNS, CNAME, or reverse proxy endpoint such as `ots-proxy.example.com:8443/api` keeps its scheme, port, and path and is not modified; an endpoint that already addresses one instance must simply point at that instance. Two forms identify a shared regional host and are expanded for each instance instead: an endpoint containing the `{instance}` placeholder, so `https://{instance}.ots.example.com:8443/api` is used as `https://myinstance.ots.example.com:8443/api` for the instance `myinstance`, and the official regional shared host `{region}.ots.aliyuncs.com`, so `cn-hangzhou.ots.aliyuncs.com` is used as `myinstance.cn-hangzhou.ots.aliyuncs.com`. When this is not set, the endpoint is resolved from the `OTS_ENDPOINT` environment variable or the local endpoint file, and falls back to `{instance}.{region}.ots.aliyuncs.com` when neither provides one. Use `ots_openapi` to override the OTS openapi endpoint. Without it, the VPC attachment calls of `alicloud_ots_instance_attachment` fall back to this endpoint, and the instance lifecycle calls also fall back to it whenever it names a custom site and they sign with V4 (`sign_version` default `v4` with `ots` not overridden to `v1`; the legacy V1 chain has no such fallback), so a private deployment whose openapi is reachable only through the site keeps working with only `ots` set; the two shared regional host forms described above — the `{instance}` template and the official regional shared host — address the data plane only, so they do not move the openapi, which keeps resolving its default `tablestore.{region}.aliyuncs.com` host. Set `ots_openapi` to move all instance openapi calls to one host. When this endpoint is used as the OTS openapi fallback, only the host and an optional port are accepted, so path, query, fragment, and userinfo components are rejected with an error.",
+
+		"ots_openapi_endpoint": "Use this to override the endpoint of the OTS openapi requests, which are published under the `tablestore` product code. It's typically used to connect to custom Table Store openapi endpoints. Only the host and an optional port are used, so a URL scheme is ignored, path, query, fragment, and userinfo components are rejected with an error, and an IPv4 or IPv6 endpoint is used unchanged without any instance name prefix. The same host-only rule applies when the endpoint is resolved from the `OTS_ENDPOINT` or `TABLESTORE_ENDPOINT` environment variables, the local endpoint file, or the `ots` endpoint fallback, so those components are rejected there as well. The Table Store data requests use the `ots` endpoint instead.",
 
 		"cms_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom Cloud Monitor endpoints.",
 
@@ -2052,6 +2058,13 @@ func endpointsSchema() *schema.Schema {
 					Description: descriptions["ots_endpoint"],
 				},
 
+				"ots_openapi": {
+					Type:        schema.TypeString,
+					Optional:    true,
+					Default:     "",
+					Description: descriptions["ots_openapi_endpoint"],
+				},
+
 				"cms": {
 					Type:        schema.TypeString,
 					Optional:    true,
@@ -2288,6 +2301,7 @@ func endpointsToHash(v interface{}) int {
 	buf.WriteString(fmt.Sprintf("%s-", m["cdn"].(string)))
 	buf.WriteString(fmt.Sprintf("%s-", m["kms"].(string)))
 	buf.WriteString(fmt.Sprintf("%s-", m["ots"].(string)))
+	buf.WriteString(fmt.Sprintf("%s-", m["ots_openapi"].(string)))
 	buf.WriteString(fmt.Sprintf("%s-", m["cms"].(string)))
 	buf.WriteString(fmt.Sprintf("%s-", m["pvtz"].(string)))
 	buf.WriteString(fmt.Sprintf("%s-", m["sts"].(string)))
@@ -2708,21 +2722,69 @@ func newCredentialsURICredential(credentialsURI, expiration string, readTimeoutM
 	return provider
 }
 
+// moduleRecord mirrors the fields of a .terraform/modules/modules.json entry
+// that getModuleAddr consumes. modulesMeta only fixes the outer shape; each
+// record is decoded separately so a single malformed entry (null element,
+// non-object element, non-string Source/Version) can be skipped without
+// dropping the whole auxiliary user-agent contribution.
+//
+// The upstream entry layout comes from the modsdir manifest written by
+// Terraform/OpenTofu themselves:
+//   - https://github.com/hashicorp/terraform/blob/v0.12.31/internal/modsdir/manifest.go#L18-L54
+//   - https://github.com/hashicorp/terraform/blob/v1.5.7/internal/modsdir/manifest.go#L22-L65
+//   - https://github.com/opentofu/opentofu/blob/v1.8.0/internal/modsdir/manifest.go#L23-L66
+//
+// This is a read-only minimal projection of that layout, consumed solely for
+// the auxiliary user-agent module info: it decodes just Source and Version,
+// and encoding/json ignores unknown fields on decode, so Key, Dir, and any
+// future extension fields have no effect here. modules.json is not a public,
+// stable protocol — its writers live in an internal package of
+// Terraform/OpenTofu and the format may evolve — so a shape this projection
+// cannot understand degrades to skipping the contribution, never to failing
+// provider configure.
+type moduleRecord struct {
+	Source  string `json:"Source"`
+	Version string `json:"Version"`
+}
+
+// modulesMeta fixes only the outer shape of modules.json: upstream manifests
+// serialize their records under the single "Modules" JSON key (see the
+// moduleRecord sources above). Modules is a []json.RawMessage so each record
+// decodes independently and one malformed entry cannot drop the rest. As with
+// moduleRecord, this is a read-only projection for the auxiliary user-agent
+// module info only: unknown root-level fields are ignored by encoding/json,
+// and modules.json is not a public, stable protocol.
+type modulesMeta struct {
+	Modules []json.RawMessage `json:"Modules"`
+}
+
 func getModuleAddr() string {
-	moduleMeta := make(map[string]interface{})
 	str, err := os.ReadFile(".terraform/modules/modules.json")
 	if err != nil {
 		return ""
 	}
-	err = json.Unmarshal(str, &moduleMeta)
-	if err != nil || len(moduleMeta) < 1 || moduleMeta["Modules"] == nil {
+	var meta modulesMeta
+	if err := json.Unmarshal(str, &meta); err != nil {
+		// Corrupted or incompatible module metadata must not break provider
+		// configure; skip the auxiliary user-agent contribution instead.
+		log.Printf("[DEBUG] failed to parse .terraform/modules/modules.json, skip module addresses: %v", err)
 		return ""
 	}
 	var result string
-	for _, m := range moduleMeta["Modules"].([]interface{}) {
-		module := m.(map[string]interface{})
-		moduleSource := fmt.Sprint(module["Source"])
-		moduleVersion := fmt.Sprint(module["Version"])
+	for _, raw := range meta.Modules {
+		var module moduleRecord
+		if err := json.Unmarshal(raw, &module); err != nil {
+			// Skip malformed records and keep the well-formed ones instead of
+			// failing the whole contribution on a single bad entry.
+			continue
+		}
+		moduleSource := module.Source
+		moduleVersion := module.Version
+		if moduleVersion == "" {
+			// Missing version makes the "name/version" UA entry unparseable
+			// downstream; skip the record instead.
+			continue
+		}
 		if strings.HasPrefix(moduleSource, "registry.terraform.io/") {
 			parts := strings.Split(moduleSource, "/")
 			if len(parts) == 4 {

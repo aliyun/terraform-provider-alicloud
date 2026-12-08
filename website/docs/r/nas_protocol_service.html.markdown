@@ -77,7 +77,7 @@ resource "alicloud_nas_protocol_service" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) Description of the agreement service.
+* `description` - (Optional, String) Description of the agreement service.
 
 Limitations:
 
@@ -85,7 +85,7 @@ Limitations:
 - It must start with an uppercase or lowercase letter or Chinese, and cannot start with `http://` and `https://`.
 - Can contain numbers, colons (:), underscores (_), or dashes (-).
 
-* `dry_run` - (Optional) Whether to PreCheck the creation request.
+* `dry_run` - (Optional, Bool) Whether to PreCheck the creation request.
 
 The pre-check operation helps you check the validity of parameters and dependency conditions, and does not actually create an instance, nor does it incur costs.
 
@@ -96,28 +96,28 @@ Value:
 
 -> **NOTE:** This parameter only applies during resource creation, update or deletion. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `file_system_id` - (Required, ForceNew) The ID of the file system.
-* `protocol_spec` - (Required, ForceNew) The specification of the protocol machine cluster.
+* `file_system_id` - (Required, ForceNew, String) The ID of the file system.
+* `protocol_spec` - (Required, ForceNew, String) The specification of the protocol machine cluster.
   - Value range: General、CL1、CL2
   - Default value: `General`
 * `protocol_throughput` - (Optional, ForceNew, Computed, Int) The throughput of the protocol service. Unit: MB/s.
-* `protocol_type` - (Required, ForceNew) The protocol type supported by the protocol service.
+* `protocol_type` - (Required, ForceNew, String) The protocol type supported by the protocol service.
 
 Value range:
 
 - NFS: Protocol Service supports NFS protocol access.
 
-* `vswitch_id` - (Optional, ForceNew) The VSwitchId of the protocol service.
-* `vpc_id` - (Optional, ForceNew) The VpcId of the protocol service, which must be consistent with the VPC of the file system.
+* `vswitch_id` - (Optional, ForceNew, String) The VSwitchId of the protocol service.
+* `vpc_id` - (Optional, ForceNew, String) The VpcId of the protocol service, which must be consistent with the VPC of the file system.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<file_system_id>:<protocol_service_id>`.
-* `create_time` - The time when the protocol server service was created. The UTC time.
-* `protocol_service_id` - Protocol Service ID
-* `status` - Agreement service status.
+* `create_time` - (String) The time when the protocol server service was created. The UTC time.
+* `protocol_service_id` - (String) Protocol Service ID
+* `status` - (String) Agreement service status.
 
 ## Timeouts
 

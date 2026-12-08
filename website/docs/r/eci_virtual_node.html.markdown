@@ -82,18 +82,18 @@ resource "alicloud_eci_virtual_node" "default" {
 
 The following arguments are supported:
 
-* `eip_instance_id` - (Optional, ForceNew) The Id of eip.
-* `enable_public_network` - (Optional, ForceNew) Whether to enable public network.
+* `eip_instance_id` - (Optional, ForceNew, Computed, String) The Id of eip.
+* `enable_public_network` - (Optional, ForceNew, Bool) Whether to enable public network.
 
   -> **NOTE:** If `eip_instance_id` is not configured and `enable_public_network` is true, the system will create an elastic public network IP.
-* `kube_config` - (Required) The kube config for the k8s cluster. It needs to be connected after Base64 encoding.
-* `resource_group_id` - (Optional, ForceNew) The resource group ID.
-* `security_group_id` - (Required, ForceNew) The security group ID.
-* `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
+* `kube_config` - (Required, String) The kube config for the k8s cluster. It needs to be connected after Base64 encoding.
+* `resource_group_id` - (Optional, ForceNew, String) The resource group ID.
+* `security_group_id` - (Required, ForceNew, String) The security group ID.
+* `tags` - (Optional, ForceNew, Map) A mapping of tags to assign to the resource.
 * `taints` - (Optional) The taint. See [`taints`](#taints) below.
-* `virtual_node_name` - (Optional, ForceNew) The name of the virtual node. The length of the name is limited to `2` to `128` characters. It can contain uppercase and lowercase letters, Chinese characters, numbers, half-width colon (:), underscores (_), or hyphens (-), and must start with letters.
-* `vswitch_id` - (Required, ForceNew) The vswitch id.
-* `zone_id` - (Optional, ForceNew) The Zone.
+* `virtual_node_name` - (Optional, ForceNew, String) The name of the virtual node. The length of the name is limited to `2` to `128` characters. It can contain uppercase and lowercase letters, Chinese characters, numbers, half-width colon (:), underscores (_), or hyphens (-), and must start with letters.
+* `vswitch_id` - (Required, ForceNew, String) The vswitch id.
+* `zone_id` - (Optional, ForceNew, Computed, String) The Zone.
 
 ---
 
@@ -101,16 +101,16 @@ The following arguments are supported:
 
 The taints supports the following:
 
-* `effect` - (Optional) The effect of the taint. Valid values: `NoSchedule`, `NoExecute` and `PreferNoSchedule`.
-* `key` - (Optional) The key of the taint.
-* `value` - (Optional) The value of the taint.
+* `effect` - (Optional, String) The effect of the taint. Valid values: `NoSchedule`, `NoExecute` and `PreferNoSchedule`.
+* `key` - (Optional, String) The key of the taint.
+* `value` - (Optional, String) The value of the taint.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Virtual Node.
-* `status` - The Status of the virtual node. Valid values: `Cleaned`, `Failed`, `Pending`, `Ready`.
+* `status` - (String) The Status of the virtual node. Valid values: `Cleaned`, `Failed`, `Pending`, `Ready`.
 
 ## Timeouts
 

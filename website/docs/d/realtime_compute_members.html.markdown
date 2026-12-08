@@ -89,10 +89,10 @@ output "realtime_compute_members_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Member IDs. It formats as `<resource_id>:<namespace>:<member>`.
-* `namespace` - (Required) The name of the namespace.
-* `resource_id` - (Required) The workspace ID.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Member IDs. It formats as `<resource_id>:<namespace>:<member>`.
+* `namespace` - (Required, String) The name of the namespace.
+* `resource_id` - (Required, String) The workspace ID.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -106,8 +106,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The members supports the following attributes:
 
-* `id` - The ID of the Member.
-* `resource_id` - The workspace ID.
-* `namespace` - The name of the namespace.
-* `member` - The member UID.
-* `role` - The member role.
+* `id` - (String) The ID of the Member.
+* `resource_id` - (String) The workspace ID.
+* `namespace` - (String) The name of the namespace.
+* `member` - (String) The member UID.
+* `role` - (String) The member role.

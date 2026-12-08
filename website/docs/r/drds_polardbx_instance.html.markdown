@@ -65,53 +65,53 @@ resource "alicloud_drds_polardbx_instance" "default" {
 
 The following arguments are supported:
 
-* `cn_class` - (Required) Compute node (CN) specifications. Since v1.285.0 the field is mutable and supports in-place class change. Refer to the `CnClass` parameter in the [CreateDBInstance API reference](https://www.alibabacloud.com/help/en/polardb/polardb-for-xscale/api-createdbinstance-1) for the list of valid values.
+* `cn_class` - (Required, String) Compute node (CN) specifications. Since v1.285.0 the field is mutable and supports in-place class change. Refer to the `CnClass` parameter in the [CreateDBInstance API reference](https://www.alibabacloud.com/help/en/polardb/polardb-for-xscale/api-createdbinstance-1) for the list of valid values.
 * `cn_node_count` - (Required, Int) Number of computing nodes.
-* `description` - (Optional, Available since v1.268.0) Instance remarks
-* `dn_class` - (Required) Storage node (DN) specifications. Since v1.285.0 the field is mutable and supports in-place class change. Refer to the `DnClass` parameter in the [CreateDBInstance API reference](https://www.alibabacloud.com/help/en/polardb/polardb-for-xscale/api-createdbinstance-1) for the list of valid values.
+* `description` - (Optional, String, Available since v1.268.0) Instance remarks
+* `dn_class` - (Required, String) Storage node (DN) specifications. Since v1.285.0 the field is mutable and supports in-place class change. Refer to the `DnClass` parameter in the [CreateDBInstance API reference](https://www.alibabacloud.com/help/en/polardb/polardb-for-xscale/api-createdbinstance-1) for the list of valid values.
 * `dn_node_count` - (Required, Int) The number of storage nodes.
-* `dn_storage_space` - (Optional, Computed, Available since v1.285.0) Storage space per storage node, in GB. Only applicable when `storage_type` is `cloud_auto`; leave unset for `custom_local_ssd` instances. Since v1.285.0 the field is mutable and supports in-place resize.
-* `engine_version` - (Optional, ForceNew, Computed, Available since v1.268.0) Engine version, default 5.7
-* `is_read_db_instance` - (Optional, Available since v1.268.0) Whether the instance is read-only.
+* `dn_storage_space` - (Optional, Computed, String, Available since v1.285.0) Storage space per storage node, in GB. Only applicable when `storage_type` is `cloud_auto`; leave unset for `custom_local_ssd` instances. Since v1.285.0 the field is mutable and supports in-place resize.
+* `engine_version` - (Optional, ForceNew, Computed, String, Available since v1.268.0) Engine version, default 5.7
+* `is_read_db_instance` - (Optional, Bool, Available since v1.268.0) Whether the instance is read-only.
   - `true`: Yes
   - `false`: No
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `primary_db_instance_name` - (Optional, Available since v1.268.0) If the instance is a read-only instance, you must specify the primary instance.
+* `primary_db_instance_name` - (Optional, String, Available since v1.268.0) If the instance is a read-only instance, you must specify the primary instance.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `primary_zone` - (Required, ForceNew) Primary Availability Zone.
-* `resource_group_id` - (Optional, Computed) The resource group ID can be empty. This parameter is not supported for the time being.
-* `secondary_zone` - (Optional, ForceNew) Secondary availability zone.
-* `specified_dn_scale` - (Optional, Available since v1.285.0) Whether the storage node specification is customized per DN during a class change. Used together with `specified_dn_spec_map_json`.
-* `specified_dn_spec_map_json` - (Optional, Available since v1.285.0) JSON string describing the per-DN target specification during a class change.
-* `storage_type` - (Optional, ForceNew, Computed, Available since v1.285.0) Storage type of the instance. Valid values:
+* `primary_zone` - (Required, ForceNew, String) Primary Availability Zone.
+* `resource_group_id` - (Optional, Computed, String) The resource group ID can be empty. This parameter is not supported for the time being.
+* `secondary_zone` - (Optional, ForceNew, String) Secondary availability zone.
+* `specified_dn_scale` - (Optional, Bool, Available since v1.285.0) Whether the storage node specification is customized per DN during a class change. Used together with `specified_dn_spec_map_json`.
+* `specified_dn_spec_map_json` - (Optional, String, Available since v1.285.0) JSON string describing the per-DN target specification during a class change.
+* `storage_type` - (Optional, ForceNew, Computed, String, Available since v1.285.0) Storage type of the instance. Valid values:
   - `custom_local_ssd`: local disk;
   - `cloud_auto`: cloud disk.
-* `switch_time` - (Optional, Available since v1.285.0) Scheduled switch start time in `yyyy-MM-ddTHH:mm:ssZ` (UTC); the actual switch runs during `[T, T + 30m]`.
-* `switch_time_mode` - (Optional, Available since v1.285.0) Effective time policy applied to a class change. Valid values:
+* `switch_time` - (Optional, String, Available since v1.285.0) Scheduled switch start time in `yyyy-MM-ddTHH:mm:ssZ` (UTC); the actual switch runs during `[T, T + 30m]`.
+* `switch_time_mode` - (Optional, String, Available since v1.285.0) Effective time policy applied to a class change. Valid values:
   - `0`: apply immediately;
   - `1`: apply in the maintenance window.
 
   -> **NOTE:** `specified_dn_scale`, `specified_dn_spec_map_json`, `switch_time_mode` and `switch_time` are auxiliary parameters attached to a class change. They only take effect when one of `cn_class`, `dn_class` or `dn_storage_space` also changes; modifying only these four fields in isolation is silently ignored on Update.
 
-* `tertiary_zone` - (Optional, ForceNew) Third Availability Zone.
-* `topology_type` - (Required, ForceNew) Topology type:
+* `tertiary_zone` - (Optional, ForceNew, String) Third Availability Zone.
+* `topology_type` - (Required, ForceNew, String) Topology type:
   - `3azones`: three available areas;
   - `1azone`: Single zone.
-* `vswitch_id` - (Required, ForceNew) The ID of the virtual switch.
-* `vpc_id` - (Required, ForceNew) The VPC ID.
+* `vswitch_id` - (Required, ForceNew, String) The ID of the virtual switch.
+* `vpc_id` - (Required, ForceNew, String) The VPC ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `region_id` - The region ID of the resource
-* `status` - The status of the resource
+* `create_time` - (String) The creation time of the resource
+* `region_id` - (String) The region ID of the resource
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

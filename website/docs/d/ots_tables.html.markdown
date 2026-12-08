@@ -31,17 +31,17 @@ output "first_table_id" {
 
 The following arguments are supported:
 
-* `instance_name` - (Required) The name of OTS instance.
-* `ids` - (Optional) A list of table IDs.
-* `name_regex` - (Optional) A regex string to filter results by table name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `instance_name` - (Required, String) The name of OTS instance.
+* `ids` - (Optional, Computed, List) A list of table IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by table name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of table IDs.
-* `names` - A list of table names.
+* `ids` - (List) A list of table IDs.
+* `names` - (List) A list of table names.
 * `tables` - A list of tables.
 
 ---
@@ -50,13 +50,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The tables supports the following attributes:
 
-* `id` - ID of the table. The value is `<instance_name>:<table_name>`.
-* `instance_name` - The OTS instance name.
-* `table_name` - The table name of the OTS which could not be changed.
+* `id` - (String) ID of the table. The value is `<instance_name>:<table_name>`.
+* `instance_name` - (String) The OTS instance name.
+* `table_name` - (String) The table name of the OTS which could not be changed.
 * `primary_key` - The property of `TableMeta` which indicates the structure information of a table.
 * `defined_column` - The property of `TableMeta` which indicates the structure information of a table.
-* `time_to_live` - The retention time of data stored in this table.
-* `max_version` - The maximum number of versions stored in this table.
+* `time_to_live` - (Int) The retention time of data stored in this table.
+* `max_version` - (Int) The maximum number of versions stored in this table.
 
 ---
 
@@ -64,8 +64,8 @@ The tables supports the following attributes:
 
 The primary_key supports the following attributes:
 
-* `name` - Name for primary key.
-* `type` - Type for primary key. `Integer`, `String` or `Binary` is allowed.
+* `name` - (String) Name for primary key.
+* `type` - (String) Type for primary key. `Integer`, `String` or `Binary` is allowed.
 
 ---
 
@@ -73,5 +73,5 @@ The primary_key supports the following attributes:
 
 The defined_column supports the following attributes:
 
-* `name` - Name for defined column.
-* `type` - Type for defined column. `Integer`, `String`, `Binary`, `Double` or `Boolean` is allowed.
+* `name` - (String) Name for defined column.
+* `type` - (String) Type for defined column. `Integer`, `String`, `Binary`, `Double` or `Boolean` is allowed.

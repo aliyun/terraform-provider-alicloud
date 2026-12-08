@@ -107,17 +107,17 @@ resource "alicloud_cen_transit_router_multicast_domain_peer_member" "default" {
 
 The following arguments are supported:
 
-* `group_ip_address` - (Required, ForceNew) The IP address of the multicast group to which the multicast member belongs. Value range: **224.0.0.1** to **239.255.255.254**.If the multicast group you specified does not exist in the current multicast domain, the system will automatically create a new multicast group for you in the current multicast domain.
-* `transit_router_multicast_domain_id` - (Required, ForceNew) The ID of the multicast domain to which the multicast member belongs.
-* `peer_transit_router_multicast_domain_id` - (Required, ForceNew) The IDs of the inter-region multicast domains.
-* `dry_run` - (Optional) Specifies whether only to precheck the request.
+* `group_ip_address` - (Required, ForceNew, String) The IP address of the multicast group to which the multicast member belongs. Value range: **224.0.0.1** to **239.255.255.254**.If the multicast group you specified does not exist in the current multicast domain, the system will automatically create a new multicast group for you in the current multicast domain.
+* `transit_router_multicast_domain_id` - (Required, ForceNew, String) The ID of the multicast domain to which the multicast member belongs.
+* `peer_transit_router_multicast_domain_id` - (Required, ForceNew, String) The IDs of the inter-region multicast domains.
+* `dry_run` - (Optional, Bool) Specifies whether only to precheck the request.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above.The value is formulated as `<transit_router_multicast_domain_id>:<group_ip_address>:<peer_transit_router_multicast_domain_id>`.
-* `status` - The status of the multicast resource. Valid values:
+* `status` - (String) The status of the multicast resource. Valid values:
   - Registering: being created
   - Registered: available
   - Deregistering: being deleted

@@ -65,8 +65,8 @@ resource "alicloud_fcv3_vpc_binding" "default" {
 
 The following arguments are supported:
 
-* `function_name` - (Required, ForceNew) Function Name
-* `vpc_id` - (Optional, ForceNew, Computed) VPC instance ID
+* `function_name` - (Required, ForceNew, String) Function Name
+* `vpc_id` - (Optional, ForceNew, Computed, String) VPC instance ID
 
 ## Attributes Reference
 

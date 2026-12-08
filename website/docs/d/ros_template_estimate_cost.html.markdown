@@ -89,23 +89,23 @@ To estimate the cost of a template scratch, specify `template_scratch_id` with `
 
 The following arguments are supported:
 
-* `template_body` - (Optional) The ROS template body that contains the resources to estimate. Exactly one of `template_body`, `template_url`, `template_id` and `template_scratch_id` must be specified.
-* `template_url` - (Optional) The URL of the template that contains the resources to estimate, up to 536,870,912 Bytes in length. Exactly one of `template_body`, `template_url`, `template_id` and `template_scratch_id` must be specified.
-* `template_id` - (Optional) The ID of the template that contains the resources to estimate, with a maximum length of 200 characters. Exactly one of `template_body`, `template_url`, `template_id` and `template_scratch_id` must be specified.
-* `template_version` - (Optional) The version of the template. If this parameter is not specified, the default template version is used.
-* `template_scratch_id` - (Optional) The ID of the template scratch. Template scratches of the `ResourceImport` type are not supported. Exactly one of `template_body`, `template_url`, `template_id` and `template_scratch_id` must be specified.
-* `template_scratch_region_id` - (Optional) The region of the template scratch. This parameter takes effect only when `template_scratch_id` is specified.
-* `stack_id` - (Optional) The ID of the stack for the reconfiguration inquiry. When specified, the inquiry estimates the price of reconfiguring this stack towards the specified template; a template is still required. If this parameter is not specified, the inquiry estimates the cost of a new resource stack.
-* `client_token` - (Optional) The idempotency token that is used to guarantee the idempotency of the inquiry request.
+* `template_body` - (Optional, String) The ROS template body that contains the resources to estimate. Exactly one of `template_body`, `template_url`, `template_id` and `template_scratch_id` must be specified.
+* `template_url` - (Optional, String) The URL of the template that contains the resources to estimate, up to 536,870,912 Bytes in length. Exactly one of `template_body`, `template_url`, `template_id` and `template_scratch_id` must be specified.
+* `template_id` - (Optional, String) The ID of the template that contains the resources to estimate, with a maximum length of 200 characters. Exactly one of `template_body`, `template_url`, `template_id` and `template_scratch_id` must be specified.
+* `template_version` - (Optional, String) The version of the template. If this parameter is not specified, the default template version is used.
+* `template_scratch_id` - (Optional, String) The ID of the template scratch. Template scratches of the `ResourceImport` type are not supported. Exactly one of `template_body`, `template_url`, `template_id` and `template_scratch_id` must be specified.
+* `template_scratch_region_id` - (Optional, String) The region of the template scratch. This parameter takes effect only when `template_scratch_id` is specified.
+* `stack_id` - (Optional, String) The ID of the stack for the reconfiguration inquiry. When specified, the inquiry estimates the price of reconfiguring this stack towards the specified template; a template is still required. If this parameter is not specified, the inquiry estimates the cost of a new resource stack.
+* `client_token` - (Optional, String) The idempotency token that is used to guarantee the idempotency of the inquiry request.
 * `parameters` - (Optional) The parameters of the template, up to 200 entries. See [`parameters`](#parameters) below.
-* `output_file` - (Optional) The local path where the inquiry result is saved in JSON format.
+* `output_file` - (Optional, String) The local path where the inquiry result is saved in JSON format.
 
 ### `parameters`
 
 The parameters support the following:
 
-* `parameter_key` - (Required) The name of the template parameter.
-* `parameter_value` - (Required) The value of the template parameter.
+* `parameter_key` - (Optional, String) The name of the template parameter.
+* `parameter_value` - (Optional, String) The value of the template parameter.
 
 ## Attributes Reference
 
@@ -118,16 +118,16 @@ The following attributes are exported:
 
 The inquiry results support the following:
 
-* `logical_id` - The logical resource ID declared in the template.
-* `type` - The resource type declared in the template.
-* `success` - Whether the inquiry of the resource succeeded.
+* `logical_id` - (String) The logical resource ID declared in the template.
+* `type` - (String) The resource type declared in the template.
+* `success` - (Bool) Whether the inquiry of the resource succeeded.
 * `result` - The inquiry result of the resource. See [`result`](#resources-result) below.
 
 ### `resources-result`
 
 The inquiry result supports the following:
 
-* `inquiry_type` - The type of the inquiry. Valid values: `Buy` and `ModificationBuy`.
+* `inquiry_type` - (String) The type of the inquiry. Valid values: `Buy` and `ModificationBuy`.
 * `order` - The order of the resource. See [`order`](#resources-result-order) below.
 * `order_supplement` - The supplementary order information of the resource. See [`order_supplement`](#resources-result-order_supplement) below.
 * `rules` - The pricing rules of the resource. See [`rules`](#resources-result-rules) below.
@@ -136,27 +136,27 @@ The inquiry result supports the following:
 
 The order supports the following:
 
-* `currency` - The currency of the order amounts.
-* `original_amount` - The original amount of the order.
-* `discount_amount` - The discount amount of the order.
-* `trade_amount` - The amount that is actually payable for the order.
-* `tax_amount` - The tax amount of the order.
-* `rule_ids` - The IDs of the pricing rules that the order applied.
+* `currency` - (String) The currency of the order amounts.
+* `original_amount` - (Float) The original amount of the order.
+* `discount_amount` - (Float) The discount amount of the order.
+* `trade_amount` - (Float) The amount that is actually payable for the order.
+* `tax_amount` - (Float) The tax amount of the order.
+* `rule_ids` - (List) The IDs of the pricing rules that the order applied.
 
 ### `resources-result-order_supplement`
 
 The order supplement supports the following:
 
-* `auto_renew` - Whether the order renews automatically.
-* `charge_type` - The billing method of the order.
-* `period` - The subscription period of the order.
-* `period_unit` - The unit of the subscription period.
-* `price_type` - The price type of the order.
-* `quantity` - The purchased quantity of the resource.
+* `auto_renew` - (Bool) Whether the order renews automatically.
+* `charge_type` - (String) The billing method of the order.
+* `period` - (Int) The subscription period of the order.
+* `period_unit` - (String) The unit of the subscription period.
+* `price_type` - (String) The price type of the order.
+* `quantity` - (Int) The purchased quantity of the resource.
 
 ### `resources-result-rules`
 
 The rules support the following:
 
-* `name` - The name of the pricing rule.
-* `rule_desc_id` - The description ID of the pricing rule.
+* `name` - (String) The name of the pricing rule.
+* `rule_desc_id` - (Int) The description ID of the pricing rule.

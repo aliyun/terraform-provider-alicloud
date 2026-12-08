@@ -32,20 +32,20 @@ output "first_ecs_command_id" {
 
 The following arguments are supported:
 
-* `content_encoding` - (Optional) The Base64-encoded content of the command.
-* `description` - (Optional) The description of command.
-* `ids` - (Optional, Computed)  A list of Command IDs.
-* `name` - (Optional) The name of the command.
-* `name_regex` - (Optional) A regex string to filter results by Command name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `command_provider` - (Optional) Public order provider.
-* `type` - (Optional) The command type. Valid Values: `RunBatScript`, `RunPowerShellScript` and `RunShellScript`.
+* `content_encoding` - (Optional, String) The Base64-encoded content of the command.
+* `description` - (Optional, String) The description of command.
+* `ids` - (Optional, Computed, List)  A list of Command IDs.
+* `name` - (Optional, String) The name of the command.
+* `name_regex` - (Optional, String) A regex string to filter results by Command name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `command_provider` - (Optional, String) Public order provider.
+* `type` - (Optional, String) The command type. Valid Values: `RunBatScript`, `RunPowerShellScript` and `RunShellScript`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Command names.
+* `names` - (List) A list of Command names.
 * `commands` - A list of Ecs Commands.
 
 ---
@@ -54,13 +54,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The commands supports the following attributes:
 
-* `command_content` - The Base64-encoded content of the command.
-* `command_id` - The ID of the Command.
-* `description` - The description of command.
-* `enable_parameter` - Specifies whether to use custom parameters in the command to be created.
-* `id` - The ID of the Command.
-* `name` - The name of the command
-* `parameter_names` - A list of custom parameter names which are parsed from the command content specified when the command was being created.
-* `timeout` - The timeout period that is specified for the command to be run on ECS instances.
-* `type` - The command type.
-* `working_dir` - The execution path of the command in the ECS instance.
+* `command_content` - (String) The Base64-encoded content of the command.
+* `command_id` - (String) The ID of the Command.
+* `description` - (String) The description of command.
+* `enable_parameter` - (Bool) Specifies whether to use custom parameters in the command to be created.
+* `id` - (String) The ID of the Command.
+* `name` - (String) The name of the command
+* `parameter_names` - (List) A list of custom parameter names which are parsed from the command content specified when the command was being created.
+* `timeout` - (Int) The timeout period that is specified for the command to be run on ECS instances.
+* `type` - (String) The command type.
+* `working_dir` - (String) The execution path of the command in the ECS instance.

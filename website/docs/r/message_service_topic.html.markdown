@@ -42,25 +42,25 @@ resource "alicloud_message_service_topic" "default" {
 
 The following arguments are supported:
 
-* `enable_logging` - (Optional, Bool, Available since v1.241.0) Specifies whether to enable the logging feature. Default value: `false`. Valid values:
+* `enable_logging` - (Optional, Computed, Bool, Available since v1.241.0) Specifies whether to enable the logging feature. Default value: `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
-* `max_message_size` - (Optional, Int) The maximum length of the message that is sent to the topic. Default value: `65536`. Valid values: `1024` to `65536`. Unit: bytes.
-* `enable_sse` - (Optional, Bool, Available since v2.1.0) Specifies whether to enable server-side encryption (SSE) for the messages in the topic. Default value: `false`. Valid values:
+* `max_message_size` - (Optional, Computed, Int) The maximum length of the message that is sent to the topic. Default value: `65536`. Valid values: `1024` to `65536`. Unit: bytes.
+* `enable_sse` - (Optional, Computed, Bool, Available since v2.1.0) Specifies whether to enable server-side encryption (SSE) for the messages in the topic. Default value: `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
-* `sse_type` - (Optional, Available since v2.1.0) The type of server-side encryption (SSE). Valid values:
+* `sse_type` - (Optional, Computed, String, Available since v2.1.0) The type of server-side encryption (SSE). Valid values:
   - `SMQ`: The keys that are managed by Message Service are used to encrypt and decrypt messages.
   - `KMS`: The customer master key (CMK) that is managed by Key Management Service (KMS) is used to encrypt and decrypt messages.
-* `sse_algorithm` - (Optional, Available since v2.1.0) The encryption algorithm that is used to encrypt the messages in the topic. Valid value: `AES-256-GCM`.
-* `kms_key_id` - (Optional, Available since v2.1.0) The ID of the customer master key (CMK) in Key Management Service (KMS). This parameter is required when `sse_type` is set to `KMS`.
+* `sse_algorithm` - (Optional, Computed, String, Available since v2.1.0) The encryption algorithm that is used to encrypt the messages in the topic. Valid value: `AES-256-GCM`.
+* `kms_key_id` - (Optional, String, Available since v2.1.0) The ID of the customer master key (CMK) in Key Management Service (KMS). This parameter is required when `sse_type` is set to `KMS`.
 * `tags` - (Optional, Map, Available since v1.241.0) A mapping of tags to assign to the resource.
-* `topic_name` - (Required, ForceNew) The name of the topic.
-* `topic_type` - (Optional, ForceNew, Computed, Available since v1.283.0) The type of the topic. Default value: `normal`. Valid values:
+* `topic_name` - (Required, ForceNew, String) The name of the topic.
+* `topic_type` - (Optional, ForceNew, Computed, String, Available since v1.283.0) The type of the topic. Default value: `normal`. Valid values:
   - `normal`: Standard topic.
   - `fifo`: FIFO queue.
 The following arguments will be discarded. Please use new fields as soon as possible:
-* `logging_enabled` - (Deprecated since v1.241.0). Field `logging_enabled` has been deprecated from provider version 1.241.0. New field `enable_logging` instead.
+* `logging_enabled` - (Deprecated since v1.241.0, Bool). Field `logging_enabled` has been deprecated from provider version 1.241.0. New field `enable_logging` instead.
 
   -> **NOTE:** Server-side encryption (SSE) is available only after the feature is enabled for your account. To enable the feature, submit a ticket. Before you set `sse_type` to `KMS`, make sure that a symmetric key of the AES-256 key spec is created in KMS in the same region and within the same account as the topic, and that the service-linked role `AliyunMNSAccessingKMSRole` is authorized.
 
@@ -71,7 +71,7 @@ The following arguments will be discarded. Please use new fields as soon as poss
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Topic.
-* `create_time` - (Available since v1.241.0) The time when the topic was created.
+* `create_time` - (String, Available since v1.241.0) The time when the topic was created.
 
 ## Timeouts
 

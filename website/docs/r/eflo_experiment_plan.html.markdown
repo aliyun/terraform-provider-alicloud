@@ -99,8 +99,8 @@ resource "alicloud_eflo_experiment_plan" "default" {
 The following arguments are supported:
 
 * `external_params` - (Optional, Map) Additional operating parameters. You can include information about the specified node.
-* `plan_name` - (Optional) Indicates the name of the experiment plan, which is used to distinguish different experiment plans.
-* `resource_group_id` - (Optional) The ID of the resource group.
+* `plan_name` - (Optional, Computed, String) Indicates the name of the experiment plan, which is used to distinguish different experiment plans.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
 * `resource_id` - (Required, ForceNew, Int) The ID of the resource.
 * `tags` - (Optional, Map) The tag of the resource.
 * `template_id` - (Required, ForceNew, Int) The ID of the template.
@@ -110,7 +110,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource.
+* `create_time` - (String) The creation time of the resource.
 
 ## Timeouts
 

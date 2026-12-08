@@ -31,16 +31,16 @@ output "first_resource_manager_control_policy_attachment_id" {
 
 The following arguments are supported:
 
-* `language` - (Optional) The language. Valid value `zh-CN`, `en`, and `ja`. Default value `zh-CN`
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `target_id` - (Required) The Id of target.
-* `policy_type` - (Optional) The policy type of control policy. Valid values: `Custom` and `System`.
+* `language` - (Optional, String) The language. Valid value `zh-CN`, `en`, and `ja`. Default value `zh-CN`
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `target_id` - (Required, String) The Id of target.
+* `policy_type` - (Optional, String) The policy type of control policy. Valid values: `Custom` and `System`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Control Policy Attachment IDs.
+* `ids` - (List) A list of Control Policy Attachment IDs.
 * `attachments` - A list of Resource Manager Control Policy Attachments.
 
 ---
@@ -49,9 +49,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The attachments supports the following attributes:
 
-* `attach_date` - The attach date.
-* `description` - The description of policy.
-* `id` - The ID of the Control Policy Attachment.
-* `policy_id` - The ID of policy.
-* `policy_name` - The name of policy.
-* `policy_type` - The type of policy.
+* `attach_date` - (String) The attach date.
+* `description` - (String) The description of policy.
+* `id` - (String) The ID of the Control Policy Attachment.
+* `policy_id` - (String) The ID of policy.
+* `policy_name` - (String) The name of policy.
+* `policy_type` - (String) The type of policy.

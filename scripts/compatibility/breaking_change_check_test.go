@@ -764,6 +764,126 @@ if IsExpectedErrors(deleteErr, []string{"OperationDenied.DBInstanceStatus"}) { r
 	}
 }
 
+// Aone 89821681 P-03: migrating an IsExpectedErrors retry site onto the
+// shared retry policy (helper.RetryWithPolicy + WithExtraCodes, predicate
+// dropped as redundant) must not be reported as deleting the retry codes.
+func TestWithExtraCodesMigrationNotBreaking(t *testing.T) {
+	old := `action := "BindNlb"
+response, err := roaPost(request)
+if err != nil {
+	if IsExpectedErrors(err, []string{"Application.ChangerOrderRunning", "Application.InvalidStatus"}) {
+		return retry(err)
+	}
+	return err
+}`
+	migrated := `action := "BindNlb"
+response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraCodes("Application.ChangerOrderRunning", "Application.InvalidStatus"), func() (map[string]interface{}, error) {
+	return roaPost(request)
+})`
+	before := ParseRetryErrorCodesFromContent(old)
+	after := ParseRetryErrorCodesFromContent(migrated)
+	if !verifyExpectedCodes(t, "migrated", after, map[string][]string{"BindNlb": {"Application.ChangerOrderRunning", "Application.InvalidStatus"}}) {
+		return
+	}
+	if IsRetryCodeBreaking(before, after) {
+		t.Fatal("migrating retry codes onto WithExtraCodes must not appear to remove a retained code")
+	}
+	removed := ParseRetryErrorCodesFromContent(strings.Replace(migrated, `, "Application.InvalidStatus"`, "", 1))
+	if !IsRetryCodeBreaking(before, removed) {
+		t.Fatal("a real code removal must remain detectable after the migration")
+	}
+}
+
+// Aone 89821681 P-03: the policy may be assigned to a variable ahead of the
+// retry call; the codes on that line must still be attributed to the action
+// in scope.
+func TestWithExtraCodesOnPolicyVariableAttributed(t *testing.T) {
+	content := `action := "DeployRoute"
+policy := helper.DefaultWritePolicy().WithExtraCodes("DeployRouteForbidden")
+response, err := helper.RetryWithPolicy(ctx, timeout, policy, func() (map[string]interface{}, error) {
+	return roaPost(request)
+})`
+	parsed := ParseRetryErrorCodesFromContent(content)
+	if !verifyExpectedCodes(t, "policy variable", parsed, map[string][]string{"DeployRoute": {"DeployRouteForbidden"}}) {
+		t.Errorf("WithExtraCodes on a policy variable must be attributed to the action in scope")
+	}
+}
+
+// Aone 89821681 P-03 (AI review): a WithExtraCodes argument list that wraps
+// across lines, or two chained calls on one line, must keep every code
+// attributed so the migration is not reported as deleting retry codes.
+func TestWithExtraCodesMultiLineAndChainedCollected(t *testing.T) {
+	multiLine := `action := "BindNlb"
+response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraCodes(
+	"Application.ChangerOrderRunning",
+	"Application.InvalidStatus",
+), func() (map[string]interface{}, error) {
+	return roaPost(request)
+})`
+	parsed := ParseRetryErrorCodesFromContent(multiLine)
+	if !verifyExpectedCodes(t, "multi-line", parsed, map[string][]string{"BindNlb": {"Application.ChangerOrderRunning", "Application.InvalidStatus"}}) {
+		t.Errorf("multi-line WithExtraCodes codes must be attributed to the action in scope")
+	}
+
+	chained := `action := "BindNlb"
+response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraCodes("Application.ChangerOrderRunning").WithExtraCodes("Application.InvalidStatus"), func() (map[string]interface{}, error) {
+	return roaPost(request)
+})`
+	parsed = ParseRetryErrorCodesFromContent(chained)
+	if !verifyExpectedCodes(t, "chained", parsed, map[string][]string{"BindNlb": {"Application.ChangerOrderRunning", "Application.InvalidStatus"}}) {
+		t.Errorf("chained WithExtraCodes calls on one line must both be collected")
+	}
+}
+
+// Aone 89821681 P-03 (QA F-01): a multi-line argument list that closes
+// mid-line and then chains further WithExtraCodes calls on the same line
+// must collect the codes of both — the combined shape must not lose the
+// chained call after the closing parenthesis.
+func TestWithExtraCodesClosingLineChainedCollected(t *testing.T) {
+	combined := `action := "BindNlb"
+response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraCodes(
+	"Application.ChangerOrderRunning",
+).WithExtraCodes("Application.InvalidStatus"), func() (map[string]interface{}, error) {
+	return roaPost(request)
+})`
+	parsed := ParseRetryErrorCodesFromContent(combined)
+	if !verifyExpectedCodes(t, "combined", parsed, map[string][]string{"BindNlb": {"Application.ChangerOrderRunning", "Application.InvalidStatus"}}) {
+		t.Errorf("a WithExtraCodes list closing mid-line must not drop the chained calls after the ')'")
+	}
+
+	combinedOpen := `action := "BindNlb"
+response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraCodes(
+	"Application.ChangerOrderRunning",
+).WithExtraCodes("Application.InvalidStatus").WithExtraCodes(
+	"Application.OrderRunning",
+), func() (map[string]interface{}, error) {
+	return roaPost(request)
+})`
+	parsed = ParseRetryErrorCodesFromContent(combinedOpen)
+	if !verifyExpectedCodes(t, "combined open", parsed, map[string][]string{"BindNlb": {"Application.ChangerOrderRunning", "Application.InvalidStatus", "Application.OrderRunning"}}) {
+		t.Errorf("a closing line chaining both closed and re-opened WithExtraCodes calls must collect all their codes")
+	}
+}
+
+// Aone 89821681 P-03 (AI review): once the WithExtraCodes argument list is
+// open, the action in scope can change before it closes; the codes must stay
+// attributed to the action active when the call opened.
+func TestWithExtraCodesOpenListKeepsOpeningAction(t *testing.T) {
+	content := `action := "DeployRoute"
+policy := helper.DefaultWritePolicy().WithExtraCodes(
+	"DeployRouteForbidden",
+	"DeployRouteConflict",
+)
+action := "BindNlb"
+response, err := helper.RetryWithPolicy(ctx, timeout, policy, func() (map[string]interface{}, error) {
+	return roaPost(request)
+})`
+	parsed := ParseRetryErrorCodesFromContent(content)
+	if !verifyExpectedCodes(t, "open list", parsed, map[string][]string{"DeployRoute": {"DeployRouteForbidden", "DeployRouteConflict"}}) {
+		t.Errorf("codes collected while the list is open must keep the opening action attribution")
+	}
+}
+
 // frameworkEphemeralSrc is a plugin-framework ephemeral shaped like
 // alicloud/service/kms/ephemeral_plaintext.go: map[string]schema.Attribute
 // with StringAttribute/MapAttribute entries and a RequiresReplace modifier.
@@ -1537,5 +1657,46 @@ func resourceLegacyUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 	if compareBreakingChange("alicloud_legacy_example", oldSrc, fmt.Sprintf(tmpl, "", "ForceNew: true")) {
 		t.Fatal("unregistered sibling attribute must remain breaking")
+	}
+}
+
+func TestForceNewCorrectionRegistryOosStateConfigurationScheduleType(t *testing.T) {
+	// Guards the committed registry entry for
+	// alicloud_oos_state_configuration.schedule_type: the OOS API accepts a
+	// single ScheduleType value ("rate"), so the attribute can never change
+	// for a legal configuration and ForceNew is behaviorally a no-op.
+	const tmpl = `package example
+
+import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+func resourceOosStateConfiguration() *schema.Resource {
+	return &schema.Resource{
+		Create: resourceOosStateConfigurationCreate,
+		Read:   resourceOosStateConfigurationRead,
+		Update: resourceOosStateConfigurationUpdate,
+		Delete: resourceOosStateConfigurationDelete,
+		Schema: map[string]*schema.Schema{
+			"schedule_type":    {Type: schema.TypeString, Required: true, %s},
+			"unrelated_change": {Type: schema.TypeString, Optional: true, %s},
+		},
+	}
+}
+
+func resourceOosStateConfigurationUpdate(d *schema.ResourceData, meta interface{}) error {
+	// Opaque external helper so static analysis fails closed; only the
+	// committed registry entry can exempt schedule_type.
+	return externalService.Update(d)
+}
+
+func resourceOosStateConfigurationCreate(d *schema.ResourceData, meta interface{}) error { return nil }
+func resourceOosStateConfigurationRead(d *schema.ResourceData, meta interface{}) error   { return nil }
+func resourceOosStateConfigurationDelete(d *schema.ResourceData, meta interface{}) error { return nil }
+`
+	oldSrc := fmt.Sprintf(tmpl, "", "")
+	if !compareBreakingChange("alicloud_oos_state_configuration", oldSrc, fmt.Sprintf(tmpl, "ForceNew: true", "")) {
+		t.Fatal("schedule_type must be exempted by the committed forceNewCorrectionRegistry entry for alicloud_oos_state_configuration")
+	}
+	if compareBreakingChange("alicloud_oos_state_configuration", oldSrc, fmt.Sprintf(tmpl, "", "ForceNew: true")) {
+		t.Fatal("unregistered sibling attribute must remain breaking for alicloud_oos_state_configuration")
 	}
 }

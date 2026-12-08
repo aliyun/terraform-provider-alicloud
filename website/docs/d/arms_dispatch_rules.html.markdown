@@ -76,17 +76,17 @@ output "arms_dispatch_rule_id_1" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `dispatch_rule_name` - (Optional) The name of the dispatch rule.
-* `ids` - (Optional, Computed)  A list of dispatch rule id.
-* `name_regex` - (Optional) A regex string to filter results by Dispatch Rule name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `dispatch_rule_name` - (Optional, String) The name of the dispatch rule.
+* `ids` - (Optional, Computed, List)  A list of dispatch rule id.
+* `name_regex` - (Optional, String) A regex string to filter results by Dispatch Rule name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Dispatch Rule names.
+* `names` - (List) A list of Dispatch Rule names.
 * `rules` - A list of Arms Dispatch Rules.
 
 ---
@@ -95,10 +95,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The rules supports the following attributes:
 
-* `dispatch_rule_id` - Dispatch rule ID.
-* `dispatch_rule_name` - The name of the dispatch rule.
-* `id` - The ID of the Dispatch Rule.
-* `status` - The resource status of Alert Dispatch Rule.
+* `dispatch_rule_id` - (String) Dispatch rule ID.
+* `dispatch_rule_name` - (String) The name of the dispatch rule.
+* `id` - (String) The ID of the Dispatch Rule.
+* `status` - (String) The resource status of Alert Dispatch Rule.
 * `group_rules` - Sets the event group.
 
 * `label_match_expression_grid` - Sets the dispatch rule.
@@ -113,10 +113,10 @@ The rules supports the following attributes:
 
 The group_rules supports the following attributes:
 
-* `group_wait_time` - The duration for which the system waits after the first alert is sent. After the duration, all alerts are sent in a single notification to the handler.
-* `group_interval` - The duration for which the system waits after the first alert is sent. After the duration, all alerts are sent in a single notification to the handler.
-* `grouping_fields` - The fields that are used to group events. Events with the same field content are assigned to a group. Alerts with the same specified grouping field are sent to the handler in separate notifications.
-* `repeat_interval` - The silence period of repeated alerts. All alerts are repeatedly sent at specified intervals until the alerts are cleared. The minimum value is 61. Default to `600`.
+* `group_wait_time` - (Int) The duration for which the system waits after the first alert is sent. After the duration, all alerts are sent in a single notification to the handler.
+* `group_interval` - (Int) The duration for which the system waits after the first alert is sent. After the duration, all alerts are sent in a single notification to the handler.
+* `grouping_fields` - (List) The fields that are used to group events. Events with the same field content are assigned to a group. Alerts with the same specified grouping field are sent to the handler in separate notifications.
+* `repeat_interval` - (Int) The silence period of repeated alerts. All alerts are repeatedly sent at specified intervals until the alerts are cleared. The minimum value is 61. Default to `600`.
 
 ---
 
@@ -140,9 +140,9 @@ The label_match_expression_groups supports the following attributes:
 
 The label_match_expressions supports the following attributes:
 
-* `key` - The key of the tag of the dispatch rule.
-* `value` - The value of the tag.
-* `operator` - The operator used in the dispatch rule.
+* `key` - (String) The key of the tag of the dispatch rule.
+* `value` - (String) The value of the tag.
+* `operator` - (String) The operator used in the dispatch rule.
 
 ---
 
@@ -150,9 +150,9 @@ The label_match_expressions supports the following attributes:
 
 The notify_rules supports the following attributes:
 
-* `notify_channels` - A list of notification methods.
-* `notify_start_time` - (Available since v1.237.0) Start time of notification.
-* `notify_end_time` - (Available since v1.237.0) End time of notification.
+* `notify_channels` - (List) A list of notification methods.
+* `notify_start_time` - (String, Available since v1.237.0) Start time of notification.
+* `notify_end_time` - (String, Available since v1.237.0) End time of notification.
 * `notify_objects` - Sets the notification object.
 
 ---
@@ -161,9 +161,9 @@ The notify_rules supports the following attributes:
 
 The notify_objects supports the following attributes:
 
-* `notify_object_id` - The ID of the contact or contact group.
-* `name` - The name of the contact or contact group.
-* `notify_type` - The type of the alert contact.
+* `notify_object_id` - (String) The ID of the contact or contact group.
+* `name` - (String) The name of the contact or contact group.
+* `notify_type` - (String) The type of the alert contact.
 
 ---
 
@@ -171,12 +171,12 @@ The notify_objects supports the following attributes:
 
 The notify_template supports the following attributes:
 
-* `email_content` - The content of the email.
-* `email_title` - The title of the email.
-* `email_recover_title` - The title of the email.
-* `email_recover_content` - The content of the email.
-* `sms_content` - The content of the SMS.
-* `sms_recover_content` - The content of the SMS.
-* `tts_content` - The content of the TTS.
-* `tts_recover_content` - The content of the TTS.
-* `robot_content` - The content of the robot.
+* `email_content` - (String) The content of the email.
+* `email_title` - (String) The title of the email.
+* `email_recover_title` - (String) The title of the email.
+* `email_recover_content` - (String) The content of the email.
+* `sms_content` - (String) The content of the SMS.
+* `sms_recover_content` - (String) The content of the SMS.
+* `tts_content` - (String) The content of the TTS.
+* `tts_recover_content` - (String) The content of the TTS.
+* `robot_content` - (String) The content of the robot.

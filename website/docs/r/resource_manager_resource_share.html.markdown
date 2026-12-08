@@ -42,7 +42,7 @@ resource "alicloud_resource_manager_resource_share" "example" {
 
 The following arguments are supported:
 
-* `allow_external_targets` - (Optional, Available since v1.261.0) Whether to allow sharing to accounts outside the resource directory. Value:
+* `allow_external_targets` - (Optional, Bool, Available since v1.261.0) Whether to allow sharing to accounts outside the resource directory. Value:
   - false (default): Only sharing within the resource directory is allowed.
   - true: Allow sharing to any account.
 * `permission_names` - (Optional, List, Available since v1.261.0) Share permission name. When it is empty, the system automatically binds the default permissions associated with the resource type. For more information, see [Permission Library](https://www.alibabacloud.com/help/en/resource-management/resource-sharing/user-guide/permissions-for-resource-sharing).
@@ -53,10 +53,10 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `resource_group_id` - (Optional, Computed, Available since v1.261.0) The ID of the resource group
+* `resource_group_id` - (Optional, Computed, String, Available since v1.261.0) The ID of the resource group
 * `resource_properties` - (Optional, Set, Available since v1.274.0) A list of resource properties. See [`resource_properties`](#resource_properties) below.
 
-* `resource_share_name` - (Required) The name of resource share.
+* `resource_share_name` - (Required, String) The name of resource share.
 * `resources` - (Optional, List, Available since v1.261.0) List of shared resources. See [`resources`](#resources) below.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
@@ -72,8 +72,8 @@ The following arguments are supported:
 
 The resource_properties supports the following:
 
-* `property` - (Optional, Available since v1.274.0) The resource property.
-* `resource_arn` - (Optional, Available since v1.274.0) The ARN of the resource.
+* `property` - (Optional, String, Available since v1.274.0) The resource property.
+* `resource_arn` - (Optional, String, Available since v1.274.0) The ARN of the resource.
 
 ---
 
@@ -81,13 +81,13 @@ The resource_properties supports the following:
 
 The resources supports the following:
 
-* `resource_id` - (Optional, Available since v1.261.0) The ID of the shared resource.
+* `resource_id` - (Optional, String, Available since v1.261.0) The ID of the shared resource.
 
 The value range of N: 1 to 5, that is, a maximum of 5 shared resources are added at a time.
 
 -> **NOTE:**  `Resources.N.ResourceId` and'resources. N.ResourceType' appear in pairs and need to be set at the same time.
 
-* `resource_type` - (Optional) Shared resource type.
+* `resource_type` - (Optional, String) Shared resource type.
 
 The value range of N: 1 to 5, that is, a maximum of 5 shared resources are added at a time.
 
@@ -100,9 +100,9 @@ For the types of resources that support sharing, see [Cloud services that suppor
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The create time of resource share.
-* `resource_share_owner` - The owner of resource share,  `Self` and `OtherAccounts`.
-* `status` - The status of resource share.  `Active`,`Deleted` and `Deleting`.
+* `create_time` - (String) The create time of resource share.
+* `resource_share_owner` - (String) The owner of resource share,  `Self` and `OtherAccounts`.
+* `status` - (String) The status of resource share.  `Active`,`Deleted` and `Deleting`.
 
 ## Timeouts
 

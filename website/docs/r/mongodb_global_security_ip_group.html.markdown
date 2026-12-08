@@ -43,18 +43,18 @@ resource "alicloud_mongodb_global_security_ip_group" "default" {
 
 The following arguments are supported:
 
-* `global_security_ip_list` - (Required) The IP address in the whitelist template.
+* `global_security_ip_list` - (Required, String) The IP address in the whitelist template.
 
   -> **NOTE:** Separate multiple IP addresses with commas (,). You can create up to 1000 IP addresses or CIDR blocks for all IP address whitelists.
 
-* `global_ig_name` - (Required) The name of the IP whitelist template.
+* `global_ig_name` - (Required, String) The name of the IP whitelist template.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `region_id` - The region ID of the resource
+* `region_id` - (String) The region ID of the resource
 
 ## Timeouts
 

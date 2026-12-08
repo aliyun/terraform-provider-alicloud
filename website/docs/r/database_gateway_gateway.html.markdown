@@ -38,15 +38,15 @@ resource "alicloud_database_gateway_gateway" "example" {
 
 The following arguments are supported:
 
-* `gateway_desc` - (Optional) The description of Gateway.
-* `gateway_name` - (Required) The name of the Gateway.
+* `gateway_desc` - (Optional, String) The description of Gateway.
+* `gateway_name` - (Required, String) The name of the Gateway.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Gateway.
-* `status` - The status of gateway. Valid values: `EXCEPTION`, `NEW`, `RUNNING`, `STOPPED`.
+* `status` - (String) The status of gateway. Valid values: `EXCEPTION`, `NEW`, `RUNNING`, `STOPPED`.
 
 ## Import
 

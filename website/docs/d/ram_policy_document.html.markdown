@@ -144,9 +144,9 @@ resource "alicloud_ram_role" "role" {
 
 The following arguments are supported:
 
-* `version` - (Optional) Version of the RAM policy document. Valid value is `1`. Default value is `1`.
+* `version` - (Optional, String) Version of the RAM policy document. Valid value is `1`. Default value is `1`.
 * `statement` - (Optional) Statement of the RAM policy document. See the following `Block statement`. See [`statement`](#statement) below.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ---
 
@@ -154,9 +154,9 @@ The following arguments are supported:
 
 The statement supports the following:
 
-* `effect` - (Optional) This parameter indicates whether or not the `action` is allowed. Valid values are `Allow` and `Deny`. Default value is `Allow`. If you want to create a RAM role policy document, it must be `Allow`.
-* `action` - (Required) Action of the RAM policy document. If you want to create a RAM role policy document, it must be `["sts:AssumeRole"]`.
-* `resource` - (Optional) List of specific objects which will be authorized. If you want to create a RAM policy document, it must be set.
+* `effect` - (Optional, String) This parameter indicates whether or not the `action` is allowed. Valid values are `Allow` and `Deny`. Default value is `Allow`. If you want to create a RAM role policy document, it must be `Allow`.
+* `action` - (Required, List) Action of the RAM policy document. If you want to create a RAM role policy document, it must be `["sts:AssumeRole"]`.
+* `resource` - (Optional, List) List of specific objects which will be authorized. If you want to create a RAM policy document, it must be set.
 * `principal` - (Optional) Principal of the RAM policy document. If you want to create a RAM role policy document, it must be set. See [`principal`](#statement-principal) below.
 * `condition` - (Optional) Specifies the condition that are required for a policy to take effect. See [`condition`](#statement-condition) below.
 
@@ -166,8 +166,8 @@ The statement supports the following:
 
 The principal supports the following:
 
-* `entity` - (Required) The trusted entity. Valid values: `RAM`, `Service` and `Federated`.
-* `identifiers` - (Required) The identifiers of the principal.
+* `entity` - (Required, String) The trusted entity. Valid values: `RAM`, `Service` and `Federated`.
+* `identifiers` - (Required, List) The identifiers of the principal.
 
 ---
 
@@ -175,15 +175,15 @@ The principal supports the following:
 
 The condition supports the following:
 
-* `operator` - (Required) The operator of the condition.
-* `variable` - (Required) The variable of the condition.
-* `values` - (Required) The values of the condition.
+* `operator` - (Required, String) The operator of the condition.
+* `variable` - (Required, String) The variable of the condition.
+* `values` - (Required, List) The values of the condition.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `document` - Standard policy document rendered based on the arguments above.
+* `document` - (String) Standard policy document rendered based on the arguments above.
 
 ## Example Output
 

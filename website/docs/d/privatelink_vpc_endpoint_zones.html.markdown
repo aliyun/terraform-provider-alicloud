@@ -31,15 +31,15 @@ output "first_privatelink_vpc_endpoint_zone_id" {
 
 The following arguments are supported:
 
-* `endpoint_id` - (Required) The ID of the Vpc Endpoint.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The Status of Vpc Endpoint Zone. Valid Values: `Connected`, `Connecting`, `Creating`, `Deleted`, `Deleting`, `Disconnected`, `Disconnecting` and `Wait`.
+* `endpoint_id` - (Required, String) The ID of the Vpc Endpoint.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The Status of Vpc Endpoint Zone. Valid Values: `Connected`, `Connecting`, `Creating`, `Deleted`, `Deleting`, `Disconnected`, `Disconnecting` and `Wait`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Vpc Endpoint Zone IDs.
+* `ids` - (List) A list of Vpc Endpoint Zone IDs.
 * `zones` - A list of Privatelink Vpc Endpoint Zones.
 
 ---
@@ -48,10 +48,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The zones supports the following attributes:
 
-* `eni_id` - Terminal node network card.
-* `eni_ip` - IP address of the terminal node network card.
-* `id` - The ID of the Vpc Endpoint Zone.
-* `status` - The Status of Vpc Endpoint Zone..
-* `vswitch_id` - The vSwitch id.
-* `zone_domain` - The Zone Domain.
-* `zone_id` - The Zone Id.
+* `eni_id` - (String) Terminal node network card.
+* `eni_ip` - (String) IP address of the terminal node network card.
+* `id` - (String) The ID of the Vpc Endpoint Zone.
+* `status` - (String) The Status of Vpc Endpoint Zone..
+* `vswitch_id` - (String) The vSwitch id.
+* `zone_domain` - (String) The Zone Domain.
+* `zone_id` - (String) The Zone Id.

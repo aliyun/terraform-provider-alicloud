@@ -55,16 +55,16 @@ resource "alicloud_vpc_ipam_ipam_scope" "default" {
 
 The following arguments are supported:
 
-* `ipam_id` - (Required, ForceNew) The id of the Ipam instance.
-* `ipam_scope_description` - (Optional) The description of the IPAM's scope of action.
+* `ipam_id` - (Required, ForceNew, String) The id of the Ipam instance.
+* `ipam_scope_description` - (Optional, String) The description of the IPAM's scope of action.
 It must be 2 to 256 characters in length and must start with a lowercase letter, but cannot start with `http://` or `https`. If it is not filled in, it is empty. The default value is empty.
-* `ipam_scope_name` - (Optional) The name of the resource.
-* `ipam_scope_type` - (Optional, ForceNew) IPAM scope of action type:
+* `ipam_scope_name` - (Optional, String) The name of the resource.
+* `ipam_scope_type` - (Optional, ForceNew, String) IPAM scope of action type:
 `private`.
 
 -> **NOTE:**  Currently, only the role scope of the private network is supported.
 
-* `resource_group_id` - (Optional, Computed, Available since v1.242.0) The ID of the resource group.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.242.0) The ID of the resource group.
 * `tags` - (Optional, Map) The tag of the resource.
 
 ## Attributes Reference
@@ -72,9 +72,9 @@ It must be 2 to 256 characters in length and must start with a lowercase letter,
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource.
-* `region_id` - The region ID of the resource.
-* `status` - The status of the resource.
+* `create_time` - (String) The creation time of the resource.
+* `region_id` - (String) The region ID of the resource.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

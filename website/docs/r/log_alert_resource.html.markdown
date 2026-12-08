@@ -36,9 +36,9 @@ resource "alicloud_log_alert_resource" "example_user" {
 
 The following arguments are supported:
 
-* `type` - (Required, ForceNew) The type of alert resources, must be user or project, `user` for init aliyuncloud account's alert center resource, including project named sls-alert-{uid}-{region} and some dashboards; `project` for init project's alert resource, including logstore named internal-alert-history and alert dashboard.
-* `lang` - (Optional, ForceNew) The lang of alert center resource when type is user.
-* `project` - (Optional, ForceNew) The project of alert resource when type is project.
+* `type` - (Required, ForceNew, String) The type of alert resources, must be user or project, `user` for init aliyuncloud account's alert center resource, including project named sls-alert-{uid}-{region} and some dashboards; `project` for init project's alert resource, including logstore named internal-alert-history and alert dashboard.
+* `lang` - (Optional, ForceNew, String) The lang of alert center resource when type is user.
+* `project` - (Optional, ForceNew, String) The project of alert resource when type is project.
 
 ## Import
 

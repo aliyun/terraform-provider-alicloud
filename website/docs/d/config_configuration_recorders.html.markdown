@@ -27,7 +27,7 @@ output "list_of_resource_types" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -41,9 +41,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The recorders supports the following attributes:
 
-* `id` - The ID of the Config Configuration Recorder. Value as the `account_id`.
-* `account_id`- The ID of the Alicloud account.
-* `organization_enable_status` - Enterprise version configuration audit enabled status.
-* `organization_master_id` - The ID of the Enterprise management account.
-* `resource_types` - A list of resource types to be monitored.
-* `status` - Status of resource monitoring.
+* `id` - (String) The ID of the Config Configuration Recorder. Value as the `account_id`.
+* `account_id`- (String) The ID of the Alicloud account.
+* `organization_enable_status` - (String) Enterprise version configuration audit enabled status.
+* `organization_master_id` - (Int) The ID of the Enterprise management account.
+* `resource_types` - (List) A list of resource types to be monitored.
+* `status` - (String) Status of resource monitoring.

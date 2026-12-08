@@ -31,17 +31,17 @@ output "ens_key_pair_id_1" {
 
 The following arguments are supported:
 
-* `key_pair_name` - (Optional) The name of the key pair.
-* `name_regex` - (Optional) A regex string to filter results by Key Pair name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `version` - (Required) The version number.
+* `key_pair_name` - (Optional, String) The name of the key pair.
+* `name_regex` - (Optional, String) A regex string to filter results by Key Pair name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `version` - (Required, String) The version number.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Key Pair IDs.
-* `names` - A list of Key Pair names.
+* `ids` - (List) A list of Key Pair IDs.
+* `names` - (List) A list of Key Pair names.
 * `pairs` - A list of Ens Key Pairs.
 
 ---
@@ -50,8 +50,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The pairs supports the following attributes:
 
-* `create_time` - The creation time of the key pair. The date format is in accordance with ISO8601 notation and uses UTC time. The format is yyyy-MM-ddTHH:mm:ssZ.
-* `id` - The ID of the Key Pair.
-* `key_pair_finger_print` - Fingerprint of the key pair.
-* `key_pair_name` - The name of the key pair.
-* `version` - The version number.
+* `create_time` - (String) The creation time of the key pair. The date format is in accordance with ISO8601 notation and uses UTC time. The format is yyyy-MM-ddTHH:mm:ssZ.
+* `id` - (String) The ID of the Key Pair.
+* `key_pair_finger_print` - (String) Fingerprint of the key pair.
+* `key_pair_name` - (String) The name of the key pair.
+* `version` - (String) The version number.

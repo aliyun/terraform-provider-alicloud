@@ -15,6 +15,8 @@ For information about Resource Manager Resource Group and how to use it, see [Wh
 
 -> **NOTE:** Available since v1.82.0.
 
+-> **NOTE:** The default resource group cannot be deleted. Before deleting another resource group, move or delete its cloud resources; this resource does not clean them up automatically. Deletion is asynchronous, so a successful Terraform destroy does not mean the service has permanently removed the group. See [Delete a resource group](https://www.alibabacloud.com/help/en/resource-management/resource-group/user-guide/delete-a-resource-group).
+
 ## Example Usage
 
 Basic Usage
@@ -26,6 +28,14 @@ Basic Usage
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "tfexample"
 }
@@ -42,19 +52,19 @@ resource "alicloud_resource_manager_resource_group" "example" {
 
 The following arguments are supported:
 
-* `display_name` - (Required) The display name of the resource group. The name must be 1 to 50 characters in length.
-* `resource_group_name` - (Optional, ForceNew, Available since v1.114.0) The unique identifier of the resource group. The identifier must be 3 to 50 characters in length and can contain letters, digits, and hyphens (-). The identifier must start with a letter.
-* `tags` - (Optional, Available since v1.220.0) A mapping of tags to assign to the resource.
-* `name` - (Optional, ForceNew, Deprecated since v1.114.0) Field `name` has been deprecated from provider version 1.114.0. New field `resource_group_name` instead.
+* `display_name` - (Required, String) The display name of the resource group. The name must be 1 to 50 characters in length.
+* `resource_group_name` - (Optional, Computed, ForceNew, String, Available since v1.114.0) The unique identifier of the resource group. Specify exactly one of `resource_group_name` and the deprecated `name` when creating a resource group; the arguments conflict with each other. Use `resource_group_name` for new configurations. The identifier must be 2 to 50 characters in length and can contain letters, digits, and hyphens (-). The identifier must start with a letter.
+* `tags` - (Optional, Map, Available since v1.220.0) A mapping of tags to assign to the resource.
+* `name` - (Optional, Computed, ForceNew, String, Deprecated since v1.114.0) Field `name` has been deprecated from provider version 1.114.0. Use `resource_group_name` instead. This argument conflicts with `resource_group_name`; one of them is required when creating a resource group.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Resource Group.
-* `account_id` - The ID of the Alibaba Cloud account to which the resource group belongs.
-* `status` - The status of the resource group.
-* `region_statuses` - The status of the resource group in all regions.
+* `account_id` - (String) The ID of the Alibaba Cloud account to which the resource group belongs.
+* `status` - (String) The status of the resource group.
+* `region_statuses` - The status of the resource group in all regions. See [`region_statuses`](#region_statuses) below.
 
 ---
 
@@ -62,8 +72,8 @@ The following attributes are exported:
 
 The region_statuses supports the following attributes:
 
-* `region_id` - The status of the region.
-* `status` - The status of the resource group.
+* `region_id` - (String) The ID of the region.
+* `status` - (String) The status of the resource group.
 
 ## Timeouts
 

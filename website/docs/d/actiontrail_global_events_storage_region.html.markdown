@@ -29,4 +29,4 @@ output "alicloud_actiontrail_global_events_storage_region_1" {
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `storage_region` - Global Events Storage Region.
+* `storage_region` - (String) Global Events Storage Region.

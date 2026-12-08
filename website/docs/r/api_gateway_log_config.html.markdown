@@ -62,9 +62,9 @@ resource "alicloud_api_gateway_log_config" "example" {
 
 The following arguments are supported:
 
-* `sls_project` - (Required) The name of the Project.
-* `sls_log_store` - (Required) The name of the Log Store.
-* `log_type` - (Required, ForceNew) The type the of log. Valid values: `PROVIDER`.
+* `sls_project` - (Required, String) The name of the Project.
+* `sls_log_store` - (Required, String) The name of the Log Store.
+* `log_type` - (Required, ForceNew, String) The type the of log. Valid values: `PROVIDER`.
 
 ## Attributes Reference
 

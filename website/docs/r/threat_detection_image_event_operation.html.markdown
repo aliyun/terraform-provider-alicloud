@@ -64,16 +64,16 @@ EOF
 
 The following arguments are supported:
 
-* `conditions` - (Required) The rule conditions. The value is in the JSON format. For more information, see [How to use it](https://www.alibabacloud.com/help/en/security-center/developer-reference/api-sas-2018-12-03-addimageeventoperation).
+* `conditions` - (Required, String) The rule conditions. The value is in the JSON format. For more information, see [How to use it](https://www.alibabacloud.com/help/en/security-center/developer-reference/api-sas-2018-12-03-addimageeventoperation).
 
   -> **NOTE:** From version 1.255.0, `conditions` can be modified.
-* `event_key` - (Optional, ForceNew) The keyword of the alert item.
-* `event_name` - (Optional, ForceNew) The name of the alert item.
-* `event_type` - (Required, ForceNew) The alert type.
-* `note` - (Optional, Available since v1.255.0) The remarks.
-* `operation_code` - (Required, ForceNew) The operation code.
-* `scenarios` - (Optional) The application scope of the rule.
-* `source` - (Optional, ForceNew, Available since v1.255.0) The source of the whitelist. Valid values:
+* `event_key` - (Optional, ForceNew, String) The keyword of the alert item.
+* `event_name` - (Optional, ForceNew, String) The name of the alert item.
+* `event_type` - (Required, ForceNew, String) The alert type.
+* `note` - (Optional, String, Available since v1.255.0) The remarks.
+* `operation_code` - (Required, ForceNew, String) The operation code.
+* `scenarios` - (Optional, Computed, String) The application scope of the rule.
+* `source` - (Optional, ForceNew, Computed, String, Available since v1.255.0) The source of the whitelist. Valid values:
 
   - `default`: image.
   - `agentless`: agentless detection.

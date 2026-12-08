@@ -9,9 +9,15 @@ import re
 import subprocess
 
 
-def hcl_tokens(text, *, brace_offsets=None):
+def hcl_tokens(text, *, brace_offsets=None, source_offsets=None):
     """Tokenize the static declaration subset; never interpret example templates."""
     tokens, i = [], 0
+
+    def emit(kind, value, start, end):
+        token = (kind, value)
+        tokens.append(token)
+        if source_offsets is not None:
+            source_offsets[id(token)] = (start, end)
 
     def comment(pos):
         if text.startswith('/*', pos):
@@ -75,30 +81,32 @@ def hcl_tokens(text, *, brace_offsets=None):
         if after != i:
             i = after
         elif text[i] in '\r\n':
-            tokens.append(('newline', '\n'))
+            emit('newline', '\n', i, i + 1)
             i += 1
         elif text[i].isspace():
             i += 1
         elif text[i] == '"':
+            start = i
             i, value = quoted(i)
-            tokens.append(('string', value))
+            emit('string', value, start, i)
         elif text.startswith('<<', i):
+            start = i
             i = heredoc(i)
-            tokens.append(('heredoc', None))
+            emit('heredoc', None, start, i)
         else:
             match = re.match(r'[A-Za-z_][A-Za-z0-9_-]*', text[i:])
             if match:
-                tokens.append(('identifier', match.group()))
+                emit('identifier', match.group(), i, i + len(match.group()))
                 i += len(match.group())
             else:
-                tokens.append(('symbol', text[i]))
+                emit('symbol', text[i], i, i + 1)
                 if brace_offsets is not None and text[i] == '{':
                     brace_offsets[id(tokens[-1])] = i
                 i += 1
     return tokens
 
 
-def hcl_entries(tokens, *, openings=None):
+def hcl_entries(tokens, *, openings=None, spans=None):
     """Read direct attributes/blocks; nested expressions remain opaque tokens."""
     pairs = {'{': '}', '[': ']', '(': ')'}
 
@@ -126,6 +134,7 @@ def hcl_entries(tokens, *, openings=None):
             continue
         if tokens[i][0] not in ('identifier', 'string') or tokens[i][1] is None:
             raise ValueError('Unsupported HCL declaration; review the adapted configuration')
+        start_token = tokens[i]
         name, i = tokens[i][1], i + 1
         if i < len(tokens) and tokens[i] == ('symbol', '='):
             end = expression_end(i + 1)
@@ -152,6 +161,8 @@ def hcl_entries(tokens, *, openings=None):
         if depth:
             raise ValueError('Unclosed HCL block')
         blocks.append((name, labels, tokens[start:i-1]))
+        if spans is not None:
+            spans.append((start_token, tokens[i-1]))
     return attrs, blocks
 
 
@@ -322,6 +333,47 @@ def linked_sources(doc, text):
     return result
 
 
+def is_identity_import(name, labels, attrs, children):
+    identity = attrs.get('identity')
+    return (name == 'import' and not labels and not children and 'to' in attrs and 'id' not in attrs
+            and identity is not None and len(identity) >= 2
+            and identity[0] == ('symbol', '{') and identity[-1] == ('symbol', '}'))
+
+
+def identity_import_only(text):
+    attrs, blocks = hcl_entries(hcl_tokens(text))
+    if attrs or not blocks:
+        return False
+    for name, labels, body in blocks:
+        block_attrs, children = hcl_entries(body)
+        if not is_identity_import(name, labels, block_attrs, children):
+            return False
+    return True
+
+
+def without_identity_imports(text):
+    offsets = {}
+    tokens = hcl_tokens(text, source_offsets=offsets)
+    spans = []
+    _, blocks = hcl_entries(tokens, spans=spans)
+    removals = []
+    for (name, labels, body), (start_token, end_token) in zip(blocks, spans):
+        attrs, children = hcl_entries(body)
+        if not is_identity_import(name, labels, attrs, children):
+            continue
+        start, end = offsets[id(start_token)][0], offsets[id(end_token)][1]
+        line_start = text.rfind('\n', 0, start) + 1
+        if not text[line_start:start].strip():
+            start = line_start
+        line_end = text.find('\n', end)
+        if line_end >= 0 and not text[end:line_end].strip():
+            end = line_end + 1
+        removals.append((start, end))
+    for start, end in reversed(removals):
+        text = text[:start] + text[end:]
+    return text
+
+
 def validate_configuration(text, *, snapshot):
     check_provider_source(text, snapshot=snapshot)
     tokens = hcl_tokens(text)
@@ -329,7 +381,9 @@ def validate_configuration(text, *, snapshot):
     executable = False
     for name, labels, body in blocks:
         attrs, children = hcl_entries(body)
-        if name in ('module', 'import', 'removed'):
+        if name == 'import' and not snapshot and is_identity_import(name, labels, attrs, children):
+            pass
+        elif name in ('module', 'import', 'removed'):
             raise ValueError('Review unsupported example block: ' + name)
         if name == 'terraform' and any(child[0] in ('backend', 'cloud') for child in children):
             raise ValueError('Do not execute an example with remote/shared Terraform state')
@@ -356,9 +410,11 @@ def _inventory(ref, doc, read, *, strict=True):
     if text is None:
         return None
     blocks = extract(doc, text, strict=strict)
+    documentation_only = {block['index'] for block in blocks if identity_import_only(block['content'])}
+    runnable_blocks = [block for block in blocks if block['index'] not in documentation_only]
     metadata = read(ref, manifest_path(doc))
     if metadata is None:
-        if not blocks or linked_sources(doc, text):
+        if not runnable_blocks or linked_sources(doc, text):
             raise ValueError('Add ' + manifest_path(doc) +
                              ' to describe linked HCL inputs or explain why this page has no runnable examples')
         # Each fence is an independent candidate. Never concatenate fences or
@@ -366,13 +422,13 @@ def _inventory(ref, doc, read, *, strict=True):
         specs = [dict(id=f'example-{block["index"]}', blocks=[block['index']],
                       originalSha256=block['sha256'], ready=True,
                       assertions=[dict(id=check, check=check) for check in NATIVE_CHECKS])
-                 for block in blocks]
+                 for block in runnable_blocks]
     else:
         manifest = json.loads(metadata)
         if (not isinstance(manifest, dict) or type(manifest.get('version')) is not int
                 or manifest['version'] != 1 or set(manifest) - {'version', 'cases', 'notApplicableReason'}):
             raise ValueError('Require version=1 in ' + manifest_path(doc))
-        if (not blocks and not linked_sources(doc, text)
+        if (not runnable_blocks and not linked_sources(doc, text)
                 and isinstance(manifest.get('notApplicableReason'), str) and manifest['notApplicableReason'].strip()
                 and manifest.get('cases') == []):
             return dict(cases={}, blocks=blocks, metadata=metadata, text=text,
@@ -380,7 +436,7 @@ def _inventory(ref, doc, read, *, strict=True):
         specs = manifest.get('cases')
         if not isinstance(specs, list) or not specs:
             raise ValueError('Require a complete cases inventory in ' + manifest_path(doc))
-    cases, covered = {}, set()
+    cases, covered = {}, set(documentation_only)
     for spec in specs:
         if not isinstance(spec, dict) or set(spec) - {
                 'id', 'blocks', 'sourceFiles', 'fixtures', 'mainTf', 'originalSha256', 'ready', 'assertions'}:
@@ -407,7 +463,8 @@ def _inventory(ref, doc, read, *, strict=True):
                     raise ValueError('Missing scenario input: ' + file)
                 destination.append(dict(path=file, sha256=sha(value), content=value))
         original = '\n'.join([block['content'] for block in fragments] + [source['content'] for source in sources])
-        main_tf = spec.get('mainTf', original + ''.join('\n' + fixture['content'] for fixture in fixtures))
+        execution = without_identity_imports(original + ''.join('\n' + fixture['content'] for fixture in fixtures))
+        main_tf = spec.get('mainTf', execution)
         if not isinstance(main_tf, str) or not main_tf.strip():
             raise ValueError('Require a nonempty scenario mainTf')
         try:

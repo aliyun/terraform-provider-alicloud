@@ -32,18 +32,18 @@ output "alicloud_gwlb_zone_example_id" {
 
 The following arguments are supported:
 
-* `accept_language` - (Optional) The supported language. Valid values:
+* `accept_language` - (Optional, String) The supported language. Valid values:
   - **zh-CN**: Chinese
   - **en-US** (default): English
   - **ja**: Japanese
-* `ids` - (Optional, Computed) A list of Zone IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Zone IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Zone IDs.
+* `ids` - (List) A list of Zone IDs.
 * `zones` - A list of Zone Entries.
 
 ---
@@ -52,6 +52,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The zones supports the following attributes:
 
-* `local_name` - The zone name.
-* `zone_id` - The zone ID.
-* `id` - The zone ID.
+* `local_name` - (String) The zone name.
+* `zone_id` - (String) The zone ID.
+* `id` - (String) The zone ID.

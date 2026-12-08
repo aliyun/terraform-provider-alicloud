@@ -58,9 +58,9 @@ resource "alicloud_esa_routine_code_deployment" "default" {
 
 The following arguments are supported:
 
-* `routine_name` - (Required, ForceNew) The name of the routine to deploy.
-* `env` - (Required, ForceNew) The target environment. Valid values: `staging`, `production`.
-* `strategy` - (Optional, ForceNew) The deployment strategy. Valid values: `percentage`. Default value: `percentage`.
+* `routine_name` - (Required, ForceNew, String) The name of the routine to deploy.
+* `env` - (Required, ForceNew, String) The target environment. Valid values: `staging`, `production`.
+* `strategy` - (Optional, ForceNew, String) The deployment strategy. Valid values: `percentage`. Default value: `percentage`.
 * `code_versions` - (Required, ForceNew) The list of code versions and their traffic percentages. At most two versions are supported, and the percentages must sum to 100. See [`code_versions`](#code_versions) below.
 
 ---
@@ -69,15 +69,15 @@ The following arguments are supported:
 
 The `code_versions` supports the following:
 
-* `code_version` - (Required, ForceNew) The committed code version to deploy.
-* `percentage` - (Required, ForceNew) The traffic percentage of this code version. Valid values: `1` to `100`.
+* `code_version` - (Required, ForceNew, String) The committed code version to deploy.
+* `percentage` - (Required, ForceNew, Int) The traffic percentage of this code version. Valid values: `1` to `100`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource. It is formatted as `<routine_name>:<env>`.
-* `deployment_id` - The ID of the deployment record.
+* `deployment_id` - (String) The ID of the deployment record.
 
 ## Timeouts
 

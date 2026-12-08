@@ -63,11 +63,11 @@ resource "alicloud_vpc_prefix_list" "default" {
 The following arguments are supported:
 
 * `entrys` - (Optional) The CIDR address block list of the prefix list. See [`entrys`](#entrys) below.
-* `ip_version` - (Optional, ForceNew, Computed) The IP version of the prefix list. Value:-**IPV4**:IPv4 version.-**IPV6**:IPv6 version.
-* `max_entries` - (Optional, Computed) The maximum number of entries for CIDR address blocks in the prefix list.
-* `prefix_list_description` - (Optional) The description of the prefix list.It must be 2 to 256 characters in length and must start with a letter or Chinese, but cannot start with `http://` or `https://`.
-* `prefix_list_name` - (Optional) The name of the prefix list. The name must be 2 to 128 characters in length, and must start with a letter. It can contain digits, periods (.), underscores (_), and hyphens (-).
-* `resource_group_id` - (Optional, Computed, Available since v1.205.0) The ID of the resource group to which the PrefixList belongs.
+* `ip_version` - (Optional, ForceNew, Computed, String) The IP version of the prefix list. Value:-**IPV4**:IPv4 version.-**IPV6**:IPv6 version.
+* `max_entries` - (Optional, Computed, Int) The maximum number of entries for CIDR address blocks in the prefix list.
+* `prefix_list_description` - (Optional, String) The description of the prefix list.It must be 2 to 256 characters in length and must start with a letter or Chinese, but cannot start with `http://` or `https://`.
+* `prefix_list_name` - (Optional, String) The name of the prefix list. The name must be 2 to 128 characters in length, and must start with a letter. It can contain digits, periods (.), underscores (_), and hyphens (-).
+* `resource_group_id` - (Optional, Computed, String, Available since v1.205.0) The ID of the resource group to which the PrefixList belongs.
 * `tags` - (Optional, Map, Available since v1.205.0) The tags of PrefixList.
 
 ---
@@ -76,19 +76,19 @@ The following arguments are supported:
 
 The Entries supports the following:
 
-* `cidr` - (Optional) The CIDR address block of the prefix list.
-* `description` - (Optional) The description of the cidr entry. It must be 2 to 256 characters in length and must start with a letter or Chinese, but cannot start with `http://` or `https://`.
+* `cidr` - (Optional, String) The CIDR address block of the prefix list.
+* `description` - (Optional, String) The description of the cidr entry. It must be 2 to 256 characters in length and must start with a letter or Chinese, but cannot start with `http://` or `https://`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the prefix list was created.
+* `create_time` - (String) The time when the prefix list was created.
 * `prefix_list_association` - The association list information of the prefix list.
-* `prefix_list_id` - The ID of the query Prefix List.
-* `share_type` - The share type of the prefix list. Value:-**Shared**: indicates that the prefix list is a Shared prefix list.-Null: indicates that the prefix list is not a shared prefix list.
-* `status` - Resource attribute fields that represent the status of the resource.
+* `prefix_list_id` - (String) The ID of the query Prefix List.
+* `share_type` - (String) The share type of the prefix list. Value:-**Shared**: indicates that the prefix list is a Shared prefix list.-Null: indicates that the prefix list is not a shared prefix list.
+* `status` - (String) Resource attribute fields that represent the status of the resource.
 
 ---
 
@@ -96,14 +96,14 @@ The following attributes are exported:
 
 The prefix_list_association supports the following attributes:
 
-* `owner_id` - The ID of the Alibaba Cloud account (primary account) to which the prefix list belongs.
-* `prefix_list_id` - The instance ID of the prefix list.
-* `reason` - Reason when the association fails.
-* `region_id` - The region ID of the prefix list to be queried.
-* `resource_id` - The ID of the associated resource.
-* `resource_type` - The associated resource type. Value:-**vpcRouteTable**: The VPC route table.-**trRouteTable**: the routing table of the forwarding router.
-* `resource_uid` - The ID of the Alibaba Cloud account (primary account) to which the resource bound to the prefix list belongs.
-* `status` - The association status of the prefix list. Value:-**Created**: Success.-**ModifyFailed**: is not associated with the latest version.-**Creating**: Creating.-**Modifying**: Modifying.-**Deleting**: Deleting.-**Deleted**: Deleted.
+* `owner_id` - (String) The ID of the Alibaba Cloud account (primary account) to which the prefix list belongs.
+* `prefix_list_id` - (String) The instance ID of the prefix list.
+* `reason` - (String) Reason when the association fails.
+* `region_id` - (String) The region ID of the prefix list to be queried.
+* `resource_id` - (String) The ID of the associated resource.
+* `resource_type` - (String) The associated resource type. Value:-**vpcRouteTable**: The VPC route table.-**trRouteTable**: the routing table of the forwarding router.
+* `resource_uid` - (String) The ID of the Alibaba Cloud account (primary account) to which the resource bound to the prefix list belongs.
+* `status` - (String) The association status of the prefix list. Value:-**Created**: Success.-**ModifyFailed**: is not associated with the latest version.-**Creating**: Creating.-**Modifying**: Modifying.-**Deleting**: Deleting.-**Deleted**: Deleted.
 
 ## Timeouts
 
