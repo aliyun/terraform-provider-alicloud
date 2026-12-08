@@ -97,11 +97,13 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `renew_period` - (Optional, ForceNew, Int) Automatic renewal cycle, in months.
+* `renew_period` - (Optional, Int) Automatic renewal cycle, in months. Updating it in place calls SetRenewal when `renewal_status` is `AutoRenewal`; it is ignored for `ManualRenewal`.
 
   -> **NOTE:**  When `RenewalStatus` is set to `AutoRenewal`, it must be set.
 
-* `renewal_status` - (Optional, ForceNew, Computed, String) Automatic renewal status, value:
+  -> **NOTE:**  The value is also Computed: when omitted from the configuration, the observed renewal cycle is kept as-is (no renewal change is planned), instead of being treated as zero.
+
+* `renewal_status` - (Optional, Computed, String) Automatic renewal status, updated in place via SetRenewal. Valid values:
   - AutoRenewal: automatic renewal.
   - ManualRenewal: manual renewal.
 

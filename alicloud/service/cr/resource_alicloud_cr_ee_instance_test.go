@@ -904,6 +904,177 @@ variable "name" {
 `, name)
 }
 
+// TestAccAliCloudCrInstance_RenewalInPlace guards the removal of ForceNew from
+// renewal_status / renew_period: changing these on a Subscription instance must
+// update in place via the BssOpenApi SetRenewal action and never refund-and-
+// recreate. The instance id is captured after create and asserted unchanged
+// across every renewal update so that re-introducing ForceNew fails the test.
+func TestAccAliCloudCrInstance_RenewalInPlace(t *testing.T) {
+	var v *cr_ee.GetInstanceResponse
+	resourceId := "alicloud_cr_ee_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, nil)
+	serviceFunc := func() interface{} {
+		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeCrEEInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testacc-renewal-%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceCrEEInstanceConfigDependence)
+
+	var instanceID string
+	assertNotReplaced := resource.TestCheckResourceAttrWith(resourceId, "id", func(val string) error {
+		if val != instanceID {
+			return fmt.Errorf("ACR instance was replaced instead of updated in place: %q -> %q", instanceID, val)
+		}
+		return nil
+	})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type":   "Subscription",
+					"period":         "1",
+					"renew_period":   "0",
+					"renewal_status": "ManualRenewal",
+					"instance_type":  "Basic",
+					"instance_name":  name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"status":         acctest.CHECKSET,
+						"renewal_status": "ManualRenewal",
+						"instance_name":  name,
+						"instance_type":  "Basic",
+						"payment_type":   "Subscription",
+					}),
+					resource.TestCheckResourceAttrWith(resourceId, "id", func(val string) error {
+						if val == "" {
+							return fmt.Errorf("expected non-empty CR instance id after create, got empty")
+						}
+						instanceID = val
+						return nil
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"renewal_status": "AutoRenewal",
+					"renew_period":   "1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"renewal_status": "AutoRenewal",
+						"renew_period":   "1",
+					}),
+					assertNotReplaced,
+				),
+			},
+			{
+				// P1 regression (the Jarvis verification replay on 7ce0129f):
+				// leaving BOTH renewal arguments unmanaged on an AutoRenewal
+				// instance with a positive observed period must keep the
+				// observed renewal settings. renew_period is Optional+Computed,
+				// so the omission is not a removal: the plan stays empty, the
+				// in-place update does not fail the required-period guard, and
+				// the observed renewal period is preserved.
+				Config: testAccConfig(map[string]interface{}{
+					"renewal_status": acctest.REMOVEKEY,
+					"renew_period":   acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"renewal_status": "AutoRenewal",
+						"renew_period":   "1",
+					}),
+					assertNotReplaced,
+				),
+			},
+			{
+				// Repeated no-op plans with the renewal arguments still omitted
+				// must stay empty — the P1 failure fired on two successive runs.
+				Config:             testAccConfig(nil),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
+			},
+			{
+				Config:             testAccConfig(nil),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
+			},
+			{
+				// An unrelated in-place update (tags) with the renewal arguments
+				// unmanaged must not disturb the observed renewal settings.
+				Config: testAccConfig(map[string]interface{}{
+					"tags": map[string]string{
+						"Env": "renewal-unmanaged",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%":         "1",
+						"tags.Env":       "renewal-unmanaged",
+						"renewal_status": "AutoRenewal",
+						"renew_period":   "1",
+					}),
+					assertNotReplaced,
+				),
+			},
+			{
+				// An explicitly configured renewal change still flows through
+				// SetRenewal in place (period 1 -> 2) — preserving the observed
+				// period when unmanaged must not suppress managed changes.
+				Config: testAccConfig(map[string]interface{}{
+					"renewal_status": "AutoRenewal",
+					"renew_period":   "2",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"renewal_status": "AutoRenewal",
+						"renew_period":   "2",
+					}),
+					assertNotReplaced,
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"renewal_status": "ManualRenewal",
+					"renew_period":   "0",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"renewal_status": "ManualRenewal",
+					}),
+					assertNotReplaced,
+				),
+			},
+			{
+				// Second plan with no config change must be empty: the renewal
+				// update leaves no drift behind.
+				Config: testAccConfig(map[string]interface{}{
+					"renewal_status": "ManualRenewal",
+					"renew_period":   "0",
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"period", "custom_oss_bucket", "password", "kms_encrypted_password", "kms_encryption_context"},
+			},
+		},
+	})
+}
+
 // TestAccAliCloudCrInstance_PasswordKmsStaticCoverage statically covers the
 // password / kms_encrypted_password / kms_encryption_context schema fields so
 // the testing-coverage-rate gate observes full schema coverage (isFullCover).
