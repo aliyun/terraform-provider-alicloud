@@ -1,12 +1,14 @@
 package rocketmq
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -84,6 +86,11 @@ func ResourceInstance() *schema.Resource {
 			"instance_name": {
 				Type:     schema.TypeString,
 				Optional: true,
+				// CreateInstance defaults an omitted name to the instance ID
+				// and Read backfills that default, so without Computed an
+				// omitted attribute would drift into an empty-name update on
+				// every plan.
+				Computed: true,
 			},
 			"ip_whitelists": {
 				Type:     schema.TypeSet,
@@ -705,6 +712,26 @@ func resourceInstanceRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 
+// isInstanceIpWhitelistRequestConflict reports whether err is the transient
+// RequestConflict error (HTTP 423) the RocketMQ instance IP whitelist
+// endpoints return while another request is modifying the whitelist. The tea
+// ROA SDK surfaces the response body code as the SDK error Code. Matching is
+// done on that Code explicitly instead of errs.IsExpectedErrors, whose tea
+// branch also matches an SDK error with an empty Code against every expected
+// code, so a codeless 4xx/5xx or transport error would be retried as a
+// conflict until the update timeout.
+func isInstanceIpWhitelistRequestConflict(err error) bool {
+	for err != nil {
+		e, ok := err.(*errs.ComplexError)
+		if !ok {
+			break
+		}
+		err = e.Cause
+	}
+	sdkErr, ok := err.(*tea.SDKError)
+	return ok && tea.StringValue(sdkErr.Code) == "RequestConflict"
+}
+
 func resourceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	var request map[string]interface{}
@@ -986,38 +1013,22 @@ func resourceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 		removed := oldEntrySet.Difference(newEntrySet)
 		added := newEntrySet.Difference(oldEntrySet)
 
-		if removed.Len() > 0 {
-			instanceId := d.Id()
-			action := fmt.Sprintf("/instances/%s/ip/whitelist", instanceId)
-			request = make(map[string]interface{})
-			query = make(map[string]*string)
-			body = make(map[string]interface{})
-			query["instanceId"] = helper.StringPointer(d.Id())
-
-			localData := removed.List()
-			ipWhitelistsMapsArray := localData
-			query["ipWhitelists"] = helper.StringPointer(convert.ConvertListToCommaSeparate(ipWhitelistsMapsArray))
-
-			body = request
-			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				response, err = client.RoaDelete("RocketMQ", "2022-08-01", action, query, nil, nil, true)
-				if err != nil {
-					if helper.NeedRetry(err) {
-						wait()
-						return retry.RetryableError(err)
-					}
-					return retry.NonRetryableError(err)
-				}
-				return nil
-			})
-			logs.AddDebug(action, response, request)
-			if err != nil {
-				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
-			}
-
-		}
-
+		// The whitelist is an allow-list (official doc: IP白名单, 2713420):
+		// removing an entry blocks its clients, an empty list denies every
+		// connection, and the create-time 0.0.0.0/0 is an explicit entry
+		// rather than an implicit empty-set fallback. Add the new entries
+		// before removing the old ones so the reconciliation never crosses
+		// an empty (deny-all) window.
+		//
+		// Both writes below are convergent set operations: re-adding an
+		// entry that is already present or re-removing an absent one still
+		// converges to the target whitelist, so the idempotent
+		// DefaultWritePolicy applies. 423 RequestConflict means the server
+		// is still applying a previous mutation and is retried via
+		// ExtraRetryable (strict Code match, fail fast otherwise); SDK
+		// autoRetry is disabled so this policy is the single owner of
+		// retry decisions.
+		policy := helper.DefaultWritePolicy().WithExtraRetryable(isInstanceIpWhitelistRequestConflict)
 		if added.Len() > 0 {
 			instanceId := d.Id()
 			action := fmt.Sprintf("/instances/%s/ip/whitelist", instanceId)
@@ -1031,17 +1042,31 @@ func resourceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 			request["ipWhitelists"] = ipWhitelistsMapsArray
 
 			body = request
-			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				response, err = client.RoaPost("RocketMQ", "2022-08-01", action, query, nil, body, true)
-				if err != nil {
-					if helper.NeedRetry(err) {
-						wait()
-						return retry.RetryableError(err)
-					}
-					return retry.NonRetryableError(err)
-				}
-				return nil
+			response, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutUpdate), policy, func() (map[string]interface{}, error) {
+				return client.RoaPost("RocketMQ", "2022-08-01", action, query, nil, body, false)
+			})
+			logs.AddDebug(action, response, request)
+			if err != nil {
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			}
+
+		}
+
+		if removed.Len() > 0 {
+			instanceId := d.Id()
+			action := fmt.Sprintf("/instances/%s/ip/whitelist", instanceId)
+			request = make(map[string]interface{})
+			query = make(map[string]*string)
+			body = make(map[string]interface{})
+			query["instanceId"] = helper.StringPointer(d.Id())
+
+			localData := removed.List()
+			ipWhitelistsMapsArray := localData
+			query["ipWhitelists"] = helper.StringPointer(convert.ConvertListToCommaSeparate(ipWhitelistsMapsArray))
+
+			body = request
+			response, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutUpdate), policy, func() (map[string]interface{}, error) {
+				return client.RoaDelete("RocketMQ", "2022-08-01", action, query, nil, nil, false)
 			})
 			logs.AddDebug(action, response, request)
 			if err != nil {
