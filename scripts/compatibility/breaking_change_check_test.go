@@ -1659,3 +1659,44 @@ func resourceLegacyUpdate(d *schema.ResourceData, meta interface{}) error {
 		t.Fatal("unregistered sibling attribute must remain breaking")
 	}
 }
+
+func TestForceNewCorrectionRegistryOosStateConfigurationScheduleType(t *testing.T) {
+	// Guards the committed registry entry for
+	// alicloud_oos_state_configuration.schedule_type: the OOS API accepts a
+	// single ScheduleType value ("rate"), so the attribute can never change
+	// for a legal configuration and ForceNew is behaviorally a no-op.
+	const tmpl = `package example
+
+import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+func resourceOosStateConfiguration() *schema.Resource {
+	return &schema.Resource{
+		Create: resourceOosStateConfigurationCreate,
+		Read:   resourceOosStateConfigurationRead,
+		Update: resourceOosStateConfigurationUpdate,
+		Delete: resourceOosStateConfigurationDelete,
+		Schema: map[string]*schema.Schema{
+			"schedule_type":    {Type: schema.TypeString, Required: true, %s},
+			"unrelated_change": {Type: schema.TypeString, Optional: true, %s},
+		},
+	}
+}
+
+func resourceOosStateConfigurationUpdate(d *schema.ResourceData, meta interface{}) error {
+	// Opaque external helper so static analysis fails closed; only the
+	// committed registry entry can exempt schedule_type.
+	return externalService.Update(d)
+}
+
+func resourceOosStateConfigurationCreate(d *schema.ResourceData, meta interface{}) error { return nil }
+func resourceOosStateConfigurationRead(d *schema.ResourceData, meta interface{}) error   { return nil }
+func resourceOosStateConfigurationDelete(d *schema.ResourceData, meta interface{}) error { return nil }
+`
+	oldSrc := fmt.Sprintf(tmpl, "", "")
+	if !compareBreakingChange("alicloud_oos_state_configuration", oldSrc, fmt.Sprintf(tmpl, "ForceNew: true", "")) {
+		t.Fatal("schedule_type must be exempted by the committed forceNewCorrectionRegistry entry for alicloud_oos_state_configuration")
+	}
+	if compareBreakingChange("alicloud_oos_state_configuration", oldSrc, fmt.Sprintf(tmpl, "", "ForceNew: true")) {
+		t.Fatal("unregistered sibling attribute must remain breaking for alicloud_oos_state_configuration")
+	}
+}
