@@ -10,7 +10,7 @@ description: |-
 
 This data source provides the Express Connect Router Route Map Associations of the current Alibaba Cloud user. Each association binds an Express Connect Router (ECR) to a route map.
 
--> **NOTE:** Available since v2.4.0.
+-> **NOTE:** Available since v2.5.0.
 
 -> **NOTE:** Associations are created by `alicloud_express_connect_router_route_map_association` and bind an account-level route map with an `rm-*` id to an Express Connect Router. Route maps are created with the Cbn `CreateRouteMap` API or on the **Route Policies** (路由策略) page of the Cloud Enterprise Network console. `alicloud_cen_route_map` creates a CEN route map with a `cenrmap-*` id that belongs to a `cen_id`, so it cannot be used here, and this provider does not manage account-level route maps. For details, see [What is a route map](https://www.alibabacloud.com/help/express-connect/user-guide/ecr-route-map).
 
