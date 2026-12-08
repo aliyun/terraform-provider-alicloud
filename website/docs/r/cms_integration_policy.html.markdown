@@ -66,8 +66,11 @@ The following arguments are supported:
   -> **NOTE:** This parameter configures deletion behavior and is only evaluated when Terraform attempts to destroy the resource. Changes to this parameter during updates are stored but have no immediate effect.
 
 * `integration_policy_name` - (Required, String) The policy name.
-* `policy_type` - (Required, ForceNew, String) The policy type.
-* `workspace` - (Required, ForceNew, String) The workspace.
+* `policy_type` - (Required, ForceNew, String) The type of the integration policy. Valid values:
+  - `CS`: The Container Service clusters. The `entity_group` block specifies the cluster to integrate (`cluster_id`).
+  - `ECS`: The Elastic Compute Service hosts.
+  - `Cloud`: The cloud services integrated through cloud add-ons, for example the `cloud-acs-ecs` add-on.
+* `workspace` - (Required, ForceNew, String) The ID of the workspace to which the policy belongs, for example the `id` of an `alicloud_cms_workspace` resource.
 
 ---
 
@@ -75,11 +78,14 @@ The following arguments are supported:
 
 The entity_group supports the following:
 
-* `cluster_entity_type` - (Optional, ForceNew, Computed, String) The cluster entity type.
-* `cluster_id` - (Optional, ForceNew, String) The cluster ID.
-* `entity_user_id` - (Optional, ForceNew, Computed, String, Available since v2.1.0) The ID of the user who owns the cluster.
+* `cluster_entity_type` - (Optional, ForceNew, Computed, String) The entity type of the cluster. If you do not specify it, the value is computed from `cluster_id`. Valid values:
+  - `acs.ack.cluster`: ACK cluster.
+  - `acs.one.cluster`: ACK One cluster.
+  - `acs.asi.cluster`: ACS cluster.
+* `cluster_id` - (Optional, ForceNew, String) The ID of the cluster to integrate.
+* `entity_user_id` - (Optional, ForceNew, Computed, String, Available since v2.1.0) The UID of the Alibaba Cloud account that owns the cluster. Specify it when the cluster belongs to another account, for example `data.alicloud_account.default.id` for a cluster in the current account.
 * `disable_policy_share` - (Optional, Bool, ForceNew, Available since v2.1.0) Specifies whether to disable unique policy binding. Default Value: `false`. Valid values: `true`, `false`.
-* `cluster_namespace` - (Optional, ForceNew, String, Available since v2.1.0) The cluster Namespace.
+* `cluster_namespace` - (Optional, ForceNew, String, Available since v2.1.0) The namespace in which the add-on (probe) is deployed in the cluster, for example `arms-prom`.
 
   -> **NOTE:** If `disable_policy_share` is set to `true`, you can create multiple policies for a container cluster, and `cluster_namespace` is required.
 
