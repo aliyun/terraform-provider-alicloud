@@ -2722,21 +2722,69 @@ func newCredentialsURICredential(credentialsURI, expiration string, readTimeoutM
 	return provider
 }
 
+// moduleRecord mirrors the fields of a .terraform/modules/modules.json entry
+// that getModuleAddr consumes. modulesMeta only fixes the outer shape; each
+// record is decoded separately so a single malformed entry (null element,
+// non-object element, non-string Source/Version) can be skipped without
+// dropping the whole auxiliary user-agent contribution.
+//
+// The upstream entry layout comes from the modsdir manifest written by
+// Terraform/OpenTofu themselves:
+//   - https://github.com/hashicorp/terraform/blob/v0.12.31/internal/modsdir/manifest.go#L18-L54
+//   - https://github.com/hashicorp/terraform/blob/v1.5.7/internal/modsdir/manifest.go#L22-L65
+//   - https://github.com/opentofu/opentofu/blob/v1.8.0/internal/modsdir/manifest.go#L23-L66
+//
+// This is a read-only minimal projection of that layout, consumed solely for
+// the auxiliary user-agent module info: it decodes just Source and Version,
+// and encoding/json ignores unknown fields on decode, so Key, Dir, and any
+// future extension fields have no effect here. modules.json is not a public,
+// stable protocol — its writers live in an internal package of
+// Terraform/OpenTofu and the format may evolve — so a shape this projection
+// cannot understand degrades to skipping the contribution, never to failing
+// provider configure.
+type moduleRecord struct {
+	Source  string `json:"Source"`
+	Version string `json:"Version"`
+}
+
+// modulesMeta fixes only the outer shape of modules.json: upstream manifests
+// serialize their records under the single "Modules" JSON key (see the
+// moduleRecord sources above). Modules is a []json.RawMessage so each record
+// decodes independently and one malformed entry cannot drop the rest. As with
+// moduleRecord, this is a read-only projection for the auxiliary user-agent
+// module info only: unknown root-level fields are ignored by encoding/json,
+// and modules.json is not a public, stable protocol.
+type modulesMeta struct {
+	Modules []json.RawMessage `json:"Modules"`
+}
+
 func getModuleAddr() string {
-	moduleMeta := make(map[string]interface{})
 	str, err := os.ReadFile(".terraform/modules/modules.json")
 	if err != nil {
 		return ""
 	}
-	err = json.Unmarshal(str, &moduleMeta)
-	if err != nil || len(moduleMeta) < 1 || moduleMeta["Modules"] == nil {
+	var meta modulesMeta
+	if err := json.Unmarshal(str, &meta); err != nil {
+		// Corrupted or incompatible module metadata must not break provider
+		// configure; skip the auxiliary user-agent contribution instead.
+		log.Printf("[DEBUG] failed to parse .terraform/modules/modules.json, skip module addresses: %v", err)
 		return ""
 	}
 	var result string
-	for _, m := range moduleMeta["Modules"].([]interface{}) {
-		module := m.(map[string]interface{})
-		moduleSource := fmt.Sprint(module["Source"])
-		moduleVersion := fmt.Sprint(module["Version"])
+	for _, raw := range meta.Modules {
+		var module moduleRecord
+		if err := json.Unmarshal(raw, &module); err != nil {
+			// Skip malformed records and keep the well-formed ones instead of
+			// failing the whole contribution on a single bad entry.
+			continue
+		}
+		moduleSource := module.Source
+		moduleVersion := module.Version
+		if moduleVersion == "" {
+			// Missing version makes the "name/version" UA entry unparseable
+			// downstream; skip the record instead.
+			continue
+		}
 		if strings.HasPrefix(moduleSource, "registry.terraform.io/") {
 			parts := strings.Split(moduleSource, "/")
 			if len(parts) == 4 {
