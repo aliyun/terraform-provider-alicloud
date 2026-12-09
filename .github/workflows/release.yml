@@ -17,6 +17,7 @@ on:
 jobs:
   goreleaser:
     #runs-on: ubuntu-20.04
+    environment: release
     runs-on: terraform-releaser
     permissions:
       contents: write
