@@ -83,7 +83,7 @@ Run `go test ./scripts/import` to check this selection against actual registrati
 and verify that missing/documented import capabilities cannot silently pass.
 
 Configure the protected repository secret `ACUBE_PROVIDER_RUN_TOKEN` for
-`https://pre-acube.aliyun-inc.com`; cloud account keys stay in FC. The authenticated
+`https://acube.aliyun-inc.com`; cloud account keys stay in FC. The authenticated
 capabilities check must pass before submissions. Deploy the compatible server and
 isolated preproduction FC before enabling the YAML. Keep the ACube receipt IDs
 and private `.acube-ci/` evidence; the same run, environment, plan and item return the original

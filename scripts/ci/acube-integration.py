@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact-SHA Code integration checks. CI orchestrates; preproduction FC executes."""
+"""Exact-SHA Code integration checks. CI orchestrates; ACube/FC executes."""
 import argparse
 import copy
 from datetime import datetime
@@ -26,7 +26,7 @@ import acctest_verdict
 import integration_receipts
 
 REPOSITORY = 'code.alibaba-inc.com/opensource-tools/terraform-provider-alicloud'
-BASE_URL = 'https://pre-acube.aliyun-inc.com'
+BASE_URL = 'https://acube.aliyun-inc.com'
 TERMINAL = {'success', 'failed', 'cancelled'}
 REUSE_SCAN_SKIP_REASON = f'scan-limit-{REUSE_SCAN_LIMIT}'
 MAX_CASES_PER_TASK = 500  # provider-run admission limit
