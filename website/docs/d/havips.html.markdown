@@ -35,7 +35,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of Ha Vip IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Ha Vip name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, String) The status of HaVip instance. Valid value: `Available`, `InUse` and `Pending`.
+* `status` - (Optional, String) The status of HaVip instance. Valid value: `Available`, `InUse` and `Pending`. Valid values: `Available`, `InUse`, `Pending`.
 
 ## Attributes Reference
 

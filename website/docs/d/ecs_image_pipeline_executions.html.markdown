@@ -74,8 +74,8 @@ output "execution_ids" {
 
 The following arguments are supported:
 
-* `image_pipeline_id` - (Optional, String) The ID of the image pipeline whose executions are queried.
-* `execution_id` - (Optional, String) The ID of a specific execution.
+* `image_pipeline_id` - (Optional, String) The ID of the image pipeline whose executions are queried. At least one of `image_pipeline_id`, `execution_id` must be specified.
+* `execution_id` - (Optional, String) The ID of a specific execution. At least one of `image_pipeline_id`, `execution_id` must be specified.
 * `status` - (Optional, String) The execution status to filter by. Multiple statuses can be separated by commas. Valid values are the twelve status literals published by `DescribeImagePipelineExecutions`, namely `PREPARING`, `REPAIRING`, `BUILDING`, `TESTING`, `DISTRIBUTING`, `RELEASING`, `SUCCESS`, `PARTITION_SUCCESS`, `FAILED`, `TEST_FAILED`, `CANCELLING` and `CANCELLED`. Omit the attribute to query every status; a comma separated value must not contain empty entries.
 * `tags` - (Optional, Map of String) A mapping of tags to filter by. Each entry is sent as a `Tag` filter. A maximum of 20 entries is allowed. A key must be 1 to 128 characters, must not start with `aliyun` or `acs:`, and must not contain `http://` or `https://`. A value may be empty, is limited to 128 characters and must not contain `http://` or `https://`. A null value is rejected: omit the entry to leave the tag out of the request, or use an empty string to send an empty value.
 * `ids` - (Optional, Computed, List of String) A list of execution IDs to filter by. The filter is applied on the provider side after all pages are read; blank IDs are dropped and repeated IDs are applied once.

@@ -66,8 +66,8 @@ The following arguments are supported:
 * `cache_size` - (Required, Int) The cache size in DBInstance on creating default cluster. The number should be divided by 100.
 * `payment_type` - (Required, String) The payment type of the resource. Valid values: `PayAsYouGo`,`Subscription`.
 * `db_instance_description` - (Required, String) The DBInstance description.
-* `engine_minor_version` - (Optional, Computed, String, Available since 1.248.0) The DBInstance minor version. Valid values: `3.0.12`,`4.0.4`.
-* `upgraded_engine_minor_version` - (Deprecated since 1.248.0, String) Field `upgraded_engine_minor_version` has been deprecated from provider version 1.248.0. New field `engine_minor_version` instead.
+* `engine_minor_version` - (Optional, Computed, String, Available since 1.248.0) The DBInstance minor version. Valid values: `3.0.12`,`4.0.4`. This parameter conflicts with `upgraded_engine_minor_version`.
+* `upgraded_engine_minor_version` - (Deprecated since 1.248.0, String) Field `upgraded_engine_minor_version` has been deprecated from provider version 1.248.0. New field `engine_minor_version` instead. This parameter conflicts with `engine_minor_version`.
 * `period` - (Optional, String) It is valid when `payment_type` is `Subscription`. Valid values are `Year`, `Month`.
 * `period_time` - (Optional, Int) The duration that you will buy DBInstance. It is valid when `payment_type` is `Subscription`. Valid values: `1~9`, 12, 24, 36.
 * `zone_id` - (Required, ForceNew, String) The ID of zone for DBInstance.

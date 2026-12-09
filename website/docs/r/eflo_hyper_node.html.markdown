@@ -72,9 +72,9 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `payment_type` - (Required, ForceNew, String) The payment type of the resource
+* `payment_type` - (Required, ForceNew, String) The payment type of the resource. Valid values: `Subscription`.
 * `renewal_duration` - (Optional, Int) Number of auto-renewal cycles
-* `renewal_status` - (Optional, Computed, String) Automatic renewal status. Value: AutoRenewal: automatic renewal. ManualRenewal: manual renewal. The default ManualRenewal.
+* `renewal_status` - (Optional, Computed, String) Automatic renewal status. Value: AutoRenewal: automatic renewal. ManualRenewal: manual renewal. The default ManualRenewal. Valid values: `AutoRenewal`, `ManualRenewal`.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group
 * `server_arch` - (Optional, ForceNew, String) Hyper Node Architecture
 * `stage_num` - (Optional, String) The number of installments of the hyper computing node of the fixed fee installment.

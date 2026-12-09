@@ -78,10 +78,10 @@ data "alicloud_cs_kubernetes_version" "extended" {
 
 The following arguments are supported.
 
-* `cluster_type` - (Required, String) The type of cluster. Its valid value are `Kubernetes` and `ManagedKubernetes`.
+* `cluster_type` - (Required, String) The type of cluster. Its valid value are `Kubernetes` and `ManagedKubernetes`. Valid values: `Kubernetes`, `ManagedKubernetes`.
 * `kubernetes_version` - (Optional, String) The ACK released kubernetes version.
 * `support_policy` - (Optional, String, Available since v2.3.0) Version support policy used to filter metadata. Valid values: `Standard` and `Extended`. When omitted, ACK uses the Standard view. Use `Extended` to query extended support versions for ACK Pro clusters using the Default profile. Independent ACS and Edge version lines are not controlled by this policy.
-* `profile` - (Optional, String) The profile of cluster. Its valid value are `Default`, `Serverless`, `Edge` and `Acs`.
+* `profile` - (Optional, String) The profile of cluster. Its valid value are `Default`, `Serverless`, `Edge` and `Acs`. Valid values: `Default`, `Serverless`, `Edge`, `Acs`.
 
 ## Attributes Reference
 

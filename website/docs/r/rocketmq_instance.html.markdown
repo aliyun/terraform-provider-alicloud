@@ -122,7 +122,7 @@ The following arguments are supported:
 
   ons_rmqpost_public_intl: Pay-As-You-Go instance
 
-  ons_rmqsrvlesspost_public_intl: Serverless instance
+  ons_rmqsrvlesspost_public_intl: Serverless instance. Valid values: `ons_rmqsub_public_cn`, `ons_rmqpost_public_cn`, `ons_rmqsrvlesspost_public_cn`, `ons_rmqsub_public_intl`, `ons_rmqpost_public_intl`, `ons_rmqsrvlesspost_public_intl`.
 * `instance_name` - (Optional, String) The name of instance
 * `ip_whitelists` - (Optional, Computed, Set, Available since v1.245.0) The ip whitelist.
 * `network_info` - (Required, Set) Instance network configuration information See [`network_info`](#network_info) below.

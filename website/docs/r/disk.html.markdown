@@ -139,7 +139,7 @@ The following arguments are supported:
   - `offline`: After you resize a disk offline, you must restart the instance by using the console or by calling the RebootInstance operation for the resizing operation to take effect. For more information, see Restart the instance and RebootInstance.
   - `online`: After you resize a disk online, the resizing operation takes effect immediately and you do not need to restart the instance. You can resize ultra disks, standard SSDs, and ESSDs online.
 * `zone_id` - (Optional, ForceNew, Computed, String) ID of the free zone to which the disk belongs. For `cloud_regional_disk_auto`, `zone_id` is not required. For other disk categories, specify exactly one of `zone_id` or `instance_id`.
-* `availability_zone` - (Deprecated since v1.122.0, String) Field `availability_zone` has been deprecated from provider version 1.122.0. New field `zone_id` instead.
+* `availability_zone` - (Deprecated since v1.122.0, String) Field `availability_zone` has been deprecated from provider version 1.122.0. New field `zone_id` instead. This parameter conflicts with `zone_id`.
 * `name` - (Optional, Deprecated since v1.122.0, String) Field `name` has been deprecated from provider version 1.122.0. New field `disk_name` instead.
 
   -> **NOTE:** Disk category `cloud` has been outdated, and it only can be used none I/O Optimized ECS instances. Recommend `cloud_efficiency` and `cloud_ssd` disk.

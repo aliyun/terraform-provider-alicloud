@@ -34,12 +34,12 @@ output "first_execution_id" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of OOS Execution ids.
-* `category` - (Optional, String) The category of template. Valid: `AlarmTrigger`, `EventTrigger`, `Other` and `TimerTrigger`.
+* `category` - (Optional, String) The category of template. Valid: `AlarmTrigger`, `EventTrigger`, `Other` and `TimerTrigger`. Valid values: `AlarmTrigger`, `EventTrigger`, `Other`, `TimerTrigger`.
 * `end_date` - (Optional, String) The time when the execution was ended.
 * `end_date_after` - (Optional, String) Execution whose end time is less than or equal to the specified time.
 * `executed_by` - (Optional, String) The user who execute the template.
 * `include_child_execution` - (Optional, Bool) Whether to include sub-execution.
-* `mode` - (Optional, String) The mode of OOS Execution. Valid: `Automatic`, `Debug`.
+* `mode` - (Optional, String) The mode of OOS Execution. Valid: `Automatic`, `Debug`. Default Value: `Automatic`. Valid values: `Automatic`, `Debug`.
 * `tags` - (Optional, Map, Available since v1.284.0) A mapping of tags to assign to the resource.
 * `parent_execution_id` - (Optional, String) The id of parent OOS Execution.
 * `ram_role` - (Optional, String) The role that executes the current template.
@@ -47,7 +47,7 @@ The following arguments are supported:
 * `sort_order` - (Optional, String) The sort order.
 * `start_date_after` - (Optional, String) The execution whose start time is greater than or equal to the specified time.
 * `start_date_before` - (Optional, String) The execution with start time less than or equal to the specified time.
-* `status` - (Optional, String) The Status of OOS Execution. Valid: `Cancelled`, `Failed`, `Queued`, `Running`, `Started`, `Success`, `Waiting`.
+* `status` - (Optional, String) The Status of OOS Execution. Valid: `Cancelled`, `Failed`, `Queued`, `Running`, `Started`, `Success`, `Waiting`. Valid values: `Cancelled`, `Failed`, `Queued`, `Running`, `Started`, `Success`, `Waiting`.
 * `template_name` - (Optional, String) The name of execution template.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

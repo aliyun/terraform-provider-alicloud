@@ -35,8 +35,8 @@ output "value" {
 The following arguments are supported:
 
 * `domain_name` - (Required, String) Verified domain name.
-* `type` - (Required, String) Txt verification function. Value:`ADD_SUB_DOMAIN`, `RETRIEVAL`.
-* `lang` - (Optional, String) User language.
+* `type` - (Required, String) Txt verification function. Value:`ADD_SUB_DOMAIN`, `RETRIEVAL`. Valid values: `ADD_SUB_DOMAIN`, `RETRIEVAL`.
+* `lang` - (Optional, String) User language. Valid values: `en`, `zh`, `jp`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

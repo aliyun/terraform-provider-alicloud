@@ -175,7 +175,7 @@ Must be consistent with the parent resource cluster engine attributes.
 * `image_id` - (Optional, ForceNew, String) The ID of the custom image.
 
   -> **NOTE:**  If you need to use the default image, you do not need to fill it in.
-* `internet_charge_type` - (Optional, String, Available since v1.215.0) Network billing type. Value range: PayByBandwidth: Billing based on fixed bandwidth. PayByTraffic: charges by using the flow meter.
+* `internet_charge_type` - (Optional, String, Available since v1.215.0) Network billing type. Value range: PayByBandwidth: Billing based on fixed bandwidth. PayByTraffic: charges by using the flow meter. Valid values: `PayByBandwidth`, `PayByTraffic`.
 * `internet_max_bandwidth_out` - (Optional, Int, Available since v1.215.0) The maximum outbound bandwidth of the public network, in Mbit/s. Value range: 0~100.  Default value: `0`. When set to greater than 0, a public IP is automatically created.
 * `key_pair_name` - (Optional, ForceNew, String) The key pair name.
 * `os_password` - (Optional, String) Host login password, which can be set later. The password must meet the following requirements:
@@ -189,9 +189,9 @@ Must be consistent with the parent resource cluster engine attributes.
   - **true**: Use
 
   -> **NOTE:**  If the default password of the image is used, the **OSPassword** parameter is not required.
-* `payment_type` - (Required, ForceNew, String) The Payment type. Currently, only **Subscription** is supported.
+* `payment_type` - (Required, ForceNew, String) The Payment type. Currently, only **Subscription** is supported. Valid values: `Subscription`.
 * `period` - (Optional, String) Duration of purchase.
-* `period_type` - (Optional, String) The subscription type. Currently, only **Monthly** (subscription) is supported.
+* `period_type` - (Optional, String) The subscription type. Currently, only **Monthly** (subscription) is supported. Valid values: `Monthly`.
 * `resource_group_id` - (Optional, ForceNew, Computed, String, Available since v1.215.0) The ID of the resource group.
 * `security_group_id` - (Required, ForceNew, String) The ID of the security group.
 * `tags` - (Optional, ForceNew, Map, Available since v1.215.0) Host tag information.

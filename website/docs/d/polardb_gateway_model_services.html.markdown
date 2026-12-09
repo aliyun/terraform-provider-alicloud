@@ -27,8 +27,8 @@ data "alicloud_polardb_gateway_model_services" "example" {
 * `gateway_id` - (Required, String, Available since v2.1.0) The gateway ID.
 * `ids` - (Optional, List, Available since v2.1.0) A list of model service IDs.
 * `name` - (Optional, String, Available since v2.1.0) The model service name.
-* `model_category` - (Optional, String, Available since v2.1.0) The model category.
-* `protocol` - (Optional, String, Available since v2.1.0) The protocol.
+* `model_category` - (Optional, String, Available since v2.1.0) The model category. Valid values: `text`, `embedding`, `rerank`.
+* `protocol` - (Optional, String, Available since v2.1.0) The protocol. Valid values: `openai`, `anthropic`, `bailian`, `vllm`.
 * `status` - (Optional, String, Available since v2.1.0) The status.
 
 ## Attributes Reference

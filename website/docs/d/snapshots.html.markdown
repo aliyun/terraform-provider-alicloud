@@ -58,7 +58,7 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, String) The resource group ID.
 * `snapshot_link_id` - (Optional, String) The snapshot link ID.
 * `snapshot_name` - (Optional, String) The name of the snapshot.
-* `snapshot_type` - (Optional, String) The type of the snapshot. Valid values: `auto`, `user`, `all`.
+* `snapshot_type` - (Optional, String) The type of the snapshot. Valid values: `auto`, `user`, `all`. Default Value: `all`.
 
 ## Attributes Reference
 

@@ -39,7 +39,7 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter results by Change Set name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `stack_id` - (Required, String) The ID of the stack for which you want to create the change set. ROS generates the change set by comparing the stack information with the information that you submit, such as a modified template or different inputs.
-* `status` - (Optional, String) The status of the change set. Valid Value: `CREATE_COMPLETE`, `CREATE_FAILED`, `CREATE_IN_PROGRESS`, `CREATE_PENDING`, `DELETE_COMPLETE` and `DELETE_FAILED`.
+* `status` - (Optional, String) The status of the change set. Valid Value: `CREATE_COMPLETE`, `CREATE_FAILED`, `CREATE_IN_PROGRESS`, `CREATE_PENDING`, `DELETE_COMPLETE` and `DELETE_FAILED`. Valid values: `CREATE_COMPLETE`, `CREATE_FAILED`, `CREATE_IN_PROGRESS`, `CREATE_PENDING`, `DELETE_COMPLETE`, `DELETE_FAILED`.
 
 ## Attributes Reference
 

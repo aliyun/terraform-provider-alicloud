@@ -59,7 +59,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of Policy Group IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Policy Group name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, String) The status of policy.
+* `status` - (Optional, String) The status of policy. Valid values: `AVAILABLE`, `CREATING`.
 
 ## Attributes Reference
 

@@ -85,10 +85,10 @@ The following arguments are supported:
 
 * `project` - (Required, ForceNew, String) The project name to the log store belongs.
 * `logstore` - (Required, ForceNew, String) The log store name to the query index belongs.
-* `input_type` - (Required, String) The input type. Currently only two types of files and plugin are supported.
+* `input_type` - (Required, String) The input type. Currently only two types of files and plugin are supported. Valid values: `file`, `plugin`.
 * `log_sample` - (Optional, String) The log sample of the Logtail configuration. The log size cannot exceed 1,000 bytes.
 * `name` - (Required, ForceNew, String) The Logtail configuration name, which is unique in the same project.
-* `output_type` - (Required, ForceNew, String) The output type. Currently, only LogService is supported.
+* `output_type` - (Required, ForceNew, String) The output type. Currently, only LogService is supported. Valid values: `LogService`.
 * `input_detail` - (Required, String) The logtail configure the required JSON files. ([Refer to details](https://www.alibabacloud.com/help/doc-detail/29058.htm))
 
 ## Attributes Reference

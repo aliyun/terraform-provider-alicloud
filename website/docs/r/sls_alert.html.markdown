@@ -201,7 +201,7 @@ The following arguments are supported:
 * `display_name` - (Required, String) Display name of the alarm rule.
 * `project_name` - (Required, ForceNew, String) Project Name.
 * `schedule` - (Required) Check the frequency-dependent configuration. See [`schedule`](#schedule) below.
-* `status` - (Optional, Computed, String) Resource attribute field representing alarm status.
+* `status` - (Optional, Computed, String) Resource attribute field representing alarm status. Valid values: `ENABLED`, `DISABLED`.
 
 ---
 

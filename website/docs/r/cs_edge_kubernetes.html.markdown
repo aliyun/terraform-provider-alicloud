@@ -151,7 +151,7 @@ Global params
 * `addons` - (Optional) The addon you want to install in cluster. See [`addons`](#addons) below.
 * `rds_instances` - (Optional, List, Available since v1.103.2) RDS instance list, You can choose which RDS instances whitelist to add instances to.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.103.2) The ID of the resource group,by default these cloud resources are automatically assigned to the default resource group.
-* `deletion_protection` - (Optional, Bool, Available since v1.103.2)  Whether to enable cluster deletion protection.
+* `deletion_protection` - (Optional, Bool, Available since v1.103.2)  Whether to enable cluster deletion protection. Default Value: `false`.
 * `tags` - (Optional, Map, Available since v1.120.0) Default nil, A map of tags assigned to the kubernetes cluster and work node.
 * `retain_resources` - (Optional, List, Available since v1.141.0) Resources that are automatically created during cluster creation, including NAT gateways, SNAT rules, SLB instances, and RAM Role, will be deleted. Resources that are manually created after you create the cluster, such as SLB instances for Services, will also be deleted. If you need to retain resources, please configure with `retain_resources`. There are several aspects to pay attention to when using `retain_resources` to retain resources. After configuring `retain_resources` into the terraform configuration manifest file, you first need to run `terraform apply`.Then execute `terraform destroy`.
 * `cluster_spec` - (Optional, Computed, String, Available since v1.185.0) The cluster specifications of kubernetes cluster,which can be empty. Valid values:
@@ -168,12 +168,12 @@ Network params
 * `service_cidr` - (Optional, String) The CIDR block for the service network. It cannot be duplicated with the VPC CIDR and CIDR used by Kubernetes cluster in VPC, cannot be modified after creation.
 * `node_cidr_mask` - (Optional, Int) The node cidr block to specific how many pods can run on single node. 24-28 is allowed. 24 means 2^(32-24)-1=255 and the node can run at most 255 pods. default: `24`
 * `slb_internet_enabled` - (Optional, Bool) Whether to create internet load balancer for API Server. Default to `true`.
-* `load_balancer_spec` - (Optional, Computed, String, Available since v1.185.0) The cluster api server load balance instance specification. For more information on how to select a LB instance specification, see [SLB instance overview](https://help.aliyun.com/document_detail/85931.html).
+* `load_balancer_spec` - (Optional, Computed, String, Available since v1.185.0) The cluster api server load balance instance specification. For more information on how to select a LB instance specification, see [SLB instance overview](https://help.aliyun.com/document_detail/85931.html). Valid values: `slb.s1.small`, `slb.s2.small`, `slb.s2.medium`, `slb.s3.small`, `slb.s3.medium`, `slb.s3.large`.
 ->NOTE: If you want to use `Flannel` as CNI network plugin, You need to specific the `pod_cidr` field and addons with `flannel`.
 
 Worker params
 
-* `password` - (Optional, Sensitive, String) The password of ssh login cluster node. You have to specify one of `password`, `key_name` `kms_encrypted_password` fields.
+* `password` - (Optional, Sensitive, String) The password of ssh login cluster node. You have to specify one of `password`, `key_name` `kms_encrypted_password` fields. This parameter conflicts with `key_name`.
 * `key_name` - (Optional, String) The keypair of ssh login cluster node, you have to create it first. You have to specify one of `password` `key_name` `kms_encrypted_password` fields.
 * `worker_number` - (Required, Int) The cloud worker node number of the edge kubernetes cluster. Default to `1`. It is limited up to 50 and if you want to enlarge it, please apply white list or contact with us.
 * `worker_vswitch_ids` - (Required, List) The vswitches used by workers.
@@ -183,7 +183,7 @@ Worker params
 * `worker_disk_size` - (Optional, Int) The system disk size of worker node. Its valid value range [20~32768] in GB. Default to `40`.
 * `worker_data_disks` - (Optional) The data disk configurations of worker nodes, such as the disk type and disk size. See [`worker_data_disks`](#worker_data_disks) below.
 * `install_cloud_monitor` - (Optional, Bool) Install cloud monitor agent on ECS. default: `true`.
-* `proxy_mode` - (Optional, String) Proxy mode is option of kube-proxy. options: iptables|ipvs. default: `ipvs`.
+* `proxy_mode` - (Optional, String) Proxy mode is option of kube-proxy. options: iptables|ipvs. default: `ipvs`. Valid values: `iptables`, `ipvs`.
 * `user_data` - (Optional, String) Windows instances support batch and PowerShell scripts. If your script file is larger than 1 KB, we recommend that you upload the script to Object Storage Service (OSS) and pull it through the internal endpoint of your OSS bucket.
 * `worker_disk_performance_level` - (Optional, String, Available since v1.120.0) Worker node system disk performance level, when `worker_disk_category` values `cloud_essd`, the optional values are `PL0`, `PL1`, `PL2` or `PL3`, but the specific performance level is related to the disk capacity. For more information, see [Enhanced SSDs](https://www.alibabacloud.com/help/doc-detail/122389.htm). Default is `PL1`.
 * `worker_disk_snapshot_policy_id` - (Optional, String, Available since v1.120.0) Worker node system disk auto snapshot policy.

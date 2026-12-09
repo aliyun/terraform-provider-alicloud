@@ -63,7 +63,7 @@ resource "alicloud_hbr_hana_instance" "example" {
 The following arguments are supported:
 
 * `vault_id` - (Required, ForceNew, String) The ID of the backup vault.
-* `alert_setting` - (Optional, Computed, String) The alert settings. Valid value: `INHERITED`, which indicates that the backup client sends alert notifications in the same way as the backup vault.
+* `alert_setting` - (Optional, Computed, String) The alert settings. Valid value: `INHERITED`, which indicates that the backup client sends alert notifications in the same way as the backup vault. Valid values: `INHERITED`.
 * `ecs_instance_ids` - (Optional, List) The IDs of ECS instances that host the SAP HANA instance to be registered. HBR installs backup clients on the specified ECS instances.
 * `hana_name` - (Optional, String) The name of the SAP HANA instance.
 * `host` - (Optional, String) The private or internal IP address of the host where the primary node of the SAP HANA instance resides.

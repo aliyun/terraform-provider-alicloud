@@ -97,8 +97,8 @@ The following arguments are supported:
 
 * `application_name` - (Required, ForceNew, String) The name of the application you want to create. Must start with character,supports numbers, letters and dashes (-), supports up to 36 characters
 * `cluster_id` - (Required, ForceNew, String) The ID of the alicloud container service kubernetes cluster that you want to import to. You can call the ListCluster operation to query.
-* `package_type` - (Optional, ForceNew, String) Application package type. Optional parameter values include: FatJar, WAR and Image.
-* `replicas` - (Optional, Int) Number of application instances.
+* `package_type` - (Optional, ForceNew, String) Application package type. Default Value: `Image`. Valid values: `FatJar`, `War`, `Image`.
+* `replicas` - (Optional, Int) Number of application instances. Default Value: `1`.
 * `image_url` - (Optional, String) Mirror address. When the `package_type` is set to `Image`, this parameter item is required. It conflicts with `package_url`.
 * `application_descriotion` - (Optional, String) The description of the application
 * `package_url` - (Optional, String) The url of the package to deploy.Applications deployed through FatJar or WAR packages need to configure it. It conflicts with `image_url`.
@@ -109,7 +109,7 @@ The following arguments are supported:
 * `internet_target_port` - (Optional, ForceNew, Deprecated since v1.194.0, Int) The private SLB back-end port, is also the service port of the application, ranging from 1 to 65535.
   It has been deprecated, and new resource `alicloud_edas_k8s_slb_attachment` replaces it.
 * `internet_slb_port` - (Optional, ForceNew, Deprecated since v1.194.0, Int) The public network SLB front-end port, range 1~65535. It has been deprecated and new resource `alicloud_edas_k8s_slb_attachment` replaces it.
-* `internet_slb_protocol` - (Optional, ForceNew, Deprecated since v1.194.0, String) The public network SLB protocol supports TCP, HTTP and HTTPS protocols. It has been deprecated, and new resource `alicloud_edas_k8s_slb_attachment` replaces it.
+* `internet_slb_protocol` - (Optional, ForceNew, Deprecated since v1.194.0, String) The public network SLB protocol supports TCP, HTTP and HTTPS protocols. It has been deprecated, and new resource `alicloud_edas_k8s_slb_attachment` replaces it. Valid values: `TCP`, `HTTP`, `HTTPS`.
 * `internet_slb_id` - (Optional, ForceNew, Deprecated since v1.194.0, String) Public network SLB ID. If not configured, EDAS will automatically purchase a new SLB for the user.
   It has been deprecated, and new resource `alicloud_edas_k8s_slb_attachment` replaces it.
 * `limit_mem` - (Optional, Int) The memory limit of the application instance during application operation, unit: M.

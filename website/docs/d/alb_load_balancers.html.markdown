@@ -121,7 +121,7 @@ The following arguments are supported:
 * `vpc_id` - (Optional, String) The ID of the virtual private cloud (VPC) where the ALB instance is deployed.
 * `vpc_ids` - (Optional, List) The vpc ids.
 * `zone_id` - (Optional, String) The zone ID of the resource.
-* `load_balancer_bussiness_status` - (Deprecated since v1.142.0, String) Field `load_balancer_bussiness_status` has been deprecated from provider version 1.142.0. New field `load_balancer_business_status` instead.
+* `load_balancer_bussiness_status` - (Deprecated since v1.142.0, String) Field `load_balancer_bussiness_status` has been deprecated from provider version 1.142.0. New field `load_balancer_business_status` instead. Valid values: `Abnormal`, `Normal`.
 * `tags` - (Optional, ForceNew, Map) A mapping of tags to assign to the resource.
 
 ## Attributes Reference

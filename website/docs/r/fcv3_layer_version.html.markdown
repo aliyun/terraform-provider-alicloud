@@ -53,7 +53,7 @@ resource "alicloud_fcv3_layer_version" "default" {
 
 The following arguments are supported:
 
-* `acl` - (Optional, String) The access permission of the layer, 1: public, 0: private, default is private
+* `acl` - (Optional, String) The access permission of the layer, 1: public, 0: private, default is private. Valid values: `1`, `0`.
 * `code` - (Optional, ForceNew, List) Layer code configuration See [`code`](#code) below.
 * `compatible_runtime` - (Optional, ForceNew, Computed, List) List of runtime environments supported by the layer
 * `description` - (Optional, ForceNew, String) Description of the version

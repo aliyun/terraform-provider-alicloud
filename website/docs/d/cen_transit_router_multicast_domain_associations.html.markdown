@@ -37,8 +37,8 @@ The following arguments are supported:
 * `transit_router_attachment_id` - (Optional, String) The ID of the network instance connection.
 * `vswitch_id` - (Optional, String) The ID of the vSwitch.
 * `resource_id` - (Optional, String) The ID of the resource associated with the multicast domain.
-* `resource_type` - (Optional, String) The type of resource associated with the multicast domain. Valid Value: `VPC`.
-* `status` - (Optional, String) The status of the associated resource. Valid Value: `Associated`, `Associating`, `Dissociating`.
+* `resource_type` - (Optional, String) The type of resource associated with the multicast domain. Valid Value: `VPC`. Valid values: `VPC`.
+* `status` - (Optional, String) The status of the associated resource. Valid Value: `Associated`, `Associating`, `Dissociating`. Valid values: `Associated`, `Associating`, `Dissociating`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

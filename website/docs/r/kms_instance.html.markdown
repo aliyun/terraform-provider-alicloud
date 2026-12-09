@@ -230,19 +230,19 @@ The following arguments are supported:
 * `deletion_protection` - (Optional, Bool, Available since v1.277.0) Specifies whether to enable deletion protection. Default value: `false`. Valid values:
   - `true`: enables deletion protection.
   - `false`: disables deletion protection.
-* `force_delete_without_backup` - (Optional, String, Available since v1.223.2) Whether to force deletion even without backup.
+* `force_delete_without_backup` - (Optional, String, Available since v1.223.2) Whether to force deletion even without backup. Valid values: `true`, `false`.
 
   -> **NOTE:** This parameter only takes effect when deletion is triggered.
 
 * `instance_name` - (Optional, Computed, String) The name of the resource
 * `key_num` - (Optional, Int) Maximum number of stored keys. Valid values: `100` to `100000`. A subscription instance includes `1000` keys by default. Software key management instances expand the quota in increments of `10` keys on the International site and `100` keys on the China site, up to `100000` keys on both sites; hardware key management instances do not support key quota expansion. The attribute is valid when the attribute `payment_type` is `Subscription`.
-* `log` - (Optional, Computed, String) Instance Audit Log Switch. This attribute was limited to Subscription (prepaid) payment type before v1.264.0. As of v1.264.0, it is also supported for PayAsYouGo (postpaid) instances.
+* `log` - (Optional, Computed, String) Instance Audit Log Switch. This attribute was limited to Subscription (prepaid) payment type before v1.264.0. As of v1.264.0, it is also supported for PayAsYouGo (postpaid) instances. Valid values: `0`, `1`.
 * `log_storage` - (Optional, Computed, Int) Instance log capacity. Unit: GB. Valid values: `0`, or `1000` to `500000` in increments of `1000`. This attribute was limited to Subscription (prepaid) payment type before v1.264.0. As of v1.264.0, it is also supported for PayAsYouGo (postpaid) instances.
 * `payment_type` - (Optional, ForceNew, Computed, String) The billing method. Valid values:
 
   - Subscription: the subscription billing method.
   - PayAsYouGo: the pay-as-you-go billing method.
-* `period` - (Optional, Int) The subscription duration. Unit: month. The value must be an integral multiple of 12.
+* `period` - (Optional, Int) The subscription duration. Unit: month. The value must be an integral multiple of 12. Default Value: `1`.
 
   -> **NOTE:**   This parameter is required if you create a subscription instance.
 

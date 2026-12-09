@@ -71,7 +71,7 @@ The following arguments are supported:
 * `dn_class` - (Required, String) Storage node (DN) specifications. Since v1.285.0 the field is mutable and supports in-place class change. Refer to the `DnClass` parameter in the [CreateDBInstance API reference](https://www.alibabacloud.com/help/en/polardb/polardb-for-xscale/api-createdbinstance-1) for the list of valid values.
 * `dn_node_count` - (Required, Int) The number of storage nodes.
 * `dn_storage_space` - (Optional, Computed, String, Available since v1.285.0) Storage space per storage node, in GB. Only applicable when `storage_type` is `cloud_auto`; leave unset for `custom_local_ssd` instances. Since v1.285.0 the field is mutable and supports in-place resize.
-* `engine_version` - (Optional, ForceNew, Computed, String, Available since v1.268.0) Engine version, default 5.7
+* `engine_version` - (Optional, ForceNew, Computed, String, Available since v1.268.0) Engine version, default 5.7. Valid values: `5.7`, `8.0`.
 * `is_read_db_instance` - (Optional, Bool, Available since v1.268.0) Whether the instance is read-only.
   - `true`: Yes
   - `false`: No

@@ -189,11 +189,11 @@ The following arguments are supported:
 * `src_db_instance_name` - (Optional, ForceNew, String, Available since v1.287.0) The source instance ID for creating an instance from a backup set. Must be set together with `backup_id`; the GPDB CreateDBInstance API requires `SrcDbInstanceName` and `BackupId` to be null or not null at the same time. See [CreateDBInstance](https://www.alibabacloud.com/help/en/analyticdb-for-postgresql/latest/api-gpdb-2016-05-03-createdbinstance).
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 * `ip_whitelist` - (Optional, Computed, Set, Available since v1.187.0) The ip whitelist. See [`ip_whitelist`](#ip_whitelist) below.
-  If not set, a whitelist group named `default` is created with `security_ip_list` set to `127.0.0.1`.
+  If not set, a whitelist group named `default` is created with `security_ip_list` set to `127.0.0.1`. This parameter conflicts with `security_ip_list`.
 * `parameters` - (Optional, Computed, Set, Available since v1.231.0) The parameters. See [`parameters`](#parameters) below.
-* `security_ip_list` - (Optional, Set, Deprecated since v1.187.0) Field `security_ip_list` has been deprecated from provider version 1.187.0. New field `ip_whitelist` instead.
-* `instance_charge_type` - (Optional, ForceNew, Deprecated since v1.187.0, String) Field `instance_charge_type` has been deprecated from provider version 1.187.0. New field `payment_type` instead.
-* `availability_zone` - (Optional, ForceNew, Deprecated since v1.187.0, String) Field `availability_zone` has been deprecated from provider version 1.187.0. New field `zone_id` instead.
+* `security_ip_list` - (Optional, Set, Deprecated since v1.187.0) Field `security_ip_list` has been deprecated from provider version 1.187.0. New field `ip_whitelist` instead. This parameter conflicts with `ip_whitelist`.
+* `instance_charge_type` - (Optional, ForceNew, Deprecated since v1.187.0, String) Field `instance_charge_type` has been deprecated from provider version 1.187.0. New field `payment_type` instead. Valid values: `Prepaid`, `Postpaid`. This parameter conflicts with `payment_type`.
+* `availability_zone` - (Optional, ForceNew, Deprecated since v1.187.0, String) Field `availability_zone` has been deprecated from provider version 1.187.0. New field `zone_id` instead. This parameter conflicts with `zone_id`.
 * `master_node_num` - (Optional, Int, Deprecated since v1.213.0) The number of Master nodes.
 * `private_ip_address` - (Optional, Deprecated since v1.213.0, String) The private ip address.
 

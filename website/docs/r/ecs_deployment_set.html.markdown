@@ -49,8 +49,8 @@ The following arguments are supported:
 * `on_unable_to_redeploy_failed_instance` - (Optional, String) The emergency solution to use in the situation where instances in the deployment set cannot be evenly distributed to different zones due to resource insufficiency after the instances failover. Valid values:
   - `CancelMembershipAndStart` - Removes the instances from the deployment set and starts the instances immediately after they are failed over.
   - `KeepStopped`- Leaves the instances in the Stopped state and starts them after resources are replenished.
-* `domain` - (Deprecated since v1.243.0, String) Field `domain` has been deprecated from provider version 1.243.0.
-* `granularity` - (Deprecated since v1.243.0, String) Field `granularity` has been deprecated from provider version 1.243.0.
+* `domain` - (Deprecated since v1.243.0, String) Field `domain` has been deprecated from provider version 1.243.0. Valid values: `Default`.
+* `granularity` - (Deprecated since v1.243.0, String) Field `granularity` has been deprecated from provider version 1.243.0. Valid values: `Host`.
 
 ## Attributes Reference
 

@@ -77,7 +77,7 @@ The following arguments are supported:
 * `force` - (Optional, Deprecated since v1.246.0, Bool) Whether to force the deletion when the instance status does not meet the deletion conditions.
 * `image` - (Optional, String, Available since v1.246.0) EAIS instance image.
 * `instance_name` - (Optional, ForceNew, Computed, String) Name of the instance
-* `instance_type` - (Required, ForceNew, String) EAIS instance type
+* `instance_type` - (Required, ForceNew, String) EAIS instance type. Valid values: `eais.ei-a6.2xlarge`, `eais.ei-a6.medium`.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.246.0) The ID of the resource group
 * `security_group_id` - (Required, ForceNew, String) Security group ID
 * `status` - (Optional, Computed, String) The status of the resource

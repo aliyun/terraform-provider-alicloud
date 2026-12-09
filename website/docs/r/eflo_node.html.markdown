@@ -141,7 +141,7 @@ The following arguments are supported:
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
 * `cluster_id` - (Optional, Computed, String, Available since v1.265.0) Cluster id
-* `computing_server` - (Optional, ForceNew, Computed, Deprecated since v1.265.0, String) Node Model
+* `computing_server` - (Optional, ForceNew, Computed, Deprecated since v1.265.0, String) Node Model. This parameter conflicts with `machine_type`.
 * `discount_level` - (Optional, String) Offer Information
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
@@ -157,7 +157,7 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.261.0) The payment method of the node. Value range: Subscription: fixed fee installment; PayAsYouGo: pay by volume.
+* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.261.0) The payment method of the node. Value range: Subscription: fixed fee installment; PayAsYouGo: pay by volume. Valid values: `Subscription`, `PayAsYouGo`.
 The default is Subscription.
 * `period` - (Optional, Int) Prepaid cycle. The unit is Month, please enter an integer multiple of 12 for the annual payment product.
 
@@ -186,7 +186,7 @@ The default ManualRenewal.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `status` - (Optional, Computed, String) The status of the resource
+* `status` - (Optional, Computed, String) The status of the resource. Valid values: `Unused`, `Using`.
 * `tags` - (Optional, Map) The tag of the resource
 * `user_data` - (Optional, Computed, String, Available since v1.265.0) Custom Data
 * `vswitch_id` - (Optional, Computed, String, Available since v1.265.0) Switch ID

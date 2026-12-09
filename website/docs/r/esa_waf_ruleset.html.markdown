@@ -56,7 +56,7 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter only applies during resource creation, update or deletion. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `status` - (Optional, Computed, String) Rule Set Status
+* `status` - (Optional, Computed, String) Rule Set Status. Valid values: `On`, `Off`.
 
 ## Attributes Reference
 

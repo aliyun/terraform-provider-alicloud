@@ -135,7 +135,7 @@ The following arguments are supported:
 * `cluster_id` - (Required, ForceNew, String) The ID of the prometheus instance.
 * `config_yaml` - (Required, String) Yaml configuration for monitoring.
 * `status` - (Optional, Computed, String) Valid values: `stop`, `run`.
-* `type` - (Required, ForceNew, String) Monitoring type: `serviceMonitor`, `podMonitor`, `customJob`, `probe`.
+* `type` - (Required, ForceNew, String) Monitoring type: `serviceMonitor`, `podMonitor`, `customJob`, `probe`. Valid values: `serviceMonitor`, `podMonitor`, `customJob`, `probe`.
 
 ## Attributes Reference
 

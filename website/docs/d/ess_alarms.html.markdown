@@ -35,7 +35,7 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter resulting alarms by name.
 * `ids` - (Optional, Computed, List) A list of alarm IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `metric_type` - (Optional, String) The type for the alarm's associated metric. Supported value: system, custom. "system" means the metric data is collected by Aliyun Cloud Monitor Service(CMS), "custom" means the metric data is upload to CMS by users. Defaults to `system`.
+* `metric_type` - (Optional, String) The type for the alarm's associated metric. Supported value: system, custom. "system" means the metric data is collected by Aliyun Cloud Monitor Service(CMS), "custom" means the metric data is upload to CMS by users. Defaults to `system`. Valid values: `system`, `custom`.
 
 ## Attributes Reference
 

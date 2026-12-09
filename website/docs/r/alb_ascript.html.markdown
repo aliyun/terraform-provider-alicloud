@@ -119,7 +119,7 @@ The following arguments are supported:
 * `ext_attribute_enabled` - (Optional, Bool) Whether extension parameters are enabled. When ExtAttributeEnabled is true, ExtAttributes must be set.
 * `ext_attributes` - (Optional, List) Expand the list of attributes. When ExtAttributeEnabled is true, ExtAttributes must be set. See [`ext_attributes`](#ext_attributes) below.
 * `listener_id` - (Required, ForceNew, String) Listener ID of script attribution
-* `position` - (Required, ForceNew, String) Script execution location.
+* `position` - (Required, ForceNew, String) Script execution location. Valid values: `RequestHead`, `RequestFoot`, `ResponseHead`.
 * `script_content` - (Required, String) AScript script content.
 
 ---
@@ -128,7 +128,7 @@ The following arguments are supported:
 
 The ext_attributes supports the following:
 
-* `attribute_key` - (Optional, String) Key to extend attribute
+* `attribute_key` - (Optional, String) Key to extend attribute. Valid values: `EsDebug`.
 * `attribute_value` - (Optional, String) The value of the extended attribute
 
 ## Attributes Reference

@@ -61,7 +61,7 @@ The following arguments are supported:
 
 * `cron_expression` - (Required, String) The CRON expression of the time-based schedule to be created.
 * `description` - (Optional, String) The description of the time-based schedule to be created.
-* `enable` - (Optional, Bool) Specifies whether to enable the time-based schedule you want to create. Valid values: `false`, `true`.
+* `enable` - (Optional, Bool) Specifies whether to enable the time-based schedule you want to create. Valid values: `false`, `true`. Default Value: `true`.
 * `flow_name` - (Required, ForceNew, String) The name of the flow bound to the time-based schedule you want to create.
 * `payload` - (Optional, String) The trigger message of the time-based schedule to be created. It must be in JSON object format.
 * `schedule_name` - (Required, ForceNew, String) The name of the time-based schedule to be created.

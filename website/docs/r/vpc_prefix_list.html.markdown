@@ -63,7 +63,7 @@ resource "alicloud_vpc_prefix_list" "default" {
 The following arguments are supported:
 
 * `entrys` - (Optional) The CIDR address block list of the prefix list. See [`entrys`](#entrys) below.
-* `ip_version` - (Optional, ForceNew, Computed, String) The IP version of the prefix list. Value:-**IPV4**:IPv4 version.-**IPV6**:IPv6 version.
+* `ip_version` - (Optional, ForceNew, Computed, String) The IP version of the prefix list. Value:-**IPV4**:IPv4 version.-**IPV6**:IPv6 version. Valid values: `IPV4`, `IPV6`.
 * `max_entries` - (Optional, Computed, Int) The maximum number of entries for CIDR address blocks in the prefix list.
 * `prefix_list_description` - (Optional, String) The description of the prefix list.It must be 2 to 256 characters in length and must start with a letter or Chinese, but cannot start with `http://` or `https://`.
 * `prefix_list_name` - (Optional, String) The name of the prefix list. The name must be 2 to 128 characters in length, and must start with a letter. It can contain digits, periods (.), underscores (_), and hyphens (-).

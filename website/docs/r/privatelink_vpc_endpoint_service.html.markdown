@@ -42,7 +42,7 @@ resource "alicloud_privatelink_vpc_endpoint_service" "example" {
 
 The following arguments are supported:
 
-* `address_ip_version` - (Optional, Computed, String, Available since v1.239.0) The IP address version.
+* `address_ip_version` - (Optional, Computed, String, Available since v1.239.0) The IP address version. Valid values: `IPv4`, `IPv6`, `DualStack`.
 * `auto_accept_connection` - (Optional, Bool) Indicates whether the endpoint service automatically accepts endpoint connection requests. Valid values:
   - `true`
   - `false`

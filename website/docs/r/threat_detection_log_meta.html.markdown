@@ -73,7 +73,7 @@ The following arguments are supported:
   - sas-rasp-log: Application Protection Log
   - sas-filedetect-log: file detection log
   - sas-net-block: Network Defense Log
-* `status` - (Required, String) The status of the resource
+* `status` - (Required, String) The status of the resource. Valid values: `disabled`, `enabled`.
 
 ## Attributes Reference
 

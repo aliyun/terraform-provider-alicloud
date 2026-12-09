@@ -34,7 +34,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List) Limit search to a list of specific CEN Bandwidth Package IDs.
 * `name_regex` - (Optional, String) A regex string to filter CEN Bandwidth Package by name.
 * `include_reservation_data` - (Optional, Bool, Available in 1.98.0+) -Indicates whether to include renewal data. Valid values: `true`: Return renewal data in the response. `false`: Do not return renewal data in the response.
-* `status` - (Optional, String, Available in 1.98.0+) Status of the CEN Bandwidth Package in CEN instance, Valid value: `Idle` and `InUse`.
+* `status` - (Optional, String, Available in 1.98.0+) Status of the CEN Bandwidth Package in CEN instance, Valid value: `Idle` and `InUse`. Valid values: `Idle`, `InUse`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -36,7 +36,7 @@ The following arguments are supported:
 * `instance_charge_type` - (Optional, String) Filter the results by charge type. Valid values: `PrePaid` and `PostPaid`. Default to `PostPaid`.
 * `engine` - (Optional, String) Database type. Valid values: `MariaDB`, `MySQL`, `PPAS`, `PostgreSQL`, `SQLServer`. If not set, it will match all of engines.
 * `engine_version` - (Optional, String) Database version required by the user. Value options can refer to the latest docs [detail info](https://www.alibabacloud.com/help/doc-detail/26228.htm) `EngineVersion`.
-* `category` - (Optional, String, Available in 1.134.0+) DB Instance category. the value like [`Basic`, `HighAvailability`, `Finance`, `AlwaysOn`], [detail info](https://www.alibabacloud.com/help/doc-detail/69795.htm).
+* `category` - (Optional, String, Available in 1.134.0+) DB Instance category. the value like [`Basic`, `HighAvailability`, `Finance`, `AlwaysOn`], [detail info](https://www.alibabacloud.com/help/doc-detail/69795.htm). Valid values: `Basic`, `HighAvailability`, `AlwaysOn`, `Finance`.
 * `db_instance_storage_type` - (Optional, String, Available in 1.134.0+) The DB instance storage space required by the user. Valid values: `cloud_ssd`, `local_ssd`, `cloud_essd`, `cloud_essd2`, `cloud_essd3`.
 * `multi_zone` - (Optional, Bool, Available in v1.48.0+) Whether to show multi available zone. Default false to not show multi availability zone.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform apply`).

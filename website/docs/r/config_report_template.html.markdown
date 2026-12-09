@@ -57,7 +57,7 @@ resource "alicloud_config_report_template" "default" {
 
 The following arguments are supported:
 
-* `report_file_formats` - (Optional, String) Report Format
+* `report_file_formats` - (Optional, String) Report Format. Valid values: `excel`.
 * `report_granularity` - (Optional, String) Report Aggregation Granularity
 * `report_language` - (Optional, String) This property does not have a description in the spec, please add it before generating code.
 * `report_scope` - (Optional, ForceNew, List) Report range, yes and logic between multiple sets of k-v pairs. See [`report_scope`](#report_scope) below.
@@ -91,7 +91,7 @@ The report_scope supports the following:
   - AggregatorId
   - CompliancePackId
   - RuleId
-* `match_type` - (Optional, String) The matching logic. Currently, only In is supported.
+* `match_type` - (Optional, String) The matching logic. Currently, only In is supported. Valid values: `In`.
 * `value` - (Optional, String) The value of the report range. Each k-v pair is an OR logic. For example, multiple rule IDs can be separated by commas (,).
 
 ## Attributes Reference

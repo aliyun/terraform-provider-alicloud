@@ -35,11 +35,11 @@ output "first_instance_type" {
 
 The following arguments are supported:
 
-* `destination_resource` - (Required, String) The destination resource of emr cluster instance
+* `destination_resource` - (Required, String) The destination resource of emr cluster instance. Valid values: `Zone`, `Network`, `InstanceType`, `SystemDisk`, `DataDisk`.
 * `instance_charge_type` - (Required, String) Filter the results by charge type. Valid values: `PrePaid` and `PostPaid`. Default to `PostPaid`.
 * `cluster_type` - (Required, String) The cluster type of the emr cluster instance. Possible values: `HADOOP`, `KAFKA`, `ZOOKEEPER`, `DRUID`.
 * `instance_type` - (Optional, String, Available in 1.71.2+) Filter the specific ecs instance type to create emr cluster.
-* `support_local_storage` - (Optional, Bool, Available in 1.61.0+) Whether the current storage disk is local or not.
+* `support_local_storage` - (Optional, Bool, Available in 1.61.0+) Whether the current storage disk is local or not. Default Value: `false`.
 * `support_node_type` - (Optional, List, Available in 1.63.0+) The specific supported node type list.
 Possible values may be any one or combination of these: ["MASTER", "CORE", "TASK", "GATEWAY"]
 * `zone_id` - (Optional, String, Available in 1.69.0+) The supported resources of specific zoneId.

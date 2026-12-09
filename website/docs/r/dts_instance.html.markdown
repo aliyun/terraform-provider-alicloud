@@ -90,14 +90,12 @@ The following arguments are supported:
 
   -> **NOTE:** The value of this parameter must be within the range of the number of DUs available for the DTS dedicated cluster.
 * `fee_type` - (Optional, String) Subscription billing type, Valid values: `ONLY_CONFIGURATION_FEE`: charges only configuration fees; `CONFIGURATION_FEE_AND_DATA_FEE`: charges configuration fees and data traffic fees.
-* `instance_class` - (Optional, ForceNew, String) The type of the migration or synchronization instance.
-  - The specifications of the migration instance: `xxlarge`, `xlarge`, `large`, `medium`, `small`.
-  - The types of synchronization instances: `large`, `medium`, `small`, `micro`.
+* `instance_class` - (Optional, ForceNew, String) The type of the migration or synchronization instance. Valid values: `4xlarge`, `2xlarge`, `xlarge`, `large`, `medium`, `small`, `micro`.
 
   -> **NOTE:** For performance descriptions of different specifications, see [Data Migration Link Specifications](https://www.alibabacloud.com/help/en/data-transmission-service/latest/cd773b) and [Data Synchronization Link Specifications](https://www.alibabacloud.com/help/en/data-transmission-service/latest/6bce7c).
 * `job_id` - (Optional, String) The ID of the task obtained by calling the `ConfigureDtsJob` operation (`DtsJobId`). After you pass in this parameter, you do not need to pass the `source_region`, `destination_region`, `type`, `source_endpoint_engine_name`, or `destination_endpoint_engine_name` parameters. Even if the input is passed in, the configuration in `job_id` shall prevail.
 * `payment_type` - (Optional, ForceNew, String) The payment type of the resource. Valid values: `Subscription`, `PayAsYouGo`.
-* `period` - (Optional, String) The billing method of the subscription instance. Value: `Year`, `Month`.
+* `period` - (Optional, String) The billing method of the subscription instance. Value: `Year`, `Month`. Valid values: `Month`, `Year`.
 
   -> **NOTE:** This parameter is valid and must be passed in only when `payment_type` is `Subscription`.
 * `destination_region` - (Optional, ForceNew, String) The target instance region. For more information, see [List of supported regions](https://www.alibabacloud.com/help/en/data-transmission-service/latest/list-of-supported-regions). At least one of `destination_region` and `job_id` must be specified.

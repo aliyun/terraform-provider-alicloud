@@ -56,7 +56,7 @@ The following arguments are supported:
 * `file_ops` - (Required, List) file operation.
 * `file_paths` - (Required, List) file path.
 * `proc_paths` - (Required, List) process path.
-* `rule_action` - (Required, String) rule action, pass or alert.
+* `rule_action` - (Required, String) rule action, pass or alert. Valid values: `pass`, `alert`.
 * `rule_name` - (Required, String) ruleName.
 * `status` - (Optional, Computed, Int) rule status 0 is disable 1 is enable.
 * `switch_id` - (Optional, ForceNew, String) switch id.

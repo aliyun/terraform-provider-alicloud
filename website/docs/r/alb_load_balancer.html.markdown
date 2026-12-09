@@ -93,7 +93,7 @@ The following arguments are supported:
 * `address_ip_version` - (Optional, ForceNew, Computed, String) The protocol version. Value:
   - `IPv4`:IPv4 type.
   - `DualStack`: the dual-stack type.
-* `address_type` - (Required, String) The type of IP address that the SLB instance uses to provide services.
+* `address_type` - (Required, String) The type of IP address that the SLB instance uses to provide services. Valid values: `Internet`, `Intranet`.
 * `bandwidth_package_id` - (Optional, ForceNew, String, Available since v1.211.2) The ID of the EIP bandwidth plan which is associated with an ALB instance that uses a public IP address.
 * `deletion_protection_config` - (Optional, Computed, List, Available since v1.242.0) The Protection Configuration See [`deletion_protection_config`](#deletion_protection_config) below.
 * `dry_run` - (Optional, Bool) Whether to PreCheck only this request, value:
@@ -136,7 +136,7 @@ The deletion_protection_config supports the following:
 
 The load_balancer_billing_config supports the following:
 
-* `pay_type` - (Required, ForceNew, String) Pay Type
+* `pay_type` - (Required, ForceNew, String) Pay Type. Valid values: `PayAsYouGo`.
 
 ---
 

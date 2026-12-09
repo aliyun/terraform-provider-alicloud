@@ -147,7 +147,7 @@ The following arguments are supported:
 * `oss_mount_config` - (Optional, Computed, List) OSS mount configuration See [`oss_mount_config`](#oss_mount_config) below.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.260.0) Resource Group ID
 * `role` - (Optional, String) The user is authorized to the RAM role of function compute. After the configuration, function compute will assume this role to generate temporary access credentials. In the function, you can use the temporary access credentials of the role to access the specified Alibaba cloud service, such as OSS and OTS
-* `runtime` - (Required, String) Function runtime type
+* `runtime` - (Required, String) Function runtime type. Valid values: `python3.10`, `python3.9`, `python3`, `nodejs20`, `nodejs18`, `nodejs16`, `nodejs14`, `java11`, `java8`, `php7.2`, `dotnetcore3.1`, `go1`, `custom.debian10`, `custom`, `custom-container`, `python3.12`, `custom.debian11`, `custom.debian12`.
 * `session_affinity` - (Optional, Computed, String, Available since v1.256.0) The affinity policy of the function compute call request. To implement the request affinity of the MCP SSE protocol, set it to MCP_SSE. If Cookie affinity is used, it can be set to GENERATED_COOKIE. If Header affinity is used, it can be set to HEADER_FIELD. If it is not set or set to NONE, the affinity effect is not set, and the request is routed according to the default scheduling policy of the function calculation system.
 * `session_affinity_config` - (Optional, String, Available since v1.256.0) When you set the sessionAffinity affinity type, you need to set the relevant affinity configuration. For example, the MCP_SSE affinity needs to fill in the mcpssessionaffinityconfig configuration. The Cookie affinity needs to be filled with the CookieSessionAffinityConfig configuration, and the Header Field affinity needs to be filled with the HeaderFieldSessionAffinityConfig configuration.
 * `tags` - (Optional, Map, Available since v1.242.0) The tag of the resource
@@ -281,7 +281,7 @@ The custom_runtime_config-health_check_config supports the following:
 The gpu_config supports the following:
 
 * `gpu_memory_size` - (Optional, Int) GPU memory specification, unit: MB, multiple of 1024MB. The value should match the full video memory of the selected GPU card type, for example 24576 for `fc.gpu.ada.2` and 49152 for `fc.gpu.ada.3`.
-* `gpu_type` - (Optional, String) GPU card architecture.
+* `gpu_type` - (Optional, String) GPU card architecture. Valid values: `fc.gpu.tesla.1`, `fc.gpu.ampere.1`, `fc.gpu.ada.1`, `fc.gpu.ada.2`, `fc.gpu.ada.3`, `g1`.
   - fc.gpu.tesla.1 indicates the type of the Tesla Architecture Series card of the GPU instance (the same as the NVIDIA T4 card type).
   - fc.gpu.ampere.1 indicates the GPU instance type of Ampere Architecture Series card (same as NVIDIA A10 card type).
   - fc.gpu.ada.1 Indicates the GPU instance Ada Lovelace architecture family card type (48 GB video memory).
@@ -334,7 +334,7 @@ The log_config supports the following:
 
 * `enable_instance_metrics` - (Optional, Computed, Bool) After this feature is enabled, you can view core metrics such as instance-level CPU usage, memory usage, instance network status, and the number of requests within an instance. false: The default value, which means that instance-level metrics are turned off. true: indicates that instance-level metrics are enabled.
 * `enable_request_metrics` - (Optional, Computed, Bool) After this function is enabled, you can view the time and memory consumed by a call to all functions under this service. false: indicates that request-level metrics are turned off. true: The default value, indicating that request-level metrics are enabled.
-* `log_begin_rule` - (Optional, Computed, String) Log Line First Matching Rules
+* `log_begin_rule` - (Optional, Computed, String) Log Line First Matching Rules. Valid values: `None`, `DefaultRegex`.
 * `logstore` - (Optional, String) The Logstore name of log service.
 * `project` - (Optional, String) The name of the log service Project.
 

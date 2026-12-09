@@ -32,7 +32,7 @@ output "first_vpc_id" {
 The following arguments are supported:
 
 * `cidr_block` - (Optional, String) Filter results by a specific CIDR block. For example: "172.16.0.0/12".
-* `status` - (Optional, String) Filter results by a specific status. Valid value are `Pending` and `Available`.
+* `status` - (Optional, String) Filter results by a specific status. Valid value are `Pending` and `Available`. Valid values: `Available`, `Pending`.
 * `name_regex` - (Optional, String) A regex string to filter VPCs by name.
 * `is_default` - (Optional, type: bool, Bool) Indicate whether the VPC is the default one in the specified region.
 * `vswitch_id` - (Optional, String) Filter results by the specified vSwitch.

@@ -87,7 +87,7 @@ The following arguments are supported:
 * `modify_type` - (Optional, String) Change configuration type, value
   - Upgrade: Upgrade.
   - Downgrade: Downgrade.
-* `payment_type` - (Required, ForceNew, String) The payment type of the resource
+* `payment_type` - (Required, ForceNew, String) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
 * `period` - (Optional, Int) Prepaid cycle. The unit is Monthly, please enter an integer multiple of 12 for annual paid products.
 
   -> **NOTE:**  must be set when creating a prepaid instance.
@@ -154,7 +154,7 @@ Default ManualRenewal.
 
   -> **NOTE:**  This module can only be purchased when sas_sdk_switch = 1. The step size is 10, that is, only multiples of 10 can be filled in.
 
-* `sas_sdk_switch` - (Optional, Computed, String) Malicious file detection SDK.
+* `sas_sdk_switch` - (Optional, Computed, String) Malicious file detection SDK. Valid values: `0`, `1`.
 * `sas_sls_storage` - (Optional, String) Log analysis storage capacity. Unit: GB. Interval type, value interval:[0,600000].
 
   -> **NOTE:**  The step size is 10, that is, only multiples of 10 can be filled in.

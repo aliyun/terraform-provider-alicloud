@@ -110,7 +110,7 @@ The following arguments are supported:
 * `nat_route_entry_list` - (Required, ForceNew) The list of routes to be switched by the NAT gateway. See [`nat_route_entry_list`](#nat_route_entry_list) below.
 * `proxy_name` - (Required, ForceNew, String) NAT firewall name.
 * `region_no` - (Required, ForceNew, String) Region.
-* `status` - (Optional, Computed, String) The status of the resource.
+* `status` - (Optional, Computed, String) The status of the resource. Valid values: `normal`, `opening`, `closed`, `open`, `close`, `configuring`, `closing`.
 * `strict_mode` - (Optional, ForceNew, Int) Whether strict mode is enabled 1-Enable strict mode 0-Disable strict mode.
 * `vswitch_id` - (Optional, String) The switch ID. Required for switch manual mode.
 * `vpc_id` - (Required, ForceNew, String) The ID of the VPC instance.

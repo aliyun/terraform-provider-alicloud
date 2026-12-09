@@ -100,7 +100,7 @@ The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew, String) The Id of instance that can run database.
 * `db_proxy_instance_num` - (Required, Int)The number of proxy instances that are enabled. Valid values: `1` to `60`.
-* `instance_network_type` - (Required, ForceNew, String)The network type of the instance. Set the value to VPC.
+* `instance_network_type` - (Required, ForceNew, String)The network type of the instance. Set the value to VPC. Valid values: `VPC`.
 * `vpc_id` - (Required, ForceNew, String)The ID of the virtual private cloud (VPC) to which the instance belongs.
 * `vswitch_id` - (Required, ForceNew, String)The ID of the vSwitch that is associated with the specified VPC.
 * `db_proxy_connection_prefix` - (Optional, Computed, String) The new prefix of the proxy endpoint. Enter a prefix.

@@ -95,7 +95,7 @@ The following arguments are supported:
     - `MSE_SC_2_4_200_c`: 2C4G
   - Serverless Edition
     - `MSE_SC_SERVERLESS`: Available since v1.232.0
-* `cluster_type` - (Required, ForceNew, String) The type of MSE Cluster.
+* `cluster_type` - (Required, ForceNew, String) The type of MSE Cluster. Valid values: `Eureka`, `Nacos-Ans`, `ZooKeeper`.
 * `cluster_version` - (Required, ForceNew, String) The version of MSE Cluster. See [details](https://www.alibabacloud.com/help/en/mse/developer-reference/api-mse-2019-05-31-createcluster)
 * `version_code` - (Optional, Computed, String) The version code of MSE Cluster. You can keep the instance version up to date by setting the value to `LATEST` (Available since v1.257.0).
 * `disk_type` - (Optional, String) The type of Disk.
@@ -103,7 +103,7 @@ The following arguments are supported:
 
   -> **NOTE:** From version 1.188.0, `instance_count` can be modified.
 * `net_type` - (Required, ForceNew, String) The type of network. Valid values: `privatenet` and `pubnet` and `both`(Available since v1.232.0).
-* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.220.0) Payment type: Subscription (prepaid), PayAsYouGo (postpaid). Default PayAsYouGo.
+* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.220.0) Payment type: Subscription (prepaid), PayAsYouGo (postpaid). Default PayAsYouGo. Valid values: `PayAsYouGo`, `Subscription`.
 * `tags` - (Optional, Map, Available since v1.220.0) The tag of the resource.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.220.0) The resource group of the resource.
 * `private_slb_specification` - (Optional, String) The specification of private network SLB.

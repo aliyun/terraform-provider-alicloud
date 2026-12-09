@@ -93,7 +93,7 @@ The following arguments are supported:
 The configuration supports the following:
 
 * `from_time` - (Required, ForceNew, Int) The start timestamp of the processing time (accurate to the second). Enter 0 to start consuming from the first log received in the source Logstore.
-* `lang` - (Required, String) The syntax type used for data transformation.
+* `lang` - (Required, String) The syntax type used for data transformation. Valid values: `SPL`.
 * `logstore` - (Required, ForceNew, String) The name of the source Logstore.
 * `parameters` - (Optional, Map) Advanced parameter configuration.
 * `role_arn` - (Required, String) The ARN of the role authorized to read the source Logstore.

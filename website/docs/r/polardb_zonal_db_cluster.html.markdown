@@ -81,15 +81,15 @@ resource "alicloud_polardb_zonal_db_cluster" "default" {
 
 The following arguments are supported:
 
-* `db_type` - (Optional, ForceNew, String) Database type. Value options: MySQL, Oracle, PostgreSQL.
-* `db_version` - (Optional, ForceNew, String) Database version. Value options can refer to the latest docs [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1) `DBVersion`.
-* `db_minor_version` - (Optional, ForceNew, String) Database minor version. Value options can refer to the latest docs [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1) `DBMinorVersion`. This parameter takes effect only when `db_type` is MySQL and `db_version` is 8.0.
+* `db_type` - (Optional, ForceNew, String) Database type. Default Value: `MySQL`. Valid values: `MySQL`.
+* `db_version` - (Optional, ForceNew, String) Database version. Value options can refer to the latest docs [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1) `DBVersion`. Default Value: `8.0`. Valid values: `8.0`.
+* `db_minor_version` - (Optional, ForceNew, String) Database minor version. Value options can refer to the latest docs [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1) `DBMinorVersion`. This parameter takes effect only when `db_type` is MySQL and `db_version` is 8.0. Default Value: `8.0.2`. Valid values: `8.0.1`, `8.0.2`.
 * `db_node_class` - (Required, String) The `db_node_class` of cluster node.Only effective when the cluster is created for the first time. After the cluster is started, the cluster specification is maintained through the node class.
 * `ens_region_id` - (Required, ForceNew, String) The Zone to launch the DB cluster.
 * `pay_type` - (Optional, ForceNew, String) Valid values are `PrePaid`, `PostPaid`, Default to `PrePaid`.
 * `renewal_status` - (Optional, String) Valid values are `AutoRenewal`, `Normal`, `NotRenewal`, Default to `NotRenewal`.
 * `auto_renew_period` - (Optional, Int) Auto-renewal period of an cluster, in the unit of the month. It is valid when `pay_type` is `PrePaid`. Valid values: `1`, `2`, `3`, `6`, `12`, `24` and `36`. The default value is `1`.
-* `used_time` - (Optional, Int) The duration that you will buy DB cluster (in month). It is valid when `pay_type` is `PrePaid`. Valid values: `1~9`, 12, 24, 36.
+* `used_time` - (Optional, Int) The duration that you will buy DB cluster (in month). It is valid when `pay_type` is `PrePaid`. Valid values: `1~9`, 12, 24, 36. Default Value: `1`.
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to `PostPaid`. Once effect, it will not be modified that means running `terraform apply` will not affect the resource.
 * `vswitch_id` - (Required, ForceNew, String) The ENS virtual switch ID to launch DB instances in one VPC.
@@ -97,8 +97,8 @@ The following arguments are supported:
 * `sub_category` - The category of the cluster. Valid values are `Exclusive`, `General`, Default to `Exclusive`.
 * `creation_category` - (Optional, ForceNew, Computed, String) The edition of the PolarDB service. Valid values are `SENormal`.
 * `vpc_id` - (Required, ForceNew, String) The id of the ENS VPC.
-* `storage_type` - (Optional, ForceNew, String) The storage type of the cluster. Valid values are `ESSDPL1`, `ESSDPL0`.
-* `storage_space` - (Optional, Int) Storage space charged by space (monthly package). Unit: GB.
+* `storage_type` - (Optional, ForceNew, String) The storage type of the cluster. Valid values are `ESSDPL1`, `ESSDPL0`. Default Value: `ESSDPL0`.
+* `storage_space` - (Optional, Int) Storage space charged by space (monthly package). Unit: GB. Default Value: `20`.
 
   -> **NOTE:**  Valid values for PolarDB for MySQL Standard Edition: 20 to 32000. It is valid when pay_type are `PrePaid` ,`PostPaid`.
 * `upgrade_type` - Version upgrade type. Valid values are PROXY, DB, ALL. PROXY means upgrading the proxy version, DB means upgrading the db version, ALL means upgrading both db and proxy versions simultaneously.

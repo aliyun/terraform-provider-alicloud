@@ -119,7 +119,7 @@ The following arguments are supported:
   - Type of CS: ACK is currently supported. ManagedKubernetes, Kubernetes, ExternalKubernetes, and One are also supported.
   - Type of ECS: currently supports ECS.
   - Type of Cloud: currently supports Cloud.
-* `environment_type` - (Required, ForceNew, String) Type of environment.
+* `environment_type` - (Required, ForceNew, String) Type of environment. Valid values: `ECS`, `CS`, `Cloud`.
 * `managed_type` - (Optional, ForceNew, Computed, String) Hosting type:
   - none: unmanaged. The default value of the ACK cluster.
   - agent: Managed agent (including ksm). Default values of ASK, ACS, and Acone clusters.

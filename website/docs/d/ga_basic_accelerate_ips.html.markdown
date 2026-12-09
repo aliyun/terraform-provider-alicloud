@@ -36,7 +36,7 @@ The following arguments are supported:
 * `ip_set_id` - (Required, String) The ID of the Basic Ip Set.
 * `accelerate_ip_id` - (Optional, String) The id of the Basic Accelerate IP.
 * `accelerate_ip_address` - (Optional, String) The address of the Basic Accelerate IP.
-* `status` - (Optional, String) The status of the Global Accelerator Basic Accelerate IP instance. Valid Value: `active`, `binding`, `bound`, `unbinding`, `deleting`.
+* `status` - (Optional, String) The status of the Global Accelerator Basic Accelerate IP instance. Valid Value: `active`, `binding`, `bound`, `unbinding`, `deleting`. Valid values: `active`, `binding`, `bound`, `unbinding`, `deleting`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

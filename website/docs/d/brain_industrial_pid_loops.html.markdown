@@ -41,7 +41,7 @@ The following arguments are supported:
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `pid_loop_name` - (Optional, String) The name of Pid Loop.
 * `pid_project_id` - (Required, String) The pid project id.
-* `status` - (Optional, String) The status of Pid Loop.
+* `status` - (Optional, String) The status of Pid Loop. Valid values: `0`, `1`.
 
 ## Attributes Reference
 

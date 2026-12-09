@@ -32,13 +32,13 @@ output "first_privatelink_vpc_endpoint_id" {
 
 The following arguments are supported:
 
-* `connection_status` - (Optional, String) The status of Connection.
+* `connection_status` - (Optional, String) The status of Connection. Valid values: `Pending`, `Connecting`, `Connected`, `Disconnecting`, `Disconnected`, `Deleting`, `ServiceDeleted`.
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `ids` - (Optional, Computed, List)  A list of Vpc Endpoint IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Vpc Endpoint name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `service_name` - (Optional, String) The name of the terminal node service associated with the terminal node.
-* `status` - (Optional, String) The status of Vpc Endpoint.
+* `status` - (Optional, String) The status of Vpc Endpoint. Valid values: `Active`, `Creating`, `Deleted`, `Deleting`, `Inactive`, `Pending`.
 * `vpc_endpoint_name` - (Optional, String) The name of Vpc Endpoint.
 * `vpc_id` - (Optional, String) The private network to which the terminal node belongs..
 * `tags` - (Optional, Map, Available since v1.243.0.) Query the instance bound to the tag. The format of the incoming value is `json` string, including `TagKey` and `TagValue`. `TagKey` cannot be null, and `TagValue` can be empty. Format example `{"key1":"value1"}`.

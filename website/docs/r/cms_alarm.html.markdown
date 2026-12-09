@@ -111,8 +111,8 @@ The following arguments are supported:
   -> **NOTE:** The `dimensions` and `metric_dimensions` must be empty when `project` is `acs_prometheus`, otherwise, one of them must be set.
 * `metric` - (Required, ForceNew, String) The name of the metric, such as `CPUUtilization` and `networkin_rate`. For more information, see [Metrics Reference](https://www.alibabacloud.com/help/doc-detail/28619.htm).
 * `contact_groups` - (Required, List) List contact groups of the alarm rule, which must have been created on the console.
-* `metric_dimensions` - (Optional, Computed, String, Available since v1.173.0) Map of the resources associated with the alarm rule, such as "instanceId", "device" and "port". Each key's value is a string, and it uses comma to split multiple items. For more information, see [Metrics Reference](https://www.alibabacloud.com/help/doc-detail/28619.htm).
-* `effective_interval` - (Optional, String, Available since v1.50.0) The interval of effecting alarm rule. It format as "hh:mm-hh:mm", like "0:00-4:00". Default value: `00:00-23:59`.
+* `metric_dimensions` - (Optional, Computed, String, Available since v1.173.0) Map of the resources associated with the alarm rule, such as "instanceId", "device" and "port". Each key's value is a string, and it uses comma to split multiple items. For more information, see [Metrics Reference](https://www.alibabacloud.com/help/doc-detail/28619.htm). This parameter conflicts with `dimensions`.
+* `effective_interval` - (Optional, String, Available since v1.50.0) The interval of effecting alarm rule. It format as "hh:mm-hh:mm", like "0:00-4:00". Default value: `00:00-23:59`. This parameter conflicts with `start_time`, `end_time`.
 * `period` - (Optional, Int) The statistical period of the metric. Unit: seconds. Default value: `300`.
 * `silence_time` - (Optional, Int) Notification silence period in the alarm state, in seconds. Default value: `86400`. Valid value range: [300, 86400].
 * `webhook`- (Optional, String, Available since v1.46.0) The webhook that should be called when the alarm is triggered. Currently, only http protocol is supported. Default is empty string.
@@ -126,9 +126,9 @@ The following arguments are supported:
 * `targets` - (Optional, Computed, Set, Available since v1.216.0) Adds or modifies the push channels of an alert rule. See [`targets`](#targets) below.
 * `composite_expression` - (Optional, Set, Available since v1.228.0) The trigger conditions for multiple metrics. See [`composite_expression`](#composite_expression) below.
 * `tags` - (Optional, Map, Available since v1.180.0) A mapping of tags to assign to the resource.
-* `dimensions` - (Optional, Map, Deprecated since v1.173.0) Field `dimensions` has been deprecated from provider version 1.173.0. New field `metric_dimensions` instead.
-* `start_time` - (Optional, Int, Deprecated since v1.50.0) Field `start_time` has been deprecated from provider version 1.50.0. New field `effective_interval` instead.
-* `end_time` - (Optional, Int, Deprecated since v1.50.0) Field `end_time` has been deprecated from provider version 1.50.0. New field `effective_interval` instead.
+* `dimensions` - (Optional, Map, Deprecated since v1.173.0) Field `dimensions` has been deprecated from provider version 1.173.0. New field `metric_dimensions` instead. This parameter conflicts with `metric_dimensions`.
+* `start_time` - (Optional, Int, Deprecated since v1.50.0) Field `start_time` has been deprecated from provider version 1.50.0. New field `effective_interval` instead. This parameter conflicts with `effective_interval`.
+* `end_time` - (Optional, Int, Deprecated since v1.50.0) Field `end_time` has been deprecated from provider version 1.50.0. New field `effective_interval` instead. This parameter conflicts with `effective_interval`.
 
   -> **NOTE:** Each resource supports the creation of one of the following three levels.
 
@@ -141,7 +141,7 @@ The escalations_critical supports the following:
 * `comparison_operator` - (Optional, String) Critical level alarm comparison operator. Default value: `>`. Valid values: `GreaterThanLastPeriod`, `GreaterThanLastWeek`, `GreaterThanYesterday`, `LessThanLastPeriod`, `LessThanLastWeek`, `LessThanYesterday`.
 
   -> **NOTE:** From version 1.231.0, `comparison_operator` can be set to `==`.
-* `statistics` - (Optional, String) Critical level alarm statistics method. It must be consistent with that defined for metrics. For more information, see [How to use it](https://cms.console.aliyun.com/metric-meta/acs_ecs_dashboard/ecs).
+* `statistics` - (Optional, String) Critical level alarm statistics method. It must be consistent with that defined for metrics. For more information, see [How to use it](https://cms.console.aliyun.com/metric-meta/acs_ecs_dashboard/ecs). Default Value: `Average`.
 * `threshold` - (Optional, String) Critical level alarm threshold value, which must be a numeric value currently.
 * `times` - (Optional, Int) Critical level alarm retry times. Default value: `3`.
 

@@ -160,7 +160,7 @@ The HTTP Listener supports the following:
 * `health_check_domain` - (Optional, String) The domain name that is used for health checks.
 
   -> **NOTE:** `health_check_domain` takes effect only if `health_check` is set to `on`.
-* `health_check_uri` - (Optional, String) The URI that is used for health checks. The `health_check_uri` must be `1` to `80` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), and ampersands (&). The URI must start with a forward slash (/) but cannot be a single forward slash (/).
+* `health_check_uri` - (Optional, String) The URI that is used for health checks. The `health_check_uri` must be `1` to `80` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), and ampersands (&). The URI must start with a forward slash (/) but cannot be a single forward slash (/). Default Value: `/`.
 
   -> **NOTE:** `health_check_uri` takes effect only if `health_check` is set to `on`.
 * `health_check_connect_port` - (Optional, Computed, Int) The backend port that is used for health checks. Valid values: `0` to `65535`.

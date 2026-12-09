@@ -96,7 +96,7 @@ The following arguments are supported:
   - `false`
   - `true`
 * `virtual_host_name` - (Required, ForceNew, String) The name of the vhost to which the exchange that you want to create belongs.
-* `x_delayed_type` - (Optional, String, Available since v1.249.0) RabbitMQ supports the x-delayed-message Exchange. By declaring this type of Exchange, you can customize the x-delay header attribute to specify the delay period for message delivery, measured in milliseconds. The message will be delivered to the corresponding Queue after the period defined in x-delay. The routing rules are determined by the type of Exchange specified in x-delayed-type.
+* `x_delayed_type` - (Optional, String, Available since v1.249.0) RabbitMQ supports the x-delayed-message Exchange. By declaring this type of Exchange, you can customize the x-delay header attribute to specify the delay period for message delivery, measured in milliseconds. The message will be delivered to the corresponding Queue after the period defined in x-delay. The routing rules are determined by the type of Exchange specified in x-delayed-type. Valid values: `DIRECT`, `TOPIC`, `FANOUT`, `HEADERS`, `X_JMS_TOPIC`.
 
 ## Attributes Reference
 

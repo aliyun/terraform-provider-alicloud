@@ -59,10 +59,10 @@ The following arguments are supported:
 * `description` - (Optional, String) Job description.
 * `ec_failover_test_job_name` - (Optional, String) Job name.
 * `job_duration` - (Required, Int) Job duration.
-* `job_type` - (Required, ForceNew, String) Job type.
+* `job_type` - (Required, ForceNew, String) Job type. Valid values: `StartNow`, `StartLater`.
 * `resource_id` - (Required, Set) Resource id list.
-* `resource_type` - (Required, ForceNew, String) Resource type.
-* `status` - (Optional, Computed, String) The status of the resource.
+* `resource_type` - (Required, ForceNew, String) Resource type. Valid values: `PHYSICALCONNECTION`.
+* `status` - (Optional, Computed, String) The status of the resource. Valid values: `Init`, `Starting`, `Testing`, `Stopping`, `Stopped`, `Deleted`.
 
 ## Attributes Reference
 

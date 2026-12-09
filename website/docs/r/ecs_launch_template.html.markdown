@@ -164,7 +164,7 @@ The following arguments are supported:
 * `spot_strategy` - (Optional, String) The spot strategy for a Pay-As-You-Go instance. This parameter is valid and required only when InstanceChargeType is set to PostPaid. Valid values: `NoSpot`, `SpotAsPriceGo`, `SpotWithPriceLimit`.
 * `system_disk` - (Optional, Computed) The System Disk. See [`system_disk`](#system_disk) below.
 * `template_resource_group_id` - (Optional, ForceNew, String) The template resource group id.
-* `user_data` - (Optional, Computed, String) The User Data.
+* `user_data` - (Optional, Computed, String) The User Data. This parameter conflicts with `userdata`.
 * `version_description` - (Optional, String) The description of the launch template version. The description must be 2 to 256 characters in length and cannot start with http:// or https://.
 * `vpc_id` - (Optional, Computed, String) The ID of the VPC.
 * `vswitch_id` - (Optional, String) When creating a VPC-Connected instance, you must specify its VSwitch ID.
@@ -190,11 +190,11 @@ The following arguments are supported:
 * `update_default_version_number` - (Optional, Bool, Available since v1.241.0) Whether to update the default version of the launch template to the latest version automatically. It is conflict with `default_version_number`.
 * `image_options` - (Optional, Computed, Set, Available since v1.254.0) The options of images. See [`image_options`](#image_options) below.
 * `name` - (Optional, ForceNew, Deprecated, String) It has been deprecated from version 1.120.0, and use field `launch_template_name` instead.
-* `userdata` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0, and use field `user_data` instead.
+* `userdata` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0, and use field `user_data` instead. This parameter conflicts with `user_data`.
 * `system_disk_name` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0, and use field `system_disk` instead.
-* `system_disk_category` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0, and use field `system_disk` instead.
-* `system_disk_size` - (Optional, Deprecated, Int) It has been deprecated from version 1.120.0, and use field `system_disk` instead.
-* `system_disk_description` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0, and use field `system_disk` instead.
+* `system_disk_category` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0, and use field `system_disk` instead. Valid values: `all`, `cloud`, `ephemeral_ssd`, `cloud_essd`, `cloud_efficiency`, `cloud_ssd`, `local_disk`. This parameter conflicts with `system_disk`.
+* `system_disk_size` - (Optional, Deprecated, Int) It has been deprecated from version 1.120.0, and use field `system_disk` instead. This parameter conflicts with `system_disk`.
+* `system_disk_description` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0, and use field `system_disk` instead. This parameter conflicts with `system_disk`.
 
 ---
 

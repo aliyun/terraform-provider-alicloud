@@ -68,7 +68,7 @@ The following arguments are supported:
 * `load_balancer_name` - (Optional, String) Name of the Server Load Balancer instance. The length is 1~80 English or Chinese characters. When this parameter is not specified, the system randomly assigns an instance name. Cannot start with http:// and https.
 * `load_balancer_spec` - (Required, ForceNew, String) Specifications of the Server Load Balancer instance. Optional values: elb.s1.small,elb.s3.medium,elb.s2.small,elb.s2.medium,elb.s3.small.
 * `network_id` - (Required, ForceNew, String) The network ID of the created edge load balancing (ELB) instance.
-* `payment_type` - (Required, ForceNew, String) Server Load Balancer Instance Payment Type. Value:PayAsYouGo
+* `payment_type` - (Required, ForceNew, String) Server Load Balancer Instance Payment Type. Value:PayAsYouGo. Valid values: `PayAsYouGo`.
 * `vswitch_id` - (Required, ForceNew, String) The ID of the vSwitch to which the VPC instance belongs.
 
 ---
@@ -80,7 +80,7 @@ The backend_servers supports the following:
 * `ip` - (Optional, Computed, String, Available since v1.230.0) IP address of the backend server  Example value: 192.168.0.5.
 * `port` - (Optional, Computed, Int, Available since v1.230.0) Port used by the backend server.
 * `server_id` - (Required, String, Available since v1.230.0) Backend server instance ID  Example value: i-5vb5h5njxiuhn48a.
-* `type` - (Optional, String, Available since v1.230.0) Backend server type  Example value: ens.
+* `type` - (Optional, String, Available since v1.230.0) Backend server type  Example value: ens. Valid values: `ens`.
 * `weight` - (Optional, Computed, Int, Available since v1.230.0) Weight of the backend server  Example value: 100.
 
 ## Attributes Reference

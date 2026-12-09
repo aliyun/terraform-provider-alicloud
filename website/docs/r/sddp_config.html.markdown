@@ -40,7 +40,7 @@ The following arguments are supported:
 
 * `code` - (Optional, ForceNew, String) Abnormal Alarm General Configuration Module by Using the Encoding. Valid values: `access_failed_cnt`, `access_permission_exprie_max_days`, `log_datasize_avg_days`.
 * `description` - (Optional, Computed, String) Abnormal Alarm General Description of the Configuration Item.
-* `lang` - (Optional, String) The language of the request and response. Valid values: `zh`,`en`.
+* `lang` - (Optional, String) The language of the request and response. Valid values: `zh`,`en`. Default Value: `zh`.
   * `zh`: Chinese.
   * `en`: English.
 * `value` - (Optional, String) The Specified Exception Alarm Generic by Using the Value. Code Different Values for This Parameter the Specific Meaning of Different:

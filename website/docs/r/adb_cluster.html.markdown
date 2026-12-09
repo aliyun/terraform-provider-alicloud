@@ -79,8 +79,8 @@ The following arguments are supported:
 * `maintain_time` - (Optional, Computed, String) The maintenance window of the cluster. Format: hh:mmZ-hh:mmZ.
 * `mode` - (Required, String) The mode of the cluster. Valid values: `reserver`, `flexible`.
 * `modify_type` - (Optional, String) The modify type.
-* `pay_type` - (Deprecated since v1.166.0, String) Field `pay_type` has been deprecated. New field `payment_type` instead.
-* `payment_type` - (Optional, Computed, String) The payment type of the resource. Valid values: `PayAsYouGo` and `Subscription`. Default Value: `PayAsYouGo`.
+* `pay_type` - (Deprecated since v1.166.0, String) Field `pay_type` has been deprecated. New field `payment_type` instead. Valid values: `PostPaid`, `PrePaid`. This parameter conflicts with `payment_type`.
+* `payment_type` - (Optional, Computed, String) The payment type of the resource. Valid values: `PayAsYouGo` and `Subscription`. Default Value: `PayAsYouGo`. This parameter conflicts with `pay_type`.
 
   -> **NOTE:** The `payment_type` supports updating from v1.166.0+.
 * `period` - (Optional, Int) The duration that you will buy DB cluster (in month). It is valid when `payment_type` is `Subscription`. Valid values: `1~9`, 12, 24, 36.

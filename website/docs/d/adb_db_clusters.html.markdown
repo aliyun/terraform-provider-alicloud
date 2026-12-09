@@ -36,7 +36,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of DBCluster IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `resource_group_id` - (Optional, String) The ID of the resource group.
-* `status` - (Optional, String) The status of the resource.
+* `status` - (Optional, String) The status of the resource. Valid values: `ClassChanging`, `Creating`, `Deleting`, `NetAddressCreating`, `NetAddressDeleting`, `Preparing`, `Restoring`, `Running`.
 * `tags` - (Optional, Map) A map of tags assigned to the cluster.
 
 ## Attributes Reference

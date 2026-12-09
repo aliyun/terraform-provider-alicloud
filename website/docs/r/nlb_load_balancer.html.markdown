@@ -164,9 +164,9 @@ The following arguments are supported:
   - `Intranet`: a private IP address. The domain name of the NLB instance is resolved to the private IP address. Therefore, the NLB instance can be accessed over the VPC where the NLB instance is deployed.
 * `load_balancer_name` - (Optional, String) The name of the NLB instance.
 The value must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (\_), and hyphens (-). The value must start with a letter.
-* `load_balancer_type` - (Optional, ForceNew, Computed, String) The type of the Server Load Balancer (SLB) instance. Set the value to `network`, which specifies NLB.
+* `load_balancer_type` - (Optional, ForceNew, Computed, String) The type of the Server Load Balancer (SLB) instance. Valid values: `Network`, `Gateway`, `Inner`.
 * `modification_protection_config` - (Optional, Computed, List) Specifies whether to enable the configuration read-only mode. Default value: `NonProtection`. See [`modification_protection_config`](#modification_protection_config) below.
-* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.245.0) The payment type of the resource
+* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.245.0) The payment type of the resource. Valid values: `Subscription`, `PayAsYouGo`.
 * `resource_group_id` - (Optional, Computed, String) The ID of the new resource group.
 You can log on to the [Resource Management console](https://resourcemanager.console.aliyun.com/resource-groups) to view resource group IDs.
 * `security_group_ids` - (Optional, Computed, Set) The security group to which the network-based SLB instance belongs.
