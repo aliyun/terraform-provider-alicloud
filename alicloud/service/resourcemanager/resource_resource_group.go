@@ -1,6 +1,7 @@
 package resourcemanager
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
@@ -238,26 +239,26 @@ func ResourceResourceGroupUpdate(d *schema.ResourceData, meta interface{}) error
 func ResourceResourceGroupDelete(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	action := "DeleteResourceGroup"
-	var response map[string]interface{}
-
-	var err error
 
 	request := map[string]interface{}{
 		"ResourceGroupId": d.Id(),
 	}
 
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), func() *retry.RetryError {
-		response, err = client.RpcPost("ResourceManager", "2020-03-31", action, nil, request, true)
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"DeleteConflict.ResourceGroup.Resource"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
-	})
+	// ResourceCenter rebuilds its index asynchronously after child resources
+	// are released, so DeleteResourceGroup can return a 409 conflict until the
+	// index converges. Retry both delete-conflict codes inside the delete
+	// timeout instead of failing the whole destroy on the first 409.
+	response, err := helper.RetryWithPolicy(
+		context.Background(),
+		client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)),
+		helper.DefaultWritePolicy().WithExtraCodes(
+			"DeleteConflict.ResourceGroup.Resource",
+			"DeleteConflict.ResourceGroup.ResourceCenterResource",
+		),
+		func() (map[string]interface{}, error) {
+			return client.RpcPost("ResourceManager", "2020-03-31", action, nil, request, false)
+		},
+	)
 	logs.AddDebug(action, response, request)
 
 	if err != nil {

@@ -249,6 +249,45 @@ else
 fi
 echo
 
+# Comparison base for diff-scoped gates that need full commit SHAs and a HEAD
+# checkout (scripts/ci/retry-policy-guard.sh, run-document-checks.py). CI sets
+# CI_CHECK_BASE explicitly; local runs use the same origin/master scope as the
+# changed-file detection above.
+CI_COMPARE_BASE=""
+if [ -n "${CI_CHECK_BASE:-}" ]; then
+  CI_COMPARE_BASE=$(git rev-parse --verify "${CI_CHECK_BASE}^{commit}")
+elif git rev-parse --verify 'origin/master^{commit}' >/dev/null 2>&1; then
+  CI_COMPARE_BASE=$(git merge-base 'origin/master' HEAD)
+elif git rev-parse --verify 'master^{commit}' >/dev/null 2>&1; then
+  CI_COMPARE_BASE=$(git merge-base 'master' HEAD)
+else
+  CI_COMPARE_BASE=$(git rev-parse --verify 'HEAD^' 2>/dev/null || true)
+fi
+
+# An explicit CI_CHECK_BASE must sit on the current branch history. Without
+# this check, a stale or foreign base would surface as opaque guard/Python
+# errors instead of a clear configuration error.
+if [ -n "${CI_CHECK_BASE:-}" ] && ! git merge-base --is-ancestor "$CI_COMPARE_BASE" HEAD 2>/dev/null; then
+  echo -e "${RED}✗ CI_CHECK_BASE ${CI_CHECK_BASE} is not an ancestor of HEAD.${NC}"
+  echo -e "${YELLOW}  Point it at a commit on the current branch history, for example origin/master.${NC}"
+  exit 1
+fi
+
+# Files judged by the formal gates below: the full comparison range, not only
+# the latest commit or the worktree, so a multi-commit branch is not silently
+# skipped. Untracked files are listed too, so a new file that is not staged yet
+# still triggers the gates; the retry gate snapshots them into a commit.
+if [ -n "$CI_COMPARE_BASE" ]; then
+  if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    GATE_FILES=$(git diff --name-only "$CI_COMPARE_BASE" --)
+  else
+    GATE_FILES=$(git diff --name-only "$CI_COMPARE_BASE" "$(git rev-parse --verify 'HEAD^{commit}')" --)
+  fi
+  GATE_FILES=$(printf '%s\n%s\n' "$GATE_FILES" "$(git ls-files --others --exclude-standard)" | sed '/^$/d')
+else
+  GATE_FILES="$CHANGED_FILES"
+fi
+
 # ============================================================================
 # 0. Check and Install Required Tools
 # ============================================================================
@@ -340,6 +379,25 @@ fi
 run_check "Production Dependency Graph Check (no SDK v2 helper/resource)" \
   "make -C \"$PROJECT_ROOT\" check-production-deps" \
   || true
+
+# 1.7 Retry Policy Guard
+# The formal Provider Basic Checks run scripts/ci/retry-policy-guard.sh on the
+# change range. Run the same guard here so a candidate cannot pass
+# ci-check-quick and then be rejected by the Code MR pipeline.
+RETRY_GUARD_GO_CHANGES=$(printf '%s\n' "$GATE_FILES" | grep -E '^alicloud/.*\.go$' | grep -v '_test\.go$' || true)
+if [ -z "$RETRY_GUARD_GO_CHANGES" ]; then
+  echo -e "${BLUE}▶ Retry Policy Guard: no changed production Go files${NC}"
+  echo
+elif [ -z "$CI_COMPARE_BASE" ]; then
+  echo -e "${YELLOW}⚠ Retry Policy Guard: no comparison base available, skipping${NC}"
+  echo
+else
+  # The gate snapshots a dirty worktree and fails closed when it cannot, so
+  # uncommitted violations are never judged against HEAD alone.
+  run_check "Retry Policy Guard" \
+    "bash \"$SCRIPT_DIR/ci/retry-quick-gate.sh\" \"$CI_COMPARE_BASE\"" \
+    || true
+fi
 
 # ============================================================================
 # 2. Testing Coverage Rate Check
@@ -570,7 +628,7 @@ if echo "$CHANGED_FILES" | grep -q "website/docs"; then
   echo -e "${BLUE}▶ Running consistency check...${NC}"
   # Create a temporary diff file
   TEMP_DIFF=$(mktemp)
-  
+
   if [ -n "${CI_CHECK_BASE:-}" ]; then
     git diff "$CI_CHECK_BASE" -- > "$TEMP_DIFF"
     echo -e "${BLUE}  Checking changes against ${CI_CHECK_BASE}${NC}"
@@ -578,7 +636,7 @@ if echo "$CHANGED_FILES" | grep -q "website/docs"; then
     git diff HEAD~1 HEAD > "$TEMP_DIFF"
     echo -e "${BLUE}  Checking only latest commit${NC}"
   fi
-  
+
   if [ -s "$TEMP_DIFF" ]; then
     if go run "$SCRIPT_DIR/consistency/consistency_check.go" -fileNames="$TEMP_DIFF"; then
       echo -e "${GREEN}✓ PASSED: Consistency check${NC}"
@@ -591,6 +649,57 @@ if echo "$CHANGED_FILES" | grep -q "website/docs"; then
     echo -e "${YELLOW}⚠ No changes to check${NC}"
   fi
   rm -f "$TEMP_DIFF"
+  echo
+fi
+
+# 2.6.1 Documentation inline-code check
+# The internal Code CI runs the incremental inline-code checker
+# (scripts/document/inlinecode/inline_code_check.go) directly on the change
+# range; the GitHub docs workflow reuses it through
+# scripts/ci/run-document-checks.py --group go. Run the same rule here through
+# the dedicated inline-code group so an added description value without
+# backticks fails before push. A dirty tree falls back to the identical
+# checker on its worktree diff.
+if echo "$GATE_FILES" | grep -q "website/docs"; then
+  echo -e "${BLUE}▶ Running documentation inline-code check...${NC}"
+  doc_inline_failed=false
+  if [ -n "$CI_COMPARE_BASE" ] && [ -z "$(git status --porcelain --untracked-files=normal)" ]; then
+    if ! CODE_CI_SHALLOW_RANGE=1 DIFF_BASE="$CI_COMPARE_BASE" DIFF_HEAD="$(git rev-parse --verify 'HEAD^{commit}')" \
+      python3 "$SCRIPT_DIR/ci/run-document-checks.py" --group inline-code; then
+      doc_inline_failed=true
+    fi
+  else
+    DOC_INLINE_DIFF=$(mktemp)
+    DOC_INLINE_BASE="${CI_CHECK_BASE:-$CI_COMPARE_BASE}"
+    [ -n "$DOC_INLINE_BASE" ] || DOC_INLINE_BASE=HEAD
+    DOC_INLINE_BASE=$(git rev-parse --verify "${DOC_INLINE_BASE}^{commit}" 2>/dev/null || true)
+    if [ -z "$DOC_INLINE_BASE" ]; then
+      echo -e "${RED}✗ Documentation inline-code check: cannot resolve the comparison base${NC}"
+      doc_inline_failed=true
+    elif ! DOC_INLINE_HEAD=$(bash "$SCRIPT_DIR/ci/worktree-snapshot.sh" 2>/dev/null) || [ -z "$DOC_INLINE_HEAD" ]; then
+      # Fail closed: an unsnapshottable dirty tree must not be judged as clean.
+      echo -e "${RED}✗ Documentation inline-code check: unable to snapshot the dirty worktree${NC}"
+      doc_inline_failed=true
+    else
+      git diff "$DOC_INLINE_BASE" "$DOC_INLINE_HEAD" -- website/docs > "$DOC_INLINE_DIFF"
+      if [ -s "$DOC_INLINE_DIFF" ]; then
+        if ! go run "$SCRIPT_DIR/document/inlinecode/inline_code_check.go" -diff "$DOC_INLINE_DIFF"; then
+          doc_inline_failed=true
+        fi
+      fi
+    fi
+    rm -f "$DOC_INLINE_DIFF"
+  fi
+  if [ "$doc_inline_failed" = false ]; then
+    echo -e "${GREEN}✓ PASSED: Documentation inline-code check${NC}"
+    PASSED_CHECKS+=("Documentation inline-code check")
+  else
+    echo -e "${RED}✗ FAILED: Documentation inline-code check${NC}"
+    FAILED_CHECKS+=("Documentation inline-code check")
+  fi
+  echo
+else
+  echo -e "${BLUE}▶ Documentation inline-code check: no changed documentation${NC}"
   echo
 fi
 

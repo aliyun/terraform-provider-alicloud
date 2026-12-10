@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -845,6 +846,160 @@ class AvailableSinceVersionCheckTest(unittest.TestCase):
             self.assertIn('v2.4.0', bad_proc.stdout)
             self.assertIn('v2.5.0', bad_proc.stdout)
             self.assertNotIn('`legacy`', bad_proc.stdout)
+
+
+class LocalQuickFormalGateParityTest(unittest.TestCase):
+    """local-ci-check.sh runs the same retry and docs gates as Code CI.
+
+    The quick pre-PR entry previously passed while the Code MR pipeline failed
+    RetryPolicyGuard and the docs inline-code step. The internal Code CI runs
+    the inline-code checker directly on the change range; the local entry
+    reuses it through the inline-code group, and both gates judge the full
+    comparison range rather than only the latest commit.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.repo = Path(__file__).resolve().parents[2]
+        script = (cls.repo / 'scripts/local-ci-check.sh').read_text()
+        # Executed lines only: comments describe the gates and must not satisfy
+        # the assertions on their own.
+        cls.code = '\n'.join(
+            line for line in script.splitlines() if not line.lstrip().startswith('#'))
+
+    def test_retry_policy_guard_runs_on_the_commit_range(self):
+        # The quick entry delegates the worktree snapshot and guard call to one
+        # gate script that fails closed when the snapshot is unavailable.
+        self.assertIn('ci/retry-quick-gate.sh', self.code)
+        self.assertIn('$CI_COMPARE_BASE', self.code)
+        gate = (self.repo / 'scripts/ci/retry-quick-gate.sh').read_text()
+        gate_code = '\n'.join(
+            line for line in gate.splitlines() if not line.lstrip().startswith('#'))
+        snapshot = (self.repo / 'scripts/ci/worktree-snapshot.sh').read_text()
+        snapshot_code = '\n'.join(
+            line for line in snapshot.splitlines() if not line.lstrip().startswith('#'))
+        # The dirty worktree is captured through a temporary index commit.
+        self.assertIn('worktree-snapshot.sh', gate_code)
+        self.assertIn('GIT_INDEX_FILE=', snapshot_code)
+        self.assertIn('git read-tree HEAD', snapshot_code)
+        self.assertIn('git add -A', snapshot_code)
+        self.assertIn('git write-tree', snapshot_code)
+        self.assertIn('unable to snapshot the dirty worktree', gate_code)
+        # Untracked worktree files are snapshotted and trigger the gate too.
+        self.assertIn('git status --porcelain', gate_code)
+        self.assertNotIn('--untracked-files=no', gate_code)
+        # No fail-open fallback to HEAD when the snapshot cannot be created.
+        self.assertNotIn('stash create', gate_code)
+        self.assertNotIn('stash create', self.code)
+        self.assertIn('git ls-files --others --exclude-standard', self.code)
+        # The trigger predicate reads the same comparison range as the gate,
+        # so a multi-commit branch is not silently skipped.
+        self.assertIn('printf \'%s\\n\' "$GATE_FILES"', self.code)
+        self.assertIn('is not an ancestor of HEAD', self.code)
+
+    def test_document_checks_run_the_inline_code_group(self):
+        self.assertEqual(checks.GROUPS['inline-code'], ('inline-code',))
+        self.assertIn('run-document-checks.py" --group inline-code', self.code)
+        # A dirty tree keeps the same rule through the checker the group runs.
+        self.assertIn('document/inlinecode/inline_code_check.go', self.code)
+        self.assertIn('inline_code_check.go', checks.COMMANDS['inline-code'])
+        # Dirty and untracked docs are judged through a worktree snapshot too.
+        self.assertIn('ci/worktree-snapshot.sh', self.code)
+        self.assertNotIn('git diff "$DOC_INLINE_BASE" --', self.code)
+        # Docs changes anywhere in the comparison range trigger the gate, not
+        # only the latest commit or the working tree.
+        self.assertIn('echo "$GATE_FILES" | grep -q "website/docs"', self.code)
+
+    def test_untracked_doc_increment_is_checked_through_snapshot(self):
+        if shutil.which('go') is None:
+            self.skipTest('go toolchain is not available')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'scripts/ci').mkdir(parents=True)
+            shutil.copy2(self.repo / 'scripts/ci/worktree-snapshot.sh',
+                         root / 'scripts/ci/worktree-snapshot.sh')
+            shutil.copytree(self.repo / 'scripts/document/inlinecode',
+                            root / 'scripts/document/inlinecode')
+            (root / 'go.mod').write_text('module example.com/inline\n\ngo 1.21\n')
+            (root / 'tracked.txt').write_text('base\n')
+            self.git(root, 'init', '-q', '-b', 'master')
+            self.git(root, 'config', 'core.hooksPath', '/dev/null')
+            self.git(root, 'config', 'user.name', 'Untracked Doc Test')
+            self.git(root, 'config', 'user.email', 'ci@example.invalid')
+            base = self.commit(root)
+
+            doc = root / 'website/docs/r/demo.html.markdown'
+            doc.parent.mkdir(parents=True)
+            doc.write_text('# alicloud_demo\n\n* `x` - Valid values: HTTP.\n')
+            bad = self.check_untracked_doc(root, base)
+            self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
+            self.assertIn('Valid values', bad.stdout)
+
+            doc.write_text('# alicloud_demo\n\n* `x` - Valid values: `HTTP`.\n')
+            good = self.check_untracked_doc(root, base)
+            self.assertEqual(good.returncode, 0, good.stdout + good.stderr)
+
+    def check_untracked_doc(self, root, base):
+        snapshot = subprocess.check_output(
+            ['bash', 'scripts/ci/worktree-snapshot.sh'], cwd=root, text=True).strip()
+        self.assertTrue(snapshot)
+        diff = subprocess.check_output(
+            ['git', 'diff', base, snapshot, '--', 'website/docs'], cwd=root, text=True)
+        diff_file = root / 'docs.diff'
+        diff_file.write_text(diff)
+        return subprocess.run(
+            ['go', 'run', 'scripts/document/inlinecode/inline_code_check.go', '-diff', str(diff_file)],
+            cwd=root, capture_output=True, text=True)
+
+    def test_inline_code_group_rejects_bad_increment_and_accepts_fixed_one(self):
+        if shutil.which('go') is None:
+            self.skipTest('go toolchain is not available')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'scripts/ci').mkdir(parents=True)
+            shutil.copy2(Path(__file__).with_name('run-document-checks.py'),
+                         root / 'scripts/ci/run-document-checks.py')
+            shutil.copy2(Path(__file__).with_name('check_scope.py'),
+                         root / 'scripts/ci/check_scope.py')
+            shutil.copytree(self.repo / 'scripts/document/inlinecode',
+                            root / 'scripts/document/inlinecode')
+            (root / 'go.mod').write_text('module example.com/inline\n\ngo 1.21\n')
+            doc = root / 'website/docs/r/demo.html.markdown'
+            doc.parent.mkdir(parents=True)
+            doc.write_text('# alicloud_demo\n\n* `x` - Valid values: `HTTP`.\n')
+            self.git(root, 'init', '-q', '-b', 'master')
+            self.git(root, 'config', 'core.hooksPath', '/dev/null')
+            self.git(root, 'config', 'user.name', 'Inline Code Test')
+            self.git(root, 'config', 'user.email', 'ci@example.invalid')
+            base = self.commit(root)
+
+            doc.write_text('# alicloud_demo\n\n* `x` - Valid values: HTTP.\n')
+            bad_head = self.commit(root)
+            bad = self.run_group(root, base, bad_head)
+            self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
+            self.assertIn('Valid values', bad.stdout)
+
+            doc.write_text('# alicloud_demo\n\n* `x` - Valid values: `HTTP`.\n')
+            good_head = self.commit(root)
+            good = self.run_group(root, bad_head, good_head)
+            self.assertEqual(good.returncode, 0, good.stdout + good.stderr)
+
+    @staticmethod
+    def git(root, *args):
+        subprocess.run(['git', *args], cwd=root, check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def commit(self, root):
+        subprocess.run(['git', 'add', '.'], cwd=root, check=True)
+        subprocess.run(['git', 'commit', '-q', '-m', 'fixture'], cwd=root, check=True)
+        return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
+
+    def run_group(self, root, base, head):
+        return subprocess.run(
+            [sys.executable, 'scripts/ci/run-document-checks.py', '--group', 'inline-code'],
+            cwd=root, capture_output=True, text=True,
+            env=dict(os.environ, DIFF_BASE=base, DIFF_HEAD=head),
+        )
 
 
 if __name__ == '__main__':

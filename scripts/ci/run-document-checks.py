@@ -17,6 +17,10 @@ GROUPS = {
     "spelling": ("misspell",),
     "format": ("terrafmt",),
     "go": ("basic-check", "Content", "inline-code", "misspell", "terrafmt"),
+    # Incremental inline-code rule alone. The local pre-PR quick check runs
+    # this group so an added description line without backticks fails before
+    # push with the same rule the formal Provider Docs Checks apply.
+    "inline-code": ("inline-code",),
 }
 
 AVAILABLE_SINCE_CMD = (
