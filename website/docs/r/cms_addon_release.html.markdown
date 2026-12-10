@@ -84,6 +84,24 @@ The following arguments are supported:
   })
   ```
 
+  For batch add-ons such as `cloud-batch-logs` and `cloud-batch-metrics`, `config` contains an `addons` map keyed by add-on name:
+
+  ```text
+  config = jsonencode({
+    addons = {
+      "cloud-oss-access-log" = {
+        enable = true
+        values = {
+          ossEnabled         = true
+          ossSecurityEnabled = true
+        }
+      }
+    }
+  })
+  ```
+
+  For these batch add-ons, [GetAddonSchema](https://next.api.alibabacloud.com/document/Cms/2024-03-30/GetAddonSchema) declares only the required `addons` field and does not describe the nested structure. The server stores `config` as provided without validating it against this schema, so a payload without the `addons` map, or with a misspelled key such as `enabled` instead of `enable`, is accepted but matches no cloud service. The release then reports success without monitoring anything.
+
 * `env_type` - (Optional, ForceNew, Computed, String) The environment type of the add-on. It corresponds to `policy_type` of the integration policy: use the same value for `CS` and `ECS` policies, and `Cloud` for other policies. Valid values:
   - `CS`: The Container Service clusters.
   - `ECS`: The Elastic Compute Service hosts.
@@ -102,7 +120,7 @@ The entity_rules supports the following:
 * `resource_group_id` - (Optional, String) The resource group ID.
 * `instance_ids` - (Optional, Set) A collection of instance IDs.
 * `entity_types` - (Optional, Set) A collection of entity types.
-* `region_ids` - (Optional, Set) A collection of region IDs.
+* `region_ids` - (Optional, Set) A collection of region IDs. To match entities in all regions, leave the argument empty (`[]`) or omit it. Do not pass an empty string element such as `[""]`: it is rejected at plan time, because the server would otherwise return an HTTP 500 error.
 * `ip_match_rule` - (Optional, List) A collection of IP address matching rules. See [`ip_match_rule`](#entity_rules-ip_match_rule) below.
 * `tags` - (Optional, Set) The tag-based service discovery rules. See [`tags`](#entity_rules-tags) below.
 * `field_rules` - (Optional, Set) The property matching rules. See [`field_rules`](#entity_rules-field_rules) below.
