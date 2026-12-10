@@ -754,3 +754,84 @@ func (s *Service) QueryAvailableInstances(id, instanceRegion, productCode, produ
 	object = v.([]interface{})[0].(map[string]interface{})
 	return object, nil
 }
+
+func (s *Service) DescribeRealtimeComputeCustomRole(id string) (object map[string]interface{}, err error) {
+	client := s.client
+	var request map[string]interface{}
+	var response map[string]interface{}
+	var query map[string]*string
+	var header map[string]*string
+	parts := strings.Split(id, ":")
+	if len(parts) != 3 {
+		err = errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 3, len(parts)))
+		return nil, err
+	}
+	namespace := parts[1]
+	roleId := parts[2]
+	request = make(map[string]interface{})
+	query = make(map[string]*string)
+	header = make(map[string]*string)
+	header["workspace"] = helper.StringPointer(parts[0])
+
+	action := fmt.Sprintf("/gateway/v2/namespaces/%s/rbac/custom-role/%s/full", namespace, roleId)
+
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
+	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
+		response, err = client.RoaGet("ververica", "2022-07-18", action, query, header, nil)
+
+		if err != nil {
+			if helper.NeedRetry(err) {
+				wait()
+				return retry.RetryableError(err)
+			}
+			return retry.NonRetryableError(err)
+		}
+		return nil
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"990301"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("CustomRole", id), errs.NotFoundMsg, response)
+		}
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	v, err := jsonpath.Get("$.data", response)
+	if err != nil || v == nil {
+		return object, errs.WrapErrorf(errs.NotFoundErr("CustomRole", id), errs.NotFoundMsg, response)
+	}
+
+	return v.(map[string]interface{}), nil
+}
+
+func (s *Service) RealtimeComputeCustomRoleStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
+	return s.RealtimeComputeCustomRoleStateRefreshFuncWithApi(id, field, failStates, s.DescribeRealtimeComputeCustomRole)
+}
+
+func (s *Service) RealtimeComputeCustomRoleStateRefreshFuncWithApi(id string, field string, failStates []string, call func(id string) (map[string]interface{}, error)) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		object, err := call(id)
+		if err != nil {
+			if errs.NotFoundError(err) {
+				return object, "", nil
+			}
+			return nil, "", errs.WrapError(err)
+		}
+		v, err := jsonpath.Get(field, object)
+		currentStatus := fmt.Sprint(v)
+
+		if strings.HasPrefix(field, "#") {
+			v, _ := jsonpath.Get(strings.TrimPrefix(field, "#"), object)
+			if v != nil {
+				currentStatus = "#CHECKSET"
+			}
+		}
+
+		for _, failState := range failStates {
+			if currentStatus == failState {
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
+			}
+		}
+		return object, currentStatus, nil
+	}
+}

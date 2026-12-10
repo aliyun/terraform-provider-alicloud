@@ -57,6 +57,10 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_realtime_compute_vvp_namespace",
 				Factory:  NewVvpNamespaceResource,
 			},
+			{
+				TypeName: "alicloud_realtime_compute_custom_role",
+				Factory:  NewCustomRoleResource,
+			},
 		},
 		DataSources: []conns.DataSource{
 			{
