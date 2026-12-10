@@ -71,9 +71,9 @@ The following arguments are supported:
   - PeriodUnit is Week, AutoRenewPeriod is {"1", "2", "3"}.
   - PeriodUnit is Month, AutoRenewPeriod is {"1", "2", "3", "6", "12"}.
 * `backup_retain_mode` - (Optional, String) The backup retention policy after the cluster is deleted. The values are as follows:
-  - receive_all: Keep all backup sets;
-  - delete_all: delete all backup sets;
-  - receive_last: Keep the last backup set.
+  - `receive_all`: Keep all backup sets;
+  - `delete_all`: delete all backup sets;
+  - `receive_last`: Keep the last backup set.
 
   -> **NOTE:**   The default value is delete_all.
 * `cpu_arch` - (Optional, ForceNew, Computed, String, Available since v1.230.0) The CPU architecture. If not specified, the default value is `X86`. Valid values: `ARM`, `X86`.
@@ -125,8 +125,8 @@ The following arguments are supported:
 * `node_num` - (Optional, Computed, String) The number of nodes in the cluster. If the deployment mode is n-n-n, the number of nodes is n * 3
 * `ob_version` - (Optional, ForceNew, Computed, String) The OceanBase Server version number.
 * `payment_type` - (Required, ForceNew, String) The payment method of the instance. Value range:
-  - Subscription: Package year and month. When you select this type of payment method, you must make sure that your account supports balance payment or credit payment. Otherwise, an InvalidPayMethod error message will be returned.
-  - PayAsYouGo (default): Pay-as-you-go (default hourly billing).
+  - `Subscription`: Package year and month. When you select this type of payment method, you must make sure that your account supports balance payment or credit payment. Otherwise, an InvalidPayMethod error message will be returned.
+  - `PayAsYouGo` (default): Pay-as-you-go (default hourly billing).
 * `period` - (Optional, Int) The duration of the resource purchase. The unit is specified by the PeriodUnit. The parameter InstanceChargeType takes effect only when the value is PrePaid and is required. Once the DedicatedHostId is specified, the value cannot exceed the subscription duration of the dedicated host. When PeriodUnit = Week, Period values: {"1", "2", "3", "4"}. When PeriodUnit = Month, Period values: {"1", "2", "3", "4", "5", "6", "7", "8", "9", "12", "24", "36", "48", "60"}.
 * `period_unit` - (Optional, String) The duration of the purchase of resources.
 

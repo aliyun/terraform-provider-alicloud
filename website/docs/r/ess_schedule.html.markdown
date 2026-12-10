@@ -37,10 +37,10 @@ Otherwise, the task is only executed once at the date and time specified by Laun
 * `launch_expiration_time` - (Optional, Int) The time period during which a failed scheduled task is retried. Unit: seconds. Valid values: `0` to `1800`. Default value: `600`
 * `recurrence_type` - (Optional, Computed, String) Specifies the recurrence type of the scheduled task.
 
-  - Daily: The scheduled task is executed once every specified number of days.
-  - Weekly: The scheduled task is executed on each specified day of a week.
-  - Monthly: The scheduled task is executed on each specified day of a month.
-  - Cron: (Available in 1.60.0+) The scheduled task is executed based on the specified cron expression.
+  - `Daily`: The scheduled task is executed once every specified number of days.
+  - `Weekly`: The scheduled task is executed on each specified day of a week.
+  - `Monthly`: The scheduled task is executed on each specified day of a month.
+  - `Cron`: (Available in 1.60.0+) The scheduled task is executed based on the specified cron expression.
 
   -> **NOTE:** You must specify `RecurrenceType`, `RecurrenceValue`, and `RecurrenceEndTime` at the same time. Valid values:
 * `recurrence_value` - (Optional, Computed, String) Specifies how often a scheduled task recurs.

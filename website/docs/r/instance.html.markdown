@@ -219,8 +219,8 @@ The following arguments are supported:
   -> **NOTE:** `credit_specification` is only supported by burstable instance families (e.g. `t5`, `t6`). For an existing or imported instance whose instance type does not support credit specification, this field is empty in the state and configuring it does not take effect; no change will be applied, which avoids the `Credit.NotFound` error from the API.
 * `spot_strategy` - (Optional, ForceNew, Computed, String) The spot strategy of a Pay-As-You-Go instance, and it takes effect only when parameter `instance_charge_type` is `PostPaid`. Value range:
   - NoSpot: A regular Pay-As-You-Go instance.
-  - SpotWithPriceLimit: A price threshold for a spot instance
-  - SpotAsPriceGo: A price that is based on the highest Pay-As-You-Go instance
+  - `SpotWithPriceLimit`: A price threshold for a spot instance
+  - `SpotAsPriceGo`: A price that is based on the highest Pay-As-You-Go instance
 
   Default to `NoSpot`. Note: Currently, the spot instance only supports domestic site account.
 * `spot_price_limit` - (Optional, Computed, Float, ForceNew) The hourly price threshold of a instance, and it takes effect only when parameter `spot_strategy` is `SpotWithPriceLimit`. Three decimals is allowed at most.
@@ -274,7 +274,7 @@ The following arguments are supported:
   - `Stop`: The instance is stopped in economical mode.
 * `http_tokens` - (Optional, Computed, String, Available since v1.192.0) Specifies whether to forcefully use the security-enhanced mode (IMDSv2) to access instance metadata. Default value: `optional`. Valid values:
   - optional: does not forcefully use the security-enhanced mode (IMDSv2).
-  - required: forcefully uses the security-enhanced mode (IMDSv2). After you set this parameter to required, you cannot access instance metadata in normal mode.
+  - `required`: forcefully uses the security-enhanced mode (IMDSv2). After you set this parameter to required, you cannot access instance metadata in normal mode.
 * `http_endpoint` - (Optional, Computed, String, Available since v1.192.0) Specifies whether to enable the access channel for instance metadata. Valid values: `enabled`, `disabled`. Default value: `enabled`.
 * `http_put_response_hop_limit` - (Optional, ForceNew, Computed, Int)
 

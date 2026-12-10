@@ -306,7 +306,7 @@ The following arguments are supported:
 * `serverless_rule_cpu_enlarge_threshold` - (Optional, Computed, Int, Available since v1.250.0) CPU upscale threshold. Valid values: `40` to `100`. This parameter is valid only for serverless clusters.
 
   -> **NOTE:** `serverless_rule_cpu_enlarge_threshold` should be at least 30 greater than `serverless_rule_cpu_shrink_threshold`.
-* `upgrade_type` - (Optional, String, Available since v1.208.1) Version upgrade type. Valid values are PROXY, DB, ALL. PROXY means upgrading the proxy version, DB means upgrading the db version, ALL means upgrading both db and proxy versions simultaneously.
+* `upgrade_type` - (Optional, String, Available since v1.208.1) Version upgrade type. Valid values are PROXY, DB, ALL. PROXY means upgrading the proxy version, DB means upgrading the db version, ALL means upgrading both db and proxy versions simultaneously. Valid values: `PROXY`, `DB`, `ALL`.
 * `from_time_service` - (Optional, String, Available since v1.208.1) Immediate or scheduled kernel version upgrade. Valid values are `true`, `false`. True means immediate execution, False means scheduled execution.
 * `planned_start_time` - (Optional, String, Available since v1.208.1) The earliest time to start executing a scheduled (i.e. within the target time period) kernel version upgrade task. The format is YYYY-MM-DDThh: mm: ssZ (UTC).
 

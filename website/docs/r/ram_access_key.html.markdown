@@ -116,8 +116,8 @@ output "encrypted_secret" {
 The following arguments are supported:
 
 * `status` - (Optional, Computed, String) The status of the AccessKey. Value:
-  - Active: Activated.
-  - Inactive: Disabled.
+  - `Active`: Activated.
+  - `Inactive`: Disabled.
 * `user_name` - (Optional, ForceNew, String) The RAM user name.
 * `secret_file` - (Optional, ForceNew, String) The name of file that can save access key id and access key secret. Strongly suggest you to specified it when you creating access key, otherwise, you wouldn't get its secret ever.
 * `pgp_key` - (Optional, ForceNew, String, Available since v1.47.0) Either a base-64 encoded PGP public key, or a keybase username in the form `keybase:some_person_that_exists`

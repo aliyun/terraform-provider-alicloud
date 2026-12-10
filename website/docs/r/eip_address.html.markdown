@@ -104,7 +104,7 @@ The following arguments are supported:
   When `payment_type` is set to `PayAsYouGo`, set `internet_charge_type` to `PayByBandwidth` or `PayByTraffic`.
 
 * `ip_address` - (Optional, ForceNew, Computed, String) The IP address of the EIP. Supports a maximum of 50 EIPs.
-* `isp` - (Optional, ForceNew, Computed, String) The line type. Valid values:
+* `isp` - (Optional, ForceNew, Computed, String) The line type. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`, `BGP_FinanceCloud`, `BGP_International`.
   - `BGP` (default): BGP (Multi-ISP) line The BGP (Multi-ISP) line is supported in all regions.
   - `BGP_PRO`: BGP (Multi-ISP) Pro line The BGP (Multi-ISP) Pro line is supported in the China (Hong Kong), Singapore, Malaysia (Kuala Lumpur), Philippines (Manila), Indonesia (Jakarta), and Thailand (Bangkok) regions.
 
@@ -128,7 +128,7 @@ The following arguments are supported:
   - `BINDED`: cut-network interface controller mode
 
 * `netmode` - (Optional, ForceNew, Computed, String) The network type. By default, this value is set to `public`, which specifies the public network type. Valid values: `public`.
-* `payment_type` - (Optional, ForceNew, Computed, String) The billing method of the EIP. This parameter conflicts with `instance_charge_type`. Valid values:
+* `payment_type` - (Optional, ForceNew, Computed, String) The billing method of the EIP. This parameter conflicts with `instance_charge_type`. Valid values: `Subscription`, `PayAsYouGo`, `PrePaid`, `PostPaid`.
   - `Subscription`: subscription
   - `PayAsYouGo` (default): pay-as-you-go
 

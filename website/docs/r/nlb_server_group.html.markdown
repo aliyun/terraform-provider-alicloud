@@ -69,7 +69,7 @@ The following arguments are supported:
 
 * `address_ip_version` - (Optional, ForceNew, Computed, String) The protocol version. Valid values:
 
-  - `ipv4` (default): IPv4
+  - `Ipv4` (default): IPv4
   - `DualStack`: dual stack
 * `ip_version_affinity_mode` - (Optional, Computed, String, Available since v1.295.0) The traffic scheduling policy for dual-stack server groups. Valid values:
 
@@ -92,19 +92,19 @@ The following arguments are supported:
 
   - `true`
   - `false` (default)
-* `protocol` - (Optional, ForceNew, Computed, String) The protocol used to forward requests to the backend servers. Valid values:
+* `protocol` - (Optional, ForceNew, Computed, String) The protocol used to forward requests to the backend servers. Valid values: `TCP`, `UDP`, `TCP_UDP`, `TCPSSL`.
 
   - `TCP` (default)
   - `UDP`
   - `TCP_UDP`
 * `resource_group_id` - (Optional, Computed, String) The ID of the new resource group.
 You can log on to the [Resource Management console](https://resourcemanager.console.aliyun.com/resource-groups) to view resource group IDs.
-* `scheduler` - (Optional, Computed, String) The scheduling algorithm. Valid values:
+* `scheduler` - (Optional, Computed, String) The scheduling algorithm. Valid values: `Wrr`, `Rr`, `Qch`, `Tch`, `Sch`, `Wlc`.
 
-  - **Wrr:** The weighted round-robin algorithm is used. Backend servers with higher weights receive more requests than backend servers with lower weights. This is the default value.
-  - **Rr:** The round-robin algorithm is used. Requests are forwarded to backend servers in sequence.
-  - **Sch:** Source IP hashing is used. Requests from the same source IP address are forwarded to the same backend server.
-  - **Tch:** Four-element hashing is used. It specifies consistent hashing that is based on four factors: source IP address, destination IP address, source port, and destination port. Requests that contain the same information based on the four factors are forwarded to the same backend server.
+  - `Wrr`: The weighted round-robin algorithm is used. Backend servers with higher weights receive more requests than backend servers with lower weights. This is the default value.
+  - `Rr`: The round-robin algorithm is used. Requests are forwarded to backend servers in sequence.
+  - `Sch`: Source IP hashing is used. Requests from the same source IP address are forwarded to the same backend server.
+  - `Tch`: Four-element hashing is used. It specifies consistent hashing that is based on four factors: source IP address, destination IP address, source port, and destination port. Requests that contain the same information based on the four factors are forwarded to the same backend server.
   - `Qch`: QUIC ID hashing. Requests that contain the same QUIC ID are forwarded to the same backend server.
 * `server_group_name` - (Required, String) The new name of the server group.
 The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (\_), and hyphens (-). The name must start with a letter.

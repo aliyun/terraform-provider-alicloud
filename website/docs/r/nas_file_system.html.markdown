@@ -144,7 +144,7 @@ The following arguments are supported:
 
 * `options` - (Optional, Computed, List, Available since v1.248.0) Option. See [`options`](#options) below.
 
-* `protocol_type` - (Required, ForceNew, String) File transfer protocol type.
+* `protocol_type` - (Required, ForceNew, String) File transfer protocol type. Valid values: `NFS`, `SMB`, `cpfs`.
   - When FileSystemType = standard, the values are NFS and SMB.
   - When FileSystemType = extreme, the value is NFS.
   - When FileSystemType = cpfs, the value is cpfs.
@@ -167,7 +167,7 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `storage_type` - (Required, ForceNew, String) The storage type.
+* `storage_type` - (Required, ForceNew, String) The storage type. Valid values: `Performance`, `Capacity`, `standard`, `advance`, `advance_100`, `advance_200`, `Premium`, `Agentic`.
   - When FileSystemType = standard, the values are Performance, Capacity, Premium, and Agentic.
   - When FileSystemType = extreme, the value is standard or advance.
   - When FileSystemType = cpfs, the values are advance_100(100MB/s/TiB baseline) and advance_200(200MB/s/TiB baseline).

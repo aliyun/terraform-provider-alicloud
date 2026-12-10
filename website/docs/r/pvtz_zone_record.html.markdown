@@ -80,7 +80,7 @@ The following arguments are supported:
 * `remark` - (Optional, String, Available since v1.103.2) The remark of the Private Zone Record.
 * `status` - (Optional, String, Available since v1.109.0) Resolve record status. Default Value: `ENABLE`. Value:
   - ENABLE: enable resolution.
-  - DISABLE: pause parsing.
+  - `DISABLE`: pause parsing.
 * `user_client_ip` - (Optional, String, Available since v1.109.0) The user client ip of the Private Zone Record.
 
 ## Attributes Reference

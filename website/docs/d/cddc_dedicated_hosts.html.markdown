@@ -75,8 +75,8 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of Dedicated Host IDs.
 * `order_id` - (Optional, String) The ID of the order.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, String) The state of the host. Valid values:
-  * `0:` The host is being created.
+* `status` - (Optional, String) The state of the host. Valid values: `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`.
+  * `0`: The host is being created.
   * `1`: The host is running.
   * `2`: The host is faulty.
   * `3`: The host is ready for deactivation.

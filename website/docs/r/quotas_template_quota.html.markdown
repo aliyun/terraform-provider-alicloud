@@ -64,9 +64,9 @@ The following arguments are supported:
 * `product_code` - (Required, ForceNew, String) The abbreviation of the cloud service name.
 * `quota_action_code` - (Required, ForceNew, String) The quota ID.
 * `quota_category` - (Optional, String) Type of quota. Value:
-  - CommonQuota : Generic quota.
-  - WhiteListLabel: Equity quota.
-  - FlowControl:API rate quota.
+  - `CommonQuota` : Generic quota.
+  - `WhiteListLabel`: Equity quota.
+  - `FlowControl`:API rate quota.
 
 ---
 

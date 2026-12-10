@@ -479,11 +479,11 @@ Supported only for clusters running Kubernetes 1.35 or later. The Kubernetes com
 * `tags` - (Optional, Map, Available since v1.97.0) Default nil, A map of tags assigned to the kubernetes cluster and work nodes. See [`tags`](#tags) below.
 * `support_policy` - (Optional, Computed, String, Available since v2.3.0) Kubernetes version support policy. Valid values: `Standard` and `Extended`. `Extended` is available only for ACK Pro clusters using the Default profile. When omitted during creation, ACK chooses its configured default; Terraform reads the effective value from the cluster. Existing clusters can change the policy without recreation. ACK validates whether disabling extended support is allowed for the current version. Enabling this policy may incur extended support charges when the version enters its extended support period.
 * `cluster_spec` - (Optional, Computed, String, Available since v1.101.0) The cluster specifications of kubernetes cluster, which can be empty. Valid values:
-  * ack.standard : Basic managed clusters.
-  * ack.pro.small : Professional managed clusters.
-  * ack.pro.xlarge : ACK Pro Provisioned Control Plane (Pro XL).
-  * ack.pro.2xlarge : ACK Pro Provisioned Control Plane (Pro 2XL).
-  * ack.pro.4xlarge : ACK Pro Provisioned Control Plane (Pro 4XL). Requires whitelist access from customer service.
+  * `ack.standard` : Basic managed clusters.
+  * `ack.pro.small` : Professional managed clusters.
+  * `ack.pro.xlarge` : ACK Pro Provisioned Control Plane (Pro XL).
+  * `ack.pro.2xlarge` : ACK Pro Provisioned Control Plane (Pro 2XL).
+  * `ack.pro.4xlarge` : ACK Pro Provisioned Control Plane (Pro 4XL). Requires whitelist access from customer service.
 
   ACK Pro Provisioned Control Plane (Pro XL/2XL/4XL) tiers pre-allocate and dedicate control plane resources to ensure consistently high API concurrency and pod scheduling performance, making them suitable for AI training/inference, ultra-large-scale clusters, and mission-critical workloads. For details, see [Cluster management fees](https://www.alibabacloud.com/help/en/ack/ack-managed-and-ack-dedicated/product-overview/cluster-management-fee) and [ACK Pro Provisioned Control Plane](https://www.alibabacloud.com/help/en/ack/ack-managed-and-ack-dedicated/user-guide/ack-pro-provisioned-control-plane).
 * `profile` - (Optional, ForceNew, Computed, String, Available since v1.250.0) The profile of cluster. Valid values:

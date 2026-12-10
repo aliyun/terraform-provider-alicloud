@@ -90,9 +90,9 @@ The following arguments are supported:
   -> **NOTE:**  For more information about cloud services that support quota centers, see [Cloud services that support quota centers](~~ 182368 ~~).
 * `quota_action_code` - (Required, ForceNew, String) The quota ID.
 * `quota_category` - (Required, ForceNew, String) The quota type. Value:
-  - CommonQuota (default): Generic quota.
-  - FlowControl:API rate quota.
-  - WhiteListLabel: Equity quota.
+  - `CommonQuota` (default): Generic quota.
+  - `FlowControl`:API rate quota.
+  - `WhiteListLabel`: Equity quota.
 * `reason` - (Required, ForceNew, String) Reason for quota application.
 
   -> **NOTE:**  The quota request is approved by the technical support of each cloud service. If you want to increase the chance of passing, please fill in a reasonable application value and detailed application reasons when applying for quota.

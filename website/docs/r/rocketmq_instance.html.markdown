@@ -129,8 +129,8 @@ The following arguments are supported:
 * `payment_type` - (Required, ForceNew, String) The payment type for the instance. Alibaba Cloud Message Queue RocketMQ version supports two types of payment:
 
   The parameter values are as follows:
-  - PayAsYouGo: Pay-as-you-go, a post-payment model where you pay after usage.
-  - Subscription: Subscription-based, a pre-payment model where you pay before usage.
+  - `PayAsYouGo`: Pay-as-you-go, a post-payment model where you pay after usage.
+  - `Subscription`: Subscription-based, a pre-payment model where you pay before usage.
 
   For more information, please refer to [Billing Methods](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/overview-2).
 * `period` - (Optional, Int) Duration of purchase. This parameter is only valid when the payment type for the instance is Subscription (prepaid).
@@ -141,24 +141,24 @@ The following arguments are supported:
 * `period_unit` - (Optional, Computed, String) The minimum periodic unit for the duration of purchase.
 
   The parameter values are as follows:
-  - Month: Purchase on a monthly basis
-  - Year: Purchase on an annual basis
+  - `Month`: Purchase on a monthly basis
+  - `Year`: Purchase on an annual basis
 * `product_info` - (Optional, ForceNew, List) product info See [`product_info`](#product_info) below.
 * `remark` - (Optional, String) Custom description
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group
 * `series_code` - (Required, ForceNew, String) The primary series encoding for the instance. For specific differences between the primary series, please refer to [Product Selection](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/instance-selection).
 
   The parameter values are as follows:
-  - standard: Standard Edition
-  - ultimate: Platinum Edition
-  - professional: Professional Edition
+  - `standard`: Standard Edition
+  - `ultimate`: Platinum Edition
+  - `professional`: Professional Edition
 * `service_code` - (Required, ForceNew, String) The code of the service code instance. The code of the RocketMQ is rmq.
 * `software` - (Optional, Computed, List) Instance software information. See [`software`](#software) below.
 * `sub_series_code` - (Required, ForceNew, String) The sub-series encoding for the instance. For specific differences between the sub-series, please refer to [Product Selection](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/instance-selection).
 
   The parameter values are as follows:
-  - cluster_ha: Cluster High Availability Edition
-  - single_node: Single Node Testing Edition
+  - `cluster_ha`: Cluster High Availability Edition
+  - `single_node`: Single Node Testing Edition
   - serverless：Serverless instance
 
   -> **NOTE:** From version 1.245.0, `sub_series_code` can be set to `serverless`.

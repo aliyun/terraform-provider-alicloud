@@ -53,26 +53,26 @@ Terraform cannot destroy resource `alicloud_threat_detection_log_meta`. Terrafor
 The following arguments are supported:
 
 * `log_meta_name` - (Required, ForceNew, String) The name of the exclusive Logstore where logs are stored. Value:
-  - aegis-log-client: client event log
-  - aegis-log-crack: Brute Force log
-  - aegis-log-dns-query:DNS request log
-  - aegis-log-login: login log
-  - aegis-log-network: network connection log
-  - aegis-log-process: process startup log
-  - aegis-snapshot-host: account snapshot log
-  - aegis-snapshot-port: port snapshot log
-  - aegis-snapshot-process: process snapshot log
-  - local-dns: local DNS log
-  - sas-log-dns:DNS resolution log
-  - sas-log-http:WEB access log
-  - sas-log-session: Web session log
-  - sas-security-log: alarm log
-  - sas-vul-log: Vulnerability log
-  - sas-cspm-log: Cloud platform configuration check log
-  - sas-hc-log: baseline log
-  - sas-rasp-log: Application Protection Log
-  - sas-filedetect-log: file detection log
-  - sas-net-block: Network Defense Log
+  - `aegis-log-client`: client event log
+  - `aegis-log-crack`: Brute Force log
+  - `aegis-log-dns-query`:DNS request log
+  - `aegis-log-login`: login log
+  - `aegis-log-network`: network connection log
+  - `aegis-log-process`: process startup log
+  - `aegis-snapshot-host`: account snapshot log
+  - `aegis-snapshot-port`: port snapshot log
+  - `aegis-snapshot-process`: process snapshot log
+  - `local-dns`: local DNS log
+  - `sas-log-dns`:DNS resolution log
+  - `sas-log-http`:WEB access log
+  - `sas-log-session`: Web session log
+  - `sas-security-log`: alarm log
+  - `sas-vul-log`: Vulnerability log
+  - `sas-cspm-log`: Cloud platform configuration check log
+  - `sas-hc-log`: baseline log
+  - `sas-rasp-log`: Application Protection Log
+  - `sas-filedetect-log`: file detection log
+  - `sas-net-block`: Network Defense Log
 * `status` - (Required, String) The status of the resource. Valid values: `disabled`, `enabled`.
 
 ## Attributes Reference

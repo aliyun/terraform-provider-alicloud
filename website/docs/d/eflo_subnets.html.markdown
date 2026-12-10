@@ -38,8 +38,8 @@ The following arguments are supported:
 * `subnet_name` - (Optional, String) The Subnet name.
 * `type` - (Optional, String) Eflo subnet usage type, optional value:
   - General type is not filled in
-  - OOB:OOB type
-  - LB: LB type
+  - `OOB`:OOB type
+  - `LB`: LB type
 * `vpd_id` - (Optional, String) The Eflo VPD ID.
 * `zone_id` - (Optional, String) The zone ID of the resource.
 * `ids` - (Optional, Computed, List) A list of Subnet IDs.

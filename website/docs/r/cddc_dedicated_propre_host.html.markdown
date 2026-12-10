@@ -168,9 +168,10 @@ The following arguments are supported:
 When the HostName or InstanceName is set according to the specified sorting format, and the naming suffix name_suffix is not set, that is, when the naming format is name_prefix[begin_number,bits], the UniqueSuffix does not take effect, and the names are only sorted according to the specified order.
 * `ecs_zone_id` - (Required, ForceNew, String) The ID of the zone.
 * `engine` - (Required, ForceNew, String) Database type, value:
-  - **alisql**
-  - **tair**
-  - **mssql**
+  - `alisql`
+  - `tair`
+  - `mssql`
+  - `mysql`
 Must be consistent with the parent resource cluster engine attributes.
 * `image_id` - (Optional, ForceNew, String) The ID of the custom image.
 

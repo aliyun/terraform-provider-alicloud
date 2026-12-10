@@ -51,9 +51,9 @@ The following arguments are supported:
 * `series_type` - (Optional, String, Available since v1.68.0) The Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance series type required by the user. Valid values: `enhanced_performance_type` and `hybrid_storage`.
 * `shard_number` - (Optional, Int, Available since v1.68.0) The number of shard.Valid values: `1`, `2`, `4`, `8`, `16`, `32`, `64`, `128`, `256`.
 * `sorted_by` - (Optional, String) The field used to sort the returned instance classes. Valid values: `Price`.
-* `product_type` - (Optional, String, Available since v1.130.0) The type of the service. Valid values:
-  * Local: a Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance with a local disk.
-  * OnECS: a Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance with a standard disk. This type is available only on the Alibaba Cloud China site.
+* `product_type` - (Optional, String, Available since v1.130.0) The type of the service. Valid values: `Local`, `Tair_rdb`, `Tair_scm`, `Tair_essd`, `OnECS`.
+  * `Local`: a Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance with a local disk.
+  * `OnECS`: a Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance with a standard disk. This type is available only on the Alibaba Cloud China site.
 
 ## Attributes Reference
 

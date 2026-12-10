@@ -118,8 +118,8 @@ The following arguments are supported:
 * `network_access_config` - (Optional, Set) The network access type of the gateway instance. See [`network_access_config`](#network_access_config) below. **Note: The parameter is immutable after resource creation.**
 
 * `payment_type` - (Required, ForceNew, String) Payment type. Valid values:
-  - PayAsYouGo: Pay-as-you-go.
-  - Subscription: Subscription.
+  - `PayAsYouGo`: Pay-as-you-go.
+  - `Subscription`: Subscription.
 * `resource_group_id` - (Optional, Computed, String) The ID of the destination resource group.
 * `spec` - (Optional, ForceNew, String) Gateway specification:
   - apigw.small.x1: Small specification.

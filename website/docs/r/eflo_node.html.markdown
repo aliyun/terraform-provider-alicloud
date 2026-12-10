@@ -172,8 +172,8 @@ The default is Subscription.
   -> **NOTE:**  When setting `RenewalStatus` to `AutoRenewal`, it must be set.
 
 * `renewal_status` - (Optional, String) Automatic renewal status, value:
-  - AutoRenewal: automatic renewal.
-  - ManualRenewal: manual renewal.
+  - `AutoRenewal`: automatic renewal.
+  - `ManualRenewal`: manual renewal.
 
 The default ManualRenewal.
 

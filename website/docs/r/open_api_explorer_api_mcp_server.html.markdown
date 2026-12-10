@@ -219,14 +219,14 @@ The following arguments are supported:
 * `enable_assume_role` - (Optional, Bool) Specifies whether to enable multi-account access. When enabled, the MCP Server exposes the `x_assume_account_id` parameter by default. When this parameter is provided, the MCP Server switches to the specified account to perform operations.
 * `enable_custom_vpc_whitelist` - (Optional, Bool) Whether to enable a custom VPC whitelist. If disabled, the configuration follows the account-level setting.
 * `instructions` - (Optional, String) MCP instructions that guide the large language model on how to use this MCP. The client must support the Instructions field defined in the MCP standard protocol.
-* `language` - (Optional, String) Documentation language for the API MCP service. You can select either Chinese or English API documentation. The choice of language may affect the AI's response quality due to differences in prompt wording. Supported values are EN_US and ZH_CN.
+* `language` - (Optional, String) Documentation language for the API MCP service. You can select either Chinese or English API documentation. The choice of language may affect the AI's response quality due to differences in prompt wording. Supported values are EN_US and ZH_CN. Valid values: `EN_US`, `ZH_CN`.
 * `name` - (Required, ForceNew, String) Name of the MCP Server. It can contain digits, English letters, and hyphens (-).
 * `oauth_client_id` - (Optional, String) The custom OAuth Client ID when selecting a custom OAuth configuration. Supported only for Web/Native applications, and the OAuth scope must include /acs/mcp-server.
 * `prompts` - (Optional, Set) List of prompts supported by the MCP Server. For the MCP protocol, clients retrieve this list through the prompts/list RPC call. See [`prompts`](#prompts) below.
 * `public_access` - (Optional, String) Whether to enable public network access. This setting takes precedence over the account-level configuration and supports the following options:
-  - on: enables public network access;
-  - off: disables public network access;
-  - follow: inherits the account-level configuration.
+  - `on`: enables public network access;
+  - `off`: disables public network access;
+  - `follow`: inherits the account-level configuration.
 * `system_tools` - (Optional, Set) Enabled system services.
 * `terraform_tools` - (Optional, Set) A list of Terraform Tools. The MCP Server allows using Terraform HCL code as a complete tool to improve the determinism of orchestration. See [`terraform_tools`](#terraform_tools) below.
 * `vpc_whitelists` - (Optional, Set) When public network access is disabled, this field specifies the VPC whitelist that restricts source VPCs. If not set or left empty, no restriction is applied to the source.

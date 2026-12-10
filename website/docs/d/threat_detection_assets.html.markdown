@@ -35,11 +35,11 @@ The following arguments are supported:
   - **1**: General assets
   - **0**: Test asset
 * `logical_exp` - (Optional, String) Set the logical relationship between multiple search conditions. The default value is **OR**. Valid values:
-  - **OR**: indicates that the relationship between multiple search conditions is **OR**.
-  - **AND**: indicates that the relationship between multiple search conditions is **AND**.
+  - `OR`: indicates that the relationship between multiple search conditions is **OR**.
+  - `AND`: indicates that the relationship between multiple search conditions is **AND**.
 * `machine_types` - (Optional, String) The type of asset to query. Value:
-  - **ecs**: server.
-  - **cloud_product**: Cloud product.
+  - `ecs`: server.
+  - `cloud_product`: Cloud product.
 * `no_group_trace` - (Optional, Bool) Specifies whether to internationalize the name of the default group. Default value: `false`
 * `ids` - (Optional, Computed, List) A list of Asset IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

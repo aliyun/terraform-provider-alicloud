@@ -117,8 +117,8 @@ The following arguments are supported:
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
 * `payment_duration_unit` - (Optional, String) Paid unit , Enumeration value:
-  - Month: Month
-  - Year: Year
+  - `month`: Month
+  - `year`: Year
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 

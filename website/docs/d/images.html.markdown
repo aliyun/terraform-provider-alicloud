@@ -51,9 +51,10 @@ The following arguments are supported:
 * `is_support_cloud_init` - (Optional, Bool, Available in 1.95.0+) Specifies whether the image supports cloud-init.
 * `os_type` - (Optional, String, Available in 1.95.0+) The operating system type of the image. Valid values: `windows` and `linux`.
 * `architecture` - (Optional, String, Available in 1.95.0+) The image architecture. Valid values: `i386`, `x86_64`, `arm64`.
-* `action_type` - (Optional, String, Available in 1.95.0+) The scenario in which the image will be used. Default value: `CreateEcs`. Valid values:
+* `action_type` - (Optional, String, Available in 1.95.0+) The scenario in which the image will be used. Default value: `CreateEcs`. Valid values: `CreateEcs`.
   - `CreateEcs`: instance creation.
-  - `ChangeOS`: replacement of the system disk or operating system.
+
+  -> **NOTE:** The ECS API uses `ChangeOS` for system disk or operating system replacement. The current Provider accepts `CreateOS` and rejects `ChangeOS`; neither value is a supported configuration for this scenario. Do not use `action_type` to filter images for system disk or operating system replacement in the current Provider.
 * `usage` - (Optional, String, Available in 1.95.0+) Specifies whether to check the validity of the request without actually making the request. Valid values:
   - `instance`: The image is already in use and running on an ECS instance.
   - `none`: The image is not in use.

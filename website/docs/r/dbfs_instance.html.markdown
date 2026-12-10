@@ -58,22 +58,27 @@ The following arguments are supported:
 * `encryption` - (Optional, ForceNew, Bool) Whether to encrypt DBFS.Valid values: `true` or `false`. Default value: `false`.
 * `fs_name` - (Optional, Computed, String, Available since v1.212.0) Database file system name.
 * `instance_type` - (Optional, String, Available since v1.212.0) Instance type. Value range:
-  - dbfs.small
-  - dbfs.medium
-  - dbfs.large (default)
+  - `dbfs.small`
+  - `dbfs.medium`
+  - `dbfs.large` (default)
+
+  -> **NOTE:** The current Provider schema entry for `dbfs.large` contains a trailing space. The normal value `dbfs.large` is rejected by client-side validation. Do not append a space to work around this limitation.
 * `kms_key_id` - (Optional, ForceNew, String) The ID of the KMS key used by DBFS.
 * `performance_level` - (Optional, Computed, String) When you create a DBFS instance, set the performance level of the DBFS instance. Value range:
-  - PL0: single disk maximum random read-write IOPS 10000
-  - PL1: highest random read-write IOPS 50000 per disk (default)
-  - PL2: single disk maximum random read-write IOPS 100000
-  - PL3: single disk maximum random read-write IOPS 1 million.
+  - `PL0`: single disk maximum random read-write IOPS 10000
+  - `PL1`: highest random read-write IOPS 50000 per disk (default)
+  - `PL2`: single disk maximum random read-write IOPS 100000
+  - `PL3`: single disk maximum random read-write IOPS 1 million.
 * `raid_stripe_unit_number` - (Optional, ForceNew, Int) Number of strips. Required when the EnableRaid parameter is true.Value range: Currently, only 8 stripes are supported.
 * `size` - (Required, Int) Size of database file system, unit GiB.
 * `snapshot_id` - (Optional, ForceNew, Computed, String) The ID of the snapshot used to create the DBFS instance.
 * `used_scene` - (Optional, String, Available since v1.212.0) The usage scenario of DBFS. Value range:
-  - MySQL 5.7
-  - PostgreSQL
-  - MongoDB.
+  - `MySQL 5.7`
+  - `PostgreSQL`
+  - `MongoDB`.
+  - `DataCube`
+
+  -> **NOTE:** The current Provider schema entry for `PostgreSQL` contains a trailing space. The normal value `PostgreSQL` is rejected by client-side validation. Do not append a space to work around this limitation.
 * `zone_id` - (Required, ForceNew, String) The ID of the zone to which the database file system belongs.
 * `ecs_list` - (Optional, Deprecated from v1.156.0) The collection of ECS instances mounted to the Database file system. See [`ecs_list`](#ecs_list) below.
 

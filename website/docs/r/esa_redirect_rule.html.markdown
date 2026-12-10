@@ -98,8 +98,8 @@ The following arguments are supported:
   - 308
 * `target_url` - (Required, String) The destination URL to which requests are redirected.
 * `type` - (Required, String) The redirection type. Value range:
-  - static: static mode.
-  - dynamic: dynamic mode.
+  - `static`: static mode.
+  - `dynamic`: dynamic mode.
 
 ## Attributes Reference
 

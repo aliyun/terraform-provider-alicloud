@@ -119,11 +119,18 @@ The following arguments are supported:
   - Type of CS: ACK is currently supported. ManagedKubernetes, Kubernetes, ExternalKubernetes, and One are also supported.
   - Type of ECS: currently supports ECS.
   - Type of Cloud: currently supports Cloud.
+  - `ECS`
+  - `ACK`
+  - `Cloud`
+  - `ManagedKubernetes`
+  - `Kubernetes`
+  - `ExternalKubernetes`
+  - `One`
 * `environment_type` - (Required, ForceNew, String) Type of environment. Valid values: `ECS`, `CS`, `Cloud`.
 * `managed_type` - (Optional, ForceNew, Computed, String) Hosting type:
-  - none: unmanaged. The default value of the ACK cluster.
-  - agent: Managed agent (including ksm). Default values of ASK, ACS, and Acone clusters.
-  - agent-exproter: Managed agent and exporter. The default value of the cloud service type.
+  - `none`: unmanaged. The default value of the ACK cluster.
+  - `agent`: Managed agent (including ksm). Default values of ASK, ACS, and Acone clusters.
+  - `agent-exporter`: Managed agent and exporter. The default value of the cloud service type.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
 * `tags` - (Optional, Map) The tag of the resource.
 

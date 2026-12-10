@@ -34,22 +34,22 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of snapshot IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by snapshot name.
 * `status` - (Optional, String) The specified snapshot status. Default value: `all`. Optional values:
-  * progressing: The snapshots are being created.
-  * accomplished: The snapshots are ready to use.
-  * failed: The snapshot creation failed.
+  * `progressing`: The snapshots are being created.
+  * `accomplished`: The snapshots are ready to use.
+  * `failed`: The snapshot creation failed.
   * all: All status.
 * `type` - (Optional, String) The snapshot category. Default value: `all`. Optional values:
   * auto: Auto snapshots.
   * user: Manual snapshots.
   * all: Auto and manual snapshots.
 * `source_disk_type` - (Optional, String) The type of source disk:
-  * System: The snapshots are created for system disks.
-  * Data: The snapshots are created for data disks.
+  * `System`: The snapshots are created for system disks.
+  * `Data`: The snapshots are created for data disks.
 * `usage` - (Optional, String) The usage of the snapshot:
-  * image: The snapshots are used to create custom images.
-  * disk: The snapshots are used to CreateDisk.
-  * mage_disk: The snapshots are used to create custom images and data disks.
-  * none: The snapshots are not used yet.
+  * `image`: The snapshots are used to create custom images.
+  * `disk`: The snapshots are used to CreateDisk.
+  * `image_disk`: The snapshots are used to create custom images and data disks.
+  * `none`: The snapshots are not used yet.
 * `tags` - (Optional, Map) A map of tags assigned to snapshots.
 * `output_file` - (Optional, String) The name of output file that saves the filter results.
 * `category` - (Optional, String) The category of the snapshot. Valid values: `flash`, `standard`.

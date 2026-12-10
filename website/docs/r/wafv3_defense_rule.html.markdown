@@ -115,6 +115,7 @@ When the protection rule type `DefenseType` is set to `resource`, the value is a
 * `defense_type` - (Required, ForceNew, String) The protection rule type. Value:
   - `template` (default): indicates the template protection rule.
   - `resource`: indicates the rule of the protected object dimension.
+  - `global`
 * `instance_id` - (Required, ForceNew, String) The ID of the Web Application Firewall (WAF) instance.
 * `resource` - (Optional, ForceNew, Computed, String) The protection object corresponding to the rule to be queried.
 

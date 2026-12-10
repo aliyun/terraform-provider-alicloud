@@ -90,7 +90,7 @@ The following arguments are supported:
 * `traffic_path` - (Optional, ForceNew, Computed, List, Available since v1.205.0) The collected flow path. Value:
   - *all**: indicates full acquisition.
   - *internetGateway**: indicates public network traffic collection.
-* `traffic_type` - (Required, ForceNew, String) The type of traffic collected. Valid values:
+* `traffic_type` - (Required, ForceNew, String) The type of traffic collected. Valid values: `All`, `Allow`, `Drop`.
   - *All**: All traffic.
   - *Allow**: Access control allowedtraffic.
   - *Drop**: Access control denied traffic.

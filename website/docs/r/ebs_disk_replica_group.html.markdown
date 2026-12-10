@@ -76,24 +76,24 @@ Default value: `false`.
 * `source_region_id` - (Required, ForceNew, String) The ID of the region to which the production site belongs.
 * `source_zone_id` - (Required, ForceNew, String) The ID of the zone to which the production site belongs.
 * `status` - (Optional, Computed, String) The status of the consistent replication group. Possible values:
-  - invalid: invalid. This state indicates that there is an exception to the replication pair in the consistent replication group.
-  - creating: creating.
-  - created: created.
-  - create_failed: creation failed.
-  - manual_syncing: in a single synchronization. If it is the first single synchronization, this status is also displayed in the synchronization.
-  - syncing: synchronization. This state is the first time data is copied asynchronously between the master and slave disks.
-  - normal: normal. When data replication is completed within the current cycle of asynchronous replication, it will be in this state.
-  - stopping: stopping.
-  - stopped: stopped.
-  - stop_failed: Stop failed.
-  - Failover: failover.
-  - Failed: failover completed.
-  - failover_failed: failover failed.
-  - Reprotection: In reverse copy operation.
-  - reprotect_failed: reverse replication failed.
-  - deleting: deleting.
-  - delete_failed: delete failed.
-  - deleted: deleted.
+  - `invalid`: invalid. This state indicates that there is an exception to the replication pair in the consistent replication group.
+  - `creating`: creating.
+  - `created`: created.
+  - `create_failed`: creation failed.
+  - `manual_syncing`: in a single synchronization. If it is the first single synchronization, this status is also displayed in the synchronization.
+  - `syncing`: synchronization. This state is the first time data is copied asynchronously between the master and slave disks.
+  - `normal`: normal. When data replication is completed within the current cycle of asynchronous replication, it will be in this state.
+  - `stopping`: stopping.
+  - `stopped`: stopped.
+  - `stop_failed`: Stop failed.
+  - `failovering`: failover.
+  - `failovered`: failover completed.
+  - `failover_failed`: failover failed.
+  - `reprotecting`: In reverse copy operation.
+  - `reprotect_failed`: reverse replication failed.
+  - `deleting`: deleting.
+  - `delete_failed`: delete failed.
+  - `deleted`: deleted.
 * `tags` - (Optional, Map, Available since v1.245.0) The tag of the resource
 
 The following arguments will be discarded. Please use new fields as soon as possible:
