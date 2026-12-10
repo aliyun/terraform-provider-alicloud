@@ -124,8 +124,8 @@ resource "alicloud_realtime_compute_vvp_instance" "default" {
 The following arguments are supported:
 * `instance_id` - (Required, ForceNew, String) The ID of the Realtime Compute instance that owns the namespace. Leading or trailing whitespace is rejected and is not silently trimmed.
 * `namespace` - (Required, ForceNew, String) The name of the namespace. It must start with a lowercase letter, contain only lowercase letters, digits and hyphens, and cannot end with a hyphen. The name must be unique within the workspace and cannot be changed after creation; changing it forces replacement. Leading or trailing whitespace is rejected and is not silently trimmed. A workspace gets its default namespace automatically, named `<workspace_name>-default` (or `<workspace_name>-default-ha` when the workspace is multi-availability-zone).
-* `ha` - (Optional, ForceNew, Bool) Whether the namespace is highly available. It can only be set when the namespace is created, and changing a configured value forces a new namespace; removing the argument keeps the value already in state. When it is omitted, the service decides, and a namespace created on a single-availability-zone workspace reports `false`. An HA namespace also needs HA capacity on the parent workspace: a workspace without it refuses the create with `903100`.
-* `resource_spec` - (Optional, List) The resource specification (CU) of the namespace. A namespace requires at least 1 CU: `cpu` must be at least 1 and `memory_gb` must be exactly 4 times `cpu`. Removing it from an existing configuration keeps the specification already in state and does not resize the namespace; to change the specification, keep the block and change `cpu` and `memory_gb`. See [`resource_spec`](#resource_spec) below.
+* `ha` - (Optional, ForceNew, Computed, Bool) Whether the namespace is highly available. It can only be set when the namespace is created, and changing a configured value forces a new namespace; removing the argument keeps the value already in state. When it is omitted, the service decides, and a namespace created on a single-availability-zone workspace reports `false`. An HA namespace also needs HA capacity on the parent workspace: a workspace without it refuses the create with `903100`.
+* `resource_spec` - (Optional, Computed, List) The resource specification (CU) of the namespace. A namespace requires at least 1 CU: `cpu` must be at least 1 and `memory_gb` must be exactly 4 times `cpu`. Removing it from an existing configuration keeps the specification already in state and does not resize the namespace; to change the specification, keep the block and change `cpu` and `memory_gb`. See [`resource_spec`](#resource_spec) below.
 * `timeouts` - (Optional, Object) See [Timeouts](#timeouts) below.
 
 ---
@@ -133,8 +133,8 @@ The following arguments are supported:
 ### `resource_spec`
 
 When configuring `resource_spec`, provide both of the following fields:
-* `cpu` - (Int) The number of CPU cores. It must be at least 1, because a namespace requires at least 1 CU.
-* `memory_gb` - (Int) The memory size in GB. It must be exactly 4 times `cpu`: the product rejects any other ratio, so the provider rejects it at plan time.
+* `cpu` - (Optional, Computed, Int) The number of CPU cores. It must be at least 1, because a namespace requires at least 1 CU.
+* `memory_gb` - (Optional, Computed, Int) The memory size in GB. It must be exactly 4 times `cpu`: the product rejects any other ratio, so the provider rejects it at plan time.
 
 ## Attributes Reference
 

@@ -51,7 +51,7 @@ resource "alicloud_threat_detection_rd_default_sync_list" "default" {
 
 The following arguments are supported:
 
-* `folder_ids` - (Optional) The list of resource directory folder ids to be synchronized by Threat Detection. Setting an empty list clears the synchronized folders (disables the default synchronization). Folder ids can be obtained via the `GetRdTree` API.
+* `folder_ids` - (Optional, List) The list of resource directory folder ids to be synchronized by Threat Detection. Setting an empty list clears the synchronized folders (disables the default synchronization). Folder ids can be obtained via the `GetRdTree` API.
 
 ## Attributes Reference
 

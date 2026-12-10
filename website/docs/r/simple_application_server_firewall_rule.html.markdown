@@ -61,16 +61,16 @@ resource "alicloud_simple_application_server_firewall_rule" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) Alibaba Cloud simple application server instance ID.
-* `port` - (Required, ForceNew) The port range. Valid values of port numbers: `1` to `65535`. Specify a port range in the format of `<start port number>/<end port number>`. Example: `1024/1055`, which indicates the port range of `1024` through `1055`.
-* `remark` - (Optional, ForceNew) The remarks of the firewall rule.
-* `rule_protocol` - (Required, ForceNew) The transport layer protocol. Valid values: `Tcp`, `Udp`, `TcpAndUdp`.
+* `instance_id` - (Required, ForceNew, String) Alibaba Cloud simple application server instance ID.
+* `port` - (Required, ForceNew, String) The port range. Valid values of port numbers: `1` to `65535`. Specify a port range in the format of `<start port number>/<end port number>`. Example: `1024/1055`, which indicates the port range of `1024` through `1055`.
+* `remark` - (Optional, ForceNew, String) The remarks of the firewall rule.
+* `rule_protocol` - (Required, ForceNew, String) The transport layer protocol. Valid values: `Tcp`, `Udp`, `TcpAndUdp`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
-* `firewall_rule_id` - The ID of the firewall rule.
+* `firewall_rule_id` - (String) The ID of the firewall rule.
 * `id` - The resource ID of Firewall Rule. The value formats as `<instance_id>:<firewall_rule_id>`.
 
 ## Import

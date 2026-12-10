@@ -32,21 +32,21 @@ output "first_ros_stack_id" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, Computed)  A list of Stack IDs.
-* `name_regex` - (Optional) A regex string to filter results by Stack name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `parent_stack_id` - (Optional) ParentStackId.
-* `show_nested_stack` - (Optional) The show nested stack.
-* `stack_name` - (Optional) StackName.
-* `status` - (Optional) The status of Stack. Valid Values: `CREATE_COMPLETE`, `CREATE_FAILED`, `CREATE_IN_PROGRESS`, `DELETE_COMPLETE`, `DELETE_FAILED`, `DELETE_IN_PROGRESS`, `ROLLBACK_COMPLETE`, `ROLLBACK_FAILED`, `ROLLBACK_IN_PROGRESS`.
-* `tags` - (Optional) Query the instance bound to the tag. The format of the incoming value is `json` string, including `TagKey` and `TagValue`. `TagKey` cannot be null, and `TagValue` can be empty. Format example `{"key1":"value1"}`.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List)  A list of Stack IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Stack name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `parent_stack_id` - (Optional, String) ParentStackId.
+* `show_nested_stack` - (Optional, Bool) The show nested stack.
+* `stack_name` - (Optional, String) StackName.
+* `status` - (Optional, String) The status of Stack. Valid Values: `CREATE_COMPLETE`, `CREATE_FAILED`, `CREATE_IN_PROGRESS`, `DELETE_COMPLETE`, `DELETE_FAILED`, `DELETE_IN_PROGRESS`, `ROLLBACK_COMPLETE`, `ROLLBACK_FAILED`, `ROLLBACK_IN_PROGRESS`.
+* `tags` - (Optional, Map) Query the instance bound to the tag. The format of the incoming value is `json` string, including `TagKey` and `TagValue`. `TagKey` cannot be null, and `TagValue` can be empty. Format example `{"key1":"value1"}`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Stack names.
+* `names` - (List) A list of Stack names.
 * `stacks` - A list of Ros Stacks.
 
 ---
@@ -55,23 +55,23 @@ The following attributes are exported in addition to the arguments listed above:
 
 The stacks supports the following attributes:
 
-* `deletion_protection` - Specifies whether to enable deletion protection on the stack.
-* `description` - The Description of the Stack.
-* `disable_rollback` - Specifies whether to disable rollback on stack creation failure..
-* `drift_detection_time` - Drift DetectionTime.
-* `id` - The ID of the Stack.
-* `parent_stack_id` - Parent Stack Id.
-* `ram_role_name` - The RamRoleName.
-* `root_stack_id` - Root Stack Id.
-* `stack_drift_status` - Stack DriftStatus.
-* `stack_id` - Stack Id.
-* `stack_name` - Stack Name.
-* `stack_policy_body` - The structure that contains the stack policy body.
-* `status` - The status of Stack.
-* `status_reason` - Status Reason.
-* `tags` - Tags of the Stack.
-* `template_description` - Template Description.
-* `timeout_in_minutes` - Specifies whether to use the values that were passed last time for the parameters that you do not specify in the current request.
+* `deletion_protection` - (String) Specifies whether to enable deletion protection on the stack.
+* `description` - (String) The Description of the Stack.
+* `disable_rollback` - (Bool) Specifies whether to disable rollback on stack creation failure..
+* `drift_detection_time` - (String) Drift DetectionTime.
+* `id` - (String) The ID of the Stack.
+* `parent_stack_id` - (String) Parent Stack Id.
+* `ram_role_name` - (String) The RamRoleName.
+* `root_stack_id` - (String) Root Stack Id.
+* `stack_drift_status` - (String) Stack DriftStatus.
+* `stack_id` - (String) Stack Id.
+* `stack_name` - (String) Stack Name.
+* `stack_policy_body` - (String) The structure that contains the stack policy body.
+* `status` - (String) The status of Stack.
+* `status_reason` - (String) Status Reason.
+* `tags` - (Map) Tags of the Stack.
+* `template_description` - (String) Template Description.
+* `timeout_in_minutes` - (Int) Specifies whether to use the values that were passed last time for the parameters that you do not specify in the current request.
 * `parameters` - The parameters.
 
 ---
@@ -80,5 +80,5 @@ The stacks supports the following attributes:
 
 The parameters supports the following attributes:
 
-* `parameter_key` - The key of parameters.
-* `parameter_value` - The value of parameters.
+* `parameter_key` - (String) The key of parameters.
+* `parameter_value` - (String) The value of parameters.

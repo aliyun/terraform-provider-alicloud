@@ -74,29 +74,29 @@ output "first_cen_flowlog_id" {
 
 The following arguments are supported:
 
-* `cen_id` - (Optional) The ID of Cen instance.
-* `description` - (Optional) The description of the flowlog.
-* `flow_log_id` - (Optional) The ID of FlowLog.
-* `flow_log_name` - (Optional) The name of the flowlog.
-* `flow_log_version` - (Optional) Flowlog Version.
-* `interval` - (Optional) The duration of the capture window for the flow log to capture traffic. Unit: seconds. Valid values: `60` or `600`. The default value is `600`.
-* `log_store_name` - (Optional) The LogStore that stores the flowlog.
+* `cen_id` - (Optional, String) The ID of Cen instance.
+* `description` - (Optional, String) The description of the flowlog.
+* `flow_log_id` - (Optional, String) The ID of FlowLog.
+* `flow_log_name` - (Optional, String) The name of the flowlog.
+* `flow_log_version` - (Optional, String) Flowlog Version.
+* `interval` - (Optional, Int) The duration of the capture window for the flow log to capture traffic. Unit: seconds. Valid values: `60` or `600`. The default value is `600`.
+* `log_store_name` - (Optional, String) The LogStore that stores the flowlog.
 * `page_number` - (Optional) Current page number.
 * `page_size` - (Optional) Number of records per page.
-* `project_name` - (Optional) The Project that stores the flowlog.
-* `region_id` - (Optional) Region id
-* `status` - (Optional) The status of the flow log. Valid values: `Active` (started) and `InActive` (not started).
-* `transit_router_id` - (Optional) Transit Router ID
-* `ids` - (Optional, Computed) A list of Flow Log IDs.
-* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `project_name` - (Optional, String) The Project that stores the flowlog.
+* `region_id` - (Optional, String) Region id
+* `status` - (Optional, String) The status of the flow log. Valid values: `Active` (started) and `InActive` (not started).
+* `transit_router_id` - (Optional, String) Transit Router ID
+* `ids` - (Optional, Computed, List) A list of Flow Log IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Group Metric Rule name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Flow Log IDs.
-* `names` - A list of name of Flow Logs.
+* `ids` - (List) A list of Flow Log IDs.
+* `names` - (List) A list of name of Flow Logs.
 * `flowlogs` - A list of Flow Log Entries.
 
 ---
@@ -105,20 +105,20 @@ The following attributes are exported in addition to the arguments listed above:
 
 The flowlogs supports the following attributes:
 
-* `id` - The ID of FlowLog.
-* `cen_id` - The ID of Cen instance.
-* `create_time` - The createTime of flowlog.
-* `description` - The description of the flowlog.
-* `flow_log_id` - The ID of FlowLog.
-* `flow_log_name` - The name of the flowlog.
-* `flow_log_version` - (Available since v1.236.0) Flowlog Version.
-* `tags` - The tag of the resource.
-* `interval` - (Available since v1.236.0) The duration of the capture window for the flow log to capture traffic. Unit: seconds. Valid values: `60` or `600`. The default value is `600`.
-* `log_format_string` - (Available since v1.236.0) Log Format.
-* `log_store_name` - The LogStore that stores the flowlog.
-* `project_name` - The Project that stores the flowlog.
-* `record_total` - (Available since v1.236.0) Total number of records.
-* `region_id` - (Available since v1.236.0) Region Id.
-* `status` - The status of the flow log. Valid values: `Active` (started) and `InActive` (not started).
-* `transit_router_attachment_id` - (Available since v1.236.0) Cross-region Connection ID or VBR connection ID.> This parameter is required.
-* `transit_router_id` - (Available since v1.236.0) Transit Router ID.
+* `id` - (String) The ID of FlowLog.
+* `cen_id` - (String) The ID of Cen instance.
+* `create_time` - (String) The createTime of flowlog.
+* `description` - (String) The description of the flowlog.
+* `flow_log_id` - (String) The ID of FlowLog.
+* `flow_log_name` - (String) The name of the flowlog.
+* `flow_log_version` - (String, Available since v1.236.0) Flowlog Version.
+* `tags` - (Map) The tag of the resource.
+* `interval` - (Int, Available since v1.236.0) The duration of the capture window for the flow log to capture traffic. Unit: seconds. Valid values: `60` or `600`. The default value is `600`.
+* `log_format_string` - (String, Available since v1.236.0) Log Format.
+* `log_store_name` - (String) The LogStore that stores the flowlog.
+* `project_name` - (String) The Project that stores the flowlog.
+* `record_total` - (String, Available since v1.236.0) Total number of records.
+* `region_id` - (String, Available since v1.236.0) Region Id.
+* `status` - (String) The status of the flow log. Valid values: `Active` (started) and `InActive` (not started).
+* `transit_router_attachment_id` - (String, Available since v1.236.0) Cross-region Connection ID or VBR connection ID.> This parameter is required.
+* `transit_router_id` - (String, Available since v1.236.0) Transit Router ID.

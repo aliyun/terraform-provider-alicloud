@@ -46,9 +46,9 @@ resource "alicloud_schedulerx_namespace" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) Namespace description.
-* `namespace_name` - (Required) Namespace name.
-* `namespace_uid` - (Optional, ForceNew, Computed, Available since v1.240.0) namespace uid
+* `description` - (Optional, String) Namespace description.
+* `namespace_name` - (Required, String) Namespace name.
+* `namespace_uid` - (Optional, ForceNew, Computed, String, Available since v1.240.0) namespace uid
 
 ## Attributes Reference
 

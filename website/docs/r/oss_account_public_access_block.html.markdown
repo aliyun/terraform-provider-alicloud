@@ -45,7 +45,7 @@ resource "alicloud_oss_account_public_access_block" "default" {
 
 The following arguments are supported:
 
-* `block_public_access` - (Required) Whether or not AlibabaCloud OSS should block public bucket policies for buckets in this account is enabled.
+* `block_public_access` - (Required, Bool) Whether or not AlibabaCloud OSS should block public bucket policies for buckets in this account is enabled.
 
 ## Attributes Reference
 

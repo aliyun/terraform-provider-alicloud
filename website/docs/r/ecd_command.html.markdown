@@ -93,18 +93,18 @@ resource "alicloud_ecd_command" "default" {
 
 The following arguments are supported:
 
-* `command_content` - (Required, ForceNew) The Contents of the Script to Base64 Encoded Transmission.
-* `command_type` - (Required, ForceNew) The Script Type. Valid values: `RunBatScript`, `RunPowerShellScript`.
-* `content_encoding` - (Optional, Computed) That Returns the Data Encoding Method. Valid values: `Base64`, `PlainText`.
-* `desktop_id` - (Required, ForceNew) The desktop id of the Desktop.
-* `timeout` - (Optional) The timeout period for script execution the unit is seconds. Default to: `60`.
+* `command_content` - (Required, ForceNew, String) The Contents of the Script to Base64 Encoded Transmission.
+* `command_type` - (Required, ForceNew, String) The Script Type. Valid values: `RunBatScript`, `RunPowerShellScript`.
+* `content_encoding` - (Optional, String) That Returns the Data Encoding Method. Valid values: `Base64`, `PlainText`.
+* `desktop_id` - (Required, ForceNew, String) The desktop id of the Desktop.
+* `timeout` - (Optional, String) The timeout period for script execution the unit is seconds. Default to: `60`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Command.
-* `status` - Script Is Executed in the Overall Implementation of the State. Valid values: `Pending`, `Failed`, `PartialFailed`, `Running`, `Stopped`, `Stopping`, `Finished`, `Success`.
+* `status` - (String) Script Is Executed in the Overall Implementation of the State. Valid values: `Pending`, `Failed`, `PartialFailed`, `Running`, `Stopped`, `Stopping`, `Finished`, `Success`.
 
 ## Import
 

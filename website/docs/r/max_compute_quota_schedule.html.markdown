@@ -175,9 +175,9 @@ Terraform cannot destroy resource `alicloud_max_compute_quota_schedule`. Terrafo
 
 The following arguments are supported:
 
-* `nickname` - (Required, ForceNew) The nickname of level-1 compute quota.
+* `nickname` - (Required, ForceNew, String) The nickname of level-1 compute quota.
 * `schedule_list` - (Optional, Set) schedule list See [`schedule_list`](#schedule_list) below.
-* `timezone` - (Required, ForceNew) Time zone, reference value: UTC +8
+* `timezone` - (Required, ForceNew, String) Time zone, reference value: UTC +8
 
 ---
 
@@ -186,8 +186,8 @@ The following arguments are supported:
 The schedule_list supports the following:
 
 * `condition` - (Optional, List) The value of effective condition. See [`condition`](#schedule_list-condition) below.
-* `plan` - (Required) The name of the quota plan.
-* `type` - (Required, ForceNew) The type of the quota plan. Valid values: `daily`
+* `plan` - (Required, String) The name of the quota plan.
+* `type` - (Required, ForceNew, String) The type of the quota plan. Valid values: `daily`
 
   -> **NOTE:** Currently, only daily is supported.
 
@@ -197,7 +197,7 @@ The schedule_list supports the following:
 
 The schedule_list-condition supports the following:
 
-* `at` - (Required) Effective time. The format is HH:mm, sample value: 00:00
+* `at` - (Required, String) Effective time. The format is HH:mm, sample value: 00:00
 
   -> **NOTE:** The configuration must start from the effective time of 00:00. The input time must be either a whole hour or a half hour, and the minimum interval between each schedule is 30 minutes.
 
@@ -212,6 +212,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Quota Schedule.
+* `delete` - (Defaults to 5 mins) Used when delete the Quota Schedule.
 * `update` - (Defaults to 5 mins) Used when update the Quota Schedule.
 
 ## Import

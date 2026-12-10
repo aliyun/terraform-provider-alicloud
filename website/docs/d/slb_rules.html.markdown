@@ -78,18 +78,18 @@ output "first_slb_rule_id" {
 
 The following arguments are supported:
 
-* `load_balancer_id` - (Required) ID of the SLB with listener rules.
-* `frontend_port` - (Required) SLB listener port.
-* `ids` - (Optional) A list of rules IDs to filter results.
-* `name_regex` - (Optional) A regex string to filter results by rule name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `load_balancer_id` - (Required, String) ID of the SLB with listener rules.
+* `frontend_port` - (Required, Int) SLB listener port.
+* `ids` - (Optional, Computed, List) A list of rules IDs to filter results.
+* `name_regex` - (Optional, String) A regex string to filter results by rule name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of SLB listener rules IDs.
-* `names` - A list of SLB listener rules names.
+* `ids` - (List) A list of SLB listener rules IDs.
+* `names` - (List) A list of SLB listener rules names.
 * `slb_rules` - A list of SLB listener rules.
 
 ---
@@ -98,8 +98,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The slb_rules supports the following attributes:
 
-* `id` - Rule ID.
-* `name` - Rule name.
-* `domain` - Domain name in the HTTP request where the rule applies (e.g. "*.aliyun.com").
-* `url` - Path in the HTTP request where the rule applies (e.g. "/image").
-* `server_group_id` - ID of the linked VServer group.
+* `id` - (String) Rule ID.
+* `name` - (String) Rule name.
+* `domain` - (String) Domain name in the HTTP request where the rule applies (e.g. "*.aliyun.com").
+* `url` - (String) Path in the HTTP request where the rule applies (e.g. "/image").
+* `server_group_id` - (String) ID of the linked VServer group.

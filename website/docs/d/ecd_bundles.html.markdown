@@ -29,17 +29,17 @@ data "alicloud_ecd_bundles" "default" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Bundle IDs.
-* `bundle_id` - (Optional, Computed) A list of bundle IDs used to filter the results.
-* `name_regex` - (Optional) A regex string to filter results by Bundle name.
-* `bundle_type` - (Optional) The bundle type of  the bundle. Valid values: `SYSTEM`,`CUSTOM`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Bundle IDs.
+* `bundle_id` - (Optional, Computed, List) A list of bundle IDs used to filter the results.
+* `name_regex` - (Optional, String) A regex string to filter results by Bundle name.
+* `bundle_type` - (Optional, String) The bundle type of  the bundle. Valid values: `SYSTEM`,`CUSTOM`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Bundle names.
+* `names` - (List) A list of Bundle names.
 * `bundles` - A list of Ecd Bundle.
 
 ---
@@ -48,16 +48,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The bundles supports the following attributes:
 
-* `bundle_type` - The bundle type of  the bundle. Valid values: `SYSTEM`,`CUSTOM`.
-* `desktop_type` - The desktop type of the bundle.
-* `description` - The description of the bundle.
-* `bundle_id` - The bundle id of the bundle.
+* `bundle_type` - (String) The bundle type of  the bundle. Valid values: `SYSTEM`,`CUSTOM`.
+* `desktop_type` - (String) The desktop type of the bundle.
+* `description` - (String) The description of the bundle.
+* `bundle_id` - (String) The bundle id of the bundle.
 * `desktop_type_attribute` - The desktop type attribute of the bundle.
 * `disks` - The disks of the bundle.
-* `id` - The ID of the bundle.
-* `image_id` - The image id attribute of the bundle.
-* `os_type` - The os type attribute of the bundle.
-* `bundle_name` - The name of the bundle.
+* `id` - (String) The ID of the bundle.
+* `image_id` - (String) The image id attribute of the bundle.
+* `os_type` - (String) The os type attribute of the bundle.
+* `bundle_name` - (String) The name of the bundle.
 
 ---
 
@@ -65,10 +65,10 @@ The bundles supports the following attributes:
 
 The desktop_type_attribute supports the following attributes:
 
-* `cpu_count` - The cpu count attribute of the bundle.
-* `gpu_count` - The gpu count attribute of the bundle.
-* `gpu_spec` - The gpu spec attribute of the bundle.
-* `memory_size` - The memory size attribute of the bundle.
+* `cpu_count` - (Int) The cpu count attribute of the bundle.
+* `gpu_count` - (String) The gpu count attribute of the bundle.
+* `gpu_spec` - (String) The gpu spec attribute of the bundle.
+* `memory_size` - (String) The memory size attribute of the bundle.
 
 ---
 
@@ -76,5 +76,5 @@ The desktop_type_attribute supports the following attributes:
 
 The disks supports the following attributes:
 
-* `disk_size` - The disk size attribute of the bundle.
-* `disk_type` - The disk type attribute of the bundle.
+* `disk_size` - (String) The disk size attribute of the bundle.
+* `disk_type` - (String) The disk type attribute of the bundle.

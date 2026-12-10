@@ -64,12 +64,12 @@ resource "alicloud_cloud_firewall_vpc_firewall" "default" {
 
 The following arguments are supported:
 
-* `vpc_firewall_name` - (Required) The name of the VPC firewall instance.
-* `status` - (Required) The status of the resource. Valid values:
+* `vpc_firewall_name` - (Required, String) The name of the VPC firewall instance.
+* `status` - (Required, String) The status of the resource. Valid values:
   - `open`: protection is automatically enabled after the VPC boundary firewall is created.
   - `close`: Do not automatically enable protection after creating VPC boundary firewall.
-* `member_uid` - (Optional, ForceNew) The UID of the Alibaba Cloud member account.
-* `lang` - (Optional) The language type of the requested and received messages. Valid values:
+* `member_uid` - (Optional, ForceNew, String) The UID of the Alibaba Cloud member account.
+* `lang` - (Optional, String) The language type of the requested and received messages. Valid values:
   - `zh`: Chinese.
   - `en`: English.
 * `local_vpc` - (Required, ForceNew, Set) The details of the local VPC. See [`local_vpc`](#local_vpc) below.
@@ -81,8 +81,8 @@ The following arguments are supported:
 
 The local_vpc supports the following:
 
-* `vpc_id` - (Required, ForceNew) The ID of the local VPC instance.
-* `region_no` - (Required, ForceNew) The region ID of the local VPC.
+* `vpc_id` - (Required, ForceNew, String) The ID of the local VPC instance.
+* `region_no` - (Required, ForceNew, String) The region ID of the local VPC.
 * `local_vpc_cidr_table_list` - (Required, ForceNew, Set) The network segment list of the local VPC. See [`local_vpc_cidr_table_list`](#local_vpc-local_vpc_cidr_table_list) below.
 
 ---
@@ -91,7 +91,7 @@ The local_vpc supports the following:
 
 The local_vpc_cidr_table_list supports the following:
 
-* `local_route_table_id` - (Required, ForceNew) The ID of the route table of the local VPC.
+* `local_route_table_id` - (Required, ForceNew, String) The ID of the route table of the local VPC.
 * `local_route_entry_list` - (Required, ForceNew, Set) The list of route entries of the local VPC. See [`local_route_entry_list`](#local_vpc-local_vpc_cidr_table_list-local_route_entry_list) below.
 
 ---
@@ -100,8 +100,8 @@ The local_vpc_cidr_table_list supports the following:
 
 The local_route_entry_list supports the following:
 
-* `local_next_hop_instance_id` - (Required, ForceNew) The ID of the next-hop instance in the local VPC.
-* `local_destination_cidr` - (Required, ForceNew) The target network segment of the local VPC.
+* `local_next_hop_instance_id` - (Required, ForceNew, String) The ID of the next-hop instance in the local VPC.
+* `local_destination_cidr` - (Required, ForceNew, String) The target network segment of the local VPC.
 
 ---
 
@@ -109,8 +109,8 @@ The local_route_entry_list supports the following:
 
 The peer_vpc supports the following:
 
-* `vpc_id` - (Required, ForceNew) The ID of the peer VPC instance.
-* `region_no` - (Required, ForceNew) The region ID of the peer VPC.
+* `vpc_id` - (Required, ForceNew, String) The ID of the peer VPC instance.
+* `region_no` - (Required, ForceNew, String) The region ID of the peer VPC.
 * `peer_vpc_cidr_table_list` - (Required, ForceNew, Set) The network segment list of the peer VPC. See [`peer_vpc_cidr_table_list`](#peer_vpc-peer_vpc_cidr_table_list) below.
 
 ---
@@ -119,7 +119,7 @@ The peer_vpc supports the following:
 
 The peer_vpc_cidr_table_list supports the following:
 
-* `peer_route_table_id` - (Required, ForceNew) The ID of the route table of the peer VPC.
+* `peer_route_table_id` - (Required, ForceNew, String) The ID of the route table of the peer VPC.
 * `peer_route_entry_list` - (Required, ForceNew, Set) Peer VPC route entry list information. See [`peer_route_entry_list`](#peer_vpc-peer_vpc_cidr_table_list-peer_route_entry_list) below.
 
 ---
@@ -128,18 +128,18 @@ The peer_vpc_cidr_table_list supports the following:
 
 The peer_route_entry_list supports the following:
 
-* `peer_next_hop_instance_id` - (Required, ForceNew) The ID of the next-hop instance in the peer VPC.
-* `peer_destination_cidr` - (Required, ForceNew) The target network segment of the peer VPC.
+* `peer_next_hop_instance_id` - (Required, ForceNew, String) The ID of the next-hop instance in the peer VPC.
+* `peer_destination_cidr` - (Required, ForceNew, String) The target network segment of the peer VPC.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of the Vpc Firewall. The value formats as `vpc_firewall_id`.
-* `vpc_firewall_id` - The ID of the VPC firewall instance.
-* `connect_type` - The communication type of the VPC firewall.
-* `bandwidth` - Bandwidth specifications for high-speed channels. Unit: Mbps.
-* `region_status` - The region is open.
+* `vpc_firewall_id` - (String) The ID of the VPC firewall instance.
+* `connect_type` - (String) The communication type of the VPC firewall.
+* `bandwidth` - (Int) Bandwidth specifications for high-speed channels. Unit: Mbps.
+* `region_status` - (String) The region is open.
 * `local_vpc` - The details of the Local VPC.
 * `peer_vpc` - The details of the Peer VPC.
 
@@ -149,10 +149,10 @@ The following attributes are exported:
 
 The local_vpc supports the following attributes:
 
-* `vpc_name` - The instance name of the local VPC.
-* `eni_id` - The ID of the instance of the Eni in the local VPC.
-* `eni_private_ip_address` - The private IP address of the elastic network card in the local VPC.
-* `router_interface_id` - The ID of the router interface in the local VPC.
+* `vpc_name` - (String) The instance name of the local VPC.
+* `eni_id` - (String) The ID of the instance of the Eni in the local VPC.
+* `eni_private_ip_address` - (String) The private IP address of the elastic network card in the local VPC.
+* `router_interface_id` - (String) The ID of the router interface in the local VPC.
 
 ---
 
@@ -160,10 +160,10 @@ The local_vpc supports the following attributes:
 
 The peer_vpc supports the following attributes:
 
-* `vpc_name` - The instance name of the peer VPC.
-* `eni_id` - The ID of the instance of the ENI in the peer VPC.
-* `eni_private_ip_address` - The private IP address of the elastic network card in the peer VPC.
-* `router_interface_id` - The ID of the router interface in the peer VPC.
+* `vpc_name` - (String) The instance name of the peer VPC.
+* `eni_id` - (String) The ID of the instance of the ENI in the peer VPC.
+* `eni_private_ip_address` - (String) The private IP address of the elastic network card in the peer VPC.
+* `router_interface_id` - (String) The ID of the router interface in the peer VPC.
 
 ## Timeouts
 

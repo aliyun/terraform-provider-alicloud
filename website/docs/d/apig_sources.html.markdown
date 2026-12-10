@@ -29,20 +29,20 @@ output "first_source_id" {
 
 The following arguments are supported:
 
-* `gateway_id` - (Optional) The ID of the gateway instance.
-* `resource_group_id` - (Optional) The ID of the resource group.
-* `type` - (Optional) The type of the source. Valid values: `K8S`, `MSE_NACOS`.
-* `ids` - (Optional, Computed) A list of Source IDs.
-* `name_regex` - (Optional) A regex string to filter results by Source name.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `gateway_id` - (Optional, String) The ID of the gateway instance.
+* `resource_group_id` - (Optional, String) The ID of the resource group.
+* `type` - (Optional, String) The type of the source. Valid values: `K8S`, `MSE_NACOS`.
+* `ids` - (Optional, Computed, List) A list of Source IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Source name.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Source IDs.
-* `names` - A list of name of Sources.
+* `ids` - (List) A list of Source IDs.
+* `names` - (List) A list of name of Sources.
 * `sources` - A list of Source Entries.
 
 ---
@@ -51,22 +51,22 @@ The following attributes are exported in addition to the arguments listed above:
 
 The sources supports the following attributes:
 
-* `association_reason` - The reason for the association status.
-* `association_status` - The association status of the source.
-* `create_time` - The creation timestamp of the source.
-* `gateway_id` - The ID of the gateway instance.
+* `association_reason` - (String) The reason for the association status.
+* `association_status` - (String) The association status of the source.
+* `create_time` - (Int) The creation timestamp of the source.
+* `gateway_id` - (String) The ID of the gateway instance.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
 * `k8s_source_info` - The ACK cluster source information.
 * `nacos_source_info` - The MSE Nacos source information.
-* `resource_group_id` - The ID of the resource group.
-* `source_id` - The ID of the source.
-* `source_name` - The name of the source.
-* `type` - The type of the source.
+* `resource_group_id` - (String) The ID of the resource group.
+* `source_id` - (String) The ID of the source.
+* `source_name` - (String) The name of the source.
+* `type` - (String) The type of the source.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `update_time` - The update timestamp of the source.
-* `id` - The ID of the resource supplied above.
+* `update_time` - (Int) The update timestamp of the source.
+* `id` - (String) The ID of the resource supplied above.
 
 ---
 
@@ -74,7 +74,7 @@ The sources supports the following attributes:
 
 The k8s_source_info supports the following attributes:
 
-* `cluster_id` - The ID of the ACK cluster.
+* `cluster_id` - (String) The ID of the ACK cluster.
 
 ---
 
@@ -82,6 +82,6 @@ The k8s_source_info supports the following attributes:
 
 The nacos_source_info supports the following attributes:
 
-* `address` - The access address of the Nacos instance.
-* `cluster_id` - The ID of the Nacos cluster.
-* `instance_id` - The ID of the MSE Nacos instance.
+* `address` - (String) The access address of the Nacos instance.
+* `cluster_id` - (String) The ID of the Nacos cluster.
+* `instance_id` - (String) The ID of the MSE Nacos instance.

@@ -28,15 +28,15 @@ output "alicloud_threat_detection_instance_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
-* `instance_id` - (Optional) The first ID of the resource
-* `ids` - (Optional, Computed) A list of Instance IDs.
-* `renew_status` - (Optional) The renewal status of the specified instance. Valid values: `AutoRenewal`, `ManualRenewal`, `NotRenewal`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `instance_id` - (Optional, String) The first ID of the resource
+* `ids` - (Optional, Computed, List) A list of Instance IDs.
+* `renew_status` - (Optional, String) The renewal status of the specified instance. Valid values: `AutoRenewal`, `ManualRenewal`, `NotRenewal`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
-* `ids` - A list of Instance IDs.
+* `ids` - (List) A list of Instance IDs.
 * `instances` - A list of Instance Entries.
 
 ---
@@ -45,8 +45,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The instances supports the following attributes:
 
-* `create_time` - The creation time of the resource
-* `instance_id` - The first ID of the resource
-* `payment_type` - The payment type of the resource.
-* `status` - The status of the resource.
-* `id` - ID of the instance.
+* `create_time` - (String) The creation time of the resource
+* `instance_id` - (String) The first ID of the resource
+* `payment_type` - (String) The payment type of the resource.
+* `status` - (String) The status of the resource.
+* `id` - (String) ID of the instance.

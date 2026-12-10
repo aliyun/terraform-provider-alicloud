@@ -35,14 +35,14 @@ func TestAccAliCloudPolarDBGateway_basic(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"zone_id":           "${data.alicloud_vswitches.default.vswitches.0.zone_id}",
+					"zone_id":           "${alicloud_vswitch.default.zone_id}",
 					"db_cluster_class":  "polar.app.g2.small",
 					"pay_type":          "Prepaid",
 					"auto_renew":        "false",
 					"period":            "Month",
 					"used_time":         "1",
 					"vpc_id":            "${data.alicloud_vpcs.default.ids.0}",
-					"vswitch_id":        "${data.alicloud_vswitches.default.ids.0}",
+					"vswitch_id":        "${alicloud_vswitch.default.id}",
 					"security_group_id": "${alicloud_security_group.default.id}",
 					"db_type":           "PostgreSQL",
 				}),
@@ -51,12 +51,12 @@ func TestAccAliCloudPolarDBGateway_basic(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"zone_id":           "${data.alicloud_vswitches.default.vswitches.0.zone_id}",
+					"zone_id":           "${alicloud_vswitch.default.zone_id}",
 					"db_cluster_class":  "polar.app.g2.small",
 					"pay_type":          "Postpaid",
 					"auto_renew":        "false",
 					"vpc_id":            "${data.alicloud_vpcs.default.ids.0}",
-					"vswitch_id":        "${data.alicloud_vswitches.default.ids.0}",
+					"vswitch_id":        "${alicloud_vswitch.default.id}",
 					"security_group_id": "${alicloud_security_group.default.id}",
 					"db_type":           "PostgreSQL",
 				}),
@@ -76,8 +76,8 @@ func TestAccAliCloudPolarDBGateway_basic(t *testing.T) {
 				ImportState:       true,
 				ImportStateVerify: true,
 				ImportStateVerifyIgnore: []string{
-					"zone_id", "db_cluster_class", "pay_type", "auto_renew", "period", "used_time",
-					"vpc_id", "vswitch_id", "security_group_id", "db_type", "modify_time",
+					"zone_id", "auto_renew", "period", "used_time",
+					"security_group_id", "modify_time",
 				},
 			},
 		},
@@ -94,9 +94,11 @@ data "alicloud_vpcs" "default" {
   is_default = true
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = "cn-beijing-l"
+resource "alicloud_vswitch" "default" {
+  vpc_id       = data.alicloud_vpcs.default.ids.0
+  zone_id      = "cn-beijing-i"
+  cidr_block   = "172.25.253.0/24"
+  vswitch_name = var.name
 }
 
 resource "alicloud_security_group" "default" {

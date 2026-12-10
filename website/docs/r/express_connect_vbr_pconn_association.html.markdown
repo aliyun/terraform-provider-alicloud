@@ -73,24 +73,24 @@ resource "alicloud_express_connect_vbr_pconn_association" "example" {
 
 The following arguments are supported:
 
-* `enable_ipv6` - (Optional, ForceNew, Computed) Whether IPv6 is enabled. Value:
+* `enable_ipv6` - (Optional, ForceNew, Computed, Bool) Whether IPv6 is enabled. Value:
   - `true`: on.
   - `false` (default): Off.
-* `local_gateway_ip` - (Optional, ForceNew) The Alibaba cloud IP address of the VBR instance.
-* `local_ipv6_gateway_ip` - (Optional, ForceNew) The IPv6 address on the Alibaba Cloud side of the VBR instance.
-* `peer_gateway_ip` - (Optional, ForceNew) The client IP address of the VBR instance.
+* `local_gateway_ip` - (Optional, ForceNew, String) The Alibaba cloud IP address of the VBR instance.
+* `local_ipv6_gateway_ip` - (Optional, ForceNew, String) The IPv6 address on the Alibaba Cloud side of the VBR instance.
+* `peer_gateway_ip` - (Optional, ForceNew, String) The client IP address of the VBR instance.
   - This attribute only allows the VBR owner to specify or modify.
   - Required when creating a VBR instance for the physical connection owner.
-* `peer_ipv6_gateway_ip` - (Optional, ForceNew) The IPv6 address of the client side of the VBR instance.
+* `peer_ipv6_gateway_ip` - (Optional, ForceNew, String) The IPv6 address of the client side of the VBR instance.
   - This attribute only allows the VBR owner to specify or modify.
   - Required when creating a VBR instance for the physical connection owner.
-* `peering_ipv6_subnet_mask` - (Optional, ForceNew) The subnet mask of the Alibaba Cloud side and the client side of the VBR instance.
+* `peering_ipv6_subnet_mask` - (Optional, ForceNew, String) The subnet mask of the Alibaba Cloud side and the client side of the VBR instance.
 Two IPv6 addresses must be in the same subnet.
-* `peering_subnet_mask` - (Optional, ForceNew) The subnet mask of the Alibaba Cloud side and the client side of the VBR instance.
+* `peering_subnet_mask` - (Optional, ForceNew, String) The subnet mask of the Alibaba Cloud side and the client side of the VBR instance.
 The two IP addresses must be in the same subnet.
-* `physical_connection_id` - (Required, ForceNew) The ID of the leased line instance.
-* `vbr_id` - (Required, ForceNew) The ID of the VBR instance.
-* `vlan_id` - (Required, ForceNew) VLAN ID of the VBR. Valid values: `0` to `2999`.
+* `physical_connection_id` - (Required, ForceNew, String) The ID of the leased line instance.
+* `vbr_id` - (Required, ForceNew, String) The ID of the VBR instance.
+* `vlan_id` - (Required, ForceNew, Int) VLAN ID of the VBR. Valid values: `0` to `2999`.
 
   -> **NOTE:**  only the owner of the physical connection can specify this parameter. The VLAN ID of two VBRs under the same physical connection cannot be the same.
 
@@ -99,8 +99,8 @@ The two IP addresses must be in the same subnet.
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<vbr_id>:<physical_connection_id>`.
-* `status` - The status of the resource
-* `circuit_code` - (Computed) The circuit code provided by the operator for the physical connection.
+* `status` - (String) The status of the resource
+* `circuit_code` - (Computed, String) The circuit code provided by the operator for the physical connection.
 
 ## Timeouts
 

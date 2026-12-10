@@ -97,19 +97,19 @@ output "alicloud_apig_service_example_id" {
 
 The following arguments are supported:
 
-* `gateway_id` - (Optional) The ID of the Cloud Native API Gateway.
-* `resource_group_id` - (Optional) The ID of the resource group
-* `source_type` - (Optional) service source type, optional value is K8S/MSE_NACOS/FC3/SAE_K8S_SERVICE/VIP/DNS/AI
-* `ids` - (Optional, Computed) A list of Service IDs.
-* `name_regex` - (Optional) A regex string to filter results by APIG Service name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `gateway_id` - (Optional, String) The ID of the Cloud Native API Gateway.
+* `resource_group_id` - (Optional, String) The ID of the resource group
+* `source_type` - (Optional, String) service source type, optional value is K8S/MSE_NACOS/FC3/SAE_K8S_SERVICE/VIP/DNS/AI
+* `ids` - (Optional, Computed, List) A list of Service IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by APIG Service name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Service IDs.
-* `names` - A list of name of Services.
+* `ids` - (List) A list of Service IDs.
+* `names` - (List) A list of name of Services.
 * `services` - A list of Service Entries.
 
 ---
@@ -118,29 +118,29 @@ The following attributes are exported in addition to the arguments listed above:
 
 The services supports the following attributes:
 
-* `addresses` - A list of domain names or fixed addresses.
-* `create_timestamp` - Creation timestamp.
-* `dns_servers` - DNS servers.
-* `express_type` - Express type.
-* `gateway_id` - The ID of the Cloud Native API Gateway.
+* `addresses` - (List) A list of domain names or fixed addresses.
+* `create_timestamp` - (Int) Creation timestamp.
+* `dns_servers` - (List) DNS servers.
+* `express_type` - (String) Express type.
+* `gateway_id` - (String) The ID of the Cloud Native API Gateway.
 * `health_check_config` - Health check configuration.
-* `health_status` - Health status.
-* `healthy_panic_threshold` - Healthy panic threshold.
-* `namespace` - The namespace of the service.
+* `health_status` - (String) Health status.
+* `healthy_panic_threshold` - (Float) Healthy panic threshold.
+* `namespace` - (String) The namespace of the service.
 * `outlier_detection_config` - Outlier detection configuration.
-* `outlier_endpoints` - Outlier endpoints.
+* `outlier_endpoints` - (List) Outlier endpoints.
 * `ports` - Port information.
-* `protocol` - Service protocol.
-* `qualifier` - The function version or alias.
-* `resource_group_id` - The ID of the resource group.
-* `runtime_detail_error_code` - Runtime detail error code.
-* `runtime_detail_status` - Runtime detail status.
-* `service_id` - service id.
-* `service_name` - Service Name, need to fill in manually when sourceType is VIP/DNS/AI.
-* `source_type` - service source type, optional value is K8S/MSE_NACOS/FC3/SAE_K8S_SERVICE/VIP/DNS/AI.
-* `unhealthy_endpoints` - Unhealthy endpoints.
-* `update_timestamp` - Update timestamp.
-* `id` - The ID of the resource supplied above.
+* `protocol` - (String) Service protocol.
+* `qualifier` - (String) The function version or alias.
+* `resource_group_id` - (String) The ID of the resource group.
+* `runtime_detail_error_code` - (String) Runtime detail error code.
+* `runtime_detail_status` - (String) Runtime detail status.
+* `service_id` - (String) service id.
+* `service_name` - (String) Service Name, need to fill in manually when sourceType is VIP/DNS/AI.
+* `source_type` - (String) service source type, optional value is K8S/MSE_NACOS/FC3/SAE_K8S_SERVICE/VIP/DNS/AI.
+* `unhealthy_endpoints` - (List) Unhealthy endpoints.
+* `update_timestamp` - (Int) Update timestamp.
+* `id` - (String) The ID of the resource supplied above.
 
 ---
 
@@ -148,15 +148,15 @@ The services supports the following attributes:
 
 The health_check_config supports the following attributes:
 
-* `enable` - Whether to enable health check.
-* `expected_statuses` - Expected HTTP status codes.
-* `healthy_threshold` - Healthy threshold.
-* `http_host` - Health check host (optional when protocol is HTTP).
-* `http_path` - Health check path (required when protocol is HTTP).
-* `interval` - Health check interval.
-* `protocol` - Health check protocol TCP|HTTP|GRPC.
-* `timeout` - Health check response timeout.
-* `unhealthy_threshold` - Unhealthy threshold.
+* `enable` - (Bool) Whether to enable health check.
+* `expected_statuses` - (List) Expected HTTP status codes.
+* `healthy_threshold` - (Int) Healthy threshold.
+* `http_host` - (String) Health check host (optional when protocol is HTTP).
+* `http_path` - (String) Health check path (required when protocol is HTTP).
+* `interval` - (Int) Health check interval.
+* `protocol` - (String) Health check protocol TCP|HTTP|GRPC.
+* `timeout` - (Int) Health check response timeout.
+* `unhealthy_threshold` - (Int) Unhealthy threshold.
 
 ---
 
@@ -164,11 +164,11 @@ The health_check_config supports the following attributes:
 
 The outlier_detection_config supports the following attributes:
 
-* `base_ejection_time` - Base ejection time.
-* `enable` - Whether to enable outlier detection.
-* `failure_percentage_minimum_hosts` - Failure percentage minimum hosts.
-* `failure_percentage_threshold` - Failure percentage threshold.
-* `interval` - Detection interval.
+* `base_ejection_time` - (Int) Base ejection time.
+* `enable` - (Bool) Whether to enable outlier detection.
+* `failure_percentage_minimum_hosts` - (Int) Failure percentage minimum hosts.
+* `failure_percentage_threshold` - (Int) Failure percentage threshold.
+* `interval` - (Int) Detection interval.
 
 ---
 
@@ -176,6 +176,6 @@ The outlier_detection_config supports the following attributes:
 
 The ports supports the following attributes:
 
-* `name` - Port name.
-* `port` - Port number.
-* `protocol` - Protocol TCP|UDP.
+* `name` - (String) Port name.
+* `port` - (Int) Port number.
+* `protocol` - (String) Protocol TCP|UDP.

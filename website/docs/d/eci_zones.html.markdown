@@ -29,7 +29,7 @@ output "first_eci_zones_id" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -43,5 +43,5 @@ The following attributes are exported in addition to the arguments listed above:
 
 The zones supports the following attributes:
 
-* `zone_ids` - The list of available zone ids.
-* `region_endpoint` - The endpoint of the region.
+* `zone_ids` - (List) The list of available zone ids.
+* `region_endpoint` - (String) The endpoint of the region.

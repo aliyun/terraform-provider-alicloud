@@ -82,14 +82,14 @@ resource "alicloud_mongodb_sharding_network_private_address" "default" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The ID of the sharded cluster instance.
-* `node_id` - (Required, ForceNew) The ID of the Shard node or ConfigServer node.
-* `zone_id` - (Required, ForceNew) The zone ID of the instance.
-* `account_name` - (Optional) The username of the account.
+* `db_instance_id` - (Required, ForceNew, String) The ID of the sharded cluster instance.
+* `node_id` - (Required, ForceNew, String) The ID of the Shard node or ConfigServer node.
+* `zone_id` - (Required, ForceNew, String) The zone ID of the instance.
+* `account_name` - (Optional, String) The username of the account.
   - The name must be 4 to 16 characters in length and can contain lowercase letters, digits, and underscores (_). It must start with a lowercase letter.
   - You need to set the account name and password only when you apply for an endpoint for a shard or ConfigServer node for the first time. In this case, the account name and password are used for all shard and ConfigServer nodes.
   - The permissions of this account are fixed to read-only.
-* `account_password` - (Optional, Sensitive) The password for the account.
+* `account_password` - (Optional, Sensitive, String) The password for the account.
   - The password must contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters. Special characters include `!#$%^&*()_+-=`.
   - The password must be 8 to 32 characters in length.
 
@@ -106,16 +106,16 @@ The following attributes are exported:
 
 The network_address supports the following attributes:
 
-* `node_id` - The ID of the `Shard`, or `ConfigServer` node.
-* `node_type` - The type of the node.
-* `role` - The role of the node.
-* `vpc_id` - The ID of the VPC.
-* `vswitch_id` - The ID of the vSwitch in the VPC.
-* `network_type` - The network type of the instance.
-* `network_address` - The connection string of the instance.
-* `ip_address` - The IP address of the instance.
-* `port` - The port that is used to connect to the instance.
-* `expired_time` - The remaining duration of the classic network endpoint.
+* `node_id` - (String) The ID of the `Shard`, or `ConfigServer` node.
+* `node_type` - (String) The type of the node.
+* `role` - (String) The role of the node.
+* `vpc_id` - (String) The ID of the VPC.
+* `vswitch_id` - (String) The ID of the vSwitch in the VPC.
+* `network_type` - (String) The network type of the instance.
+* `network_address` - (String) The connection string of the instance.
+* `ip_address` - (String) The IP address of the instance.
+* `port` - (String) The port that is used to connect to the instance.
+* `expired_time` - (String) The remaining duration of the classic network endpoint.
 
 ## Import
 

@@ -30,10 +30,10 @@ output "first_route_entries_route_entry_cidr_block" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required) ID of the CEN instance.
-* `route_table_id` - (Required) ID of the route table of the VPC or VBR.
-* `cidr_block` - (Optional) The destination CIDR block of the route entry to query.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `instance_id` - (Required, String) ID of the CEN instance.
+* `route_table_id` - (Required, String) ID of the route table of the VPC or VBR.
+* `cidr_block` - (Optional, String) The destination CIDR block of the route entry to query.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -47,13 +47,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The entries supports the following attributes:
 
-* `route_table_id` - ID of the route table.
-* `cidr_block` - The destination CIDR block of the route entry.
-* `next_hop_id` - ID of the next hop.
-* `next_hop_type` - Type of the next hop, including "Instance", "HaVip" and "RouterInterface".
-* `route_type` - Type of the route entry, including "System", "Custom" and "BGP".
-* `operational_mode` - Whether to allow the route entry to be published or removed to or from CEN.
-* `publish_status` - The publish status of the route entry in CEN, including "Published" and "NonPublished".
+* `route_table_id` - (String) ID of the route table.
+* `cidr_block` - (String) The destination CIDR block of the route entry.
+* `next_hop_id` - (String) ID of the next hop.
+* `next_hop_type` - (String) Type of the next hop, including "Instance", "HaVip" and "RouterInterface".
+* `route_type` - (String) Type of the route entry, including "System", "Custom" and "BGP".
+* `operational_mode` - (Bool) Whether to allow the route entry to be published or removed to or from CEN.
+* `publish_status` - (String) The publish status of the route entry in CEN, including "Published" and "NonPublished".
 * `conflicts` - A list of conflicted Route Entries.
 
 ---
@@ -62,8 +62,8 @@ The entries supports the following attributes:
 
 The conflicts supports the following attributes:
 
-* `cidr_block` - The destination CIDR block of the conflicted route entry.
-* `region_id` - ID of the region where the conflicted route entry is located.
-* `instance_id` - ID of the CEN child instance.
-* `instance_type` - The type of the CEN child instance.
-* `status` - Reasons of exceptions.
+* `cidr_block` - (String) The destination CIDR block of the conflicted route entry.
+* `region_id` - (String) ID of the region where the conflicted route entry is located.
+* `instance_id` - (String) ID of the CEN child instance.
+* `instance_type` - (String) The type of the CEN child instance.
+* `status` - (String) Reasons of exceptions.

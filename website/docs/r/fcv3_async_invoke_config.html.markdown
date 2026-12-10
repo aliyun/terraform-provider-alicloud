@@ -109,12 +109,12 @@ resource "alicloud_fcv3_async_invoke_config" "default" {
 
 The following arguments are supported:
 
-* `async_task` - (Optional) Whether to enable an asynchronous task
+* `async_task` - (Optional, Bool) Whether to enable an asynchronous task
 * `destination_config` - (Optional, List) Target Configuration See [`destination_config`](#destination_config) below.
-* `function_name` - (Required, ForceNew) Function Name
+* `function_name` - (Required, ForceNew, String) Function Name
 * `max_async_event_age_in_seconds` - (Optional, Int) Event maximum survival time
 * `max_async_retry_attempts` - (Optional, Int) Number of Asynchronous call retries
-* `qualifier` - (Optional) Function version or alias
+* `qualifier` - (Optional, String) Function version or alias
 
 ---
 
@@ -131,7 +131,7 @@ The destination_config supports the following:
 
 The destination_config-on_failure supports the following:
 
-* `destination` - (Optional) Asynchronous call target Resource Descriptor
+* `destination` - (Optional, String) Asynchronous call target Resource Descriptor
 
 ---
 
@@ -139,16 +139,16 @@ The destination_config-on_failure supports the following:
 
 The destination_config-on_success supports the following:
 
-* `destination` - (Optional) Asynchronous call target Resource Descriptor
+* `destination` - (Optional, String) Asynchronous call target Resource Descriptor
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `function_arn` - (Available since v1.234.0) Function resource identification
-* `last_modified_time` - (Available since v1.234.0) Last modification time
+* `create_time` - (String) The creation time of the resource
+* `function_arn` - (String, Available since v1.234.0) Function resource identification
+* `last_modified_time` - (String, Available since v1.234.0) Last modification time
 
 ## Timeouts
 

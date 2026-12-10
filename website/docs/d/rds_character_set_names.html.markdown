@@ -30,11 +30,11 @@ output "first_rds_character_set_names" {
 
 The following arguments are supported:
 
-* `engine` - (Required) Database type. Options are `MySQL`, `SQLServer`, `PostgreSQL`, `MariaDB`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform apply`).
+* `engine` - (Required, String) Database type. Options are `MySQL`, `SQLServer`, `PostgreSQL`, `MariaDB`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform apply`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - The list of supported character sets.
+* `names` - (List) The list of supported character sets.

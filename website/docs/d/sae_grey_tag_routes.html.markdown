@@ -31,63 +31,63 @@ output "sae_grey_tag_routes_id" {
 
 The following arguments are supported:
 
-* `app_id` - (Required) The ID  of the SAE Application.
-* `ids` - (Optional, Computed)  A list of GreyTagRoute IDs.
-* `name_regex` - (Optional) A regex string to filter results by GreyTagRoute name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `app_id` - (Required, String) The ID  of the SAE Application.
+* `ids` - (Optional, Computed, List)  A list of GreyTagRoute IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by GreyTagRoute name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of GreyTagRoute names.
+* `names` - (List) A list of GreyTagRoute names.
 * `routes` - A list of Sae GreyTagRoutes. Each element contains the following attributes:
 
 ---
 
 ### `routes`
 
-* `id` - The ID of the GreyTagRoute.
+* `id` - (String) The ID of the GreyTagRoute.
 * `dubbo_rules` - The grayscale rule created for Dubbo Application.
-* `description` - The description of GreyTagRoute.
-* `grey_tag_route_name` - The name of GreyTagRoute.
+* `description` - (String) The description of GreyTagRoute.
+* `grey_tag_route_name` - (String) The name of GreyTagRoute.
 * `sc_rules` - The grayscale rule created for SpringCloud Application.
 
 ---
 
 ### `routes-dubbo_rules`
 
-* `method_name` - The method name
-* `service_name` - The service name.
-* `version` - The service version.
-* `condition` - The conditional Patterns for Grayscale Rules.
-* `group` - The service group.
+* `method_name` - (String) The method name
+* `service_name` - (String) The service name.
+* `version` - (String) The service version.
+* `condition` - (String) The conditional Patterns for Grayscale Rules.
+* `group` - (String) The service group.
 * `items` - A list of conditions items.
 
 ---
 
 ### `routes-dubbo_rules-items`
 
-* `index` - The parameter number.
-* `expr` - The parameter value gets the expression.
-* `cond` - The comparison operator.
-* `value` - The value of the parameter.
-* `operator` - The operator.
+* `index` - (Int) The parameter number.
+* `expr` - (String) The parameter value gets the expression.
+* `cond` - (String) The comparison operator.
+* `value` - (String) The value of the parameter.
+* `operator` - (String) The operator.
 
 ---
 
 ### `routes-sc_rules`
 
-* `path` - The path corresponding to the grayscale rule.
-* `condition` - The Conditional Patterns for Grayscale Rules.
+* `path` - (String) The path corresponding to the grayscale rule.
+* `condition` - (String) The Conditional Patterns for Grayscale Rules.
 * `items` - A list of conditions items.
 
 ---
 
 ### `routes-sc_rules-items`
 
-* `name` - The name of the parameter.
-* `cond` - The comparison operator.
-* `type` - The Compare types.
-* `value` - The value of the parameter.
-* `operator` - The operator.
+* `name` - (String) The name of the parameter.
+* `cond` - (String) The comparison operator.
+* `type` - (String) The Compare types.
+* `value` - (String) The value of the parameter.
+* `operator` - (String) The operator.

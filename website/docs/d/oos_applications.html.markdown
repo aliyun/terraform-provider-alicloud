@@ -35,16 +35,16 @@ output "oos_application_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Application IDs. Its element value is same as Application Name.
-* `name_regex` - (Optional) A regex string to filter results by Application name.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Application IDs. Its element value is same as Application Name.
+* `name_regex` - (Optional, String) A regex string to filter results by Application name.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of oss application names.
+* `names` - (List) A list of oss application names.
 * `applications` - A list of Oos Applications.
 
 ---
@@ -53,10 +53,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The applications supports the following attributes:
 
-* `application_name` - The name of the application.
-* `create_time` - The Created time of the application.
-* `update_time` - The Updated time of the application.
-* `description` - Application group description information.
-* `id` - The ID of the Application. The value is formate as `<application_name>`.
-* `resource_group_id` - The ID of the resource group.
-* `tags` - The tag of the resource.
+* `application_name` - (String) The name of the application.
+* `create_time` - (String) The Created time of the application.
+* `update_time` - (String) The Updated time of the application.
+* `description` - (String) Application group description information.
+* `id` - (String) The ID of the Application. The value is formate as `<application_name>`.
+* `resource_group_id` - (String) The ID of the resource group.
+* `tags` - (Map) The tag of the resource.

@@ -44,13 +44,14 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as account id.
-* `status` - The status of the resource.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Kv Account.
+* `delete` - (Defaults to 5 mins) Used when delete the Kv Account.
 
 ## Import
 

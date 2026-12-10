@@ -56,11 +56,11 @@ resource "alicloud_cms_event_rule" "example" {
 
 The following arguments are supported:
 
-* `rule_name` - (Required, ForceNew) The name of the event-triggered alert rule.
-* `group_id` - (Optional) The ID of the application group to which the event-triggered alert rule belongs.
+* `rule_name` - (Required, ForceNew, String) The name of the event-triggered alert rule.
+* `group_id` - (Optional, String) The ID of the application group to which the event-triggered alert rule belongs.
 * `silence_time` - (Optional, Int) The silence time.
-* `description` - (Optional) The description of the event-triggered alert rule.
-* `status` - (Optional) The status of the resource. Valid values: `ENABLED`, `DISABLED`.
+* `description` - (Optional, String) The description of the event-triggered alert rule.
+* `status` - (Optional, Computed, String) The status of the resource. Valid values: `ENABLED`, `DISABLED`.
 * `event_pattern` - (Required, Set) Event mode, used to describe the trigger conditions for this event. See [`event_pattern`](#event_pattern) below.
 * `contact_parameters` - (Optional, Set, Available since v1.211.1) The information about the alert contact groups that receive alert notifications. See [`contact_parameters`](#contact_parameters) below.
 * `webhook_parameters` - (Optional, Set, Available since v1.211.1) The information about the callback URLs that are used to receive alert notifications. See [`webhook_parameters`](#webhook_parameters) below.
@@ -75,8 +75,8 @@ The following arguments are supported:
 
 The event_pattern supports the following:
 
-* `product` - (Required) The type of the cloud service.
-* `sql_filter` - (Optional) The SQL condition that is used to filter events. If the content of an event meets the specified SQL condition, an alert is automatically triggered.
+* `product` - (Required, String) The type of the cloud service.
+* `sql_filter` - (Optional, String) The SQL condition that is used to filter events. If the content of an event meets the specified SQL condition, an alert is automatically triggered.
 * `name_list` - (Optional, List) The name of the event-triggered alert rule.
 * `level_list` - (Optional, List) The level of the event-triggered alert rule. Valid values:
   - `CRITICAL`: critical.
@@ -95,9 +95,9 @@ The event_pattern supports the following:
 
 The contact_parameters supports the following:
 
-* `contact_parameters_id` - (Optional) The ID of the recipient that receives alert notifications.
-* `contact_group_name` - (Optional) The name of the alert contact group.
-* `level` - (Optional) The alert level and the corresponding notification methods.
+* `contact_parameters_id` - (Optional, String) The ID of the recipient that receives alert notifications.
+* `contact_group_name` - (Optional, String) The name of the alert contact group.
+* `level` - (Optional, String) The alert level and the corresponding notification methods.
 
 ---
 
@@ -105,10 +105,10 @@ The contact_parameters supports the following:
 
 The webhook_parameters supports the following:
 
-* `webhook_parameters_id` - (Optional) The ID of the recipient that receives alert notifications.
-* `protocol` - (Optional) The name of the protocol.
-* `method` - (Optional) The HTTP request method.
-* `url` - (Optional) The callback URL.
+* `webhook_parameters_id` - (Optional, String) The ID of the recipient that receives alert notifications.
+* `protocol` - (Optional, String) The name of the protocol.
+* `method` - (Optional, String) The HTTP request method.
+* `url` - (Optional, String) The callback URL.
 
 ---
 
@@ -116,10 +116,10 @@ The webhook_parameters supports the following:
 
 The fc_parameters supports the following:
 
-* `fc_parameters_id` - (Optional) The ID of the recipient that receives alert notifications.
-* `service_name` - (Optional) The name of the Function Compute service.
-* `function_name` - (Optional) The name of the function.
-* `region` - (Optional) The region where Function Compute is deployed.
+* `fc_parameters_id` - (Optional, String) The ID of the recipient that receives alert notifications.
+* `service_name` - (Optional, String) The name of the Function Compute service.
+* `function_name` - (Optional, String) The name of the function.
+* `region` - (Optional, String) The region where Function Compute is deployed.
 
 ---
 
@@ -127,10 +127,10 @@ The fc_parameters supports the following:
 
 The sls_parameters supports the following:
 
-* `sls_parameters_id` - (Optional) The ID of the recipient that receives alert notifications.
-* `project` - (Optional) The name of the Simple Log Service project.
-* `log_store` - (Optional) The name of the Simple Log Service Logstore.
-* `region` - (Optional) The region where Simple Log Service is deployed.
+* `sls_parameters_id` - (Optional, String) The ID of the recipient that receives alert notifications.
+* `project` - (Optional, String) The name of the Simple Log Service project.
+* `log_store` - (Optional, String) The name of the Simple Log Service Logstore.
+* `region` - (Optional, String) The region where Simple Log Service is deployed.
 
 ---
 
@@ -138,10 +138,10 @@ The sls_parameters supports the following:
 
 The mns_parameters supports the following:
 
-* `mns_parameters_id` - (Optional) The ID of the recipient that receives alert notifications.
-* `queue` - (Optional) The name of the MNS queue.
-* `topic` - (Optional) The MNS topic.
-* `region` - (Optional) The region where Message Service (MNS) is deployed.
+* `mns_parameters_id` - (Optional, String) The ID of the recipient that receives alert notifications.
+* `queue` - (Optional, String) The name of the MNS queue.
+* `topic` - (Optional, String) The MNS topic.
+* `region` - (Optional, String) The region where Message Service (MNS) is deployed.
 
 ---
 
@@ -149,12 +149,12 @@ The mns_parameters supports the following:
 
 The open_api_parameters supports the following:
 
-* `open_api_parameters_id` - (Optional) The ID of the recipient that receives alert notifications sent by an API callback.
-* `product` - (Optional) The ID of the cloud service to which the API operation belongs.
-* `action` - (Optional) The API name.
-* `version` - (Optional) The version of the API.
-* `role` - (Optional) The name of the role.
-* `region` - (Optional) The region where the resource resides.
+* `open_api_parameters_id` - (Optional, String) The ID of the recipient that receives alert notifications sent by an API callback.
+* `product` - (Optional, String) The ID of the cloud service to which the API operation belongs.
+* `action` - (Optional, String) The API name.
+* `version` - (Optional, String) The version of the API.
+* `role` - (Optional, String) The name of the role.
+* `region` - (Optional, String) The region where the resource resides.
 
 ## Attributes Reference
 
@@ -172,7 +172,7 @@ The following attributes are exported:
 
 The fc_parameters supports the following attributes:
 
-* `arn` - (Available since v1.211.1) The Alibaba Cloud Resource Name (ARN) of the function.
+* `arn` - (String, Available since v1.211.1) The Alibaba Cloud Resource Name (ARN) of the function.
 
 ---
 
@@ -180,7 +180,7 @@ The fc_parameters supports the following attributes:
 
 The sls_parameters supports the following attributes:
 
-* `arn` - (Available since v1.211.1) The ARN of the Log Service Logstore.
+* `arn` - (String, Available since v1.211.1) The ARN of the Log Service Logstore.
 
 ---
 
@@ -188,7 +188,7 @@ The sls_parameters supports the following attributes:
 
 The mns_parameters supports the following attributes:
 
-* `arn` - (Available since v1.211.1) The ARN of the MNS queue.
+* `arn` - (String, Available since v1.211.1) The ARN of the MNS queue.
 
 ---
 
@@ -196,7 +196,7 @@ The mns_parameters supports the following attributes:
 
 The open_api_parameters supports the following attributes:
 
-* `arn` - (Available since v1.211.1) The ARN of the API operation.
+* `arn` - (String, Available since v1.211.1) The ARN of the API operation.
 
 ## Timeouts
 

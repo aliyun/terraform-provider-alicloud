@@ -27,6 +27,13 @@ PROVIDER = '''terraform {
 '''
 RESOURCE = 'resource "alicloud_demo" "test" { name = "one" }\n'
 CONFIG = PROVIDER + RESOURCE
+IDENTITY_IMPORT = '''import {
+  to = alicloud_demo.test
+  identity = {
+    name = "one"
+  }
+}
+'''
 
 
 def page(*blocks, prose='# Example Usage\n'):
@@ -125,6 +132,37 @@ class DocumentExamplesTest(unittest.TestCase):
         self.assertEqual(outcome['blocked'], [])
         self.assertEqual([case['id'] for case in outcome['examples']], ['example-1', 'example-2'])
         self.assertTrue(all(case['mainTf'] == case['originalMainTf'] for case in outcome['examples']))
+
+    def test_identity_import_is_documented_without_becoming_a_lifecycle_task(self):
+        result = Repository({}, {DOC: page(CONFIG, IDENTITY_IMPORT)}).plan()
+        self.assertEqual(result['blocked'], [])
+        self.assertEqual([case['id'] for case in result['examples']], ['example-1'])
+
+        original = CONFIG + IDENTITY_IMPORT
+        result = Repository({}, {DOC: page(original)}).plan()
+        self.assertEqual(result['blocked'], [])
+        case, = result['examples']
+        self.assertEqual(case['originalMainTf'], original)
+        self.assertEqual(case['mainTf'], CONFIG)
+        self.assertIn('-import {', case['adaptationDiff'])
+
+    def test_identity_import_recognition_does_not_weaken_scene_contracts(self):
+        files = {DOC: page(IDENTITY_IMPORT)}
+        self.assertIn(docs.manifest_path(DOC), Repository({}, files).plan()['blocked'][0])
+        files[docs.manifest_path(DOC)] = json.dumps(dict(
+            version=1, cases=[], notApplicableReason='Identity import reference only'))
+        result = Repository({}, files).plan()
+        self.assertEqual(result['blocked'], [])
+        self.assertEqual(len(result['notApplicable']), 1)
+
+        unsupported = [
+            'import {\n  to = alicloud_demo.test\n  id = "one"\n}\n',
+            'import {\n  identity = { name = "one" }\n}\n',
+        ]
+        for source in unsupported:
+            with self.subTest(source=source):
+                result = Repository({}, {DOC: page(CONFIG + source)}).plan()
+                self.assertIn('unsupported example block: import', result['blocked'][0])
 
     def test_historical_incomplete_scene_is_reported_and_changed_scene_blocks(self):
         incomplete = CONFIG.replace('name = "one"', 'name = var.missing')

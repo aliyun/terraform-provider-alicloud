@@ -52,7 +52,7 @@ jobs:
           from collections import Counter
           from pathlib import Path
 
-          ORIGIN = 'https://pre-acube.aliyun-inc.com'
+          ORIGIN = 'https://acube.aliyun-inc.com'
           # Only Jarvis task pages are rendered as evidence links; anything else stays escaped text.
           EVIDENCE = re.compile(r'https://jarivs\.alibaba\.net/[A-Za-z0-9_-]+/tasks/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/')
           DISMISSED = ('rejected', 'ignored')

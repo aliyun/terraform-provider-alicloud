@@ -39,11 +39,15 @@ const (
 
 	NASouth1 = Region("na-south-1")
 
+	SAEast1 = Region("sa-east-1")
+
 	MEEast1    = Region("me-east-1")
 	MECentral1 = Region("me-central-1")
 
 	EUCentral1 = Region("eu-central-1")
 	EUWest1    = Region("eu-west-1")
+	EUWest2    = Region("eu-west-2")
+	EUWest3    = Region("eu-west-3")
 
 	RusWest1 = Region("rus-west-1")
 
@@ -66,11 +70,11 @@ const (
 var ValidRegions = []Region{
 	Hangzhou, Qingdao, Beijing, Shenzhen, Hongkong, Shanghai, Zhangjiakou, Huhehaote, ChengDu, HeYuan, WuLanChaBu, GuangZhou, NanJing, FuZhou, ZhongWei,
 	USWest1, USEast1, USSouthEast1,
-	NASouth1,
+	NASouth1, SAEast1,
 	APNorthEast1, APNorthEast2, APSouthEast1, APSouthEast2, APSouthEast3, APSouthEast5, APSouthEast6, APSouthEast7, APSouthEast8,
 	APSouth1,
 	MEEast1, MECentral1,
-	EUCentral1, EUWest1, RusWest1,
+	EUCentral1, EUWest1, EUWest2, EUWest3, RusWest1,
 	CnNorth2Gov1,
 	ShenZhenFinance1, ShenzhenFinance2, ShenzhenFinance,
 	ShanghaiFinance1Pub, ShanghaiFinance,

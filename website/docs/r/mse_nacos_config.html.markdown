@@ -80,24 +80,24 @@ resource "alicloud_mse_nacos_config" "example" {
 
 The following arguments are supported:
 
-* `accept_language` - (Optional) The language type of the returned information. Valid values: `zh`, `en`.
-* `instance_id` - (Required, ForceNew) The ID of the instance.
-* `data_id` - (Required, ForceNew) The ID of the data.
-* `namespace_id` - (Optional, ForceNew) The id of Namespace. If you want to create a config under the `public` namespace, this parameter can be set to an empty string `""` or just not set this parameter.
-* `group` - (Required, ForceNew) The ID of the group.
-* `app_name` - (Optional) The name of the application.
-* `tags` - (Optional) The tags of the configuration.
-* `type` - (Optional) The format of the configuration. Supported formats include TEXT, JSON, and XML.
-* `content` - (Required) The content of the configuration.
-* `desc` - (Optional) The description of the configuration.
-* `beta_ips` - (Optional, Computed) The list of IP addresses where the beta release of the configuration is performed.
+* `accept_language` - (Optional, String) The language type of the returned information. Valid values: `zh`, `en`.
+* `instance_id` - (Required, ForceNew, String) The ID of the instance.
+* `data_id` - (Required, ForceNew, String) The ID of the data.
+* `namespace_id` - (Optional, ForceNew, String) The id of Namespace. If you want to create a config under the `public` namespace, this parameter can be set to an empty string `""` or just not set this parameter.
+* `group` - (Required, ForceNew, String) The ID of the group.
+* `app_name` - (Optional, String) The name of the application.
+* `tags` - (Optional, String) The tags of the configuration.
+* `type` - (Optional, Computed, String) The format of the configuration. Supported formats include TEXT, JSON, and XML.
+* `content` - (Required, String) The content of the configuration.
+* `desc` - (Optional, String) The description of the configuration.
+* `beta_ips` - (Optional, Computed, String) The list of IP addresses where the beta release of the configuration is performed.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Nacos Config. It is formatted to `<instance_id>:<namespace_id>:<data_id>:<group>`.
-* `encrypted_data_key` - The encryption key.
+* `encrypted_data_key` - (String) The encryption key.
 
 ## Timeouts
 

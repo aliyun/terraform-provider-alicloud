@@ -67,28 +67,28 @@ resource "alicloud_resource_manager_shared_resource" "default" {
 
 The following arguments are supported:
 
-* `permission_name` - (Optional, Available since v1.268.0) The name of a permission. If you do not configure this parameter, the system automatically associates the default permission for the specified resource type with the resource share.
+* `permission_name` - (Optional, String, Available since v1.268.0) The name of a permission. If you do not configure this parameter, the system automatically associates the default permission for the specified resource type with the resource share.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `properties_resource_arn` - (Optional, Available since v1.274.0) The ARN of the resource.
+* `properties_resource_arn` - (Optional, String, Available since v1.274.0) The ARN of the resource.
 
-* `resource_arn` - (Optional, ForceNew, Available since v1.268.0) Associated resource ARN.
+* `resource_arn` - (Optional, ForceNew, Computed, String, Available since v1.268.0) Associated resource ARN.
 
   -> **NOTE:**  This parameter is not available when the association type `AssociationType` is the resource consumer `Target`.
 
-* `resource_id` - (Optional, ForceNew, Computed) The ID of the shared resource.
-* `resource_property` - (Optional, ForceNew, Available since v1.274.0) The property of the resource.
-* `resource_share_id` - (Required, ForceNew) The ID of the resource share.
-* `resource_type` - (Optional, ForceNew, Computed) The type of the shared resource.
+* `resource_id` - (Optional, ForceNew, Computed, String) The ID of the shared resource.
+* `resource_property` - (Optional, ForceNew, Computed, String, Available since v1.274.0) The property of the resource.
+* `resource_share_id` - (Required, ForceNew, String) The ID of the resource share.
+* `resource_type` - (Optional, ForceNew, Computed, String) The type of the shared resource.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<resource_share_id>:<resource_id>:<resource_type>`.
-* `create_time` - The time when the shared resource was associated with the resource share.
-* `status` - The association status.
+* `create_time` - (String) The time when the shared resource was associated with the resource share.
+* `status` - (String) The association status.
 
 ## Timeouts
 
@@ -96,6 +96,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 10 mins) Used when create the Shared Resource.
 * `delete` - (Defaults to 10 mins) Used when delete the Shared Resource.
+* `update` - (Defaults to 5 mins) Used when update the Shared Resource.
 
 ## Import
 

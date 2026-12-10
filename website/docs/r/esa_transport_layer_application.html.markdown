@@ -66,16 +66,16 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `cross_border_optimization` - (Optional) Whether to enable China mainland network access optimization, default is disabled. Value range:
+* `cross_border_optimization` - (Optional, Computed, String) Whether to enable China mainland network access optimization, default is disabled. Value range:
   - `on`: Enabled.
   - `off`: Disabled.
-* `ip_access_rule` - (Optional) IP access rule switch. When enabled, the WAF's IP access rules apply to the transport layer application.
+* `ip_access_rule` - (Optional, Computed, String) IP access rule switch. When enabled, the WAF's IP access rules apply to the transport layer application.
   - `on`: Enabled.
   - `off`: Disabled.
-* `ipv6` - (Optional) IPv6 switch.
-* `record_name` - (Required, ForceNew) Domain name of the transport layer application
+* `ipv6` - (Optional, Computed, String) IPv6 switch.
+* `record_name` - (Required, ForceNew, String) Domain name of the transport layer application
 * `rules` - (Required, List) The list of forwarding rules. Rule details. For each rule, other parameters are required except comments. See [`rules`](#rules) below.
-* `site_id` - (Required, ForceNew) Site ID.
+* `site_id` - (Required, ForceNew, String) Site ID.
 
 ---
 
@@ -83,25 +83,25 @@ The following arguments are supported:
 
 The rules supports the following:
 
-* `client_ip_pass_through_mode` - (Required) Client IP pass-through protocol, supporting:
+* `client_ip_pass_through_mode` - (Required, String) Client IP pass-through protocol, supporting:
   - `off`: No pass-through.
   - `PPv1`: PROXY Protocol v1, supports client IP pass-through for TCP protocol.
   - `PPv2`: PROXY Protocol v2, supports client IP pass-through for TCP and UDP protocols.
   - `SPP`: Simple Proxy Protocol, supports client IP pass-through for UDP protocol.
-* `comment` - (Optional) Comment information for the rule (optional).
-* `edge_port` - (Required) Edge port. Supports:
+* `comment` - (Optional, String) Comment information for the rule (optional).
+* `edge_port` - (Required, String) Edge port. Supports:
   - A single port, such as 80.
   - Port range, such as 81-85, representing ports 81, 82, 83, 84, and 85.
   - Combination of ports and port ranges, separated by commas, such as 80,81-85,90, representing ports 80, 81, 82, 83, 84, 85, and 90.
 
 Edge ports within a single rule and between multiple rules must not overlap.
 
-* `protocol` - (Required) Forwarding rule protocol, with values:
+* `protocol` - (Required, String) Forwarding rule protocol, with values:
   - `TCP`: TCP protocol.
   - `UDP`: UDP protocol.
-* `source` - (Required) Specific value of the origin, which needs to match the origin type.
-* `source_port` - (Required) Source Port
-* `source_type` - (Required) Origin type, supporting:
+* `source` - (Required, String) Specific value of the origin, which needs to match the origin type.
+* `source_port` - (Required, String) Source Port
+* `source_type` - (Required, String) Origin type, supporting:
   - `ip`: IP address.
   - `domain`: Domain name.
   - `OP`: Origin pool.
@@ -112,9 +112,9 @@ Edge ports within a single rule and between multiple rules must not overlap.
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<application_id>`.
-* `application_id` - Layer 4 application ID.
+* `application_id` - (Int) Layer 4 application ID.
 * `rules` - The list of forwarding rules. Rule details. For each rule, other parameters are required except comments.
-* `status` - Status of the transport layer application, modification and deletion are not allowed.
+* `status` - (String) Status of the transport layer application, modification and deletion are not allowed.
 
 ---
 
@@ -122,7 +122,7 @@ The following attributes are exported:
 
 The rules supports the following attributes:
 
-* `rule_id` - Rule ID.
+* `rule_id` - (Int) Rule ID.
 
 ## Timeouts
 

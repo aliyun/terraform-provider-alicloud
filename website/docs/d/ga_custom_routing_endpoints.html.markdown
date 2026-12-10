@@ -32,11 +32,11 @@ output "ga_custom_routing_endpoints_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of Custom Routing Endpoint IDs.
-* `accelerator_id` - (Required) The ID of the GA instance.
-* `listener_id` - (Optional) The ID of the custom routing listener.
-* `endpoint_group_id` - (Optional) The ID of the endpoint group.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Custom Routing Endpoint IDs.
+* `accelerator_id` - (Required, String) The ID of the GA instance.
+* `listener_id` - (Optional, String) The ID of the custom routing listener.
+* `endpoint_group_id` - (Optional, String) The ID of the endpoint group.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -50,11 +50,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The custom_routing_endpoints supports the following attributes:
 
-* `id` - The id of the Global Accelerator Custom Routing Endpoint. It formats as `<endpoint_group_id>:<custom_routing_endpoint_id>`.
-* `endpoint_group_id` - The ID of the Custom Routing Endpoint Group.
-* `custom_routing_endpoint_id` - The ID of the Custom Routing Endpoint.
-* `accelerator_id` - The ID of the GA instance with which the endpoint is associated.
-* `listener_id` - The ID of the listener with which the endpoint is associated.
-* `endpoint` - The ID of the endpoint (vSwitch).
-* `type` - The backend service type of the endpoint.
-* `traffic_to_endpoint_policy` - The access policy of traffic for the specified endpoint.
+* `id` - (String) The id of the Global Accelerator Custom Routing Endpoint. It formats as `<endpoint_group_id>:<custom_routing_endpoint_id>`.
+* `endpoint_group_id` - (String) The ID of the Custom Routing Endpoint Group.
+* `custom_routing_endpoint_id` - (String) The ID of the Custom Routing Endpoint.
+* `accelerator_id` - (String) The ID of the GA instance with which the endpoint is associated.
+* `listener_id` - (String) The ID of the listener with which the endpoint is associated.
+* `endpoint` - (String) The ID of the endpoint (vSwitch).
+* `type` - (String) The backend service type of the endpoint.
+* `traffic_to_endpoint_policy` - (String) The access policy of traffic for the specified endpoint.

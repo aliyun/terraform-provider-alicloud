@@ -24,10 +24,10 @@ data "alicloud_polardb_polar_fs_instances" "example" {
 ## Argument Reference
 
 * `ids` - (Optional, List, Available since v2.1.0) A list of PolarFS instance IDs.
-* `description` - (Optional, Available since v2.1.0) The instance description.
-* `relative_db_cluster_id` - (Optional, Available since v2.1.0) The associated PolarDB cluster ID.
-* `polar_fs_type` - (Optional, Available since v2.1.0) The PolarFS type.
-* `db_cluster_id` - (Optional, Available since v2.1.0) The cluster ID used by the API filter.
+* `description` - (Optional, String, Available since v2.1.0) The instance description.
+* `relative_db_cluster_id` - (Optional, String, Available since v2.1.0) The associated PolarDB cluster ID.
+* `polar_fs_type` - (Optional, String, Available since v2.1.0) The PolarFS type.
+* `db_cluster_id` - (Optional, String, Available since v2.1.0) The cluster ID used by the API filter.
 * `tags` - (Optional, Map, Available since v2.1.0) A mapping of tags to assign to the query.
 
 ## Attributes Reference
@@ -40,26 +40,26 @@ data "alicloud_polardb_polar_fs_instances" "example" {
 
 The polar_fs_instances supports the following attributes:
 
-* `id` - (Available since v2.1.0) The PolarFS instance ID.
-* `path` - (Available since v2.1.0) The PolarFS path.
-* `status` - (Available since v2.1.0) The instance status.
-* `description` - (Available since v2.1.0) The instance description.
-* `create_time` - (Available since v2.1.0) The creation time.
-* `expire_time` - (Available since v2.1.0) The expiration time.
-* `pay_type` - (Available since v2.1.0) The billing method.
-* `region_id` - (Available since v2.1.0) The region ID.
-* `zone_id` - (Available since v2.1.0) The zone ID.
-* `storage_space` - (Available since v2.1.0) The storage capacity.
-* `storage_type` - (Available since v2.1.0) The storage type.
-* `expired` - (Available since v2.1.0) Whether the instance has expired.
-* `bandwidth` - (Available since v2.1.0) The bandwidth.
-* `polar_fs_type` - (Available since v2.1.0) The PolarFS type.
-* `vpc_id` - (Available since v2.1.0) The VPC ID.
-* `vswitch_id` - (Available since v2.1.0) The vSwitch ID.
-* `security_group_id` - (Available since v2.1.0) The security group ID.
-* `relative_db_cluster_id` - (Available since v2.1.0) The associated database cluster ID.
-* `category` - (Available since v2.1.0) The product category.
-* `accelerating_enable` - (Available since v2.1.0) Whether acceleration is enabled.
-* `accelerated_storage_space` - (Available since v2.1.0) The accelerated storage capacity.
-* `accelerate_type` - (Available since v2.1.0) The acceleration type.
-* `tags` - (Available since v2.1.0) The instance tags.
+* `id` - (String, Available since v2.1.0) The PolarFS instance ID.
+* `path` - (String, Available since v2.1.0) The PolarFS path.
+* `status` - (String, Available since v2.1.0) The instance status.
+* `description` - (String, Available since v2.1.0) The instance description.
+* `create_time` - (String, Available since v2.1.0) The creation time.
+* `expire_time` - (String, Available since v2.1.0) The expiration time.
+* `pay_type` - (String, Available since v2.1.0) The billing method.
+* `region_id` - (String, Available since v2.1.0) The region ID.
+* `zone_id` - (String, Available since v2.1.0) The zone ID.
+* `storage_space` - (Int, Available since v2.1.0) The storage capacity.
+* `storage_type` - (String, Available since v2.1.0) The storage type.
+* `expired` - (String, Available since v2.1.0) Whether the instance has expired.
+* `bandwidth` - (Int, Available since v2.1.0) The bandwidth.
+* `polar_fs_type` - (String, Available since v2.1.0) The PolarFS type.
+* `vpc_id` - (String, Available since v2.1.0) The VPC ID.
+* `vswitch_id` - (String, Available since v2.1.0) The vSwitch ID.
+* `security_group_id` - (String, Available since v2.1.0) The security group ID.
+* `relative_db_cluster_id` - (String, Available since v2.1.0) The associated database cluster ID.
+* `category` - (String, Available since v2.1.0) The product category.
+* `accelerating_enable` - (String, Available since v2.1.0) Whether acceleration is enabled.
+* `accelerated_storage_space` - (String, Available since v2.1.0) The accelerated storage capacity.
+* `accelerate_type` - (String, Available since v2.1.0) The acceleration type.
+* `tags` - (Map, Available since v2.1.0) The instance tags.

@@ -66,15 +66,15 @@ output "express_connect_router_grant_associations_id_0" {
 
 The following attributes are exported:
 
-* `ids` - (Optional, List) A list of Tr Association IDs.
-* `ecr_id` - (Required) The ID of the Express Connect Router instance.
-* `instance_id` - (Optional) The ID of the authorized instance.
-* `instance_region_id` - (Optional) The region where the authorized network instance is located.
-* `instance_type` - (Optional) The type of the network instance. Valid values:
+* `ids` - (Optional, Computed, List) A list of Tr Association IDs.
+* `ecr_id` - (Required, String) The ID of the Express Connect Router instance.
+* `instance_id` - (Optional, String) The ID of the authorized instance.
+* `instance_region_id` - (Optional, String) The region where the authorized network instance is located.
+* `instance_type` - (Optional, String) The type of the network instance. Valid values:
   - `VBR`: virtual border router (VBR).
   - `VPC`: virtual private cloud (VPC).
-* `caller_type` - (Optional) The type of the caller. Default value: `ECR`. Valid values: `ECR`, `OTHER`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `caller_type` - (Optional, String) The type of the caller. Default value: `ECR`. Valid values: `ECR`, `OTHER`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -88,15 +88,15 @@ The following attributes are exported in addition to the arguments listed above:
 
 The associations supports the following attributes:
 
-* `id` - The ID of the Grant Association.
-* `ecr_id` - The ID of the Express Connect Router instance.
-* `instance_id` - The ID of the authorized instance.
-* `instance_region_id` - The ID of the region to which the authorized instance belongs.
-* `owner_id` - The ID of the Alibaba Cloud account that owns the Express Connect Router instance.
-* `instance_type` - The type of the network instance.
-* `grant_id` - The authorization ID.
-* `instance_owner_id` - The ID of the Alibaba Cloud account to which the instance belongs.
-* `instance_owner_bid` - The ID of the enterprise account to which the instance belongs.
-* `status` - The status of the authorized network instance.
-* `create_time` - The time when the instance was created.
-* `modify_time` - The time when the instance was modified.
+* `id` - (String) The ID of the Grant Association.
+* `ecr_id` - (String) The ID of the Express Connect Router instance.
+* `instance_id` - (String) The ID of the authorized instance.
+* `instance_region_id` - (String) The ID of the region to which the authorized instance belongs.
+* `owner_id` - (String) The ID of the Alibaba Cloud account that owns the Express Connect Router instance.
+* `instance_type` - (String) The type of the network instance.
+* `grant_id` - (String) The authorization ID.
+* `instance_owner_id` - (String) The ID of the Alibaba Cloud account to which the instance belongs.
+* `instance_owner_bid` - (String) The ID of the enterprise account to which the instance belongs.
+* `status` - (String) The status of the authorized network instance.
+* `create_time` - (String) The time when the instance was created.
+* `modify_time` - (String) The time when the instance was modified.

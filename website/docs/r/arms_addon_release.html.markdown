@@ -126,19 +126,19 @@ resource "alicloud_arms_addon_release" "default" {
 
 The following arguments are supported:
 
-* `addon_name` - (Required, ForceNew) Addon Name.
-* `addon_release_name` - (Optional, ForceNew, Computed) The name of the resource.
-* `addon_version` - (Required) Version number of Addon. Addon information can be obtained through ListAddons.
-* `aliyun_lang` - (Optional, ForceNew, Computed) The installed locale.
-* `environment_id` - (Required, ForceNew) Environment id.
-* `values` - (Optional) Configuration information for installing Addon. Obtain the configuration template from ListAddonSchema, for example, {"host":"mysql-service.default","port":3306,"username":"root","password":"roots"}.
+* `addon_name` - (Required, ForceNew, String) Addon Name.
+* `addon_release_name` - (Optional, ForceNew, Computed, String) The name of the resource.
+* `addon_version` - (Required, String) Version number of Addon. Addon information can be obtained through ListAddons.
+* `aliyun_lang` - (Optional, ForceNew, Computed, String) The installed locale.
+* `environment_id` - (Required, ForceNew, String) Environment id.
+* `values` - (Optional, String) Configuration information for installing Addon. Obtain the configuration template from ListAddonSchema, for example, {"host":"mysql-service.default","port":3306,"username":"root","password":"roots"}.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<environment_id>:<addon_release_name>`.
-* `create_time` - Creation time.
+* `create_time` - (String) Creation time.
 
 ## Timeouts
 

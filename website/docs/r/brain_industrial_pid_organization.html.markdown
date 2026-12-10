@@ -32,8 +32,8 @@ resource "alicloud_brain_industrial_pid_organization" "example" {
 
 The following arguments are supported:
 
-* `parent_pid_organization_id` - (Optional, ForceNew) The ID of parent pid organization.
-* `pid_organization_name` - (Required) The name of pid organization.
+* `parent_pid_organization_id` - (Optional, ForceNew, String) The ID of parent pid organization.
+* `pid_organization_name` - (Required, String) The name of pid organization.
 
 ## Attributes Reference
 

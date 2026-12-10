@@ -89,10 +89,10 @@ resource "alicloud_realtime_compute_member" "default" {
 
 The following arguments are supported:
 
-* `member` - (Required, ForceNew) The name of the member.
-* `namespace` - (Required, ForceNew) The name of the namespace.
-* `resource_id` - (Required, ForceNew) The workspace ID.
-* `role` - (Required) The role of the member. Valid values: `viewer`, `owner`, `editor`.
+* `member` - (Required, ForceNew, String) The name of the member.
+* `namespace` - (Required, ForceNew, String) The name of the namespace.
+* `resource_id` - (Required, ForceNew, String) The workspace ID.
+* `role` - (Required, String) The role of the member. Valid values: `viewer`, `owner`, `editor`.
 
 ## Attributes Reference
 

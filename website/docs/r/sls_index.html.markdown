@@ -109,14 +109,14 @@ resource "alicloud_sls_index" "default" {
 
 The following arguments are supported:
 
-* `keys` - (Optional, Map) Field index
+* `keys` - (Optional, String) Field index
 * `line` - (Optional, List) Full-text index See [`line`](#line) below.
-* `log_reduce` - (Optional) Whether log clustering is enabled
+* `log_reduce` - (Optional, Bool) Whether log clustering is enabled
 * `log_reduce_black_list` - (Optional, List) The blacklist of the cluster fields of log clustering is filtered only when log clustering is enabled.
 * `log_reduce_white_list` - (Optional, List) The whitelist of the cluster fields for log clustering. This filter is valid only when log clustering is enabled.
-* `logstore_name` - (Required, ForceNew) Logstore name
+* `logstore_name` - (Required, ForceNew, String) Logstore name
 * `max_text_len` - (Optional, Int) Maximum length of statistical field
-* `project_name` - (Required, ForceNew) Project name
+* `project_name` - (Required, ForceNew, String) Project name
 
 ---
 
@@ -124,8 +124,8 @@ The following arguments are supported:
 
 The line supports the following:
 
-* `case_sensitive` - (Required) Is case sensitive
-* `chn` - (Required) Does it include Chinese
+* `case_sensitive` - (Required, Bool) Is case sensitive
+* `chn` - (Required, Bool) Does it include Chinese
 * `exclude_keys` - (Optional, List) List of excluded fields
 * `include_keys` - (Optional, List) Include field list
 * `token` - (Required, List) Delimiter

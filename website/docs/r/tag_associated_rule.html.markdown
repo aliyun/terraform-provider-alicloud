@@ -47,8 +47,8 @@ resource "alicloud_tag_associated_rule" "default" {
 
 The following arguments are supported:
 
-* `associated_setting_name` - (Required, ForceNew) The setting name of the associated resource tag rule. For specific values, see the Rule Setting Name column in [Resources that Support Associated Resource Tag Settings](https://www.alibabacloud.com/help/en/resource-management/tag/user-guide/associated-resource-label-settings)
-* `status` - (Required) Whether to enable the associated resource tag rule. Valid values: `Enable`, `Disable`.
+* `associated_setting_name` - (Required, ForceNew, String) The setting name of the associated resource tag rule. For specific values, see the Rule Setting Name column in [Resources that Support Associated Resource Tag Settings](https://www.alibabacloud.com/help/en/resource-management/tag/user-guide/associated-resource-label-settings)
+* `status` - (Required, String) Whether to enable the associated resource tag rule. Valid values: `Enable`, `Disable`.
 * `tag_keys` - (Optional, List) List of tag keys for the associated resource tag rule.
 
 ## Attributes Reference

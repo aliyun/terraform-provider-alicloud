@@ -156,24 +156,24 @@ to create SLS project, store and store index one-click, like ECS instances.
 The following arguments are supported:
 
 * `append_meta` - (Optional, Bool) Whether to append the log receive time and client IP address to logs. Defaults to `true`.
-* `auto_split` - (Optional) Determines whether to automatically split a shard. Default to `false`.
-* `enable_web_tracking` - (Optional) Whether open webtracking. webtracking network tracing, support the collection of HTML log, H5, Ios and android platforms.
+* `auto_split` - (Optional, Bool) Determines whether to automatically split a shard. Default to `false`.
+* `enable_web_tracking` - (Optional, Bool) Whether open webtracking. webtracking network tracing, support the collection of HTML log, H5, Ios and android platforms.
 * `encrypt_conf` - (Optional, Computed, List, Available since 1.124.0) Encrypted storage of data, providing data static protection capability, `encrypt_conf` can be updated since 1.188.0 (only enable change is supported when updating logstore). See [`encrypt_conf`](#encrypt_conf) below.
 * `hot_ttl` - (Optional, Int, Available since 1.202.0) The ttl of hot storage. Default to `30`, at least 30, hot storage ttl must be less than ttl.
 * `infrequent_access_ttl` - (Optional, Int, Available since v1.229.0) Low frequency storage time
-* `logstore_name` - (Optional, ForceNew, Available since v1.215.0) The log store, which is unique in the same project. You need to specify one of the attributes: `logstore_name`, `name`.
+* `logstore_name` - (Optional, ForceNew, Computed, String, Available since v1.215.0) The log store, which is unique in the same project. You need to specify one of the attributes: `logstore_name`, `name`.
 * `max_split_shard_count` - (Optional, Int) The maximum number of shards for automatic split, which is in the range of 1 to 256. You must specify this parameter when autoSplit is true.
-* `metering_mode` - (Optional, Computed, Available since v1.215.0) Metering mode. The default metering mode of ChargeByFunction, ChargeByDataIngest traffic mode.
-* `mode` - (Optional, Computed, Available since 1.202.0) The mode of storage. Default to `standard`, must be `standard` or `query`, `lite`.
-* `project_name` - (Optional, ForceNew, Available since v1.215.0) The project name to the log store belongs. You need to specify one of the attributes: `project_name`, `project`.
+* `metering_mode` - (Optional, Computed, String, Available since v1.215.0) Metering mode. The default metering mode of ChargeByFunction, ChargeByDataIngest traffic mode.
+* `mode` - (Optional, Computed, String, Available since 1.202.0) The mode of storage. Default to `standard`, must be `standard` or `query`, `lite`.
+* `project_name` - (Optional, ForceNew, Computed, String, Available since v1.215.0) The project name to the log store belongs. You need to specify one of the attributes: `project_name`, `project`.
 * `retention_period` - (Optional, Int) The data retention period in days. Valid values: `1` to `3650`. Defaults to `30`. A value of `3650` retains data permanently.
 * `shard_count` - (Optional, ForceNew, Int) The initial number of shards. Defaults to `2`. Use the [shard split or merge operations](https://www.alibabacloud.com/help/zh/sls/product-overview/shard) to change the shard count.
-* `telemetry_type` - (Optional, ForceNew, Available since 1.179.0) Determines whether store type is metric. `Metrics` means metric store, empty means log store.
+* `telemetry_type` - (Optional, ForceNew, String, Available since 1.179.0) Determines whether store type is metric. `Metrics` means metric store, empty means log store.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `project` - (Deprecated since v1.215.0). Field `project` has been deprecated from provider version 1.215.0. New field `project_name` instead.
-* `name` - (Deprecated since v1.215.0). Field `name` has been deprecated from provider version 1.215.0. New field `logstore_name` instead.
+* `project` - (Deprecated since v1.215.0, String). Field `project` has been deprecated from provider version 1.215.0. New field `project_name` instead.
+* `name` - (Deprecated since v1.215.0, String). Field `name` has been deprecated from provider version 1.215.0. New field `logstore_name` instead.
 
 ---
 
@@ -181,8 +181,8 @@ The following arguments will be discarded. Please use new fields as soon as poss
 
 The encrypt_conf supports the following:
 
-* `enable` - (Optional, Computed) Enable encryption. Default false.
-* `encrypt_type` - (Optional, ForceNew, Computed) Supported encryption type, only supports `default`(AES), `m4`.
+* `enable` - (Optional, Computed, Bool) Enable encryption. Default false.
+* `encrypt_type` - (Optional, ForceNew, Computed, String) Supported encryption type, only supports `default`(AES), `m4`.
 * `user_cmk_info` - (Optional, ForceNew, Computed, List) User bring your own key (BYOK) encryption Refer to details, the format is as follows. See `user_cmk_info` below. `{ "cmk_key_id": "your_cmk_key_id", "arn": "your_role_arn", "region_id": "you_cmk_region_id" }`. See [`user_cmk_info`](#encrypt_conf-user_cmk_info) below.
 
 ---
@@ -191,9 +191,9 @@ The encrypt_conf supports the following:
 
 The encrypt_conf-user_cmk_info supports the following:
 
-* `arn` - (Optional, ForceNew, Computed) Role arn.
-* `cmk_key_id` - (Optional, ForceNew, Computed) User master key id.
-* `region_id` - (Optional, ForceNew, Computed) Region id where the user master key id is located.
+* `arn` - (Optional, ForceNew, Computed, String) Role arn.
+* `cmk_key_id` - (Optional, ForceNew, Computed, String) User master key id.
+* `region_id` - (Optional, ForceNew, Computed, String) Region id where the user master key id is located.
 
 ## Attributes Reference
 
@@ -201,7 +201,7 @@ The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<project_name>:<logstore_name>`.
 * `shards` - The shard attribute.
-* `create_time` - Log library creation time. Unix timestamp format that represents the number of seconds from 1970-1-1 00:00:00 UTC calculation.
+* `create_time` - (Int) Log library creation time. Unix timestamp format that represents the number of seconds from 1970-1-1 00:00:00 UTC calculation.
 
 ---
 
@@ -209,10 +209,10 @@ The following attributes are exported:
 
 The shards supports the following attributes:
 
-* `id` - The ID of the shard.
-* `status` - Shard status, only two status of `readwrite` and `readonly`.
-* `begin_key` - The begin value of the shard range(MD5), included in the shard range.
-* `end_key` - The end value of the shard range(MD5), not included in shard range.
+* `id` - (Int) The ID of the shard.
+* `status` - (String) Shard status, only two status of `readwrite` and `readonly`.
+* `begin_key` - (String) The begin value of the shard range(MD5), included in the shard range.
+* `end_key` - (String) The end value of the shard range(MD5), not included in shard range.
 
 ## Timeouts
 

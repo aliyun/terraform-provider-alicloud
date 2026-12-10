@@ -65,23 +65,23 @@ resource "alicloud_vpc_vswitch_cidr_reservation" "default" {
 
 The following arguments are supported:
 
-* `cidr_reservation_cidr` - (Optional, ForceNew) Reserved network segment CIdrBlock.
-* `cidr_reservation_description` - (Optional) The description of the reserved CIDR block.
-* `cidr_reservation_mask` - (Optional, ForceNew) Reserved segment mask.
-* `cidr_reservation_type` - (Optional, ForceNew) Reserved CIDR Block Type.Valid values: `Prefix`. Default value: `Prefix`.
-* `ip_version` - (Optional, ForceNew) Reserved ip version of network segment, valid values: `IPv4`, `IPv6`, default IPv4.
-* `vswitch_cidr_reservation_name` - (Optional) The name of the resource.
-* `vswitch_id` - (Required, ForceNew) The Id of the switch instance.
+* `cidr_reservation_cidr` - (Optional, ForceNew, Computed, String) Reserved network segment CIdrBlock. Exactly one of `cidr_reservation_cidr` and `cidr_reservation_mask` must be specified.
+* `cidr_reservation_description` - (Optional, String) The description of the reserved CIDR block.
+* `cidr_reservation_mask` - (Optional, ForceNew, String) Reserved segment mask.
+* `cidr_reservation_type` - (Optional, ForceNew, Computed, String) Reserved CIDR Block Type.Valid values: `Prefix`. Default value: `Prefix`.
+* `ip_version` - (Optional, ForceNew, Computed, String) Reserved ip version of network segment, valid values: `IPv4`, `IPv6`, default IPv4.
+* `vswitch_cidr_reservation_name` - (Optional, String) The name of the resource.
+* `vswitch_id` - (Required, ForceNew, String) The Id of the switch instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<vswitch_id>:<vswitch_cidr_reservation_id>`.
-* `create_time` - The creation time of the resource.
-* `status` - The status of the resource.
-* `vswitch_cidr_reservation_id` - The resource attribute field of the resource ID.
-* `vpc_id` - The id of the vpc instance to which the reserved CIDR block belongs.
+* `create_time` - (String) The creation time of the resource.
+* `status` - (String) The status of the resource.
+* `vswitch_cidr_reservation_id` - (String) The resource attribute field of the resource ID.
+* `vpc_id` - (String) The id of the vpc instance to which the reserved CIDR block belongs.
 
 ## Timeouts
 

@@ -48,13 +48,13 @@ resource "alicloud_ecs_key_pair" "publickey" {
 
 The following arguments are supported:
 
-* `key_pair_name` - (Optional, ForceNew) The name of the key pair. The name must be 2 to 128 characters in length. The name must start with a letter and cannot start with http:// or https://. The name can contain letters, digits, colons (:), underscores (_), and hyphens (-).
-* `key_name_prefix` - (Optional, ForceNew) The key pair name's prefix. It is conflict with `key_pair_name`. If it is specified, terraform will using it to build the only key name.
-* `public_key` - (Optional) The public key of the key pair.
-* `resource_group_id` - (Optional) The ID of the resource group to which to add the key pair.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
-* `key_file` - (Optional, ForceNew) The key file.
-* `key_name` - (Optional, ForceNew, Deprecated since v1.121.0) Field `key_name` has been deprecated from provider version 1.121.0. New field `key_pair_name` instead.
+* `key_pair_name` - (Optional, ForceNew, Computed, String) The name of the key pair. The name must be 2 to 128 characters in length. The name must start with a letter and cannot start with http:// or https://. The name can contain letters, digits, colons (:), underscores (_), and hyphens (-).
+* `key_name_prefix` - (Optional, ForceNew, String) The key pair name's prefix. It is conflict with `key_pair_name`. If it is specified, terraform will using it to build the only key name.
+* `public_key` - (Optional, String) The public key of the key pair.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group to which to add the key pair.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
+* `key_file` - (Optional, ForceNew, String) The key file.
+* `key_name` - (Optional, ForceNew, Deprecated since v1.121.0, String) Field `key_name` has been deprecated from provider version 1.121.0. New field `key_pair_name` instead.
 
   -> **NOTE:** If `key_pair_name` and `key_name_prefix` are not set, terraform will produce a specified ID to replace.
 
@@ -63,20 +63,41 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Key Pair.
-* `finger_print` The fingerprint of the key pair.
-* `create_time` - (Available since v1.237.0) The time when the key pair was created.
+* `finger_print` (String) The fingerprint of the key pair.
+* `create_time` - (String, Available since v1.237.0) The time when the key pair was created.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Key Pair.
-* `delete` - (Defaults to 5 mins) Used when delete the Key Pair.
-* `update` - (Defaults to 20 mins) Used when update the Key Pair.
+* `delete` - (Defaults to 20 mins) Used when delete the Key Pair.
+* `update` - (Defaults to 5 mins) Used when update the Key Pair.
 
 ## Import
 
-ECS Key Pair can be imported using the id, e.g.
+In Terraform v1.12.0 and later, the [`import` block](https://developer.hashicorp.com/terraform/language/import) can be used with the `identity` attribute. For example:
+
+```terraform
+import {
+  to = alicloud_ecs_key_pair.example
+  identity = {
+    key_pair_name = "key_pair_name"
+  }
+}
+
+resource "alicloud_ecs_key_pair" "example" {
+  key_pair_name = "key_pair_name"
+}
+```
+
+### Identity Schema
+
+#### Required
+
+* `key_pair_name` (String) The name of the key pair.
+
+ECS Key Pair can be imported using the `id`, e.g.
 
 ```shell
 $ terraform import alicloud_ecs_key_pair.example <id>

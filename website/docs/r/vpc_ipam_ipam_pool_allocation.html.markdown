@@ -64,26 +64,26 @@ resource "alicloud_vpc_ipam_ipam_pool_allocation" "default" {
 
 The following arguments are supported:
 
-* `cidr` - (Optional, ForceNew) The allocated address segment.
+* `cidr` - (Optional, ForceNew, Computed, String) The allocated address segment.
 * `cidr_mask` - (Optional, Int) Create a custom reserved network segment from The IPAM address pool by entering a mask.
 
   -> **NOTE:**  Enter at least one of `Cidr` or **CidrMask.
 
-* `ipam_pool_allocation_description` - (Optional) The description of the ipam pool alloctaion.
+* `ipam_pool_allocation_description` - (Optional, String) The description of the ipam pool alloctaion.
 It must be 1 to 256 characters in length and must start with an English letter or Chinese character, but cannot start with `http://` or `https`. If it is not filled in, it is empty. The default value is empty.
-* `ipam_pool_allocation_name` - (Optional) The name of the ipam pool allocation.
+* `ipam_pool_allocation_name` - (Optional, String) The name of the ipam pool allocation.
 It must be 1 to 128 characters in length and cannot start with `http://` or `https`.
-* `ipam_pool_id` - (Required, ForceNew) The ID of the IPAM Pool.
+* `ipam_pool_id` - (Required, ForceNew, String) The ID of the IPAM Pool.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Instance creation time.
-* `region_id` - When the IPAM Pool to which CIDR is allocated has the region attribute, this attribute is the IPAM Pool region.
+* `create_time` - (String) Instance creation time.
+* `region_id` - (String) When the IPAM Pool to which CIDR is allocated has the region attribute, this attribute is the IPAM Pool region.
 When the IPAM Pool to which CIDR is allocated does not have the region attribute, this attribute is the IPAM region.
-* `status` - The status of the instance. Value:
+* `status` - (String) The status of the instance. Value:
 
 ## Timeouts
 

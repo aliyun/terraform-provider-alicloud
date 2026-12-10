@@ -76,17 +76,17 @@ data "alicloud_mse_nacos_configs" "example" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of MSE Engine Configs ids. It is formatted to `<instance_id>:<namespace_id>:<data_id>:<group>`.
-* `accept_language` - (Optional) The language type of the returned information. Valid values: `zh`, `en`.
-* `instance_id` - (Required) The ID of the instance.
-* `data_id` - (Optional) The ID of the data.
-* `namespace_id` - (Optional) The id of Namespace.
-* `group` - (Optional) The ID of the group.
-* `app_name` - (Optional) The name of the application.
-* `tags` - (Optional) The tags of the configuration.
-* `request_pars` - (Optional) The extended request parameters. The JSON format is supported.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of MSE Engine Configs ids. It is formatted to `<instance_id>:<namespace_id>:<data_id>:<group>`.
+* `accept_language` - (Optional, String) The language type of the returned information. Valid values: `zh`, `en`.
+* `instance_id` - (Required, String) The ID of the instance.
+* `data_id` - (Optional, String) The ID of the data.
+* `namespace_id` - (Optional, String) The id of Namespace.
+* `group` - (Optional, String) The ID of the group.
+* `app_name` - (Optional, String) The name of the application.
+* `tags` - (Optional, String) The tags of the configuration.
+* `request_pars` - (Optional, String) The extended request parameters. The JSON format is supported.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 *
 
 ## Attributes Reference
@@ -101,14 +101,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 The configs supports the following attributes:
 
-* `id` -  The ID of the Nacos Config. It is formatted to `<instance_id>:<namespace_id>:<data_id>:<group>`.
-* `data_id` -  The ID of the data.
-* `group` -  The ID of the group.
-* `app_name` -  The name of the application.
-* `tags` -  The tags of the configuration.
-* `content` -  The content of the configuration.
-* `md5` - The message digest of the configuration.
-* `beta_ips` - The list of IP addresses where the beta release of the configuration is performed.
-* `desc` - The description of the configuration.
-* `encrypted_data_key` - The encryption key.
-* `type` - The format of the configuration. Supported formats include TEXT, JSON, and XML.
+* `id` -  (String) The ID of the Nacos Config. It is formatted to `<instance_id>:<namespace_id>:<data_id>:<group>`.
+* `data_id` -  (String) The ID of the data.
+* `group` -  (String) The ID of the group.
+* `app_name` -  (String) The name of the application.
+* `tags` -  (String) The tags of the configuration.
+* `content` -  (String) The content of the configuration.
+* `md5` - (String) The message digest of the configuration.
+* `beta_ips` - (String) The list of IP addresses where the beta release of the configuration is performed.
+* `desc` - (String) The description of the configuration.
+* `encrypted_data_key` - (String) The encryption key.
+* `type` - (String) The format of the configuration. Supported formats include TEXT, JSON, and XML.

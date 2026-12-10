@@ -78,7 +78,7 @@ resource "alicloud_oss_bucket_overwrite_config" "default" {
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the bucket
+* `bucket` - (Required, ForceNew, String) The name of the bucket
 * `rule` - (Optional, List) The container that holds the response header rules. See [`rule`](#rule) below.
 
 ---
@@ -89,7 +89,7 @@ The rule supports the following:
 
 * `filters` - (Optional, Set) The container that holds the operations that need to be apply rules. See [`filters`](#rule-filters) below.
 * `hide_headers` - (Optional, Set) The container that holds the response headers that need to be hidden. See [`hide_headers`](#rule-hide_headers) below.
-* `name` - (Optional) The response header rule name.
+* `name` - (Optional, String) The response header rule name.
 
 ---
 

@@ -71,16 +71,16 @@ resource "alicloud_bastionhost_host_group" "default" {
 
 The following arguments are supported:
 
-* `comment` - (Optional) Specify the New Host Group of Notes, Supports up to 500 Characters.
-* `host_group_name` - (Required) Specify the New Host Group Name, Supports up to 128 Characters.
-* `instance_id` - (Required, ForceNew) Specify the New Host Group Where the Bastion Host ID of.
+* `comment` - (Optional, String) Specify the New Host Group of Notes, Supports up to 500 Characters.
+* `host_group_name` - (Required, String) Specify the New Host Group Name, Supports up to 128 Characters.
+* `instance_id` - (Required, ForceNew, String) Specify the New Host Group Where the Bastion Host ID of.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Host Group. The value formats as `<instance_id>:<host_group_id>`.
-* `host_group_id` - Host Group ID.
+* `host_group_id` - (String) Host Group ID.
 
 ## Import
 

@@ -10,6 +10,8 @@ import (
 	essvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/elasticsearch"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 )
 
 const ElasticsearchInstanceCommonTestCase = `
@@ -342,6 +344,276 @@ func TestAccAliCloudElasticsearchInstance_basic(t *testing.T) {
 	})
 }
 
+// Regression for issue 11614: an in-place update without any password source must not be blocked by the admin-pwd guard.
+func TestAccAliCloudElasticsearchInstance_updateWithoutPassword(t *testing.T) {
+	var instance *elasticsearch.DescribeInstanceResponse
+	var instanceId string
+	var adoptedImportedState bool
+
+	t.Cleanup(func() {
+		if adoptedImportedState || instanceId == "" || acctest.Provider == nil || acctest.Provider.Meta() == nil {
+			return
+		}
+		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		action := fmt.Sprintf("/openapi/instances/%s", instanceId)
+		if _, err := client.RoaDelete("elasticsearch", "2017-06-13", action, map[string]*string{}, nil, nil, true); err != nil {
+			t.Logf("failed to delete the temporarily unmanaged elasticsearch instance %s: %s", instanceId, err)
+		}
+	})
+
+	resourceId := "alicloud_elasticsearch_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, elasticsearchMap)
+
+	serviceFunc := func() interface{} {
+		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}
+	rc := acctest.ResourceCheckInit(resourceId, &instance, serviceFunc)
+
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandInt()
+	name := fmt.Sprintf("tf-testAccES%s%d", acctest.DefaultRegionToTest, rand)
+	if len(name) > 30 {
+		name = name[:30]
+	}
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceElasticsearchInstanceConfigDependence)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
+		},
+		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
+			// The forgot-and-reimport step needs removed blocks.
+			tfversion.SkipBelow(tfversion.Version1_7_0),
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description":                      name,
+					"vswitch_id":                       "${local.vswitch_id}",
+					"version":                          Version716,
+					"password":                         "Yourpassword1234",
+					"data_node_spec":                   DataNodeSpec,
+					"data_node_amount":                 DataNodeAmount,
+					"data_node_disk_size":              DataNodeDisk,
+					"data_node_disk_type":              DataNodeEssdDiskType,
+					"data_node_disk_performance_level": DataNodeDiskPerformanceLevel1,
+					"kibana_node_spec":                 KibanaSpec,
+					"instance_charge_type":             "PostPaid",
+					"zone_count":                       "1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description": name,
+						"version":     Version716,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password", "password_wo", "password_wo_version", "kibana_whitelist"},
+				ImportStateIdFunc: func(s *terraform.State) (string, error) {
+					rs, ok := s.RootModule().Resources[resourceId]
+					if !ok || rs.Primary == nil || rs.Primary.ID == "" {
+						return "", fmt.Errorf("cannot find %s in state to capture its ID", resourceId)
+					}
+					instanceId = rs.Primary.ID
+					return instanceId, nil
+				},
+			},
+			{
+				// Remove the password and change tags: no password source is left, the in-place update must not be blocked.
+				Config: testAccConfig(map[string]interface{}{
+					"password": acctest.REMOVEKEY,
+					"tags": map[string]string{
+						"Created": "TF",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%":       "1",
+						"tags.Created": "TF",
+					}),
+				),
+			},
+			{
+				// Import after the password removal: the state no longer carries any password source.
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password", "password_wo", "password_wo_version", "kibana_whitelist"},
+			},
+			{
+				// Terraform rejects an import into an address that is still managed, so forget the
+				// Terraform-managed instance without destroying it. The next step re-imports it, which
+				// produces the passwordless imported state that the following updates must run from.
+				Config: resourceElasticsearchInstanceConfigDependence(name) + fmt.Sprintf(`
+removed {
+  from = %s
+  lifecycle {
+    destroy = false
+  }
+}
+`, resourceId),
+				Check: func(s *terraform.State) error {
+					if _, ok := s.RootModule().Resources[resourceId]; ok {
+						return fmt.Errorf("%s is still present in state after the removed block", resourceId)
+					}
+					return nil
+				},
+			},
+			{
+				// Adopt the unmanaged instance again and keep the imported state: it carries no
+				// password source because the API never returns one.
+				Config:             testAccConfig(map[string]interface{}{}),
+				ResourceName:       resourceId,
+				ImportState:        true,
+				ImportStatePersist: true,
+				ImportStateIdFunc: func(s *terraform.State) (string, error) {
+					if instanceId == "" {
+						return "", fmt.Errorf("instance ID was not captured before the persistent import")
+					}
+					return instanceId, nil
+				},
+				ImportStateCheck: func(states []*terraform.InstanceState) error {
+					var imported *terraform.InstanceState
+					for _, s := range states {
+						if s != nil && s.ID == instanceId {
+							if imported != nil {
+								return fmt.Errorf("multiple imported states carry instance ID %s", instanceId)
+							}
+							imported = s
+						}
+					}
+					if imported == nil {
+						return fmt.Errorf("imported state for instance %s was not found", instanceId)
+					}
+					if v := imported.Attributes["password"]; v != "" {
+						return fmt.Errorf("imported state unexpectedly carries a password")
+					}
+					adoptedImportedState = true
+					return nil
+				},
+			},
+			{
+				// Only change tags again while no password source is configured.
+				Config: testAccConfig(map[string]interface{}{
+					"tags": map[string]string{
+						"Created": "TF",
+						"For":     "acceptance Test",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%":   "2",
+						"tags.For": "acceptance Test",
+					}),
+					func(s *terraform.State) error {
+						rs, ok := s.RootModule().Resources[resourceId]
+						if !ok || rs.Primary == nil || rs.Primary.ID != instanceId {
+							return fmt.Errorf("tags-only update from the imported state replaced %s instead of updating it in place", resourceId)
+						}
+						return nil
+					},
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password", "password_wo", "password_wo_version", "kibana_whitelist"},
+			},
+			{
+				// Configure the write-only password for the first time.
+				Config: testAccConfig(map[string]interface{}{
+					"password_wo":         "YourPassword123!",
+					"password_wo_version": 1,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"password_wo_version": "1",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password", "password_wo", "password_wo_version", "kibana_whitelist"},
+			},
+			{
+				// Bump the write-only password version together with a new password value.
+				Config: testAccConfig(map[string]interface{}{
+					"password_wo":         "YourPassword123!Update",
+					"password_wo_version": 2,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"password_wo_version": "2",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password", "password_wo", "password_wo_version", "kibana_whitelist"},
+			},
+			{
+				// Removing password_wo_version changes it to an empty value; the tag update must not be blocked.
+				Config: testAccConfig(map[string]interface{}{
+					"password_wo":         acctest.REMOVEKEY,
+					"password_wo_version": acctest.REMOVEKEY,
+					"tags": map[string]string{
+						"Created": "TF",
+						"For":     "acceptance Test",
+						"Owner":   "TF",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"password_wo_version": acctest.REMOVEKEY,
+						"tags.%":              "3",
+						"tags.Owner":          "TF",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password", "password_wo", "password_wo_version", "kibana_whitelist"},
+			},
+			{
+				// Only change tags again after the write-only password was removed.
+				Config: testAccConfig(map[string]interface{}{
+					"tags": map[string]string{
+						"Created": "TF",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%":     "1",
+						"tags.For":   acctest.REMOVEKEY,
+						"tags.Owner": acctest.REMOVEKEY,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password", "password_wo", "password_wo_version", "kibana_whitelist"},
+			},
+		},
+	})
+}
+
 func TestAccAliCloudElasticsearchInstance_version(t *testing.T) {
 	var instance *elasticsearch.DescribeInstanceResponse
 
@@ -450,7 +722,9 @@ func TestAccAliCloudElasticsearchInstance_multizone(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheck(t)
+			// Pin the multizone scenario to a region whose KMS key quota and multi-zone
+			// instance inventory are verified to be available for the test account.
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -5022,6 +5296,150 @@ resource "alicloud_vswitch" "defaultAislbK" {
   vswitch_name = "es-instanc-case"
 }
 
+
+`, name)
+}
+
+// Case 去掉密码来源后原地更新报错 11614
+func TestAccAliCloudElasticsearchInstance_basic11614(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_elasticsearch_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11614)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeElasticsearchInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfaccelasticsearch%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11614)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"zone_count":  "1",
+					"description": "no password in place update",
+					"kibana_configuration": []map[string]interface{}{
+						{
+							"amount": "1",
+							"spec":   "elasticsearch.sn1ne.large",
+							"disk":   "0",
+						},
+					},
+					"payment_type": "PayAsYouGo",
+					"vswitch_id":   "${alicloud_vswitch.defaultGqmnfh.id}",
+					"version":      "7.10.0_with_X-Pack",
+					"password":     "Admain@123",
+					"data_node_configuration": []map[string]interface{}{
+						{
+							"disk_type": "cloud_ssd",
+							"spec":      "elasticsearch.sn1ne.xlarge.new",
+							"disk":      "20",
+							"amount":    "3",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"zone_count":   "1",
+						"description":  "no password in place update",
+						"payment_type": "PayAsYouGo",
+						"version":      "7.10.0_with_X-Pack",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force", "order_action_type", "password", "update_strategy"},
+			},
+			{
+				// remove password from config and change tags in the same apply:
+				// previously failed with "One of the 'password' and 'kms_encrypted_password' should be set."
+				Config: testAccConfig(map[string]interface{}{
+					"password": acctest.REMOVEKEY,
+					"tags": map[string]string{
+						"Created": "TF",
+						"For":     "Test",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%":       "2",
+						"tags.Created": "TF",
+						"tags.For":     "Test",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force", "order_action_type", "password", "update_strategy"},
+			},
+			{
+				// tags-only in-place update with no password source configured
+				Config: testAccConfig(map[string]interface{}{
+					"tags": map[string]string{
+						"Created": "TF-update",
+						"For":     "Test-update",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%":       "2",
+						"tags.Created": "TF-update",
+						"tags.For":     "Test-update",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force", "order_action_type", "password", "update_strategy"},
+			},
+		},
+	})
+}
+
+var AlicloudElasticsearchInstanceMap11614 = map[string]string{
+	"status":        acctest.CHECKSET,
+	"kibana_domain": acctest.CHECKSET,
+	"domain":        acctest.CHECKSET,
+	"kibana_port":   acctest.CHECKSET,
+	"create_time":   acctest.CHECKSET,
+	"public_port":   acctest.CHECKSET,
+}
+
+func AlicloudElasticsearchInstanceBasicDependence11614(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+    default = "%s"
+}
+
+resource "alicloud_vpc" "defaultLPXHTQ" {
+  description = "es-instance-case"
+  vpc_name    = "es-instance-case"
+  dry_run     = false
+  cidr_block  = "10.0.10.0/24"
+  is_default  = false
+}
+
+resource "alicloud_vswitch" "defaultGqmnfh" {
+  vpc_id       = alicloud_vpc.defaultLPXHTQ.id
+  zone_id      = "cn-hangzhou-i"
+  description  = "tf-case"
+  cidr_block   = "10.0.10.0/24"
+  vswitch_name = "es-instanc-case"
+}
 
 `, name)
 }

@@ -67,35 +67,35 @@ resource "alicloud_vpc_bgp_group" "example" {
 
 The following arguments are supported:
 
-* `auth_key` - (Optional) The authentication key of the BGP group.
-* `bgp_group_name` - (Optional) The name of the BGP group. The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (\_), and hyphens (-). The name must start with a letter.
-* `clear_auth_key` - (Optional, Available since v1.261.0) Specifies whether to clear the secret key. Valid values: `true`, `false`.
-* `description` - (Optional) The description of the BGP group. The description must be 2 to 256 characters in length. It must start with a letter and cannot start with `http://` or `https://`.
-* `ip_version` - (Optional, ForceNew, Computed, Available since v1.261.0) The IP version. Valid values:
+* `auth_key` - (Optional, String) The authentication key of the BGP group.
+* `bgp_group_name` - (Optional, String) The name of the BGP group. The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (\_), and hyphens (-). The name must start with a letter.
+* `clear_auth_key` - (Optional, Bool, Available since v1.261.0) Specifies whether to clear the secret key. Valid values: `true`, `false`.
+* `description` - (Optional, String) The description of the BGP group. The description must be 2 to 256 characters in length. It must start with a letter and cannot start with `http://` or `https://`.
+* `ip_version` - (Optional, ForceNew, Computed, String, Available since v1.261.0) The IP version. Valid values:
   - `IPv4`: This is the default value.
   - `IPv6`: IPv6 is supported only if the VBR for which you want to create the BGP group has IPv6 enabled.
-* `is_fake_asn` - (Optional, Computed) Specifies whether to use a fake AS number. Valid values: `true`, `false`.
+* `is_fake_asn` - (Optional, Computed, Bool) Specifies whether to use a fake AS number. Valid values: `true`, `false`.
 
   -> **NOTE:** Note A router that runs BGP typically belongs to only one AS. If you need to replace an AS with a new one, but you cannot immediately modify BGP configurations due to business requirements, you can specify a fake AS number to establish a connection with the local end. This ensures service continuity in scenarios such as AS migration or AS merging.
 
-* `local_asn` - (Optional, Computed) The custom ASN on the Alibaba Cloud side. Valid values:
+* `local_asn` - (Optional, Computed, Int) The custom ASN on the Alibaba Cloud side. Valid values:
   - `45104`
   - **64512~65534**
   - **4200000000~4294967294**.
 
   -> **NOTE:**  `65025` is reserved by Alibaba Cloud. By default, Alibaba Cloud uses `45104` as `LocalAsn`. If you use custom `LocalAsn` in multi-line access scenarios, loops in BGP may occur.
 
-* `peer_asn` - (Required) The ASN of the gateway device in the data center.
+* `peer_asn` - (Required, Int) The ASN of the gateway device in the data center.
 * `route_limit` - (Optional, Computed, Int, Available since v1.261.0) The maximum number of routes supported by a BGP peer. Default value: `110`.
-* `router_id` - (Required, ForceNew) The ID of the virtual border router (VBR) that is associated with the BGP group.
+* `router_id` - (Required, ForceNew, String) The ID of the virtual border router (VBR) that is associated with the BGP group.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `region_id` - The Region ID of the BGP group.
-* `status` - The status of the resource
+* `region_id` - (String) The Region ID of the BGP group.
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

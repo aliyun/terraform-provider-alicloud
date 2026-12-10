@@ -78,23 +78,23 @@ resource "alicloud_dfs_mount_point" "default" {
 
 The following arguments are supported:
 
-* `access_group_id` - (Required) The id of the permission group associated with the Mount point, which is used to set the access permissions of the Mount point.
-* `alias_prefix` - (Optional, Available since v1.218.0) The mount point alias prefix, which specifies the mount point alias prefix.
-* `description` - (Optional) The description of the Mount point.  No more than 32 characters in length.
-* `file_system_id` - (Required, ForceNew) Unique file system identifier, used to retrieve specified file system resources.
-* `network_type` - (Required, ForceNew) The network type of the Mount point.  Only VPC (VPC) is supported.
-* `status` - (Optional, Computed) Mount point status. Value: Inactive: Disable mount points Active: Activate the mount point.
-* `vswitch_id` - (Required, ForceNew) VSwitch ID, which specifies the VSwitch resource used to create the mount point.
-* `vpc_id` - (Required, ForceNew) The ID of the VPC. Specifies the VPC environment to which the mount point belongs.
+* `access_group_id` - (Required, String) The id of the permission group associated with the Mount point, which is used to set the access permissions of the Mount point.
+* `alias_prefix` - (Optional, String, Available since v1.218.0) The mount point alias prefix, which specifies the mount point alias prefix.
+* `description` - (Optional, String) The description of the Mount point.  No more than 32 characters in length.
+* `file_system_id` - (Required, ForceNew, String) Unique file system identifier, used to retrieve specified file system resources.
+* `network_type` - (Required, ForceNew, String) The network type of the Mount point.  Only VPC (VPC) is supported.
+* `status` - (Optional, Computed, String) Mount point status. Value: Inactive: Disable mount points Active: Activate the mount point.
+* `vswitch_id` - (Required, ForceNew, String) VSwitch ID, which specifies the VSwitch resource used to create the mount point.
+* `vpc_id` - (Required, ForceNew, String) The ID of the VPC. Specifies the VPC environment to which the mount point belongs.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<file_system_id>:<mount_point_id>`.
-* `create_time` - The creation time of the Mount point resource.
-* `mount_point_id` - The unique identifier of the Mount point, which is used to retrieve the specified mount point resources.
-* `region_id` - (Available since v1.242.0) The region ID of the Mount Point.
+* `create_time` - (String) The creation time of the Mount point resource.
+* `mount_point_id` - (String) The unique identifier of the Mount point, which is used to retrieve the specified mount point resources.
+* `region_id` - (String, Available since v1.242.0) The region ID of the Mount Point.
 
 ## Timeouts
 

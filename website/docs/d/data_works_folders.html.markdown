@@ -38,10 +38,10 @@ output "data_works_folder_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Folder IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `parent_folder_path` - (Required) The parent folder path.
-* `project_id` - (Required, Available in v1.131.0+) The ID of the project.
+* `ids` - (Optional, Computed, List)  A list of Folder IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `parent_folder_path` - (Required, String) The parent folder path.
+* `project_id` - (Required, String, Available in v1.131.0+) The ID of the project.
 
 ## Attributes Reference
 
@@ -55,7 +55,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The folders supports the following attributes:
 
-* `folder_id` - The ID of the Folder.
-* `id` - The Folder ID.
-* `folder_path` - Folder Path.
-* `project_id` - The ID of the project.
+* `folder_id` - (String) The ID of the Folder.
+* `id` - (String) The Folder ID.
+* `folder_path` - (String) Folder Path.
+* `project_id` - (String) The ID of the project.

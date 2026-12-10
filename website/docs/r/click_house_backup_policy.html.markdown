@@ -74,17 +74,17 @@ resource "alicloud_click_house_backup_policy" "default" {
 
 The following arguments are supported:
 
-* `backup_retention_period` - (Optional) Data backup days. Valid values: `7` to `730`.
-* `db_cluster_id` - (Required, ForceNew) The id of the DBCluster.
-* `preferred_backup_period` - (Required) DBCluster Backup period. A list of DBCluster Backup period. Valid values: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`.
-* `preferred_backup_time` - (Required) DBCluster backup time, in the format of `HH:mmZ-HH:mmZ`. Time setting interval is one hour. China time is 8 hours behind it.
+* `backup_retention_period` - (Optional, Int) Data backup days. Valid values: `7` to `730`.
+* `db_cluster_id` - (Required, ForceNew, String) The id of the DBCluster.
+* `preferred_backup_period` - (Required, Set) DBCluster Backup period. A list of DBCluster Backup period. Valid values: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`.
+* `preferred_backup_time` - (Required, String) DBCluster backup time, in the format of `HH:mmZ-HH:mmZ`. Time setting interval is one hour. China time is 8 hours behind it.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Backup Policy. Its value is same as `db_cluster_id`.
-* `status` - The status of the resource.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

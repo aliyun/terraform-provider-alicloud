@@ -71,15 +71,15 @@ resource "alicloud_simple_application_server_snapshot" "default" {
 
 The following arguments are supported:
 
-* `disk_id` - (Required, ForceNew) The ID of the disk.
-* `snapshot_name` - (Required, ForceNew) The name of the snapshot. The name must be `2` to `50` characters in length. It must start with a letter and cannot start with `http://` or `https://`. It can contain letters, digits, colons (:), underscores (_), periods (.),and hyphens (-).
+* `disk_id` - (Required, ForceNew, String) The ID of the disk.
+* `snapshot_name` - (Required, ForceNew, String) The name of the snapshot. The name must be `2` to `50` characters in length. It must start with a letter and cannot start with `http://` or `https://`. It can contain letters, digits, colons (:), underscores (_), periods (.),and hyphens (-).
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Snapshot.
-* `status` - The status of the snapshot. Valid values: `Progressing`, `Accomplished` and `Failed`.
+* `status` - (String) The status of the snapshot. Valid values: `Progressing`, `Accomplished` and `Failed`.
 
 ## Timeouts
 

@@ -61,20 +61,20 @@ resource "alicloud_cr_instance_customized_domain" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The instance ID.
-* `module_name` - (Required, ForceNew) The custom module name.
-* `domain` - (Required, ForceNew) The custom domain name.
-* `cert_id` - (Required) The ID of the custom domain name certificate.
-* `cert_region_id` - (Optional) The region to which the certificate belongs.
+* `instance_id` - (Required, ForceNew, String) The instance ID.
+* `module_name` - (Required, ForceNew, String) The custom module name.
+* `domain` - (Required, ForceNew, String) The custom domain name.
+* `cert_id` - (Required, String) The ID of the custom domain name certificate.
+* `cert_region_id` - (Optional, String) The region to which the certificate belongs.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Instance Customized Domain. It formats as `<instance_id>:<module_name>:<domain>`.
-* `region_id` - The region ID.
-* `create_time` - The creation time.
-* `modified_time` - The modification time.
+* `region_id` - (String) The region ID.
+* `create_time` - (Int) The creation time.
+* `modified_time` - (Int) The modification time.
 
 ## Timeouts
 

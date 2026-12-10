@@ -84,11 +84,11 @@ resource "alicloud_apig_plugin" "default" {
 
 The following arguments are supported:
 
-* `gateway_id` - (Required, ForceNew) The filter parameter for the gateway instance ID.
+* `gateway_id` - (Required, ForceNew, String) The filter parameter for the gateway instance ID.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `plugin_class_id` - (Required, ForceNew) The plugin class ID.
+* `plugin_class_id` - (Required, ForceNew, String) The plugin class ID.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
@@ -97,8 +97,8 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `gateway_name` - The gateway name.
-* `plugin_class_name` - The filter parameter for the plugin class name.
+* `gateway_name` - (String) The gateway name.
+* `plugin_class_name` - (String) The filter parameter for the plugin class name.
 
 ## Timeouts
 

@@ -63,16 +63,16 @@ resource "alicloud_ga_accelerator_spare_ip_attachment" "default" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the global acceleration instance.
-* `dry_run` - (Optional) The dry run.
-* `spare_ip` - (Required, ForceNew) The standby IP address of CNAME. When the acceleration area is abnormal, the traffic is switched to the standby IP address.
+* `accelerator_id` - (Required, ForceNew, String) The ID of the global acceleration instance.
+* `dry_run` - (Optional, Bool) The dry run.
+* `spare_ip` - (Required, ForceNew, String) The standby IP address of CNAME. When the acceleration area is abnormal, the traffic is switched to the standby IP address.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Accelerator Spare Ip Attachment. The value formats as `<accelerator_id>:<spare_ip>`.
-* `status` - The status of the standby CNAME IP address.
+* `status` - (String) The status of the standby CNAME IP address.
 
 ## Timeouts
 

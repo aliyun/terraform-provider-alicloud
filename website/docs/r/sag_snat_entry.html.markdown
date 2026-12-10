@@ -49,9 +49,9 @@ resource "alicloud_sag_snat_entry" "default" {
 
 The following arguments are supported:
 
-* `sag_id` - (Required, ForceNew) The ID of the SAG instance.
-* `cidr_block` - (Required, ForceNew) The destination CIDR block.
-* `snat_ip` - (Required, ForceNew) The public IP address.
+* `sag_id` - (Required, ForceNew, String) The ID of the SAG instance.
+* `cidr_block` - (Required, ForceNew, String) The destination CIDR block.
+* `snat_ip` - (Required, ForceNew, String) The public IP address.
 
 ## Attributes Reference
 

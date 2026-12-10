@@ -54,10 +54,10 @@ resource "alicloud_cloud_monitor_service_hybrid_double_write" "default" {
 
 The following arguments are supported:
 
-* `source_namespace` - (Required, ForceNew) Source Namespace.
-* `source_user_id` - (Required, ForceNew) Source UserId.
-* `namespace` - (Required, ForceNew) Target Namespace.
-* `user_id` - (Required, ForceNew) Target UserId.
+* `source_namespace` - (Required, ForceNew, String) Source Namespace.
+* `source_user_id` - (Required, ForceNew, String) Source UserId.
+* `namespace` - (Required, ForceNew, String) Target Namespace.
+* `user_id` - (Required, ForceNew, String) Target UserId.
 
 ## Attributes Reference
 

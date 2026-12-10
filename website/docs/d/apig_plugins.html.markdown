@@ -83,17 +83,17 @@ output "alicloud_apig_plugin_example_id" {
 
 The following arguments are supported:
 
-* `gateway_id` - (Optional) The filter parameter for the gateway instance ID.
-* `plugin_class_id` - (Optional) The plugin class ID.
-* `plugin_class_name` - (Optional) The filter parameter for the plugin class name.
-* `ids` - (Optional, Computed) A list of Plugin IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `gateway_id` - (Optional, String) The filter parameter for the gateway instance ID.
+* `plugin_class_id` - (Optional, String) The plugin class ID.
+* `plugin_class_name` - (Optional, String) The filter parameter for the plugin class name.
+* `ids` - (Optional, Computed, List) A list of Plugin IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Plugin IDs.
+* `ids` - (List) A list of Plugin IDs.
 * `plugins` - A list of Plugin Entries.
 
 ---
@@ -102,9 +102,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The plugins supports the following attributes:
 
-* `gateway_id` - The filter parameter for the gateway instance ID.
-* `gateway_name` - The gateway name.
-* `plugin_class_id` - The plugin class ID.
-* `plugin_class_name` - The filter parameter for the plugin class name.
-* `plugin_id` - The plugin ID.
-* `id` - The ID of the resource supplied above.
+* `gateway_id` - (String) The filter parameter for the gateway instance ID.
+* `gateway_name` - (String) The gateway name.
+* `plugin_class_id` - (String) The plugin class ID.
+* `plugin_class_name` - (String) The filter parameter for the plugin class name.
+* `plugin_id` - (String) The plugin ID.
+* `id` - (String) The ID of the resource supplied above.

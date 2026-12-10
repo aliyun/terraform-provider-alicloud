@@ -72,9 +72,9 @@ func (p *alicloudProvider) Configure(ctx context.Context, req provider.Configure
 	resp.ActionData = meta
 }
 
-// Resources and data sources go through fwadapt so their chain applies. Ephemeral
-// resources, list resources and actions have no wrapper yet — each needs its own,
-// capability detection being by type assertion. Functions differ in kind: no
+// Resources, data sources and list resources go through fwadapt so their chain
+// applies. Ephemeral resources and actions have no wrapper yet — each needs its
+// own, capability detection being by type assertion. Functions differ in kind: no
 // FunctionWithConfigure, and a function call is not one of intercept's CRUD ops.
 
 func (p *alicloudProvider) Resources(ctx context.Context) []func() resource.Resource {
@@ -130,10 +130,12 @@ func (p *alicloudProvider) ListResources(ctx context.Context) []func() list.List
 	var problems []string
 	factories := collect(
 		func(sp conns.ServicePackage) []conns.ListResource { return sp.ListResources },
-		func(_ string, d conns.ListResource) func() list.ListResource {
+		func(service string, d conns.ListResource) func() list.ListResource {
 			problems = appendUnlessMetaCapable(problems, "list resource", d.TypeName, "ListResourceBase", d.Factory())
-			problems = appendIfInterceptorsDropped(problems, "list resource", d.TypeName, intercept.ChainOf(d.TypeName, nil))
-			return d.Factory
+			chain := intercept.ChainOf(d.TypeName, nil)
+			return func() list.ListResource {
+				return fwadapt.WrapListResource(d.TypeName, d.Factory(), chain, intercept.BootstrapContext(service))
+			}
 		})
 	mustRegister(problems)
 	return factories

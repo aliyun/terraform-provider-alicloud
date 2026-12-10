@@ -128,21 +128,21 @@ Before applying an upgrade or configuration change, run `terraform plan` and con
 
 The following arguments are supported:
 
-* `action_integration_config` - (Optional, Set) Action integration configuration. See [`action_integration_config`](#action_integration_config) below.
-* `annotations` - (Optional, Map) Annotations.
-* `arms_integration_config` - (Optional, Set) ARMS integration configuration. See [`arms_integration_config`](#arms_integration_config) below.
-* `condition_config` - (Optional, Set) Unified alert condition configuration. See [`condition_config`](#condition_config) below.
-* `content_template` - (Optional) The alert content template.
-* `datasource_config` - (Optional, ForceNew, Set) Unified data source configuration. See [`datasource_config`](#datasource_config) below.
-* `display_name` - (Optional) The display name of the alert rule.
-* `enabled` - (Optional) Specifies whether the alert rule is enabled.
-* `labels` - (Optional, Map) Labels.
-* `notify_config` - (Optional, Set) Unified notification configuration. See [`notify_config`](#notify_config) below.
-* `observe_resource_config` - (Optional, ForceNew, List, Available since 待发布) Observable resource configuration. See [`observe_resource_config`](#observe_resource_config) below.
-* `rca_config` - (Optional, List, Available since 待发布) RCA configuration. See [`rca_config`](#rca_config) below.
-* `query_config` - (Optional, Set) Unified query configuration. See [`query_config`](#query_config) below.
-* `schedule_config` - (Optional, Set) Unified scheduling configuration. See [`schedule_config`](#schedule_config) below.
-* `workspace` - (Optional, ForceNew, String) Workspace. The example creates and references a CloudMonitor workspace.
+* `action_integration_config` - (Optional, Computed, Set) Action integration configuration. See [`action_integration_config`](#action_integration_config) below.
+* `annotations` - (Optional, Computed, Map) Annotations.
+* `arms_integration_config` - (Optional, Computed, Set) ARMS integration configuration. See [`arms_integration_config`](#arms_integration_config) below.
+* `condition_config` - (Optional, Computed, Set) Unified alert condition configuration. See [`condition_config`](#condition_config) below.
+* `content_template` - (Optional, Computed, String) The alert content template.
+* `datasource_config` - (Optional, ForceNew, Computed, Set) Unified data source configuration. See [`datasource_config`](#datasource_config) below.
+* `display_name` - (Optional, Computed, String) The display name of the alert rule.
+* `enabled` - (Optional, Computed, Bool) Specifies whether the alert rule is enabled.
+* `labels` - (Optional, Computed, Map) Labels.
+* `notify_config` - (Optional, Computed, Set) Unified notification configuration. See [`notify_config`](#notify_config) below.
+* `observe_resource_config` - (Optional, ForceNew, Computed, List, Available since 待发布) Observable resource configuration. See [`observe_resource_config`](#observe_resource_config) below.
+* `rca_config` - (Optional, Computed, List, Available since 待发布) RCA configuration. See [`rca_config`](#rca_config) below.
+* `query_config` - (Optional, Computed, Set) Unified query configuration. See [`query_config`](#query_config) below.
+* `schedule_config` - (Optional, Computed, Set) Unified scheduling configuration. See [`schedule_config`](#schedule_config) below.
+* `workspace` - (Optional, ForceNew, Computed, String) Workspace. The example creates and references a CloudMonitor workspace.
 
 ---
 
@@ -150,8 +150,8 @@ The following arguments are supported:
 
 The action_integration_config supports the following:
 
-* `actions` - (Optional, ForceNew, List) List of actions
-* `enabled` - (Optional, ForceNew) Indicates whether action integration is enabled
+* `actions` - (Optional, ForceNew, Computed, List) List of actions
+* `enabled` - (Optional, ForceNew, Computed, Bool) Indicates whether action integration is enabled
 
 ---
 
@@ -159,7 +159,7 @@ The action_integration_config supports the following:
 
 The arms_integration_config supports the following:
 
-* `enabled` - (Optional, ForceNew) Specifies whether to enable ARMS integration.
+* `enabled` - (Optional, ForceNew, Computed, Bool) Specifies whether to enable ARMS integration.
 
 ---
 
@@ -167,42 +167,42 @@ The arms_integration_config supports the following:
 
 The condition_config supports the following:
 
-* `abs_deviation` - (Optional, ForceNew, Float, Available since 待发布) Minimum absolute deviation for a dynamic baseline condition. Differences smaller than this value do not trigger an alert. Must be greater than or equal to `0`.
-* `aggregate` - (Optional, ForceNew, String) Aggregation function. Required for `APM_SIMPLE_CONDITION`. Valid values: `AVG`, `SUM`, `COUNT`, `CONTINUES`, `MAX`, `MIN`, `P50`, `P75`, `P90`, and `P99`.
-* `baseline_period` - (Optional, ForceNew, String, Available since 待发布) Dynamic baseline period. Valid values: `AUTO`, `DAILY`, `WEEKLY`, and `NONE`.
-* `compare_list` - (Optional, ForceNew, List) Multiple comparison list. At least one entry is required for `APM_COMPOSITE_CONDITION`. See [`compare_list`](#condition_config-compare_list) below.
-* `composite_escalation` - (Optional, List) The multi-metric composite trigger configuration. Required when `type = "CLOUD_MONITORING_CONDITION"` and `escalation_type = "COMPOSITE"`. If this is the only configured escalation block and `escalation_type` is omitted, `COMPOSITE` is inferred. See [`composite_escalation`](#condition_config-composite_escalation) below.
-* `duration_secs` - (Optional, ForceNew, Int) Duration in seconds. Required for `PROMETHEUS_SIMPLE_CONDITION`, `UMODEL_METRICSET_CONDITION`, and `UMODEL_LOGSET_CONDITION`. For UModel metric-set multi conditions, either this global default or every trigger's `duration_secs` is required. Prometheus multi conditions do not support this global field; configure every trigger's `duration_secs` instead.
-* `enable_severity_suppression` - (Optional, ForceNew, Bool, Available since 待发布) Whether only the highest-severity trigger is reported for the same entity. Serialized only for `UMODEL_METRICSET_MULTI_CONDITION` and `PROMETHEUS_MULTI_CONDITION`.
-* `escalation_type` - (Optional, String) The escalation policy type for `CLOUD_MONITORING_CONDITION`. When exactly one of `simple_escalation` or `composite_escalation` is configured, this field may be omitted and `SIMPLE` or `COMPOSITE` is inferred respectively. Configuring both blocks requires an explicit type, and an explicit type must match the configured block. A new configuration with neither an escalation type nor an escalation block is invalid; existing refreshed configurations may omit it when no escalation change is requested. Valid values: `SIMPLE` and `COMPOSITE`. Existing rules refreshed or imported with `EXPRESS` or `PROMETHEUS` retain those read-only values; do not configure them for write operations.
+* `abs_deviation` - (Optional, ForceNew, Computed, Float, Available since 待发布) Minimum absolute deviation for a dynamic baseline condition. Differences smaller than this value do not trigger an alert. Must be greater than or equal to `0`.
+* `aggregate` - (Optional, ForceNew, Computed, String) Aggregation function. Required for `APM_SIMPLE_CONDITION`. Valid values: `AVG`, `SUM`, `COUNT`, `CONTINUES`, `MAX`, `MIN`, `P50`, `P75`, `P90`, and `P99`.
+* `baseline_period` - (Optional, ForceNew, Computed, String, Available since 待发布) Dynamic baseline period. Valid values: `AUTO`, `DAILY`, `WEEKLY`, and `NONE`.
+* `compare_list` - (Optional, ForceNew, Computed, List) Multiple comparison list. At least one entry is required for `APM_COMPOSITE_CONDITION`. See [`compare_list`](#condition_config-compare_list) below.
+* `composite_escalation` - (Optional, Computed, List) The multi-metric composite trigger configuration. Required when `type = "CLOUD_MONITORING_CONDITION"` and `escalation_type = "COMPOSITE"`. If this is the only configured escalation block and `escalation_type` is omitted, `COMPOSITE` is inferred. See [`composite_escalation`](#condition_config-composite_escalation) below.
+* `duration_secs` - (Optional, ForceNew, Computed, Int) Duration in seconds. Required for `PROMETHEUS_SIMPLE_CONDITION`, `UMODEL_METRICSET_CONDITION`, and `UMODEL_LOGSET_CONDITION`. For UModel metric-set multi conditions, either this global default or every trigger's `duration_secs` is required. Prometheus multi conditions do not support this global field; configure every trigger's `duration_secs` instead.
+* `enable_severity_suppression` - (Optional, ForceNew, Computed, Bool, Available since 待发布) Whether only the highest-severity trigger is reported for the same entity. Serialized only for `UMODEL_METRICSET_MULTI_CONDITION` and `PROMETHEUS_MULTI_CONDITION`.
+* `escalation_type` - (Optional, Computed, String) The escalation policy type for `CLOUD_MONITORING_CONDITION`. When exactly one of `simple_escalation` or `composite_escalation` is configured, this field may be omitted and `SIMPLE` or `COMPOSITE` is inferred respectively. Configuring both blocks requires an explicit type, and an explicit type must match the configured block. A new configuration with neither an escalation type nor an escalation block is invalid; existing refreshed configurations may omit it when no escalation change is requested. Valid values: `SIMPLE` and `COMPOSITE`. Existing rules refreshed or imported with `EXPRESS` or `PROMETHEUS` retain those read-only values; do not configure them for write operations.
 * `express_escalation` - (Computed, List) Expression trigger configuration returned for a Cloud Monitoring expression condition. See [`express_escalation`](#condition_config-express_escalation) below.
 * `legacy_raw` - (Computed, String) The original V1 condition JSON string returned when `type = "UNKNOWN_CONDITION"` and parsing fails.
 * `legacy_type` - (Computed, String) Returned when `type = "UNKNOWN_CONDITION"`, indicating that this rule cannot be edited through the new API.
-* `no_data_policy` - (Optional, String) No-data processing policy. Supported by `CLOUD_MONITORING_CONDITION`, `PROMETHEUS_SIMPLE_CONDITION`, `PROMETHEUS_MULTI_CONDITION`, `APM_SIMPLE_CONDITION`, and `APM_COMPOSITE_CONDITION`. Valid values: `NO_DATA_TO_OK`, `NO_DATA_TO_ALERT`, `KEEP_LAST_STATE`, and `APPEND_VALUE` (APM only). It is not currently supported by `UMODEL_METRICSET_CONDITION` or `UMODEL_METRICSET_MULTI_CONDITION`.
-* `no_data_alert_severity` - (Optional, ForceNew, String, Available since 待发布) No-data alert severity for Prometheus simple and multi conditions. It requires `no_data_policy = "NO_DATA_TO_ALERT"` and is forbidden with other policies. Valid values: `CRITICAL`, `ERROR`, `WARNING`, `WARN`, and `INFO`. It is not currently supported by UModel metric-set conditions.
-* `no_data_alert_level` - (Optional, ForceNew, String, Available since 待发布) No-data alert level for `SLS_MULTI_CONDITION`. Valid values: `CRITICAL`, `ERROR`, `WARNING`, `WARN`, and `INFO`.
-* `no_data_duration_secs` - (Optional, ForceNew, Int, Available since 待发布) Reserved for future use. The Cms product currently rejects this field for UModel metric-set conditions; do not configure it.
-* `no_data_append_value` - (Optional, ForceNew, Float, Available since 待发布) Value appended when an APM simple or composite condition uses `no_data_policy = "APPEND_VALUE"`. Explicit zero is supported.
-* `match_operator` - (Optional, ForceNew, String, Available since 待发布) Log match operator for `UMODEL_LOGSET_CONDITION`. Valid values: `PRESENT`, `NOT_PRESENT`, `CONTAINS`, `EQUALS`, and `REGEX`.
-* `match_field` - (Optional, ForceNew, String, Available since 待发布) Log field name. Required for `CONTAINS`, `EQUALS`, and `REGEX` log match operators.
-* `match_value` - (Optional, ForceNew, String, Available since 待发布) Log match value. Required for `CONTAINS`, `EQUALS`, and `REGEX` log match operators.
-* `count_operator` - (Optional, ForceNew, String, Available since 待发布) Log count comparison operator for `UMODEL_LOGSET_CONDITION`. Valid values: `GTE`, `GT`, `EQ`, `LTE`, and `LT`.
-* `count_threshold` - (Optional, ForceNew, Int, Available since 待发布) Log count threshold for `UMODEL_LOGSET_CONDITION`. Explicit zero is supported.
-* `alert_count` - (Optional, ForceNew, Int, Available since 待发布) Consecutive trigger count for `SLS_MULTI_CONDITION`.
-* `triggers` - (Optional, ForceNew, List, Available since 待发布) Trigger cases for SLS, UModel metric-set multi, and Prometheus multi conditions. At least one entry is required for those condition types. SLS entries use `condition` and `count_condition`; multi entries use `expression_type = "SIMPLE"` with `query_name`, or `COMPOSITE` with `logic_operator` and `conditions`. See [`triggers`](#condition_config-triggers) below.
-* `max` - (Optional, ForceNew, Float, Available since 待发布) Upper range bound. Required together with `min` when a UModel metric-set simple condition uses `IN_RANGE` or `OUT_OF_RANGE`.
-* `min` - (Optional, ForceNew, Float, Available since 待发布) Lower range bound. Required together with `max` when a UModel metric-set simple condition uses `IN_RANGE` or `OUT_OF_RANGE`.
-* `operator` - (Optional, ForceNew, String) The comparison operator. Required for UModel metric-set simple and APM simple conditions. It is forbidden for Prometheus simple conditions; configure the comparison in PromQL instead. Supported operators include `GT`, `GE`, `GTE`, `LT`, `LE`, `LTE`, `EQ`, `NE`, `IN_RANGE`, `OUT_OF_RANGE`, `PRESENT`, `NOT_PRESENT`, `YOY_UP`, `YOY_DOWN`, `ABOVE_UPPER`, `BELOW_LOWER`, and `OUT_OF_BAND`, subject to the selected condition type.
+* `no_data_policy` - (Optional, Computed, String) No-data processing policy. Supported by `CLOUD_MONITORING_CONDITION`, `PROMETHEUS_SIMPLE_CONDITION`, `PROMETHEUS_MULTI_CONDITION`, `APM_SIMPLE_CONDITION`, and `APM_COMPOSITE_CONDITION`. Valid values: `NO_DATA_TO_OK`, `NO_DATA_TO_ALERT`, `KEEP_LAST_STATE`, and `APPEND_VALUE` (APM only). It is not currently supported by `UMODEL_METRICSET_CONDITION` or `UMODEL_METRICSET_MULTI_CONDITION`.
+* `no_data_alert_severity` - (Optional, ForceNew, Computed, String, Available since 待发布) No-data alert severity for Prometheus simple and multi conditions. It requires `no_data_policy = "NO_DATA_TO_ALERT"` and is forbidden with other policies. Valid values: `CRITICAL`, `ERROR`, `WARNING`, `WARN`, and `INFO`. It is not currently supported by UModel metric-set conditions.
+* `no_data_alert_level` - (Optional, ForceNew, Computed, String, Available since 待发布) No-data alert level for `SLS_MULTI_CONDITION`. Valid values: `CRITICAL`, `ERROR`, `WARNING`, `WARN`, and `INFO`.
+* `no_data_duration_secs` - (Optional, ForceNew, Computed, Int, Available since 待发布) Reserved for future use. The Cms product currently rejects this field for UModel metric-set conditions; do not configure it.
+* `no_data_append_value` - (Optional, ForceNew, Computed, Float, Available since 待发布) Value appended when an APM simple or composite condition uses `no_data_policy = "APPEND_VALUE"`. Explicit zero is supported.
+* `match_operator` - (Optional, ForceNew, Computed, String, Available since 待发布) Log match operator for `UMODEL_LOGSET_CONDITION`. Valid values: `PRESENT`, `NOT_PRESENT`, `CONTAINS`, `EQUALS`, and `REGEX`.
+* `match_field` - (Optional, ForceNew, Computed, String, Available since 待发布) Log field name. Required for `CONTAINS`, `EQUALS`, and `REGEX` log match operators.
+* `match_value` - (Optional, ForceNew, Computed, String, Available since 待发布) Log match value. Required for `CONTAINS`, `EQUALS`, and `REGEX` log match operators.
+* `count_operator` - (Optional, ForceNew, Computed, String, Available since 待发布) Log count comparison operator for `UMODEL_LOGSET_CONDITION`. Valid values: `GTE`, `GT`, `EQ`, `LTE`, and `LT`.
+* `count_threshold` - (Optional, ForceNew, Computed, Int, Available since 待发布) Log count threshold for `UMODEL_LOGSET_CONDITION`. Explicit zero is supported.
+* `alert_count` - (Optional, ForceNew, Computed, Int, Available since 待发布) Consecutive trigger count for `SLS_MULTI_CONDITION`.
+* `triggers` - (Optional, ForceNew, Computed, List, Available since 待发布) Trigger cases for SLS, UModel metric-set multi, and Prometheus multi conditions. At least one entry is required for those condition types. SLS entries use `condition` and `count_condition`; multi entries use `expression_type = "SIMPLE"` with `query_name`, or `COMPOSITE` with `logic_operator` and `conditions`. See [`triggers`](#condition_config-triggers) below.
+* `max` - (Optional, ForceNew, Computed, Float, Available since 待发布) Upper range bound. Required together with `min` when a UModel metric-set simple condition uses `IN_RANGE` or `OUT_OF_RANGE`.
+* `min` - (Optional, ForceNew, Computed, Float, Available since 待发布) Lower range bound. Required together with `max` when a UModel metric-set simple condition uses `IN_RANGE` or `OUT_OF_RANGE`.
+* `operator` - (Optional, ForceNew, Computed, String) The comparison operator. Required for UModel metric-set simple and APM simple conditions. It is forbidden for Prometheus simple conditions; configure the comparison in PromQL instead. Supported operators include `GT`, `GE`, `GTE`, `LT`, `LE`, `LTE`, `EQ`, `NE`, `IN_RANGE`, `OUT_OF_RANGE`, `PRESENT`, `NOT_PRESENT`, `YOY_UP`, `YOY_DOWN`, `ABOVE_UPPER`, `BELOW_LOWER`, and `OUT_OF_BAND`, subject to the selected condition type.
 * `prometheus` - (Computed, List) The PromQL trigger configuration returned for a Cloud Monitoring Prometheus condition. See [`prometheus`](#condition_config-prometheus) below.
-* `relation` - (Optional, ForceNew, String) The logical relationship between conditions. Required for `APM_COMPOSITE_CONDITION`. Valid values: `AND` and `OR`.
-* `sensitivity` - (Optional, ForceNew, String, Available since 待发布) Dynamic baseline sensitivity. For UModel metric-set conditions, omitting it uses the server default `MEDIUM`. It is required for APM simple dynamic-baseline operators. `threshold`, `min`, and `max` must not be configured with `ABOVE_UPPER`, `BELOW_LOWER`, or `OUT_OF_BAND`. Valid values: `HIGH`, `MEDIUM`, and `LOW`.
-* `severity` - (Optional, ForceNew, String) The severity level. Required for Prometheus simple, UModel metric-set simple, UModel log-set, and APM composite conditions. Valid values: `CRITICAL`, `ERROR`, `WARNING`, `WARN`, and `INFO`.
-* `simple_escalation` - (Optional, List) Single-metric trigger configuration. Required when `type = "CLOUD_MONITORING_CONDITION"` and `escalation_type = "SIMPLE"`. If this is the only configured escalation block and `escalation_type` is omitted, `SIMPLE` is inferred. See [`simple_escalation`](#condition_config-simple_escalation) below.
-* `threshold` - (Optional, ForceNew, Float) Comparison threshold. Required for ordinary UModel metric-set comparison operators, and for APM simple when `threshold_list` is absent. Explicit zero is supported where this field is valid. It is forbidden for Prometheus simple conditions; configure the comparison in PromQL instead. Do not configure it for range, presence, or dynamic-baseline operators that use their dedicated fields.
-* `threshold_list` - (Optional, ForceNew, List) Multi-threshold list for APM simple conditions. See [`threshold_list`](#condition_config-threshold_list) below.
+* `relation` - (Optional, ForceNew, Computed, String) The logical relationship between conditions. Required for `APM_COMPOSITE_CONDITION`. Valid values: `AND` and `OR`.
+* `sensitivity` - (Optional, ForceNew, Computed, String, Available since 待发布) Dynamic baseline sensitivity. For UModel metric-set conditions, omitting it uses the server default `MEDIUM`. It is required for APM simple dynamic-baseline operators. `threshold`, `min`, and `max` must not be configured with `ABOVE_UPPER`, `BELOW_LOWER`, or `OUT_OF_BAND`. Valid values: `HIGH`, `MEDIUM`, and `LOW`.
+* `severity` - (Optional, ForceNew, Computed, String) The severity level. Required for Prometheus simple, UModel metric-set simple, UModel log-set, and APM composite conditions. Valid values: `CRITICAL`, `ERROR`, `WARNING`, `WARN`, and `INFO`.
+* `simple_escalation` - (Optional, Computed, List) Single-metric trigger configuration. Required when `type = "CLOUD_MONITORING_CONDITION"` and `escalation_type = "SIMPLE"`. If this is the only configured escalation block and `escalation_type` is omitted, `SIMPLE` is inferred. See [`simple_escalation`](#condition_config-simple_escalation) below.
+* `threshold` - (Optional, ForceNew, Computed, Float) Comparison threshold. Required for ordinary UModel metric-set comparison operators, and for APM simple when `threshold_list` is absent. Explicit zero is supported where this field is valid. It is forbidden for Prometheus simple conditions; configure the comparison in PromQL instead. Do not configure it for range, presence, or dynamic-baseline operators that use their dedicated fields.
+* `threshold_list` - (Optional, ForceNew, Computed, List) Multi-threshold list for APM simple conditions. See [`threshold_list`](#condition_config-threshold_list) below.
 * `type` - (Required, ForceNew, String) The detection condition type. Valid values for Create and Update: `PROMETHEUS_SIMPLE_CONDITION`, `PROMETHEUS_MULTI_CONDITION`, `UMODEL_METRICSET_CONDITION`, `UMODEL_METRICSET_MULTI_CONDITION`, `UMODEL_LOGSET_CONDITION`, `APM_SIMPLE_CONDITION`, `APM_COMPOSITE_CONDITION`, `CLOUD_MONITORING_CONDITION`, and `SLS_MULTI_CONDITION`. `UNKNOWN_CONDITION` is a read-only fallback for existing unrecognized rules; do not configure it for write operations.
-* `yoy_time_unit` - (Optional, ForceNew, String) Year-over-year time unit. Required when an APM simple condition uses `YOY_UP` or `YOY_DOWN`. Valid values: `minute`, `hour`, `day`, `week`, and `month`.
-* `yoy_time_value` - (Optional, ForceNew, Int) Year-over-year time value. Required when an APM simple condition uses `YOY_UP` or `YOY_DOWN`.
+* `yoy_time_unit` - (Optional, ForceNew, Computed, String) Year-over-year time unit. Required when an APM simple condition uses `YOY_UP` or `YOY_DOWN`. Valid values: `minute`, `hour`, `day`, `week`, and `month`.
+* `yoy_time_value` - (Optional, ForceNew, Computed, Int) Year-over-year time value. Required when an APM simple condition uses `YOY_UP` or `YOY_DOWN`.
 
 ---
 
@@ -210,11 +210,11 @@ The condition_config supports the following:
 
 The condition_config-compare_list supports the following:
 
-* `aggregate` - (Optional, ForceNew) Aggregation Function
-* `operator` - (Optional, ForceNew) Comparison Operator
-* `threshold` - (Optional, ForceNew, Float) Threshold
-* `yoy_time_unit` - (Optional, ForceNew) Year-over-year time unit. This parameter takes effect only when operator=YOY_UP or YOY_DOWN.
-* `yoy_time_value` - (Optional, ForceNew, Int) Year-over-year time value. This parameter takes effect only when operator=YOY_UP or YOY_DOWN.
+* `aggregate` - (Optional, ForceNew, Computed, String) Aggregation Function
+* `operator` - (Optional, ForceNew, Computed, String) Comparison Operator
+* `threshold` - (Optional, ForceNew, Computed, Float) Threshold
+* `yoy_time_unit` - (Optional, ForceNew, Computed, String) Year-over-year time unit. This parameter takes effect only when operator=YOY_UP or YOY_DOWN.
+* `yoy_time_value` - (Optional, ForceNew, Computed, Int) Year-over-year time value. This parameter takes effect only when operator=YOY_UP or YOY_DOWN.
 
 ---
 
@@ -222,10 +222,10 @@ The condition_config-compare_list supports the following:
 
 The condition_config-composite_escalation supports the following:
 
-* `escalations` - (Optional, List) Ordered list of trigger conditions. At least one entry is required for a Cloud Monitoring `COMPOSITE` condition. See [`escalations`](#condition_config-composite_escalation-escalations) below.
-* `relation` - (Optional, String) The logical relationship between multiple metrics. Required for a Cloud Monitoring `COMPOSITE` condition.
-* `severity` - (Optional, String) Severity level. Required for a Cloud Monitoring `COMPOSITE` condition.
-* `times` - (Optional, Int) Consecutive trigger count. Required and must be nonzero for a Cloud Monitoring `COMPOSITE` condition.
+* `escalations` - (Optional, Computed, List) Ordered list of trigger conditions. At least one entry is required for a Cloud Monitoring `COMPOSITE` condition. See [`escalations`](#condition_config-composite_escalation-escalations) below.
+* `relation` - (Optional, Computed, String) The logical relationship between multiple metrics. Required for a Cloud Monitoring `COMPOSITE` condition.
+* `severity` - (Optional, Computed, String) Severity level. Required for a Cloud Monitoring `COMPOSITE` condition.
+* `times` - (Optional, Computed, Int) Consecutive trigger count. Required and must be nonzero for a Cloud Monitoring `COMPOSITE` condition.
 
 ---
 
@@ -253,9 +253,9 @@ The condition_config-prometheus supports the following:
 
 The condition_config-simple_escalation supports the following:
 
-* `escalations` - (Optional, List) Ordered trigger condition list. At least one entry is required for a Cloud Monitoring `SIMPLE` condition. See [`escalations`](#condition_config-simple_escalation-escalations) below.
-* `metric_name` - (Optional, String) Metric name. Required for a Cloud Monitoring `SIMPLE` condition.
-* `period` - (Optional, Int) Collection period in seconds. Required and must be nonzero for a Cloud Monitoring `SIMPLE` condition.
+* `escalations` - (Optional, Computed, List) Ordered trigger condition list. At least one entry is required for a Cloud Monitoring `SIMPLE` condition. See [`escalations`](#condition_config-simple_escalation-escalations) below.
+* `metric_name` - (Optional, Computed, String) Metric name. Required for a Cloud Monitoring `SIMPLE` condition.
+* `period` - (Optional, Computed, Int) Collection period in seconds. Required and must be nonzero for a Cloud Monitoring `SIMPLE` condition.
 
 ---
 
@@ -263,8 +263,8 @@ The condition_config-simple_escalation supports the following:
 
 The condition_config-threshold_list supports the following:
 
-* `severity` - (Optional, ForceNew, String) Severity level.
-* `threshold` - (Optional, ForceNew, Float) Threshold.
+* `severity` - (Optional, ForceNew, Computed, String) Severity level.
+* `threshold` - (Optional, ForceNew, Computed, Float) Threshold.
 
 ---
 
@@ -272,23 +272,23 @@ The condition_config-threshold_list supports the following:
 
 The condition_config-triggers supports the following:
 
-* `expression_type` - (Optional, ForceNew, String, Available since 待发布) Expression model for UModel metric-set multi and Prometheus multi conditions. Required for those types. Valid values: `SIMPLE` and `COMPOSITE`. Do not configure it for SLS.
-* `query_name` - (Optional, ForceNew, String, Available since 待发布) Name of a `query_config.queries` entry. Required for a multi `SIMPLE` trigger and not valid for `COMPOSITE` or SLS.
-* `operator` - (Optional, ForceNew, String, Available since 待发布) Comparison operator. Required for SLS and multi `SIMPLE` triggers. SLS uses `HAS_DATA`, `HAS_DATA_COUNT`, `HAS_DATA_MATCH`, or `HAS_DATA_MATCH_COUNT`; multi `SIMPLE` supports comparison and presence operators, with `IN_RANGE`/`OUT_OF_RANGE` supported only for UModel. Dynamic-baseline operators belong to COMPOSITE `conditions` and are not supported on a SIMPLE trigger.
-* `threshold` - (Optional, ForceNew, Float, Available since 待发布) Numeric comparison threshold for a multi `SIMPLE` trigger. Required for comparison operators, including an explicit `0`. Use `min` and `max` instead for UModel `IN_RANGE` or `OUT_OF_RANGE`; omit it for presence operators.
-* `min` - (Optional, ForceNew, Float, Available since 待发布) Lower bound for a UModel multi `SIMPLE` trigger using `IN_RANGE` or `OUT_OF_RANGE`. Not supported for Prometheus multi.
-* `max` - (Optional, ForceNew, Float, Available since 待发布) Upper bound for a UModel multi `SIMPLE` trigger using `IN_RANGE` or `OUT_OF_RANGE`. Not supported for Prometheus multi.
-* `logic_operator` - (Optional, ForceNew, String, Available since 待发布) Logical operator for a multi `COMPOSITE` trigger. Required for `COMPOSITE`. Valid values: `AND`, `OR`, and `UNLESS`.
-* `conditions` - (Optional, ForceNew, List, Available since 待发布) Child conditions for a multi `COMPOSITE` trigger. At least one entry is required. See [`conditions`](#condition_config-triggers-conditions) below.
-* `condition` - (Optional, ForceNew, String, Available since 待发布) SLS match expression, preserved verbatim. Required for SLS and not valid for UModel metric-set multi or Prometheus multi trigger cases.
-* `count_condition` - (Optional, ForceNew, String, Available since 待发布) Count match expression, preserved verbatim. Required for SLS trigger cases.
-* `match_field` - (Optional, ForceNew, String, Available since 待发布) Deprecated SLS match field. Do not use it on the SLS write path; use `condition` instead.
-* `match_operator` - (Optional, ForceNew, String, Available since 待发布) Deprecated SLS match operator. Do not use it on the SLS write path; use `condition` instead.
-* `match_value` - (Optional, ForceNew, String, Available since 待发布) Deprecated SLS match value. Do not use it on the SLS write path; use `condition` instead.
-* `count_operator` - (Optional, ForceNew, String, Available since 待发布) Deprecated SLS count comparison operator. Do not use it on the SLS write path; use `count_condition` instead.
-* `count_threshold` - (Optional, ForceNew, Int, Available since 待发布) Deprecated SLS match-count threshold. Do not use it on the SLS write path; use `count_condition` instead. This field is retained only for Read and Import of existing remote objects.
-* `duration_secs` - (Optional, ForceNew, Int, Available since 待发布) Trigger duration in seconds. Required for every Prometheus multi trigger. UModel metric-set multi triggers may use it instead of the global `condition_config.duration_secs`.
-* `severity` - (Optional, ForceNew, String, Available since 待发布) Severity level. Required for SLS, UModel metric-set multi, and Prometheus multi trigger cases. All trigger cases must be configured in canonical severity order `CRITICAL`, `ERROR`, `WARN`/`WARNING`, `INFO`; entries with equal severity retain their relative order. The first matching trigger fires.
+* `expression_type` - (Optional, ForceNew, Computed, String, Available since 待发布) Expression model for UModel metric-set multi and Prometheus multi conditions. Required for those types. Valid values: `SIMPLE` and `COMPOSITE`. Do not configure it for SLS.
+* `query_name` - (Optional, ForceNew, Computed, String, Available since 待发布) Name of a `query_config.queries` entry. Required for a multi `SIMPLE` trigger and not valid for `COMPOSITE` or SLS.
+* `operator` - (Optional, ForceNew, Computed, String, Available since 待发布) Comparison operator. Required for SLS and multi `SIMPLE` triggers. SLS uses `HAS_DATA`, `HAS_DATA_COUNT`, `HAS_DATA_MATCH`, or `HAS_DATA_MATCH_COUNT`; multi `SIMPLE` supports comparison and presence operators, with `IN_RANGE`/`OUT_OF_RANGE` supported only for UModel. Dynamic-baseline operators belong to COMPOSITE `conditions` and are not supported on a SIMPLE trigger.
+* `threshold` - (Optional, ForceNew, Computed, Float, Available since 待发布) Numeric comparison threshold for a multi `SIMPLE` trigger. Required for comparison operators, including an explicit `0`. Use `min` and `max` instead for UModel `IN_RANGE` or `OUT_OF_RANGE`; omit it for presence operators.
+* `min` - (Optional, ForceNew, Computed, Float, Available since 待发布) Lower bound for a UModel multi `SIMPLE` trigger using `IN_RANGE` or `OUT_OF_RANGE`. Not supported for Prometheus multi.
+* `max` - (Optional, ForceNew, Computed, Float, Available since 待发布) Upper bound for a UModel multi `SIMPLE` trigger using `IN_RANGE` or `OUT_OF_RANGE`. Not supported for Prometheus multi.
+* `logic_operator` - (Optional, ForceNew, Computed, String, Available since 待发布) Logical operator for a multi `COMPOSITE` trigger. Required for `COMPOSITE`. Valid values: `AND`, `OR`, and `UNLESS`.
+* `conditions` - (Optional, ForceNew, Computed, List, Available since 待发布) Child conditions for a multi `COMPOSITE` trigger. At least one entry is required. See [`conditions`](#condition_config-triggers-conditions) below.
+* `condition` - (Optional, ForceNew, Computed, String, Available since 待发布) SLS match expression, preserved verbatim. Required for SLS and not valid for UModel metric-set multi or Prometheus multi trigger cases.
+* `count_condition` - (Optional, ForceNew, Computed, String, Available since 待发布) Count match expression, preserved verbatim. Required for SLS trigger cases.
+* `match_field` - (Optional, ForceNew, Computed, String, Available since 待发布) Deprecated SLS match field. Do not use it on the SLS write path; use `condition` instead.
+* `match_operator` - (Optional, ForceNew, Computed, String, Available since 待发布) Deprecated SLS match operator. Do not use it on the SLS write path; use `condition` instead.
+* `match_value` - (Optional, ForceNew, Computed, String, Available since 待发布) Deprecated SLS match value. Do not use it on the SLS write path; use `condition` instead.
+* `count_operator` - (Optional, ForceNew, Computed, String, Available since 待发布) Deprecated SLS count comparison operator. Do not use it on the SLS write path; use `count_condition` instead.
+* `count_threshold` - (Optional, ForceNew, Computed, Int, Available since 待发布) Deprecated SLS match-count threshold. Do not use it on the SLS write path; use `count_condition` instead. This field is retained only for Read and Import of existing remote objects.
+* `duration_secs` - (Optional, ForceNew, Computed, Int, Available since 待发布) Trigger duration in seconds. Required for every Prometheus multi trigger. UModel metric-set multi triggers may use it instead of the global `condition_config.duration_secs`.
+* `severity` - (Optional, ForceNew, Computed, String, Available since 待发布) Severity level. Required for SLS, UModel metric-set multi, and Prometheus multi trigger cases. All trigger cases must be configured in canonical severity order `CRITICAL`, `ERROR`, `WARN`/`WARNING`, `INFO`; entries with equal severity retain their relative order. The first matching trigger fires.
 
 ---
 
@@ -296,15 +296,15 @@ The condition_config-triggers supports the following:
 
 The condition_config-triggers-conditions supports the following:
 
-* `expression_type` - (Optional, ForceNew, String, Available since 待发布) Child expression model. Only `SIMPLE` is accepted. The provider omits this fixed field from write requests and normalizes an omitted API response to `SIMPLE` in state.
-* `query_name` - (Optional, ForceNew, String, Available since 待发布) Name of a `query_config.queries` entry referenced by this child condition. Required for every child condition.
-* `operator` - (Optional, ForceNew, String, Available since 待发布) Child comparison operator. Required for every child condition. `ABOVE_UPPER`, `BELOW_LOWER`, and `OUT_OF_BAND` are supported only for `UMODEL_METRICSET_MULTI_CONDITION`, not Prometheus multi conditions. Prometheus multi children also reject `IN_RANGE`, `OUT_OF_RANGE`, `min`, and `max`.
-* `threshold` - (Optional, ForceNew, Float, Available since 待发布) Numeric child threshold for comparison operators, including an explicit `0`. Must be omitted for `ABOVE_UPPER`, `BELOW_LOWER`, and `OUT_OF_BAND`.
-* `min` - (Optional, ForceNew, Float, Available since 待发布) Child lower bound. Required with `max` for UModel `IN_RANGE` and `OUT_OF_RANGE`. Must be omitted for Prometheus multi children and for `ABOVE_UPPER`, `BELOW_LOWER`, and `OUT_OF_BAND`.
-* `max` - (Optional, ForceNew, Float, Available since 待发布) Child upper bound. Required with `min` for UModel `IN_RANGE` and `OUT_OF_RANGE`. Must be omitted for Prometheus multi children and for `ABOVE_UPPER`, `BELOW_LOWER`, and `OUT_OF_BAND`.
-* `sensitivity` - (Optional, ForceNew, String, Available since 待发布) Dynamic-baseline sensitivity used by `ABOVE_UPPER`, `BELOW_LOWER`, and `OUT_OF_BAND` in UModel metric-set multi conditions. If omitted, the server defaults to `MEDIUM`. Valid values: `HIGH`, `MEDIUM`, and `LOW`.
-* `abs_deviation` - (Optional, ForceNew, Float, Available since 待发布) Absolute deviation dead zone for dynamic-baseline operators. `0` means no dead-zone limit.
-* `baseline_period` - (Optional, ForceNew, String, Available since 待发布) Dynamic-baseline period. Valid values: `AUTO`, `DAILY`, `WEEKLY`, and `NONE`.
+* `expression_type` - (Optional, ForceNew, Computed, String, Available since 待发布) Child expression model. Only `SIMPLE` is accepted. The provider omits this fixed field from write requests and normalizes an omitted API response to `SIMPLE` in state.
+* `query_name` - (Optional, ForceNew, Computed, String, Available since 待发布) Name of a `query_config.queries` entry referenced by this child condition. Required for every child condition.
+* `operator` - (Optional, ForceNew, Computed, String, Available since 待发布) Child comparison operator. Required for every child condition. `ABOVE_UPPER`, `BELOW_LOWER`, and `OUT_OF_BAND` are supported only for `UMODEL_METRICSET_MULTI_CONDITION`, not Prometheus multi conditions. Prometheus multi children also reject `IN_RANGE`, `OUT_OF_RANGE`, `min`, and `max`.
+* `threshold` - (Optional, ForceNew, Computed, Float, Available since 待发布) Numeric child threshold for comparison operators, including an explicit `0`. Must be omitted for `ABOVE_UPPER`, `BELOW_LOWER`, and `OUT_OF_BAND`.
+* `min` - (Optional, ForceNew, Computed, Float, Available since 待发布) Child lower bound. Required with `max` for UModel `IN_RANGE` and `OUT_OF_RANGE`. Must be omitted for Prometheus multi children and for `ABOVE_UPPER`, `BELOW_LOWER`, and `OUT_OF_BAND`.
+* `max` - (Optional, ForceNew, Computed, Float, Available since 待发布) Child upper bound. Required with `min` for UModel `IN_RANGE` and `OUT_OF_RANGE`. Must be omitted for Prometheus multi children and for `ABOVE_UPPER`, `BELOW_LOWER`, and `OUT_OF_BAND`.
+* `sensitivity` - (Optional, ForceNew, Computed, String, Available since 待发布) Dynamic-baseline sensitivity used by `ABOVE_UPPER`, `BELOW_LOWER`, and `OUT_OF_BAND` in UModel metric-set multi conditions. If omitted, the server defaults to `MEDIUM`. Valid values: `HIGH`, `MEDIUM`, and `LOW`.
+* `abs_deviation` - (Optional, ForceNew, Computed, Float, Available since 待发布) Absolute deviation dead zone for dynamic-baseline operators. `0` means no dead-zone limit.
+* `baseline_period` - (Optional, ForceNew, Computed, String, Available since 待发布) Dynamic-baseline period. Valid values: `AUTO`, `DAILY`, `WEEKLY`, and `NONE`.
 
 ---
 
@@ -312,12 +312,12 @@ The condition_config-triggers-conditions supports the following:
 
 The condition_config-simple_escalation-escalations supports the following:
 
-* `comparison_operator` - (Optional, String) Comparison operator.
-* `pre_condition` - (Optional, String) Precondition.
-* `severity` - (Optional, String) Severity level. Valid values: `CRITICAL`, `ERROR`, `WARNING`, and `INFO`.
-* `statistics` - (Optional, String) Statistical method.
-* `threshold` - (Optional, String) Threshold.
-* `times` - (Optional, Int) Consecutive trigger count.
+* `comparison_operator` - (Optional, Computed, String) Comparison operator.
+* `pre_condition` - (Optional, Computed, String) Precondition.
+* `severity` - (Optional, Computed, String) Severity level. Valid values: `CRITICAL`, `ERROR`, `WARNING`, and `INFO`.
+* `statistics` - (Optional, Computed, String) Statistical method.
+* `threshold` - (Optional, Computed, String) Threshold.
+* `times` - (Optional, Computed, Int) Consecutive trigger count.
 
 ---
 
@@ -325,12 +325,12 @@ The condition_config-simple_escalation-escalations supports the following:
 
 The condition_config-composite_escalation-escalations supports the following:
 
-* `comparison_operator` - (Optional, String) Comparison operator.
-* `metric_name` - (Optional, String) Metric name.
-* `period` - (Optional, Int) Collection period in seconds.
-* `pre_condition` - (Optional, String) Precondition.
-* `statistics` - (Optional, String) Statistical method.
-* `threshold` - (Optional, String) Threshold.
+* `comparison_operator` - (Optional, Computed, String) Comparison operator.
+* `metric_name` - (Optional, Computed, String) Metric name.
+* `period` - (Optional, Computed, Int) Collection period in seconds.
+* `pre_condition` - (Optional, Computed, String) Precondition.
+* `statistics` - (Optional, Computed, String) Statistical method.
+* `threshold` - (Optional, Computed, String) Threshold.
 
 ---
 
@@ -338,13 +338,13 @@ The condition_config-composite_escalation-escalations supports the following:
 
 The datasource_config supports the following:
 
-* `instance_id` - (Optional, ForceNew, String) The Prometheus instance ID. Required when `type` is `PROMETHEUS` or `VIRTUAL_PROMETHEUS`.
-* `legacy_raw` - (Computed) The original V1 datasource JSON string returned when type=UNKNOWN and parsing fails. The frontend displays this string in read-only mode.
-* `legacy_type` - (Computed) Returned when type=UNKNOWN, indicating that this rule cannot be edited by using the new API.
-* `product_category` - (Optional, String) The cloud service category. Used by Cloud Monitoring data sources.
-* `project` - (Optional, ForceNew, String, Available since 待发布) SLS project name. Required when `type = "SLS"`; all stores share this project.
-* `stores` - (Optional, ForceNew, List, Available since 待发布) Ordered SLS store list. At least one entry is required for SLS, and each entry requires `store` and `store_type`. See [`stores`](#datasource_config-stores) below.
-* `region_id` - (Optional, ForceNew, String) The region ID. By default, the value is the same as the region where the rule resides.
+* `instance_id` - (Optional, ForceNew, Computed, String) The Prometheus instance ID. Required when `type` is `PROMETHEUS` or `VIRTUAL_PROMETHEUS`.
+* `legacy_raw` - (Computed, String) The original V1 datasource JSON string returned when type=UNKNOWN and parsing fails. The frontend displays this string in read-only mode.
+* `legacy_type` - (Computed, String) Returned when type=UNKNOWN, indicating that this rule cannot be edited by using the new API.
+* `product_category` - (Optional, Computed, String) The cloud service category. Used by Cloud Monitoring data sources.
+* `project` - (Optional, ForceNew, Computed, String, Available since 待发布) SLS project name. Required when `type = "SLS"`; all stores share this project.
+* `stores` - (Optional, ForceNew, Computed, List, Available since 待发布) Ordered SLS store list. At least one entry is required for SLS, and each entry requires `store` and `store_type`. See [`stores`](#datasource_config-stores) below.
+* `region_id` - (Optional, ForceNew, Computed, String) The region ID. By default, the value is the same as the region where the rule resides.
 * `type` - (Required, ForceNew, String) The data source type. Valid values for Create and Update: `PROMETHEUS`, `VIRTUAL_PROMETHEUS`, `UMODEL`, `APM`, `XTRACE`, `EBPF`, `RUM`, `CLOUD_MONITORING`, and `SLS`. `UNKNOWN` is a read-only fallback for existing unrecognized rules; do not configure it for write operations.
 
 ---
@@ -353,8 +353,8 @@ The datasource_config supports the following:
 
 The datasource_config-stores supports the following:
 
-* `store` - (Optional, ForceNew, String, Available since 待发布) SLS store name. Required for each SLS store entry.
-* `store_type` - (Optional, ForceNew, String, Available since 待发布) SLS store type. Required for each SLS store entry. Valid values: `LOG` and `METRIC`.
+* `store` - (Optional, ForceNew, Computed, String, Available since 待发布) SLS store name. Required for each SLS store entry.
+* `store_type` - (Optional, ForceNew, Computed, String, Available since 待发布) SLS store type. Required for each SLS store entry. Valid values: `LOG` and `METRIC`.
 
 ---
 
@@ -362,14 +362,14 @@ The datasource_config-stores supports the following:
 
 The notify_config supports the following:
 
-* `active_days` - (Optional, ForceNew, List) The days of the week on which notifications are sent, 1-7 (type=DIRECT_NOTIFY). Default: `1`, `2`, `3`, `4`, `5`, `6`, `7`
-* `active_end_time` - (Optional, ForceNew) The daily end time of the effective notification period (HH:mm, type=DIRECT_NOTIFY). Default: `23:59`
-* `active_start_time` - (Optional, ForceNew) The daily start time of the effective notification period (HH:mm, type=DIRECT_NOTIFY). Default: `00:00`
-* `channels` - (Optional, ForceNew, List) The list of notification channels (type=DIRECT_NOTIFY) See [`channels`](#notify_config-channels) below.
-* `notify_strategies` - (Optional, ForceNew, List) List of notification policy IDs (type=NOTIFY_POLICY, up to 1 for the current business)
-* `silence_time_secs` - (Optional, ForceNew, Int) The channel silence period in seconds (type=DIRECT_NOTIFY). Default: `86400`
+* `active_days` - (Optional, ForceNew, Computed, List) The days of the week on which notifications are sent, 1-7 (type=DIRECT_NOTIFY). Default: `1`, `2`, `3`, `4`, `5`, `6`, `7`
+* `active_end_time` - (Optional, ForceNew, Computed, String) The daily end time of the effective notification period (HH:mm, type=DIRECT_NOTIFY). Default: `23:59`
+* `active_start_time` - (Optional, ForceNew, Computed, String) The daily start time of the effective notification period (HH:mm, type=DIRECT_NOTIFY). Default: `00:00`
+* `channels` - (Optional, ForceNew, Computed, List) The list of notification channels (type=DIRECT_NOTIFY) See [`channels`](#notify_config-channels) below.
+* `notify_strategies` - (Optional, ForceNew, Computed, List) List of notification policy IDs (type=NOTIFY_POLICY, up to 1 for the current business)
+* `silence_time_secs` - (Optional, ForceNew, Computed, Int) The channel silence period in seconds (type=DIRECT_NOTIFY). Default: `86400`
 * `type` - (Required, ForceNew, String) Notification configuration type. Valid values: `DIRECT_NOTIFY` and `NOTIFY_POLICY`
-* `utc_offset` - (Optional, ForceNew) UTC time zone offset (type=DIRECT_NOTIFY). Default: `+08:00`
+* `utc_offset` - (Optional, ForceNew, Computed, String) UTC time zone offset (type=DIRECT_NOTIFY). Default: `+08:00`
 
 ---
 
@@ -377,8 +377,8 @@ The notify_config supports the following:
 
 The notify_config-channels supports the following:
 
-* `identifiers` - (Optional, ForceNew, List) List of channel identifiers
-* `type` - (Optional, ForceNew) Notification Channel Type
+* `identifiers` - (Optional, ForceNew, Computed, List) List of channel identifiers
+* `type` - (Optional, ForceNew, Computed, String) Notification Channel Type
 
 ---
 
@@ -388,34 +388,34 @@ The query_config supports the following:
 
 The current service returns `ParameterInvalid` when `aggregate`, `window_secs`, or `offset_secs` is used with `UMODEL_METRICSET_MULTI_QUERY`. The Provider preserves this narrow runtime restriction and does not serialize those fields for that type during Create or full Update.
 
-* `aggregate` - (Optional, ForceNew, String, Available since 待发布) Aggregation function for UModel metric-set and log-set queries. Required for `UMODEL_METRICSET_QUERY`. Valid values: `AVG`, `MAX`, `MIN`, `SUM`, and `LAST`.
-* `dimensions` - (Optional, List) Ordered dimension list for `CLOUD_MONITORING_QUERY`. Each dimension is a key-value string mapping. See [`dimensions`](#query_config-dimensions) below.
-* `enable_data_complete_check` - (Optional, ForceNew, Bool) Whether to enable the data completeness check for `PROMETHEUS_SINGLE_QUERY` and `PROMETHEUS_MULTI_QUERY`. Explicit `false` is supported.
-* `entity_domain` - (Optional, ForceNew, String) Domain to which the entity belongs for UModel metric-set, metric-set multi, and log-set queries.
-* `entity_fields` - (Optional, ForceNew, List) List of entity fields to return for UModel metric-set, metric-set multi, and log-set queries. See [`entity_fields`](#query_config-entity_fields) below.
-* `entity_filters` - (Optional, ForceNew, List) The list of entity filter conditions for UModel metric-set, metric-set multi, and log-set queries. See [`entity_filters`](#query_config-entity_filters) below.
-* `entity_type` - (Optional, ForceNew, String) Entity type for UModel metric-set, metric-set multi, and log-set queries.
-* `expr` - (Optional, ForceNew, String) Prometheus or UModel metric-set/log-set query expression. Required for `UMODEL_LOGSET_QUERY`.
-* `filter_list` - (Optional, ForceNew, List) The APM filter condition list (type=APM_MULTI_QUERY). See [`filter_list`](#query_config-filter_list) below.
-* `group_id` - (Optional, String) Resource group ID. Used when `type = "CLOUD_MONITORING_QUERY"` and `relation_type = "GROUP"`.
-* `group_type` - (Optional, ForceNew, String, Available since 待发布) SLS query grouping type. Valid values: `none`, `label`, and `custom`.
-* `group_field_list` - (Optional, ForceNew, List, Available since 待发布) Ordered SLS custom grouping field names. Use only with `group_type = "custom"`; for example, `["hostName"]`.
-* `joinings` - (Optional, ForceNew, List, Available since 待发布) Ordered SLS query joins. See [`joinings`](#query_config-joinings) below.
-* `label_filters` - (Optional, ForceNew, List) List of label filter conditions for UModel metric-set and log-set queries. See [`label_filters`](#query_config-label_filters) below.
-* `legacy_raw` - (Computed) The raw V1 query JSON string returned when type=UNKNOWN_QUERY and parsing fails. The frontend displays this field as read-only only.
-* `legacy_type` - (Computed) Returned when type=UNKNOWN_QUERY, indicating that this rule cannot be edited through the new API.
-* `log_set` - (Optional, ForceNew, String, Available since 待发布) UModel log-set name. Required for `UMODEL_LOGSET_QUERY`.
-* `measure_list` - (Optional, ForceNew, List) APM measure configuration list (type=APM_MULTI_QUERY) See [`measure_list`](#query_config-measure_list) below.
-* `metric` - (Optional, ForceNew, String) Metric name for UModel metric-set and Cloud Monitoring queries.
-* `metric_set` - (Optional, ForceNew, String) Metric set name (type=UMODEL_METRICSET_QUERY)
-* `namespace` - (Optional, String) Cloud Monitor namespace (cloud service name, type=CLOUD_MONITORING_QUERY)
-* `offset_secs` - (Optional, ForceNew, Int, Available since 待发布) Query window offset in seconds for UModel metric-set and log-set queries. Valid range: `0` to `86400`.
-* `prom_ql` - (Computed) [Deprecated] Legacy PromQL field. Use Expr instead. The backend automatically normalizes this field to Expr.
-* `queries` - (Optional, ForceNew, List, Available since 待发布) Named or positional subqueries. At least one entry is required for `SLS_MULTI_QUERY`, `PROMETHEUS_MULTI_QUERY`, and `UMODEL_METRICSET_MULTI_QUERY`. Multi-condition `query_name` references must match a query `name`. See [`queries`](#query_config-queries) below.
-* `relation_type` - (Optional, String) Resource association type (type=CLOUD_MONITORING_QUERY). Valid values: `INSTANCE`, `GROUP`, and `USER`.
-* `service_id_list` - (Optional, ForceNew, List) Application Service ID List (type=APM_MULTI_QUERY)
+* `aggregate` - (Optional, ForceNew, Computed, String, Available since 待发布) Aggregation function for UModel metric-set and log-set queries. Required for `UMODEL_METRICSET_QUERY`. Valid values: `AVG`, `MAX`, `MIN`, `SUM`, and `LAST`.
+* `dimensions` - (Optional, Computed, List) Ordered dimension list for `CLOUD_MONITORING_QUERY`. Each dimension is a key-value string mapping. See [`dimensions`](#query_config-dimensions) below.
+* `enable_data_complete_check` - (Optional, ForceNew, Computed, Bool) Whether to enable the data completeness check for `PROMETHEUS_SINGLE_QUERY` and `PROMETHEUS_MULTI_QUERY`. Explicit `false` is supported.
+* `entity_domain` - (Optional, ForceNew, Computed, String) Domain to which the entity belongs for UModel metric-set, metric-set multi, and log-set queries.
+* `entity_fields` - (Optional, ForceNew, Computed, List) List of entity fields to return for UModel metric-set, metric-set multi, and log-set queries. See [`entity_fields`](#query_config-entity_fields) below.
+* `entity_filters` - (Optional, ForceNew, Computed, List) The list of entity filter conditions for UModel metric-set, metric-set multi, and log-set queries. See [`entity_filters`](#query_config-entity_filters) below.
+* `entity_type` - (Optional, ForceNew, Computed, String) Entity type for UModel metric-set, metric-set multi, and log-set queries.
+* `expr` - (Optional, ForceNew, Computed, String) Prometheus or UModel metric-set/log-set query expression. Required for `UMODEL_LOGSET_QUERY`.
+* `filter_list` - (Optional, ForceNew, Computed, List) The APM filter condition list (type=APM_MULTI_QUERY). See [`filter_list`](#query_config-filter_list) below.
+* `group_id` - (Optional, Computed, String) Resource group ID. Used when `type = "CLOUD_MONITORING_QUERY"` and `relation_type = "GROUP"`.
+* `group_type` - (Optional, ForceNew, Computed, String, Available since 待发布) SLS query grouping type. Valid values: `none`, `label`, and `custom`.
+* `group_field_list` - (Optional, ForceNew, Computed, List, Available since 待发布) Ordered SLS custom grouping field names. Use only with `group_type = "custom"`; for example, `["hostName"]`.
+* `joinings` - (Optional, ForceNew, Computed, List, Available since 待发布) Ordered SLS query joins. See [`joinings`](#query_config-joinings) below.
+* `label_filters` - (Optional, ForceNew, Computed, List) List of label filter conditions for UModel metric-set and log-set queries. See [`label_filters`](#query_config-label_filters) below.
+* `legacy_raw` - (Computed, String) The raw V1 query JSON string returned when type=UNKNOWN_QUERY and parsing fails. The frontend displays this field as read-only only.
+* `legacy_type` - (Computed, String) Returned when type=UNKNOWN_QUERY, indicating that this rule cannot be edited through the new API.
+* `log_set` - (Optional, ForceNew, Computed, String, Available since 待发布) UModel log-set name. Required for `UMODEL_LOGSET_QUERY`.
+* `measure_list` - (Optional, ForceNew, Computed, List) APM measure configuration list (type=APM_MULTI_QUERY) See [`measure_list`](#query_config-measure_list) below.
+* `metric` - (Optional, ForceNew, Computed, String) Metric name for UModel metric-set and Cloud Monitoring queries.
+* `metric_set` - (Optional, ForceNew, Computed, String) Metric set name (type=UMODEL_METRICSET_QUERY)
+* `namespace` - (Optional, Computed, String) Cloud Monitor namespace (cloud service name, type=CLOUD_MONITORING_QUERY)
+* `offset_secs` - (Optional, ForceNew, Computed, Int, Available since 待发布) Query window offset in seconds for UModel metric-set and log-set queries. Valid range: `0` to `86400`.
+* `prom_ql` - (Computed, String) [Deprecated] Legacy PromQL field. Use Expr instead. The backend automatically normalizes this field to Expr.
+* `queries` - (Optional, ForceNew, Computed, List, Available since 待发布) Named or positional subqueries. At least one entry is required for `SLS_MULTI_QUERY`, `PROMETHEUS_MULTI_QUERY`, and `UMODEL_METRICSET_MULTI_QUERY`. Multi-condition `query_name` references must match a query `name`. See [`queries`](#query_config-queries) below.
+* `relation_type` - (Optional, Computed, String) Resource association type (type=CLOUD_MONITORING_QUERY). Valid values: `INSTANCE`, `GROUP`, and `USER`.
+* `service_id_list` - (Optional, ForceNew, Computed, List) Application Service ID List (type=APM_MULTI_QUERY)
 * `type` - (Required, ForceNew, String) Query type. Supported values for Create and Update include `PROMETHEUS_SINGLE_QUERY`, `PROMETHEUS_MULTI_QUERY`, `UMODEL_METRICSET_QUERY`, `UMODEL_METRICSET_MULTI_QUERY`, `UMODEL_LOGSET_QUERY`, `APM_MULTI_QUERY`, `CLOUD_MONITORING_QUERY`, and `SLS_MULTI_QUERY`. `UNKNOWN_QUERY` is a read-only fallback for existing unrecognized rules; do not configure it for write operations.
-* `window_secs` - (Optional, ForceNew, Int, Available since 待发布) Query window in seconds. Required for UModel metric-set and log-set queries. Valid range: `60` to `86400`.
+* `window_secs` - (Optional, ForceNew, Computed, Int, Available since 待发布) Query window in seconds. Required for UModel metric-set and log-set queries. Valid range: `60` to `86400`.
 
 ---
 
@@ -429,15 +429,15 @@ The query_config-dimensions supports the following:
 
 The query_config-queries supports the following:
 
-* `name` - (Optional, ForceNew, String, Available since 待发布) Unique query name, such as `$A`. Required for Prometheus and UModel metric-set multi queries and referenced by multi-condition `query_name`. Not valid for SLS.
-* `expr` - (Optional, ForceNew, String, Available since 待发布) SLS SPL or Prometheus PromQL expression. Required for SLS and Prometheus multi queries. Not valid for UModel metric-set multi queries.
-* `metric_set` - (Optional, ForceNew, String, Available since 待发布) UModel metric-set name. Required for `UMODEL_METRICSET_MULTI_QUERY` and not valid for SLS or Prometheus multi queries.
-* `metric` - (Optional, ForceNew, String, Available since 待发布) UModel metric name. Required for `UMODEL_METRICSET_MULTI_QUERY` and not valid for SLS or Prometheus multi queries.
-* `label_filters` - (Optional, ForceNew, List, Available since 待发布) Label filters for a UModel metric-set multi query. See [`label_filters`](#query_config-queries-label_filters) below.
-* `time_unit` - (Optional, ForceNew, String, Available since 待发布) SLS subquery time unit. Valid values: `day`, `hour`, `minute`, and `second`.
-* `start` - (Optional, ForceNew, Int, Available since 待发布) Inclusive SLS start offset in the selected time unit. Configure at least one of `start` or `end`, or configure `window` instead. `start` and `end` may be configured independently or together. Explicit zero is supported.
-* `end` - (Optional, ForceNew, Int, Available since 待发布) Exclusive SLS end offset in the selected time unit. Configure at least one of `start` or `end`, or configure `window` instead. It is mutually exclusive with `window`.
-* `window` - (Optional, ForceNew, Int, Available since 待发布) Relative SLS query window in the selected time unit. It is mutually exclusive with `start` and `end`. At least one of `window`, `start`, or `end` is required.
+* `name` - (Optional, ForceNew, Computed, String, Available since 待发布) Unique query name, such as `$A`. Required for Prometheus and UModel metric-set multi queries and referenced by multi-condition `query_name`. Not valid for SLS.
+* `expr` - (Optional, ForceNew, Computed, String, Available since 待发布) SLS SPL or Prometheus PromQL expression. Required for SLS and Prometheus multi queries. Not valid for UModel metric-set multi queries.
+* `metric_set` - (Optional, ForceNew, Computed, String, Available since 待发布) UModel metric-set name. Required for `UMODEL_METRICSET_MULTI_QUERY` and not valid for SLS or Prometheus multi queries.
+* `metric` - (Optional, ForceNew, Computed, String, Available since 待发布) UModel metric name. Required for `UMODEL_METRICSET_MULTI_QUERY` and not valid for SLS or Prometheus multi queries.
+* `label_filters` - (Optional, ForceNew, Computed, List, Available since 待发布) Label filters for a UModel metric-set multi query. See [`label_filters`](#query_config-queries-label_filters) below.
+* `time_unit` - (Optional, ForceNew, Computed, String, Available since 待发布) SLS subquery time unit. Valid values: `day`, `hour`, `minute`, and `second`.
+* `start` - (Optional, ForceNew, Computed, Int, Available since 待发布) Inclusive SLS start offset in the selected time unit. Configure at least one of `start` or `end`, or configure `window` instead. `start` and `end` may be configured independently or together. Explicit zero is supported.
+* `end` - (Optional, ForceNew, Computed, Int, Available since 待发布) Exclusive SLS end offset in the selected time unit. Configure at least one of `start` or `end`, or configure `window` instead. It is mutually exclusive with `window`.
+* `window` - (Optional, ForceNew, Computed, Int, Available since 待发布) Relative SLS query window in the selected time unit. It is mutually exclusive with `start` and `end`. At least one of `window`, `start`, or `end` is required.
 
 ---
 
@@ -445,9 +445,9 @@ The query_config-queries supports the following:
 
 The query_config-queries-label_filters supports the following:
 
-* `name` - (Optional, ForceNew, String, Available since 待发布) Label name. Required for each filter.
-* `operator` - (Optional, ForceNew, String, Available since 待发布) Label comparison operator. Required for each filter. Valid values: `=`, `!=`, `=~`, and `!~`.
-* `value` - (Optional, ForceNew, String, Available since 待发布) Label value.
+* `name` - (Optional, ForceNew, Computed, String, Available since 待发布) Label name. Required for each filter.
+* `operator` - (Optional, ForceNew, Computed, String, Available since 待发布) Label comparison operator. Required for each filter. Valid values: `=`, `!=`, `=~`, and `!~`.
+* `value` - (Optional, ForceNew, Computed, String, Available since 待发布) Label value.
 
 ---
 
@@ -455,8 +455,8 @@ The query_config-queries-label_filters supports the following:
 
 The query_config-joinings supports the following:
 
-* `type` - (Optional, ForceNew, String, Available since 待发布) Join type. Required for each joining. Valid values: `InnerJoin`, `LeftJoin`, `RightJoin`, `FullJoin`, `LeftExclude`, `RightExclude`, `CrossJoin`, `NoJoin`, and `Concat`.
-* `conditions` - (Optional, ForceNew, List, Available since 待发布) Join conditions. See [`conditions`](#query_config-joinings-conditions) below.
+* `type` - (Optional, ForceNew, Computed, String, Available since 待发布) Join type. Required for each joining. Valid values: `InnerJoin`, `LeftJoin`, `RightJoin`, `FullJoin`, `LeftExclude`, `RightExclude`, `CrossJoin`, `NoJoin`, and `Concat`.
+* `conditions` - (Optional, ForceNew, Computed, List, Available since 待发布) Join conditions. See [`conditions`](#query_config-joinings-conditions) below.
 
 Joinings are positional, not an unordered set. At most two entries are supported: index `0` joins queries `0` and `1`, and index `1` joins queries `1` and `2`. The number of joinings must be one less than the number of queries.
 
@@ -466,17 +466,17 @@ Joinings are positional, not an unordered set. At most two entries are supported
 
 The query_config-joinings-conditions supports the following:
 
-* `lhs_field` - (Optional, ForceNew, String, Available since 待发布) Left-hand field in `$<query_index>.<field>` format. It must reference the left query joined at this position.
-* `rhs_field` - (Optional, ForceNew, String, Available since 待发布) Right-hand field in `$<query_index>.<field>` format. It must reference the right query joined at this position.
-* `operator` - (Optional, ForceNew, String, Available since 待发布) Join comparison operator. Valid values: `==`, `!=`, `<`, `>`, `<=`, and `>=`.
+* `lhs_field` - (Optional, ForceNew, Computed, String, Available since 待发布) Left-hand field in `$<query_index>.<field>` format. It must reference the left query joined at this position.
+* `rhs_field` - (Optional, ForceNew, Computed, String, Available since 待发布) Right-hand field in `$<query_index>.<field>` format. It must reference the right query joined at this position.
+* `operator` - (Optional, ForceNew, Computed, String, Available since 待发布) Join comparison operator. Valid values: `==`, `!=`, `<`, `>`, `<=`, and `>=`.
 ---
 
 ### `query_config-entity_fields`
 
 The query_config-entity_fields supports the following:
 
-* `field` - (Optional, ForceNew) Entity Field Name
-* `value` - (Optional, ForceNew) Entity Field Value
+* `field` - (Optional, ForceNew, Computed, String) Entity Field Name
+* `value` - (Optional, ForceNew, Computed, String) Entity Field Value
 
 ---
 
@@ -484,9 +484,9 @@ The query_config-entity_fields supports the following:
 
 The query_config-entity_filters supports the following:
 
-* `field` - (Optional, ForceNew) The entity filter field name.
-* `operator` - (Optional, ForceNew, String) The entity filter operator. Valid values: `=` and `!=`.
-* `value` - (Optional, ForceNew) The entity filter value.
+* `field` - (Optional, ForceNew, Computed, String) The entity filter field name.
+* `operator` - (Optional, ForceNew, Computed, String) The entity filter operator. Valid values: `=` and `!=`.
+* `value` - (Optional, ForceNew, Computed, String) The entity filter value.
 
 ---
 
@@ -494,9 +494,9 @@ The query_config-entity_filters supports the following:
 
 The query_config-filter_list supports the following:
 
-* `key` - (Optional, ForceNew) APM filter dimension key
-* `type` - (Optional, ForceNew, String) The APM filter type. Valid values: `ALL`, `EQ`, `NE`, `CONTAIN`, `NOT_CONTAIN`, `REGEX_MATCH`, `REGEX_NOT_MATCH`, and `DISABLED`.
-* `value` - (Optional, ForceNew) APM filter value (can be empty when type=ALL/DISABLED)
+* `key` - (Optional, ForceNew, Computed, String) APM filter dimension key
+* `type` - (Optional, ForceNew, Computed, String) The APM filter type. Valid values: `ALL`, `EQ`, `NE`, `CONTAIN`, `NOT_CONTAIN`, `REGEX_MATCH`, `REGEX_NOT_MATCH`, and `DISABLED`.
+* `value` - (Optional, ForceNew, Computed, String) APM filter value (can be empty when type=ALL/DISABLED)
 
 ---
 
@@ -504,9 +504,9 @@ The query_config-filter_list supports the following:
 
 The query_config-label_filters supports the following:
 
-* `name` - (Optional, ForceNew) Label name
-* `operator` - (Optional, ForceNew, String) Label filter operator. Valid values: `=` (equal), `!=` (not equal), `=~` (regular-expression match), and `!~` (regular-expression mismatch).
-* `value` - (Optional, ForceNew) Label value
+* `name` - (Optional, ForceNew, Computed, String) Label name
+* `operator` - (Optional, ForceNew, Computed, String) Label filter operator. Valid values: `=` (equal), `!=` (not equal), `=~` (regular-expression match), and `!~` (regular-expression mismatch).
+* `value` - (Optional, ForceNew, Computed, String) Label value
 
 ---
 
@@ -514,9 +514,9 @@ The query_config-label_filters supports the following:
 
 The query_config-measure_list supports the following:
 
-* `group_by` - (Optional, ForceNew, List) Grouping dimension list
-* `measure_code` - (Optional, ForceNew) APM metric code
-* `window_secs` - (Optional, ForceNew, Int) Query Time Window (Seconds)
+* `group_by` - (Optional, ForceNew, Computed, List) Grouping dimension list
+* `measure_code` - (Optional, ForceNew, Computed, String) APM metric code
+* `window_secs` - (Optional, ForceNew, Computed, Int) Query Time Window (Seconds)
 
 ---
 
@@ -524,7 +524,7 @@ The query_config-measure_list supports the following:
 
 The schedule_config supports the following:
 
-* `interval_secs` - (Optional, ForceNew, Int) The scheduling interval in seconds. This parameter is used when the type is set to FIXED.
+* `interval_secs` - (Optional, ForceNew, Computed, Int) The scheduling interval in seconds. This parameter is used when the type is set to FIXED.
 * `type` - (Required, ForceNew, String) The scheduling type. Valid values: `FIXED`.
 
 ---
@@ -533,12 +533,12 @@ The schedule_config supports the following:
 
 The observe_resource_config supports the following:
 
-* `entity_domain` - (Optional, ForceNew, String, Available since 待发布) Observed entity domain, such as `apm`.
-* `entity_type` - (Optional, ForceNew, String, Available since 待发布) Observed entity type, such as `apm.service`.
-* `resources` - (Optional, ForceNew, List, Available since 待发布) Ordered observed resource IDs.
-* `relation_type` - (Optional, ForceNew, String, Available since 待发布) Resource relation type. Valid values: `ALL`, `UMODEL_ENTITY`, `CLOUD_INSTANCE`, `GROUP_V1`, `GROUP_V2`, and `TAG`. `UMODEL_ENTITY` is read-only and cannot be configured for Create or Update. `TAG` requires `datasource_config.type = "APM"` and `query_config.type = "APM_MULTI_QUERY"`.
-* `namespace` - (Optional, ForceNew, String, Available since 待发布) Observed resource namespace.
-* `product_category` - (Optional, ForceNew, String, Available since 待发布) Observed resource product category. Changes require replacement. For `CLOUD_MONITORING` data sources, configure this value consistently with `query_config.namespace`, `datasource_config.product_category`, and `observe_resource_config.namespace`. Cloud Monitoring can derive a conflicting value from the query namespace instead of independently writing this field.
+* `entity_domain` - (Optional, ForceNew, Computed, String, Available since 待发布) Observed entity domain, such as `apm`.
+* `entity_type` - (Optional, ForceNew, Computed, String, Available since 待发布) Observed entity type, such as `apm.service`.
+* `resources` - (Optional, ForceNew, Computed, List, Available since 待发布) Ordered observed resource IDs.
+* `relation_type` - (Optional, ForceNew, Computed, String, Available since 待发布) Resource relation type. Valid values: `ALL`, `UMODEL_ENTITY`, `CLOUD_INSTANCE`, `GROUP_V1`, `GROUP_V2`, and `TAG`. `UMODEL_ENTITY` is read-only and cannot be configured for Create or Update. `TAG` requires `datasource_config.type = "APM"` and `query_config.type = "APM_MULTI_QUERY"`.
+* `namespace` - (Optional, ForceNew, Computed, String, Available since 待发布) Observed resource namespace.
+* `product_category` - (Optional, ForceNew, Computed, String, Available since 待发布) Observed resource product category. Changes require replacement. For `CLOUD_MONITORING` data sources, configure this value consistently with `query_config.namespace`, `datasource_config.product_category`, and `observe_resource_config.namespace`. Cloud Monitoring can derive a conflicting value from the query namespace instead of independently writing this field.
 
 ---
 
@@ -546,7 +546,7 @@ The observe_resource_config supports the following:
 
 The rca_config supports the following:
 
-* `enable_rca` - (Optional, ForceNew, Bool, Available since 待发布) Whether root-cause analysis is enabled. Changing this field recreates the alert rule.
+* `enable_rca` - (Optional, ForceNew, Computed, Bool, Available since 待发布) Whether root-cause analysis is enabled. Changing this field recreates the alert rule.
 * `digital_employee_name` - (Optional, String, Available since 待发布) Digital employee name. This field can be updated and must be non-empty when `enable_rca = true`. When `enable_rca = false`, set it to an empty string to clear the current name. If omitted, the current or API-provided value is retained.
 
 ## Attributes Reference
@@ -554,16 +554,16 @@ The rca_config supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `created_at` - Creation time (read-only), in ISO 8601 format.
-* `datasource_type` - Data source type (read-only, derived).
-* `notify_strategy_id` - Notification policy ID (read-only, derived).
-* `observe_resource_global_scope` - Indicates whether the rule applies to all resources of this resource type (read-only, derived).
-* `observe_resource_type` - Observable resource type (read-only, derived).
-* `partition_key` - The partition key.
-* `severity_levels` - The severity levels covered by this rule, separated by commas (read-only derived).
-* `status` - Alert status (read-only).
-* `updated_at` - The update time (read-only), in ISO 8601 format.
-* `alert_rule_v2_id` - (Computed) The unique identifier of the alert rule, mapped to a UUID (system-generated).
+* `created_at` - (String) Creation time (read-only), in ISO 8601 format.
+* `datasource_type` - (String) Data source type (read-only, derived).
+* `notify_strategy_id` - (String) Notification policy ID (read-only, derived).
+* `observe_resource_global_scope` - (Bool) Indicates whether the rule applies to all resources of this resource type (read-only, derived).
+* `observe_resource_type` - (String) Observable resource type (read-only, derived).
+* `partition_key` - (String) The partition key.
+* `severity_levels` - (String) The severity levels covered by this rule, separated by commas (read-only derived).
+* `status` - (String) Alert status (read-only).
+* `updated_at` - (String) The update time (read-only), in ISO 8601 format.
+* `alert_rule_v2_id` - (Computed, String) The unique identifier of the alert rule, mapped to a UUID (system-generated).
 
 ## Timeouts
 

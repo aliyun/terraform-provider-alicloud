@@ -41,17 +41,17 @@ output "alicloud_cloud_firewall_tls_inspect_ca_certificate_example_id" {
 
 The following arguments are supported:
 
-* `ca_cert_id` - (Optional) CA certificate ID
+* `ca_cert_id` - (Optional, String) CA certificate ID
 * `page_number` - (Optional) Current page number.
 * `page_size` - (Optional) Number of records per page.
-* `ids` - (Optional, Computed) A list of Tls Inspect Ca Certificate IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Tls Inspect Ca Certificate IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Tls Inspect Ca Certificate IDs.
+* `ids` - (List) A list of Tls Inspect Ca Certificate IDs.
 * `certificates` - A list of Tls Inspect Ca Certificate Entries.
 
 ---
@@ -60,5 +60,5 @@ The following attributes are exported in addition to the arguments listed above:
 
 The certificates supports the following attributes:
 
-* `ca_cert_id` - CA certificate ID
-* `id` - The ID of the resource supplied above.
+* `ca_cert_id` - (String) CA certificate ID
+* `id` - (String) The ID of the resource supplied above.

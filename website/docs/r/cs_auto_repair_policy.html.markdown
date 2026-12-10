@@ -289,9 +289,9 @@ The approved_label supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the auto repair policy, in the format of `<cluster_id>:<policy_id>`.
-* `policy_id` - The ID of the auto repair policy.
-* `type` - The type of the auto repair policy. Valid values: `custom`, `builtin`.
-* `resource_ids` - The IDs of the node pools that the policy is bound to. It is maintained by the server and reflects the bindings configured on the node pools.
+* `policy_id` - (String) The ID of the auto repair policy.
+* `type` - (String) The type of the auto repair policy. Valid values: `custom`, `builtin`.
+* `resource_ids` - (List) The IDs of the node pools that the policy is bound to. It is maintained by the server and reflects the bindings configured on the node pools.
 
 ## Timeouts
 

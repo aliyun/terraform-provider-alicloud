@@ -90,15 +90,15 @@ resource "alicloud_log_ingestion" "example" {
 
 The following arguments are supported:
 
-* `project` - (Required, ForceNew) The name of the log project. It is the only in one Alicloud account.
-* `logstore` - (Required，ForceNew) The name of the target logstore.
-* `ingestion_name` - (Required，ForceNew) Ingestion job name, it can only contain lowercase letters, numbers, dashes `-` and underscores `_`. It must start and end with lowercase letters or numbers, and the name must be 2 to 128 characters long.
-* `display_name` - (Required) The name displayed on the web page.
-* `description` - (Optional) Ingestion job description.
-* `interval` - (Required) Task execution interval, support minute `m`, hour `h`, day `d`, for example 30 minutes `30m`.
-* `run_immediately` - (Required) Whether to run the ingestion job immediately, if false, wait for an interval before starting the ingestion.
-* `time_zone` - (Optional) Which time zone is the log time imported in, e.g. `+0800`.
-* `source` - (Required) Data source and data format details. [Refer to details](https://www.alibabacloud.com/help/en/doc-detail/147819.html).
+* `project` - (Required, ForceNew, String) The name of the log project. It is the only in one Alicloud account.
+* `logstore` - (Required, ForceNew, String) The name of the target logstore.
+* `ingestion_name` - (Required, ForceNew, String) Ingestion job name, it can only contain lowercase letters, numbers, dashes `-` and underscores `_`. It must start and end with lowercase letters or numbers, and the name must be 2 to 128 characters long.
+* `display_name` - (Required, String) The name displayed on the web page.
+* `description` - (Optional, String) Ingestion job description.
+* `interval` - (Required, String) Task execution interval, support minute `m`, hour `h`, day `d`, for example 30 minutes `30m`.
+* `run_immediately` - (Required, Bool) Whether to run the ingestion job immediately, if false, wait for an interval before starting the ingestion.
+* `time_zone` - (Optional, String) Which time zone is the log time imported in, e.g. `+0800`.
+* `source` - (Required, String) Data source and data format details. [Refer to details](https://www.alibabacloud.com/help/en/doc-detail/147819.html).
 
 ## Attributes Reference
 

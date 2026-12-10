@@ -55,15 +55,15 @@ resource "alicloud_oss_bucket_meta_query" "default" {
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the bucket.
+* `bucket` - (Required, ForceNew, String) The name of the bucket.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the metadata index database. The format is mm:ss + TIMEZONE in the YYYY-MM-DDTHH format of RFC 3339. Where YYYY-MM-DD indicates the year, month and day, T indicates the beginning of the time element, HH:mm:ss indicates the hour, minute and second, and TIMEZONE indicates the time zone.
-* `status` - The status of the resource.
+* `create_time` - (String) The creation time of the metadata index database. The format is mm:ss + TIMEZONE in the YYYY-MM-DDTHH format of RFC 3339. Where YYYY-MM-DD indicates the year, month and day, T indicates the beginning of the time element, HH:mm:ss indicates the hour, minute and second, and TIMEZONE indicates the time zone.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

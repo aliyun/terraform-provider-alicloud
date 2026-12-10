@@ -29,7 +29,7 @@ output "first_ecp_instance_types_instance_type" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -43,9 +43,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The instance_types supports the following attributes:
 
-* `instance_type` - The list of available instance type.
-* `default_resolution` - The default resolution of the current instance type.
-* `cpu_core_count` - The cpu core count of the current instance type.
-* `name` - The name of the current instance type.
-* `name_en` - The English name of the current instance type.
-* `instance_type_family` - The family of the current instance type.
+* `instance_type` - (String) The list of available instance type.
+* `default_resolution` - (String) The default resolution of the current instance type.
+* `cpu_core_count` - (Int) The cpu core count of the current instance type.
+* `name` - (String) The name of the current instance type.
+* `name_en` - (String) The English name of the current instance type.
+* `instance_type_family` - (String) The family of the current instance type.

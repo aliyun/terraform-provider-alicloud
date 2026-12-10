@@ -31,12 +31,12 @@ output "nas_protocols_protocol" {
 
 The following arguments are supported:
 
-* `type` - (Required) The file system type. Valid Values: `Performance` and `Capacity`.
-* `zone_id` - (Optional) String to filter results by zone id.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `type` - (Required, String) The file system type. Valid Values: `Performance` and `Capacity`.
+* `zone_id` - (Optional, String) String to filter results by zone id.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `protocols` - A list of supported protocol type..
+* `protocols` - (List) A list of supported protocol type..

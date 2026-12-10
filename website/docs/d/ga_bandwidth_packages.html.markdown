@@ -32,18 +32,18 @@ output "first_ga_bandwidth_package_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Bandwidth Package IDs.
-* `name_regex` - (Optional) A regex string to filter results by Bandwidth Package name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the bandwidth plan. Valid values: `active`, `binded`, `binding`, `finacialLocked`, `init`, `unbinding`, `updating`.
-* `type` - (Optional) The type of the bandwidth plan. Valid values: `Basic`, `CrossDomain`.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List)  A list of Bandwidth Package IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Bandwidth Package name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the bandwidth plan. Valid values: `active`, `binded`, `binding`, `finacialLocked`, `init`, `unbinding`, `updating`.
+* `type` - (Optional, String) The type of the bandwidth plan. Valid values: `Basic`, `CrossDomain`.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Bandwidth Package names.
+* `names` - (List) A list of Bandwidth Package names.
 * `packages` - A list of Ga Bandwidth Packages.
 
 ---
@@ -52,15 +52,15 @@ The following attributes are exported in addition to the arguments listed above:
 
 The packages supports the following attributes:
 
-* `bandwidth` - The bandwidth value of bandwidth packet.
-* `bandwidth_package_id` - The Resource ID of the bandwidth.
-* `bandwidth_package_name` - The name of the bandwidth packet.
-* `bandwidth_type` - The bandwidth type of the bandwidth.
-* `cbn_geographic_region_ida` - Interworking area A of cross domain acceleration package. Only international stations support returning this parameter.
-* `cbn_geographic_region_idb` - Interworking area B of cross domain acceleration package. Only international stations support returning this parameter.
-* `description` - The description of bandwidth package.
-* `expired_time` - Bandwidth package expiration time.
-* `id` - The ID of the Bandwidth Package.
-* `payment_type` - The payment type of the bandwidth.
-* `status` - The status of the bandwidth plan.
-* `type` - The type of the bandwidth packet. China station only supports return to basic.
+* `bandwidth` - (Int) The bandwidth value of bandwidth packet.
+* `bandwidth_package_id` - (String) The Resource ID of the bandwidth.
+* `bandwidth_package_name` - (String) The name of the bandwidth packet.
+* `bandwidth_type` - (String) The bandwidth type of the bandwidth.
+* `cbn_geographic_region_ida` - (String) Interworking area A of cross domain acceleration package. Only international stations support returning this parameter.
+* `cbn_geographic_region_idb` - (String) Interworking area B of cross domain acceleration package. Only international stations support returning this parameter.
+* `description` - (String) The description of bandwidth package.
+* `expired_time` - (String) Bandwidth package expiration time.
+* `id` - (String) The ID of the Bandwidth Package.
+* `payment_type` - (String) The payment type of the bandwidth.
+* `status` - (String) The status of the bandwidth plan.
+* `type` - (String) The type of the bandwidth packet. China station only supports return to basic.

@@ -108,6 +108,12 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  DataSourceAutoRepairPolicies,
 			},
 		},
+		ListResources: []conns.ListResource{
+			{
+				TypeName: "alicloud_cs_kubernetes_addon",
+				Factory:  NewCSKubernetesAddonListResource,
+			},
+		},
 		EphemeralResources: []conns.EphemeralResource{
 			{
 				TypeName: "alicloud_cs_cluster_credential",

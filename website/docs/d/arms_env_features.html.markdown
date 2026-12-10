@@ -112,16 +112,16 @@ output "arms_env_features_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of ARMS Env Feature IDs.
-* `name_regex` - (Optional) A regex string to filter results by ARMS Env Feature name.
-* `environment_id` - (Required) The ID of the environment instance.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of ARMS Env Feature IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by ARMS Env Feature name.
+* `environment_id` - (Required, String) The ID of the environment instance.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of ARMS Env Feature names.
+* `names` - (List) A list of ARMS Env Feature names.
 * `features` - A list of ARMS Env Features.
 
 ---
@@ -130,9 +130,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The features supports the following attributes:
 
-* `id` - The ID of the Env Feature. It formats as `<environment_id>:<env_feature_name>`.
-* `aliyun_lang` - The language.
-* `env_feature_name` - The name of the feature.
-* `environment_id` - The ID of the environment instance.
-* `feature_version` - The version of the feature.
-* `status` - The status of the feature.
+* `id` - (String) The ID of the Env Feature. It formats as `<environment_id>:<env_feature_name>`.
+* `aliyun_lang` - (String) The language.
+* `env_feature_name` - (String) The name of the feature.
+* `environment_id` - (String) The ID of the environment instance.
+* `feature_version` - (String) The version of the feature.
+* `status` - (String) The status of the feature.

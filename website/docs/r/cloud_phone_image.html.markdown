@@ -71,15 +71,15 @@ resource "alicloud_cloud_phone_image" "default" {
 
 The following arguments are supported:
 
-* `image_name` - (Required) The image name.
-* `instance_id` - (Required) The instance ID.
+* `image_name` - (Required, String) The image name.
+* `instance_id` - (Required, String) The instance ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `status` - The status of the mirror.
+* `status` - (String) The status of the mirror.
 
 ## Timeouts
 

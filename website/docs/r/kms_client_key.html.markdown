@@ -50,18 +50,18 @@ resource "alicloud_kms_client_key" "default" {
 
 The following arguments are supported:
 
-* `aap_name` - (Required, ForceNew) ClientKey's parent Application Access Point name.
-* `not_after` - (Optional, ForceNew) The ClientKey expiration time. Example: "2027-08-10 T08:03:30Z".
-* `not_before` - (Optional, ForceNew) The valid start time of the ClientKey. Example: "2022-08-10 T08:03:30Z".
-* `password` - (Required, ForceNew) To enhance security, set a password for the downloaded Client Key,When an application accesses KMS, you must use the ClientKey content and this password to initialize the SDK client.
-* `private_key_data_file` - (Optional, ForceNew) The name of file that can save access key id and access key secret. Strongly suggest you to specified it when you creating access key, otherwise, you wouldn't get its secret ever.
+* `aap_name` - (Required, ForceNew, String) ClientKey's parent Application Access Point name.
+* `not_after` - (Optional, ForceNew, String) The ClientKey expiration time. Example: "2027-08-10 T08:03:30Z".
+* `not_before` - (Optional, ForceNew, String) The valid start time of the ClientKey. Example: "2022-08-10 T08:03:30Z".
+* `password` - (Required, ForceNew, Sensitive, String) To enhance security, set a password for the downloaded Client Key,When an application accesses KMS, you must use the ClientKey content and this password to initialize the SDK client.
+* `private_key_data_file` - (Optional, ForceNew, String) The name of file that can save access key id and access key secret. Strongly suggest you to specified it when you creating access key, otherwise, you wouldn't get its secret ever.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Create timestamp, e.g. "2022-08-10T08:03:30Z".
+* `create_time` - (String) Create timestamp, e.g. "2022-08-10T08:03:30Z".
 
 ## Timeouts
 

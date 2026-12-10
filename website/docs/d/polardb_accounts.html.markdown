@@ -73,14 +73,14 @@ output "account" {
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required) The polarDB cluster ID.
-* `name_regex` - (Optional) A regex string to filter results by account name.
+* `db_cluster_id` - (Required, String) The polarDB cluster ID.
+* `name_regex` - (Optional, String) A regex string to filter results by account name.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - Account name of the cluster.
+* `names` - (List) Account name of the cluster.
 * `accounts` - A list of PolarDB cluster accounts.
 
 ---
@@ -89,11 +89,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The accounts supports the following attributes:
 
-* `account_description` - Account description.
-* `account_lock_state` - Account lock state, Valid values are `Lock`, `UnLock`.
-* `account_name` - Account name.
-* `account_status` - Cluster address type. `Cluster`: the default address of the Cluster. `Primary`: Primary address. `Custom`: Custom cluster addresses.
-* `account_type` - Account type, Valid values are `Normal`, `Super`.
+* `account_description` - (String) Account description.
+* `account_lock_state` - (String) Account lock state, Valid values are `Lock`, `UnLock`.
+* `account_name` - (String) Account name.
+* `account_status` - (String) Cluster address type. `Cluster`: the default address of the Cluster. `Primary`: Primary address. `Custom`: Custom cluster addresses.
+* `account_type` - (String) Account type, Valid values are `Normal`, `Super`.
 * `database_privileges` - A list of database privilege. Each element contains the following attributes.
 
 ---
@@ -102,5 +102,5 @@ The accounts supports the following attributes:
 
 The database_privileges supports the following attributes:
 
-* `account_privilege` - Account privilege of database
-* `db_name` - The account owned database name
+* `account_privilege` - (String) Account privilege of database
+* `db_name` - (String) The account owned database name

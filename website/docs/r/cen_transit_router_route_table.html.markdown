@@ -45,20 +45,20 @@ resource "alicloud_cen_transit_router_route_table" "example" {
 
 The following arguments are supported:
 
-* `transit_router_id` - (Required, ForceNew) The ID of the transit router.
-* `transit_router_route_table_name` - (Optional) The name of the transit router route table.
-* `transit_router_route_table_description` - (Optional) The description of the transit router route table.
-* `tags` - (Optional, Available since v1.201.0) A mapping of tags to assign to the resource.
-* `dry_run` - (Optional) The dry run.
+* `transit_router_id` - (Required, ForceNew, String) The ID of the transit router.
+* `transit_router_route_table_name` - (Optional, String) The name of the transit router route table.
+* `transit_router_route_table_description` - (Optional, Computed, String) The description of the transit router route table.
+* `tags` - (Optional, Map, Available since v1.201.0) A mapping of tags to assign to the resource.
+* `dry_run` - (Optional, Bool) The dry run.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - ID of the resource, It is formatted to `<transit_router_id>:<transit_router_route_table_id>`.
-* `status` - The associating status of the Transit Router.
-* `transit_router_route_table_id` - The id of the transit router route table.
-* `transit_router_route_table_type` - The type of the transit router route table. Valid values: `Custom`, `System`.
+* `status` - (String) The associating status of the Transit Router.
+* `transit_router_route_table_id` - (String) The id of the transit router route table.
+* `transit_router_route_table_type` - (String) The type of the transit router route table. Valid values: `Custom`, `System`.
 
 ## Timeouts
 

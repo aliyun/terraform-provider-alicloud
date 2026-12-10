@@ -39,12 +39,12 @@ output "arms_prometheis_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of Service Instance IDs.
-* `name_regex` - (Optional) A regex string to filter results by Service Instance name.
-* `status` - (Optional) The status of the Service Instance. Valid Values: `Created`, `Deploying`, `DeployedFailed`, `Deployed`, `Upgrading`, `Deleting`, `Deleted`, `DeletedFailed`.
+* `ids` - (Optional, Computed, List) A list of Service Instance IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Service Instance name.
+* `status` - (Optional, String) The status of the Service Instance. Valid Values: `Created`, `Deploying`, `DeployedFailed`, `Deployed`, `Upgrading`, `Deleting`, `Deleted`, `DeletedFailed`.
 * `filter` - (Optional) The conditions that are used to filter. See [`filter`](#filter) below.
-* `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `tags` - (Optional, ForceNew, Map) A mapping of tags to assign to the resource.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ---
 
@@ -52,14 +52,14 @@ The following arguments are supported:
 
 The filter supports the following:
 
-* `name` - (Optional) The name of the filter. Valid Values: `Name`, `ServiceInstanceName`, `ServiceInstanceId`, `ServiceId`, `Version`, `Status`, `DeployType`, `ServiceType`, `OperationStartTimeBefore`, `OperationStartTimeAfter`, `OperationEndTimeBefore`, `OperationEndTimeAfter`, `OperatedServiceInstanceId`, `OperationServiceInstanceId`, `EnableInstanceOps`.
-* `value` - (Optional) Set of values that are accepted for the given field.
+* `name` - (Optional, String) The name of the filter. Valid Values: `Name`, `ServiceInstanceName`, `ServiceInstanceId`, `ServiceId`, `Version`, `Status`, `DeployType`, `ServiceType`, `OperationStartTimeBefore`, `OperationStartTimeAfter`, `OperationEndTimeBefore`, `OperationEndTimeAfter`, `OperatedServiceInstanceId`, `OperationServiceInstanceId`, `EnableInstanceOps`.
+* `value` - (Optional, List) Set of values that are accepted for the given field.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Service Instance names.
+* `names` - (List) A list of Service Instance names.
 * `service_instances` - A list of Service Instances.
 
 ---
@@ -68,20 +68,20 @@ The following attributes are exported in addition to the arguments listed above:
 
 The service_instances supports the following attributes:
 
-* `id` - The ID of the Service Instance.
-* `service_instance_id` - The ID of the Service Instance.
-* `service_instance_name` - The name of the Service Instance.
-* `parameters` - The parameters entered by the deployment service instance.
-* `enable_instance_ops` - Whether the service instance has the O&M function.
-* `template_name` - The name of the template.
-* `operation_start_time` - The start time of O&M.
-* `operation_end_time` - The end time of O&M.
-* `resources` - The list of imported resources.
-* `operated_service_instance_id` - The ID of the imported service instance.
-* `source` - The source of the Service Instance.
+* `id` - (String) The ID of the Service Instance.
+* `service_instance_id` - (String) The ID of the Service Instance.
+* `service_instance_name` - (String) The name of the Service Instance.
+* `parameters` - (String) The parameters entered by the deployment service instance.
+* `enable_instance_ops` - (Bool) Whether the service instance has the O&M function.
+* `template_name` - (String) The name of the template.
+* `operation_start_time` - (String) The start time of O&M.
+* `operation_end_time` - (String) The end time of O&M.
+* `resources` - (String) The list of imported resources.
+* `operated_service_instance_id` - (String) The ID of the imported service instance.
+* `source` - (String) The source of the Service Instance.
 * `service` - Service details.
-* `tags` - The tag of the Service Instance.
-* `status` - The status of the Service Instance.
+* `tags` - (Map) The tag of the Service Instance.
+* `status` - (String) The status of the Service Instance.
 
 ---
 
@@ -89,16 +89,16 @@ The service_instances supports the following attributes:
 
 The service supports the following attributes:
 
-* `service_id` - The id of the service.
-* `service_type` - The type of the service.
-* `deploy_type` - The type of the deployment.
-* `supplier_name` - The name of the supplier.
-* `supplier_url` - The url of the supplier.
-* `publish_time` - The time of publish.
-* `version` - The version of the service.
-* `version_name` - The version name of the service.
+* `service_id` - (String) The id of the service.
+* `service_type` - (String) The type of the service.
+* `deploy_type` - (String) The type of the deployment.
+* `supplier_name` - (String) The name of the supplier.
+* `supplier_url` - (String) The url of the supplier.
+* `publish_time` - (String) The time of publish.
+* `version` - (String) The version of the service.
+* `version_name` - (String) The version name of the service.
 * `service_infos` - Service information.
-* `status` - The status of the service.
+* `status` - (String) The status of the service.
 
 ---
 
@@ -106,7 +106,7 @@ The service supports the following attributes:
 
 The service_infos supports the following attributes:
 
-* `name` - The name of the service.
-* `short_description` - The short description of the service.
-* `image` - The image of the service.
-* `locale` - The locale of the service.
+* `name` - (String) The name of the service.
+* `short_description` - (String) The short description of the service.
+* `image` - (String) The image of the service.
+* `locale` - (String) The locale of the service.

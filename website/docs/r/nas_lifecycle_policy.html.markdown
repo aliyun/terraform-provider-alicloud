@@ -46,11 +46,11 @@ resource "alicloud_nas_lifecycle_policy" "example" {
 
 The following arguments are supported:
 
-* `file_system_id` - (Required, ForceNew) The ID of the file system.
-* `lifecycle_policy_name` - (Required, ForceNew) The name of the lifecycle management policy.
-* `lifecycle_rule_name` - (Required) The rules in the lifecycle management policy. Valid values: `DEFAULT_ATIME_14`, `DEFAULT_ATIME_30`, `DEFAULT_ATIME_60`, `DEFAULT_ATIME_90`.
-* `paths` - (Required, ForceNew) The absolute path of the directory for which the lifecycle management policy is configured. Set a maximum of `10` path. The path value must be prefixed by a forward slash (/) and must be an existing path in the mount target.
-* `storage_type` - (Required, ForceNew) The storage type of the data that is dumped to the IA storage medium. Valid values: `InfrequentAccess`.
+* `file_system_id` - (Required, ForceNew, String) The ID of the file system.
+* `lifecycle_policy_name` - (Required, ForceNew, String) The name of the lifecycle management policy.
+* `lifecycle_rule_name` - (Required, String) The rules in the lifecycle management policy. Valid values: `DEFAULT_ATIME_14`, `DEFAULT_ATIME_30`, `DEFAULT_ATIME_60`, `DEFAULT_ATIME_90`.
+* `paths` - (Required, ForceNew, List) The absolute path of the directory for which the lifecycle management policy is configured. Set a maximum of `10` path. The path value must be prefixed by a forward slash (/) and must be an existing path in the mount target.
+* `storage_type` - (Required, ForceNew, String) The storage type of the data that is dumped to the IA storage medium. Valid values: `InfrequentAccess`.
 
 ## Attributes Reference
 

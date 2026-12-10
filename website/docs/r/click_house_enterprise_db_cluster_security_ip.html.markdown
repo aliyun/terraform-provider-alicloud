@@ -83,9 +83,9 @@ resource "alicloud_click_house_enterprise_db_cluster_security_ip" "default" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The cluster ID.
-* `group_name` - (Required, ForceNew) The whitelist name.
-* `security_ip_list` - (Required) The IP address list under the whitelist group.
+* `db_instance_id` - (Required, ForceNew, String) The cluster ID.
+* `group_name` - (Required, ForceNew, String) The whitelist name.
+* `security_ip_list` - (Required, String) The IP address list under the whitelist group.
 
 ## Attributes Reference
 

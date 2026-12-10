@@ -223,43 +223,43 @@ resource "alicloud_gpdb_hadoop_data_source" "default" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The instance ID.
+* `db_instance_id` - (Required, ForceNew, String) The instance ID.
 
-* `data_source_description` - (Optional) Data Source Description
-* `data_source_name` - (Optional, ForceNew) Data Source Name
-* `data_source_type` - (Optional) The type of the data source. Valid values:
+* `data_source_description` - (Optional, String) Data Source Description
+* `data_source_name` - (Optional, ForceNew, String) Data Source Name
+* `data_source_type` - (Optional, String) The type of the data source. Valid values:
 
   * mysql
   - postgresql
 
   * hdfs
   - hive
-* `emr_instance_id` - (Optional) The ID of the Emr instance.
-* `hadoop_core_conf` - (Optional) The string that specifies the content of the Hadoop core-site.xml file.
+* `emr_instance_id` - (Optional, String) The ID of the Emr instance.
+* `hadoop_core_conf` - (Optional, String) The string that specifies the content of the Hadoop core-site.xml file.
 
-* `hadoop_create_type` - (Optional) The type of the external service. Valid values:
+* `hadoop_create_type` - (Optional, String) The type of the external service. Valid values:
   - emr: E-MapReduce (EMR) Hadoop cluster.
   - selfCreate: self-managed Hadoop cluster.
 
-* `hadoop_hosts_address` - (Optional) The IP address and hostname of the Hadoop cluster (data source) in the /etc/hosts file.
+* `hadoop_hosts_address` - (Optional, String) The IP address and hostname of the Hadoop cluster (data source) in the /etc/hosts file.
 
-* `hdfs_conf` - (Optional) The string that specifies the content of the Hadoop hdfs-site.xml file. This parameter must be specified when DataSourceType is set to HDFS.
+* `hdfs_conf` - (Optional, String) The string that specifies the content of the Hadoop hdfs-site.xml file. This parameter must be specified when DataSourceType is set to HDFS.
 
-* `hive_conf` - (Optional) The string that specifies the content of the Hadoop hive-site.xml file. This parameter must be specified when DataSourceType is set to Hive.
+* `hive_conf` - (Optional, String) The string that specifies the content of the Hadoop hive-site.xml file. This parameter must be specified when DataSourceType is set to Hive.
 
-* `map_reduce_conf` - (Optional) The content of the Hadoop mapred-site.xml file. This parameter must be specified when DataSourceType is set to HDFS.
+* `map_reduce_conf` - (Optional, String) The content of the Hadoop mapred-site.xml file. This parameter must be specified when DataSourceType is set to HDFS.
 
-* `yarn_conf` - (Optional) The string that specifies the content of the Hadoop yarn-site.xml file. This parameter must be specified when DataSourceType is set to HDFS.
+* `yarn_conf` - (Optional, String) The string that specifies the content of the Hadoop yarn-site.xml file. This parameter must be specified when DataSourceType is set to HDFS.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<db_instance_id>:<data_source_id>`.
-* `create_time` - Creation time
-* `data_source_id` - The data source ID.
+* `create_time` - (String) Creation time
+* `data_source_id` - (Int) The data source ID.
 
-* `status` - Data Source Status
+* `status` - (String) Data Source Status
 
 ## Timeouts
 

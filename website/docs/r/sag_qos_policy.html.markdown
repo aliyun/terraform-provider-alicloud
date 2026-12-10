@@ -63,17 +63,17 @@ resource "alicloud_sag_qos_policy" "default" {
 
 The following arguments are supported:
 
-* `qos_id` - (Required) The instance ID of the QoS policy to which the quintuple rule is created.
-* `name` - (Optional) The name of the QoS policy.
-* `description` - (Optional) The description of the QoS policy.
-* `priority` - (Required) The priority of the quintuple rule. A smaller value indicates a higher priority. If the priorities of two quintuple rules are the same, the rule created earlier is applied first.Value range: 1 to 7.
-* `ip_protocol` - (Required) The transport layer protocol.
-* `source_cidr` - (Required) The source CIDR block.
-* `source_port_range` - (Required) The source port range of the transport layer.
-* `dest_cidr` - (Required) The destination CIDR block.
-* `dest_port_range` - (Required) The destination port range.
-* `start_time` - (Optional) The time when the quintuple rule takes effect.
-* `end_time` - (Optional) The expiration time of the quintuple rule.
+* `qos_id` - (Required, String) The instance ID of the QoS policy to which the quintuple rule is created.
+* `name` - (Optional, String) The name of the QoS policy.
+* `description` - (Optional, String) The description of the QoS policy.
+* `priority` - (Required, Int) The priority of the quintuple rule. A smaller value indicates a higher priority. If the priorities of two quintuple rules are the same, the rule created earlier is applied first.Value range: 1 to 7.
+* `ip_protocol` - (Required, String) The transport layer protocol.
+* `source_cidr` - (Required, String) The source CIDR block.
+* `source_port_range` - (Required, String) The source port range of the transport layer.
+* `dest_cidr` - (Required, String) The destination CIDR block.
+* `dest_port_range` - (Required, String) The destination port range.
+* `start_time` - (Optional, String) The time when the quintuple rule takes effect.
+* `end_time` - (Optional, String) The expiration time of the quintuple rule.
 
 ## Attributes Reference
 

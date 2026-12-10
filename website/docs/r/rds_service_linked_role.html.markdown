@@ -37,16 +37,16 @@ resource "alicloud_rds_service_linked_role" "default" {
 
 The following arguments are supported:
 
-* `service_name` - (Required, ForceNew) The product name for SLR. RDS can automatically create the following service-linked roles: `AliyunServiceRoleForRdsPgsqlOnEcs`, `AliyunServiceRoleForRDSProxyOnEcs`.
+* `service_name` - (Required, ForceNew, String) The product name for SLR. RDS can automatically create the following service-linked roles: `AliyunServiceRoleForRdsPgsqlOnEcs`, `AliyunServiceRoleForRDSProxyOnEcs`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Service Linked Role. The value formats as `<service_name>`.
-* `role_name` - The name of the role.
-* `role_id` - The ID of the role.
-* `arn` - The Alibaba Cloud Resource Name (ARN) of the role.
+* `role_name` - (String) The name of the role.
+* `role_id` - (String) The ID of the role.
+* `arn` - (String) The Alibaba Cloud Resource Name (ARN) of the role.
 
 ## Import
 

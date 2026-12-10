@@ -55,11 +55,11 @@ to create logtail config, machine group, install logtail on ECS instances and jo
 
 The following arguments are supported:
 
-* `project` - (Required, ForceNew) The project name to the machine group belongs.
-* `name` - (Required, ForceNew) The machine group name, which is unique in the same project.
-* `identify_type` - (Optional) The machine identification type, including IP and user-defined identity. Valid values are "ip" and "userdefined". Default value: `ip`.
-* `identify_list`- (Required) The specific machine identification, which can be an IP address or user-defined identity.
-* `topic` - (Optional) The topic of a machine group.
+* `project` - (Required, ForceNew, String) The project name to the machine group belongs.
+* `name` - (Required, ForceNew, String) The machine group name, which is unique in the same project.
+* `identify_type` - (Optional, String) The machine identification type, including IP and user-defined identity. Valid values are "ip" and "userdefined". Default value: `ip`.
+* `identify_list`- (Required, Set) The specific machine identification, which can be an IP address or user-defined identity.
+* `topic` - (Optional, String) The topic of a machine group.
 
 ## Attributes Reference
 

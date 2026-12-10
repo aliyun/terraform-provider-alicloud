@@ -138,19 +138,19 @@ resource "alicloud_vpn_route_entry" "default" {
 
 The following arguments are supported:
 
-* `vpn_gateway_id` - (Required, ForceNew) The id of the vpn gateway.
-* `next_hop` - (Required, ForceNew) The next hop of the destination route.
-* `publish_vpc` - (Required) Whether to issue the destination route to the VPC.
-* `route_dest` - (Required, ForceNew) The destination network segment of the destination route.
-* `weight` - (Required) The value should be 0 or 100.
+* `vpn_gateway_id` - (Required, ForceNew, String) The id of the vpn gateway.
+* `next_hop` - (Required, ForceNew, String) The next hop of the destination route.
+* `publish_vpc` - (Required, Bool) Whether to issue the destination route to the VPC.
+* `route_dest` - (Required, ForceNew, String) The destination network segment of the destination route.
+* `weight` - (Required, Int) The value should be 0 or 100.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The combination id of the vpn route entry.
-* `route_entry_type` - (Available since v1.161.0) The type of the vpn route entry.
-* `status` - (Available since v1.161.0) The status of the vpn route entry.
+* `route_entry_type` - (String, Available since v1.161.0) The type of the vpn route entry.
+* `status` - (String, Available since v1.161.0) The status of the vpn route entry.
 
 ## Timeouts
 

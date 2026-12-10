@@ -103,12 +103,12 @@ resource "alicloud_rds_db_instance_endpoint" "default" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The ID of the instance.
-* `vpc_id` - (Required) The virtual private cloud (VPC) ID of the internal endpoint.
-* `vswitch_id` - (Required) The vSwitch ID of the internal endpoint.
-* `connection_string_prefix` - (Required) The IP address of the internal endpoint.
-* `port` - (Required) The port number of the internal endpoint. You can specify the port number for the internal endpoint.Valid values: `3000` to `5999`.
-* `db_instance_endpoint_description` - (Optional) The user-defined description of the endpoint.
+* `db_instance_id` - (Required, ForceNew, String) The ID of the instance.
+* `vpc_id` - (Required, String) The virtual private cloud (VPC) ID of the internal endpoint.
+* `vswitch_id` - (Required, String) The vSwitch ID of the internal endpoint.
+* `connection_string_prefix` - (Required, String) The IP address of the internal endpoint.
+* `port` - (Required, String) The port number of the internal endpoint. You can specify the port number for the internal endpoint.Valid values: `3000` to `5999`.
+* `db_instance_endpoint_description` - (Optional, Computed, String) The user-defined description of the endpoint.
 * `node_items` - (Required) The information about the node that is configured for the endpoint.  It contains two sub-fields(`node_id` and weight). See [`node_items`](#node_items) below.
 
 ---
@@ -117,19 +117,19 @@ The following arguments are supported:
 
 The node_items mapping supports the following:
 
-* `node_id` - (Required) The ID of the node.
-* `weight` - (Required) The weight of the node. Read requests are distributed based on the weight.Valid values: `0` to `100`.
+* `node_id` - (Required, String) The ID of the node.
+* `weight` - (Required, Int) The weight of the node. Read requests are distributed based on the weight.Valid values: `0` to `100`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of endpoint.The value formats as `<db_instance_id>:<db_instance_endpoint_id>`.
-* `private_ip_address` - The IP address of the internal endpoint.
-* `connection_string` - The internal endpoint.
-* `db_instance_endpoint_type` - The type of the endpoint.
-* `ip_type` - The type of the IP address.
-* `db_instance_endpoint_id` - The Endpoint ID of the instance.
+* `private_ip_address` - (String) The IP address of the internal endpoint.
+* `connection_string` - (String) The internal endpoint.
+* `db_instance_endpoint_type` - (String) The type of the endpoint.
+* `ip_type` - (String) The type of the IP address.
+* `db_instance_endpoint_id` - (String) The Endpoint ID of the instance.
 
 ## Timeouts
 

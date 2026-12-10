@@ -55,18 +55,18 @@ resource "alicloud_esa_url_observation" "default" {
 
 The following arguments are supported:
 
-* `sdk_type` - (Required) SDK integration mode. Value:
+* `sdk_type` - (Required, String) SDK integration mode. Value:
   - `automatic`: automatic integration.
   - `manual`: manual integration.
-* `site_id` - (Required, ForceNew) The site ID.
-* `url` - (Required, ForceNew) The URL of the page to monitor.
+* `site_id` - (Required, ForceNew, String) The site ID.
+* `url` - (Required, ForceNew, String) The URL of the page to monitor.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<config_id>`.
-* `config_id` - Config Id
+* `config_id` - (Int) Config Id
 
 ## Timeouts
 

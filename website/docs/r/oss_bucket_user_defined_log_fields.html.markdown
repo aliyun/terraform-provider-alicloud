@@ -57,9 +57,9 @@ resource "alicloud_oss_bucket_user_defined_log_fields" "default" {
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the bucket.
-* `header_set` - (Optional) Container for custom request header configuration information.
-* `param_set` - (Optional) Container for custom request parameters configuration information.
+* `bucket` - (Required, ForceNew, String) The name of the bucket.
+* `header_set` - (Optional, Set) Container for custom request header configuration information.
+* `param_set` - (Optional, Set) Container for custom request parameters configuration information.
 
 ## Attributes Reference
 

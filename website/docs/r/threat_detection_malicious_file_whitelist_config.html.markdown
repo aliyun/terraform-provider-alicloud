@@ -46,21 +46,21 @@ resource "alicloud_threat_detection_malicious_file_whitelist_config" "default" {
 
 The following arguments are supported:
 
-* `event_name` - (Optional) The name of the security alert associated with the representative rule.
-* `field` - (Optional) Represents the alarm associated with the resource and the white field.
-* `field_value` - (Optional) Represents the whiteout target value in effect for the resource.
-* `operator` - (Optional) The decision operator in effect on behalf of the resource.
-* `source` - (Optional, ForceNew) Business Source:
+* `event_name` - (Optional, String) The name of the security alert associated with the representative rule.
+* `field` - (Optional, String) Represents the alarm associated with the resource and the white field.
+* `field_value` - (Optional, String) Represents the whiteout target value in effect for the resource.
+* `operator` - (Optional, String) The decision operator in effect on behalf of the resource.
+* `source` - (Optional, ForceNew, String) Business Source:
   - agentless: agentless detection.
-* `target_type` - (Optional) The type of target in effect on behalf of the resource.
-* `target_value` - (Optional) Represents the specific value of the target type in effect for the resource.
+* `target_type` - (Optional, String) The type of target in effect on behalf of the resource.
+* `target_value` - (Optional, String) Represents the specific value of the target type in effect for the resource.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource.
+* `create_time` - (String) The creation time of the resource.
 
 ## Timeouts
 

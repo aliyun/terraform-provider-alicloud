@@ -57,30 +57,30 @@ resource "alicloud_cen_flowlog" "default" {
 
 The following arguments are supported:
 
-* `cen_id` - (Required, ForceNew) cen id
-* `description` - (Optional) The description of the flowlog.
-* `flow_log_name` - (Optional) The name of the flowlog.
+* `cen_id` - (Required, ForceNew, String) cen id
+* `description` - (Optional, String) The description of the flowlog.
+* `flow_log_name` - (Optional, String) The name of the flowlog.
 * `interval` - (Optional, Int, Available since v1.235.0) The duration of the capture window for the flow log to capture traffic. Unit: seconds. Valid values: `60` or `600`. The default value is `600`.
-* `log_format_string` - (Optional, ForceNew, Available since v1.235.0) Log Format
-* `log_store_name` - (Required, ForceNew) The LogStore that stores the flowlog.
-* `project_name` - (Required, ForceNew) The Project that stores the flowlog.
-* `status` - (Optional, Computed) The status of the flow log. Valid values:
+* `log_format_string` - (Optional, ForceNew, String, Available since v1.235.0) Log Format
+* `log_store_name` - (Required, ForceNew, String) The LogStore that stores the flowlog.
+* `project_name` - (Required, ForceNew, String) The Project that stores the flowlog.
+* `status` - (Optional, Computed, String) The status of the flow log. Valid values:
   - `Active`: started.
   - `InActive`: not started.
 * `tags` - (Optional, Map, Available since v1.235.0) The tag of the resource
-* `transit_router_attachment_id` - (Optional, ForceNew, Available since v1.235.0) Cross-region Connection ID or VBR connection ID.
+* `transit_router_attachment_id` - (Optional, ForceNew, String, Available since v1.235.0) Cross-region Connection ID or VBR connection ID.
 
   -> **NOTE:**  This parameter is required.
 
-* `transit_router_id` - (Optional, ForceNew, Available since v1.235.0) Transit Router ID
+* `transit_router_id` - (Optional, ForceNew, String, Available since v1.235.0) Transit Router ID
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - CreateTime
-* `region_id` - region id
+* `create_time` - (String) CreateTime
+* `region_id` - (String) region id
 
 ## Timeouts
 

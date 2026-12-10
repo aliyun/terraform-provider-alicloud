@@ -56,17 +56,17 @@ Enterprise users: Up to 10 mailing addresses can be deleted within a month.
 
 The following arguments are supported:
 
-* `account_name` - (Required, ForceNew) The sender address. The email address must be filled in the format of account@domain, and only lowercase letters or numbers can be used.
-* `password` - (Optional) Account password. The password must be length 10-20 string, contains numbers, uppercase letters, lowercase letters at the same time.
-* `reply_address` - (Optional) Return address.
-* `sendtype` - (Required, ForceNew) Account type. Valid values: `batch`, `trigger`.
+* `account_name` - (Required, ForceNew, String) The sender address. The email address must be filled in the format of account@domain, and only lowercase letters or numbers can be used.
+* `password` - (Optional, Sensitive, String) Account password. The password must be length 10-20 string, contains numbers, uppercase letters, lowercase letters at the same time.
+* `reply_address` - (Optional, String) Return address.
+* `sendtype` - (Required, ForceNew, String) Account type. Valid values: `batch`, `trigger`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Mail Address.
-* `status` - Account Status freeze: 1, normal: 0.
+* `status` - (String) Account Status freeze: 1, normal: 0.
 
 ## Import
 

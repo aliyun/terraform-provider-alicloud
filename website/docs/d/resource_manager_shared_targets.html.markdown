@@ -55,10 +55,10 @@ output "second_resource_manager_shared_target_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Shared Target IDs.
-* `resource_share_id` - (Optional) The resource share ID of resource manager.
-* `status` - (Optional) The status of share resource. Valid values: `Associated`, `Associating`, `Disassociated`, `Disassociating` and `Failed`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Shared Target IDs.
+* `resource_share_id` - (Optional, String) The resource share ID of resource manager.
+* `status` - (Optional, String) The status of share resource. Valid values: `Associated`, `Associating`, `Disassociated`, `Disassociating` and `Failed`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -72,7 +72,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The targets supports the following attributes:
 
-* `id` - The ID of the Shared Target.
-* `target_id` - The ID of the Shared Target.
-* `resource_share_id` - The resource shared ID of resource manager.
-* `status` - The status of shared target.
+* `id` - (String) The ID of the Shared Target.
+* `target_id` - (String) The ID of the Shared Target.
+* `resource_share_id` - (String) The resource shared ID of resource manager.
+* `status` - (String) The status of shared target.

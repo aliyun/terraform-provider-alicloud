@@ -35,7 +35,7 @@ output "slave_id" {
 The following arguments are supported:
 
 * `support_multicast` - (Optional, Bool, Available since v1.225.0) Specifies whether to query only the zones in which the multicast feature is supported.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -49,7 +49,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The resources supports the following attributes:
 
-* `support_multicast` - (Available since v1.225.0) Indicates whether the zone supports the multicast feature.
-* `master_zones` - The list of primary zones.
-* `slave_zones` - The list of secondary zones.
-* `available_zones` - (Available since v1.225.0) The list of available zones.
+* `support_multicast` - (Bool, Available since v1.225.0) Indicates whether the zone supports the multicast feature.
+* `master_zones` - (List) The list of primary zones.
+* `slave_zones` - (List) The list of secondary zones.
+* `available_zones` - (List, Available since v1.225.0) The list of available zones.

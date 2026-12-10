@@ -48,7 +48,7 @@ resource "alicloud_ecs_disk_default_kms_key" "default" {
 
 The following arguments are supported:
 
-* `kms_key_id` - (Required) The ID of the KMS key.
+* `kms_key_id` - (Required, String) The ID of the KMS key.
 
 ## Attributes Reference
 

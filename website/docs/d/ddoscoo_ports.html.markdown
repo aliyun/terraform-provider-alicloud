@@ -32,11 +32,11 @@ output "first_ddoscoo_port_id" {
 
 The following arguments are supported:
 
-* `frontend_port` - (Optional) The forwarding port.
-* `frontend_protocol` - (Optional) The forwarding protocol. Valid values `tcp` and `udp`.
-* `ids` - (Optional, Computed)  A list of Port IDs.
-* `instance_id` - (Required) The DdosCoo instance ID.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `frontend_port` - (Optional, String) The forwarding port.
+* `frontend_protocol` - (Optional, String) The forwarding protocol. Valid values `tcp` and `udp`.
+* `ids` - (Optional, Computed, List)  A list of Port IDs.
+* `instance_id` - (Required, String) The DdosCoo instance ID.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -50,9 +50,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The ports supports the following attributes:
 
-* `backend_port` - The source station port.
-* `frontend_port` - The forwarding port.
-* `frontend_protocol` - The forwarding protocol.
-* `instance_id` - The Ddoscoo instance ID.
-* `id` - The ID of the Port.
-* `real_servers` - List of source IP addresses.
+* `backend_port` - (String) The source station port.
+* `frontend_port` - (String) The forwarding port.
+* `frontend_protocol` - (String) The forwarding protocol.
+* `instance_id` - (String) The Ddoscoo instance ID.
+* `id` - (String) The ID of the Port.
+* `real_servers` - (List) List of source IP addresses.

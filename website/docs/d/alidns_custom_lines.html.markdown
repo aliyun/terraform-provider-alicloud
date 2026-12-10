@@ -31,18 +31,18 @@ output "alidns_custom_line_id_1" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, Computed)  A list of Custom Line IDs.
-* `domain_name` - (Required)  The Domain name.
-* `lang` - (Optional) The lang.
-* `name_regex` - (Optional) A regex string to filter results by Custom Line name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List)  A list of Custom Line IDs.
+* `domain_name` - (Required, String)  The Domain name.
+* `lang` - (Optional, String) The lang.
+* `name_regex` - (Optional, String) A regex string to filter results by Custom Line name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Custom Line names.
+* `names` - (List) A list of Custom Line names.
 * `lines` - A list of Alidns Custom Lines.
 
 ---
@@ -51,11 +51,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The lines supports the following attributes:
 
-* `code` - The Custom line Code.
-* `custom_line_id` - The first ID of the resource.
-* `custom_line_name` - Line name.
-* `domain_name` - The Domain name.
-* `id` - The ID of the Custom Line.
+* `code` - (String) The Custom line Code.
+* `custom_line_id` - (String) The first ID of the resource.
+* `custom_line_name` - (String) Line name.
+* `domain_name` - (String) The Domain name.
+* `id` - (String) The ID of the Custom Line.
 * `ip_segment_list` - The IP segment list.
 
 ---
@@ -64,5 +64,5 @@ The lines supports the following attributes:
 
 The ip_segment_list supports the following attributes:
 
-* `start_ip` - The start IP address of the CIDR block.
-* `end_ip` - The end IP address of the CIDR block.
+* `start_ip` - (String) The start IP address of the CIDR block.
+* `end_ip` - (String) The end IP address of the CIDR block.

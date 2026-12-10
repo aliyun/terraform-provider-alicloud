@@ -47,10 +47,10 @@ resource "alicloud_esa_page" "default" {
 
 The following arguments are supported:
 
-* `content` - (Optional) The Base64-encoded content of the error page. The content type is specified by the Content-Type field.
-* `content_type` - (Required) The Content-Type field in the HTTP header.
-* `description` - (Optional) The description of the custom error page.
-* `page_name` - (Required) The name of the custom response page.
+* `content` - (Optional, String) The Base64-encoded content of the error page. The content type is specified by the Content-Type field.
+* `content_type` - (Required, String) The Content-Type field in the HTTP header.
+* `description` - (Optional, String) The description of the custom error page.
+* `page_name` - (Required, String) The name of the custom response page.
 
 ## Attributes Reference
 

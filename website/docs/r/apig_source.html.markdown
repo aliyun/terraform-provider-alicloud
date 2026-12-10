@@ -92,11 +92,11 @@ resource "alicloud_apig_source" "default" {
 
 The following arguments are supported:
 
-* `gateway_id` - (Required, ForceNew) The ID of the gateway instance.
+* `gateway_id` - (Required, ForceNew, String) The ID of the gateway instance.
 * `k8s_source_info` - (Optional, ForceNew, Set) The ACK cluster source information. Required when `type` is `K8S`. See [`k8s_source_info`](#k8s_source_info) below.
 * `nacos_source_info` - (Optional, ForceNew, Set) The MSE Nacos source information. Required when `type` is `MSE_NACOS`. See [`nacos_source_info`](#nacos_source_info) below.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group.
-* `type` - (Required, ForceNew) The type of the source. Valid values: `K8S` (Container Service for Kubernetes), `MSE_NACOS` (MSE Nacos).
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
+* `type` - (Required, ForceNew, String) The type of the source. Valid values: `K8S` (Container Service for Kubernetes), `MSE_NACOS` (MSE Nacos).
 
 ---
 
@@ -104,7 +104,7 @@ The following arguments are supported:
 
 The k8s_source_info supports the following:
 
-* `cluster_id` - (Optional, ForceNew) The ID of the ACK cluster.
+* `cluster_id` - (Optional, ForceNew, String) The ID of the ACK cluster.
 
 ---
 
@@ -112,19 +112,19 @@ The k8s_source_info supports the following:
 
 The nacos_source_info supports the following:
 
-* `instance_id` - (Optional, ForceNew) The ID of the MSE Nacos instance.
+* `instance_id` - (Optional, ForceNew, String) The ID of the MSE Nacos instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `association_reason` - The reason for the association status.
-* `association_status` - The association status of the source.
-* `create_time` - The creation timestamp of the source.
+* `association_reason` - (String) The reason for the association status.
+* `association_status` - (String) The association status of the source.
+* `create_time` - (Int) The creation timestamp of the source.
 * `nacos_source_info` - The MSE Nacos source information.
-* `source_name` - The name of the source.
-* `update_time` - The update timestamp of the source.
+* `source_name` - (String) The name of the source.
+* `update_time` - (Int) The update timestamp of the source.
 
 ---
 
@@ -132,8 +132,8 @@ The following attributes are exported:
 
 The nacos_source_info supports the following attributes:
 
-* `address` - The access address of the Nacos instance.
-* `cluster_id` - The ID of the Nacos cluster.
+* `address` - (String) The access address of the Nacos instance.
+* `cluster_id` - (String) The ID of the Nacos cluster.
 
 ## Timeouts
 

@@ -64,12 +64,12 @@ resource "alicloud_cen_route_service" "example" {
 
 The following arguments are supported:
 
-* `access_region_id` - (Required, ForceNew) The region of the network instances that access the cloud services.
-* `cen_id` - (Required, ForceNew) The ID of the CEN instance.
-* `description` - (Optional, ForceNew) The description of the cloud service.
-* `host` - (Required, ForceNew) The domain name or IP address of the cloud service.
-* `host_region_id` - (Required, ForceNew) The region of the cloud service.
-* `host_vpc_id` - (Required, ForceNew) The VPC associated with the cloud service.
+* `access_region_id` - (Required, ForceNew, String) The region of the network instances that access the cloud services.
+* `cen_id` - (Required, ForceNew, String) The ID of the CEN instance.
+* `description` - (Optional, ForceNew, String) The description of the cloud service.
+* `host` - (Required, ForceNew, String) The domain name or IP address of the cloud service.
+* `host_region_id` - (Required, ForceNew, String) The region of the cloud service.
+* `host_vpc_id` - (Required, ForceNew, String) The VPC associated with the cloud service.
 
   -> **NOTE:** The values of `host_region_id` and `access_region_id` must be consistent.
 
@@ -78,7 +78,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the cloud service. It is formatted to `<cen_id>:<host_region_id>:<host>:<access_region_id>`.
-* `status` - The status of the cloud service.
+* `status` - (String) The status of the cloud service.
 
 ## Timeouts
 

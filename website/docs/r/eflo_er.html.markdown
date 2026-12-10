@@ -49,10 +49,10 @@ resource "alicloud_eflo_er" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) Description.
-* `er_name` - (Required) Lingjun HUB name
-* `master_zone_id` - (Required, ForceNew) Primary zone
-* `resource_group_id` - (Optional, Computed) The ID of the resource group instance.
+* `description` - (Optional, String) Description.
+* `er_name` - (Required, String) Lingjun HUB name
+* `master_zone_id` - (Required, ForceNew, String) Primary zone
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group instance.
 * `tags` - (Optional, Map) Label List
 
 ## Attributes Reference
@@ -60,9 +60,9 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `region_id` - region information
-* `status` - Status
+* `create_time` - (String) The creation time of the resource
+* `region_id` - (String) region information
+* `status` - (String) Status
 
 ## Timeouts
 

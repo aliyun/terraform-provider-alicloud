@@ -68,23 +68,23 @@ resource "alicloud_ga_ip_set" "example" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the Global Accelerator (GA) instance.
-* `accelerate_region_id` - (Required, ForceNew) The ID of an acceleration region.
+* `accelerator_id` - (Required, ForceNew, String) The ID of the Global Accelerator (GA) instance.
+* `accelerate_region_id` - (Required, ForceNew, String) The ID of an acceleration region.
 * `bandwidth` - (Optional, Int) The bandwidth allocated to the acceleration region.
 
   -> **NOTE:** The minimum bandwidth of each accelerated region is 2Mbps. The total bandwidth of the acceleration region should be less than or equal to the bandwidth of the basic bandwidth package you purchased.
-* `ip_version` - (Optional, ForceNew) The IP protocol used by the GA instance. Default value: `IPv4`. Valid values: `IPv4`, `IPv6`, `DUAL_STACK`.
+* `ip_version` - (Optional, ForceNew, Computed, String) The IP protocol used by the GA instance. Default value: `IPv4`. Valid values: `IPv4`, `IPv6`, `DUAL_STACK`.
 
   -> **NOTE:** From version 1.220.0, `ip_version` can be set to `DUAL_STACK`.
-* `isp_type` - (Optional, ForceNew, Available since v1.207.0) The line type of the elastic IP address (EIP) in the acceleration region. Valid values: `BGP`, `BGP_PRO`.
+* `isp_type` - (Optional, ForceNew, String, Available since v1.207.0) The line type of the elastic IP address (EIP) in the acceleration region. Valid values: `BGP`, `BGP_PRO`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Ip Set.
-* `ip_address_list` - The list of accelerated IP addresses in the acceleration region.
-* `status` -  The status of the acceleration region.
+* `ip_address_list` - (List) The list of accelerated IP addresses in the acceleration region.
+* `status` -  (String) The status of the acceleration region.
 
 ## Timeouts
 

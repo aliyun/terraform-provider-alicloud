@@ -44,15 +44,15 @@ resource "alicloud_ebs_replica_pair_drill" "default" {
 
 The following arguments are supported:
 
-* `pair_id` - (Required, ForceNew) Copy the ID of the pair. You can call [DescribeDiskReplicaPairs](~~ 354206 ~~) to query the list of asynchronous replication pairs to obtain the replication pair ID.
+* `pair_id` - (Required, ForceNew, String) Copy the ID of the pair. You can call [DescribeDiskReplicaPairs](~~ 354206 ~~) to query the list of asynchronous replication pairs to obtain the replication pair ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<pair_id>:<replica_pair_drill_id>`.
-* `replica_pair_drill_id` - The first ID of the resource.
-* `status` - Walkthrough status. _failed: Execution failed._failed: Cleanup failed.
+* `replica_pair_drill_id` - (String) The first ID of the resource.
+* `status` - (String) Walkthrough status. _failed: Execution failed._failed: Cleanup failed.
 
 ## Timeouts
 

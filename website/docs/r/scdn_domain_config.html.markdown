@@ -54,8 +54,8 @@ resource "alicloud_scdn_domain_config" "config" {
 
 The following arguments are supported:
 
-* `domain_name` - (Required, ForceNew) Name of the accelerated domain. This name without suffix can have a string of 1 to 63 characters, must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
-* `function_name` - (Required, ForceNew) The name of the domain config.
+* `domain_name` - (Required, ForceNew, String) Name of the accelerated domain. This name without suffix can have a string of 1 to 63 characters, must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
+* `function_name` - (Required, ForceNew, String) The name of the domain config.
 * `function_args` - (Required, List) The args of the domain config. See [`function_args`](#function_args) below for details.
 
 ---
@@ -64,16 +64,16 @@ The following arguments are supported:
 
 The `function_args` block supports the following:
 
-* `arg_name` - (Required) The name of arg.
-* `arg_value` - (Required) The value of arg.
+* `arg_name` - (Required, String) The name of arg.
+* `arg_value` - (Required, String) The value of arg.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
-* `config_id` - The SCDN domain config id.
+* `config_id` - (String) The SCDN domain config id.
 * `id` - The ID of this resource. The value is formate as `<domain_name>:<function_name>:<config_id>`.
-* `status` -  The status of this resource.
+* `status` -  (String) The status of this resource.
 
 ## Import
 

@@ -33,35 +33,35 @@ output "first_slb_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of SLBs IDs.
-* `name_regex` - (Optional) A regex string to filter results by SLB name.
-* `network_type` - (Optional) Network type of the SLBs. Valid values: `vpc` and `classic`.
-* `vpc_id` - (Optional) ID of the VPC linked to the SLBs.
-* `vswitch_id` - (Optional) ID of the vSwitch linked to the SLBs.
-* `address` - (Optional) Service address of the SLBs.
-* `tags` - (Optional) A map of tags assigned to the SLB instances. The `tags` can have a maximum of 5 tag. It must be in the format:
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional) The Id of resource group which SLB belongs.
-* `address_ip_version` - (Optional) The address ip version. Valid values `ipv4` and `ipv6`.
-* `address_type` - (Optional) The address type of the SLB. Valid values `internet` and `intranet`.
-* `internet_charge_type` - (Optional) The internet charge type. Valid values `PayByBandwidth` and `PayByTraffic`.
-* `load_balancer_name` - (Optional) The name of the SLB.
-* `payment_type` - (Optional) The payment type of SLB. Valid values `PayAsYouGo` and `Subscription`.
-* `server_id` - (Optional) The server ID.
-* `server_intranet_address` - (Optional) The server intranet address.
-* `master_zone_id` - (Optional) The master zone id of the SLB.
-* `slave_zone_id` - (Optional) The slave zone id of the SLB.
-* `status` - (Optional) The status of the SLB. Valid values: `active`, `inactive` and `locked`.
-* `enable_details` - (Optional) Whether to enable details of the SLB. Default to `false`.
+* `ids` - (Optional, Computed, List) A list of SLBs IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by SLB name.
+* `network_type` - (Optional, String) Network type of the SLBs. Valid values: `vpc` and `classic`.
+* `vpc_id` - (Optional, String) ID of the VPC linked to the SLBs.
+* `vswitch_id` - (Optional, String) ID of the vSwitch linked to the SLBs.
+* `address` - (Optional, String) Service address of the SLBs.
+* `tags` - (Optional, Map) A map of tags assigned to the SLB instances. The `tags` can have a maximum of 5 tag. It must be in the format:
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `resource_group_id` - (Optional, String) The Id of resource group which SLB belongs.
+* `address_ip_version` - (Optional, String) The address ip version. Valid values `ipv4` and `ipv6`.
+* `address_type` - (Optional, String) The address type of the SLB. Valid values `internet` and `intranet`.
+* `internet_charge_type` - (Optional, String) The internet charge type. Valid values `PayByBandwidth` and `PayByTraffic`.
+* `load_balancer_name` - (Optional, String) The name of the SLB.
+* `payment_type` - (Optional, String) The payment type of SLB. Valid values `PayAsYouGo` and `Subscription`.
+* `server_id` - (Optional, String) The server ID.
+* `server_intranet_address` - (Optional, String) The server intranet address.
+* `master_zone_id` - (Optional, String) The master zone id of the SLB.
+* `slave_zone_id` - (Optional, String) The slave zone id of the SLB.
+* `status` - (Optional, String) The status of the SLB. Valid values: `active`, `inactive` and `locked`.
+* `enable_details` - (Optional, Bool) Whether to enable details of the SLB. Default to `false`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of slb IDs.
-* `names` - A list of slb names.
+* `ids` - (List) A list of slb IDs.
+* `names` - (List) A list of slb names.
 * `balancers` - A list of SLBs.
-* `slbs` - **Deprecated** It has been deprecated from v1.123.1 and replaced by `balancers`.
+* `slbs` - (Deprecated) **Deprecated** It has been deprecated from v1.123.1 and replaced by `balancers`.
 
 ---
 
@@ -69,39 +69,39 @@ The following attributes are exported in addition to the arguments listed above:
 
 The balancers supports the following attributes:
 
-* `id` - ID of the SLB.
-* `address` - The IP address that the SLB instance uses to provide services.
-* `address_ip_version` - The address ip version.
-* `address_type` - The address type.
-* `auto_release_time` - The auto release time.
+* `id` - (String) ID of the SLB.
+* `address` - (String) The IP address that the SLB instance uses to provide services.
+* `address_ip_version` - (String) The address ip version.
+* `address_type` - (String) The address type.
+* `auto_release_time` - (Int) The auto release time.
 * `backend_servers` - The backend servers of the SLB.
-* `bandwidth` - The bandwidth of the SLB.
-* `create_time` - The creation time of the SLB, mapped from the API `CreateTime` field.
-* `create_time_stamp` - The create time stamp of the SLB.
-* `delete_protection` - Whether the SLB should delete protection.
-* `end_time` - The end time of the SLB.
-* `end_time_stamp` - The end time stamp of the SLB.
-* `internet_charge_type` - The billing method of the Internet-facing SLB instance.
+* `bandwidth` - (Int) The bandwidth of the SLB.
+* `create_time` - (String) The creation time of the SLB, mapped from the API `CreateTime` field.
+* `create_time_stamp` - (Int) The create time stamp of the SLB.
+* `delete_protection` - (String) Whether the SLB should delete protection.
+* `end_time` - (String) The end time of the SLB.
+* `end_time_stamp` - (Int) The end time stamp of the SLB.
+* `internet_charge_type` - (String) The billing method of the Internet-facing SLB instance.
 * `listener_ports_and_protocal` - The listener ports and protocol of the SLB.
 * `listener_ports_and_protocol` - The listener ports and protocol of the SLB.
-* `load_balancer_id` - Thd ID of the SLB.
-* `load_balancer_name` - The name of the SLB.
-* `master_zone_id` - Master availability zone of the SLBs.
-* `modification_protection_reason` - The reason of modification protection.
-* `modification_protection_status` - The status of modification protection.
-* `network_type` -  Network type of the SLB. Possible values: `vpc` and `classic`.
-* `payment_type` - The payment type of the SLB.
-* `region_id_alias` - Region ID the SLB belongs to.
-* `renewal_cyc_unit` - The renewal cyc unit of the SLB.
-* `renewal_duration` - The renewal duration of the SLB.
-* `renewal_status` - The renewal status of the SLB.
-* `resource_group_id` - The ID of the resource group.
-* `slave_zone_id` - Slave availability zone of the SLBs.
-* `load_balancer_spec` - The specification of the SLB.
-* `status` - SLB current status. Possible values: `inactive`, `active` and `locked`.
-* `tags` - The tags of the SLB.
-* `vswitch_id` - ID of the vSwitch the SLB belongs to.
-* `vpc_id` - ID of the VPC the SLB belongs to.
+* `load_balancer_id` - (String) Thd ID of the SLB.
+* `load_balancer_name` - (String) The name of the SLB.
+* `master_zone_id` - (String) Master availability zone of the SLBs.
+* `modification_protection_reason` - (String) The reason of modification protection.
+* `modification_protection_status` - (String) The status of modification protection.
+* `network_type` -  (String) Network type of the SLB. Possible values: `vpc` and `classic`.
+* `payment_type` - (String) The payment type of the SLB.
+* `region_id_alias` - (String) Region ID the SLB belongs to.
+* `renewal_cyc_unit` - (String) The renewal cyc unit of the SLB.
+* `renewal_duration` - (Int) The renewal duration of the SLB.
+* `renewal_status` - (String) The renewal status of the SLB.
+* `resource_group_id` - (String) The ID of the resource group.
+* `slave_zone_id` - (String) Slave availability zone of the SLBs.
+* `load_balancer_spec` - (String) The specification of the SLB.
+* `status` - (String) SLB current status. Possible values: `inactive`, `active` and `locked`.
+* `tags` - (Map) The tags of the SLB.
+* `vswitch_id` - (String) ID of the vSwitch the SLB belongs to.
+* `vpc_id` - (String) ID of the VPC the SLB belongs to.
 
 ---
 
@@ -109,10 +109,10 @@ The balancers supports the following attributes:
 
 The backend_servers supports the following attributes:
 
-* `description` - The description of servers.
-* `server_id` - The ID of the Elastic Compute Service (ECS) instance that is specified as a backend server of the CLB instance.
-* `type` - The type of servers.
-* `weight` - The weight of servers.
+* `description` - (String) The description of servers.
+* `server_id` - (String) The ID of the Elastic Compute Service (ECS) instance that is specified as a backend server of the CLB instance.
+* `type` - (String) The type of servers.
+* `weight` - (Int) The weight of servers.
 
 ---
 
@@ -120,8 +120,8 @@ The backend_servers supports the following attributes:
 
 The listener_ports_and_protocal supports the following attributes:
 
-* `listener_port` - The listener port.
-* `listener_protocal` - The listener protocol.
+* `listener_port` - (Int) The listener port.
+* `listener_protocal` - (String) The listener protocol.
 
 ---
 
@@ -129,11 +129,11 @@ The listener_ports_and_protocal supports the following attributes:
 
 The listener_ports_and_protocol supports the following attributes:
 
-* `description` - The description of protocol.
-* `forward_port` - The forward port.
-* `listener_forward` - The listener forward.
-* `listener_port` - The listener port.
-* `listener_protocol` - The listener protocol.
+* `description` - (String) The description of protocol.
+* `forward_port` - (Int) The forward port.
+* `listener_forward` - (String) The listener forward.
+* `listener_port` - (Int) The listener port.
+* `listener_protocol` - (String) The listener protocol.
 
 ---
 
@@ -141,16 +141,16 @@ The listener_ports_and_protocol supports the following attributes:
 
 The slbs supports the following attributes:
 
-* `id` - ID of the SLB.
-* `region_id` - Region ID the SLB belongs to.
-* `master_availability_zone` - Master availability zone of the SLB.
-* `slave_availability_zone` - Slave availability zone of the SLB.
-* `status` - SLB current status. Possible values: `inactive`, `active` and `locked`.
-* `name` - The name of the SLB.
-* `network_type` - Network type of the SLB. Possible values: `vpc` and `classic`.
-* `vpc_id` - ID of the VPC the SLB belongs to.
-* `vswitch_id` - ID of the vSwitch the SLB belongs to.
-* `address` - The IP address that the SLB instance uses to provide services.
-* `internet` - Whether the SLB is internet-facing.
-* `creation_time` - The creation time of the SLB.
-* `tags` - The tags of the SLB.
+* `id` - (String) ID of the SLB.
+* `region_id` - (String) Region ID the SLB belongs to.
+* `master_availability_zone` - (String) Master availability zone of the SLB.
+* `slave_availability_zone` - (String) Slave availability zone of the SLB.
+* `status` - (String) SLB current status. Possible values: `inactive`, `active` and `locked`.
+* `name` - (String) The name of the SLB.
+* `network_type` - (String) Network type of the SLB. Possible values: `vpc` and `classic`.
+* `vpc_id` - (String) ID of the VPC the SLB belongs to.
+* `vswitch_id` - (String) ID of the vSwitch the SLB belongs to.
+* `address` - (String) The IP address that the SLB instance uses to provide services.
+* `internet` - (Bool) Whether the SLB is internet-facing.
+* `creation_time` - (String) The creation time of the SLB.
+* `tags` - (Map) The tags of the SLB.

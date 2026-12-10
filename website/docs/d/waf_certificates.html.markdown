@@ -33,17 +33,17 @@ output "waf_certificate" {
 
 The following arguments are supported:
 
-* `domain` - (Optional) WAF domain name.
-* `ids` - (Optional, Computed)  A list of Certificate IDs.
-* `instance_id` - (Required) WAF instance ID.
-* `name_regex` - (Optional) A regex string to filter results by Certificate name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `domain` - (Optional, String) WAF domain name.
+* `ids` - (Optional, Computed, List)  A list of Certificate IDs.
+* `instance_id` - (Required, String) WAF instance ID.
+* `name_regex` - (Optional, String) A regex string to filter results by Certificate name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Certificate names.
+* `names` - (List) A list of Certificate names.
 * `certificates` - A list of Waf Certificates.
 
 ---
@@ -52,11 +52,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The certificates supports the following attributes:
 
-* `certificate_id` - Certificate recording ID.
-* `certificate_name` - Your certificate name.
-* `common_name` - Certificate bound to the domain name.
-* `domain` - The domain that you want to add to WAF.
-* `id` - The ID of the Certificate.
-* `instance_id` - WAF instance ID.
-* `is_using` - Indicates whether the certificate is in use.
-* `sans` - The Subject Alternative Names (SAN) of the certificate.
+* `certificate_id` - (String) Certificate recording ID.
+* `certificate_name` - (String) Your certificate name.
+* `common_name` - (String) Certificate bound to the domain name.
+* `domain` - (String) The domain that you want to add to WAF.
+* `id` - (String) The ID of the Certificate.
+* `instance_id` - (String) WAF instance ID.
+* `is_using` - (Bool) Indicates whether the certificate is in use.
+* `sans` - (List) The Subject Alternative Names (SAN) of the certificate.

@@ -58,18 +58,18 @@ resource "alicloud_fcv3_alias" "default" {
 The following arguments are supported:
 
 * `additional_version_weight` - (Optional, Map) Grayscale version
-* `alias_name` - (Optional, ForceNew, Computed) Function Alias
-* `description` - (Optional) Description
-* `function_name` - (Required, ForceNew) Function Name
-* `version_id` - (Optional) The version that the alias points
+* `alias_name` - (Optional, ForceNew, Computed, String) Function Alias
+* `description` - (Optional, String) Description
+* `function_name` - (Required, ForceNew, String) Function Name
+* `version_id` - (Optional, String) The version that the alias points
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<function_name>:<alias_name>`.
-* `create_time` - The creation time of the resource
-* `last_modified_time` - (Available since v1.234.0) Last modification time
+* `create_time` - (String) The creation time of the resource
+* `last_modified_time` - (String, Available since v1.234.0) Last modification time
 
 ## Timeouts
 

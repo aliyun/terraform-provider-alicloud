@@ -37,11 +37,11 @@ output "first_kvstore_instance_class" {
 
 The following arguments are supported:
 
-* `zone_id` - (Required) The Zone to launch the Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance.
-* `instance_charge_type` - (Optional) Filter the results by charge type. Valid values: `PrePaid` and `PostPaid`. Default to `PrePaid`.
-* `engine` - (Optional) Database type. Options are `Redis`, `Memcache`. Default to `Redis`.
-* `engine_version` - (Optional) Database version required by the user. Value options of Redis can refer to the latest docs [detail info](https://www.alibabacloud.com/help/en/redis/developer-reference/api-r-kvstore-2015-01-01-createinstance-redis) `EngineVersion`. Value of Memcache should be empty.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform apply`).
+* `zone_id` - (Required, String) The Zone to launch the Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance.
+* `instance_charge_type` - (Optional, String) Filter the results by charge type. Valid values: `PrePaid` and `PostPaid`. Default to `PrePaid`.
+* `engine` - (Optional, String) Database type. Options are `Redis`, `Memcache`. Default to `Redis`.
+* `engine_version` - (Optional, String) Database version required by the user. Value options of Redis can refer to the latest docs [detail info](https://www.alibabacloud.com/help/en/redis/developer-reference/api-r-kvstore-2015-01-01-createinstance-redis) `EngineVersion`. Value of Memcache should be empty.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform apply`).
 
 ## Attributes Reference
 
@@ -55,6 +55,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The instance_engines supports the following attributes:
 
-* `zone_id` - The Zone to launch the Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance.
-* `engine` - Database type.
-* `engine_version` - Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance version.
+* `zone_id` - (String) The Zone to launch the Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance.
+* `engine` - (String) Database type.
+* `engine_version` - (String) Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance version.

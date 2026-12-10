@@ -57,8 +57,8 @@ resource "alicloud_cloud_connect_network_attachment" "default" {
 
 The following arguments are supported:
 
-* `ccn_id` - (Required, ForceNew) The ID of the CCN instance.
-* `sag_id` - (Required, ForceNew) The ID of the Smart Access Gateway instance.
+* `ccn_id` - (Required, ForceNew, String) The ID of the CCN instance.
+* `sag_id` - (Required, ForceNew, String) The ID of the Smart Access Gateway instance.
 
 ## Attributes Reference
 

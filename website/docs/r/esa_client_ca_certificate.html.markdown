@@ -43,19 +43,19 @@ resource "alicloud_esa_client_ca_certificate" "default" {
 
 The following arguments are supported:
 
-* `certificate` - (Required, ForceNew) Certificate content.
-* `client_ca_cert_name` - (Optional, ForceNew) The certificate name.
+* `certificate` - (Required, ForceNew, String) Certificate content.
+* `client_ca_cert_name` - (Optional, ForceNew, String) The certificate name.
 * `client_ca_certificate_hostnames` - (Optional, List, Available since v1.281.0) Client Ca certificate bound domain list.
-* `site_id` - (Required, ForceNew) Site Id
+* `site_id` - (Required, ForceNew, String) Site Id
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Client Ca Certificate. It formats as `<site_id>:<client_ca_cert_id>`.
-* `client_ca_cert_id` - ClientCaCertificate Id.
-* `create_time` - Creation time.
-* `status` - Certificate status.
+* `client_ca_cert_id` - (String) ClientCaCertificate Id.
+* `create_time` - (String) Creation time.
+* `status` - (String) Certificate status.
 
 ## Timeouts
 

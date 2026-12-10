@@ -49,9 +49,9 @@ resource "alicloud_actiontrail_advanced_query_template" "default" {
 
 The following arguments are supported:
 
-* `simple_query` - (Required) Distinguish whether the current template is a simple query
-* `template_name` - (Optional) The name of the resource
-* `template_sql` - (Required) SQL content saved on behalf of the current template
+* `simple_query` - (Required, Bool) Distinguish whether the current template is a simple query
+* `template_name` - (Optional, String) The name of the resource
+* `template_sql` - (Required, String) SQL content saved on behalf of the current template
 
 ## Attributes Reference
 

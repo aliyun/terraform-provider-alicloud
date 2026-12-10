@@ -71,8 +71,8 @@ resource "alicloud_ens_instance_security_group_attachment" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Optional, ForceNew, Computed) Instance ID.
-* `security_group_id` - (Required, ForceNew) Security group ID.
+* `instance_id` - (Optional, ForceNew, Computed, String) Instance ID.
+* `security_group_id` - (Required, ForceNew, String) Security group ID.
 
 ## Attributes Reference
 

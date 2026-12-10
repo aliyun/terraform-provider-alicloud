@@ -44,15 +44,15 @@ resource "alicloud_ga_domain" "default" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the global acceleration instance.
-* `domain` - (Required, ForceNew) The accelerated domain name to be added. only top-level domain names are supported, such as `example.com`.
+* `accelerator_id` - (Required, ForceNew, String) The ID of the global acceleration instance.
+* `domain` - (Required, ForceNew, String) The accelerated domain name to be added. only top-level domain names are supported, such as `example.com`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above. The value is formulated as `<accelerator_id>:<domain>`.
-* `status` - The status of the resource
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

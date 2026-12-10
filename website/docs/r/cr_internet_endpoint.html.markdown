@@ -59,7 +59,7 @@ resource "alicloud_cr_internet_endpoint" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the Container Registry Enterprise Edition instance.
+* `instance_id` - (Required, ForceNew, String) The ID of the Container Registry Enterprise Edition instance.
 * `entries` - (Optional) The ACL entries of the Internet endpoint. See [`entries`](#entries) below.
 
 ---
@@ -68,8 +68,8 @@ The following arguments are supported:
 
 The `entries` supports the following:
 
-* `entry` - (Optional) The CIDR-formatted IP address range that is allowed to access the instance over the Internet.
-* `comment` - (Optional) The comment of the entry.
+* `entry` - (Optional, String) The CIDR-formatted IP address range that is allowed to access the instance over the Internet.
+* `comment` - (Optional, String) The comment of the entry.
 
   -> **NOTE:** When the Internet endpoint is enabled, the CIDR block `127.0.0.1/32` with comment `default` is automatically added to the whitelist as a system-managed loopback ACL policy. It cannot be created or deleted through this resource's `entries` and is filtered out of state on Read, so adding `entry = "127.0.0.1/32"` with `comment = "default"` to `entries` causes a perpetual plan diff. Removing all user-managed entries exposes the instance to the Internet.
 
@@ -78,7 +78,7 @@ The `entries` supports the following:
 The following attributes are exported:
 
 * `id` - The resource ID of the Internet Endpoint, which equals to the instance ID.
-* `status` - The status of the Internet endpoint.
+* `status` - (String) The status of the Internet endpoint.
 
 ## Timeouts
 

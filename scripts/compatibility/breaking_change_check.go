@@ -334,7 +334,16 @@ func nestedFieldUnresolved(fieldName string, oldAttr map[string]interface{}, new
 // external helper). Because CI pins scripts/compatibility from master via
 // PinChecker, entries require maintainer review on master and fail closed when
 // absent. Remove entries once the change has been merged and released.
-var forceNewCorrectionRegistry = map[string]map[string]string{}
+var forceNewCorrectionRegistry = map[string]map[string]string{
+	// alicloud_oos_state_configuration.schedule_type: the OOS
+	// Create/UpdateStateConfiguration API accepts a single ScheduleType value
+	// ("rate"), so a legal configuration can never change this attribute and
+	// ForceNew never triggers replacement; the flag only documents that reality
+	// and satisfies the coverage gate (provider change: MR 31697247).
+	"alicloud_oos_state_configuration": {
+		"schedule_type": "singleton value space (\"rate\" is the only legal ScheduleType), so the attribute can never change; ForceNew has no behavioral effect",
+	},
+}
 
 type forceNewCheckContext struct {
 	resourceName    string

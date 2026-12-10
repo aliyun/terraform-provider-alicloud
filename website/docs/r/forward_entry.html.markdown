@@ -79,36 +79,36 @@ resource "alicloud_forward_entry" "default" {
 
 The following arguments are supported:
 
-* `external_ip` - (Required) When querying DNAT entries of an Internet NAT gateway, this parameter indicates the Elastic IP address used in the DNAT entry to provide public network access.
+* `external_ip` - (Required, String) When querying DNAT entries of an Internet NAT gateway, this parameter indicates the Elastic IP address used in the DNAT entry to provide public network access.
   - When querying DNAT entries of a VPC NAT gateway, this parameter indicates the NAT IP address used for access from external networks.
-* `external_port` - (Required) The external port or port range that is used for port forwarding when you query DNAT entries of Internet NAT gateways. Valid values: `1` to `65535`.
+* `external_port` - (Required, String) The external port or port range that is used for port forwarding when you query DNAT entries of Internet NAT gateways. Valid values: `1` to `65535`.
   - If you want to query a port range, separate the first port and last port with a forward slash (/), such as 10/20.
   - If you set ExternalPort to a port range, you must also set InternalPort to a port range, and the number of ports specified by these parameters must be the same. For example, if you set ExternalPort to 10/20, you can set InternalPort to 80/90.
-* `forward_entry_name` - (Optional) The name of the DNAT entry.
-* `forward_table_id` - (Required, ForceNew) The ID of the DNAT table to which the DNAT entry belongs.
-* `internal_ip` - (Required) The private IP address.
+* `forward_entry_name` - (Optional, Computed, String) The name of the DNAT entry.
+* `forward_table_id` - (Required, ForceNew, String) The ID of the DNAT table to which the DNAT entry belongs.
+* `internal_ip` - (Required, String) The private IP address.
   - The private IP address of the ECS instance that uses DNAT entries to communicate with the Internet when you query DNAT entries of Internet NAT gateways.
   - The private IP address that uses DNAT entries when you query DNAT entries of VPC NAT gateways.
-* `internal_port` - (Required) When you configure a DNAT entry for an Internet NAT gateway, this parameter specifies the internal port or port range that requires port forwarding. Valid values: `1` to `65535`.
+* `internal_port` - (Required, String) When you configure a DNAT entry for an Internet NAT gateway, this parameter specifies the internal port or port range that requires port forwarding. Valid values: `1` to `65535`.
   - When you configure a DNAT entry for a VPC NAT gateway, this parameter specifies the destination ECS instance port to be mapped. Valid values: `1` to `65535`.
-* `ip_protocol` - (Required) The protocol type. Valid values:
+* `ip_protocol` - (Required, String) The protocol type. Valid values:
   - `tcp`: forwards TCP packets.
   - `udp`: forwards UDP packets.
   - `any`: forwards packets of all protocols. If `IpProtocol` is set to `Any`, both `ExternalPort` and `InternalPort` must also be set to `Any` to implement DNAT IP mapping.
-* `port_break` - (Optional) Specifies whether to enable port break. Valid values:
+* `port_break` - (Optional, Bool) Specifies whether to enable port break. Valid values:
   - `true`: Enables port break.
   - `false` (default): Disables port break.
 
   -> **NOTE:**  If a DNAT entry and an SNAT entry share the same public IP address and you need to configure a port number greater than 1024, you must set `port_break` to `true`. `port_break` is only evaluated during resource creation and update. Modifying it in isolation will not trigger any action.
-* `name` - (Optional, Deprecated since v1.119.1) Field `name` has been deprecated from provider version 1.119.1. New field `forward_entry_name` instead.
+* `name` - (Optional, Deprecated since v1.119.1, String) Field `name` has been deprecated from provider version 1.119.1. New field `forward_entry_name` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<forward_table_id>:<forward_entry_id>`.
-* `forward_entry_id` - (Available since v1.43.0) The id of the forward entry on the server.
-* `status` - (Available since v1.119.1) The status of forward entry.
+* `forward_entry_id` - (String, Available since v1.43.0) The id of the forward entry on the server.
+* `status` - (String, Available since v1.119.1) The status of forward entry.
 
 ## Timeouts
 

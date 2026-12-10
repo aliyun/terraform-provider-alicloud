@@ -47,11 +47,11 @@ The `alicloud_polardb_batch_task` resource allows you to manage batch tasks. Not
 
 The following arguments are supported:
 
-* `task_type` - (Required, ForceNew) The type of the batch task. Valid values: `polarclaw_install_skills`, `polarclaw_uninstall_skills`.
-* `instance_ids` - (Required, ForceNew) A list of PolarDB application IDs to which the task will be applied.
+* `task_type` - (Required, ForceNew, String) The type of the batch task. Valid values: `polarclaw_install_skills`, `polarclaw_uninstall_skills`.
+* `instance_ids` - (Required, ForceNew, List) A list of PolarDB application IDs to which the task will be applied.
 * `task_params` - (Required, ForceNew) The parameters for the task. See [`task_params`](#task_params) below.
-* `task_name` - (Optional, ForceNew) The name of the batch task.
-* `region_id` - (Optional, ForceNew) The region ID where the PolarDB applications are located. If not specified, the provider's region is used.
+* `task_name` - (Optional, ForceNew, String) The name of the batch task.
+* `region_id` - (Optional, ForceNew, String) The region ID where the PolarDB applications are located. If not specified, the provider's region is used.
 
 ---
 
@@ -59,16 +59,16 @@ The following arguments are supported:
 
 The `task_params` block supports the following:
 
-* `skill_name` - (Required) The name of the skill to be installed or uninstalled. For example, `polar_claw`.
-* `version` - (Optional) The version of the skill. If not specified, the latest version may be used depending on the task type.
+* `skill_name` - (Required, String) The name of the skill to be installed or uninstalled. For example, `polar_claw`.
+* `version` - (Optional, String) The version of the skill. If not specified, the latest version may be used depending on the task type.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the Batch Task.
-* `batch_id` - The ID of the batch operation returned by the API.
-* `task_status` - The status of the task. Valid values may include `Running`, `Success`, `Failed`, etc.
+* `batch_id` - (String) The ID of the batch operation returned by the API.
+* `task_status` - (String) The status of the task. Valid values may include `Running`, `Success`, `Failed`, etc.
 
 ## Timeouts
 

@@ -58,16 +58,16 @@ resource "alicloud_sag_qos_car" "default" {
 
 The following arguments are supported:
 
-* `qos_id` - (Required) The instance ID of the QoS.
-* `name` - (Optional) The name of the QoS speed limiting rule..
-* `description` - (Optional) The description of the QoS speed limiting rule.
-* `priority` - (Required) The priority of the specified stream.
-* `limit_type` - (Required) The speed limiting method. Valid values: `Absolute`, `Percent`.
-* `min_bandwidth_abs` - (Optional) The minimum bandwidth allowed for the stream specified in the quintuple rule. This parameter is required when the value of the LimitType parameter is Absolute.
-* `max_bandwidth_abs` - (Optional) The maximum bandwidth allowed for the stream specified in the quintuple rule. This parameter is required when the value of the LimitType is Absolute.
-* `min_bandwidth_percent` - (Optional) The minimum bandwidth percentage allowed for the stream specified in the quintuple rule. It is based on the maximum upstream bandwidth you set for the associated SAG instance.This parameter is required when the value of the LimitType parameter is Percent.
-* `max_bandwidth_percent` - (Optional) The maximum bandwidth percentage allowed for the stream specified in the quintuple rule. It is based on the maximum upstream bandwidth you set for the associated Smart Access Gateway (SAG) instance.This parameter is required when the value of the LimitType parameter is Percent.
-* `percent_source_type` - (Optional) The bandwidth type when the speed is limited based on percentage. Valid values: `CcnBandwidth`, InternetUpBandwidth.The default value is InternetUpBandwidth.
+* `qos_id` - (Required, String) The instance ID of the QoS.
+* `name` - (Optional, String) The name of the QoS speed limiting rule..
+* `description` - (Optional, String) The description of the QoS speed limiting rule.
+* `priority` - (Required, Int) The priority of the specified stream.
+* `limit_type` - (Required, String) The speed limiting method. Valid values: `Absolute`, `Percent`.
+* `min_bandwidth_abs` - (Optional, Int) The minimum bandwidth allowed for the stream specified in the quintuple rule. This parameter is required when the value of the LimitType parameter is Absolute.
+* `max_bandwidth_abs` - (Optional, Int) The maximum bandwidth allowed for the stream specified in the quintuple rule. This parameter is required when the value of the LimitType is Absolute.
+* `min_bandwidth_percent` - (Optional, Int) The minimum bandwidth percentage allowed for the stream specified in the quintuple rule. It is based on the maximum upstream bandwidth you set for the associated SAG instance.This parameter is required when the value of the LimitType parameter is Percent.
+* `max_bandwidth_percent` - (Optional, Int) The maximum bandwidth percentage allowed for the stream specified in the quintuple rule. It is based on the maximum upstream bandwidth you set for the associated Smart Access Gateway (SAG) instance.This parameter is required when the value of the LimitType parameter is Percent.
+* `percent_source_type` - (Optional, String) The bandwidth type when the speed is limited based on percentage. Valid values: `CcnBandwidth`, `InternetUpBandwidth`.The default value is InternetUpBandwidth.
 
 ## Attributes Reference
 

@@ -89,7 +89,7 @@ resource "alicloud_apig_policy" "default" {
 The following arguments are supported:
 
 * `attach_resource_ids` - (Required, ForceNew, List) The Mount point id list. **Note: The parameter is immutable after resource creation. This parameter is not returned by the API and must be manually configured after import.**
-* `attach_resource_type` - (Required, ForceNew) Policies support mount point types. **Note: The parameter is immutable after resource creation. This parameter is not returned by the API and must be manually configured after import.**
+* `attach_resource_type` - (Required, ForceNew, String) Policies support mount point types. **Note: The parameter is immutable after resource creation. This parameter is not returned by the API and must be manually configured after import.**
   - HttpApi:HttpApi.
   - Operation: the Operation of the HttpApi.
   - GatewayRoute: Gateway route.
@@ -97,18 +97,18 @@ The following arguments are supported:
   - GatewayServicePort: The Gateway service port.
   - Domain: The Gateway Domain name.
   - Gateway: Gateway.
-* `environment_id` - (Optional, ForceNew) Environment id
-* `gateway_id` - (Optional, ForceNew) Gateway id
-* `policy_class_name` - (Required, ForceNew) policy class name
-* `policy_config` - (Required) Policy Configuration
-* `policy_name` - (Optional) Policy Name
+* `environment_id` - (Optional, ForceNew, String) Environment id
+* `gateway_id` - (Optional, ForceNew, String) Gateway id
+* `policy_class_name` - (Required, ForceNew, String) policy class name
+* `policy_config` - (Required, String) Policy Configuration
+* `policy_name` - (Optional, String) Policy Name
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `policy_class_id` - policy class id.
+* `policy_class_id` - (String) policy class id.
 
 ## Timeouts
 

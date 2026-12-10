@@ -54,9 +54,9 @@ Terraform cannot destroy resource `alicloud_das_sql_log_config`. Terraform will 
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the database instance.
-* `enable` - (Optional, Computed) Specifies whether SQL Explorer is enabled.
-* `request_enable` - (Optional, Computed) The requested state of SQL Explorer.
+* `instance_id` - (Required, ForceNew, String) The ID of the database instance.
+* `enable` - (Optional, Computed, Bool) Specifies whether SQL Explorer is enabled.
+* `request_enable` - (Optional, Computed, Bool) The requested state of SQL Explorer.
 * `retention` - (Optional, Computed, Int) The retention period of SQL audit logs. Unit: days.
 * `hot_retention` - (Optional, Computed, Int) The retention period of hot SQL audit logs. Unit: days.
 
@@ -65,10 +65,10 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource, formatted as `<instance_id>`.
-* `cold_retention` - The retention period of cold SQL audit logs. Calculated as `retention - hot_retention`.
-* `log_filter` - The configuration of log filters.
-* `sql_log_visible_time` - The visible start time of SQL audit logs.
-* `version` - The current version of SQL audit logs.
+* `cold_retention` - (Int) The retention period of cold SQL audit logs. Calculated as `retention - hot_retention`.
+* `log_filter` - (String) The configuration of log filters.
+* `sql_log_visible_time` - (Int) The visible start time of SQL audit logs.
+* `version` - (String) The current version of SQL audit logs.
 
 ## Timeouts
 

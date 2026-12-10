@@ -95,13 +95,13 @@ resource "alicloud_sls_logtail_pipeline_config" "example" {
 The following arguments are supported:
 
 * `aggregators` - (Optional, List) This property does not have a description in the spec, please add it before generating code. See [`aggregators`](#aggregators) below.
-* `config_name` - (Required, ForceNew) The name of the resource
+* `config_name` - (Required, ForceNew, String) The name of the resource
 * `flushers` - (Required, List) This property does not have a description in the spec, please add it before generating code. See [`flushers`](#flushers) below.
 * `globals` - (Optional, Map) This property does not have a description in the spec, please add it before generating code.
 * `inputs` - (Required, List) The creation time of the resource See [`inputs`](#inputs) below.
-* `log_sample` - (Optional) This property does not have a description in the spec, please add it before generating code.
+* `log_sample` - (Optional, String) This property does not have a description in the spec, please add it before generating code.
 * `processors` - (Optional, List) This property does not have a description in the spec, please add it before generating code. See [`processors`](#processors) below.
-* `project` - (Required, ForceNew) The first ID of the resource
+* `project` - (Required, ForceNew, String) The first ID of the resource
 * `task` - (Optional, Map) This property does not have a description in the spec, please add it before generating code.
 
 ---

@@ -39,8 +39,8 @@ resource "alicloud_ecs_hpc_cluster" "example" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of ECS Hpc Cluster.
-* `name` - (Required) The name of ECS Hpc Cluster.
+* `description` - (Optional, String) The description of ECS Hpc Cluster.
+* `name` - (Required, String) The name of ECS Hpc Cluster.
 
 ## Attributes Reference
 

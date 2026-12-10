@@ -62,7 +62,7 @@ resource "alicloud_fcv3_concurrency_config" "default" {
 
 The following arguments are supported:
 
-* `function_name` - (Required, ForceNew) Function Name
+* `function_name` - (Required, ForceNew, String) Function Name
 * `reserved_concurrency` - (Optional, Int) Reserved Concurrency. Functions reserve a part of account concurrency. Other functions cannot use this part of concurrency. Reserved concurrency includes the total concurrency of Reserved Instances and As-You-go instances.
 
 ## Attributes Reference
@@ -70,7 +70,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `function_arn` - (Available since v1.234.0) Resource identity of the function
+* `function_arn` - (String, Available since v1.234.0) Resource identity of the function
 
 ## Timeouts
 

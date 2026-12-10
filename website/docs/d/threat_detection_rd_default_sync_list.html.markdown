@@ -38,4 +38,4 @@ The data source does not support any arguments.
 The following attributes are exported:
 
 * `id` - The data source id. It is the id of the Alibaba Cloud account that owns the synchronization list.
-* `folder_ids` - The current list of synchronized resource directory folder ids.
+* `folder_ids` - (List) The current list of synchronized resource directory folder ids.

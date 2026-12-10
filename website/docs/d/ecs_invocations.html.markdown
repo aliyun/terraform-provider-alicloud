@@ -30,11 +30,11 @@ output "ecs_invocation_id_1" {
 
 The following arguments are supported:
 
-* `command_id` - (Optional) The execution ID of the command.
-* `content_encoding` - (Optional) The encoding mode of the CommandContent and Output response parameters. Valid values: `PlainText`, `Base64`.
-* `ids` - (Optional, Computed)  A list of Invocation IDs.
-* `invoke_status` - (Optional) The overall execution state of the command. The value of this parameter depends on the execution states on all the involved instances. Valid values: `Running`, `Finished`, `Failed`, `PartialFailed`, `Stopped`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `command_id` - (Optional, String) The execution ID of the command.
+* `content_encoding` - (Optional, String) The encoding mode of the CommandContent and Output response parameters. Valid values: `PlainText`, `Base64`.
+* `ids` - (Optional, Computed, List)  A list of Invocation IDs.
+* `invoke_status` - (Optional, String) The overall execution state of the command. The value of this parameter depends on the execution states on all the involved instances. Valid values: `Running`, `Finished`, `Failed`, `PartialFailed`, `Stopped`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -48,22 +48,22 @@ The following attributes are exported in addition to the arguments listed above:
 
 The invocations supports the following attributes:
 
-* `command_id` - The ID of the command.
-* `create_time` - The creation time of the resource.
-* `frequency` - The schedule on which the recurring execution of the command takes place. For information about the value specifications, see [Cron expression](https://www.alibabacloud.com/help/en/elastic-compute-service/latest/cron-expression).
-* `id` - The ID of the Invocation.
-* `invocation_id` - The ID of the Invocation.
-* `invocation_status` - The overall execution state of the command. The value of this parameter depends on the execution states on all the involved instances.
-* `command_type` - The type of the command.
-* `invoke_status` - The overall execution state of the command.
+* `command_id` - (String) The ID of the command.
+* `create_time` - (String) The creation time of the resource.
+* `frequency` - (String) The schedule on which the recurring execution of the command takes place. For information about the value specifications, see [Cron expression](https://www.alibabacloud.com/help/en/elastic-compute-service/latest/cron-expression).
+* `id` - (String) The ID of the Invocation.
+* `invocation_id` - (String) The ID of the Invocation.
+* `invocation_status` - (String) The overall execution state of the command. The value of this parameter depends on the execution states on all the involved instances.
+* `command_type` - (String) The type of the command.
+* `invoke_status` - (String) The overall execution state of the command.
 
   -> **NOTE:** We recommend that you ignore this parameter and check the value of the `invocation_status` response parameter for the overall execution state.
-* `command_content` - The Base64-encoded command content.
-* `command_name` - The name of the command.
-* `parameters` - The custom parameters in the command.
-* `repeat_mode` - Indicates the execution mode of the command.
-* `timed` - Indicates whether the commands are to be automatically run.
-* `username` - The username that was used to run the command on the instance.
+* `command_content` - (String) The Base64-encoded command content.
+* `command_name` - (String) The name of the command.
+* `parameters` - (String) The custom parameters in the command.
+* `repeat_mode` - (String) Indicates the execution mode of the command.
+* `timed` - (Bool) Indicates whether the commands are to be automatically run.
+* `username` - (String) The username that was used to run the command on the instance.
 * `invoke_instances` - Execute target instance set type.
 
 ---
@@ -72,20 +72,20 @@ The invocations supports the following attributes:
 
 The invoke_instances supports the following attributes:
 
-* `creation_time` - The start time of the execution.
-* `update_time` - The time when the execution state was updated.
-* `finish_time` - The end time of the execution.
-* `invocation_status` - The execution state on a single instance. Valid values: `Pending`, `Scheduled`, `Running`, `Success`, `Failed`, `Stopping`, `Stopped`, `PartialFailed`.
-* `repeats` - The number of times that the command is run on the instance.
-* `instance_id` - The ID of the instance.
-* `output` - The output of the command.
-* `dropped` - The size of truncated and discarded text when the value of the Output response parameter exceeds 24 KB in size.
-* `stop_time` - The time when the command stopped being run on the instance. If you call the StopInvocation operation to manually stop the execution, the value is the time when you call the operation.
-* `exit_code` - The exit code of the execution.
-* `start_time` - The time when the command started to be run on the instance.
-* `error_info` - Details about the reason why the command failed to be sent or run.
-* `timed` - Indicates whether the commands are to be automatically run.
-* `error_code` - The code that indicates why the command failed to be sent or run.
-* `instance_invoke_status` - The execution state on a single instance.
+* `creation_time` - (String) The start time of the execution.
+* `update_time` - (String) The time when the execution state was updated.
+* `finish_time` - (String) The end time of the execution.
+* `invocation_status` - (String) The execution state on a single instance. Valid values: `Pending`, `Scheduled`, `Running`, `Success`, `Failed`, `Stopping`, `Stopped`, `PartialFailed`.
+* `repeats` - (Int) The number of times that the command is run on the instance.
+* `instance_id` - (String) The ID of the instance.
+* `output` - (String) The output of the command.
+* `dropped` - (Int) The size of truncated and discarded text when the value of the Output response parameter exceeds 24 KB in size.
+* `stop_time` - (String) The time when the command stopped being run on the instance. If you call the StopInvocation operation to manually stop the execution, the value is the time when you call the operation.
+* `exit_code` - (Int) The exit code of the execution.
+* `start_time` - (String) The time when the command started to be run on the instance.
+* `error_info` - (String) Details about the reason why the command failed to be sent or run.
+* `timed` - (Bool) Indicates whether the commands are to be automatically run.
+* `error_code` - (String) The code that indicates why the command failed to be sent or run.
+* `instance_invoke_status` - (String) The execution state on a single instance.
 
   -> **NOTE:** We recommend that you ignore this parameter and check the value of the `invocation_status` response parameter for the overall execution state.

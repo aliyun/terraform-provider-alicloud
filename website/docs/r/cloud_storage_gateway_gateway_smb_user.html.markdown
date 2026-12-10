@@ -76,9 +76,9 @@ resource "alicloud_cloud_storage_gateway_gateway_smb_user" "default" {
 
 The following arguments are supported:
 
-* `gateway_id` - (Required, ForceNew) The Gateway ID of the Gateway SMB User.
-* `password` - (Required, ForceNew) The password of the Gateway SMB User.
-* `username` - (Required, ForceNew) The username of the Gateway SMB User.
+* `gateway_id` - (Required, ForceNew, String) The Gateway ID of the Gateway SMB User.
+* `password` - (Required, ForceNew, Sensitive, String) The password of the Gateway SMB User.
+* `username` - (Required, ForceNew, String) The username of the Gateway SMB User.
 
 ## Attributes Reference
 

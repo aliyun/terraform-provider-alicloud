@@ -28,6 +28,6 @@ output "current_user_arn" {
 The following attributes are exported:
 
 * `id` - Principal ID.
-* `arn` - The Alibaba Cloud Resource Name (ARN) of the user making the call.
-* `account_id` - Account ID.
-* `identity_type` - The type of the princiapal. RAMUser for users.
+* `arn` - (String) The Alibaba Cloud Resource Name (ARN) of the user making the call.
+* `account_id` - (String) Account ID.
+* `identity_type` - (String) The type of the princiapal. RAMUser for users.

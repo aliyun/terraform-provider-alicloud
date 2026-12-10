@@ -79,16 +79,16 @@ resource "alicloud_arms_integration_exporter" "default" {
 
 The following arguments are supported:
 
-* `cluster_id` - (Required, ForceNew) The ID of the Prometheus instance.
-* `integration_type` - (Required, ForceNew) The type of prometheus integration.
-* `param` - (Required) Exporter configuration parameter json string.
+* `cluster_id` - (Required, ForceNew, String) The ID of the Prometheus instance.
+* `integration_type` - (Required, ForceNew, String) The type of prometheus integration.
+* `param` - (Required, String) Exporter configuration parameter json string.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Integration Exporter. It formats as `<cluster_id>:<integration_type>:<instance_id>`.
-* `instance_id` - The ID of the Integration Exporter instance.
+* `instance_id` - (Int) The ID of the Integration Exporter instance.
 
 ## Timeouts
 

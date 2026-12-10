@@ -128,11 +128,11 @@ resource "alicloud_ess_alb_server_group_attachment" "default" {
 
 The following arguments are supported:
 
-* `scaling_group_id` - (Required, ForceNew) ID of the scaling group.
-* `alb_server_group_id` - (Required, ForceNew) ID of Alb Server Group.
-* `port` - (Required, ForceNew) The port will be used for Alb Server Group backend server.
-* `weight` - (Required, ForceNew) The weight of an ECS instance attached to the Alb Server Group.
-* `force_attach` - (Optional) If instances of scaling group are attached/removed from slb backend server when attach/detach alb
+* `scaling_group_id` - (Required, ForceNew, String) ID of the scaling group.
+* `alb_server_group_id` - (Required, ForceNew, String) ID of Alb Server Group.
+* `port` - (Required, ForceNew, Int) The port will be used for Alb Server Group backend server.
+* `weight` - (Required, ForceNew, Int) The weight of an ECS instance attached to the Alb Server Group.
+* `force_attach` - (Optional, Bool) If instances of scaling group are attached/removed from slb backend server when attach/detach alb
   server group from scaling group. Default to `false`.
 
 ## Attributes Reference

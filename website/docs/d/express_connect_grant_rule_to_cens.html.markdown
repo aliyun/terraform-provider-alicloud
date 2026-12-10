@@ -32,9 +32,9 @@ output "express_connect_grant_rule_to_cen_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Grant Rule To Cen IDs.
-* `instance_id` - (Required) The ID of the VBR.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Grant Rule To Cen IDs.
+* `instance_id` - (Required, String) The ID of the VBR.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -48,7 +48,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The cens supports the following attributes:
 
-* `id` - The ID of the Grant Rule To Cen. It formats as `<cen_id>:<cen_owner_id>:<instance_id>`.
-* `cen_id` - The ID of the authorized CEN instance.
-* `cen_owner_id` - The user ID (UID) of the Alibaba Cloud account to which the CEN instance belongs.
-* `create_time` - The time when the instance was created.
+* `id` - (String) The ID of the Grant Rule To Cen. It formats as `<cen_id>:<cen_owner_id>:<instance_id>`.
+* `cen_id` - (String) The ID of the authorized CEN instance.
+* `cen_owner_id` - (Int) The user ID (UID) of the Alibaba Cloud account to which the CEN instance belongs.
+* `create_time` - (String) The time when the instance was created.

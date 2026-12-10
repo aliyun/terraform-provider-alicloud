@@ -63,25 +63,25 @@ resource "alicloud_cen_transit_router_prefix_list_association" "example" {
 
 The following arguments are supported:
 
-* `prefix_list_id` - (Required, ForceNew) The ID of the prefix list.
-* `transit_router_id` - (Required, ForceNew) The ID of the transit router.
-* `transit_router_table_id` - (Required, ForceNew) The ID of the route table of the transit router.
-* `next_hop` - (Required, ForceNew) The ID of the next hop.
+* `prefix_list_id` - (Required, ForceNew, String) The ID of the prefix list.
+* `transit_router_id` - (Required, ForceNew, String) The ID of the transit router.
+* `transit_router_table_id` - (Required, ForceNew, String) The ID of the route table of the transit router.
+* `next_hop` - (Required, ForceNew, String) The ID of the next hop.
 
   -> **NOTE:** If `next_hop` is set to `BlackHole`, you must set this parameter to `BlackHole`.
-* `next_hop_type` - (Optional, ForceNew) The type of the next hop. Valid values:
+* `next_hop_type` - (Optional, ForceNew, Computed, String) The type of the next hop. Valid values:
   - `BlackHole`: Specifies that all the CIDR blocks in the prefix list are blackhole routes. Packets destined for the CIDR blocks are dropped.
   - `VPC`: Specifies that the next hop of the CIDR blocks in the prefix list is a virtual private cloud (VPC) connection.
   - `VBR`: Specifies that the next hop of the CIDR blocks in the prefix list is a virtual border router (VBR) connection.
   - `TR`: Specifies that the next hop of the CIDR blocks in the prefix list is an inter-region connection.
-* `owner_uid` - (Optional, ForceNew) The ID of the Alibaba Cloud account to which the prefix list belongs.
+* `owner_uid` - (Optional, ForceNew, Computed, Int) The ID of the Alibaba Cloud account to which the prefix list belongs.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Transit Router Prefix List Association. It formats as `<prefix_list_id>:<transit_router_id>:<transit_router_table_id>:<next_hop>`
-* `status` - The status of the prefix list.
+* `status` - (String) The status of the prefix list.
 
 ## Timeouts
 

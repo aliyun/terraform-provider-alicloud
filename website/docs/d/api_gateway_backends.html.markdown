@@ -28,15 +28,15 @@ output "api_gateway_backend_id_1" {
 
 The following arguments are supported:
 
-* `name_regex` - (Optional) A regex string to filter Api Gateway Backends by name.
-* `ids` - (Optional) A list of Backends IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_regex` - (Optional, String) A regex string to filter Api Gateway Backends by name.
+* `ids` - (Optional, Computed, List) A list of Backends IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Backend names.
+* `names` - (List) A list of Backend names.
 * `backends` - A list of Api Gateway Backends.
 
 ---
@@ -45,10 +45,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The backends supports the following attributes:
 
-* `id` - The resource ID in terraform of Backend.
-* `backend_id` -  The id of the Backend.
-* `backend_type` - The type of the Backend.
-* `backend_name` - The name of the Backend.
-* `create_time` - The created time of the Backend.
-* `description` - The description of the Backend.
-* `modified_time` - The modified time of the Backend.
+* `id` - (String) The resource ID in terraform of Backend.
+* `backend_id` -  (String) The id of the Backend.
+* `backend_type` - (String) The type of the Backend.
+* `backend_name` - (String) The name of the Backend.
+* `create_time` - (String) The created time of the Backend.
+* `description` - (String) The description of the Backend.
+* `modified_time` - (String) The modified time of the Backend.

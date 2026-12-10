@@ -68,17 +68,17 @@ resource "alicloud_oss_bucket_inventory" "default" {
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the bucket.
+* `bucket` - (Required, ForceNew, String) The name of the bucket.
 * `destination` - (Optional, Set) Holds the container that holds the location of the inventory results.
 
   -> **NOTE:** The parameter is immutable after resource creation and the exported storage location cannot be modified without recreating the rule. See [`destination`](#destination) below.
 * `filter` - (Optional, Set) Container for inventory filtering rules. See [`filter`](#filter) below.
-* `included_object_versions` - (Optional) Whether the Object version information is included in the list. Valid values: `All`: export All version information of the Object. Current: exports the Current version of the Object.
+* `included_object_versions` - (Optional, String) Whether the Object version information is included in the list. Valid values: `All`: export All version information of the Object. Current: exports the Current version of the Object.
 * `incremental_inventory` - (Optional, Set) Configuration container for incremental inventory.
 
   -> **NOTE:** The parameter is immutable after resource creation; OSS fixes the incremental export cycle server-side. See [`incremental_inventory`](#incremental_inventory) below.
-* `inventory_id` - (Required, ForceNew) The ID of the inventory rule. The ID must be unique in the bucket.
-* `is_enabled` - (Optional) Identification of whether the manifest feature is enabled. Valid values: `true`: Enable the inventory feature. false: Do not enable the manifest feature.
+* `inventory_id` - (Required, ForceNew, String) The ID of the inventory rule. The ID must be unique in the bucket.
+* `is_enabled` - (Optional, Bool) Identification of whether the manifest feature is enabled. Valid values: `true`: Enable the inventory feature. false: Do not enable the manifest feature.
 * `optional_fields` - (Optional, Set) Sets the configuration items included in the manifest results. See [`optional_fields`](#optional_fields) below.
 * `schedule` - (Optional, Set) Container for storing inventory export cycle information. See [`schedule`](#schedule) below.
 
@@ -96,12 +96,12 @@ The destination supports the following:
 
 The destination-oss_bucket_destination supports the following:
 
-* `account_id` - (Optional) The account ID granted by the Bucket owner.
-* `bucket` - (Optional) The Bucket where the exported manifest file is stored.
+* `account_id` - (Optional, String) The account ID granted by the Bucket owner.
+* `bucket` - (Optional, String) The Bucket where the exported manifest file is stored.
 * `encryption` - (Optional, Set) The encryption method of the manifest file. Valid value: `SSE-OSS`: Use the OSS fully managed key for encryption and decryption. SSE-KMS: Use the default KMS-managed CMK(Customer Master Key) or a specified CMK for encryption and decryption. See [`encryption`](#destination-oss_bucket_destination-encryption) below.
-* `format` - (Optional) The file format of the manifest file.
-* `prefix` - (Optional) The storage path prefix for the manifest file.
-* `role_arn` - (Optional) The name of the role that has the permission to read all files in the source Bucket and write files to the target Bucket. The format is acs:ram::uid:role/rolename.
+* `format` - (Optional, String) The file format of the manifest file.
+* `prefix` - (Optional, String) The storage path prefix for the manifest file.
+* `role_arn` - (Optional, String) The name of the role that has the permission to read all files in the source Bucket and write files to the target Bucket. The format is acs:ram::uid:role/rolename.
 
 ---
 
@@ -110,7 +110,7 @@ The destination-oss_bucket_destination supports the following:
 The destination-oss_bucket_destination-encryption supports the following:
 
 * `ssekms` - (Optional, Set) The container that holds the SSE-KMS encryption key. See [`ssekms`](#destination-oss_bucket_destination-encryption-ssekms) below.
-* `sseoss` - (Optional) The container that holds the SSE-OSS encryption method. Set it to an empty string when OSS-managed keys are used.
+* `sseoss` - (Optional, String) The container that holds the SSE-OSS encryption method. Set it to an empty string when OSS-managed keys are used.
 
 ---
 
@@ -118,7 +118,7 @@ The destination-oss_bucket_destination-encryption supports the following:
 
 The destination-oss_bucket_destination-encryption-ssekms supports the following:
 
-* `key_id` - (Optional) KMS key ID.
+* `key_id` - (Optional, String) KMS key ID.
 
 ---
 
@@ -129,8 +129,8 @@ The filter supports the following:
 * `last_modify_begin_time_stamp` - (Optional, Int) The start timestamp of the last modification time of the filter file, in seconds. Value range:[1262275200, 253402271999]
 * `last_modify_end_time_stamp` - (Optional, Int) The end timestamp of the last modification time of the filter file, in seconds. Value range:[1262275200, 253402271999]
 * `lower_size_bound` - (Optional, Int) The minimum size of the filter file, in B. Value range: greater than or equal to 0 B, less than or equal to 48.8 TB.
-* `prefix` - (Optional) The match prefix of the filter rule.
-* `storage_class` - (Optional) The storage type of the filter file. Multiple storage types can be specified. Optional values: Standard: Standard storage IA: low-frequency access Archive: Archive storage ColdArchive: cold Archive storage All (default): All storage types
+* `prefix` - (Optional, String) The match prefix of the filter rule.
+* `storage_class` - (Optional, String) The storage type of the filter file. Multiple storage types can be specified. Optional values: Standard: Standard storage IA: low-frequency access Archive: Archive storage ColdArchive: cold Archive storage All (default): All storage types
 * `upper_size_bound` - (Optional, Int) The maximum size of the filter file, in B. Value range: greater than 0 B, less than or equal to 48.8 TB.
 
 ---
@@ -139,7 +139,7 @@ The filter supports the following:
 
 The incremental_inventory supports the following:
 
-* `is_enabled` - (Optional) Incremental inventory enabled
+* `is_enabled` - (Optional, Bool) Incremental inventory enabled
 * `optional_fields` - (Optional, Set) Configuration container for incremental manifest file properties See [`optional_fields`](#incremental_inventory-optional_fields) below.
 * `schedule` - (Optional, Set) Incremental inventory export cycle container See [`schedule`](#incremental_inventory-schedule) below.
 
@@ -173,7 +173,7 @@ The optional_fields supports the following:
 
 The schedule supports the following:
 
-* `frequency` - (Optional) Period for manifest file export.
+* `frequency` - (Optional, String) Period for manifest file export.
 
 ## Attributes Reference
 

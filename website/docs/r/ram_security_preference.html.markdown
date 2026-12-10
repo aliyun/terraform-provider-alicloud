@@ -41,25 +41,25 @@ Terraform cannot destroy resource `alicloud_ram_security_preference`. Terraform 
 
 The following arguments are supported:
 
-* `allow_user_to_change_password` - (Optional, Computed) Whether to allow RAM users to manage their own passwords. Value:
+* `allow_user_to_change_password` - (Optional, Computed, Bool) Whether to allow RAM users to manage their own passwords. Value:
   - true (default): Allowed.
   - false: not allowed.
-* `allow_user_to_login_with_passkey` - (Optional, Computed, Available since v1.248.0) Whether to allow RAM users to log on using a passkey. Value:
+* `allow_user_to_login_with_passkey` - (Optional, Computed, Bool, Available since v1.248.0) Whether to allow RAM users to log on using a passkey. Value:
   - true (default): Allowed.
   - false: not allowed.
-* `allow_user_to_manage_access_keys` - (Optional, Computed) Whether to allow RAM users to manage their own access keys. Value:
+* `allow_user_to_manage_access_keys` - (Optional, Computed, Bool) Whether to allow RAM users to manage their own access keys. Value:
   - true: Allow.
   - false (default): Not allowed.
-* `allow_user_to_manage_mfa_devices` - (Optional, Computed) Whether to allow RAM users to manage multi-factor authentication devices. Value:
+* `allow_user_to_manage_mfa_devices` - (Optional, Computed, Bool) Whether to allow RAM users to manage multi-factor authentication devices. Value:
   - true (default): Allowed.
   - false: not allowed.
-* `allow_user_to_manage_personal_ding_talk` - (Optional, Computed, Available since v1.248.0) Whether to allow RAM users to independently manage the binding and unbinding of personal DingTalk. Value:
+* `allow_user_to_manage_personal_ding_talk` - (Optional, Computed, Bool, Available since v1.248.0) Whether to allow RAM users to independently manage the binding and unbinding of personal DingTalk. Value:
   - true (default): Allowed.
   - false: not allowed.
-* `enable_save_mfa_ticket` - (Optional, Computed) Whether to save the verification status of a RAM user after logging in using multi-factor authentication. The validity period is 7 days. Value:
+* `enable_save_mfa_ticket` - (Optional, Computed, Bool) Whether to save the verification status of a RAM user after logging in using multi-factor authentication. The validity period is 7 days. Value:
   - true: Allow.
   - false (default): Not allowed.
-* `login_network_masks` - (Optional) The login mask. The logon mask determines which IP addresses are affected by the logon console, including password logon and single sign-on (SSO), but API calls made using the access key are not affected.
+* `login_network_masks` - (Optional, String) The login mask. The logon mask determines which IP addresses are affected by the logon console, including password logon and single sign-on (SSO), but API calls made using the access key are not affected.
   - If the mask is specified, RAM users can only log on from the specified IP address.
   - If you do not specify any mask, the login console function will apply to the entire network.
 
@@ -72,11 +72,11 @@ Valid values: `1` to `24`. Unit: hours.
 Default value: `6`.
 * `max_idle_days_for_access_keys` - (Optional, Computed, Int, Available since v1.268.0) The maximum idle time (in days) of an access key for a RAM user. After the access key is not used for this period, it is automatically disabled on the next day. Possible values are `90`, `180`, `365`, `730`. Defaults to `730`.
 * `max_idle_days_for_users` - (Optional, Computed, Int, Available since v1.268.0) The maximum idle time (days) of the RAM user. If the RAM user has the console logon enabled, the console logon will be automatically disabled on the next day after the continuous logon time (excluding SSO logon time) reaches this time. Possible values are `90`, `180`, `365`, `730`. Defaults to `730`.
-* `mfa_operation_for_login` - (Optional, Computed, Available since v1.248.0) MFA must be used during logon (replace the original EnforceMFAForLogin parameter, the original parameter is still valid, we recommend that you update it to a new parameter). Value:
+* `mfa_operation_for_login` - (Optional, Computed, String, Available since v1.248.0) MFA must be used during logon (replace the original EnforceMFAForLogin parameter, the original parameter is still valid, we recommend that you update it to a new parameter). Value:
   - mandatory: mandatory for all RAM users. The original value of EnforceMFAForLogin is true.
   - independent (default): depends on the independent configuration of each RAM user. The original value of EnforceMFAForLogin is false.
   - adaptive: Used only during abnormal login.
-* `operation_for_risk_login` - (Optional, Computed, Available since v1.248.0) Whether MFA is verified twice during abnormal logon. Value:
+* `operation_for_risk_login` - (Optional, Computed, String, Available since v1.248.0) Whether MFA is verified twice during abnormal logon. Value:
   - autonomous (default): Skip, do not force binding.
   - enforceVerify: Force binding validation.
 * `verification_types` - (Optional, Set, Available since v1.248.0) Means of multi-factor authentication. Value:
@@ -85,7 +85,7 @@ Default value: `6`.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `enforce_mfa_for_login` - (Optional, Deprecated since v1.248.0) Field `enforce_mfa_for_login` has been deprecated from provider version 1.248.0. New field `mfa_operation_for_login` instead.
+* `enforce_mfa_for_login` - (Optional, Deprecated since v1.248.0, Bool) Field `enforce_mfa_for_login` has been deprecated from provider version 1.248.0. New field `mfa_operation_for_login` instead.
 Specifies whether MFA is required for all RAM users when they log on to the Alibaba Cloud Management Console by using usernames and passwords. Valid values: `true` and `false`
   - `true` - MFA is required for all RAM users when they log on to the Alibaba Cloud Management Console by using usernames and passwords.
   - `false` - User-specific settings are applied. This is the default value.
@@ -101,6 +101,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Security Preference.
+* `delete` - (Defaults to 5 mins) Used when delete the Security Preference.
 * `update` - (Defaults to 5 mins) Used when update the Security Preference.
 
 ## Import

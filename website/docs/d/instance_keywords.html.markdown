@@ -30,12 +30,12 @@ output "account_keywords" {
 
 The following arguments are supported:
 
-* `key` - (Required) The type of reserved keyword to query. Valid values: `account`, `database`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform apply`).
+* `key` - (Required, String) The type of reserved keyword to query. Valid values: `account`, `database`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform apply`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of keywords.
-* `keywords` - An array that consists of reserved keywords.
+* `ids` - (List) A list of keywords.
+* `keywords` - (List) An array that consists of reserved keywords.

@@ -58,19 +58,19 @@ resource "alicloud_esa_scheduled_preload_execution" "default" {
 
 The following arguments are supported:
 
-* `end_time` - (Optional) The end time of the prefetch plan.
+* `end_time` - (Optional, String) The end time of the prefetch plan.
 * `interval` - (Required, Int) The time interval between each batch execution. Unit: seconds.
-* `scheduled_preload_job_id` - (Required, ForceNew) The ID of the prefetch task.
+* `scheduled_preload_job_id` - (Required, ForceNew, String) The ID of the prefetch task.
 * `slice_len` - (Required, Int) The number of URLs prefetched in each batch.
-* `start_time` - (Optional) The start time of the prefetch plan.
+* `start_time` - (Optional, String) The start time of the prefetch plan.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<scheduled_preload_job_id>:<scheduled_preload_execution_id>`.
-* `scheduled_preload_execution_id` - The ID of the prefetch plan.
-* `status` - The status of the prefetch plan, including the following statuses.
+* `scheduled_preload_execution_id` - (String) The ID of the prefetch plan.
+* `status` - (String) The status of the prefetch plan, including the following statuses.
 
 ## Timeouts
 

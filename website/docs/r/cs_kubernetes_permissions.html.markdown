@@ -126,7 +126,7 @@ resource "alicloud_cs_kubernetes_permissions" "attach" {
 
 The following arguments are supported.
 
-* `uid` - (Required, ForceNew) The ID of the Ram user, and it can also be the id of the Ram Role. If you use Ram Role id, you need to set `is_ram_role` to `true` during authorization.
+* `uid` - (Required, ForceNew, String) The ID of the Ram user, and it can also be the id of the Ram Role. If you use Ram Role id, you need to set `is_ram_role` to `true` during authorization.
 * `permissions` - (Optional) A list of user permission. See [`permissions`](#permissions) below.
 
 ---
@@ -135,12 +135,12 @@ The following arguments are supported.
 
 The permissions mapping supports the following:
 
-* `cluster` - (Required) The ID of the cluster that you want to manage, When `role_type` value is `all-clusters`, the value of `cluster` must be `""`.
-* `role_name` - (Required) Specifies the predefined role that you want to assign. Valid values `admin`, `ops`, `dev`, `restricted` and the custom cluster roles.
-* `role_type` - (Required) The authorization type. Valid values `cluster`, `namespace` and `all-clusters`.
-* `namespace` - (Optional) The namespace to which the permissions are scoped. This parameter is required only if you set `role_type` to namespace.
-* `is_ram_role` - (Optional) Specifies whether the permissions are granted to a RAM role. When `uid` is ram role id, the value of `is_ram_role` must be `true`.
-* `is_custom` - (Optional) Specifies whether to perform a custom authorization. To perform a custom authorization, the value of `is_custom` must be `true`, and set `role_name` to a custom cluster role.
+* `cluster` - (Required, String) The ID of the cluster that you want to manage, When `role_type` value is `all-clusters`, the value of `cluster` must be `""`.
+* `role_name` - (Required, String) Specifies the predefined role that you want to assign. Valid values `admin`, `ops`, `dev`, `restricted` and the custom cluster roles.
+* `role_type` - (Required, String) The authorization type. Valid values `cluster`, `namespace` and `all-clusters`.
+* `namespace` - (Optional, String) The namespace to which the permissions are scoped. This parameter is required only if you set `role_type` to namespace.
+* `is_ram_role` - (Optional, Bool) Specifies whether the permissions are granted to a RAM role. When `uid` is ram role id, the value of `is_ram_role` must be `true`.
+* `is_custom` - (Optional, Bool) Specifies whether to perform a custom authorization. To perform a custom authorization, the value of `is_custom` must be `true`, and set `role_name` to a custom cluster role.
 
 ## Attributes Reference
 
@@ -155,3 +155,11 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 * `create` - (Defaults to 90 mins) Used when creating the kubernetes cluster (until it reaches the initial `running` status).
 * `update` - (Defaults to 60 mins) Used when activating the kubernetes cluster when necessary during update.
 * `delete` - (Defaults to 60 mins) Used when terminating the kubernetes cluster.
+
+## Import
+
+Cs Kubernetes Permissions can be imported using the id, e.g.
+
+```shell
+$ terraform import alicloud_cs_kubernetes_permissions.example <id>
+```

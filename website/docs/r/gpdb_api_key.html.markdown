@@ -52,17 +52,17 @@ resource "alicloud_gpdb_api_key" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional, ForceNew) The description of the API key.
-* `key_name` - (Required, ForceNew) The name of the API key.
-* `service_ids` - (Optional, ForceNew) The list of SaaS service IDs that the API key is authorized to access.
-* `workspace_id` - (Required, ForceNew) The ID of the workspace.
+* `description` - (Optional, ForceNew, String) The description of the API key.
+* `key_name` - (Required, ForceNew, String) The name of the API key.
+* `service_ids` - (Optional, ForceNew, Set) The list of SaaS service IDs that the API key is authorized to access.
+* `workspace_id` - (Required, ForceNew, String) The ID of the workspace.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<workspace_id>:<key_id>`.
-* `key_id` - The ID of the API key.
+* `key_id` - (String) The ID of the API key.
 
 ## Timeouts
 

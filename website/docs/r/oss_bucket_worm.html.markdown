@@ -59,9 +59,9 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the bucket
+* `bucket` - (Required, ForceNew, String) The name of the bucket
 * `retention_period_in_days` - (Optional, Int) The specified number of days to retain the Object.
-* `status` - (Optional) The status of the compliance retention policy. Optional values:
+* `status` - (Optional, Computed, String) The status of the compliance retention policy. Optional values:
   - `InProgress`: After a compliance retention policy is created, the policy is in the InProgress status by default, and the validity period of this status is 24 hours.
   - `Locked`: The compliance retention policy is Locked.
 
@@ -70,8 +70,8 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<bucket>:<worm_id>`.
-* `create_time` - The creation time of the resource
-* `worm_id` - The ID of the retention policy.
+* `create_time` - (String) The creation time of the resource
+* `worm_id` - (String) The ID of the retention policy.
 
 ## Timeouts
 

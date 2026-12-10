@@ -112,14 +112,14 @@ resource "alicloud_sae_ingress" "default" {
 
 The following arguments are supported:
 
-* `namespace_id` - (Required, ForceNew) The ID of Namespace. It can contain 2 to 32 lowercase characters.The value is in format `{RegionId}:{namespace}`.
-* `slb_id` - (Required, ForceNew) SLB ID.
+* `namespace_id` - (Required, ForceNew, String) The ID of Namespace. It can contain 2 to 32 lowercase characters.The value is in format `{RegionId}:{namespace}`.
+* `slb_id` - (Required, ForceNew, String) SLB ID.
 * `listener_port` - (Required, Int) SLB listening port.
-* `cert_id` - (Optional) The certificate ID of the HTTPS listener. The `cert_id` takes effect only when `load_balance_type` is set to `clb`.
-* `cert_ids` - (Optional, Available since v1.207.0) The certificate IDs of the HTTPS listener, and multiple certificate IDs are separated by commas. The `cert_ids` takes effect only when `load_balance_type` is set to `alb`.
-* `load_balance_type` - (Optional, Available since v1.207.0) The type of the SLB instance. Default value: `clb`. Valid values: `clb`, `alb`.
-* `listener_protocol` - (Optional, Available since v1.207.0) The protocol that is used to forward requests. Default value: `HTTP`. Valid values: `HTTP`, `HTTPS`.
-* `description` - (Optional) Description.
+* `cert_id` - (Optional, String) The certificate ID of the HTTPS listener. The `cert_id` takes effect only when `load_balance_type` is set to `clb`.
+* `cert_ids` - (Optional, String, Available since v1.207.0) The certificate IDs of the HTTPS listener, and multiple certificate IDs are separated by commas. The `cert_ids` takes effect only when `load_balance_type` is set to `alb`.
+* `load_balance_type` - (Optional, Computed, String, Available since v1.207.0) The type of the SLB instance. Default value: `clb`. Valid values: `clb`, `alb`.
+* `listener_protocol` - (Optional, Computed, String, Available since v1.207.0) The protocol that is used to forward requests. Default value: `HTTP`. Valid values: `HTTP`, `HTTPS`.
+* `description` - (Optional, String) Description.
 * `rules` - (Required, Set) Forwarding rules. Forward traffic to the specified application according to the domain name and path. See [`rules`](#rules) below.
 * `default_rule` - (Optional, Set) Default Rule. See [`default_rule`](#default_rule) below.
 
@@ -129,8 +129,8 @@ The following arguments are supported:
 
 The default_rule supports the following:
 
-* `app_id` - (Optional) Target application ID.
-* `app_name` - (Optional) Target application name.
+* `app_id` - (Optional, String) Target application ID.
+* `app_name` - (Optional, String) Target application name.
 * `container_port` - (Optional, Int) Application backend port.
 
 ---
@@ -139,13 +139,13 @@ The default_rule supports the following:
 
 The rules supports the following:
 
-* `app_id` - (Required) Target application ID.
-* `app_name` - (Required) Target application name.
+* `app_id` - (Required, String) Target application ID.
+* `app_name` - (Required, String) Target application name.
 * `container_port` - (Required, Int) Application backend port.
-* `domain` - (Required) Application domain name.
-* `path` - (Required) URL path.
-* `rewrite_path` - (Optional, Available since v1.207.0) The rewrite path.
-* `backend_protocol` - (Optional, Available since v1.207.0) The backend protocol.
+* `domain` - (Required, String) Application domain name.
+* `path` - (Required, String) URL path.
+* `rewrite_path` - (Optional, String, Available since v1.207.0) The rewrite path.
+* `backend_protocol` - (Optional, String, Available since v1.207.0) The backend protocol.
 
 ## Attributes Reference
 

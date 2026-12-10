@@ -42,26 +42,26 @@ resource "alicloud_threat_detection_honeypot_node" "default" {
 
 The following arguments are supported:
 
-* `allow_honeypot_access_internet` - (Optional, ForceNew) Whether to allow honeypot access to the external network. Value:-**true**: Allow-**false**: Disabled
-* `available_probe_num` - (Required) Number of probes available.
-* `node_name` - (Required) Management node name.
-* `security_group_probe_ip_list` - (Optional) Release the collection of network segments.
+* `allow_honeypot_access_internet` - (Optional, ForceNew, Bool) Whether to allow honeypot access to the external network. Value:-**true**: Allow-**false**: Disabled
+* `available_probe_num` - (Required, Int) Number of probes available.
+* `node_name` - (Required, String) Management node name.
+* `security_group_probe_ip_list` - (Optional, List) Release the collection of network segments.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `status` - The status of the resource
+* `create_time` - (String) The creation time of the resource
+* `status` - (Int) The status of the resource
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 10 mins) Used when create the Honeypot Node.
-* `delete` - (Defaults to 5 mins) Used when delete the Honeypot Node.
-* `update` - (Defaults to 5 mins) Used when update the Honeypot Node.
+* `create` - (Defaults to 30 mins) Used when create the Honeypot Node.
+* `delete` - (Defaults to 10 mins) Used when delete the Honeypot Node.
+* `update` - (Defaults to 30 mins) Used when update the Honeypot Node.
 
 ## Import
 

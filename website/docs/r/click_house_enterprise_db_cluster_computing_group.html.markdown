@@ -103,9 +103,9 @@ resource "alicloud_click_house_enterprise_db_cluster_computing_group" "default" 
 
 The following arguments are supported:
 
-* `computing_group_description` - (Optional) Computing group name
-* `db_instance_id` - (Required, ForceNew) ClickHouse Enterprise Edition instance ID
-* `is_readonly` - (Required) Computing group read-only
+* `computing_group_description` - (Optional, String) Computing group name
+* `db_instance_id` - (Required, ForceNew, String) ClickHouse Enterprise Edition instance ID
+* `is_readonly` - (Required, Bool) Computing group read-only
 * `node_count` - (Required, Int) Number of computing group nodes
 * `node_scale_max` - (Required, Int) Computing group node elasticity upper limit
 * `node_scale_min` - (Required, Int) Lower limit of computing group node elasticity
@@ -115,11 +115,11 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<db_instance_id>:<computing_group_id>`.
-* `computing_group_endpoint_names` - A list of computing group endpoint names.
-* `computing_group_endpoints` - List of computing group endpoints.
-* `computing_group_id` - A resource property field representing the primary resource ID.
-* `computing_group_public_endpoints` - List of public endpoints for the computing group.
-* `computing_group_status` - Computing group status.
+* `computing_group_endpoint_names` - (List) A list of computing group endpoint names.
+* `computing_group_endpoints` - (List) List of computing group endpoints.
+* `computing_group_id` - (String) A resource property field representing the primary resource ID.
+* `computing_group_public_endpoints` - (List) List of public endpoints for the computing group.
+* `computing_group_status` - (String) Computing group status.
 
 ## Timeouts
 

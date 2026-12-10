@@ -1205,3 +1205,35 @@ func TestProviderTitleOverflow(t *testing.T) {
 		t.Fatal("duplicate granted shortcut")
 	}
 }
+
+// TestProviderTitleOverflowCountsDeclarations is the mixed-change regression
+// for the segment floor: the two modified markers fit within the limit (84
+// characters), so the marker width alone denied the provider: shortcut, yet
+// the new data source's mandatory declaration pushed the segments to 129 —
+// past the SCM limit — leaving no valid title at all. The shortcut now
+// measures the markers plus the declarations; the summary title passes, the
+// declaration stays mandatory under the shortcut, and a change whose segments
+// fit keeps demanding the explicit markers.
+func TestProviderTitleOverflowCountsDeclarations(t *testing.T) {
+	first := ent("alicloud_cs_kubernetes_node_pool", false, true, "cs")
+	second := ent("alicloud_cs_managed_kubernetes", false, true, "cs")
+	fresh := ent("alicloud_cs_kubernetes_nodes", true, false, "cs")
+	files := []titleFile{svcEntities("cs", first, first, second, fresh)}
+	summary := "provider: node pool os_config and import drift; New Data Source: alicloud_cs_kubernetes_nodes"
+	if !checkTitle(summary, files) {
+		t.Fatal("mixed title whose mandatory segments exceed the limit rejected")
+	}
+	if checkTitle("provider: node pool os_config and import drift", files) {
+		t.Fatal("summary without the new-entity declaration passed")
+	}
+	// One modified marker fewer fits the limit again: the shortcut must not
+	// apply and the explicit marker stays mandatory.
+	fitting := []titleFile{svcEntities("cs", first, fresh)}
+	if checkTitle(summary, fitting) {
+		t.Fatal("summary granted although the mandatory segments fit")
+	}
+	explicit := first.modifiedMarker() + "support os_config; New Data Source: alicloud_cs_kubernetes_nodes"
+	if !checkTitle(explicit, fitting) {
+		t.Fatal("explicit title with the marker and declaration rejected")
+	}
+}

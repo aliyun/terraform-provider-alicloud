@@ -28,7 +28,7 @@ output "alicloud_bss_open_api_report_definition_ids" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of report task IDs to filter by. The filter runs in the provider over the subscriptions of the account, because the list operation does not accept a report task ID. Every entry must be a report task ID: a null or empty entry is rejected instead of being skipped. When the list is set, only the subscriptions whose task ID is in it are returned, so an empty list matches nothing. When omitted, every subscription of the account is returned.
+* `ids` - (Optional, Computed, List) A list of report task IDs to filter by. The filter runs in the provider over the subscriptions of the account, because the list operation does not accept a report task ID. Every entry must be a report task ID: a null or empty entry is rejected instead of being skipped. When the list is set, only the subscriptions whose task ID is in it are returned, so an empty list matches nothing. When omitted, every subscription of the account is returned.
 * `nbid` - (Optional, String) The ID of the primary marketplace sent to the list operation. When omitted the service uses the marketplace of the calling account.
 
 ## Attributes Reference

@@ -78,8 +78,8 @@ resource "alicloud_nas_mount_target" "example" {
 
 The following arguments are supported:
 
-* `access_group_name` - (Optional) The name of the permission group.
-* `dual_stack` - (Optional, Available since v1.247.0) Whether to create an IPv6 mount point.
+* `access_group_name` - (Optional, String) The name of the permission group.
+* `dual_stack` - (Optional, Bool, Available since v1.247.0) Whether to create an IPv6 mount point.
 
 Value:
 
@@ -88,27 +88,27 @@ Value:
 
 -> **NOTE:**  currently, only extreme NAS supports IPv6 function in various regions in mainland China, and IPv6 function needs to be turned on for this file system.
 
-* `file_system_id` - (Required, ForceNew) The ID of the file system.
-* `network_type` - (Optional, ForceNew, Available since v1.208.1) Network type.
-* `security_group_id` - (Optional) The ID of the security group.
-* `status` - (Optional, Computed) The current status of the Mount point, including Active and Inactive, can be used to mount the file system only when the status is Active.
-* `vswitch_id` - (Optional, ForceNew, Computed) The ID of the switch.
-* `vpc_id` - (Optional, ForceNew, Available since v1.208.1) VPC ID.
+* `file_system_id` - (Required, ForceNew, String) The ID of the file system.
+* `network_type` - (Optional, ForceNew, Computed, String, Available since v1.208.1) Network type.
+* `security_group_id` - (Optional, String) The ID of the security group.
+* `status` - (Optional, Computed, String) The current status of the Mount point, including Active and Inactive, can be used to mount the file system only when the status is Active.
+* `vswitch_id` - (Optional, ForceNew, Computed, String) The ID of the switch.
+* `vpc_id` - (Optional, ForceNew, Computed, String, Available since v1.208.1) VPC ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<file_system_id>:<mount_target_domain>`.
-* `mount_target_domain` - The domain name of the Mount point.
+* `mount_target_domain` - (String) The domain name of the Mount point.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Mount Target.
-* `delete` - (Defaults to 5 mins) Used when delete the Mount Target.
-* `update` - (Defaults to 5 mins) Used when update the Mount Target.
+* `create` - (Defaults to 40 mins) Used when create the Mount Target.
+* `delete` - (Defaults to 40 mins) Used when delete the Mount Target.
+* `update` - (Defaults to 40 mins) Used when update the Mount Target.
 
 ## Import
 

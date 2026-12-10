@@ -104,13 +104,13 @@ output "alicloud_apig_route_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of Route IDs. The value is formulated as `<http_api_id>:<route_id>`.
-* `name_regex` - (Optional) A regex string to filter results by Route name.
+* `ids` - (Optional, Computed, List) A list of Route IDs. The value is formulated as `<http_api_id>:<route_id>`.
+* `name_regex` - (Optional, String) A regex string to filter results by Route name.
 * `environment_info` - (Optional) The environment information of the route. See [`environment_info`](#environment_info) below.
-* `http_api_id` - (Required) The ID of the HTTP API to which the route belongs.
-* `route_name` - (Optional) The name of the route.
-* `status` - (Optional) The deployment status of the route.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `http_api_id` - (Required, String) The ID of the HTTP API to which the route belongs.
+* `route_name` - (Optional, String) The name of the route.
+* `status` - (Optional, String) The deployment status of the route.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ---
 
@@ -118,9 +118,9 @@ The following arguments are supported:
 
 The environment_info supports the following:
 
-* `environment_id` - (Optional) The environment ID.
-* `alias` - (Computed) The alias of the environment name.
-* `name` - (Computed) The environment name.
+* `environment_id` - (Optional, String) The environment ID.
+* `alias` - (Computed, String) The alias of the environment name.
+* `name` - (Computed, String) The environment name.
 * `gateway_info` - (Computed) The gateway instance information corresponding to the environment. See [`gateway_info`](#environment_info-gateway_info) below.
 * `sub_domains` - (Computed) The default second-level domain names of the environment. See [`sub_domains`](#environment_info-sub_domains) below.
 
@@ -130,9 +130,9 @@ The environment_info supports the following:
 
 The environment_info-gateway_info supports the following:
 
-* `gateway_edition` - (Computed) The edition of the gateway instance.
-* `gateway_id` - (Computed) The ID of the Cloud-native API Gateway.
-* `name` - (Computed) The name of the gateway.
+* `gateway_edition` - (Computed, String) The edition of the gateway instance.
+* `gateway_id` - (Computed, String) The ID of the Cloud-native API Gateway.
+* `name` - (Computed, String) The name of the gateway.
 
 ---
 
@@ -140,17 +140,17 @@ The environment_info-gateway_info supports the following:
 
 The environment_info-sub_domains supports the following:
 
-* `domain_id` - (Computed) The ID of the second-level domain name.
-* `network_type` - (Computed) The domain access type, such as Intranet or Internet.
-* `protocol` - (Computed) The domain protocol, such as HTTP or HTTPS.
-* `name` - (Computed) The name of the second-level domain name.
+* `domain_id` - (Computed, String) The ID of the second-level domain name.
+* `network_type` - (Computed, String) The domain access type, such as Intranet or Internet.
+* `protocol` - (Computed, String) The domain protocol, such as HTTP or HTTPS.
+* `name` - (Computed, String) The name of the second-level domain name.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Route IDs.
-* `names` - A list of name of Routes.
+* `ids` - (List) A list of Route IDs.
+* `names` - (List) A list of name of Routes.
 * `routes` - A list of Route Entries.
 
 ---
@@ -160,18 +160,18 @@ The following attributes are exported in addition to the arguments listed above:
 The routes supports the following attributes:
 
 * `backend` - Backend service.
-* `builtin` - Indicates whether the route is a built-in route.
-* `create_time` - The creation time in UTC format: yyyy-MM-ddTHH:mm:ssZ.
-* `description` - The description of the route.
+* `builtin` - (String) Indicates whether the route is a built-in route.
+* `create_time` - (String) The creation time in UTC format: yyyy-MM-ddTHH:mm:ssZ.
+* `description` - (String) The description of the route.
 * `domain_infos` - The domain name information.
 * `environment_info` - The environment information of the route.
-* `gateway_status` - The publishing status of the route on each gateway.
+* `gateway_status` - (Map) The publishing status of the route on each gateway.
 * `match` - The route match rule.
-* `route_id` - The route ID.
-* `route_name` - The name of the route.
-* `status` - The deployment status of the route.
-* `update_time` - The update time in Greenwich Mean Time (GMT).
-* `id` - The ID of the resource supplied above.
+* `route_id` - (String) The route ID.
+* `route_name` - (String) The name of the route.
+* `status` - (String) The deployment status of the route.
+* `update_time` - (String) The update time in Greenwich Mean Time (GMT).
+* `id` - (String) The ID of the resource supplied above.
 
 ---
 
@@ -179,7 +179,7 @@ The routes supports the following attributes:
 
 The backend supports the following attributes:
 
-* `scene` - The backend service scenario.
+* `scene` - (String) The backend service scenario.
 * `services` - Backend service.
 
 ---
@@ -188,12 +188,12 @@ The backend supports the following attributes:
 
 The services supports the following attributes:
 
-* `name` - The name of the service.
-* `port` - Service port.
-* `protocol` - Service protocol.
-* `service_id` - Service ID.
-* `version` - Service version.
-* `weight` - The percentage value of the traffic ratio.
+* `name` - (String) The name of the service.
+* `port` - (Int) Service port.
+* `protocol` - (String) Service protocol.
+* `service_id` - (String) Service ID.
+* `version` - (String) Service version.
+* `weight` - (Int) The percentage value of the traffic ratio.
 
 ---
 
@@ -201,9 +201,9 @@ The services supports the following attributes:
 
 The domain_infos supports the following attributes:
 
-* `domain_id` - The domain name ID.
-* `name` - The domain name.
-* `protocol` - The domain name protocol: HTTPS or HTTP.
+* `domain_id` - (String) The domain name ID.
+* `name` - (String) The domain name.
+* `protocol` - (String) The domain name protocol: HTTPS or HTTP.
 
 ---
 
@@ -211,10 +211,10 @@ The domain_infos supports the following attributes:
 
 The environment_info supports the following attributes:
 
-* `alias` - The alias of the environment name.
-* `environment_id` - The environment ID.
+* `alias` - (String) The alias of the environment name.
+* `environment_id` - (String) The environment ID.
 * `gateway_info` - The gateway instance information corresponding to the environment.
-* `name` - The environment name.
+* `name` - (String) The environment name.
 * `sub_domains` - The default second-level domain names of the environment.
 
 ---
@@ -223,9 +223,9 @@ The environment_info supports the following attributes:
 
 The gateway_info supports the following attributes:
 
-* `gateway_edition` - The edition of the gateway instance.
-* `gateway_id` - The ID of the Cloud-native API Gateway.
-* `name` - The name of the gateway.
+* `gateway_edition` - (String) The edition of the gateway instance.
+* `gateway_id` - (String) The ID of the Cloud-native API Gateway.
+* `name` - (String) The name of the gateway.
 
 ---
 
@@ -233,10 +233,10 @@ The gateway_info supports the following attributes:
 
 The sub_domains supports the following attributes:
 
-* `domain_id` - The ID of the second-level domain name.
-* `name` - The name of the second-level domain name.
-* `network_type` - The domain access type, such as Intranet or Internet.
-* `protocol` - The domain protocol, such as HTTP or HTTPS.
+* `domain_id` - (String) The ID of the second-level domain name.
+* `name` - (String) The name of the second-level domain name.
+* `network_type` - (String) The domain access type, such as Intranet or Internet.
+* `protocol` - (String) The domain protocol, such as HTTP or HTTPS.
 
 ---
 
@@ -245,8 +245,8 @@ The sub_domains supports the following attributes:
 The match supports the following attributes:
 
 * `headers` - The list of HTTP request header matching rules.
-* `ignore_uri_case` - Specifies whether the path is case-sensitive.
-* `methods` - The request method.
+* `ignore_uri_case` - (Bool) Specifies whether the path is case-sensitive.
+* `methods` - (List) The request method.
 * `path` - The path rule.
 * `query_params` - The matching rules for query parameters.
 
@@ -256,9 +256,9 @@ The match supports the following attributes:
 
 The headers supports the following attributes:
 
-* `name` - The header name.
-* `type` - The header matching rule type.
-* `value` - The header value.
+* `name` - (String) The header name.
+* `type` - (String) The header matching rule type.
+* `value` - (String) The header value.
 
 ---
 
@@ -266,8 +266,8 @@ The headers supports the following attributes:
 
 The path supports the following attributes:
 
-* `type` - The path matching type.
-* `value` - The path value.
+* `type` - (String) The path matching type.
+* `value` - (String) The path value.
 
 ---
 
@@ -275,6 +275,6 @@ The path supports the following attributes:
 
 The query_params supports the following attributes:
 
-* `name` - The parameter name.
-* `type` - The matching rule for the query parameter.
-* `value` - The parameter value.
+* `name` - (String) The parameter name.
+* `type` - (String) The matching rule for the query parameter.
+* `value` - (String) The parameter value.

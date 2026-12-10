@@ -30,7 +30,7 @@ output "ros_region_region_id_1" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -44,6 +44,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The regions supports the following attributes:
 
-* `local_name` - The name of the region.
-* `region_endpoint` - The endpoint of the region.
-* `region_id` - The ID of the region.
+* `local_name` - (String) The name of the region.
+* `region_endpoint` - (String) The endpoint of the region.
+* `region_id` - (String) The ID of the region.

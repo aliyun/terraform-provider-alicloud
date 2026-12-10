@@ -98,9 +98,9 @@ resource "alicloud_bastionhost_host_account_share_key_attachment" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the Bastion machine instance.
-* `host_account_id` - (Required, ForceNew) The ID list of the host account.
-* `host_share_key_id` - (Required, ForceNew) The ID of the host shared key.
+* `instance_id` - (Required, ForceNew, String) The ID of the Bastion machine instance.
+* `host_account_id` - (Required, ForceNew, String) The ID list of the host account.
+* `host_share_key_id` - (Required, ForceNew, String) The ID of the host shared key.
 
 ## Attributes Reference
 

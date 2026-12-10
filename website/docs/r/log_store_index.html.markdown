@@ -73,12 +73,12 @@ The following arguments are supported:
 
 -> **NOTE:** At least one of the "full_text" and "field_search" should be specified.
 
-* `project` - (Required, ForceNew) The project name to the log store belongs.
-* `logstore` - (Required, ForceNew) The log store name to the query index belongs.
-* `log_reduce` - (Optional, Available since v1.263.0) Whether to enable log reduce. Default to `false`.
-* `log_reduce_black_list` - (Optional, Available since v1.263.0) The black list of log reduce.
-* `log_reduce_white_list` - (Optional, Available since v1.263.0) The white list of log reduce.
-* `max_text_len` - (Optional, Available since v1.263.0) The max text length.
+* `project` - (Required, ForceNew, String) The project name to the log store belongs.
+* `logstore` - (Required, ForceNew, String) The log store name to the query index belongs.
+* `log_reduce` - (Optional, Bool, Available since v1.263.0) Whether to enable log reduce. Default to `false`.
+* `log_reduce_black_list` - (Optional, List, Available since v1.263.0) The black list of log reduce.
+* `log_reduce_white_list` - (Optional, List, Available since v1.263.0) The white list of log reduce.
+* `max_text_len` - (Optional, Int, Available since v1.263.0) The max text length.
 * `full_text` - (Optional) The configuration of full text index. See [`full_text`](#full_text) below.
 * `field_search` - (Optional) List configurations of field search index. See [`field_search`](#field_search) below.
 
@@ -88,9 +88,9 @@ The following arguments are supported:
 
 The full_text supports the following:
 
-* `case_sensitive` - (Optional) Whether the case sensitive. Default to `false`.
-* `include_chinese` - (Optional) Whether includes the chinese. Default to `false`.
-* `token` - (Optional) The string of several split words, like "\r", "#"
+* `case_sensitive` - (Optional, Bool) Whether the case sensitive. Default to `false`.
+* `include_chinese` - (Optional, Bool) Whether includes the chinese. Default to `false`.
+* `token` - (Optional, String) The string of several split words, like "\r", "#"
 
 ---
 
@@ -98,13 +98,13 @@ The full_text supports the following:
 
 The field_search supports the following:
 
-* `name` - (Required) The field name, which is unique in the same log store.
-* `type` - (Optional) The type of one field. Valid values: `long`, `text`, `double`, `json`. Default to `long`.
-* `alias` - (Optional) The alias of one field
-* `case_sensitive` - (Optional) Whether the case sensitive for the field. Default to `false`. It is valid when "type" is "text" or "json".
-* `include_chinese` - (Optional) Whether includes the chinese for the field. Default to `false`. It is valid when "type" is "text" or "json".
-* `token` - (Optional) The string of several split words, like "\r", "#". It is valid when "type" is "text" or "json".
-* `enable_analytics` - (Optional) Whether to enable field analytics. Default to `true`.
+* `name` - (Required, String) The field name, which is unique in the same log store.
+* `type` - (Optional, String) The type of one field. Valid values: `long`, `text`, `double`, `json`. Default to `long`.
+* `alias` - (Optional, String) The alias of one field
+* `case_sensitive` - (Optional, Bool) Whether the case sensitive for the field. Default to `false`. It is valid when "type" is "text" or "json".
+* `include_chinese` - (Optional, Bool) Whether includes the chinese for the field. Default to `false`. It is valid when "type" is "text" or "json".
+* `token` - (Optional, String) The string of several split words, like "\r", "#". It is valid when "type" is "text" or "json".
+* `enable_analytics` - (Optional, Bool) Whether to enable field analytics. Default to `true`.
 * `json_keys` - (Optional, Available in 1.66.0+) Use nested index when type is json. See [`json_keys`](#field_search-json_keys) below.
 
 ---
@@ -113,10 +113,10 @@ The field_search supports the following:
 
 The field_search-json_keys supports the following:
 
-* `name` - (Required) When using the `json_keys` field, this field is required.
-* `type` - (Optional) The type of one field. Valid values: `long`, `text`, `double`. Default to `long`
-* `alias` - (Optional) The alias of one field.
-* `doc_value` - (Optional) Whether to enable statistics. default to `true`.
+* `name` - (Required, String) When using the `json_keys` field, this field is required.
+* `type` - (Optional, String) The type of one field. Valid values: `long`, `text`, `double`. Default to `long`
+* `alias` - (Optional, String) The alias of one field.
+* `doc_value` - (Optional, Bool) Whether to enable statistics. default to `true`.
 
 ## Attributes Reference
 

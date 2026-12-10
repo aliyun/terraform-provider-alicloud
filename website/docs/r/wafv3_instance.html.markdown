@@ -44,9 +44,9 @@ resource "alicloud_wafv3_instance" "example" {
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `instance_id` - The first ID of the resource
-* `status` - The status of the resource
+* `create_time` - (String) The creation time of the resource
+* `instance_id` - (String) The first ID of the resource
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

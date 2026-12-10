@@ -59,22 +59,22 @@ output "first_polardb_cluster_id" {
 
 The following arguments are supported:
 
-* `description_regex` - (Optional) A regex string to filter results by cluster description.
-* `ids` - (Optional) A list of PolarDB cluster IDs.
-* `status` - (Optional) status of the cluster.
-* `db_type` - (Optional) Database type. Options are `MySQL`, `Oracle` and `PostgreSQL`. If no value is specified, all types are returned.
-* `tags` - (Optional, Available in v1.68.0+) A mapping of tags to assign to the resource.
+* `description_regex` - (Optional, String) A regex string to filter results by cluster description.
+* `ids` - (Optional, Computed, List) A list of PolarDB cluster IDs.
+* `status` - (Optional, String) status of the cluster.
+* `db_type` - (Optional, String) Database type. Options are `MySQL`, `Oracle` and `PostgreSQL`. If no value is specified, all types are returned.
+* `tags` - (Optional, Map, Available in v1.68.0+) A mapping of tags to assign to the resource.
       - Key: It can be up to 64 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It cannot be a null string.
       - Value: It can be up to 128 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It can be a null string.
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of RDS cluster IDs.
-* `descriptions` - A list of RDS cluster descriptions.
+* `ids` - (List) A list of RDS cluster IDs.
+* `descriptions` - (List) A list of RDS cluster descriptions.
 * `clusters` - A list of PolarDB clusters.
 
 ---
@@ -83,27 +83,27 @@ The following attributes are exported in addition to the arguments listed above:
 
 The clusters supports the following attributes:
 
-* `id` - The ID of the PolarDB cluster.
-* `description` - The description of the PolarDB cluster.
-* `charge_type` - Billing method. Value options: `PostPaid` for Pay-As-You-Go and `PrePaid` for subscription.
-* `network_type` - The DBClusterNetworkType of the PolarDB cluster.
-* `region_id` - Region ID the cluster belongs to.
-* `zone_id` - The ZoneId of the PolarDB cluster.
-* `expire_time` - Expiration time. Pay-As-You-Go clusters never expire.
-* `expired` - The expired of the PolarDB cluster.
-* `status` - Status of the cluster.
-* `engine` - The database engine of the cluster, example: POLARDB.
-* `db_type` - Database type. Value options: MySQL, PostgreSQL and Oracle.
-* `db_version` - The DBVersion of the PolarDB cluster.
-* `lock_mode` - The LockMode of the PolarDB cluster.
-* `delete_lock` - The DeleteLock of the PolarDB cluster.
-* `create_time` - The CreateTime of the PolarDB cluster.
-* `vpc_id` - ID of the VPC the cluster belongs to.
-* `db_node_number` - The DBNodeNumber of the PolarDB cluster.
-* `db_node_class` - The DBNodeClass of the PolarDB cluster.
-* `storage_used` - The StorageUsed of the PolarDB cluster.
-* `connection_string` - PolarDB cluster connection string.
-* `port` - PolarDB cluster connection port.
+* `id` - (String) The ID of the PolarDB cluster.
+* `description` - (String) The description of the PolarDB cluster.
+* `charge_type` - (String) Billing method. Value options: `PostPaid` for Pay-As-You-Go and `PrePaid` for subscription.
+* `network_type` - (String) The DBClusterNetworkType of the PolarDB cluster.
+* `region_id` - (String) Region ID the cluster belongs to.
+* `zone_id` - (String) The ZoneId of the PolarDB cluster.
+* `expire_time` - (String) Expiration time. Pay-As-You-Go clusters never expire.
+* `expired` - (String) The expired of the PolarDB cluster.
+* `status` - (String) Status of the cluster.
+* `engine` - (String) The database engine of the cluster, example: POLARDB.
+* `db_type` - (String) Database type. Value options: MySQL, PostgreSQL and Oracle.
+* `db_version` - (String) The DBVersion of the PolarDB cluster.
+* `lock_mode` - (String) The LockMode of the PolarDB cluster.
+* `delete_lock` - (Int) The DeleteLock of the PolarDB cluster.
+* `create_time` - (String) The CreateTime of the PolarDB cluster.
+* `vpc_id` - (String) ID of the VPC the cluster belongs to.
+* `db_node_number` - (Int) The DBNodeNumber of the PolarDB cluster.
+* `db_node_class` - (String) The DBNodeClass of the PolarDB cluster.
+* `storage_used` - (Int) The StorageUsed of the PolarDB cluster.
+* `connection_string` - (String) PolarDB cluster connection string.
+* `port` - (String) PolarDB cluster connection port.
 * `db_nodes` - The DBNodes of the PolarDB cluster.
 
 ---
@@ -112,12 +112,12 @@ The clusters supports the following attributes:
 
 The db_nodes supports the following attributes:
 
-* `db_node_class` - The `db_node_class` of the `db_nodes`.
-* `max_iops` - The `max_iops` of the `db_nodes`.
-* `region_id` - The `region_id` of the `db_nodes`.
-* `db_node_role` - The `db_node_role` of the `db_nodes`.
-* `max_connections` - The `max_connections` of the `db_nodes`.
-* `zone_id` - The `zone_id` of the `db_nodes`.
-* `db_node_status` - The `db_node_status` of the `db_nodes`.
-* `db_node_id` - The `db_node_id` of the `db_nodes`.
-* `create_time` - The `create_time` of the `db_nodes`.
+* `db_node_class` - (String) The `db_node_class` of the `db_nodes`.
+* `max_iops` - (Int) The `max_iops` of the `db_nodes`.
+* `region_id` - (String) The `region_id` of the `db_nodes`.
+* `db_node_role` - (String) The `db_node_role` of the `db_nodes`.
+* `max_connections` - (Int) The `max_connections` of the `db_nodes`.
+* `zone_id` - (String) The `zone_id` of the `db_nodes`.
+* `db_node_status` - (String) The `db_node_status` of the `db_nodes`.
+* `db_node_id` - (String) The `db_node_id` of the `db_nodes`.
+* `create_time` - (String) The `create_time` of the `db_nodes`.

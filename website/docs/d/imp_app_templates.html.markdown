@@ -36,16 +36,16 @@ output "imp_app_template_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of App Template IDs.
-* `name_regex` - (Optional) A regex string to filter results by App Template name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) Application template usage status. Valid values: `attached`, `unattached`.
+* `ids` - (Optional, Computed, List)  A list of App Template IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by App Template name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) Application template usage status. Valid values: `attached`, `unattached`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of App Template names.
+* `names` - (List) A list of App Template names.
 * `templates` - A list of Imp App Templates.
 
 ---
@@ -54,18 +54,18 @@ The following attributes are exported in addition to the arguments listed above:
 
 The templates supports the following attributes:
 
-* `app_template_creator` - Apply template creator.
-* `app_template_id` - The first ID of the resource.
-* `app_template_name` - The name of the resource.
-* `component_list` - List of components.
+* `app_template_creator` - (String) Apply template creator.
+* `app_template_id` - (String) The first ID of the resource.
+* `app_template_name` - (String) The name of the resource.
+* `component_list` - (List) List of components.
 * `config_list` - List of config.
-* `create_time` - Creation time.
-* `id` - The ID of the App Template.
-* `integration_mode` - Integration mode (Integrated SDK:paasSDK, Model Room: standardRoom).
-* `scene` - Application Template scenario, e-commerce business, classroom classroom.
-* `sdk_info` - SDK information.
-* `standard_room_info` - Model room information.
-* `status` - Application template usage status.
+* `create_time` - (String) Creation time.
+* `id` - (String) The ID of the App Template.
+* `integration_mode` - (String) Integration mode (Integrated SDK:paasSDK, Model Room: standardRoom).
+* `scene` - (String) Application Template scenario, e-commerce business, classroom classroom.
+* `sdk_info` - (String) SDK information.
+* `standard_room_info` - (String) Model room information.
+* `status` - (String) Application template usage status.
 
 ---
 
@@ -73,5 +73,5 @@ The templates supports the following attributes:
 
 The config_list supports the following attributes:
 
-* `key` - Config key.
-* `value` - Config Value.
+* `key` - (String) Config key.
+* `value` - (String) Config Value.

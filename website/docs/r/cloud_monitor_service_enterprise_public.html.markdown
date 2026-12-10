@@ -45,7 +45,7 @@ resource "alicloud_cloud_monitor_service_enterprise_public" "default" {
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource.
+* `create_time` - (String) The creation time of the resource.
 
 ## Timeouts
 

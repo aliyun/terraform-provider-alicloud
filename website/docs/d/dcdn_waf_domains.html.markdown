@@ -28,10 +28,10 @@ output "dcdn_waf_domain_id_1" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, Computed)  A list of Waf Domain IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `query_args` - (Optional) The query conditions. You can filter domain names by name. Fuzzy match is supported `QueryArgs={"DomainName":"Accelerated domain name"}`.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List)  A list of Waf Domain IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `query_args` - (Optional, String) The query conditions. You can filter domain names by name. Fuzzy match is supported `QueryArgs={"DomainName":"Accelerated domain name"}`.
 
 ## Attributes Reference
 
@@ -46,9 +46,9 @@ The following attributes are exported in addition to the arguments listed above:
 The domains supports the following attributes:
 
 * `defense_scenes` - Protection policy type.
-* `domain_name` - The accelerated domain name.
-* `client_ip_tag` - The client ip tag.
-* `id` - The ID of the Waf Domain.
+* `domain_name` - (String) The accelerated domain name.
+* `client_ip_tag` - (String) The client ip tag.
+* `id` - (String) The ID of the Waf Domain.
 
 ---
 
@@ -56,5 +56,5 @@ The domains supports the following attributes:
 
 The defense_scenes supports the following attributes:
 
-* `defense_scene` - The type of protection policy.
-* `policy_id` - The protection policy ID.
+* `defense_scene` - (String) The type of protection policy.
+* `policy_id` - (String) The protection policy ID.

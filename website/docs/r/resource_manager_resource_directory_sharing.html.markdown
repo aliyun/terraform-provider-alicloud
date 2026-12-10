@@ -48,13 +48,14 @@ This resource has no configurable arguments.
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<Alibaba Cloud Account ID>`.
-* `enable_sharing_with_rd` - Indicates whether sharing with the resource directory is enabled.
+* `enable_sharing_with_rd` - (Bool) Indicates whether sharing with the resource directory is enabled.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Resource Directory Sharing.
+* `delete` - (Defaults to 5 mins) Used when delete the Resource Directory Sharing.
 
 ## Import
 

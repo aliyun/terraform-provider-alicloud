@@ -35,18 +35,18 @@ output "alicloud_threat_detection_check_structure_example_standard_type" {
 
 The following arguments are supported:
 
-* `lang` - (Optional) The language of the content within the request and response. Default value: `zh`. Valid values: `zh` (Chinese), `en` (English).
-* `current_page` - (Optional) The page number. Must be greater than 0.
+* `lang` - (Optional, String) The language of the content within the request and response. Default value: `zh`. Valid values: `zh` (Chinese), `en` (English).
+* `current_page` - (Optional, Int) The page number. Must be greater than 0.
 * `page_size` - (Optional) Number of records per page. Must be greater than 0.
-* `task_sources` - (Optional) List of task sources.
-* `ids` - (Optional, Computed) A list of standard IDs (matches `structures.*.standards.*.id`). When set, only structures containing at least one matching standard are returned.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `task_sources` - (Optional, List) List of task sources.
+* `ids` - (Optional, Computed, List) A list of standard IDs (matches `structures.*.standards.*.id`). When set, only structures containing at least one matching standard are returned.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Check Structure IDs.
+* `ids` - (List) A list of Check Structure IDs.
 * `structures` - A list of Check Structure Entries.
 
 ---
@@ -55,7 +55,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The structures supports the following attributes:
 
-* `standard_type` - The type of the check item. Valid values: `RISK` (security risk), `IDENTITY_PERMISSION` (Cloud Infrastructure Entitlement Management, CIEM), `COMPLIANCE` (security compliance).
+* `standard_type` - (String) The type of the check item. Valid values: `RISK` (security risk), `IDENTITY_PERMISSION` (Cloud Infrastructure Entitlement Management, CIEM), `COMPLIANCE` (security compliance).
 * `standards` - The structure information about the check items of the business type.
 
 ---
@@ -64,9 +64,9 @@ The structures supports the following attributes:
 
 The standards supports the following attributes:
 
-* `id` - The standard ID of the check item.
-* `show_name` - The display name of the standard for the check item.
-* `type` - The standard type of the check item. Valid values: `RISK` (security risk), `IDENTITY_PERMISSION` (CIEM), `COMPLIANCE` (security compliance).
+* `id` - (Int) The standard ID of the check item.
+* `show_name` - (String) The display name of the standard for the check item.
+* `type` - (String) The standard type of the check item. Valid values: `RISK` (security risk), `IDENTITY_PERMISSION` (CIEM), `COMPLIANCE` (security compliance).
 * `requirements` - The standards of the check items.
 
 ---
@@ -75,9 +75,9 @@ The standards supports the following attributes:
 
 The requirements supports the following attributes:
 
-* `id` - The ID of the requirement item for the check item.
-* `show_name` - The display name of the requirement item for the check item.
-* `total_check_count` - The total number of check items for the requirement.
+* `id` - (Int) The ID of the requirement item for the check item.
+* `show_name` - (String) The display name of the requirement item for the check item.
+* `total_check_count` - (Int) The total number of check items for the requirement.
 * `sections` - The information about the sections of check items.
 
 ---
@@ -86,5 +86,5 @@ The requirements supports the following attributes:
 
 The sections supports the following attributes:
 
-* `id` - The ID of the section for the check item.
-* `show_name` - The display name of the section for the check item.
+* `id` - (Int) The ID of the section for the check item.
+* `show_name` - (String) The display name of the section for the check item.

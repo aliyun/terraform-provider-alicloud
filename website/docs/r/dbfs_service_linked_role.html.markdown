@@ -41,12 +41,12 @@ resource "alicloud_dbfs_service_linked_role" "service_linked_role" {
 
 The following arguments are supported:
 
-* `product_name` - (Required, ForceNew) The product name for SLR. Dbfs can automatically create the following service-linked roles: `AliyunServiceRoleForDbfs`.
+* `product_name` - (Required, ForceNew, String) The product name for SLR. Dbfs can automatically create the following service-linked roles: `AliyunServiceRoleForDbfs`.
 
 ## Attributes Reference
 
 * `id` - The ID of the Resource. The value is same as `product_name`.
-* `status` - The status of the service Associated role. Valid Values: `true`: Created. `false`: not created.
+* `status` - (Bool) The status of the service Associated role. Valid Values: `true`: Created. `false`: not created.
 
 ## Import
 

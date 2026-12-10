@@ -41,13 +41,13 @@ resource "alicloud_cms_alarm_contact" "example" {
 
 The following arguments are supported:
 
-* `alarm_contact_name` - (Required, ForceNew) The name of the alarm contact. The length should between 2 and 40 characters.
-* `channels_aliim` - (Optional) The TradeManager ID of the alarm contact.
-* `channels_ding_web_hook` - (Optional) The webhook URL of the DingTalk chatbot.
-* `channels_mail` - (Optional) The email address of the alarm contact. After you add or modify an email address, the recipient receives an email that contains an activation link. The system adds the recipient to the list of alarm contacts only after the recipient activates the email address.
-* `channels_sms` - (Optional) The phone number of the alarm contact. After you add or modify an email address, the recipient receives an email that contains an activation link. The system adds the recipient to the list of alarm contacts only after the recipient activates the email address.
-* `describe` - (Required) The description of the alarm contact.
-* `lang` - (Optional) The language type of the alarm. Valid values: `en`, `zh-cn`.
+* `alarm_contact_name` - (Required, ForceNew, String) The name of the alarm contact. The length should between 2 and 40 characters.
+* `channels_aliim` - (Optional, String) The TradeManager ID of the alarm contact.
+* `channels_ding_web_hook` - (Optional, String) The webhook URL of the DingTalk chatbot.
+* `channels_mail` - (Optional, String) The email address of the alarm contact. After you add or modify an email address, the recipient receives an email that contains an activation link. The system adds the recipient to the list of alarm contacts only after the recipient activates the email address.
+* `channels_sms` - (Optional, String) The phone number of the alarm contact. After you add or modify an email address, the recipient receives an email that contains an activation link. The system adds the recipient to the list of alarm contacts only after the recipient activates the email address.
+* `describe` - (Required, String) The description of the alarm contact.
+* `lang` - (Optional, String) The language type of the alarm. Valid values: `en`, `zh-cn`.
 
   -> **NOTE:** Specify at least one of the following alarm notification targets: `channels_aliim`, `channels_ding_web_hook`, `channels_mail`, `channels_sms`.
 

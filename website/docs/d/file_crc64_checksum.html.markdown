@@ -28,12 +28,12 @@ output "file_crc64_checksum" {
 
 The following arguments are supported:
 
-* `filename` - (Required) The name of the file to be computed crc64 checksum.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `filename` - (Required, String) The name of the file to be computed crc64 checksum.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - file crc64 ID
-* `checksum` - the file checksum of crc64.
+* `checksum` - (String) the file checksum of crc64.

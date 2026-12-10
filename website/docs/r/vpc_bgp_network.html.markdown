@@ -62,16 +62,16 @@ resource "alicloud_vpc_bgp_network" "default" {
 
 The following arguments are supported:
 
-* `dst_cidr_block` - (Required, ForceNew) The CIDR block of the virtual private cloud (VPC) or vSwitch that you want to connect to a data center.
-* `router_id` - (Required, ForceNew) The region ID of the virtual border router (VBR) group.
-* `vpc_id` - (Optional, ForceNew, Available since v1.260.1) The ID of the VPC.
+* `dst_cidr_block` - (Required, ForceNew, String) The CIDR block of the virtual private cloud (VPC) or vSwitch that you want to connect to a data center.
+* `router_id` - (Required, ForceNew, String) The region ID of the virtual border router (VBR) group.
+* `vpc_id` - (Optional, ForceNew, String, Available since v1.260.1) The ID of the VPC.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<router_id>:<dst_cidr_block>`.
-* `status` - The state of the advertised BGP network.
+* `status` - (String) The state of the advertised BGP network.
 
 ## Timeouts
 

@@ -125,15 +125,17 @@ func TestUnitIncrementalWaitContextStopsWhenCancelled(t *testing.T) {
 	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
 
 	ctx, cancel := context.WithCancel(context.Background())
-	wait := incrementalWaitContext(ctx, time.Now().Add(time.Minute), 3*time.Second, 5*time.Second)
 	cancel()
 
 	start := time.Now()
-	if wait() {
+	if wait := IncrementalWaitContext(ctx, 3*time.Second, 5*time.Second); wait() {
+		t.Fatal("IncrementalWaitContext reported a completed wait after cancellation")
+	}
+	if wait := incrementalWaitContext(ctx, time.Now().Add(time.Minute), 3*time.Second, 5*time.Second); wait() {
 		t.Fatal("incrementalWaitContext reported a completed wait after cancellation")
 	}
 	if elapsed := time.Since(start); elapsed > time.Second {
-		t.Fatalf("incrementalWaitContext slept %s after cancellation", elapsed)
+		t.Fatalf("IncrementalWaitContext slept %s after cancellation", elapsed)
 	}
 }
 

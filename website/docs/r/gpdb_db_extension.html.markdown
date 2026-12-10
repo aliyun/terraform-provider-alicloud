@@ -92,25 +92,25 @@ resource "alicloud_gpdb_db_extension" "default" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The instance ID.
+* `db_instance_id` - (Required, ForceNew, String) The instance ID.
 
   -> **NOTE:**   You can call the [DescribeDBInstances](https://www.alibabacloud.com/help/en/doc-detail/86911.html) operation to query the information about all AnalyticDB for PostgreSQL instances within a region, including instance IDs.
 
-* `database_name` - (Required, ForceNew) The name of the database.
-* `extension_name` - (Required, ForceNew) The name of the extension to install. Each resource manages exactly one extension; multiple extension names are not supported.
-* `is_latest_version` - (Optional) Whether the extension is at its latest version. Setting it to true calls UpgradeExtensions to upgrade the extension to the latest version. Leaving it unset or setting it to false triggers no upgrade and does not downgrade the extension. On read, this field is refreshed with the actual value returned by the server.
+* `database_name` - (Required, ForceNew, String) The name of the database.
+* `extension_name` - (Required, ForceNew, String) The name of the extension to install. Each resource manages exactly one extension; multiple extension names are not supported.
+* `is_latest_version` - (Optional, Computed, Bool) Whether the extension is at its latest version. Setting it to true calls UpgradeExtensions to upgrade the extension to the latest version. Leaving it unset or setting it to false triggers no upgrade and does not downgrade the extension. On read, this field is refreshed with the actual value returned by the server.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<db_instance_id>:<database_name>:<extension_name>`.
-* `current_version` - Plug-in current version.
-* `description` - Plug-in description.
-* `extension_id` - Plug-in id.
-* `is_install_need_restart` - Whether the instance needs to be restarted for installation.
-* `latest_version` - Plug-in latest version.
-* `status` - The status of the extension.
+* `current_version` - (String) Plug-in current version.
+* `description` - (String) Plug-in description.
+* `extension_id` - (String) Plug-in id.
+* `is_install_need_restart` - (Bool) Whether the instance needs to be restarted for installation.
+* `latest_version` - (String) Plug-in latest version.
+* `status` - (String) The status of the extension.
 
 ## Timeouts
 

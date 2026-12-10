@@ -167,8 +167,8 @@ output "alicloud_vpc_route_target_group_example_id" {
 
 The following arguments are supported:
 
-* `resource_group_id` - (Optional) The ID of the resource group to which the route target group belongs.
-* `route_target_group_id` - (Optional) The ID of the route target group.
+* `resource_group_id` - (Optional, String) The ID of the resource group to which the route target group belongs.
+* `route_target_group_id` - (Optional, String) The ID of the route target group.
 A maximum of 50 instance IDs can be specified in a single query.
 * `route_target_member_list` - (Optional) The member list of the route target group.
 In active/standby mode, the following restrictions apply to route target group members:
@@ -176,11 +176,11 @@ In active/standby mode, the following restrictions apply to route target group m
 1. The route target group must contain exactly two members.
 2. The route target group members must belong to different zones. See [`route_target_member_list`](#route_target_member_list) below.
 
-* `tags` - (Optional) The tags of the route target group.
-* `vpc_id` - (Optional) The ID of the VPC to which the route target group belongs.
-* `ids` - (Optional, Computed) A list of Route Target Group IDs.
-* `name_regex` - (Optional) A regex string to filter Route Target Groups by name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `tags` - (Optional, Map) The tags of the route target group.
+* `vpc_id` - (Optional, String) The ID of the VPC to which the route target group belongs.
+* `ids` - (Optional, Computed, List) A list of Route Target Group IDs.
+* `name_regex` - (Optional, String) A regex string to filter Route Target Groups by name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ---
 
@@ -188,18 +188,18 @@ In active/standby mode, the following restrictions apply to route target group m
 
 The route_target_member_list supports the following:
 
-* `member_id` - (Required) The instance ID of the route target member. Used to filter route target groups that contain the specified member.
-* `member_type` - (Required) The instance type of the route target configuration. The following type is currently supported: GatewayLoadBalancerEndpoint.
-* `enable_status` - (Computed) Indicates the enable status of the current route target configuration. Valid values: `Enable`, `Disable`.
-* `health_check_status` - (Computed) The health check status of the current route target configuration.
-* `weight` - (Required) Sets the weight attribute for the current route target configuration.
+* `member_id` - (Required, String) The instance ID of the route target member. Used to filter route target groups that contain the specified member.
+* `member_type` - (Required, String) The instance type of the route target configuration. The following type is currently supported: GatewayLoadBalancerEndpoint.
+* `enable_status` - (Computed, String) Indicates the enable status of the current route target configuration. Valid values: `Enable`, `Disable`.
+* `health_check_status` - (Computed, String) The health check status of the current route target configuration.
+* `weight` - (Required, Int) Sets the weight attribute for the current route target configuration.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Route Target Group IDs.
-* `names` - A list of name of Route Target Groups.
+* `ids` - (List) A list of Route Target Group IDs.
+* `names` - (List) A list of name of Route Target Groups.
 * `groups` - A list of Route Target Group Entries.
 
 ---
@@ -208,18 +208,18 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `config_mode` - The configuration mode of the route target group.
-* `create_time` - The time when the route target group was created.
-* `region_id` - The region ID of the VPC to which the route target group belongs.
-* `resource_group_id` - The ID of the resource group to which the route target group belongs.
-* `route_target_group_description` - The description of the route target group.
-* `route_target_group_id` - The ID of the route target group.
-* `route_target_group_name` - The name of the route target group.
+* `config_mode` - (String) The configuration mode of the route target group.
+* `create_time` - (String) The time when the route target group was created.
+* `region_id` - (String) The region ID of the VPC to which the route target group belongs.
+* `resource_group_id` - (String) The ID of the resource group to which the route target group belongs.
+* `route_target_group_description` - (String) The description of the route target group.
+* `route_target_group_id` - (String) The ID of the route target group.
+* `route_target_group_name` - (String) The name of the route target group.
 * `route_target_member_list` - The member list of the route target group.
-* `status` - The status of the route target group. Valid values: `Pending`, `Available`.
-* `tags` - The tags of the route target group.
-* `vpc_id` - The ID of the VPC to which the route target group belongs.
-* `id` - The ID of the resource supplied above.
+* `status` - (String) The status of the route target group. Valid values: `Pending`, `Available`.
+* `tags` - (Map) The tags of the route target group.
+* `vpc_id` - (String) The ID of the VPC to which the route target group belongs.
+* `id` - (String) The ID of the resource supplied above.
 
 ---
 
@@ -227,8 +227,8 @@ The groups supports the following attributes:
 
 The route_target_member_list supports the following attributes:
 
-* `enable_status` - Indicates the enable status of the current route target configuration. Valid values: `Enable`, `Disable`.
-* `health_check_status` - The health check status of the current route target configuration.
-* `member_id` - The instance ID of the route target member.
-* `member_type` - The instance type of the route target configuration.
-* `weight` - Sets the weight attribute for the current route target configuration.
+* `enable_status` - (String) Indicates the enable status of the current route target configuration. Valid values: `Enable`, `Disable`.
+* `health_check_status` - (String) The health check status of the current route target configuration.
+* `member_id` - (String) The instance ID of the route target member.
+* `member_type` - (String) The instance type of the route target configuration.
+* `weight` - (Int) Sets the weight attribute for the current route target configuration.

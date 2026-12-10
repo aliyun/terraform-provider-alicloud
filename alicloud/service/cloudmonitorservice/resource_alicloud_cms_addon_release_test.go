@@ -2,11 +2,13 @@ package cloudmonitorservice_test
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -14,6 +16,7 @@ import (
 // Test Cms AddonRelease. >>> Resource test cases, automatically generated.
 // Case AddonRelease常规测试 8556
 func TestAccAliCloudCmsAddonRelease_basic8556(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
 	var v map[string]interface{}
 	resourceId := "alicloud_cms_addon_release.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCmsAddonReleaseMap8556)
@@ -28,6 +31,7 @@ func TestAccAliCloudCmsAddonRelease_basic8556(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),
@@ -67,6 +71,17 @@ func TestAccAliCloudCmsAddonRelease_basic8556(t *testing.T) {
 						"config": acctest.CHECKSET,
 					}),
 				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"entity_rules": []map[string]interface{}{
+						{
+							"region_ids": []string{""},
+						},
+					},
+				}),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`region_ids\.0" to not be an empty string`),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -126,6 +141,89 @@ func TestAccAliCloudCmsAddonRelease_basic8556(t *testing.T) {
 				),
 			},
 			{
+				Config: testAccConfig(map[string]interface{}{
+					"entity_rules": []map[string]interface{}{
+						{
+							"entity_types": []string{"acs.oss.bucket"},
+							"ip_match_rule": []map[string]interface{}{
+								{
+									"ip_field_key": "ip",
+									"ip_cidr":      "127.0.0.1/32",
+								},
+							},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"entity_rules.#":              "1",
+						"entity_rules.0.region_ids.#": "0",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"entity_rules": []map[string]interface{}{
+						{
+							"entity_types": []string{"acs.ecs.instance"},
+							"ip_match_rule": []map[string]interface{}{
+								{
+									"ip_field_key": "ip",
+									"ip_cidr":      "127.0.0.1/32",
+								},
+							},
+							"region_ids": []string{},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"entity_rules.#":              "1",
+						"entity_rules.0.region_ids.#": "0",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"entity_rules": []map[string]interface{}{
+						{
+							"entity_types": []string{"acs.ecs.instance"},
+							"ip_match_rule": []map[string]interface{}{
+								{
+									"ip_field_key": "ip",
+									"ip_cidr":      "127.0.0.1/32",
+								},
+							},
+							"region_ids": []string{"cn-hangzhou", "cn-shanghai"},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"entity_rules.#":              "1",
+						"entity_rules.0.region_ids.#": "2",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
@@ -150,6 +248,7 @@ func TestAccAliCloudCmsAddonRelease_basic8556_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),
@@ -266,6 +365,44 @@ resource "alicloud_cms_integration_policy" "cloud" {
   workspace               = alicloud_cms_workspace.default.id
 }
 `, name)
+}
+
+// TestUnitAliCloudCmsAddonReleaseRegionIdsValidation covers the configuration-time
+// rejection of empty region_ids elements, which the server answers with HTTP 500.
+func TestUnitAliCloudCmsAddonReleaseRegionIdsValidation(t *testing.T) {
+	var registered *schema.Resource
+	for _, res := range cloudmonitorservice.ServicePackage().SDKResources {
+		if res.TypeName == "alicloud_cms_addon_release" {
+			registered = res.Factory()
+			break
+		}
+	}
+	if registered == nil {
+		t.Fatal("alicloud_cms_addon_release is not declared in cloudmonitorservice.ServicePackage")
+	}
+	entityRules, ok := registered.Schema["entity_rules"].Elem.(*schema.Resource)
+	if !ok {
+		t.Fatalf("entity_rules Elem is %T, want *schema.Resource", registered.Schema["entity_rules"].Elem)
+	}
+	regionIds := entityRules.Schema["region_ids"]
+	if regionIds == nil {
+		t.Fatal("entity_rules has no region_ids entry")
+	}
+	elem, ok := regionIds.Elem.(*schema.Schema)
+	if !ok {
+		t.Fatalf("region_ids Elem is %T, want *schema.Schema", regionIds.Elem)
+	}
+	if elem.ValidateFunc == nil {
+		t.Fatal("region_ids element has no ValidateFunc")
+	}
+	for _, value := range []string{"cn-hangzhou", "cn-shanghai"} {
+		if _, errs := elem.ValidateFunc(value, "region_ids"); len(errs) > 0 {
+			t.Fatalf("expected region_ids value %q to be accepted, got: %v", value, errs)
+		}
+	}
+	if _, errs := elem.ValidateFunc("", "region_ids"); len(errs) == 0 {
+		t.Fatal("expected an empty region_ids element to be rejected")
+	}
 }
 
 // Test Cms AddonRelease. <<< Resource test cases, automatically generated.

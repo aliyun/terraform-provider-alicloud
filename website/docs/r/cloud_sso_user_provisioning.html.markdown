@@ -84,23 +84,23 @@ locals {
 
 The following arguments are supported:
 
-* `deletion_strategy` - (Required) The processing policy for users who have been synchronized when deleting synchronization
-* `description` - (Optional) Description of User Synchronization
-* `directory_id` - (Required, ForceNew) The ID of the directory to which the synchronization belongs
-* `duplication_strategy` - (Required) Processing Policy for Synchronization Conflicts
-* `principal_id` - (Required, ForceNew) The ID of the CloudSSO user/group associated with the synchronization.
-* `principal_type` - (Required, ForceNew) The ID of the CloudSSO user/group associated with the synchronization.
-* `target_id` - (Required, ForceNew) The ID of the destination associated with the synchronization.
-* `target_type` - (Required, ForceNew) The target type associated with the synchronization
+* `deletion_strategy` - (Required, String) The processing policy for users who have been synchronized when deleting synchronization
+* `description` - (Optional, String) Description of User Synchronization
+* `directory_id` - (Required, ForceNew, String) The ID of the directory to which the synchronization belongs
+* `duplication_strategy` - (Required, String) Processing Policy for Synchronization Conflicts
+* `principal_id` - (Required, ForceNew, String) The ID of the CloudSSO user/group associated with the synchronization.
+* `principal_type` - (Required, ForceNew, String) The ID of the CloudSSO user/group associated with the synchronization.
+* `target_id` - (Required, ForceNew, String) The ID of the destination associated with the synchronization.
+* `target_type` - (Required, ForceNew, String) The target type associated with the synchronization
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<directory_id>:<user_provisioning_id>`.
-* `create_time` - The creation time of the synchronization
-* `status` - The status of the resource
-* `user_provisioning_id` - The first ID of the resource
+* `create_time` - (String) The creation time of the synchronization
+* `status` - (String) The status of the resource
+* `user_provisioning_id` - (String) The first ID of the resource
 * `user_provisioning_statistics` - User Provisioning statistics
 
 ---
@@ -109,8 +109,8 @@ The following attributes are exported:
 
 The user_provisioning_statistics supports the following attributes:
 
-* `failed_event_count` - Number of failed events
-* `gmt_latest_sync` - Last Provisioning time
+* `failed_event_count` - (Int) Number of failed events
+* `gmt_latest_sync` - (String) Last Provisioning time
 
 ## Timeouts
 

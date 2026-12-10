@@ -55,8 +55,8 @@ resource "alicloud_oss_bucket_public_access_block" "default" {
 
 The following arguments are supported:
 
-* `block_public_access` - (Required) Whether AlibabaCloud OSS should block public bucket policies and ACL for this bucket.
-* `bucket` - (Required, ForceNew) The name of the bucket.
+* `block_public_access` - (Required, Bool) Whether AlibabaCloud OSS should block public bucket policies and ACL for this bucket.
+* `bucket` - (Required, ForceNew, String) The name of the bucket.
 
 ## Attributes Reference
 

@@ -42,13 +42,13 @@ resource "alicloud_ecs_command" "example" {
 
 The following arguments are supported:
 
-* `command_content` - (Required, ForceNew) The Base64-encoded content of the command.
-* `description` - (Optional, ForceNew) The description of command.
-* `enable_parameter` - (Optional, ForceNew) Specifies whether to use custom parameters in the command to be created. Default value: `false`.
-* `name` - (Required, ForceNew) The name of the command, which supports all character sets. It can be up to 128 characters in length.
-* `timeout` - (Optional, ForceNew) The timeout period that is specified for the command to be run on ECS instances. Unit: seconds. Default value: `60`.
-* `type` - (Required, ForceNew) The command type. Valid Values: `RunBatScript`, `RunPowerShellScript` and `RunShellScript`.
-* `working_dir` - (Optional, ForceNew) The execution path of the command in the ECS instance.
+* `command_content` - (Required, ForceNew, String) The Base64-encoded content of the command.
+* `description` - (Optional, ForceNew, String) The description of command.
+* `enable_parameter` - (Optional, ForceNew, Bool) Specifies whether to use custom parameters in the command to be created. Default value: `false`.
+* `name` - (Required, ForceNew, String) The name of the command, which supports all character sets. It can be up to 128 characters in length.
+* `timeout` - (Optional, ForceNew, Int) The timeout period that is specified for the command to be run on ECS instances. Unit: seconds. Default value: `60`.
+* `type` - (Required, ForceNew, String) The command type. Valid Values: `RunBatScript`, `RunPowerShellScript` and `RunShellScript`.
+* `working_dir` - (Optional, ForceNew, String) The execution path of the command in the ECS instance.
 
 ## Attributes Reference
 

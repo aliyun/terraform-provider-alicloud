@@ -38,6 +38,27 @@ func TestUnitCommonValidateRegion(t *testing.T) {
 			description: "Valid region cn-shanghai should not return error",
 		},
 		{
+			name:        "Valid_Region_SAEast1",
+			region:      SAEast1,
+			regionId:    "sa-east-1",
+			expectError: false,
+			description: "Valid region sa-east-1 should not return error",
+		},
+		{
+			name:        "Valid_Region_EUWest2",
+			region:      EUWest2,
+			regionId:    "eu-west-2",
+			expectError: false,
+			description: "Valid region eu-west-2 should not return error",
+		},
+		{
+			name:        "Valid_Region_EUWest3",
+			region:      EUWest3,
+			regionId:    "eu-west-3",
+			expectError: false,
+			description: "Valid region eu-west-3 should not return error",
+		},
+		{
 			name:        "Invalid_Region",
 			region:      Region("invalid-region"),
 			regionId:    "invalid-region",
@@ -78,6 +99,13 @@ func TestUnitCommonLoadAndValidate(t *testing.T) {
 			regionId:    "cn-hangzhou",
 			expectError: false,
 			description: "Valid configuration should not return error",
+		},
+		{
+			name:        "Valid_Configuration_SAEast1",
+			region:      SAEast1,
+			regionId:    "sa-east-1",
+			expectError: false,
+			description: "Provider init validation should accept sa-east-1 without skip_region_validation",
 		},
 		{
 			name:        "Invalid_Region",

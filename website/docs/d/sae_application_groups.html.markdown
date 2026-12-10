@@ -42,16 +42,16 @@ output "sae_application_groups_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List) A list of Group IDs.
-* `name_regex` - (Optional) A regex string to filter results by Group name.
-* `app_id` - (Required) The application ID.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Group IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Group name.
+* `app_id` - (Required, String) The application ID.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Group names.
+* `names` - (List) A list of Group names.
 * `groups` - A list of Groups.
 
 ---
@@ -60,17 +60,17 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `id` - The ID of the Group.
-* `group_id` - The ID of the application group.
-* `group_name` - The name of the application group.
-* `group_type` - The type of the application group.
-* `replicas` - The total number of instances.
-* `package_type` - The type of the deployment package.
-* `package_version` - The deployment package version.
-* `package_version_id` - The ID of the deployment package version.
-* `package_url` - The URL of the deployment package.
-* `image_url` - The image URL.
-* `web_container` - The Tomcat container version required by the deployment package.
-* `jdk` - The JDK version required by the deployment package.
-* `running_instances` - The number of running instances.
-* `edas_container_version` - The version of the application runtime environment in the High-Speed Service Framework (HSF), such as an Ali-Tomcat container.
+* `id` - (String) The ID of the Group.
+* `group_id` - (String) The ID of the application group.
+* `group_name` - (String) The name of the application group.
+* `group_type` - (Int) The type of the application group.
+* `replicas` - (Int) The total number of instances.
+* `package_type` - (String) The type of the deployment package.
+* `package_version` - (String) The deployment package version.
+* `package_version_id` - (String) The ID of the deployment package version.
+* `package_url` - (String) The URL of the deployment package.
+* `image_url` - (String) The image URL.
+* `web_container` - (String) The Tomcat container version required by the deployment package.
+* `jdk` - (String) The JDK version required by the deployment package.
+* `running_instances` - (Int) The number of running instances.
+* `edas_container_version` - (String) The version of the application runtime environment in the High-Speed Service Framework (HSF), such as an Ali-Tomcat container.

@@ -91,9 +91,9 @@ resource "alicloud_logtail_attachment" "example" {
 
 The following arguments are supported:
 
-* `project` - (Required, ForceNew) The project name to the log store belongs.
-* `logtail_config_name` - (Required, ForceNew) The Logtail configuration name, which is unique in the same project.
-* `machine_group_name` - (Required, ForceNew) The machine group name, which is unique in the same project.
+* `project` - (Required, ForceNew, String) The project name to the log store belongs.
+* `logtail_config_name` - (Required, ForceNew, String) The Logtail configuration name, which is unique in the same project.
+* `machine_group_name` - (Required, ForceNew, String) The machine group name, which is unique in the same project.
 
 ## Attributes Reference
 

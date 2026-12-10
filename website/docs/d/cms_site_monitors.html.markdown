@@ -67,16 +67,16 @@ output "alicloud_cms_site_monitor_example_id" {
 
 The following arguments are supported:
 
-* `task_id` - (Optional) Task ID.
-* `task_type` - (Optional) Task Type.
-* `ids` - (Optional, Computed) A list of Site Monitor IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `task_id` - (Optional, String) Task ID.
+* `task_type` - (Optional, String) Task Type.
+* `ids` - (Optional, Computed, List) A list of Site Monitor IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Site Monitor IDs.
+* `ids` - (List) A list of Site Monitor IDs.
 * `monitors` - A list of Site Monitor Entries.
 
 ---
@@ -85,9 +85,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The monitors supports the following attributes:
 
-* `address` - Address.
-* `create_time` - CreateTime.
-* `interval` - Monitoring frequency.
-* `task_id` - Task Id.
-* `task_name` - Task Name.
-* `task_type` - Task Type.
+* `address` - (String) Address.
+* `create_time` - (String) CreateTime.
+* `interval` - (String) Monitoring frequency.
+* `task_id` - (String) Task Id.
+* `task_name` - (String) Task Name.
+* `task_type` - (String) Task Type.

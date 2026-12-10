@@ -30,11 +30,11 @@ output "nlb_server_group_server_attachment_id_1" {
 
 The following arguments are supported:
 
-* `server_group_id` - (Optional) The ID of the server group.
-* `server_ids` - (Optional) The IDs of the servers. You can specify at most 40 server IDs in each call.
-* `server_ips` - (Optional) The IP addresses of the servers. You can specify at most 40 server IP addresses in each call.
-* `ids` - (Optional, Computed) A list of Server Group Server Attachment IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `server_group_id` - (Optional, String) The ID of the server group.
+* `server_ids` - (Optional, List) The IDs of the servers. You can specify at most 40 server IDs in each call.
+* `server_ips` - (Optional, List) The IP addresses of the servers. You can specify at most 40 server IP addresses in each call.
+* `ids` - (Optional, Computed, List) A list of Server Group Server Attachment IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -48,13 +48,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The attachments supports the following attributes:
 
-* `description` - The description of the backend server.
-* `port` - The port used by the backend server.
-* `server_group_id` - The ID of the server group.
-* `server_id` - The ID of the server.
-* `server_ip` - The IP address of the backend server.
-* `server_type` - The type of the backend server.
-* `status` - Indicates the status of the backend server.
-* `weight` - The weight of the backend server.
-* `zone_id` - The zone ID of the server.
-* `id` - The ID of the server group. The value is formulated as `<server_group_id>:<server_id>:<server_type>:<port>`.
+* `description` - (String) The description of the backend server.
+* `port` - (Int) The port used by the backend server.
+* `server_group_id` - (String) The ID of the server group.
+* `server_id` - (String) The ID of the server.
+* `server_ip` - (String) The IP address of the backend server.
+* `server_type` - (String) The type of the backend server.
+* `status` - (String) Indicates the status of the backend server.
+* `weight` - (Int) The weight of the backend server.
+* `zone_id` - (String) The zone ID of the server.
+* `id` - (String) The ID of the server group. The value is formulated as `<server_group_id>:<server_id>:<server_type>:<port>`.

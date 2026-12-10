@@ -95,19 +95,19 @@ The following arguments are supported:
 
   Note: The bandwidth of an endpoint connection is in the range of 100 to 10,240 Mbit/s. The default bandwidth is 1,024 Mbit/s. When the endpoint is connected to the endpoint service, the default bandwidth is the minimum bandwidth. In this case, the connection bandwidth range is 1,024 to 10,240 Mbit/s.
 * `traffic_control_mode` - (Optional, Computed, String) The traffic control mode of the endpoint connection. Valid values: `Scalability` and `BandwidthLimit`. When the value is `BandwidthLimit`, the `bandwidth` parameter takes effect and specifies the bandwidth upper limit. When the value is `Scalability`, the bandwidth is auto-elastic and the `bandwidth` parameter is ignored.
-* `dry_run` - (Optional) Specifies whether to perform only a dry run, without performing the actual request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Valid values:
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error message is returned. If the request passes the dry run, the DryRunOperation error code is returned.
   - **false (default)**: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
-* `endpoint_id` - (Required, ForceNew) The endpoint ID.
-* `service_id` - (Required, ForceNew) The endpoint service ID.
+* `endpoint_id` - (Required, ForceNew, String) The endpoint ID.
+* `service_id` - (Required, ForceNew, String) The endpoint service ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<service_id>:<endpoint_id>`.
-* `status` - The state of the endpoint connection.
-* `endpoint_owner_id` - The owner ID of the endpoint.
+* `status` - (String) The state of the endpoint connection.
+* `endpoint_owner_id` - (Int) The owner ID of the endpoint.
 
 ## Timeouts
 

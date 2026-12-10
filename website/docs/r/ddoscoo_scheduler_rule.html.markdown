@@ -57,10 +57,10 @@ resource "alicloud_ddoscoo_scheduler_rule" "example" {
 
 The following arguments are supported:
 
-* `rule_name` - (Required, ForceNew) The name of the rule.
-* `param` - (Optional) The scheduling rule for the Global Accelerator instance that interacts with Anti-DDoS Pro or Anti-DDoS Premium.
-* `resource_group_id` - (Optional) The ID of the resource group to which the anti-DDoS pro instance belongs in resource management. By default, no value is specified, indicating that the domains in the default resource group are listed.
-* `rule_type` - (Required) The rule type. Valid values:
+* `rule_name` - (Required, ForceNew, String) The name of the rule.
+* `param` - (Optional, String) The scheduling rule for the Global Accelerator instance that interacts with Anti-DDoS Pro or Anti-DDoS Premium.
+* `resource_group_id` - (Optional, String) The ID of the resource group to which the anti-DDoS pro instance belongs in resource management. By default, no value is specified, indicating that the domains in the default resource group are listed.
+* `rule_type` - (Required, Int) The rule type. Valid values:
     `2`: tiered protection.
     `3`: globalization acceleration.
     `6`: Cloud product interaction.
@@ -72,27 +72,27 @@ The following arguments are supported:
 
 The rules supports the following:
 
-* `type` - (Optional) The address type of the interaction resource. Valid values:
+* `type` - (Optional, String) The address type of the interaction resource. Valid values:
     `A`: IPv4 address.
     `CNAME`: CNAME record.
-* `value` - (Optional) The address of the interaction resource.
-* `priority` - (Optional) The priority of the rule.
-* `value_type` - (Optional) Required. The type of the linked resource. It is an Integer. Valid values:
+* `value` - (Optional, String) The address of the interaction resource.
+* `priority` - (Optional, Int) The priority of the rule.
+* `value_type` - (Optional, Int) Required. The type of the linked resource. It is an Integer. Valid values:
     `1`: The IP address of Anti-DDoS Pro or Anti-DDoS Premium
     `2`: the IP address of the interaction resource (in the tiered protection scenario)
     `3`: the IP address used to accelerate access (in the network acceleration scenario)
     `6` the IP address of the interaction resource (in the cloud service interaction scenario)
-* `region_id` - (Optional) The region where the interaction resource that is used in the scheduling rule is deployed.
+* `region_id` - (Optional, String) The region where the interaction resource that is used in the scheduling rule is deployed.
 
   -> **NOTE:** This parameter is returned only if the RuleType parameter is set to 2.
-* `status` - (Computed) The status of the scheduling rule.
+* `status` - (Computed, Int) The status of the scheduling rule.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of scheduler rule. The value is `<rule_name>`.
-* `cname` - The cname is the traffic scheduler corresponding to rules.
+* `cname` - (String) The cname is the traffic scheduler corresponding to rules.
 
 ## Timeouts
 

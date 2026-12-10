@@ -45,10 +45,10 @@ resource "alicloud_api_gateway_model" "default" {
 
 The following arguments are supported:
 
-* `group_id` - (Required, ForceNew) The group of the model belongs to.
-* `model_name` - (Required, ForceNew) The name of the model.
-* `schema` - (Required) The schema of the model.
-* `description` - (Optional) The description of the model.
+* `group_id` - (Required, ForceNew, String) The group of the model belongs to.
+* `model_name` - (Required, ForceNew, String) The name of the model.
+* `schema` - (Required, String) The schema of the model.
+* `description` - (Optional, String) The description of the model.
 
 ## Attributes Reference
 

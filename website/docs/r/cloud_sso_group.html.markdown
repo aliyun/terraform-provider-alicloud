@@ -56,16 +56,16 @@ resource "alicloud_cloud_sso_group" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The Description of the group. The description can be up to `1024` characters long.
-* `directory_id` - (Required, ForceNew) The ID of the Directory.
-* `group_name` - (Required) The Name of the group. The name must be `1` to `128` characters in length and can contain letters, digits, periods (.), underscores (_), and hyphens (-).
+* `description` - (Optional, String) The Description of the group. The description can be up to `1024` characters long.
+* `directory_id` - (Required, ForceNew, String) The ID of the Directory.
+* `group_name` - (Required, String) The Name of the group. The name must be `1` to `128` characters in length and can contain letters, digits, periods (.), underscores (_), and hyphens (-).
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Group. The value formats as `<directory_id>:<group_id>`.
-* `group_id` - The GroupId of the group.
+* `group_id` - (String) The GroupId of the group.
 
 ## Import
 

@@ -63,23 +63,23 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `instance_id` - The ID of the certificate instance that issued this certificate.
-* `cert_identifier` - The global certificate identifier, formatted as the certificate ID plus `-` plus the site region ID. Alibaba Cloud services such as ALB, CDN and WAF reference a certificate by this value.
-* `certificate_name` - The name of the certificate.
-* `certificate_status` - The status of the certificate. Valid values: `issued`, `revoked`, `willExpire` and `expired`.
-* `certificate_source` - The source of the certificate. Valid values: `BUY`, `UPLOAD` and `TEST`.
-* `common_name` - The common name of the certificate.
-* `domain` - All domain names covered by the certificate, separated by commas.
-* `subject_alternative_names` - The subject alternative names of the certificate.
-* `algorithm` - The encryption algorithm of the certificate.
-* `key_size` - The key length of the certificate algorithm.
-* `not_before` - The start of the certificate validity period.
-* `not_after` - The end of the certificate validity period.
-* `issuer` - The certificate authority that issued the certificate.
-* `serial` - The serial number of the certificate.
-* `finger_print` - The public key fingerprint of the certificate.
-* `exist_private_key` - Indicates whether the private key of the certificate is held on the server side.
-* `using_product_list` - The Alibaba Cloud services the certificate is currently deployed to.
+* `instance_id` - (String) The ID of the certificate instance that issued this certificate.
+* `cert_identifier` - (String) The global certificate identifier, formatted as the certificate ID plus `-` plus the site region ID. Alibaba Cloud services such as ALB, CDN and WAF reference a certificate by this value.
+* `certificate_name` - (String) The name of the certificate.
+* `certificate_status` - (String) The status of the certificate. Valid values: `issued`, `revoked`, `willExpire` and `expired`.
+* `certificate_source` - (String) The source of the certificate. Valid values: `BUY`, `UPLOAD` and `TEST`.
+* `common_name` - (String) The common name of the certificate.
+* `domain` - (String) All domain names covered by the certificate, separated by commas.
+* `subject_alternative_names` - (List) The subject alternative names of the certificate.
+* `algorithm` - (String) The encryption algorithm of the certificate.
+* `key_size` - (Int) The key length of the certificate algorithm.
+* `not_before` - (Int) The start of the certificate validity period.
+* `not_after` - (Int) The end of the certificate validity period.
+* `issuer` - (String) The certificate authority that issued the certificate.
+* `serial` - (String) The serial number of the certificate.
+* `finger_print` - (String) The public key fingerprint of the certificate.
+* `exist_private_key` - (Bool) Indicates whether the private key of the certificate is held on the server side.
+* `using_product_list` - (List) The Alibaba Cloud services the certificate is currently deployed to.
 
 ## Timeouts
 

@@ -35,16 +35,16 @@ output "this_cluster_types" {
 
 The following arguments are supported:
 
-* `emr_version` - (Optional) The version of the emr cluster instance. Possible values: `EMR-4.0.0`, `EMR-3.23.0`, `EMR-3.22.0`.
-* `cluster_type` - (Optional, Available in 1.70.1+) The supported clusterType of this emr version.
+* `emr_version` - (Optional, String) The version of the emr cluster instance. Possible values: `EMR-4.0.0`, `EMR-3.23.0`, `EMR-3.22.0`.
+* `cluster_type` - (Optional, List, Available in 1.70.1+) The supported clusterType of this emr version.
 Possible values may be any one or combination of these: ["HADOOP", "DRUID", "KAFKA", "ZOOKEEPER", "FLINK", "CLICKHOUSE"]
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of emr instance types IDs.
+* `ids` - (List) A list of emr instance types IDs.
 * `main_versions` - A list of versions of the emr cluster instance.
 
 ---
@@ -53,6 +53,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The main_versions supports the following attributes:
 
-* `emr_version` - The version of the emr cluster instance.
-* `image_id` - The image id of the emr cluster instance.
-* `cluster_types` - A list of cluster types the emr cluster supported. Possible values: `HADOOP`, `ZOOKEEPER`, `KAFKA`, `DRUID`.
+* `emr_version` - (String) The version of the emr cluster instance.
+* `image_id` - (String) The image id of the emr cluster instance.
+* `cluster_types` - (List) A list of cluster types the emr cluster supported. Possible values: `HADOOP`, `ZOOKEEPER`, `KAFKA`, `DRUID`.

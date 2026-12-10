@@ -66,9 +66,9 @@ resource "alicloud_resource_manager_delivery_channel" "default" {
 
 The following arguments are supported:
 
-* `delivery_channel_description` - (Optional) The description of the delivery channel.
+* `delivery_channel_description` - (Optional, String) The description of the delivery channel.
 * `delivery_channel_filter` - (Required, List) The effective scope of the delivery channel. See [`delivery_channel_filter`](#delivery_channel_filter) below.
-* `delivery_channel_name` - (Required) The name of the delivery channel.
+* `delivery_channel_name` - (Required, String) The name of the delivery channel.
 * `resource_change_delivery` - (Optional, List) The configurations for delivery of resource configuration change events. See [`resource_change_delivery`](#resource_change_delivery) below.
 * `resource_snapshot_delivery` - (Optional, List) The configurations for delivery of scheduled resource snapshots. See [`resource_snapshot_delivery`](#resource_snapshot_delivery) below.
 
@@ -88,14 +88,14 @@ The delivery_channel_filter supports the following:
 
 The resource_change_delivery supports the following:
 
-* `enabled` - (Optional, Computed) Specifies whether to enable delivery of resource configuration change events. Valid values:
+* `enabled` - (Optional, Computed, Bool) Specifies whether to enable delivery of resource configuration change events. Valid values:
   - true
   - false
 * `sls_properties` - (Optional, List) The Simple Log Service configurations. See [`sls_properties`](#resource_change_delivery-sls_properties) below.
-* `target_arn` - (Optional) The ARN of the delivery destination.
+* `target_arn` - (Optional, String) The ARN of the delivery destination.
   - If you set TargetType to`OSS`, you must set TargetArn to the ARN of a bucket whose name is prefixed with `resourcecenter-`.
   - If you set TargetType to`SLS`, you must set TargetArn to the ARN of a Logstore whose name is prefixed with `resourcecenter-`.
-* `target_type` - (Optional, ForceNew) The type of the delivery destination.
+* `target_type` - (Optional, ForceNew, String) The type of the delivery destination.
 
 Valid values:
 
@@ -107,7 +107,7 @@ Valid values:
 
 The resource_change_delivery-sls_properties supports the following:
 
-* `oversized_data_oss_target_arn` - (Optional) The ARN of the destination to which large files are delivered.
+* `oversized_data_oss_target_arn` - (Optional, String) The ARN of the destination to which large files are delivered.
   - If the size of a resource configuration change event exceeds 1 MB, the event is delivered as an OSS object.
   - You need to set this parameter to the ARN of a bucket whose name is prefixed with resourcecenter-.
 
@@ -117,16 +117,16 @@ The resource_change_delivery-sls_properties supports the following:
 
 The resource_snapshot_delivery supports the following:
 
-* `custom_expression` - (Optional) The custom expression.
-* `delivery_time` - (Optional) The delivery time.
-* `enabled` - (Optional, Computed) Specifies whether to enable delivery of scheduled resource snapshots. Valid values:
+* `custom_expression` - (Optional, String) The custom expression.
+* `delivery_time` - (Optional, String) The delivery time.
+* `enabled` - (Optional, Computed, Bool) Specifies whether to enable delivery of scheduled resource snapshots. Valid values:
   - true
   - false
 * `sls_properties` - (Optional, List) The Simple Log Service configurations. See [`sls_properties`](#resource_snapshot_delivery-sls_properties) below.
-* `target_arn` - (Optional) The Alibaba Cloud Resource Name (ARN) of the delivery destination.
+* `target_arn` - (Optional, String) The Alibaba Cloud Resource Name (ARN) of the delivery destination.
   - If you set TargetType to`OSS`, you must set TargetArn to the ARN of a bucket whose name is prefixed with `resourcecenter-`.
   - If you set TargetType to `SLS`, you must set TargetArn to the ARN of a Logstore whose name is prefixed with `resourcecenter-`.
-* `target_type` - (Optional) The type of the delivery destination.
+* `target_type` - (Optional, String) The type of the delivery destination.
 
 Valid values:
 
@@ -139,7 +139,7 @@ Valid values:
 
 The resource_snapshot_delivery-sls_properties supports the following:
 
-* `oversized_data_oss_target_arn` - (Optional) exceeds 1 MB, the event is delivered as an OSS object.
+* `oversized_data_oss_target_arn` - (Optional, String) exceeds 1 MB, the event is delivered as an OSS object.
   - You need to set this parameter to the ARN of a bucket whose name is prefixed with resourcecenter-.
   - This parameter takes effect only if you use custom delivery for scheduled resource snapshots. You do not need to configure this parameter if you use standard delivery for scheduled resource snapshots.
 

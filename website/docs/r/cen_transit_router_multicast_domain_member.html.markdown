@@ -106,10 +106,10 @@ resource "alicloud_cen_transit_router_multicast_domain_member" "example" {
 
 The following arguments are supported:
 
-* `transit_router_multicast_domain_id` - (Required, ForceNew) The ID of the multicast domain to which the multicast member belongs.
-* `group_ip_address` - (Required, ForceNew) The IP address of the multicast group to which the multicast member belongs. If the multicast group you specified does not exist in the current multicast domain, the system will automatically create a new multicast group for you in the current multicast domain.
-* `network_interface_id` - (Required, ForceNew) The ID of the ENI.
-* `vpc_id` - (Optional, ForceNew) The VPC to which the ENI of the multicast member belongs. This field is mandatory for VPCs owned by another accounts.
+* `transit_router_multicast_domain_id` - (Required, ForceNew, String) The ID of the multicast domain to which the multicast member belongs.
+* `group_ip_address` - (Required, ForceNew, String) The IP address of the multicast group to which the multicast member belongs. If the multicast group you specified does not exist in the current multicast domain, the system will automatically create a new multicast group for you in the current multicast domain.
+* `network_interface_id` - (Required, ForceNew, String) The ID of the ENI.
+* `vpc_id` - (Optional, ForceNew, Computed, String) The VPC to which the ENI of the multicast member belongs. This field is mandatory for VPCs owned by another accounts.
 * `dry_run` - (Optional, Bool) Specifies whether only to precheck the request.
 
 ## Attributes Reference
@@ -117,7 +117,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above. It formats as `<transit_router_multicast_domain_id>:<group_ip_address>:<network_interface_id>`.
-* `status` - The status of the Transit Router Multicast Domain Member.
+* `status` - (String) The status of the Transit Router Multicast Domain Member.
 
 ## Timeouts
 

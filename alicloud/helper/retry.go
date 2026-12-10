@@ -438,6 +438,26 @@ func IncrementalWait(firstDuration time.Duration, increaseDuration time.Duration
 	}
 }
 
+// IncrementalWaitContext is IncrementalWait for a lifecycle operation: the backoff sleep is
+// abandoned as soon as ctx is done and the function reports that it did not wait, so a cancelled
+// Terraform operation stops retrying instead of blocking on the next backoff. Unlike
+// incrementalWaitContext there is no deadline cap; the caller bounds the total
+// budget through retry.RetryContext or its own context.
+func IncrementalWaitContext(ctx context.Context, firstDuration time.Duration, increaseDuration time.Duration) func() bool {
+	retryCount := 0
+	return func() bool {
+		timer := time.NewTimer(incrementalBackoff(retryCount, firstDuration, increaseDuration))
+		defer timer.Stop()
+		retryCount++
+		select {
+		case <-ctx.Done():
+			return false
+		case <-timer.C:
+			return true
+		}
+	}
+}
+
 // incrementalWaitContext is IncrementalWait for a lifecycle operation: the backoff sleep is
 // abandoned as soon as ctx is done and capped at the operation deadline.
 func incrementalWaitContext(ctx context.Context, deadline time.Time, firstDuration time.Duration, increaseDuration time.Duration) func() bool {

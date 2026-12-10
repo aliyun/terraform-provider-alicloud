@@ -62,64 +62,64 @@ resource "alicloud_adb_db_cluster_lake_version" "default" {
 
 The following arguments are supported:
 
-* `db_cluster_version` - (Required, ForceNew) The version of the cluster. Valid values: `5.0`.
-* `vpc_id` - (Required, ForceNew) The vpc ID of the resource.
-* `vswitch_id` - (Required, ForceNew) The ID of the vSwitch.
-* `zone_id` - (Required, ForceNew) The zone ID of the resource.
-* `payment_type` - (Required) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
+* `db_cluster_version` - (Required, ForceNew, String) The version of the cluster. Valid values: `5.0`.
+* `vpc_id` - (Required, ForceNew, String) The vpc ID of the resource.
+* `vswitch_id` - (Required, ForceNew, String) The ID of the vSwitch.
+* `zone_id` - (Required, ForceNew, String) The zone ID of the resource.
+* `payment_type` - (Required, String) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
 
   -> **NOTE:** From version 1.245.0, `payment_type` can be set to `Subscription`. From version 1.272.0, `payment_type` can be modified.
-* `secondary_vswitch_id` - (Optional, ForceNew, Available since v1.248.0) The ID of the secondary zone.
-* `secondary_zone_id` - (Optional, ForceNew, Available since v1.248.0) The ID of the secondary vSwitch.
-* `product_form` - (Optional, ForceNew, Available since v1.245.0) The product form of the cluster. Valid values:
+* `secondary_vswitch_id` - (Optional, ForceNew, String, Available since v1.248.0) The ID of the secondary zone.
+* `secondary_zone_id` - (Optional, ForceNew, String, Available since v1.248.0) The ID of the secondary vSwitch.
+* `product_form` - (Optional, ForceNew, Computed, String, Available since v1.245.0) The product form of the cluster. Valid values:
   - `IntegrationForm`: Integrated.
   - `LegacyForm`: Data Lakehouse Edition.
-* `product_version` - (Optional, ForceNew, Available since v1.245.0) The edition of the cluster. Valid values:
+* `product_version` - (Optional, ForceNew, Computed, String, Available since v1.245.0) The edition of the cluster. Valid values:
   - `BasicVersion`: Basic Edition.
   - `EnterpriseVersion`: Enterprise Edition.
 
   -> **NOTE:** `product_version` must be specified only when `product_form` is set to `IntegrationForm`.
-* `compute_resource` - (Optional) The computing resources of the cluster.
-* `storage_resource` - (Optional) The storage resources of the cluster.
-* `reserved_node_size` - (Optional, Available since v1.245.0) The specifications of reserved resource nodes.
-* `reserved_node_count` - (Optional, Int, Available since v1.245.0) The number of reserved resource nodes.
+* `compute_resource` - (Optional, Computed, String) The computing resources of the cluster.
+* `storage_resource` - (Optional, Computed, String) The storage resources of the cluster.
+* `reserved_node_size` - (Optional, Computed, String, Available since v1.245.0) The specifications of reserved resource nodes.
+* `reserved_node_count` - (Optional, Computed, Int, Available since v1.245.0) The number of reserved resource nodes.
 * `disk_encryption` - (Optional, Bool, ForceNew, Available since v1.245.0) Specifies whether to enable disk encryption. Valid values: `true`, `false`.
-* `kms_id` - (Optional, ForceNew, Available since v1.245.0) The ID of the key that is used to encrypt disk data. `kms_id` is valid only when `disk_encryption` is set to `true`.
-* `security_ips` - (Optional, Available since v1.198.0) The IP addresses in an IP address whitelist of a cluster. Separate multiple IP addresses with commas (,). You can add a maximum of 500 different IP addresses to a whitelist. The entries in the IP address whitelist must be in one of the following formats:
+* `kms_id` - (Optional, ForceNew, String, Available since v1.245.0) The ID of the key that is used to encrypt disk data. `kms_id` is valid only when `disk_encryption` is set to `true`.
+* `security_ips` - (Optional, Computed, String, Available since v1.198.0) The IP addresses in an IP address whitelist of a cluster. Separate multiple IP addresses with commas (,). You can add a maximum of 500 different IP addresses to a whitelist. The entries in the IP address whitelist must be in one of the following formats:
   - IP addresses, such as 10.23.XX.XX.
   - CIDR blocks, such as 10.23.xx.xx/24. In this example, 24 indicates that the prefix of each IP address in the IP whitelist is 24 bits in length. You can replace 24 with a value within the range of 1 to 32.
 * `enable_ssl` - (Optional, Bool, Available since v1.245.0) Specifies whether to enable SSL encryption. Valid values: `true`, `false`.
-* `db_cluster_description` - (Optional, Available since v1.198.0) The description of the cluster.
-* `resource_group_id` - (Optional, Available since v1.211.1) The ID of the resource group.
+* `db_cluster_description` - (Optional, Computed, String, Available since v1.198.0) The description of the cluster.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.211.1) The ID of the resource group.
 * `period` - (Optional, Int, Available since v1.245.0) The subscription period of the subscription cluster. Valid values: `1` to `9`, `12`, `24`, `36`.
 * `enable_default_resource_group` - (Optional, Bool) Whether to enable default allocation of resources to `user_default` resource groups.
-* `source_db_cluster_id` - (Optional, Available since v1.211.1) The ID of the source AnalyticDB for MySQL Data Warehouse Edition cluster.
-* `backup_set_id` - (Optional, Available since v1.211.1) The ID of the backup set that you want to use to restore data.
-* `restore_type` - (Optional, Available since v1.211.1) The method that you want to use to restore data. Valid values:
+* `source_db_cluster_id` - (Optional, String, Available since v1.211.1) The ID of the source AnalyticDB for MySQL Data Warehouse Edition cluster.
+* `backup_set_id` - (Optional, String, Available since v1.211.1) The ID of the backup set that you want to use to restore data.
+* `restore_type` - (Optional, String, Available since v1.211.1) The method that you want to use to restore data. Valid values:
   - `backup`: Restores data from a backup set.
   - `timepoint`: Restores data to a point in time.
 
   -> **NOTE:** `backup` requires `source_db_cluster_id` and `backup_set_id`.
 
   -> **NOTE:** `timepoint` requires `source_db_cluster_id` and `restore_to_time`.
-* `restore_to_time` - (Optional, Available since v1.211.1) The point in time to which you want to restore data from the backup set.
+* `restore_to_time` - (Optional, String, Available since v1.211.1) The point in time to which you want to restore data from the backup set.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of DBCluster Lake Version.
-* `status` - The status of the resource.
-* `commodity_code` - The name of the service.
-* `engine` - The engine of the database.
-* `engine_version` - The engine version of the database.
-* `expire_time` - The time when the cluster expires.
-* `expired` - Indicates whether the cluster has expired.
-* `lock_mode` - The lock mode of the cluster.
-* `lock_reason` - The reason why the cluster is locked.
-* `port` - The port that is used to access the cluster.
-* `connection_string` - The endpoint of the cluster.
-* `create_time` - The createTime of the cluster.
+* `status` - (String) The status of the resource.
+* `commodity_code` - (String) The name of the service.
+* `engine` - (String) The engine of the database.
+* `engine_version` - (String) The engine version of the database.
+* `expire_time` - (String) The time when the cluster expires.
+* `expired` - (Bool) Indicates whether the cluster has expired.
+* `lock_mode` - (String) The lock mode of the cluster.
+* `lock_reason` - (String) The reason why the cluster is locked.
+* `port` - (String) The port that is used to access the cluster.
+* `connection_string` - (String) The endpoint of the cluster.
+* `create_time` - (String) The createTime of the cluster.
 
 ## Timeouts
 

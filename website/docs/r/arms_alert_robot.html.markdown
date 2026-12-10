@@ -57,11 +57,11 @@ resource "alicloud_arms_alert_robot" "feishu" {
 
 The following arguments are supported:
 
-* `alert_robot_name` - (Required) The name of the resource.
-* `robot_type` - (Required, ForceNew) The type of the robot, Valid values: `wechat`, `dingding`, `feishu`.
-* `robot_addr` - (Required) The webhook url of the robot.
-* `daily_noc` - (Optional) Specifies whether the alert robot receives daily notifications. Valid values: `true`: receives daily notifications. `false`: does not receive daily notifications, default to `false`.
-* `daily_noc_time` - (Optional) The time of the daily notification.
+* `alert_robot_name` - (Required, String) The name of the resource.
+* `robot_type` - (Required, ForceNew, String) The type of the robot, Valid values: `wechat`, `dingding`, `feishu`.
+* `robot_addr` - (Required, String) The webhook url of the robot.
+* `daily_noc` - (Optional, Bool) Specifies whether the alert robot receives daily notifications. Valid values: `true`: receives daily notifications. `false`: does not receive daily notifications, default to `false`.
+* `daily_noc_time` - (Optional, String) The time of the daily notification.
 
 ## Attributes Reference
 

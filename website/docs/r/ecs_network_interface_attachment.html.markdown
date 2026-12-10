@@ -102,9 +102,9 @@ resource "alicloud_ecs_network_interface_attachment" "default" {
 
 The following arguments are supported:
 
-* `network_interface_id` - (Required, ForceNew)  The ID of the network interface.
-* `instance_id` - (Required, ForceNew) The ID of the ECS instance.
-* `trunk_network_instance_id` - (Optional, ForceNew) The ID of the trunk network instance.
+* `network_interface_id` - (Required, ForceNew, String)  The ID of the network interface.
+* `instance_id` - (Required, ForceNew, String) The ID of the ECS instance.
+* `trunk_network_instance_id` - (Optional, ForceNew, String) The ID of the trunk network instance.
 * `network_card_index` - (Optional, ForceNew, Int, Available since v1.223.1) The index of the network card.
 * `wait_for_network_configuration_ready` - (Optional, Bool) The wait for network configuration ready.
 

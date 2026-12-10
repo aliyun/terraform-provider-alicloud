@@ -57,9 +57,9 @@ resource "alicloud_api_gateway_group_plugin_attachment" "example" {
 
 The following arguments are supported:
 
-* `group_id` - (Required, ForceNew) The group that plugin attaches to.
-* `plugin_id` - (Required, ForceNew) The plugin that attaches to the group.
-* `stage_name` - (Required, ForceNew) Stage that the plugin attaches to.
+* `group_id` - (Required, ForceNew, String) The group that plugin attaches to.
+* `plugin_id` - (Required, ForceNew, String) The plugin that attaches to the group.
+* `stage_name` - (Required, ForceNew, String) Stage that the plugin attaches to.
 
 ## Attributes Reference
 

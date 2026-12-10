@@ -23,8 +23,8 @@ data "alicloud_polardb_gateway_consumer_groups" "example" {
 
 ## Argument Reference
 
-* `gateway_id` - (Required, Available since v2.1.0) The ID of the PolarDB AI gateway.
-* `ids` - (Optional, Available since v2.1.0) A list of consumer group IDs used to filter results.
+* `gateway_id` - (Required, String, Available since v2.1.0) The ID of the PolarDB AI gateway.
+* `ids` - (Optional, List, Available since v2.1.0) A list of consumer group IDs used to filter results.
 
 ## Attributes Reference
 
@@ -36,10 +36,10 @@ data "alicloud_polardb_gateway_consumer_groups" "example" {
 
 The groups supports the following attributes:
 
-* `id` - The consumer group ID.
-* `name` - The consumer group name.
-* `nickname` - The consumer group nickname.
-* `is_default` - Whether the group is the default group.
-* `allowed_models` - The models the group is allowed to access.
-* `create_time` - The creation time.
-* `modify_time` - The last modification time.
+* `id` - (String) The consumer group ID.
+* `name` - (String) The consumer group name.
+* `nickname` - (String) The consumer group nickname.
+* `is_default` - (String) Whether the group is the default group.
+* `allowed_models` - (String) The models the group is allowed to access.
+* `create_time` - (String) The creation time.
+* `modify_time` - (String) The last modification time.

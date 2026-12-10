@@ -174,22 +174,22 @@ output "emrv2_cluster_instances_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional)  A list of Cluster IDs.
-* `cluster_id` - (Optional) The emr cluster ID.
-* `node_group_ids` - (Optional) The cluster node group ids.
-* `node_group_names` - (Optional) The cluster node group names.
-* `instance_states` - (Optional) The cluster ecs instance states.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `next_token` - (Optional) The next token is used to list emr cluster ecs instances for next page.
+* `ids` - (Optional, Computed, List)  A list of Cluster IDs.
+* `cluster_id` - (Optional, Computed, String) The emr cluster ID.
+* `node_group_ids` - (Optional, List) The cluster node group ids.
+* `node_group_names` - (Optional, List) The cluster node group names.
+* `instance_states` - (Optional, List) The cluster ecs instance states.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `next_token` - (Optional, Computed, String) The next token is used to list emr cluster ecs instances for next page.
 * `max_results` - (Optional) The max results is used to list emr cluster ecs instances for next page.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Cluster ecs instance names.
-* `ids` - A list of Cluster ecs instance IDS.
+* `names` - (List) A list of Cluster ecs instance names.
+* `ids` - (List) A list of Cluster ecs instance IDS.
 * `instances` - A list of Emr Cluster ecs instances.
 * `total_count` - The total count of list emr cluster ecs instances.
 
@@ -199,17 +199,17 @@ The following attributes are exported in addition to the arguments listed above:
 
 The instances supports the following attributes:
 
-* `instance_id` - The emr cluster ecs instance ID.
-* `instance_name` - The emr cluster ecs instance name.
-* `instance_type` - The emr cluster ecs instance type.
-* `instance_state` - The emr cluster ecs instance state.
-* `node_group_id` - The emr cluster node group ID.
-* `node_group_type` - The emr cluster node group type.
-* `zone_id` - The emr cluster node group zone ID.
-* `public_ip` - The emr cluster ecs instance public ip.
-* `private_ip` - The emr cluster ecs instance private ip.
-* `auto_renew` - The emr cluster node group whether auto renew when payment type is `Subscription`.
-* `auto_renew_duration_unit` - The emr cluster node group auto renew duration unit when payment type is `Subscription`.
-* `auto_renew_duration` - The emr cluster node group auto renew duration when payment type is `Subscription`.
-* `create_time` - The creation time of the resource.
-* `expire_time` - The expire time of the resource.
+* `instance_id` - (String) The emr cluster ecs instance ID.
+* `instance_name` - (String) The emr cluster ecs instance name.
+* `instance_type` - (String) The emr cluster ecs instance type.
+* `instance_state` - (String) The emr cluster ecs instance state.
+* `node_group_id` - (String) The emr cluster node group ID.
+* `node_group_type` - (String) The emr cluster node group type.
+* `zone_id` - (String) The emr cluster node group zone ID.
+* `public_ip` - (String) The emr cluster ecs instance public ip.
+* `private_ip` - (String) The emr cluster ecs instance private ip.
+* `auto_renew` - (Bool) The emr cluster node group whether auto renew when payment type is `Subscription`.
+* `auto_renew_duration_unit` - (String) The emr cluster node group auto renew duration unit when payment type is `Subscription`.
+* `auto_renew_duration` - (Int) The emr cluster node group auto renew duration when payment type is `Subscription`.
+* `create_time` - (String) The creation time of the resource.
+* `expire_time` - (String) The expire time of the resource.

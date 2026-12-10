@@ -70,12 +70,12 @@ resource "alicloud_kms_policy" "default" {
 
 The following arguments are supported:
 
-* `access_control_rules` - (Required) Network Rules in JSON struct.
-* `description` - (Optional) Description.
-* `kms_instance_id` - (Required, ForceNew) KMS instance .
-* `permissions` - (Required) Allowed permissions (RBAC)Optional values:"RbacPermission/Template/CryptoServiceKeyUser" and "RbacPermission/Template/CryptoServiceSecretUser".
-* `policy_name` - (Required, ForceNew) Policy Name.
-* `resources` - (Required) The resources that the permission policy allows to access.Use "key/${KeyId}" or "key/*"  to specify a key or all keys.Use "secret/${SecretName}" or "secret/*" to specify a secret or all secrets.
+* `access_control_rules` - (Required, String) Network Rules in JSON struct.
+* `description` - (Optional, String) Description.
+* `kms_instance_id` - (Required, ForceNew, String) KMS instance .
+* `permissions` - (Required, List) Allowed permissions (RBAC)Optional values:"RbacPermission/Template/CryptoServiceKeyUser" and "RbacPermission/Template/CryptoServiceSecretUser".
+* `policy_name` - (Required, ForceNew, String) Policy Name.
+* `resources` - (Required, List) The resources that the permission policy allows to access.Use "key/${KeyId}" or "key/*"  to specify a key or all keys.Use "secret/${SecretName}" or "secret/*" to specify a secret or all secrets.
 
 ## Attributes Reference
 

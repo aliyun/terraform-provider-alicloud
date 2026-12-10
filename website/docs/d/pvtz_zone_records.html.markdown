@@ -50,19 +50,19 @@ output "pvtz_zone_records_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, List, Available since v1.53.0) A list of Private Zone Record IDs.
-* `zone_id` - (Required) The ID of the private zone.
-* `keyword` - (Optional) The keyword for record rr and value.
-* `tag` - (Optional, Available since v1.109.0) The tag used to search for DNS records.
-* `user_client_ip` - (Optional, Available since v1.109.0) The IP address of the client.
-* `status` - (Optional, Available since v1.109.0) The status of the Resolve record. Valid values:
+* `ids` - (Optional, Computed, List, Available since v1.53.0) A list of Private Zone Record IDs.
+* `zone_id` - (Required, String) The ID of the private zone.
+* `keyword` - (Optional, String) The keyword for record rr and value.
+* `tag` - (Optional, String, Available since v1.109.0) The tag used to search for DNS records.
+* `user_client_ip` - (Optional, String, Available since v1.109.0) The IP address of the client.
+* `status` - (Optional, String, Available since v1.109.0) The status of the Resolve record. Valid values:
   - `ENABLE`: Enable resolution.
   - `DISABLE`: Pause parsing.
-* `search_mode` - (Optional, Available since v1.109.0) The search mode. Default value: `EXACT`. Valid values:
+* `search_mode` - (Optional, String, Available since v1.109.0) The search mode. Default value: `EXACT`. Valid values:
   - `LIKE`: Fuzzy search.
   - `EXACT`: Exact search.
-* `lang` - (Optional, Available since v1.109.0) The language of the response. Default value: `en`. Valid values: `en`, `zh`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `lang` - (Optional, String, Available since v1.109.0) The language of the response. Default value: `en`. Valid values: `en`, `zh`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -76,13 +76,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The records supports the following attributes:
 
-* `id` - The ID of the Private Zone Record.
-* `record_id` - The ID of the Record.
-* `priority` - The priority of the MX record.
-* `remark` - The description of the Private Zone Record.
-* `rr` - The hostname of the Private Zone Record.
-* `resource_record` - The hostname of the Private Zone Record.
-* `ttl` - The time to live (TTL) of the Private Zone Record.
-* `type` - The type of the Private Zone Record.
-* `value` - The value of the Private Zone Record.
-* `status` - The state of the Private Zone Record.
+* `id` - (String) The ID of the Private Zone Record.
+* `record_id` - (String) The ID of the Record.
+* `priority` - (Int) The priority of the MX record.
+* `remark` - (String) The description of the Private Zone Record.
+* `rr` - (String) The hostname of the Private Zone Record.
+* `resource_record` - (String) The hostname of the Private Zone Record.
+* `ttl` - (Int) The time to live (TTL) of the Private Zone Record.
+* `type` - (String) The type of the Private Zone Record.
+* `value` - (String) The value of the Private Zone Record.
+* `status` - (String) The state of the Private Zone Record.

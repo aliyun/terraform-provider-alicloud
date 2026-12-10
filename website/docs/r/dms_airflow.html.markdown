@@ -84,29 +84,29 @@ resource "alicloud_dms_airflow" "default" {
 
 The following arguments are supported:
 
-* `airflow_name` - (Required) Name of the Airflow instance
-* `app_spec` - (Required) Airflow instance specifications
-* `dags_dir` - (Optional) Dag scan path
-* `description` - (Required) Description of the airflow instance
-* `oss_bucket_name` - (Required, ForceNew) OSS bucket name
-* `oss_path` - (Required, ForceNew) OSS path
-* `plugins_dir` - (Optional) The path of the plugin scanned by the airflow instance.
-* `requirement_file` - (Optional) Path to installable package
-* `security_group_id` - (Required, ForceNew) Security group ID
-* `startup_file` - (Optional) Launch script for the airflow container
-* `vswitch_id` - (Required, ForceNew) Switch ID
-* `vpc_id` - (Required, ForceNew) Vpc id
+* `airflow_name` - (Required, String) Name of the Airflow instance
+* `app_spec` - (Required, String) Airflow instance specifications
+* `dags_dir` - (Optional, String) Dag scan path
+* `description` - (Required, String) Description of the airflow instance
+* `oss_bucket_name` - (Required, ForceNew, String) OSS bucket name
+* `oss_path` - (Required, ForceNew, String) OSS path
+* `plugins_dir` - (Optional, String) The path of the plugin scanned by the airflow instance.
+* `requirement_file` - (Optional, String) Path to installable package
+* `security_group_id` - (Required, ForceNew, String) Security group ID
+* `startup_file` - (Optional, String) Launch script for the airflow container
+* `vswitch_id` - (Required, ForceNew, String) Switch ID
+* `vpc_id` - (Required, ForceNew, String) Vpc id
 * `worker_serverless_replicas` - (Required, Int) Worker Node extension
-* `workspace_id` - (Required, ForceNew) DMS workspace ID
-* `zone_id` - (Required, ForceNew) Zone ID in the region
+* `workspace_id` - (Required, ForceNew, String) DMS workspace ID
+* `zone_id` - (Required, ForceNew, String) Zone ID in the region
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<workspace_id>:<airflow_id>`.
-* `airflow_id` - AirflowId
-* `region_id` - The region ID of the resource
+* `airflow_id` - (String) AirflowId
+* `region_id` - (String) The region ID of the resource
 
 ## Timeouts
 

@@ -91,20 +91,20 @@ output "alicloud_gpdb_db_extension_example_id" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required) The instance ID.
+* `db_instance_id` - (Required, String) The instance ID.
 
   -> **NOTE:**   You can call the [DescribeDBInstances](https://www.alibabacloud.com/help/en/doc-detail/86911.html) operation to query the information about all AnalyticDB for PostgreSQL instances within a region, including instance IDs.
 
-* `database_name` - (Required) The name of the database.
-* `ids` - (Optional, Computed) A list of Db Extension IDs. The value is formulated as `<db_instance_id>:<database_name>:<extension_name>`.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `database_name` - (Required, String) The name of the database.
+* `ids` - (Optional, Computed, List) A list of Db Extension IDs. The value is formulated as `<db_instance_id>:<database_name>:<extension_name>`.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Db Extension IDs.
+* `ids` - (List) A list of Db Extension IDs.
 * `extensions` - A list of Db Extension Entries.
 
 ---
@@ -113,22 +113,22 @@ The following attributes are exported in addition to the arguments listed above:
 
 The extensions supports the following attributes:
 
-* `current_version` - Plug-in current version.
+* `current_version` - (String) Plug-in current version.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `description` - Plug-in description.
-* `extension_id` - Plug-in id.
+* `description` - (String) Plug-in description.
+* `extension_id` - (String) Plug-in id.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `extension_name` - The name of the extension to install.
-* `is_install_need_restart` - Whether the instance needs to be restarted for installation.
+* `extension_name` - (String) The name of the extension to install.
+* `is_install_need_restart` - (Bool) Whether the instance needs to be restarted for installation.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `is_latest_version` - Whether the extension is at its latest version.
+* `is_latest_version` - (Bool) Whether the extension is at its latest version.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `latest_version` - Plug-in latest version.
+* `latest_version` - (String) Plug-in latest version.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `status` - The status of the extension.
-* `id` - The ID of the resource supplied above.
+* `status` - (String) The status of the extension.
+* `id` - (String) The ID of the resource supplied above.

@@ -76,21 +76,21 @@ output "vpc_nat_ip_id_6" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Nat Ip IDs.
-* `name_regex` - (Optional) A regex string to filter results by Nat Ip name.
-* `nat_gateway_id` - (Required) The ID of the Virtual Private Cloud (VPC) NAT gateway for which you want to create the NAT IP address.
-* `nat_ip_cidr` - (Optional) NAT IP ADDRESS of the address segment.
-* `nat_ip_name` - (Optional) NAT IP ADDRESS the name of the root directory. Length is from `2` to `128` characters, must start with a letter or the Chinese at the beginning can contain numbers, half a period (.), underscore (_) and dash (-). But do not start with `http://` or `https://` at the beginning.
-* `nat_ip_ids` - (Optional) A list of Nat Ip IDs used to filter results.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the NAT IP address. Valid values: `Available`, `Deleting` and `Creating`.
+* `ids` - (Optional, Computed, List)  A list of Nat Ip IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Nat Ip name.
+* `nat_gateway_id` - (Required, String) The ID of the Virtual Private Cloud (VPC) NAT gateway for which you want to create the NAT IP address.
+* `nat_ip_cidr` - (Optional, String) NAT IP ADDRESS of the address segment.
+* `nat_ip_name` - (Optional, List) NAT IP ADDRESS the name of the root directory. Length is from `2` to `128` characters, must start with a letter or the Chinese at the beginning can contain numbers, half a period (.), underscore (_) and dash (-). But do not start with `http://` or `https://` at the beginning.
+* `nat_ip_ids` - (Optional, List) A list of Nat Ip IDs used to filter results.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the NAT IP address. Valid values: `Available`, `Deleting` and `Creating`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Nat Ip IDs.
-* `names` - A list of Nat Ip names.
+* `ids` - (List) A list of Nat Ip IDs.
+* `names` - (List) A list of Nat Ip names.
 * `ips` - A list of Vpc Nat Ips.
 
 ---
@@ -99,12 +99,12 @@ The following attributes are exported in addition to the arguments listed above:
 
 The ips supports the following attributes:
 
-* `id` - The ID of the Nat Ip.
-* `is_default` - Indicates whether the BGP Group is the default NAT IP ADDRESS. Valid values: `true`: is the default NAT IP ADDRESS. `false`: it is not the default NAT IP ADDRESS.
-* `nat_gateway_id` - The ID of the Virtual Private Cloud (VPC) NAT gateway to which the NAT IP address belongs.
-* `nat_ip` - The NAT IP address that is queried.
-* `nat_ip_cidr` - The CIDR block to which the NAT IP address belongs.
-* `nat_ip_description` - The description of the NAT IP address.
-* `nat_ip_id` - The ID of the NAT IP address.
-* `nat_ip_name` - The name of the NAT IP address.
-* `status` - The status of the NAT IP address. Valid values: `Available`, `Deleting` and `Creating`.
+* `id` - (String) The ID of the Nat Ip.
+* `is_default` - (Bool) Indicates whether the BGP Group is the default NAT IP ADDRESS. Valid values: `true`: is the default NAT IP ADDRESS. `false`: it is not the default NAT IP ADDRESS.
+* `nat_gateway_id` - (String) The ID of the Virtual Private Cloud (VPC) NAT gateway to which the NAT IP address belongs.
+* `nat_ip` - (String) The NAT IP address that is queried.
+* `nat_ip_cidr` - (String) The CIDR block to which the NAT IP address belongs.
+* `nat_ip_description` - (String) The description of the NAT IP address.
+* `nat_ip_id` - (String) The ID of the NAT IP address.
+* `nat_ip_name` - (String) The name of the NAT IP address.
+* `status` - (String) The status of the NAT IP address. Valid values: `Available`, `Deleting` and `Creating`.

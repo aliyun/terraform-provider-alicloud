@@ -29,7 +29,7 @@ output "hbr_replication_vault_region_region_id_1" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -43,4 +43,4 @@ The following attributes are exported in addition to the arguments listed above:
 
 The regions supports the following attributes:
 
-* `replication_region_id` - The ID of the replication region.
+* `replication_region_id` - (String) The ID of the replication region.

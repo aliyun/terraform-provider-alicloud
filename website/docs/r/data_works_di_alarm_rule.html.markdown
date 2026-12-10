@@ -143,11 +143,11 @@ resource "alicloud_data_works_di_alarm_rule" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional)
-* `di_alarm_rule_name` - (Required) Data Integration alarm rule name
+* `description` - (Optional, String)
+* `di_alarm_rule_name` - (Required, String) Data Integration alarm rule name
 * `di_job_id` - (Required, ForceNew, Int) Task ID: the ID of the task associated with the alert rule.
-* `enabled` - (Optional)
-* `metric_type` - (Required) Alarm indicator type. Optional enumerated values:
+* `enabled` - (Optional, Bool)
+* `metric_type` - (Required, String) Alarm indicator type. Optional enumerated values:
   - Heartbeat (task status alarm)
   - FailoverCount(failover times alarm)
   - Delay (task Delay alarm)
@@ -179,7 +179,7 @@ The notification_settings-notification_channels supports the following:
   Sms (Sms)
 
   Ding (DingTalk)
-* `severity` - (Optional) Severity, optional enumeration value:
+* `severity` - (Optional, String) Severity, optional enumeration value:
 
   Warning
 
@@ -191,7 +191,7 @@ The notification_settings-notification_channels supports the following:
 
 The notification_settings-notification_receivers supports the following:
 
-* `receiver_type` - (Optional) The type of the receiver. Valid values: `AliyunUid`/`DingToken`/`FeishuToken`/`WebHookUrl`.
+* `receiver_type` - (Optional, String) The type of the receiver. Valid values: `AliyunUid`/`DingToken`/`FeishuToken`/`WebHookUrl`.
 * `receiver_values` - (Optional, List) Receiver Value List
 
 ---
@@ -202,7 +202,7 @@ The trigger_conditions supports the following:
 
 * `ddl_report_tags` - (Optional, List) It takes effect only when the DDL notification is issued. The list of effective DDLs is required.
 * `duration` - (Optional, Int) Alarm calculation time interval, unit minute
-* `severity` - (Optional) Severity, optional enumeration value:
+* `severity` - (Optional, String) Severity, optional enumeration value:
 
   Warning
 
@@ -220,7 +220,7 @@ The trigger_conditions supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<di_job_id>:<di_alarm_rule_id>`.
-* `di_alarm_rule_id` - Resource attribute field representing resource level ID
+* `di_alarm_rule_id` - (Int) Resource attribute field representing resource level ID
 
 ## Timeouts
 

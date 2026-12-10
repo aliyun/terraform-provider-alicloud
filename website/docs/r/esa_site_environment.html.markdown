@@ -47,10 +47,10 @@ resource "alicloud_esa_site_environment" "default" {
 
 The following arguments are supported:
 
-* `site_id` - (Required, ForceNew) The site ID.
-* `environment_name` - (Required, ForceNew) The name of the environment.
-* `rule` - (Required) The environment rule.
-* `next_environment_name` - (Required, ForceNew) The name of the environment with the next priority.
+* `site_id` - (Required, ForceNew, String) The site ID.
+* `environment_name` - (Required, ForceNew, String) The name of the environment.
+* `rule` - (Required, String) The environment rule.
+* `next_environment_name` - (Required, ForceNew, String) The name of the environment with the next priority.
 * `read_only` - (Optional, Bool) Specifies whether the environment is read-only. Valid values: `true`, `false`.
 
 ## Attributes Reference
@@ -58,8 +58,8 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Site Environment. It formats as `<site_id>:<environment_name>`.
-* `create_time` - The time when the environment was created.
-* `update_time` - The time when the environment was updated.
+* `create_time` - (String) The time when the environment was created.
+* `update_time` - (String) The time when the environment was updated.
 
 ## Timeouts
 

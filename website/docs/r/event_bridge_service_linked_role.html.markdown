@@ -39,7 +39,7 @@ resource "alicloud_event_bridge_service_linked_role" "default" {
 
 The following arguments are supported:
 
-* `product_name` - (Required, ForceNew) The name of the cloud service or the name of the service-linked role with which the cloud service is associated. For more information, see [How to use it](https://www.alibabacloud.com/help/en/eventbridge/developer-reference/api-eventbridge-2020-04-01-createservicelinkedroleforproduct).
+* `product_name` - (Required, ForceNew, String) The name of the cloud service or the name of the service-linked role with which the cloud service is associated. For more information, see [How to use it](https://www.alibabacloud.com/help/en/eventbridge/developer-reference/api-eventbridge-2020-04-01-createservicelinkedroleforproduct).
 
 ## Attributes Reference
 
@@ -48,11 +48,10 @@ The following arguments are supported:
 ## Timeouts
 
 -> **NOTE:** Available since v1.252.0.
-
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 1 mins) Used when create the Service Linked Role.
-* `delete` - (Defaults to 1 mins) Used when delete the Service Linked Role.
+* `create` - (Defaults to 5 mins) Used when create the Service Linked Role.
+* `delete` - (Defaults to 5 mins) Used when delete the Service Linked Role.
 
 ## Import
 

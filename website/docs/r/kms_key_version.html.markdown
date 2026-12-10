@@ -38,13 +38,13 @@ resource "alicloud_kms_key_version" "keyversion" {
 
 The following arguments are supported:
 
-* `key_id` - (Required, ForceNew) The id of the master key (CMK).
+* `key_id` - (Required, ForceNew, String) The id of the master key (CMK).
 
   -> **NOTE:** The minimum interval for creating a Alikms key version is 7 days.
 
 ## Attributes Reference
 
-* `key_version_id` - The id of the Alikms key version.
+* `key_version_id` - (String) The id of the Alikms key version.
 
 ## Import
 

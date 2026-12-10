@@ -35,15 +35,15 @@ output "schedulerx_namespace_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Namespace IDs.
-* `name_regex` - (Optional) A regex string to filter results by Namespace name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Namespace IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Namespace name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Namespace names.
+* `names` - (List) A list of Namespace names.
 * `namespaces` - A list of Schedulerx Namespaces.
 
 ---
@@ -52,7 +52,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The namespaces supports the following attributes:
 
-* `description` - The description of the resource.
-* `id` - The ID of the resource.
-* `namespace_id` - The ID of the Namespace.
-* `namespace_name` - The name of the resource.
+* `description` - (String) The description of the resource.
+* `id` - (String) The ID of the resource.
+* `namespace_id` - (String) The ID of the Namespace.
+* `namespace_name` - (String) The name of the resource.

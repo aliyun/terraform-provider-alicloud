@@ -67,10 +67,10 @@ resource "alicloud_db_connection" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The Id of instance that can run database.
-* `connection_prefix` - (Optional, ForceNew) Prefix of an Internet connection string. It must be checked for uniqueness. It may consist of lowercase letters, numbers, and underlines, and must start with a letter and have no more than 40 characters. Default to `<instance_id>` + `tf`.
-* `port` - (Optional) Internet connection port. Valid value: `1000-5999`. Default to `3306`.
-* `babelfish_port` - (Optional, Available since v1.176.0) The Tabular Data Stream (TDS) port of the instance for which Babelfish is enabled.
+* `instance_id` - (Required, ForceNew, String) The Id of instance that can run database.
+* `connection_prefix` - (Optional, ForceNew, Computed, String) Prefix of an Internet connection string. It must be checked for uniqueness. It may consist of lowercase letters, numbers, and underlines, and must start with a letter and have no more than 40 characters. Default to `<instance_id>` + `tf`.
+* `port` - (Optional, String) Internet connection port. Valid value: `1000-5999`. Default to `3306`.
+* `babelfish_port` - (Optional, Computed, String, Available since v1.176.0) The Tabular Data Stream (TDS) port of the instance for which Babelfish is enabled.
 
   -> **NOTE:** This parameter applies only to ApsaraDB RDS for PostgreSQL instances. For more information about Babelfish for ApsaraDB RDS for PostgreSQL, see [Introduction to Babelfish](https://www.alibabacloud.com/help/en/apsaradb-for-rds/latest/babelfish-for-pg).
 
@@ -79,8 +79,8 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `id` - The current instance connection resource ID. Composed of instance ID and connection string with format `<instance_id>:<connection_prefix>`.
-* `connection_string` - Connection instance string.
-* `ip_address` - The ip address of connection string.
+* `connection_string` - (String) Connection instance string.
+* `ip_address` - (String) The ip address of connection string.
 
 ## Import
 

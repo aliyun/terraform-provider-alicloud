@@ -60,18 +60,18 @@ resource "alicloud_rds_ai_instance" "default" {
 
 The following arguments are supported:
 
-* `app_name` - (Required, ForceNew) The name of the new AI application.
-* `app_type` - (Required, ForceNew) Application type. Currently, only `supabase` is supported.
-* `auth_config_list` - (Optional, Set) Authentication information list. See [`auth_config_list`](#auth_config_list) below.
-* `ca_type` - (Optional) The type of the certificate. Currently, only `custom` is supported. A custom certificate is used.
+* `app_name` - (Required, ForceNew, String) The name of the new AI application.
+* `app_type` - (Required, ForceNew, String) Application type. Currently, only `supabase` is supported.
+* `auth_config_list` - (Optional, Computed, Set) Authentication information list. See [`auth_config_list`](#auth_config_list) below.
+* `ca_type` - (Optional, String) The type of the certificate. Currently, only `custom` is supported. A custom certificate is used.
 
   -> **NOTE:**  When `ssl_enabled` is set to `1`, this parameter must be configured.
 
-* `db_instance_name` - (Optional, ForceNew) The ID of the RDS PostgreSQL database instance accessed by the AI application.
+* `db_instance_name` - (Optional, ForceNew, String) The ID of the RDS PostgreSQL database instance accessed by the AI application.
   supports only **newly purchased empty RDS PostgreSQL instances**. The major version is `17`, and the minor version is **20250630 or later**.>
-* `dashboard_password` - (Optional) Supabase Dashboard password.
+* `dashboard_password` - (Optional, Sensitive, String) Supabase Dashboard password.
   The password must be 8 to 32 characters in length and contain three or more characters: uppercase letters, lowercase letters, numbers, and underscores (_).
-* `database_password` - (Optional) The RDS Database access password.
+* `database_password` - (Optional, Sensitive, String) The RDS Database access password.
   The password must be 8 to 32 characters in length and contain three or more characters: uppercase letters, lowercase letters, numbers, and underscores (_).
 * `initialize_with_existing_data` - (Optional, Bool) Whether to recover from existing PG data. Valid values:
   - `true`: Yes.
@@ -92,16 +92,16 @@ The following arguments are supported:
 * `ssl_enabled` - (Optional, Int) Enable or disable SSL. Valid values:
   - `1`: Open
   - `0`: Closed
-* `server_cert` - (Optional) Customize the certificate content.
+* `server_cert` - (Optional, String) Customize the certificate content.
 
   -> **NOTE:**  When `ca_type` is set to `custom`, this parameter must be configured.
 
-* `server_key` - (Optional) The certificate private key.
+* `server_key` - (Optional, String) The certificate private key.
 
   -> **NOTE:**  When `ca_type` is set to `custom`, this parameter must be configured.
 
-* `status` - (Optional) The status of the instance. Valid values: `Running`, `Stopped`.
-* `storage_config_list` - (Optional, Set) A list of storage configurations. See [`storage_config_list`](#storage_config_list) below.
+* `status` - (Optional, Computed, String) The status of the instance. Valid values: `Running`, `Stopped`.
+* `storage_config_list` - (Optional, Computed, Set) A list of storage configurations. See [`storage_config_list`](#storage_config_list) below.
 
 ---
 
@@ -109,8 +109,8 @@ The following arguments are supported:
 
 The auth_config_list supports the following:
 
-* `name` - (Optional) The configuration item name. For more information, see [How to use it](https://www.alibabacloud.com/help/en/rds/apsaradb-rds-for-postgresql/authentication).
-* `value` - (Optional) The value of the configuration item.
+* `name` - (Optional, String) The configuration item name. For more information, see [How to use it](https://www.alibabacloud.com/help/en/rds/apsaradb-rds-for-postgresql/authentication).
+* `value` - (Optional, String) The value of the configuration item.
 
 ---
 
@@ -118,8 +118,8 @@ The auth_config_list supports the following:
 
 The storage_config_list supports the following:
 
-* `name` - (Optional) The configuration item name. For more information, see [How to use it](https://www.alibabacloud.com/help/en/rds/apsaradb-rds-for-postgresql/storage).
-* `value` - (Optional) The value of the configuration item.
+* `name` - (Optional, String) The configuration item name. For more information, see [How to use it](https://www.alibabacloud.com/help/en/rds/apsaradb-rds-for-postgresql/storage).
+* `value` - (Optional, String) The value of the configuration item.
 
 ## Attributes Reference
 
@@ -133,7 +133,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 20 mins) Used when create the Instance.
 * `delete` - (Defaults to 5 mins) Used when delete the Instance.
-* `update` - (Defaults to 5 mins) Used when update the Instance.
+* `update` - (Defaults to 10 mins) Used when update the Instance.
 
 ## Import
 

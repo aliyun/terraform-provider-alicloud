@@ -29,7 +29,7 @@ data "alicloud_threat_detection_log_shipper" "open" {
 
 The following arguments are supported:
 
-* `enable` - (Optional) Setting the value to `On` to enable the service. Valid values: `On` or `Off`. Default to `Off`.
+* `enable` - (Optional, String) Setting the value to `On` to enable the service. Valid values: `On` or `Off`. Default to `Off`.
 
   -> **NOTE:** Setting `enable = "On"` to open the Threat Detection Log Shipper that means you have read and agreed the [Threat Detection Log Shipper Terms of Service](https://help.aliyun.com/document_detail/170157.html). The service can not closed once it is opened.
 
@@ -37,9 +37,9 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `status` - The current service enable status.
-* `open_status` - Log analysis shipping activation status.
-* `auth_status` - Log Analysis Service authorization status.
-* `buy_status` - Cloud Security Center purchase status.
-* `sls_project_status` - Log analysis project status.
-* `sls_service_status` - Log Analysis Service is activated.
+* `status` - (String) The current service enable status.
+* `open_status` - (String) Log analysis shipping activation status.
+* `auth_status` - (String) Log Analysis Service authorization status.
+* `buy_status` - (String) Cloud Security Center purchase status.
+* `sls_project_status` - (String) Log analysis project status.
+* `sls_service_status` - (String) Log Analysis Service is activated.

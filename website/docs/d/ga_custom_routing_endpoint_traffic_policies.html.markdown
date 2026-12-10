@@ -32,13 +32,13 @@ output "ga_custom_routing_endpoint_traffic_policies_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of Custom Routing Endpoint Traffic Policy IDs.
-* `accelerator_id` - (Required) The ID of the GA instance to which the traffic policies belong.
-* `listener_id` - (Optional) The ID of the listener to which the traffic policies belong.
-* `endpoint_group_id` - (Optional) The ID of the endpoint group to which the traffic policies belong.
-* `endpoint_id` - (Optional) The ID of the endpoint to which the traffic policies belong.
-* `address` - (Optional) The IP addresses of the traffic policies.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Custom Routing Endpoint Traffic Policy IDs.
+* `accelerator_id` - (Required, String) The ID of the GA instance to which the traffic policies belong.
+* `listener_id` - (Optional, String) The ID of the listener to which the traffic policies belong.
+* `endpoint_group_id` - (Optional, String) The ID of the endpoint group to which the traffic policies belong.
+* `endpoint_id` - (Optional, String) The ID of the endpoint to which the traffic policies belong.
+* `address` - (Optional, String) The IP addresses of the traffic policies.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -52,13 +52,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The custom_routing_endpoint_traffic_policies supports the following attributes:
 
-* `id` - The id of the Global Accelerator Custom Routing Endpoint Traffic Policy. It formats as `<endpoint_id>:<custom_routing_endpoint_traffic_policy_id>`.
-* `endpoint_id` - The ID of the Custom Routing Endpoint.
-* `custom_routing_endpoint_traffic_policy_id` - The ID of the Custom Routing Endpoint Traffic Policy.
-* `accelerator_id` - The ID of the GA instance to which the endpoint belongs.
-* `listener_id` - The ID of the custom routing listener to which the endpoint belongs.
-* `endpoint_group_id` - The ID of the Custom Routing Endpoint Group.
-* `address` - The IP address of the traffic policy.
+* `id` - (String) The id of the Global Accelerator Custom Routing Endpoint Traffic Policy. It formats as `<endpoint_id>:<custom_routing_endpoint_traffic_policy_id>`.
+* `endpoint_id` - (String) The ID of the Custom Routing Endpoint.
+* `custom_routing_endpoint_traffic_policy_id` - (String) The ID of the Custom Routing Endpoint Traffic Policy.
+* `accelerator_id` - (String) The ID of the GA instance to which the endpoint belongs.
+* `listener_id` - (String) The ID of the custom routing listener to which the endpoint belongs.
+* `endpoint_group_id` - (String) The ID of the Custom Routing Endpoint Group.
+* `address` - (String) The IP address of the traffic policy.
 * `port_ranges` - The port range of the traffic policy.
 
 ---
@@ -67,5 +67,5 @@ The custom_routing_endpoint_traffic_policies supports the following attributes:
 
 The port_ranges supports the following attributes:
 
-* `from_port` - The first port of the port range.
-* `to_port` - The last port of the port range.
+* `from_port` - (Int) The first port of the port range.
+* `to_port` - (Int) The last port of the port range.

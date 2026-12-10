@@ -79,13 +79,13 @@ resource "alicloud_gpdb_database" "default" {
 
 The following arguments are supported:
 
-* `character_set_name` - (Optional, ForceNew) Character set, default value is UTF8
-* `collate` - (Optional, ForceNew) Database locale parameters, specifying string comparison/collation
-* `ctype` - (Optional, ForceNew) Database locale parameters, specifying character classification/case conversion rules
-* `database_name` - (Required, ForceNew) Database Name
-* `db_instance_id` - (Required, ForceNew) Instance ID
-* `description` - (Optional, ForceNew) Database Description
-* `owner` - (Required, ForceNew) Data Sheet owner
+* `character_set_name` - (Optional, ForceNew, String) Character set, default value is UTF8
+* `collate` - (Optional, ForceNew, String) Database locale parameters, specifying string comparison/collation
+* `ctype` - (Optional, ForceNew, String) Database locale parameters, specifying character classification/case conversion rules
+* `database_name` - (Required, ForceNew, String) Database Name
+* `db_instance_id` - (Required, ForceNew, String) Instance ID
+* `description` - (Optional, ForceNew, String) Database Description
+* `owner` - (Required, ForceNew, String) Data Sheet owner
 
 ## Attributes Reference
 

@@ -78,9 +78,9 @@ resource "alicloud_service_catalog_principal_portfolio_association" "default" {
 
 The following arguments are supported:
 
-* `portfolio_id` - (Required, ForceNew) Product Portfolio ID
-* `principal_id` - (Required, ForceNew) RAM entity ID
-* `principal_type` - (Required, ForceNew) RAM entity type
+* `portfolio_id` - (Required, ForceNew, String) Product Portfolio ID
+* `principal_id` - (Required, ForceNew, String) RAM entity ID
+* `principal_type` - (Required, ForceNew, String) RAM entity type
 
 ## Attributes Reference
 

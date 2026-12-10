@@ -10,6 +10,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	ossgateway "github.com/alibabacloud-go/alibabacloud-gateway-oss/client"
 	spi "github.com/alibabacloud-go/alibabacloud-gateway-spi/client"
@@ -183,6 +184,136 @@ func TestTableStoreRequestUsesEnvironmentProxy(t *testing.T) {
 		assert.Equal(t, "/ListTable", request.path)
 	default:
 		t.Fatal("proxy did not receive the TableStore request")
+	}
+}
+
+// TestUnitTableStoreRequestUsesInstanceEndpointWithPort keeps the data-plane
+// wire checks inside the TestUnit selection, including direct IP endpoints.
+func TestUnitTableStoreRequestUsesInstanceEndpointWithPort(t *testing.T) {
+	const helperEnv = "TABLESTORE_ENDPOINT_PORT_TEST_HELPER"
+	const endpointEnv = "TABLESTORE_ENDPOINT_PORT_TEST_ENDPOINT"
+	if os.Getenv(helperEnv) == "1" {
+		credential, err := credentials.NewCredential(new(credentials.Config).
+			SetType("access_key").
+			SetAccessKeyId("access-key").
+			SetAccessKeySecret("secret-key"))
+		if err != nil {
+			t.Fatalf("create credential: %v", err)
+		}
+		client := &AliyunClient{
+			config: &config.Config{
+				OtsEndpoint: os.Getenv(endpointEnv),
+				Credential:  credential,
+			},
+			tablestoreconnByInstanceName: make(map[string]*tablestore.TableStoreClient),
+		}
+		if _, err := client.WithTableStoreClient("instance", func(client *tablestore.TableStoreClient) (interface{}, error) {
+			return client.ListTable()
+		}); err != nil {
+			t.Fatalf("list tables through proxy: %v", err)
+		}
+		return
+	}
+
+	cases := []struct {
+		name           string
+		endpoint       string
+		wantHost       string
+		wantPath       string
+		wantRequestURI string
+	}{
+		{
+			name:           "custom DNS proxy host with port is used unchanged",
+			endpoint:       "http://tablestore.invalid:8080",
+			wantHost:       "tablestore.invalid:8080",
+			wantPath:       "/ListTable",
+			wantRequestURI: "http://tablestore.invalid:8080/ListTable",
+		},
+		{
+			name:           "custom reverse proxy with port and path is used unchanged",
+			endpoint:       "http://ots-proxy.example.com:8443/api",
+			wantHost:       "ots-proxy.example.com:8443",
+			wantPath:       "/api/ListTable",
+			wantRequestURI: "http://ots-proxy.example.com:8443/api/ListTable",
+		},
+		{
+			name:           "official regional shared host with port gets instance prefix",
+			endpoint:       "http://cn-hangzhou.ots.aliyuncs.com:8080",
+			wantHost:       "instance.cn-hangzhou.ots.aliyuncs.com:8080",
+			wantPath:       "/ListTable",
+			wantRequestURI: "http://instance.cn-hangzhou.ots.aliyuncs.com:8080/ListTable",
+		},
+		{
+			name:           "template endpoint is expanded for the instance",
+			endpoint:       "http://{instance}.ots-proxy.example.com:8080",
+			wantHost:       "instance.ots-proxy.example.com:8080",
+			wantPath:       "/ListTable",
+			wantRequestURI: "http://instance.ots-proxy.example.com:8080/ListTable",
+		},
+		{
+			name:           "IPv4 literal is used unchanged",
+			endpoint:       "http://192.0.2.1:8080/base",
+			wantHost:       "192.0.2.1:8080",
+			wantPath:       "/base/ListTable",
+			wantRequestURI: "http://192.0.2.1:8080/base/ListTable",
+		},
+		{
+			name:           "IPv6 literal is used unchanged",
+			endpoint:       "http://[2001:db8::1]:8080/base",
+			wantHost:       "[2001:db8::1]:8080",
+			wantPath:       "/base/ListTable",
+			wantRequestURI: "http://[2001:db8::1]:8080/base/ListTable",
+		},
+		{
+			name:           "scoped IPv6 literal is used unchanged",
+			endpoint:       "http://[fe80::1%25eth0]:8080/base",
+			wantHost:       "[fe80::1]:8080",
+			wantPath:       "/base/ListTable",
+			wantRequestURI: "http://[fe80::1]:8080/base/ListTable",
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			type proxyRequest struct {
+				method     string
+				host       string
+				path       string
+				requestURI string
+			}
+			requests := make(chan proxyRequest, 1)
+			proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				select {
+				case requests <- proxyRequest{method: r.Method, host: r.URL.Host, path: r.URL.Path, requestURI: r.RequestURI}:
+				default:
+				}
+				w.WriteHeader(http.StatusNoContent)
+			}))
+			defer proxy.Close()
+
+			t.Setenv(helperEnv, "1")
+			t.Setenv(endpointEnv, c.endpoint)
+			t.Setenv("HTTP_PROXY", proxy.URL)
+			t.Setenv("http_proxy", "")
+			t.Setenv("NO_PROXY", "")
+			t.Setenv("no_proxy", "")
+			t.Setenv("REQUEST_METHOD", "")
+			clearOtsEndpointEnv(t)
+			cmd := exec.Command(os.Args[0], "-test.run=^TestUnitTableStoreRequestUsesInstanceEndpointWithPort$")
+			cmd.Env = os.Environ()
+			if output, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("table endpoint proxy test subprocess failed: %v\n%s", err, output)
+			}
+
+			select {
+			case request := <-requests:
+				assert.Equal(t, http.MethodPost, request.method)
+				assert.Equal(t, c.wantHost, request.host)
+				assert.Equal(t, c.wantPath, request.path)
+				assert.Equal(t, c.wantRequestURI, request.requestURI)
+			case <-time.After(10 * time.Second):
+				t.Fatal("proxy did not receive the TableStore request")
+			}
+		})
 	}
 }
 

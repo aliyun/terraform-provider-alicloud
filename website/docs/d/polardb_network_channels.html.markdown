@@ -46,28 +46,28 @@ The caller needs `polardb:DescribeNetworkChannel` permission for the source clus
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required, Available since v2.4.0) ID of the source PolarDB cluster.
-* `channel_name` - (Optional, Available since v2.4.0) Exact channel name. Sent to the API and also applied to returned channel names.
-* `resource_group_id` - (Optional, Available since v2.4.0) Resource group ID sent to the API.
-* `vpc_id` - (Optional, Available since v2.4.0) VPC ID sent to the API. This is a server-side filter; the provider does not discard channels based on an absent VPC field in the response.
+* `db_cluster_id` - (Required, String, Available since v2.4.0) ID of the source PolarDB cluster.
+* `channel_name` - (Optional, String, Available since v2.4.0) Exact channel name. Sent to the API and also applied to returned channel names.
+* `resource_group_id` - (Optional, String, Available since v2.4.0) Resource group ID sent to the API.
+* `vpc_id` - (Optional, String, Available since v2.4.0) VPC ID sent to the API. This is a server-side filter; the provider does not discard channels based on an absent VPC field in the response.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
 * `id` - (Available since v2.4.0) Stable identifier for the query.
-* `names` - (Available since v2.4.0) Channel names in the same order as `channels`.
+* `names` - (List, Available since v2.4.0) Channel names in the same order as `channels`.
 * `channels` - (Available since v2.4.0) Channels ordered by name. Each element contains:
-  * `channel_name` - (Available since v2.4.0) Channel name for the replication connection.
-  * `db_cluster_id` - (Available since v2.4.0) Source cluster ID. When omitted in the response, the queried cluster is used.
-  * `eni_id` - (Available since v2.4.0) ID of the elastic network interface used by the channel's reverse-access link, if returned. This is read-only metadata; this data source does not manage the network interface. Empty if the API does not return it.
-  * `region_id` - (Available since v2.4.0) Region ID. When omitted in the response, the provider region is used.
-  * `notes` - (Available since v2.4.0) Channel notes.
-  * `target_db_cluster_id` - (Available since v2.4.0) Target cluster ID, if returned.
-  * `target_ip` - (Available since v2.4.0) Target IP address, if returned.
-  * `target_port` - (Available since v2.4.0) Target port as a string, if returned.
-  * `target_type` - (Available since v2.4.0) Target database type, if returned.
-  * `vpc_id` - (Available since v2.4.0) VPC ID, if returned.
+  * `channel_name` - (String, Available since v2.4.0) Channel name for the replication connection.
+  * `db_cluster_id` - (String, Available since v2.4.0) Source cluster ID. When omitted in the response, the queried cluster is used.
+  * `eni_id` - (String, Available since v2.4.0) ID of the elastic network interface used by the channel's reverse-access link, if returned. This is read-only metadata; this data source does not manage the network interface. Empty if the API does not return it.
+  * `region_id` - (String, Available since v2.4.0) Region ID. When omitted in the response, the provider region is used.
+  * `notes` - (String, Available since v2.4.0) Channel notes.
+  * `target_db_cluster_id` - (String, Available since v2.4.0) Target cluster ID, if returned.
+  * `target_ip` - (String, Available since v2.4.0) Target IP address, if returned.
+  * `target_port` - (String, Available since v2.4.0) Target port as a string, if returned.
+  * `target_type` - (String, Available since v2.4.0) Target database type, if returned.
+  * `vpc_id` - (String, Available since v2.4.0) VPC ID, if returned.
 
 ## Timeouts
 

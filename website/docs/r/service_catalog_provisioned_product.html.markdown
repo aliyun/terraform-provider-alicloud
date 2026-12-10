@@ -53,13 +53,13 @@ resource "alicloud_service_catalog_provisioned_product" "default" {
 The following arguments are supported:
 
 * `parameters` - (Optional) Template parameters entered by the user.The maximum value of N is 200.See [`parameters`](#parameters) below.
-* `portfolio_id` - (Optional) Product mix ID.> When there is a default Startup option, there is no need to fill in the portfolio. When there is no default Startup option, you must fill in the portfolio.
-* `product_id` - (Required) Product ID.
-* `product_version_id` - (Required) Product version ID.
-* `provisioned_product_id` - (Optional) The ID of the instance.
-* `provisioned_product_name` - (Required, ForceNew) The name of the instance.The length is 1~128 characters.
-* `stack_region_id` - (Required, ForceNew) The ID of the region to which the resource stack of the Alibaba Cloud resource orchestration service (ROS) belongs.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
+* `portfolio_id` - (Optional, String) Product mix ID.> When there is a default Startup option, there is no need to fill in the portfolio. When there is no default Startup option, you must fill in the portfolio.
+* `product_id` - (Required, String) Product ID.
+* `product_version_id` - (Required, String) Product version ID.
+* `provisioned_product_id` - (Optional, Computed, String) The ID of the instance.
+* `provisioned_product_name` - (Required, ForceNew, String) The name of the instance.The length is 1~128 characters.
+* `stack_region_id` - (Required, ForceNew, String) The ID of the region to which the resource stack of the Alibaba Cloud resource orchestration service (ROS) belongs.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 
 ---
 
@@ -67,28 +67,28 @@ The following arguments are supported:
 
 The parameters support the following:
 
-* `parameter_key` - (Optional) The name of the parameter defined in the template.
-* `parameter_value` - (Optional) The Template parameter value entered by the user.
+* `parameter_key` - (Optional, String) The name of the parameter defined in the template.
+* `parameter_value` - (Optional, String) The Template parameter value entered by the user.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above.
-* `create_time` - The creation time of the product instance
-* `last_provisioning_task_id` - The ID of the last instance operation task
-* `last_successful_provisioning_task_id` - The ID of the last successful instance operation task
-* `last_task_id` - The ID of the last task
+* `create_time` - (String) The creation time of the product instance
+* `last_provisioning_task_id` - (String) The ID of the last instance operation task
+* `last_successful_provisioning_task_id` - (String) The ID of the last successful instance operation task
+* `last_task_id` - (String) The ID of the last task
 * `outputs` - The output value of the template.
-* `owner_principal_id` - The RAM entity ID of the owner
-* `owner_principal_type` - The RAM entity type of the owner
-* `product_name` - The name of the product
-* `product_version_name` - The name of the product version
-* `provisioned_product_arn` - The ARN of the product instance
-* `provisioned_product_type` - Instance type.The value is RosStack, which indicates the stack of Alibaba Cloud resource orchestration service (ROS).
-* `stack_id` - The ID of the ROS stack
-* `status` - Instance status
-* `status_message` - The status message of the product instance
+* `owner_principal_id` - (String) The RAM entity ID of the owner
+* `owner_principal_type` - (String) The RAM entity type of the owner
+* `product_name` - (String) The name of the product
+* `product_version_name` - (String) The name of the product version
+* `provisioned_product_arn` - (String) The ARN of the product instance
+* `provisioned_product_type` - (String) Instance type.The value is RosStack, which indicates the stack of Alibaba Cloud resource orchestration service (ROS).
+* `stack_id` - (String) The ID of the ROS stack
+* `status` - (String) Instance status
+* `status_message` - (String) The status message of the product instance
 
 ---
 
@@ -96,9 +96,9 @@ The following attributes are exported:
 
 The outputs supports the following attributes:
 
-* `description` - Description of the output value defined in the template.
-* `output_key` - The name of the output value defined in the template.
-* `output_value` - The content of the output value defined in the template.
+* `description` - (String) Description of the output value defined in the template.
+* `output_key` - (String) The name of the output value defined in the template.
+* `output_value` - (String) The content of the output value defined in the template.
 
 ## Timeouts
 

@@ -32,10 +32,10 @@ data "alicloud_cr_endpoint_acl_service" "example" {
 
 The following arguments are supported:
 
-* `endpoint_type` - (Required)  The type of endpoint. Valid values: `internet`, `Internet`. The value is normalized to lowercase `internet` in the attributes.
-* `enable` - (Required) Whether to enable Acl Service, Setting the value to `true` to enable the acl service. Valid values: `true` and `false`.
-* `instance_id` - (Required) The ID of the CR Instance.
-* `module_name` - (Optional) The ModuleName. Valid values: `Registry`.
+* `endpoint_type` - (Required, String)  The type of endpoint. Valid values: `internet`, `Internet`. The value is normalized to lowercase `internet` in the attributes.
+* `enable` - (Required, Bool) Whether to enable Acl Service, Setting the value to `true` to enable the acl service. Valid values: `true` and `false`.
+* `instance_id` - (Required, String) The ID of the CR Instance.
+* `module_name` - (Optional, String) The ModuleName. Valid values: `Chart`, `Registry`.
 
   -> **NOTE:** After You enable access over the Internet, the Classless Inter-Domain Routing (CIDR) block `127.0.0.1/32` is automatically added to the whitelist.
 
@@ -46,4 +46,4 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `id` - The ID of the Endpoint Acl Service. The value formats as `<instance_id>:<endpoint_type>`.
-* `status` - The status of the resource.
+* `status` - (String) The status of the resource.

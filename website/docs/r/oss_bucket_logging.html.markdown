@@ -67,10 +67,10 @@ resource "alicloud_oss_bucket_logging" "default" {
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the bucket
-* `logging_role` - (Optional, Available since v1.262.0) Authorization role used for bucket logging
-* `target_bucket` - (Required) The bucket that stores access logs.
-* `target_prefix` - (Optional) The prefix of the saved log objects. This element can be left empty.
+* `bucket` - (Required, ForceNew, String) The name of the bucket
+* `logging_role` - (Optional, String, Available since v1.262.0) Authorization role used for bucket logging
+* `target_bucket` - (Required, String) The bucket that stores access logs.
+* `target_prefix` - (Optional, String) The prefix of the saved log objects. This element can be left empty.
 
 ## Attributes Reference
 

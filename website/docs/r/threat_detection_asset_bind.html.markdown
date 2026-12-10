@@ -56,7 +56,7 @@ Terraform cannot destroy resource `alicloud_threat_detection_asset_bind`. Terraf
 The following arguments are supported:
 
 * `auth_version` - (Optional, Int) Bind version.
-* `uuid` - (Optional, ForceNew, Computed) The first ID of the resource
+* `uuid` - (Optional, ForceNew, Computed, String) The first ID of the resource
 
 ## Attributes Reference
 
@@ -69,6 +69,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Asset Bind.
+* `delete` - (Defaults to 5 mins) Used when delete the Asset Bind.
 * `update` - (Defaults to 5 mins) Used when update the Asset Bind.
 
 ## Import

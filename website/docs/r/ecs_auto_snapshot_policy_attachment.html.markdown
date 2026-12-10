@@ -59,15 +59,15 @@ resource "alicloud_ecs_auto_snapshot_policy_attachment" "default" {
 
 The following arguments are supported:
 
-* `auto_snapshot_policy_id` - (Required, ForceNew) The ID of the automatic snapshot policy that is applied to the cloud disk.
-* `disk_id` - (Required, ForceNew) The ID of the disk.
+* `auto_snapshot_policy_id` - (Required, ForceNew, String) The ID of the automatic snapshot policy that is applied to the cloud disk.
+* `disk_id` - (Required, ForceNew, String) The ID of the disk.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<auto_snapshot_policy_id>:<disk_id>`.
-* `region_id` - (Available since v1.271.0) The ID of the region where the automatic snapshot policy and the cloud disk are located.
+* `region_id` - (String, Available since v1.271.0) The ID of the region where the automatic snapshot policy and the cloud disk are located.
 
 ## Timeouts
 

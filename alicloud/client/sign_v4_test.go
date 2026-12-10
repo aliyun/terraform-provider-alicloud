@@ -55,7 +55,7 @@ func verifyWireV4(t *testing.T, r *http.Request, product, region string) {
 	}
 }
 
-func TestDefaultSignVersionOnWire(t *testing.T) {
+func TestUnitDefaultSignVersionOnWire(t *testing.T) {
 	clearProxyEnv(t)
 	for _, v4 := range []bool{false, true} {
 		for _, path := range []string{"RPC", "context RPC", "ROA", "OpenAPI RPC", "legacy Tea RPC", "legacy Tea ROA"} {

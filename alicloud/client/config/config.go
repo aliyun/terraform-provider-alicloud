@@ -69,6 +69,7 @@ type Config struct {
 	CdnEndpoint              string
 	KmsEndpoint              string
 	OtsEndpoint              string
+	OtsOpenapiEndpoint       string
 	CmsEndpoint              string
 	PvtzEndpoint             string
 	StsEndpoint              string

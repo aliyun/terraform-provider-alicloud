@@ -48,16 +48,16 @@ output "rdc_organization_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Organization IDs.
-* `name_regex` - (Optional) A regex string to filter results by Organization name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `real_pk` - (Optional) User pk, not required, only required when the ak used by the calling interface is inconsistent with the user pk
+* `ids` - (Optional, Computed, List)  A list of Organization IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Organization name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `real_pk` - (Optional, String) User pk, not required, only required when the ak used by the calling interface is inconsistent with the user pk
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Organization names.
+* `names` - (List) A list of Organization names.
 * `organizations` - A list of Rdc Organizations.
 
 ---
@@ -66,6 +66,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The organizations supports the following attributes:
 
-* `id` - The ID of the Organization.
-* `organization_id` - The first ID of the resource.
-* `organization_name` - Company name.
+* `id` - (String) The ID of the Organization.
+* `organization_id` - (String) The first ID of the resource.
+* `organization_name` - (String) Company name.

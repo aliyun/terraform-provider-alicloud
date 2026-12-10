@@ -88,16 +88,16 @@ resource "alicloud_cloud_monitor_service_monitoring_agent_process" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the instance.
-* `process_name` - (Required, ForceNew) The name of the process.
-* `process_user` - (Optional, ForceNew) The user who launches the process.
+* `instance_id` - (Required, ForceNew, String) The ID of the instance.
+* `process_name` - (Required, ForceNew, String) The name of the process.
+* `process_user` - (Optional, ForceNew, String) The user who launches the process.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Monitoring Agent Process. It formats as `<instance_id>:<process_id>`.
-* `process_id` - The ID of the process.
+* `process_id` - (String) The ID of the process.
 
 ## Timeouts
 

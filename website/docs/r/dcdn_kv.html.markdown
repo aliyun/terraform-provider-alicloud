@@ -53,9 +53,9 @@ resource "alicloud_dcdn_kv" "default" {
 
 The following arguments are supported:
 
-* `key` - (Required, ForceNew) The name of the key to Put, the longest 512, cannot contain spaces.
-* `namespace` - (Required, ForceNew) The name specified when the customer calls PutDcdnKvNamespace.
-* `value` - (Required) The content of key, up to 2M(2*1000*1000).
+* `key` - (Required, ForceNew, String) The name of the key to Put, the longest 512, cannot contain spaces.
+* `namespace` - (Required, ForceNew, String) The name specified when the customer calls PutDcdnKvNamespace.
+* `value` - (Required, String) The content of key, up to 2M(2*1000*1000).
 
 ## Attributes Reference
 

@@ -77,19 +77,19 @@ output "alicloud_mongodb_backup_example_id" {
 
 The following arguments are supported:
 
-* `backup_id` - (Optional) Backup Id.
-* `db_instance_id` - (Required) The ID of the MongoDB instance.
-* `end_time` - (Optional) The end time of the backup query range, format: `yyyy-MM-ddTHH:mmZ` (UTC time).
-* `start_time` - (Optional) The start time of the backup query range, format: `yyyy-MM-ddTHH:mmZ` (UTC time).
-* `ids` - (Optional, Computed) A list of Backup IDs. The value is formulated as `<db_instance_id>:<backup_id>`.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `backup_id` - (Optional, String) Backup Id.
+* `db_instance_id` - (Required, String) The ID of the MongoDB instance.
+* `end_time` - (Optional, String) The end time of the backup query range, format: `yyyy-MM-ddTHH:mmZ` (UTC time).
+* `start_time` - (Optional, String) The start time of the backup query range, format: `yyyy-MM-ddTHH:mmZ` (UTC time).
+* `ids` - (Optional, Computed, List) A list of Backup IDs. The value is formulated as `<db_instance_id>:<backup_id>`.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Backup IDs.
+* `ids` - (List) A list of Backup IDs.
 * `backups` - A list of Backup Entries.
 
 ---
@@ -98,18 +98,18 @@ The following attributes are exported in addition to the arguments listed above:
 
 The backups supports the following attributes:
 
-* `backup_db_names` - Backup DB Names.
-* `backup_download_url` - Backup Download URL.
-* `backup_id` - Backup Id.
-* `backup_intranet_download_url` - Backup Intranet DownloadURL.
-* `backup_job_id` - The backup task ID.
+* `backup_db_names` - (String) Backup DB Names.
+* `backup_download_url` - (String) Backup Download URL.
+* `backup_id` - (String) Backup Id.
+* `backup_intranet_download_url` - (String) Backup Intranet DownloadURL.
+* `backup_job_id` - (String) The backup task ID.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `backup_method` - Backup Method.
-* `backup_mode` - Backup Mode.
-* `backup_size` - Backup Size.
-* `backup_start_time` - The start time of this backup, in the format of `yyyy-MM-ddTHH:mm:ssZ` (UTC time).
-* `backup_end_time` - The end time of this backup, in the format of `yyyy-MM-ddTHH:mm:ssZ` (UTC time).
-* `backup_type` - Backup Type.
-* `status` - The status of the resource.
-* `id` - The ID of the resource supplied above.
+* `backup_method` - (String) Backup Method.
+* `backup_mode` - (String) Backup Mode.
+* `backup_size` - (Int) Backup Size.
+* `backup_start_time` - (String) The start time of this backup, in the format of `yyyy-MM-ddTHH:mm:ssZ` (UTC time).
+* `backup_end_time` - (String) The end time of this backup, in the format of `yyyy-MM-ddTHH:mm:ssZ` (UTC time).
+* `backup_type` - (String) Backup Type.
+* `status` - (String) The status of the resource.
+* `id` - (String) The ID of the resource supplied above.

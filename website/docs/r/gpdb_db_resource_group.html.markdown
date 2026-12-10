@@ -80,9 +80,9 @@ resource "alicloud_gpdb_db_resource_group" "default" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The instance ID.> You can call the [DescribeDBInstances](~~ 86911 ~~) operation to view the instance IDs of all AnalyticDB PostgreSQL instances in the target region.
-* `resource_group_config` - (Required) Resource group configuration.
-* `resource_group_name` - (Required, ForceNew) Resource group name.
+* `db_instance_id` - (Required, ForceNew, String) The instance ID.> You can call the [DescribeDBInstances](~~ 86911 ~~) operation to view the instance IDs of all AnalyticDB PostgreSQL instances in the target region.
+* `resource_group_config` - (Required, String) Resource group configuration.
+* `resource_group_name` - (Required, ForceNew, String) Resource group name.
 * `role_list` - (Optional, Set, Available since v1.230.0) Role List
 
 ## Attributes Reference

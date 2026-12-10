@@ -92,9 +92,24 @@ resource "alicloud_key_pair_attachment" "attachment" {
 
 The following arguments are supported:
 
-* `key_pair_name` - (Optional, ForceNew) The name of key pair used to bind.
-* `key_name` - (Optional, ForceNew, Deprecated) The name of key pair used to bind.
-* `instance_ids` - (Required, ForceNew) The list of ECS instance's IDs.
-* `force` - (Optional, ForceNew) Set it to true and it will reboot instances which attached with the key pair to make key pair affect immediately.
+* `key_pair_name` - (Optional, ForceNew, Computed, String) The name of key pair used to bind.
+* `key_name` - (Optional, ForceNew, Deprecated, String) The name of key pair used to bind.
+* `instance_ids` - (Required, ForceNew, Set) The list of ECS instance's IDs.
+* `force` - (Optional, ForceNew, Bool) Set it to true and it will reboot instances which attached with the key pair to make key pair affect immediately.
 
 ## Attributes Reference
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 5 mins) Used when create the resource.
+* `delete` - (Defaults to 5 mins) Used when delete the resource.
+
+## Import
+
+Key Pair Attachment can be imported using the id, e.g.
+
+```shell
+$ terraform import alicloud_key_pair_attachment.example <id>
+```

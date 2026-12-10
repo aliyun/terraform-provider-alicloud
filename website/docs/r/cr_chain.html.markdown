@@ -180,15 +180,15 @@ resource "alicloud_cr_chain" "default" {
 
 The following arguments are supported:
 
-* `chain_name` - (Required) The name of delivery chain. The length of the name is 1-64 characters, lowercase English letters and numbers, and the separators "_", "-", "." can be used, noted that the separator cannot be at the first or last position.
-* `description` - (Optional) The description delivery chain.
-* `repo_name` - (Optional, ForceNew) The name of CR Enterprise Edition repository.
+* `chain_name` - (Required, String) The name of delivery chain. The length of the name is 1-64 characters, lowercase English letters and numbers, and the separators "_", "-", "." can be used, noted that the separator cannot be at the first or last position.
+* `description` - (Optional, String) The description delivery chain.
+* `repo_name` - (Optional, ForceNew, String) The name of CR Enterprise Edition repository.
 
   -> **NOTE:** This parameter must specify a correct value, otherwise the created resource will be incorrect.
-* `repo_namespace_name` - (Optional, ForceNew) The name of CR Enterprise Edition namespace.
+* `repo_namespace_name` - (Optional, ForceNew, String) The name of CR Enterprise Edition namespace.
 
   -> **NOTE:** This parameter must specify the correct value, otherwise the created resource will be incorrect.
-* `instance_id` - (Required, ForceNew) The ID of CR Enterprise Edition instance.
+* `instance_id` - (Required, ForceNew, String) The ID of CR Enterprise Edition instance.
 * `chain_config` - (Optional) The configuration of delivery chain. See [`chain_config`](#chain_config) below.
 
   -> **NOTE:** This parameter must specify the correct value, otherwise the created resource will be incorrect.
@@ -219,7 +219,7 @@ The `routers` block supports the following:
 
 The `from` block supports the following:
 
-* `node_name` - (Optional) The name of node. Valid values: `DOCKER_IMAGE_BUILD`, `DOCKER_IMAGE_PUSH`, `VULNERABILITY_SCANNING`, `ACTIVATE_REPLICATION`, `TRIGGER`, `SNAPSHOT`, `TRIGGER_SNAPSHOT`.
+* `node_name` - (Optional, String) The name of node. Valid values: `DOCKER_IMAGE_BUILD`, `DOCKER_IMAGE_PUSH`, `VULNERABILITY_SCANNING`, `ACTIVATE_REPLICATION`, `TRIGGER`, `SNAPSHOT`, `TRIGGER_SNAPSHOT`.
 
 ---
 
@@ -227,7 +227,7 @@ The `from` block supports the following:
 
 The `to` block supports the following:
 
-* `node_name` - (Optional) The name of node. Valid values: `DOCKER_IMAGE_BUILD`, `DOCKER_IMAGE_PUSH`, `VULNERABILITY_SCANNING`, `ACTIVATE_REPLICATION`, `TRIGGER`, `SNAPSHOT`, `TRIGGER_SNAPSHOT`.
+* `node_name` - (Optional, String) The name of node. Valid values: `DOCKER_IMAGE_BUILD`, `DOCKER_IMAGE_PUSH`, `VULNERABILITY_SCANNING`, `ACTIVATE_REPLICATION`, `TRIGGER`, `SNAPSHOT`, `TRIGGER_SNAPSHOT`.
 
 ---
 
@@ -235,8 +235,8 @@ The `to` block supports the following:
 
 The `nodes` block supports the following:
 
-* `node_name` - (Optional) The name of delivery chain node.
-* `enable` - (Optional) Whether to enable the delivery chain node. Valid values: `true`, `false`.
+* `node_name` - (Optional, String) The name of delivery chain node.
+* `enable` - (Optional, Bool) Whether to enable the delivery chain node. Valid values: `true`, `false`.
 * `node_config` - (Optional) The configuration of delivery chain node. See [`node_config`](#chain_config-nodes-node_config) below.
 
 ---
@@ -255,17 +255,17 @@ The `node_config` block supports the following:
 
 The `deny_policy` block supports the following:
 
-* `issue_count` - (Optional) The count of scanning vulnerabilities that triggers blocking.
-* `issue_level` - (Optional) The level of scanning vulnerability that triggers blocking. Valid values: `LOW`, `MEDIUM`, `HIGH`, `UNKNOWN`.
-* `logic` - (Optional) The logic of trigger blocking. Valid values: `AND`, `OR`.
-* `action` - (Optional) The action of trigger blocking. Valid values: `BLOCK`, `BLOCK_RETAG`, `BLOCK_DELETE_TAG`. While `Block` means block the delivery chain from continuing to execute, `BLOCK_RETAG` means block overwriting push image tag, `BLOCK_DELETE_TAG` means block deletion of mirror tags.
+* `issue_count` - (Optional, String) The count of scanning vulnerabilities that triggers blocking.
+* `issue_level` - (Optional, String) The level of scanning vulnerability that triggers blocking. Valid values: `LOW`, `MEDIUM`, `HIGH`, `UNKNOWN`.
+* `logic` - (Optional, String) The logic of trigger blocking. Valid values: `AND`, `OR`.
+* `action` - (Optional, String) The action of trigger blocking. Valid values: `BLOCK`, `BLOCK_RETAG`, `BLOCK_DELETE_TAG`. While `Block` means block the delivery chain from continuing to execute, `BLOCK_RETAG` means block overwriting push image tag, `BLOCK_DELETE_TAG` means block deletion of mirror tags.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Chain. The value formats as `<instance_id>:<chain_id>`.
-* `chain_id` - Delivery chain ID.
+* `chain_id` - (String) Delivery chain ID.
 
 ## Import
 

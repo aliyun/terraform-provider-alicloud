@@ -27,6 +27,11 @@ import (
 
 var clusterConnectionStringRegexp = "^[a-z-A-Z-0-9]+.rwlb.([a-z-A-Z-0-9]+.){0,1}rds.aliyuncs.com"
 
+// testClusterDefaultModifyType mirrors the schema default of `modify_type`
+// in package polardb; the API never returns this local update policy, so
+// import seeds the default and these tests assert the seeded value.
+const testClusterDefaultModifyType = "Upgrade"
+
 func init() {
 	resource.AddTestSweepers("alicloud_polardb_cluster", &resource.Sweeper{
 		Name: "alicloud_polardb_cluster",
@@ -146,10 +151,17 @@ func TestAccAliCloudPolarDBCluster_Distributed(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+				// The last step leaves the local policy `modify_type` at
+				// Downgrade in state; Import reseeds the schema default
+				// instead of the configured value, so keep ignoring the
+				// mismatch and assert the seeded value below.
 				ImportStateVerifyIgnore: []string{"modify_type"},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "modify_type", testClusterDefaultModifyType),
+				),
 			},
 		},
 	})
@@ -1988,6 +2000,9 @@ func TestAccAliCloudPolarDBCluster_Serverless(t *testing.T) {
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"modify_type"},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "modify_type", testClusterDefaultModifyType),
+				),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -2106,6 +2121,9 @@ func TestAccAliCloudPolarDBCluster_SteadyServerless(t *testing.T) {
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"modify_type"},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "modify_type", testClusterDefaultModifyType),
+				),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{

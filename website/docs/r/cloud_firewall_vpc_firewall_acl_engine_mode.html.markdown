@@ -97,8 +97,8 @@ Terraform cannot destroy resource `alicloud_cloud_firewall_vpc_firewall_acl_engi
 The following arguments are supported:
 
 * `strict_mode` - (Required, Int) The mode of the ACL engine. Possible values are `0`, `1`.
-* `vpc_firewall_id` - (Required, ForceNew) The ID of the VPC firewall.
-* `member_uid` - (Optional, ForceNew) The ID of member account.
+* `vpc_firewall_id` - (Required, ForceNew, String) The ID of the VPC firewall.
+* `member_uid` - (Optional, ForceNew, String) The ID of member account.
 
 ## Attributes Reference
 
@@ -111,6 +111,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Vpc Firewall Acl Engine Mode.
+* `delete` - (Defaults to 5 mins) Used when delete the Vpc Firewall Acl Engine Mode.
 * `update` - (Defaults to 5 mins) Used when update the Vpc Firewall Acl Engine Mode.
 
 ## Import

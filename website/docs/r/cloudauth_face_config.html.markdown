@@ -50,8 +50,8 @@ resource "alicloud_cloudauth_face_config" "example" {
 
 The following arguments are supported:
 
-* `biz_name` - (Required) Scene name.
-* `biz_type` - (Required) Scene type.
+* `biz_name` - (Required, String) Scene name.
+* `biz_type` - (Required, String) Scene type.
 
   -> **NOTE:** The biz_type cannot exceed 32 characters and can only use English letters, numbers and dashes (-).
 
@@ -60,7 +60,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Face Config. Its value is same as `biz_type`.
-* `gmt_modified` - Last Modified Date.
+* `gmt_modified` - (String) Last Modified Date.
 
 ## Import
 

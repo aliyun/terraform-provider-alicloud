@@ -21,6 +21,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rocketmq"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/hashicorp/go-cty/cty"
@@ -28,6 +29,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 // The three collection-order markers below record stock TypeList coverage debt:
@@ -1866,6 +1868,23 @@ func TestAccAliCloudRocketmqInstance_basic4101(t *testing.T) {
 				),
 			},
 			{
+				// instance_name is Optional+Computed with a server default
+				// (the instance ID): omitting it after apply must keep the
+				// remote name and leave an empty plan instead of drifting
+				// into an empty-name update.
+				Config: testAccConfig(map[string]interface{}{
+					"instance_name": acctest.REMOVEKEY,
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{}),
+				),
+			},
+			{
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
@@ -2760,6 +2779,31 @@ type rocketmqTraceOnFixture struct {
 	refunded        bool
 	refundErrorCode string
 	refundRequests  []rocketmqTraceOnCapturedRequest
+	// whitelistFirstConflict simulates a transient conflict on the FIRST
+	// whitelist write request of each listed method: a non-empty value answers
+	// HTTP 423 with that business code, the empty string answers 423 without
+	// any code, and a missing entry answers success. The production update
+	// retries a RequestConflict within the update budget, so the second
+	// attempt succeeds; a 423 without a code must not be retried as a
+	// conflict.
+	whitelistFirstConflict map[string]string
+	// whitelistWriteFailures injects a failing response into the whitelist
+	// write endpoints, keyed by HTTP method: the first request of that method
+	// is answered with the given status and business code, and every
+	// following request too when persistent is set. It pins the
+	// DefaultWritePolicy wiring of the production update: a server 5xx is
+	// retried once and then fails, a throttled write is retried within the
+	// update budget, and an ordinary business error is not retried at all.
+	whitelistWriteFailures map[string]rocketmqTraceOnFixtureFailure
+}
+
+// rocketmqTraceOnFixtureFailure describes an injected failing whitelist write
+// response: HTTP status, business code carried by the JSON body, and whether
+// every retry fails the same way instead of only the first request.
+type rocketmqTraceOnFixtureFailure struct {
+	status     int
+	code       string
+	persistent bool
 }
 
 func (f *rocketmqTraceOnFixture) serveHTTP(w http.ResponseWriter, r *http.Request) {
@@ -2816,6 +2860,42 @@ func (f *rocketmqTraceOnFixture) serveHTTP(w http.ResponseWriter, r *http.Reques
 			values = []string{}
 		}
 		json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"ipWhitelists": values}})
+	case (r.Method == http.MethodDelete || r.Method == http.MethodPost) && r.URL.Path == instancePath+"/ip/whitelist":
+		if failure, inject := f.whitelistWriteFailures[r.Method]; inject {
+			f.mu.Lock()
+			seen := 0
+			for _, request := range f.requests {
+				if request.method == r.Method && request.path == r.URL.Path {
+					seen++
+				}
+			}
+			f.mu.Unlock()
+			if seen == 1 || failure.persistent {
+				w.WriteHeader(failure.status)
+				fmt.Fprintf(w, `{"code":%q,"message":"code: %d, fixture injected whitelist failure","requestId":"fixture"}`, failure.code, failure.status)
+				return
+			}
+		}
+		if code, conflict := f.whitelistFirstConflict[r.Method]; conflict {
+			f.mu.Lock()
+			seen := 0
+			for _, request := range f.requests {
+				if request.method == r.Method && request.path == r.URL.Path {
+					seen++
+				}
+			}
+			f.mu.Unlock()
+			if seen == 1 {
+				w.WriteHeader(http.StatusLocked)
+				if code == "" {
+					fmt.Fprint(w, `{"message":"fixture conflict without a code","requestId":"fixture"}`)
+					return
+				}
+				fmt.Fprintf(w, `{"code":%q,"message":"fixture whitelist conflict","requestId":"fixture"}`, code)
+				return
+			}
+		}
+		fmt.Fprint(w, `{}`)
 	case r.URL.Path == "/":
 		params, _ := url.ParseQuery(r.URL.RawQuery + "&" + string(body))
 		if params.Get("Action") == "QueryAvailableInstances" {
@@ -2889,6 +2969,21 @@ func (f *rocketmqTraceOnFixture) captured(method, path string) []rocketmqTraceOn
 		}
 	}
 	return captured
+}
+
+// whitelistWriteOrder returns the HTTP methods of the captured whitelist
+// write requests in issue order, so tests can assert the reconciliation
+// adds the new entries before removing the old ones.
+func (f *rocketmqTraceOnFixture) whitelistWriteOrder(path string) []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	order := make([]string, 0)
+	for _, request := range f.requests {
+		if request.path == path && (request.method == http.MethodPost || request.method == http.MethodDelete) {
+			order = append(order, request.method)
+		}
+	}
+	return order
 }
 
 // capturedRefund returns the BssOpenApi RefundInstance requests captured by
@@ -3259,6 +3354,182 @@ func TestUnitAliCloudRocketmqInstanceCreateTailConfiguration(t *testing.T) {
 		}
 		if d.Id() != rocketmqTraceOnFixtureInstanceId {
 			t.Fatal("failed reconciliation must retain the resource ID")
+		}
+	})
+}
+
+// TestUnitAliCloudRocketmqInstanceIpWhitelistRequestConflict drives the real
+// update reconciliation against the HTTP fixture with a first-attempt
+// conflict on the whitelist write endpoints: a RequestConflict (HTTP 423,
+// code RequestConflict) is retried and the second attempt succeeds on both
+// the RoaPost addition and the RoaDelete removal, while a 423 that carries no
+// business code is not retried as a conflict and fails the update fast. The
+// reconciliation also issues the addition before the removal, so an update
+// that swaps every entry never leaves the whitelist empty: the official
+// allow-list contract makes an empty set deny every client.
+func TestUnitAliCloudRocketmqInstanceIpWhitelistRequestConflict(t *testing.T) {
+	r := rocketmq.ResourceInstance()
+	instancePath := "/instances/" + rocketmqTraceOnFixtureInstanceId
+	whitelistPath := instancePath + "/ip/whitelist"
+	rawWithWhitelists := func() map[string]interface{} {
+		raw := rocketmqTraceOnFixtureRawConfig("rmq-whitelist-conflict", nil)
+		raw["ip_whitelists"] = []interface{}{"10.0.0.0/8", "192.168.0.0/16"}
+		return raw
+	}
+
+	t.Run("removal retries a first RequestConflict", func(t *testing.T) {
+		fixture, client := newRocketmqTraceOnFixture(t)
+		fixture.ipWhitelists = []string{"0.0.0.0/0", "10.0.0.0/8"}
+		fixture.whitelistFirstConflict = map[string]string{http.MethodDelete: "RequestConflict"}
+		d := rocketmqTraceOnFixtureNewResourceData(t, r, rawWithWhitelists(), cty.NullVal(cty.Bool))
+		if err := r.Update(d, client); err != nil {
+			t.Fatalf("a transient RequestConflict on the removal must be retried, got %v", err)
+		}
+		deletes := fixture.captured(http.MethodDelete, whitelistPath)
+		if len(deletes) != 2 {
+			t.Fatalf("expected the conflict to be retried, got %d removal requests", len(deletes))
+		}
+		query, err := url.ParseQuery(deletes[1].query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if query.Get("ipWhitelists") != "0.0.0.0/0" {
+			t.Fatalf("the retried removal must remove the same entries: %v", query)
+		}
+		if len(fixture.captured(http.MethodPost, whitelistPath)) != 1 {
+			t.Fatal("the addition must still be issued exactly once")
+		}
+	})
+
+	t.Run("addition retries a first RequestConflict", func(t *testing.T) {
+		fixture, client := newRocketmqTraceOnFixture(t)
+		fixture.ipWhitelists = []string{"0.0.0.0/0", "10.0.0.0/8"}
+		fixture.whitelistFirstConflict = map[string]string{http.MethodPost: "RequestConflict"}
+		d := rocketmqTraceOnFixtureNewResourceData(t, r, rawWithWhitelists(), cty.NullVal(cty.Bool))
+		if err := r.Update(d, client); err != nil {
+			t.Fatalf("a transient RequestConflict on the addition must be retried, got %v", err)
+		}
+		if len(fixture.captured(http.MethodDelete, whitelistPath)) != 1 {
+			t.Fatal("the removal must still be issued exactly once")
+		}
+		adds := fixture.captured(http.MethodPost, whitelistPath)
+		if len(adds) != 2 {
+			t.Fatalf("expected the conflict to be retried, got %d addition requests", len(adds))
+		}
+		var body map[string]interface{}
+		if err := json.Unmarshal(adds[1].body, &body); err != nil {
+			t.Fatalf("failed to decode the retried addition body: %s", err)
+		}
+		values, _ := body["ipWhitelists"].([]interface{})
+		if len(values) != 1 || values[0] != "192.168.0.0/16" {
+			t.Fatalf("the retried addition must add the same entries: %v", values)
+		}
+	})
+
+	t.Run("a codeless 423 is not retried as a conflict", func(t *testing.T) {
+		fixture, client := newRocketmqTraceOnFixture(t)
+		fixture.ipWhitelists = []string{"0.0.0.0/0", "10.0.0.0/8"}
+		fixture.whitelistFirstConflict = map[string]string{http.MethodPost: ""}
+		d := rocketmqTraceOnFixtureNewResourceData(t, r, rawWithWhitelists(), cty.NullVal(cty.Bool))
+		if err := r.Update(d, client); err == nil {
+			t.Fatal("a 423 without a business code must fail the update instead of being retried until the timeout")
+		}
+		if len(fixture.captured(http.MethodPost, whitelistPath)) != 1 {
+			t.Fatal("a codeless 423 must not be retried")
+		}
+		if len(fixture.captured(http.MethodDelete, whitelistPath)) != 0 {
+			t.Fatal("a failed addition must not fall through to the removal")
+		}
+		if d.Id() != rocketmqTraceOnFixtureInstanceId {
+			t.Fatal("the failed reconciliation must retain the resource ID")
+		}
+	})
+
+	t.Run("the addition is issued before the removal", func(t *testing.T) {
+		fixture, client := newRocketmqTraceOnFixture(t)
+		fixture.ipWhitelists = []string{"0.0.0.0/0", "10.0.0.0/8"}
+		d := rocketmqTraceOnFixtureNewResourceData(t, r, rawWithWhitelists(), cty.NullVal(cty.Bool))
+		if err := r.Update(d, client); err != nil {
+			t.Fatalf("the reorder must not fail the reconciliation, got %v", err)
+		}
+		order := fixture.whitelistWriteOrder(whitelistPath)
+		if len(order) != 2 || order[0] != http.MethodPost || order[1] != http.MethodDelete {
+			t.Fatalf("the addition must be issued before the removal, got %v", order)
+		}
+	})
+}
+
+// TestUnitAliCloudRocketmqInstanceIpWhitelistRetryPolicy pins the retry
+// semantics the whitelist writes inherit from DefaultWritePolicy with the SDK
+// auto-retry disabled: a server 5xx is retried exactly once before the update
+// fails, a throttled write is retried until it succeeds, and an ordinary
+// business error is not retried at all. The counts are the HTTP requests the
+// fixture observes, so they also prove one provider attempt stays one wire
+// request now that the SDK layer no longer auto-retries.
+func TestUnitAliCloudRocketmqInstanceIpWhitelistRetryPolicy(t *testing.T) {
+	t.Setenv(helper.EnvRetryMax5xx, "")
+	r := rocketmq.ResourceInstance()
+	whitelistPath := "/instances/" + rocketmqTraceOnFixtureInstanceId + "/ip/whitelist"
+	rawWithWhitelists := func() map[string]interface{} {
+		raw := rocketmqTraceOnFixtureRawConfig("rmq-whitelist-policy", nil)
+		raw["ip_whitelists"] = []interface{}{"10.0.0.0/8", "192.168.0.0/16"}
+		return raw
+	}
+
+	t.Run("a persistent server 5xx exhausts the bounded write budget", func(t *testing.T) {
+		fixture, client := newRocketmqTraceOnFixture(t)
+		fixture.ipWhitelists = []string{"0.0.0.0/0", "10.0.0.0/8"}
+		fixture.whitelistWriteFailures = map[string]rocketmqTraceOnFixtureFailure{
+			http.MethodPost: {status: http.StatusInternalServerError, code: "InternalError", persistent: true},
+		}
+		d := rocketmqTraceOnFixtureNewResourceData(t, r, rawWithWhitelists(), cty.NullVal(cty.Bool))
+		if err := r.Update(d, client); err == nil {
+			t.Fatal("a persistent server 5xx must fail the update once its retry budget is exhausted")
+		}
+		if adds := fixture.captured(http.MethodPost, whitelistPath); len(adds) != 2 {
+			t.Fatalf("DefaultWritePolicy retries a 5xx exactly once, got %d addition requests", len(adds))
+		}
+		if len(fixture.captured(http.MethodDelete, whitelistPath)) != 0 {
+			t.Fatal("a failed addition must not fall through to the removal")
+		}
+	})
+
+	t.Run("a throttled addition is retried until it succeeds", func(t *testing.T) {
+		fixture, client := newRocketmqTraceOnFixture(t)
+		fixture.ipWhitelists = []string{"0.0.0.0/0", "10.0.0.0/8"}
+		fixture.whitelistWriteFailures = map[string]rocketmqTraceOnFixtureFailure{
+			http.MethodPost: {status: http.StatusTooManyRequests, code: "Throttling.User"},
+		}
+		d := rocketmqTraceOnFixtureNewResourceData(t, r, rawWithWhitelists(), cty.NullVal(cty.Bool))
+		if err := r.Update(d, client); err != nil {
+			t.Fatalf("a transient throttling rejection must be retried, got %v", err)
+		}
+		if adds := fixture.captured(http.MethodPost, whitelistPath); len(adds) != 2 {
+			t.Fatalf("expected the throttled addition to be retried, got %d addition requests", len(adds))
+		}
+		if len(fixture.captured(http.MethodDelete, whitelistPath)) != 1 {
+			t.Fatal("the removal must still be issued exactly once")
+		}
+	})
+
+	t.Run("an ordinary business error fails fast", func(t *testing.T) {
+		fixture, client := newRocketmqTraceOnFixture(t)
+		fixture.ipWhitelists = []string{"0.0.0.0/0", "10.0.0.0/8"}
+		fixture.whitelistWriteFailures = map[string]rocketmqTraceOnFixtureFailure{
+			http.MethodPost: {status: http.StatusBadRequest, code: "InvalidParameter"},
+		}
+		d := rocketmqTraceOnFixtureNewResourceData(t, r, rawWithWhitelists(), cty.NullVal(cty.Bool))
+		if err := r.Update(d, client); err == nil {
+			t.Fatal("a non-retryable whitelist error must fail the update")
+		}
+		if adds := fixture.captured(http.MethodPost, whitelistPath); len(adds) != 1 {
+			t.Fatalf("a business error must not be retried, got %d addition requests", len(adds))
+		}
+		if len(fixture.captured(http.MethodDelete, whitelistPath)) != 0 {
+			t.Fatal("a failed addition must not fall through to the removal")
+		}
+		if d.Id() != rocketmqTraceOnFixtureInstanceId {
+			t.Fatal("the failed reconciliation must retain the resource ID")
 		}
 	})
 }

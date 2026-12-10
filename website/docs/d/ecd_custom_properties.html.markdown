@@ -30,8 +30,8 @@ output "ecd_custom_property_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Custom Property IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Custom Property IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -45,9 +45,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The properties supports the following attributes:
 
-* `custom_property_id` - The first ID of the resource.
-* `id` - The ID of the Custom Property.
-* `property_key` - The Custom attribute key.
+* `custom_property_id` - (String) The first ID of the resource.
+* `id` - (String) The ID of the Custom Property.
+* `property_key` - (String) The Custom attribute key.
 * `property_values` - Custom attribute sets the value of.
 
 ---
@@ -56,5 +56,5 @@ The properties supports the following attributes:
 
 The property_values supports the following attributes:
 
-* `property_value` - The value of an attribute.
-* `property_value_id` - The value of an attribute id.
+* `property_value` - (String) The value of an attribute.
+* `property_value_id` - (String) The value of an attribute id.

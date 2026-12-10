@@ -47,13 +47,13 @@ resource "alicloud_cdn_fc_trigger" "example" {
 
 The following arguments are supported:
 
-* `event_meta_name` - (Required, ForceNew) The name of the Event.
-* `event_meta_version` - (Required, ForceNew) The version of the Event.
-* `function_arn` - (Optional) The function arn. The value formats as `acs:fc:{RegionID}:{AccountID}:{Filter}`.
-* `notes` - (Required) The Note information.
-* `role_arn` - (Required) The role authorized by RAM. The value formats as `acs:ram::{AccountID}:role/{RoleName}`.
-* `source_arn` - (Required) Resources and filters for event listening. The value formats as `acs:cdn:{RegionID}:{AccountID}:{Filter}`.
-* `trigger_arn` - (Required, ForceNew) The trigger corresponding to the function Compute Service. The value formats as `acs:fc:{RegionID}:{AccountID}:{Filter}`. See [Create a CDN Fc Trigger](https://www.alibabacloud.com/help/en/cdn/developer-reference/api-cdn-2018-05-10-addfctrigger) for more details.
+* `event_meta_name` - (Required, ForceNew, String) The name of the Event.
+* `event_meta_version` - (Required, ForceNew, String) The version of the Event.
+* `function_arn` - (Optional, String) The function arn. The value formats as `acs:fc:{RegionID}:{AccountID}:{Filter}`.
+* `notes` - (Required, String) The Note information.
+* `role_arn` - (Required, String) The role authorized by RAM. The value formats as `acs:ram::{AccountID}:role/{RoleName}`.
+* `source_arn` - (Required, String) Resources and filters for event listening. The value formats as `acs:cdn:{RegionID}:{AccountID}:{Filter}`.
+* `trigger_arn` - (Required, ForceNew, String) The trigger corresponding to the function Compute Service. The value formats as `acs:fc:{RegionID}:{AccountID}:{Filter}`. See [Create a CDN Fc Trigger](https://www.alibabacloud.com/help/en/cdn/developer-reference/api-cdn-2018-05-10-addfctrigger) for more details.
 
 ## Attributes Reference
 

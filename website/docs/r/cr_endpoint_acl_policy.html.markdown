@@ -65,11 +65,11 @@ resource "alicloud_cr_endpoint_acl_policy" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional, ForceNew) The description of the entry.
-* `endpoint_type` - (Required, ForceNew) The type of endpoint. Valid values: `internet`, `Internet`. The value is normalized to lowercase `internet` in the state and the resource ID.
-* `entry` - (Required, ForceNew) The IP segment that allowed to access.
-* `instance_id` - (Required, ForceNew) The ID of the CR Instance.
-* `module_name` - (Optional, ForceNew) The module that needs to set the access policy. Valid values: `Registry`.
+* `description` - (Optional, ForceNew, String) The description of the entry.
+* `endpoint_type` - (Required, ForceNew, String) The type of endpoint. Valid values: `internet`, `Internet`. The value is normalized to lowercase `internet` in the state and the resource ID.
+* `entry` - (Required, ForceNew, String) The IP segment that allowed to access.
+* `instance_id` - (Required, ForceNew, String) The ID of the CR Instance.
+* `module_name` - (Optional, ForceNew, String) The module that needs to set the access policy. Valid values: `Registry`.
 
 ## Attributes Reference
 

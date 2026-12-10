@@ -113,18 +113,18 @@ resource "alicloud_resource_manager_resource_share_accepter" "default" {
 
 The following arguments are supported:
 
-* `resource_share_id` - (Required, ForceNew) The ID of the resource share to accept. The invitation of the share is discovered automatically, so the receiver needs nothing but the share ID.
+* `resource_share_id` - (Required, ForceNew, String) The ID of the resource share to accept. The invitation of the share is discovered automatically, so the receiver needs nothing but the share ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource share that was accepted. It equals `resource_share_id`: the invitation record is cleaned up some time after acceptance, so it cannot be the durable resource ID.
-* `resource_share_invitation_id` - The ID of the accepted resource share invitation. The last known ID is kept when the invitation record has been cleaned up.
-* `sender_account_id` - The ID of the account that owns the resource share and sent the invitation. The last known ID is kept when the invitation record has been cleaned up.
-* `receiver_account_id` - The ID of the account that received and accepted the invitation.
-* `resource_share_name` - The name of the resource share as seen by the receiver.
-* `status` - The status of the resource share invitation, e.g. `Accepted`. The last known status is kept when the invitation record has been cleaned up.
+* `resource_share_invitation_id` - (String) The ID of the accepted resource share invitation. The last known ID is kept when the invitation record has been cleaned up.
+* `sender_account_id` - (String) The ID of the account that owns the resource share and sent the invitation. The last known ID is kept when the invitation record has been cleaned up.
+* `receiver_account_id` - (String) The ID of the account that received and accepted the invitation.
+* `resource_share_name` - (String) The name of the resource share as seen by the receiver.
+* `status` - (String) The status of the resource share invitation, e.g. `Accepted`. The last known status is kept when the invitation record has been cleaned up.
 * `shared_resources` - The resources shared through the resource share, listed from the receiver side. See [`shared_resources`](#shared_resources) below.
 * `invitation_failed_details` - The failure details attached to the resource share invitation, e.g. resources that could not be associated. See [`invitation_failed_details`](#invitation_failed_details) below.
 
@@ -134,11 +134,11 @@ The following attributes are exported:
 
 The shared_resources supports the following:
 
-* `resource_id` - The ID of the shared resource.
-* `resource_type` - The type of the shared resource, e.g. `VPC`.
-* `resource_arn` - The ARN of the shared resource.
-* `resource_status` - The association status of the shared resource, e.g. `Associated`.
-* `resource_status_message` - The message attached to the association status of the shared resource.
+* `resource_id` - (String) The ID of the shared resource.
+* `resource_type` - (String) The type of the shared resource, e.g. `VPC`.
+* `resource_arn` - (String) The ARN of the shared resource.
+* `resource_status` - (String) The association status of the shared resource, e.g. `Associated`.
+* `resource_status_message` - (String) The message attached to the association status of the shared resource.
 
 ---
 
@@ -146,15 +146,15 @@ The shared_resources supports the following:
 
 The invitation_failed_details supports the following:
 
-* `resource_id` - The ID of the resource that failed to be associated.
-* `resource_type` - The type of the resource that failed to be associated.
-* `resource_arn` - The ARN of the resource that failed to be associated.
-* `operation_type` - The operation of the failure detail, e.g. `Associate`.
-* `associate_type` - The associate type of the failure detail, e.g. `ResourceShare`.
-* `status` - The status of the failure detail.
-* `status_message` - The status message of the failure detail.
-* `failure_reason` - The machine-readable reason of the failure.
-* `failure_description` - The human-readable description of the failure.
+* `resource_id` - (String) The ID of the resource that failed to be associated.
+* `resource_type` - (String) The type of the resource that failed to be associated.
+* `resource_arn` - (String) The ARN of the resource that failed to be associated.
+* `operation_type` - (String) The operation of the failure detail, e.g. `Associate`.
+* `associate_type` - (String) The associate type of the failure detail, e.g. `ResourceShare`.
+* `status` - (String) The status of the failure detail.
+* `status_message` - (String) The status message of the failure detail.
+* `failure_reason` - (String) The machine-readable reason of the failure.
+* `failure_description` - (String) The human-readable description of the failure.
 
 ## Timeouts
 

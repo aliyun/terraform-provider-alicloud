@@ -103,24 +103,24 @@ resource "alicloud_express_connect_router_tr_association" "default" {
 
 The following arguments are supported:
 
-* `allowed_prefixes` - (Optional) List of allowed route prefixes.
+* `allowed_prefixes` - (Optional, List) List of allowed route prefixes.
 * `allowed_prefixes_mode` - (Optional, String, Computed, Available since v2.4.0) The prefix routing mode. Valid values: `MatchMode` and `IncrementalMode`. Configuring this argument requires a non-empty `allowed_prefixes` list; otherwise Terraform rejects the configuration during plan. To clear a non-empty prefix list, remove `allowed_prefixes_mode` together with setting `allowed_prefixes = []` or removing both arguments. `MatchMode` advertises only the configured `allowed_prefixes` to the data center and withdraws the detailed routes that were advertised before; `IncrementalMode` advertises the configured `allowed_prefixes` and withdraws only the detailed routes inside them, while detailed routes outside the configured prefixes stay advertised. When omitted, the value returned by the API is kept in state.
-* `association_region_id` - (Required, ForceNew) The region to which the VPC or TR belongs.
-* `cen_id` - (Optional, ForceNew) The ID of the CEN instance.
+* `association_region_id` - (Required, ForceNew, String) The region to which the VPC or TR belongs.
+* `cen_id` - (Optional, ForceNew, String) The ID of the CEN instance.
 * `create_attachment` - (Optional, Bool, ForceNew, Computed, Available since v2.4.0) Whether the ECR side initiates the association when the ECR binds the TR. `true` means the association does not need to be initiated on the transit router side; `false` means it must be initiated from the transit router side. Changing this argument replaces the association. The value is only sent when the association is created and is not returned by the API, so it is not restored after import.
 * `description` - (Optional, String, Available since v2.4.0) The description of the association resource. The length is 0-128 characters. Removing the argument clears the description.
-* `ecr_id` - (Required, ForceNew) The ID of the leased line gateway instance.
-* `transit_router_id` - (Optional, ForceNew, Computed) The ID of the forwarding router instance.
-* `transit_router_owner_id` - (Optional, ForceNew) The ID of the Alibaba Cloud account to which the forwarding router belongs.
+* `ecr_id` - (Required, ForceNew, String) The ID of the leased line gateway instance.
+* `transit_router_id` - (Optional, ForceNew, Computed, String) The ID of the forwarding router instance.
+* `transit_router_owner_id` - (Optional, ForceNew, Int) The ID of the Alibaba Cloud account to which the forwarding router belongs.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<ecr_id>:<association_id>:<transit_router_id>`.
-* `association_id` - The first ID of the resource.
-* `create_time` - The creation time of the resource.
-* `status` - The status of the resource.
+* `association_id` - (String) The first ID of the resource.
+* `create_time` - (String) The creation time of the resource.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

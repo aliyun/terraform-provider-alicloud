@@ -73,10 +73,10 @@ resource "alicloud_mse_znode" "example" {
 
 The following arguments are supported:
 
-* `accept_language` - (Optional) The language type of the returned information. Valid values: `zh` or `en`.
-* `data` - (Optional) The Node data.
-* `cluster_id` - (Required, ForceNew) The ID of the Cluster.
-* `path` - (Required, ForceNew) The Node path. The value must start with a forward slash (/).
+* `accept_language` - (Optional, String) The language type of the returned information. Valid values: `zh` or `en`.
+* `data` - (Optional, String) The Node data.
+* `cluster_id` - (Required, ForceNew, String) The ID of the Cluster.
+* `path` - (Required, ForceNew, String) The Node path. The value must start with a forward slash (/).
 
 ## Attributes Reference
 

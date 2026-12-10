@@ -38,18 +38,18 @@ output "database_gateway_gateway_id_2" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, Computed)  A list of Gateway IDs.
-* `name_regex` - (Optional) A regex string to filter results by Gateway name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `search_key` - (Optional) The search key.
-* `status` - (Optional) The status of gateway. Valid values: `EXCEPTION`, `NEW`, `RUNNING`, `STOPPED`.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List)  A list of Gateway IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Gateway name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `search_key` - (Optional, String) The search key.
+* `status` - (Optional, String) The status of gateway. Valid values: `EXCEPTION`, `NEW`, `RUNNING`, `STOPPED`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Gateway names.
+* `names` - (List) A list of Gateway names.
 * `gateways` - A list of Database Gateway Gateways. Each element contains the following attributes:
 
 ---
@@ -58,16 +58,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The gateways supports the following attributes:
 
-* `create_time` - The creation time of Gateway.
-* `gateway_desc` - The description of Gateway.
+* `create_time` - (String) The creation time of Gateway.
+* `gateway_desc` - (String) The description of Gateway.
 * `gateway_instances` - Gateway instance List.
-* `gateway_name` - The name of the Gateway.
-* `hosts` - A host of information.
-* `id` - The ID of Gateway.
-* `modified_time` - The Modify time of Gateway.
-* `parent_id` - The parent node Id of Gateway.
-* `status` - The status of gateway. Valid values: `EXCEPTION`, `NEW`, `RUNNING`, `STOPPED`.
-* `user_id` - The user's id.
+* `gateway_name` - (String) The name of the Gateway.
+* `hosts` - (String) A host of information.
+* `id` - (String) The ID of Gateway.
+* `modified_time` - (String) The Modify time of Gateway.
+* `parent_id` - (String) The parent node Id of Gateway.
+* `status` - (String) The status of gateway. Valid values: `EXCEPTION`, `NEW`, `RUNNING`, `STOPPED`.
+* `user_id` - (String) The user's id.
 
 ---
 
@@ -75,13 +75,13 @@ The gateways supports the following attributes:
 
 The gateway_instances supports the following attributes:
 
-* `current_version` - The version of Gateway instance.
-* `local_ip` - The Local IP ADDRESS of Gateway instance.
-* `output_ip` - The host of Gateway instance.
-* `connect_endpoint_type` - The connection type of Gateway instance.
-* `current_daemon_version` - The process of version number of Gateway instance.
-* `end_point` - The endpoint address of Gateway instance.
-* `gateway_instance_id` - The id of Gateway instance.
-* `gateway_instance_status` - The status of Gateway instance. Valid values: `EXCEPTION`, `NEW`, `RUNNING`, `STOPPED`.
-* `last_update_time` - The last Updated time stamp of Gateway instance.
-* `message` - The prompt information of Gateway instance.
+* `current_version` - (String) The version of Gateway instance.
+* `local_ip` - (String) The Local IP ADDRESS of Gateway instance.
+* `output_ip` - (String) The host of Gateway instance.
+* `connect_endpoint_type` - (String) The connection type of Gateway instance.
+* `current_daemon_version` - (String) The process of version number of Gateway instance.
+* `end_point` - (String) The endpoint address of Gateway instance.
+* `gateway_instance_id` - (String) The id of Gateway instance.
+* `gateway_instance_status` - (String) The status of Gateway instance. Valid values: `EXCEPTION`, `NEW`, `RUNNING`, `STOPPED`.
+* `last_update_time` - (String) The last Updated time stamp of Gateway instance.
+* `message` - (String) The prompt information of Gateway instance.

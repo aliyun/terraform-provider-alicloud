@@ -29,13 +29,13 @@ output "first_tsdb_zones_id" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of TSDB instance zone IDs.
+* `ids` - (List) A list of TSDB instance zone IDs.
 * `zones` - A list of TSDB Instance zones.
 
 ---
@@ -44,6 +44,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The zones supports the following attributes:
 
-* `id` - The ID of zone.
-* `zone_id` - The zone ID.
-* `local_name` - The local name.
+* `id` - (String) The ID of zone.
+* `zone_id` - (String) The zone ID.
+* `local_name` - (String) The local name.

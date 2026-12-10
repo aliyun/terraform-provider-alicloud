@@ -19,11 +19,17 @@ type UnreadableResponseError = client.UnreadableResponseError
 var (
 	ErrUnreadableResponse  = client.ErrUnreadableResponse
 	ErrRpcRejectedResponse = client.ErrRpcRejectedResponse
+	ErrRpcRequestNotSent   = client.ErrRpcRequestNotSent
 )
 
 // RedactLogValue 保留旧包的日志脱敏入口。
 func RedactLogValue(value interface{}) interface{} {
 	return client.RedactLogValue(value)
+}
+
+// ValidateOtsOpenapiEndpoint 保留旧包的 OTS openapi 端点校验入口。
+func ValidateOtsOpenapiEndpoint(endpoint string) error {
+	return client.ValidateOtsOpenapiEndpoint(endpoint)
 }
 
 // Temporarily maintain map for old ecs client methods and store special endpoint information

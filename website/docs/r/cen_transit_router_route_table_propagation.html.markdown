@@ -91,9 +91,9 @@ resource "alicloud_cen_transit_router_route_table_propagation" "example" {
 
 The following arguments are supported:
 
-* `transit_router_route_table_id` - (Required, ForceNew) The ID of the transit router route table.
-* `transit_router_attachment_id` - (Required, ForceNew) The ID the transit router attachment.
-* `dry_run` - (Optional) The dry run.
+* `transit_router_route_table_id` - (Required, ForceNew, String) The ID of the transit router route table.
+* `transit_router_attachment_id` - (Required, ForceNew, String) The ID the transit router attachment.
+* `dry_run` - (Optional, Bool) The dry run.
 
   -> **NOTE:** The Zone of CEN has MasterZone and SlaveZone, first zone_id of zone_mapping need be MasterZone. We have a API to describeZones[API](https://help.aliyun.com/document_detail/261356.html)
 
@@ -102,7 +102,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - ID of the resource, It is formatted to `<transit_router_attachment_id>:<transit_router_route_table_id>`.
-* `status` - The associating status of the network.
+* `status` - (String) The associating status of the network.
 
 ## Timeouts
 

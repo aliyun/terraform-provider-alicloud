@@ -194,6 +194,8 @@ func kindFromDocsDir(path string) (splitlayout.Kind, bool) {
 		return splitlayout.KindEphemeral, true
 	case "actions":
 		return splitlayout.KindAction, true
+	case "list-resources":
+		return splitlayout.KindListResource, true
 	}
 	return "", false
 }
@@ -238,12 +240,12 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 	exitCode := 0
 	fileRegex := regexp.MustCompile("alicloud/(resource|data_source)[0-9a-zA-Z_]*.go")
 	fileTestRegex := regexp.MustCompile("alicloud/(resource|data_source)[0-9a-zA-Z_]*_test.go")
-	fileDocsRegex := regexp.MustCompile("website/docs/(r|d|ephemeral-resources|actions)/[0-9a-zA-Z_]*.html.markdown")
+	fileDocsRegex := regexp.MustCompile("website/docs/(r|d|ephemeral-resources|actions|list-resources)/[0-9a-zA-Z_]*.html.markdown")
 	resourceNameMap := make(map[string]struct{})
 	// frameworkDocsDir maps a registration kind to the docs directory that
-	// documents it. The repo has no list-resource directory, so a list resource
-	// falls back to the resource directory and its page is reported missing when
-	// it has none.
+	// documents it. A list resource keeps its own page under list-resources/;
+	// the r/ fallback compared the list schema against the managed resource's
+	// page and reported every list filter as a mismatch.
 	frameworkDocsDir := func(kind splitlayout.Kind) string {
 		switch kind {
 		case splitlayout.KindDataSource:
@@ -252,6 +254,8 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 			return "website/docs/ephemeral-resources/"
 		case splitlayout.KindAction:
 			return "website/docs/actions/"
+		case splitlayout.KindListResource:
+			return "website/docs/list-resources/"
 		default:
 			return "website/docs/r/"
 		}
@@ -433,6 +437,17 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 	// the data source's single comparison.
 	checkName := func(kind splitlayout.Kind, resourceName, sourcePath string) {
 		fwKind, dispatched := frameworkDispatch(frameworkNames, kind, resourceName)
+		// A type name can be registered by an SDKv2 resource and a framework
+		// list resource at once (alicloud_ecs_key_pair), each with its own docs
+		// page. The r/ page documents the SDKv2 resource, so the list-resource
+		// fallback must not claim it: the list schema would be compared against
+		// the resource's page and every field would mismatch. Only a name no
+		// SDKv2 resource declares falls through to the list-resource page.
+		if dispatched && kind == splitlayout.KindResource {
+			if _, ok := sdkProvider.ResourcesMap[resourceName]; ok {
+				dispatched = false
+			}
+		}
 		if dispatched {
 			kind = fwKind
 		}

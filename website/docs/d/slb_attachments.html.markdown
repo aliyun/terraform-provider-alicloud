@@ -29,9 +29,9 @@ output "first_slb_attachment_instance_id" {
 
 The following arguments are supported:
 
-* `load_balancer_id` - (Required) ID of the SLB with attachments.
-* `instance_ids` - (Optional) List of attached ECS instance IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `load_balancer_id` - (Required, String) ID of the SLB with attachments.
+* `instance_ids` - (Optional, List) List of attached ECS instance IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -45,5 +45,5 @@ The following attributes are exported in addition to the arguments listed above:
 
 The slb_attachments supports the following attributes:
 
-* `instance_id` - ID of the attached ECS instance.
-* `weight` - Weight associated to the ECS instance.
+* `instance_id` - (String) ID of the attached ECS instance.
+* `weight` - (Int) Weight associated to the ECS instance.

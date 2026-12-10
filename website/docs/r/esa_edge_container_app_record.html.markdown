@@ -75,16 +75,16 @@ resource "alicloud_esa_edge_container_app_record" "default" {
 
 The following arguments are supported:
 
-* `app_id` - (Required, ForceNew) The application ID
-* `record_name` - (Required, ForceNew) The associated domain name.
-* `site_id` - (Optional, ForceNew, Computed) The website ID.
+* `app_id` - (Required, ForceNew, String) The application ID
+* `record_name` - (Required, ForceNew, String) The associated domain name.
+* `site_id` - (Optional, ForceNew, Computed, String) The website ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<app_id>:<record_name>`.
-* `create_time` - The time when the domain name was added. The time follows the ISO 8601 standard in the YYYY-MM-DDThh:mm:ss format. The time is displayed in UTC.
+* `create_time` - (String) The time when the domain name was added. The time follows the ISO 8601 standard in the YYYY-MM-DDThh:mm:ss format. The time is displayed in UTC.
 
 ## Timeouts
 

@@ -48,8 +48,8 @@ The following arguments are supported:
 * `endpoint_enabled` - (Required, Bool) Specifies whether the endpoint is enabled. Valid values:
   - `true`: Enable.
   - `false`: Disable.
-* `endpoint_type` - (Required, ForceNew) Access point type. Value:
-  - public: indicates a public access point. (Currently only public is supported)
+* `endpoint_type` - (Required, ForceNew, String) Access point type. Value:
+  - `public`: indicates a public access point. (Currently only public is supported)
 
 ## Attributes Reference
 
@@ -62,6 +62,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Endpoint.
+* `delete` - (Defaults to 5 mins) Used when delete the Endpoint.
 * `update` - (Defaults to 5 mins) Used when update the Endpoint.
 
 ## Import

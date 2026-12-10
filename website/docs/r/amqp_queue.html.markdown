@@ -66,18 +66,18 @@ resource "alicloud_amqp_queue" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the ApsaraMQ for RabbitMQ instance to which the queue belongs.
-* `virtual_host_name` - (Required, ForceNew) The name of the vhost to which the queue belongs. The name can contain only letters, digits, hyphens (-), underscores (_), periods (.), number signs (#), forward slashes (/), and at signs (@). The name must be 1 to 255 characters in length.
-* `queue_name` - (Required, ForceNew) The name of the queue to create.
+* `instance_id` - (Required, ForceNew, String) The ID of the ApsaraMQ for RabbitMQ instance to which the queue belongs.
+* `virtual_host_name` - (Required, ForceNew, String) The name of the vhost to which the queue belongs. The name can contain only letters, digits, hyphens (-), underscores (_), periods (.), number signs (#), forward slashes (/), and at signs (@). The name must be 1 to 255 characters in length.
+* `queue_name` - (Required, ForceNew, String) The name of the queue to create.
 * `auto_delete_state` - (Optional, Bool, ForceNew) Specifies whether to automatically delete the queue. Valid values:
   - `true`: The queue is automatically deleted after the last consumer unsubscribes from it.
   - `false`: The queue is not automatically deleted.
-* `max_length` - (Optional) The maximum number of messages that can be stored in the queue.
+* `max_length` - (Optional, String) The maximum number of messages that can be stored in the queue.
 * `maximum_priority` - (Optional, Int) The priority of the queue.
-* `message_ttl` - (Optional) The time to live (TTL) of a message in the queue.
-* `dead_letter_exchange` - (Optional) The dead-letter exchange.
-* `dead_letter_routing_key` - (Optional) The dead-letter routing key.
-* `auto_expire_state` - (Optional) The auto-expiration time for the queue.
+* `message_ttl` - (Optional, String) The time to live (TTL) of a message in the queue.
+* `dead_letter_exchange` - (Optional, String) The dead-letter exchange.
+* `dead_letter_routing_key` - (Optional, String) The dead-letter routing key.
+* `auto_expire_state` - (Optional, String) The auto-expiration time for the queue.
 
 ## Attributes Reference
 

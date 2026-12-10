@@ -59,19 +59,19 @@ data "alicloud_cs_cluster_credential" "auth" {
 
 The following arguments are supported:
 
-* `cluster_id` - (**Required**) The id of target cluster.
-* `temporary_duration_minutes` - (Optional) Automatic expiration time of the returned credential. The valid value between `15` and `4320`, in minutes. When this field is omitted, the expiration time will be determined by the system automatically and the result will be in the attributed field `expiration`.
-* `output_file` - (Optional) File name where to save the returned KubeConfig (after running `terraform plan`).
+* `cluster_id` - (**Required**, String) The id of target cluster.
+* `temporary_duration_minutes` - (Optional, Int) Automatic expiration time of the returned credential. The valid value between `15` and `4320`, in minutes. When this field is omitted, the expiration time will be determined by the system automatically and the result will be in the attributed field `expiration`.
+* `output_file` - (Optional, String) File name where to save the returned KubeConfig (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `cluster_id` - The id of target cluster.
-* `cluster_name` - The name of target cluster.
-* `kube_config` - (Sensitive) The kube config to use to authenticate with the cluster.
+* `cluster_id` - (String) The id of target cluster.
+* `cluster_name` - (String) The name of target cluster.
+* `kube_config` - (Sensitive, String) The kube config to use to authenticate with the cluster.
 * `certificate_authority` - (Available in 1.105.0+) A list of nested attribute contains the certificate authority data for your cluster.
-* `expiration` - Expiration time of kube config. Format: UTC time in rfc3339.
+* `expiration` - (String) Expiration time of kube config. Format: UTC time in rfc3339.
 
 ---
 
@@ -79,6 +79,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The certificate_authority supports the following attributes:
 
-* `cluster_cert` - The base64 encoded cluster certificate data required to communicate with your cluster. Add this to the certificate-authority-data section of the kube config file for your cluster.
-* `client_cert` - The base64 encoded client certificate data required to communicate with your cluster. Add this to the client-certificate-data section of the kube config file for your cluster.
-* `client_key` - The base64 encoded client key data required to communicate with your cluster. Add this to the client-key-data section of the kube config file for your cluster.
+* `cluster_cert` - (Sensitive, String) The base64 encoded cluster certificate data required to communicate with your cluster. Add this to the certificate-authority-data section of the kube config file for your cluster.
+* `client_cert` - (Sensitive, String) The base64 encoded client certificate data required to communicate with your cluster. Add this to the client-certificate-data section of the kube config file for your cluster.
+* `client_key` - (Sensitive, String) The base64 encoded client key data required to communicate with your cluster. Add this to the client-key-data section of the kube config file for your cluster.

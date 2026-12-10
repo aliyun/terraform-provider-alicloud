@@ -32,18 +32,18 @@ output "arms_alert_contact_group_id" {
 
 The following arguments are supported:
 
-* `alert_contact_group_name` - (Optional) The name of the resource.
-* `contact_id` - (Optional) The contact id.
-* `contact_name` - (Optional) The contact name.
-* `ids` - (Optional, Computed)  A list of Alert Contact Group IDs.
-* `name_regex` - (Optional) A regex string to filter results by Alert Contact Group name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `alert_contact_group_name` - (Optional, String) The name of the resource.
+* `contact_id` - (Optional, String) The contact id.
+* `contact_name` - (Optional, String) The contact name.
+* `ids` - (Optional, Computed, List)  A list of Alert Contact Group IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Alert Contact Group name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Alert Contact Group names.
+* `names` - (List) A list of Alert Contact Group names.
 * `groups` - A list of Arms Alert Contact Groups.
 
 ---
@@ -52,8 +52,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `alert_contact_group_id` - The first ID of the resource.
-* `alert_contact_group_name` - The name of the resource.
-* `contact_ids` - contact ids.
-* `create_time` - The creation time of the resource.
-* `id` - The ID of the Alert Contact Group.
+* `alert_contact_group_id` - (String) The first ID of the resource.
+* `alert_contact_group_name` - (String) The name of the resource.
+* `contact_ids` - (List) contact ids.
+* `create_time` - (String) The creation time of the resource.
+* `id` - (String) The ID of the Alert Contact Group.

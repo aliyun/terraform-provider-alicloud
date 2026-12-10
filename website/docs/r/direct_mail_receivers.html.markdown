@@ -45,16 +45,16 @@ resource "alicloud_direct_mail_receivers" "example" {
 
 The following arguments are supported:
 
-* `description` - (Optional, ForceNew) The description of receivers and 1-50 characters in length.
-* `receivers_alias` - (Required, ForceNew) The alias of receivers. Must email address and less than 30 characters in length.
-* `receivers_name` - (Required, ForceNew) The name of the resource. The length that cannot be repeated is 1-30 characters.
+* `description` - (Optional, ForceNew, String) The description of receivers and 1-50 characters in length.
+* `receivers_alias` - (Required, ForceNew, String) The alias of receivers. Must email address and less than 30 characters in length.
+* `receivers_name` - (Required, ForceNew, String) The name of the resource. The length that cannot be repeated is 1-30 characters.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Receivers.
-* `status` - The status of the resource. `0` means uploading, `1` means upload completed.
+* `status` - (Int) The status of the resource. `0` means uploading, `1` means upload completed.
 
 ## Import
 

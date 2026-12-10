@@ -675,9 +675,23 @@ func (e entity) modifiedMarker() string {
 	return "resource/" + e.typeName + ": "
 }
 
-// Measure only the mandatory markers for distinct existing entities. Neither an
-// author's description nor new declarations can inflate the threshold.
-func titleImpact(files []titleFile) (resources, dataSources, width int, rows []string) {
+// newDeclaration is the mandatory title segment announcing a new entity.
+// Like modifiedMarker it is self-delimiting — the declaration token ends at
+// whitespace — so the segments of a title need no separators between them
+// and their widths alone are the floor of any valid title.
+func (e entity) newDeclaration() string {
+	if e.dataSource {
+		return "New Data Source: " + e.typeName
+	}
+	return "New Resource: " + e.typeName
+}
+
+// Measure only the mandatory segments for distinct entities: the modified
+// markers and the new-entity declarations. Segments are self-delimiting, so
+// their widths total the floor of any title that declares everything, and
+// neither an author's description nor duplicate files can inflate the
+// threshold.
+func titleImpact(files []titleFile) (resources, dataSources, width, declarations, declaredWidth int, rows []string) {
 	seen := map[string]bool{}
 	for _, file := range files {
 		for _, e := range file.entities {
@@ -695,6 +709,9 @@ func titleImpact(files []titleFile) (resources, dataSources, width int, rows []s
 				} else {
 					resources++
 				}
+			} else {
+				declarations++
+				declaredWidth += utf8.RuneCountInString(e.newDeclaration())
 			}
 			product := e.product
 			if product == "" {
@@ -734,8 +751,18 @@ func checkTitle(prTitle string, files []titleFile) bool {
 		reportError("The PR title should not omit important infos about added or modified files. xxx... is not recommended.")
 	}
 
-	resources, dataSources, width, rows := titleImpact(files)
-	overflow := resources+dataSources > 1 && width > codeTitleLimit
+	resources, dataSources, width, declarations, declaredWidth, rows := titleImpact(files)
+	// The summary shortcut is offered when the per-entity rules cannot be
+	// satisfied at all within the SCM's title limit. Markers alone decided
+	// that before; a mixed change whose markers fit but whose mandatory
+	// segments — the markers plus the declarations of the new entities,
+	// which no title may drop — cannot, had no valid title at all, and the
+	// gate could only be satisfied by shrinking the change itself. The
+	// segments are self-delimiting, so their total is the floor of any
+	// compliant title; more than one segment keeps the shortcut an
+	// aggregation, never a single-entity bypass. New-entity declarations
+	// stay mandatory under the shortcut, so entity coverage is not waived.
+	overflow := resources+dataSources+declarations > 1 && width+declaredWidth > codeTitleLimit
 	shortTitle := overflow && strings.HasPrefix(prTitle, "provider: ")
 	missingModified := false
 	if shortTitle {
@@ -790,7 +817,7 @@ func checkTitle(prTitle string, files []titleFile) bool {
 	}
 
 	if overflow {
-		info := fmt.Sprintf("Modified entities: %d resource(s), %d data source(s). Their title markers require %d characters (Code limit: %d).", resources, dataSources, width, codeTitleLimit)
+		info := fmt.Sprintf("Modified entities: %d resource(s), %d data source(s). Their title markers require %d characters (Code limit: %d). New entities: %d declaration(s) of %d characters. All mandatory title segments together require %d characters.", resources, dataSources, width, codeTitleLimit, declarations, declaredWidth, width+declaredWidth)
 		hint := "Use `provider: <change summary>`. Keep explicit declarations for new entities."
 		if missingModified {
 			reportError("%s %s", info, hint)

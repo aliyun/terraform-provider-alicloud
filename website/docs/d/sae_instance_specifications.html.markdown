@@ -29,8 +29,8 @@ output "sae_instance_specification_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Instance Specification IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Instance Specification IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -44,10 +44,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The specifications supports the following attributes:
 
-* `cpu` - CPU Size, Specifications for Micronucleus.
-* `enable` - Whether the instance is available. `true` indicates that it is available, and `false` means unavailable.
-* `id` - The ID of the Instance Specification.
-* `instance_specification_id` - The first ID of the resource.
-* `memory` - The Memory specifications for the MB.
-* `spec_info` - The specification configuration name.
-* `version` - The specification configuration version.
+* `cpu` - (Int) CPU Size, Specifications for Micronucleus.
+* `enable` - (Bool) Whether the instance is available. `true` indicates that it is available, and `false` means unavailable.
+* `id` - (String) The ID of the Instance Specification.
+* `instance_specification_id` - (String) The first ID of the resource.
+* `memory` - (Int) The Memory specifications for the MB.
+* `spec_info` - (String) The specification configuration name.
+* `version` - (Int) The specification configuration version.

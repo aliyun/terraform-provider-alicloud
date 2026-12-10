@@ -49,18 +49,18 @@ resource "alicloud_ens_network" "default" {
 
 The following arguments are supported:
 
-* `cidr_block` - (Required, ForceNew) The network segment of the network. You can use the following network segments or a subset of them as the network segment: `10.0.0.0/8` (default), `172.16.0.0/12`, `192.168.0.0/16`.
-* `description` - (Optional) Description information.Rules:It must be 2 to 256 characters in length and must start with a letter or Chinese, but cannot start with `http://` or `https://`. Example value: this is my first network.
-* `ens_region_id` - (Required, ForceNew) Ens node IDExample value: cn-beijing-telecom.
-* `network_name` - (Optional) Name of the network instanceThe naming rules are as follows: 1. Length is 2~128 English or Chinese characters; 2. It must start with a large or small letter or Chinese, not with `http://` and `https://`; 3. Can contain numbers, colons (:), underscores (_), or dashes (-).
+* `cidr_block` - (Required, ForceNew, String) The network segment of the network. You can use the following network segments or a subset of them as the network segment: `10.0.0.0/8` (default), `172.16.0.0/12`, `192.168.0.0/16`.
+* `description` - (Optional, String) Description information.Rules:It must be 2 to 256 characters in length and must start with a letter or Chinese, but cannot start with `http://` or `https://`. Example value: this is my first network.
+* `ens_region_id` - (Required, ForceNew, String) Ens node IDExample value: cn-beijing-telecom.
+* `network_name` - (Optional, String) Name of the network instanceThe naming rules are as follows: 1. Length is 2~128 English or Chinese characters; 2. It must start with a large or small letter or Chinese, not with `http://` and `https://`; 3. Can contain numbers, colons (:), underscores (_), or dashes (-).
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Creation time, timestamp (MS).
-* `status` - The status of the network instance. Pending: Configuring, Available: Available.
+* `create_time` - (String) Creation time, timestamp (MS).
+* `status` - (String) The status of the network instance. Pending: Configuring, Available: Available.
 
 ## Timeouts
 

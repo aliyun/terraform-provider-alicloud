@@ -86,11 +86,11 @@ resource "alicloud_mongodb_replica_set_role" "public" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The instance ID.
-* `role_id` - (Required, ForceNew) The role ID in the replica set.
-* `connection_prefix` - (Optional) The prefix of the connection string, will be computed if not specified.
-* `connection_port` - (Optional) The port of the connection string, will be computed if not specified.`
-* `network_type` - (Required, ForceNew) The network type of the connection string. Valid values:
+* `db_instance_id` - (Required, ForceNew, String) The instance ID.
+* `role_id` - (Required, ForceNew, String) The role ID in the replica set.
+* `connection_prefix` - (Optional, Computed, String) The prefix of the connection string, will be computed if not specified.
+* `connection_port` - (Optional, Computed, Int) The port of the connection string, will be computed if not specified.`
+* `network_type` - (Required, ForceNew, String) The network type of the connection string. Valid values:
   - `VPC`: private network address.
   - `Public`: public network address.
 
@@ -99,8 +99,8 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. Composed of instance ID, network type and role ID with format `<db_instance_id>:<network_type>:<role_id>`.
-* `replica_set_role` - The role of the related connection string.
-* `connection_domain` - The connection address of the role.
+* `replica_set_role` - (String) The role of the related connection string.
+* `connection_domain` - (String) The connection address of the role.
 
 ## Import
 

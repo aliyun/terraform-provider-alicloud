@@ -51,10 +51,10 @@ output "cms_dataset_id_1" {
 
 The following arguments are supported:
 
-* `dataset_name_regex` - (Optional) A regex string to filter results by Dataset name.
-* `ids` - (Optional, Computed) A list of Dataset IDs. Its element value is formatted as `<workspace>:<dataset_name>`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `workspace` - (Required) The name of the workspace to which the datasets belong.
+* `dataset_name_regex` - (Optional, String) A regex string to filter results by Dataset name.
+* `ids` - (Optional, Computed, List) A list of Dataset IDs. Its element value is formatted as `<workspace>:<dataset_name>`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `workspace` - (Required, String) The name of the workspace to which the datasets belong.
 
 ## Attributes Reference
 
@@ -68,10 +68,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The datasets supports the following attributes:
 
-* `create_time` - The creation time of the resource.
-* `dataset_name` - The name of the resource.
-* `description` - The description of the dataset.
-* `id` - The ID of the resource. It is formatted as `<workspace>:<dataset_name>`.
-* `region_id` - The region ID of the resource.
-* `update_time` - The last modified time of the resource.
-* `workspace` - The name of the workspace to which the dataset belongs.
+* `create_time` - (String) The creation time of the resource.
+* `dataset_name` - (String) The name of the resource.
+* `description` - (String) The description of the dataset.
+* `id` - (String) The ID of the resource. It is formatted as `<workspace>:<dataset_name>`.
+* `region_id` - (String) The region ID of the resource.
+* `update_time` - (String) The last modified time of the resource.
+* `workspace` - (String) The name of the workspace to which the dataset belongs.

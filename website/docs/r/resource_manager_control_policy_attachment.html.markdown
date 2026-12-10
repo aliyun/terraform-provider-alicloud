@@ -75,8 +75,8 @@ resource "alicloud_resource_manager_control_policy_attachment" "default" {
 
 The following arguments are supported:
 
-* `policy_id` - (Required, ForceNew) The ID of the access control policy.
-* `target_id` - (Required, ForceNew) The ID of the object from which you want to detach the access control policy. Access control policies can be attached to the following objects:
+* `policy_id` - (Required, ForceNew, String) The ID of the access control policy.
+* `target_id` - (Required, ForceNew, String) The ID of the object from which you want to detach the access control policy. Access control policies can be attached to the following objects:
 
   - Root folder
   - Subfolders of the Root folder

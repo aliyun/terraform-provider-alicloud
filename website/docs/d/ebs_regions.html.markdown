@@ -31,8 +31,8 @@ output "regions" {
 
 The following arguments are supported:
 
-* `region_id` - (Optional)  A list of Disk Replica Group IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `region_id` - (Optional, String)  A list of Disk Replica Group IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -46,7 +46,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The regions supports the following attributes:
 
-* `region_id` - The ID of the region.
+* `region_id` - (String) The ID of the region.
 * `zones` - A list of Ebs Zones.
 
 ---
@@ -55,4 +55,4 @@ The regions supports the following attributes:
 
 The zones supports the following attributes:
 
-* `zone_id` - The ID of the zone.
+* `zone_id` - (String) The ID of the zone.

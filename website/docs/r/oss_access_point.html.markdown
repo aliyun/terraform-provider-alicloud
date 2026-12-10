@@ -59,9 +59,9 @@ resource "alicloud_oss_access_point" "default" {
 
 The following arguments are supported:
 
-* `access_point_name` - (Required, ForceNew) The name of the access point
-* `bucket` - (Required, ForceNew) The Bucket to which the current access point belongs.
-* `network_origin` - (Required, ForceNew) Access point network source. The valid values are as follows:
+* `access_point_name` - (Required, ForceNew, String) The name of the access point
+* `bucket` - (Required, ForceNew, String) The Bucket to which the current access point belongs.
+* `network_origin` - (Required, ForceNew, String) Access point network source. The valid values are as follows:
   - vpc: only the specified VPC ID can be used to access the access point.
   - internet: the access point can be accessed through both external and internal Endpoint.
 * `public_access_block_configuration` - (Optional, Computed, List) Configuration of Access Point Blocking Public Access See [`public_access_block_configuration`](#public_access_block_configuration) below.
@@ -73,7 +73,7 @@ The following arguments are supported:
 
 The public_access_block_configuration supports the following:
 
-* `block_public_access` - (Optional, Computed) Block public access enabled for access point
+* `block_public_access` - (Optional, Computed, Bool) Block public access enabled for access point
 
 ---
 
@@ -81,14 +81,14 @@ The public_access_block_configuration supports the following:
 
 The vpc_configuration supports the following:
 
-* `vpc_id` - (Optional, ForceNew) The vpc ID is required only when the value of NetworkOrigin is VPC.
+* `vpc_id` - (Optional, ForceNew, String) The vpc ID is required only when the value of NetworkOrigin is VPC.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<bucket>:<access_point_name>`.
-* `status` - The status of the resource
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

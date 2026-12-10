@@ -313,37 +313,37 @@ resource "alicloud_fcv2_function" "default" {
 
 The following arguments are supported:
 
-* `ca_port` - (Optional, Computed) The listening port of the HTTP Server when the Custom Runtime or Custom Container is running.
+* `ca_port` - (Optional, Computed, Int) The listening port of the HTTP Server when the Custom Runtime or Custom Container is running.
 * `code` - (Optional) Function Code ZIP package. code and customContainerConfig choose one. See [`code`](#code) below.
-* `code_checksum` - (Optional, Computed) crc64 of function code.
-* `cpu` - (Optional) The CPU specification of the function. The unit is vCPU, which is a multiple of the 0.05 vCPU.
+* `code_checksum` - (Optional, Computed, String) crc64 of function code.
+* `cpu` - (Optional, Float) The CPU specification of the function. The unit is vCPU, which is a multiple of the 0.05 vCPU.
 * `custom_container_config` - (Optional) Custom-container runtime related function configuration. See [`custom_container_config`](#custom_container_config) below.
 * `custom_dns` - (Optional) Function custom DNS configuration. See [`custom_dns`](#custom_dns) below.
 * `custom_health_check_config` - (Optional) Custom runtime/container Custom health check configuration. See [`custom_health_check_config`](#custom_health_check_config) below.
 * `custom_runtime_config` - (Optional) Detailed configuration of Custom Runtime function. See [`custom_runtime_config`](#custom_runtime_config) below.
-* `description` - (Optional) description of function.
-* `disk_size` - (Optional) The disk specification of the function. The unit is MB. The optional value is 512 MB or 10240MB.
+* `description` - (Optional, String) description of function.
+* `disk_size` - (Optional, Int) The disk specification of the function. The unit is MB. The optional value is 512 MB or 10240MB.
 * `environment_variables` - (Optional, Map) The environment variable set for the function can get the value of the environment variable in the function. For more information, see [Environment Variables](~~ 69777 ~~).
-* `function_name` - (Required, ForceNew) function name.
-* `gpu_memory_size` - (Optional) The GPU memory specification of the function, in MB, is a multiple of 1024MB.
-* `handler` - (Required) entry point of function.
-* `initialization_timeout` - (Optional, Computed) max running time of initializer.
-* `initializer` - (Optional) initializer entry point of function.
-* `instance_concurrency` - (Optional, Computed) The maximum concurrency allowed for a single function instance.
+* `function_name` - (Required, ForceNew, String) function name.
+* `gpu_memory_size` - (Optional, Int) The GPU memory specification of the function, in MB, is a multiple of 1024MB.
+* `handler` - (Required, String) entry point of function.
+* `initialization_timeout` - (Optional, Computed, Int) max running time of initializer.
+* `initializer` - (Optional, String) initializer entry point of function.
+* `instance_concurrency` - (Optional, Computed, Int) The maximum concurrency allowed for a single function instance.
 * `instance_lifecycle_config` - (Optional) Instance lifecycle configuration. See [`instance_lifecycle_config`](#instance_lifecycle_config) below.
-* `instance_type` - (Optional, Computed) The instance type of the function. Valid values:
+* `instance_type` - (Optional, Computed, String) The instance type of the function. Valid values:
   - **e1**: Elastic instance.
   - **c1**: performance instance.
   - **fc.gpu.tesla.1**: the T4 card type of the Tesla series of GPU instances.
   - **fc.gpu.ampere.1**: The Ampere series A10 card type of the GPU instance.
   - **g1**: Same as **fc.gpu.tesla.1**.
-* `layers` - (Optional) List of layers.
+* `layers` - (Optional, List) List of layers.
 
   -> **NOTE:**  Multiple layers will be merged in the order of array subscripts from large to small, and the contents of layers with small subscripts will overwrite the files with the same name of layers with large subscripts.
-* `memory_size` - (Optional, Computed) memory size needed by function.
-* `runtime` - (Required) runtime of function code.
-* `service_name` - (Required, ForceNew) The name of the function Service.
-* `timeout` - (Optional, Computed) max running time of function.
+* `memory_size` - (Optional, Computed, Int) memory size needed by function.
+* `runtime` - (Required, String) runtime of function code.
+* `service_name` - (Required, ForceNew, String) The name of the function Service.
+* `timeout` - (Optional, Computed, Int) max running time of function.
 
 ---
 
@@ -351,9 +351,9 @@ The following arguments are supported:
 
 The code supports the following:
 
-* `oss_bucket_name` - (Optional) The OSS bucket name of the function code package.
-* `oss_object_name` - (Optional) The OSS object name of the function code package.
-* `zip_file` - (Optional) Upload the base64 encoding of the code zip package directly in the request body.
+* `oss_bucket_name` - (Optional, String) The OSS bucket name of the function code package.
+* `oss_object_name` - (Optional, String) The OSS object name of the function code package.
+* `zip_file` - (Optional, String) Upload the base64 encoding of the code zip package directly in the request body.
 
 ---
 
@@ -361,11 +361,11 @@ The code supports the following:
 
 The custom_container_config supports the following:
 
-* `acceleration_type` - (Optional) Image acceleration type. The value Default is to enable acceleration and None is to disable acceleration.
-* `args` - (Optional) Container startup parameters.
-* `command` - (Optional) Container start command, equivalent to Docker ENTRYPOINT.
-* `image` - (Optional) Container Image address. Example value: registry-vpc.cn-hangzhou.aliyuncs.com/fc-demo/helloworld:v1beta1.
-* `web_server_mode` - (Optional) Whether the image is run in Web Server mode. The value of true needs to implement the Web Server in the container image to listen to the port and process the request. The value of false needs to actively exit the process after the container runs, and the ExitCode needs to be 0. Default true.
+* `acceleration_type` - (Optional, String) Image acceleration type. The value Default is to enable acceleration and None is to disable acceleration.
+* `args` - (Optional, String) Container startup parameters.
+* `command` - (Optional, String) Container start command, equivalent to Docker ENTRYPOINT.
+* `image` - (Optional, String) Container Image address. Example value: registry-vpc.cn-hangzhou.aliyuncs.com/fc-demo/helloworld:v1beta1.
+* `web_server_mode` - (Optional, Bool) Whether the image is run in Web Server mode. The value of true needs to implement the Web Server in the container image to listen to the port and process the request. The value of false needs to actively exit the process after the container runs, and the ExitCode needs to be 0. Default true.
 
 ---
 
@@ -374,8 +374,8 @@ The custom_container_config supports the following:
 The custom_dns supports the following:
 
 * `dns_options` - (Optional) DNS resolver configuration parameter list. See [`dns_options`](#custom_dns-dns_options) below.
-* `name_servers` - (Optional) List of IP addresses of DNS servers.
-* `searches` - (Optional) List of DNS search domains.
+* `name_servers` - (Optional, List) List of IP addresses of DNS servers.
+* `searches` - (Optional, List) List of DNS search domains.
 
 ---
 
@@ -383,8 +383,8 @@ The custom_dns supports the following:
 
 The dns_options supports the following:
 
-* `name` - (Optional) DNS option name.
-* `value` - (Optional) DNS option value.
+* `name` - (Optional, String) DNS option name.
+* `value` - (Optional, String) DNS option value.
 
 ---
 
@@ -392,12 +392,12 @@ The dns_options supports the following:
 
 The custom_health_check_config supports the following:
 
-* `failure_threshold` - (Optional) The threshold for the number of health check failures. The system considers the check failed after the health check fails.
-* `http_get_url` - (Optional) Container custom health check URL address.
-* `initial_delay_seconds` - (Optional) Delay from container startup to initiation of health check.
-* `period_seconds` - (Optional) Health check cycle.
-* `success_threshold` - (Optional) The threshold for the number of successful health checks. After the health check is reached, the system considers the check successful.
-* `timeout_seconds` - (Optional) Health check timeout.
+* `failure_threshold` - (Optional, Int) The threshold for the number of health check failures. The system considers the check failed after the health check fails.
+* `http_get_url` - (Optional, String) Container custom health check URL address.
+* `initial_delay_seconds` - (Optional, Int) Delay from container startup to initiation of health check.
+* `period_seconds` - (Optional, Int) Health check cycle.
+* `success_threshold` - (Optional, Int) The threshold for the number of successful health checks. After the health check is reached, the system considers the check successful.
+* `timeout_seconds` - (Optional, Int) Health check timeout.
 
 ---
 
@@ -405,8 +405,8 @@ The custom_health_check_config supports the following:
 
 The custom_runtime_config supports the following:
 
-* `args` - (Optional) Parameters received by the start entry command.
-* `command` - (Optional) List of Custom entry commands started by Custom Runtime. When there are multiple commands in the list, they are spliced in sequence.
+* `args` - (Optional, List) Parameters received by the start entry command.
+* `command` - (Optional, List) List of Custom entry commands started by Custom Runtime. When there are multiple commands in the list, they are spliced in sequence.
 
 ---
 
@@ -423,8 +423,8 @@ The instance_lifecycle_config supports the following:
 
 The pre_freeze supports the following:
 
-* `handler` - (Optional) Entry for function execution.
-* `timeout` - (Optional) The timeout of the run, in seconds.
+* `handler` - (Optional, String) Entry for function execution.
+* `timeout` - (Optional, Int) The timeout of the run, in seconds.
 
 ---
 
@@ -432,16 +432,16 @@ The pre_freeze supports the following:
 
 The pre_stop supports the following:
 
-* `handler` - (Optional) Entry for function execution.
-* `timeout` - (Optional) Timeout of run.
+* `handler` - (Optional, String) Entry for function execution.
+* `timeout` - (Optional, Int) Timeout of run.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<service_name>:<function_name>`.
-* `create_time` - create time of function.
-* `function_arn` - The Function Compute service function arn. It formats as `acs:fc:<region>:<uid>:services/<serviceName>.LATEST/functions/<functionName>`.
+* `create_time` - (String) create time of function.
+* `function_arn` - (String) The Function Compute service function arn. It formats as `acs:fc:<region>:<uid>:services/<serviceName>.LATEST/functions/<functionName>`.
 
 ## Timeouts
 

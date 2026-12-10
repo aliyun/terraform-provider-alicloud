@@ -42,12 +42,12 @@ resource "alicloud_quick_bi_user" "example" {
 
 The following arguments are supported:
 
-* `account_id` - (Optional, ForceNew) Alibaba Cloud account ID.
-* `account_name` - (Required) An Alibaba Cloud account, Alibaba Cloud name.
-* `admin_user` - (Required) Whether it is the administrator. Valid values: `true` and `false`.
-* `auth_admin_user` - (Required) Whether this is a permissions administrator. Valid values: `false`, `true`.
-* `nick_name` - (Required, ForceNew) The nickname of the user.
-* `user_type` - (Required) The members of the organization of the type of role separately. Valid values: `Analyst`, `Developer` and `Visitor`.
+* `account_id` - (Optional, ForceNew, String) Alibaba Cloud account ID.
+* `account_name` - (Required, String) An Alibaba Cloud account, Alibaba Cloud name.
+* `admin_user` - (Required, Bool) Whether it is the administrator. Valid values: `true` and `false`.
+* `auth_admin_user` - (Required, Bool) Whether this is a permissions administrator. Valid values: `false`, `true`.
+* `nick_name` - (Required, ForceNew, String) The nickname of the user.
+* `user_type` - (Required, String) The members of the organization of the type of role separately. Valid values: `Analyst`, `Developer` and `Visitor`.
 
 ## Attributes Reference
 

@@ -58,7 +58,7 @@ resource "alicloud_cms_monitor_group_instances" "example" {
 
 The following arguments are supported:
 
-* `group_id` - (Required, ForceNew) The id of Cms Group.
+* `group_id` - (Required, ForceNew, String) The id of Cms Group.
 * `instances` - (Required) Instance information added to the Cms Group. See [`instances`](#instances) below.
 
 ---
@@ -67,10 +67,10 @@ The following arguments are supported:
 
 The instances supports the following:
 
-* `category` - (Required) The category of instance.
-* `instance_id` - (Required) The id of instance.
-* `instance_name` - (Required) The name of instance.
-* `region_id` - (Required) The region id of instance.
+* `category` - (Required, String) The category of instance.
+* `instance_id` - (Required, String) The id of instance.
+* `instance_name` - (Required, String) The name of instance.
+* `region_id` - (Required, String) The region id of instance.
 
 ## Attributes Reference
 

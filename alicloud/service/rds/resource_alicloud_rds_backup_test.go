@@ -6,9 +6,11 @@ import (
 	"net/http/httptest"
 	"os"
 	"reflect"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -90,29 +92,48 @@ data "alicloud_db_zones" "default" {
   db_instance_storage_type = "cloud_essd"
 }
 
-data "alicloud_vpcs" "default" {
+data "alicloud_vpcs" "named" {
 	name_regex = "^default-NODELETING$"
 }
+
+# The ACC runner account does not carry the renamed "default-NODELETING" VPC
+# the other RDS tests rely on, and its VPC creation quota is saturated by the
+# concurrent suites, so the region default VPC serves as the fallback:
+# whichever of the two lists is non-empty wins.
+data "alicloud_vpcs" "default" {
+	is_default = true
+}
+
+# The vswitch lookup is zone-wide on purpose: the shared VPC carries vswitches
+# only in some of the engine's zones, so a zone-filtered lookup comes back
+# empty and the conditional creation below kicks in - but a vswitch created by
+# this run then appears in the next plan's lookup, which flips the count back
+# to 0 and leaves a non-empty destroy plan, so the test never converges on that
+# path (observed as "the non-refresh plan was not empty"). Reusing an existing
+# vswitch from any engine zone avoids the creation branch entirely and its
+# zone drives the instance placement; creation only remains as the fallback
+# for a VPC without a usable vswitch.
 data "alicloud_vswitches" "default" {
-	vpc_id = data.alicloud_vpcs.default.ids[0]
-	zone_id      = data.alicloud_db_zones.default.ids[0]
+	vpc_id = local.vpc_id
 }
 
 resource "alicloud_vswitch" "vswitch" {
-  count             = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
-  vpc_id            = data.alicloud_vpcs.default.ids[0]
-  cidr_block        = cidrsubnet(data.alicloud_vpcs.default.vpcs[0].cidr_block, 8, 8)
-  zone_id           = data.alicloud_db_zones.default.ids[0]
-  vswitch_name      = var.name
+  count        = length(local.usable_vswitches) > 0 ? 0 : 1
+  vpc_id       = local.vpc_id
+  cidr_block   = cidrsubnet(local.vpc_cidr, 8, 8)
+  zone_id      = local.zone_id
+  vswitch_name = var.name
 }
 
 locals {
-  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids[0] : concat(alicloud_vswitch.vswitch.*.id, [""])[0]
-}
-
-resource "alicloud_resource_manager_resource_group" "default" {
-	resource_group_name = var.name
-	display_name        = var.name
+  vpc_ids          = concat(data.alicloud_vpcs.named.ids, data.alicloud_vpcs.default.ids)
+  vpc_cidrs        = concat(data.alicloud_vpcs.named.vpcs.*.cidr_block, data.alicloud_vpcs.default.vpcs.*.cidr_block)
+  vpc_id           = local.vpc_ids[0]
+  vpc_cidr         = local.vpc_cidrs[0]
+  db_zone_ids      = data.alicloud_db_zones.default.ids
+  usable_vswitches = [for v in data.alicloud_vswitches.default.vswitches : v if contains(local.db_zone_ids, v.zone_id)]
+  zone_id          = length(local.usable_vswitches) > 0 ? local.usable_vswitches[0].zone_id : local.db_zone_ids[0]
+  vswitch_id       = length(local.usable_vswitches) > 0 ? local.usable_vswitches[0].id : concat(alicloud_vswitch.vswitch.*.id, [""])[0]
 }
 
 resource "alicloud_db_instance" "default" {
@@ -146,8 +167,11 @@ func TestAccAliCloudRdsBackup_PostgreSQL(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRdsBackupBasicDependencePostgreSQL0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
+			// The inherited cn-hangzhou pin is dropped: that region carries no
+			// VPC usable by this fixture on the ACC runner account (the vpcs
+			// lookups come back empty there), while the default region works
+			// for every other engine variant of this test file.
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      testAccCheckAlicloudRdsBackupDestroy,
@@ -193,7 +217,7 @@ data "alicloud_db_zones" "default" {
 }
 
 data "alicloud_db_instance_classes" "default" {
-  zone_id                  = data.alicloud_db_zones.default.zones[0].id
+  zone_id                  = local.zone_id
   engine                   = "PostgreSQL"
   engine_version           = "14.0"
   category                 = "HighAvailability"
@@ -201,24 +225,49 @@ data "alicloud_db_instance_classes" "default" {
   instance_charge_type     = "PostPaid"
 }
 
-data "alicloud_vpcs" "default" {
+data "alicloud_vpcs" "named" {
 	name_regex = "^default-NODELETING$"
 }
+
+# The ACC runner account does not carry the renamed "default-NODELETING" VPC
+# the other RDS tests rely on, and its VPC creation quota is saturated by the
+# concurrent suites, so the region default VPC serves as the fallback:
+# whichever of the two lists is non-empty wins.
+data "alicloud_vpcs" "default" {
+	is_default = true
+}
+
+# The vswitch lookup is zone-wide on purpose: the shared VPC carries vswitches
+# only in some of the engine's zones, so a zone-filtered lookup comes back
+# empty and the conditional creation below kicks in - but a vswitch created by
+# this run then appears in the next plan's lookup, which flips the count back
+# to 0 and leaves a non-empty destroy plan, so the test never converges on that
+# path. Reusing an existing vswitch from any engine zone avoids the creation
+# branch entirely and its zone drives the instance placement and class lookup;
+# creation only remains as the fallback for a VPC without a usable vswitch.
+# The fallback subnet index differs from the MySQL fixture's so their
+# concurrent fallback creations do not collide.
 data "alicloud_vswitches" "default" {
-	vpc_id = data.alicloud_vpcs.default.ids[0]
-	zone_id      = data.alicloud_db_zones.default.ids[0]
+	vpc_id = local.vpc_id
 }
 
 resource "alicloud_vswitch" "vswitch" {
-  count             = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
-  vpc_id            = data.alicloud_vpcs.default.ids[0]
-  cidr_block        = cidrsubnet(data.alicloud_vpcs.default.vpcs[0].cidr_block, 8, 8)
-  zone_id           = data.alicloud_db_zones.default.ids[0]
-  vswitch_name      = var.name
+  count        = length(local.usable_vswitches) > 0 ? 0 : 1
+  vpc_id       = local.vpc_id
+  cidr_block   = cidrsubnet(local.vpc_cidr, 8, 9)
+  zone_id      = local.zone_id
+  vswitch_name = var.name
 }
 
 locals {
-  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids[0] : concat(alicloud_vswitch.vswitch.*.id, [""])[0]
+  vpc_ids          = concat(data.alicloud_vpcs.named.ids, data.alicloud_vpcs.default.ids)
+  vpc_cidrs        = concat(data.alicloud_vpcs.named.vpcs.*.cidr_block, data.alicloud_vpcs.default.vpcs.*.cidr_block)
+  vpc_id           = local.vpc_ids[0]
+  vpc_cidr         = local.vpc_cidrs[0]
+  db_zone_ids      = data.alicloud_db_zones.default.ids
+  usable_vswitches = [for v in data.alicloud_vswitches.default.vswitches : v if contains(local.db_zone_ids, v.zone_id)]
+  zone_id          = length(local.usable_vswitches) > 0 ? local.usable_vswitches[0].zone_id : local.db_zone_ids[0]
+  vswitch_id       = length(local.usable_vswitches) > 0 ? local.usable_vswitches[0].id : concat(alicloud_vswitch.vswitch.*.id, [""])[0]
 }
 
 resource "alicloud_db_instance" "default" {
@@ -289,7 +338,14 @@ func TestAccAliCloudRdsBackup_SQLServer1(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testacc%srdsbackup%d", acctest.DefaultRegionToTest, rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRdsBackupBasicDependenceSQLServer0)
+	// ModifyBackupSetExpireTime rejects values more than 730 days later than the
+	// backup's current expire time (DBS.ParamIsInValid), and the expire time only
+	// moves forward, so the steps use relative time points instead of fixed
+	// far-future dates: creation + 7-day retention is roughly now+7d, and both
+	// values stay well inside the now+737d ceiling.
+	expectExpireTimeFirst := time.Now().UTC().Add(100 * 24 * time.Hour).Format("2006-01-02T15:04Z07:00")
+	expectExpireTimeSecond := time.Now().UTC().Add(300 * 24 * time.Hour).Format("2006-01-02T15:04Z07:00")
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRdsBackupBasicDependenceSQLServer1)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -298,6 +354,72 @@ func TestAccAliCloudRdsBackup_SQLServer1(t *testing.T) {
 		CheckDestroy:      testAccCheckAlicloudRdsBackupDestroy,
 		Steps: []resource.TestStep{
 			{
+				// Plan-time format validation: ModifyBackupSetExpireTime
+				// truncates seconds, so a non-zero-seconds value never
+				// converges; it is rejected before any API call and no
+				// fixture is created for this step.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_id":          "${alicloud_db_instance.default.id}",
+					"backup_strategy":         "db",
+					"backup_method":           "Physical",
+					"backup_type":             "FullBackup",
+					"backup_retention_period": "7",
+					"db_name":                 "${alicloud_db_database.default.name}",
+					"expect_expire_time":      "2030-01-01T00:00:30Z",
+					"remove_from_state":       "true",
+				}),
+				ExpectError: regexp.MustCompile(`non-zero seconds`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_id":          "${alicloud_db_instance.default.id}",
+					"backup_strategy":         "db",
+					"backup_method":           "Physical",
+					"backup_type":             "FullBackup",
+					"backup_retention_period": "7",
+					"db_name":                 "${alicloud_db_database.default.name}",
+					"expect_expire_time":      expectExpireTimeFirst,
+					"remove_from_state":       "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_instance_id":     acctest.CHECKSET,
+						"backup_method":      "Physical",
+						"backup_type":        "FullBackup",
+						"backup_id":          acctest.CHECKSET,
+						"backup_job_id":      acctest.CHECKSET,
+						"store_status":       acctest.CHECKSET,
+						"expect_expire_time": acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_id":          "${alicloud_db_instance.default.id}",
+					"backup_strategy":         "db",
+					"backup_method":           "Physical",
+					"backup_type":             "FullBackup",
+					"backup_retention_period": "7",
+					"db_name":                 "${alicloud_db_database.default.name}",
+					"expect_expire_time":      expectExpireTimeSecond,
+					"remove_from_state":       "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_instance_id":     acctest.CHECKSET,
+						"backup_method":      "Physical",
+						"backup_type":        "FullBackup",
+						"backup_id":          acctest.CHECKSET,
+						"backup_job_id":      acctest.CHECKSET,
+						"store_status":       acctest.CHECKSET,
+						"expect_expire_time": acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				// Removing the attribute from the configuration is a no-op: expect_expire_time
+				// is Optional+Computed and the API has no "clear" semantics, so the state value
+				// is preserved and the plan must converge.
 				Config: testAccConfig(map[string]interface{}{
 					"db_instance_id":          "${alicloud_db_instance.default.id}",
 					"backup_strategy":         "db",
@@ -309,12 +431,13 @@ func TestAccAliCloudRdsBackup_SQLServer1(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"db_instance_id": acctest.CHECKSET,
-						"backup_method":  "Physical",
-						"backup_type":    "FullBackup",
-						"backup_id":      acctest.CHECKSET,
-						"backup_job_id":  acctest.CHECKSET,
-						"store_status":   acctest.CHECKSET,
+						"db_instance_id":     acctest.CHECKSET,
+						"backup_method":      "Physical",
+						"backup_type":        "FullBackup",
+						"backup_id":          acctest.CHECKSET,
+						"backup_job_id":      acctest.CHECKSET,
+						"store_status":       acctest.CHECKSET,
+						"expect_expire_time": acctest.CHECKSET,
 					}),
 				),
 			},
@@ -329,9 +452,26 @@ func TestAccAliCloudRdsBackup_SQLServer1(t *testing.T) {
 }
 
 func AlicloudRdsBackupBasicDependenceSQLServer0(name string) string {
+	return alicloudRdsBackupBasicDependenceSQLServer(name, 12)
+}
+
+func AlicloudRdsBackupBasicDependenceSQLServer1(name string) string {
+	return alicloudRdsBackupBasicDependenceSQLServer(name, 13)
+}
+
+// The instance is placed in an existing VPC instead of a per-run one: the ACC
+// runner account's per-region VPC quota is saturated by the concurrent
+// suites, so creating an own VPC fails the whole plan with QuotaExceeded.Vpc.
+// The shared "default-NODELETING" VPC the other RDS tests of this package use
+// is looked up first; when the account does not carry it, the region default
+// VPC is the fallback, so the lookup works on either account. A vswitch is
+// created in the target zone only when the chosen VPC has none there; the
+// subnet index differs between the two SQLServer test functions so their
+// concurrent fallback creations do not collide.
+func alicloudRdsBackupBasicDependenceSQLServer(name string, subnetIndex int) string {
 	return fmt.Sprintf(`
 variable "name" {
-  default = "%s"
+  default = "%[1]s"
 }
 
 data "alicloud_db_zones" "default" {
@@ -342,24 +482,37 @@ data "alicloud_db_zones" "default" {
   db_instance_storage_type = "cloud_essd"
 }
 
-data "alicloud_vpcs" "default" {
-	name_regex = "^default-NODELETING$"
-}
-data "alicloud_vswitches" "default" {
-	vpc_id = data.alicloud_vpcs.default.ids[0]
-	zone_id      = data.alicloud_db_zones.default.ids[0]
+data "alicloud_vpcs" "named" {
+  name_regex = "^default-NODELETING$"
 }
 
-resource "alicloud_vswitch" "vswitch" {
-  count             = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
-  vpc_id            = data.alicloud_vpcs.default.ids[0]
-  cidr_block        = cidrsubnet(data.alicloud_vpcs.default.vpcs[0].cidr_block, 8, 8)
-  zone_id           = data.alicloud_db_zones.default.ids[0]
-  vswitch_name      = var.name
+# The ACC runner account does not carry the renamed "default-NODELETING" VPC
+# the other RDS tests rely on, and its VPC creation quota is saturated by the
+# concurrent suites, so the region default VPC serves as the fallback:
+# whichever of the two lists is non-empty wins.
+data "alicloud_vpcs" "default" {
+  is_default = true
+}
+
+data "alicloud_vswitches" "default" {
+  vpc_id  = local.vpc_id
+  zone_id = data.alicloud_db_zones.default.ids[0]
+}
+
+resource "alicloud_vswitch" "default" {
+  count        = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
+  vswitch_name = var.name
+  vpc_id       = local.vpc_id
+  zone_id      = data.alicloud_db_zones.default.ids[0]
+  cidr_block   = cidrsubnet(local.vpc_cidr, 8, %[2]d)
 }
 
 locals {
-  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids[0] : concat(alicloud_vswitch.vswitch.*.id, [""])[0]
+  vpc_ids    = concat(data.alicloud_vpcs.named.ids, data.alicloud_vpcs.default.ids)
+  vpc_cidrs  = concat(data.alicloud_vpcs.named.vpcs.*.cidr_block, data.alicloud_vpcs.default.vpcs.*.cidr_block)
+  vpc_id     = local.vpc_ids[0]
+  vpc_cidr   = local.vpc_cidrs[0]
+  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids[0] : concat(alicloud_vswitch.default.*.id, [""])[0]
 }
 
 resource "alicloud_db_instance" "default" {
@@ -378,7 +531,7 @@ resource "alicloud_db_database" "default" {
   name          = "tftestdatabase"
   character_set = "Chinese_PRC_CI_AS"
 }
-`, name)
+`, name, subnetIndex)
 }
 
 // lintignore: R001
@@ -517,16 +670,96 @@ func TestUnitAlicloudRdsBackup(t *testing.T) {
 		assert.Nil(t, err)
 	})
 
+	t.Run("CreateExpectExpireTimeWithoutRetentionRejected", func(t *testing.T) {
+		// The retention-period precondition is checked locally before
+		// CreateBackup is issued: a backup set without a retention period is
+		// not eligible for an extended expire time, and creating it anyway
+		// would leave an orphan backup set behind. No DoRequest mock is
+		// needed because no request may be sent at all.
+		dCreatePrecondition, _ := schema.InternalMap(p["alicloud_rds_backup"].Schema).Data(nil, nil)
+		dCreatePrecondition.MarkNewResource()
+		for key, value := range map[string]interface{}{
+			"db_instance_id":    "db_instance_id",
+			"db_name":           "db_name",
+			"backup_strategy":   "db",
+			"backup_method":     "Physical",
+			"backup_type":       "FullBackup",
+			"remove_from_state": true,
+		} {
+			err := dCreatePrecondition.Set(key, value)
+			assert.Nil(t, err)
+		}
+		err := dCreatePrecondition.Set("expect_expire_time", "2031-06-01T00:00Z")
+		assert.Nil(t, err)
+		err = rds.ResourceAliCloudRdsBackupCreate(dCreatePrecondition, rawClient)
+		assert.NotNil(t, err)
+		assert.Contains(t, err.Error(), "backup_retention_period")
+	})
+
 	// Set ID for Update and Delete Method
 	d.SetId(fmt.Sprint("DBInstanceId", ":", "MockBackupId"))
 	// Update
 	t.Run("UpdateNormal", func(t *testing.T) {
-		patcheDescribeBackups := gomonkey.ApplyMethod(reflect.TypeOf(&rds.RdsService{}), "DescribeRdsBackup", func(*rds.RdsService, string) (map[string]interface{}, error) {
+		patcheDescribeBackups := gomonkey.ApplyMethod(reflect.TypeOf(&rds.RdsServiceV2{}), "DescribeRdsBackup", func(*rds.RdsServiceV2, string) (map[string]interface{}, error) {
 			return responseMock["UpdateNormal"]("")
 		})
 		err := rds.ResourceAliCloudRdsBackupUpdate(d, rawClient)
 		patcheDescribeBackups.Reset()
 		assert.Nil(t, err)
+	})
+	t.Run("UpdateExpectExpireTimeAbnormal", func(t *testing.T) {
+		diff := sdktf.NewInstanceDiff()
+		diff.Attributes["expect_expire_time"] = &sdktf.ResourceAttrDiff{Old: "", New: "2030-01-01T00:00Z"}
+		dUpdate, _ := schema.InternalMap(p["alicloud_rds_backup"].Schema).Data(nil, diff)
+		dUpdate.SetId(d.Id())
+		retryFlag := true
+		noRetryFlag := true
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+			if retryFlag {
+				retryFlag = false
+				return responseMock["RetryError"]("Throttling")
+			} else if noRetryFlag {
+				noRetryFlag = false
+				return responseMock["NoRetryError"]("NonRetryableError")
+			}
+			return responseMock["UpdateNormal"]("")
+		})
+		err := rds.ResourceAliCloudRdsBackupUpdate(dUpdate, rawClient)
+		patches.Reset()
+		assert.NotNil(t, err)
+	})
+	t.Run("UpdateExpectExpireTimeNormal", func(t *testing.T) {
+		diff := sdktf.NewInstanceDiff()
+		diff.Attributes["expect_expire_time"] = &sdktf.ResourceAttrDiff{Old: "", New: "2030-01-01T00:00Z"}
+		dUpdate, _ := schema.InternalMap(p["alicloud_rds_backup"].Schema).Data(nil, diff)
+		dUpdate.SetId(d.Id())
+		retryFlag := false
+		noRetryFlag := false
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+			if retryFlag {
+				retryFlag = false
+				return responseMock["RetryError"]("Throttling")
+			} else if noRetryFlag {
+				noRetryFlag = false
+				return responseMock["NoRetryError"]("NonRetryableError")
+			}
+			return responseMock["UpdateNormal"]("")
+		})
+		err := rds.ResourceAliCloudRdsBackupUpdate(dUpdate, rawClient)
+		patches.Reset()
+		assert.Nil(t, err)
+	})
+	t.Run("UpdateExpectExpireTimeRemoveRejected", func(t *testing.T) {
+		// Removing the attribute is rejected locally: the API has no "clear" semantics,
+		// so an empty value must never be sent to the required ExpectExpireTime parameter.
+		diff := sdktf.NewInstanceDiff()
+		diff.Attributes["expect_expire_time"] = &sdktf.ResourceAttrDiff{Old: "2030-01-01T00:00Z", New: ""}
+		dUpdate, _ := schema.InternalMap(p["alicloud_rds_backup"].Schema).Data(nil, diff)
+		dUpdate.SetId(d.Id())
+		// No DoRequest mock is needed: the request must not be issued at all.
+		err := rds.ResourceAliCloudRdsBackupUpdate(dUpdate, rawClient)
+		assert.NotNil(t, err)
+		assert.Contains(t, err.Error(), "cannot be removed")
 	})
 
 	// Delete
@@ -649,6 +882,50 @@ func TestUnitAlicloudRdsBackup(t *testing.T) {
 		patcheDorequest.Reset()
 		assert.NotNil(t, err)
 	})
+
+	// DescribeBackups omits ExpectExpireTime for some applicable backup sets
+	// (ACube F-03: observed omitted on cn-hangzhou, returned on cn-beijing);
+	// when the response omits the field the state value must be kept, so a
+	// configured expect_expire_time does not produce a permanent in-place
+	// diff that re-calls ModifyBackupSetExpireTime on every apply.
+	t.Run("ReadExpectExpireTimeKeptWhenResponseOmitsField", func(t *testing.T) {
+		dRead, _ := schema.InternalMap(p["alicloud_rds_backup"].Schema).Data(nil, nil)
+		dRead.SetId(d.Id())
+		dRead.Set("expect_expire_time", "2030-01-01T00:00Z")
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&rds.RdsServiceV2{}), "DescribeRdsBackup", func(*rds.RdsServiceV2, string) (map[string]interface{}, error) {
+			return map[string]interface{}{
+				"BackupMethod": "Snapshot",
+				"BackupType":   "FullBackup",
+				"DBInstanceId": "DBInstanceId",
+				"BackupId":     "MockBackupId",
+				"StoreStatus":  "store_status",
+			}, nil
+		})
+		err := rds.ResourceAliCloudRdsBackupRead(dRead, rawClient)
+		patches.Reset()
+		assert.Nil(t, err)
+		assert.Equal(t, "2030-01-01T00:00Z", dRead.Get("expect_expire_time"))
+	})
+
+	t.Run("ReadExpectExpireTimeRefreshedWhenReturned", func(t *testing.T) {
+		dRead, _ := schema.InternalMap(p["alicloud_rds_backup"].Schema).Data(nil, nil)
+		dRead.SetId(d.Id())
+		dRead.Set("expect_expire_time", "2030-01-01T00:00Z")
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&rds.RdsServiceV2{}), "DescribeRdsBackup", func(*rds.RdsServiceV2, string) (map[string]interface{}, error) {
+			return map[string]interface{}{
+				"BackupMethod":     "Snapshot",
+				"BackupType":       "FullBackup",
+				"DBInstanceId":     "DBInstanceId",
+				"BackupId":         "MockBackupId",
+				"StoreStatus":      "store_status",
+				"ExpectExpireTime": "2030-01-01T00:00:00Z",
+			}, nil
+		})
+		err := rds.ResourceAliCloudRdsBackupRead(dRead, rawClient)
+		patches.Reset()
+		assert.Nil(t, err)
+		assert.Equal(t, "2030-01-01T00:00:00Z", dRead.Get("expect_expire_time"))
+	})
 }
 
 func testAccCheckAlicloudRdsBackupDestroy(s *terraform.State) error {
@@ -693,6 +970,39 @@ func rdsBackupDeleteTestClient(t *testing.T, handler http.HandlerFunc) *connecti
 	}
 	endpoints.Store("rds", endpoint)
 	return client
+}
+
+// The cross-attribute precondition between expect_expire_time and
+// backup_retention_period is declared in the schema via RequiredWith, so
+// Terraform rejects the invalid combination at plan time on every path
+// (create, update and import-driven apply), not only in the Create code
+// path. The Create-path guard is kept as defense in depth and covered by
+// TestUnitAlicloudRdsBackup/CreateExpectExpireTimeWithoutRetentionRejected.
+func TestUnitAlicloudRdsBackupExpectExpireTimeRequiredWith(t *testing.T) {
+	r := Provider().ResourcesMap["alicloud_rds_backup"]
+
+	diags := r.Validate(sdktf.NewResourceConfigRaw(map[string]interface{}{
+		"db_instance_id":     "db_instance_id",
+		"expect_expire_time": "2031-06-01T00:00Z",
+	}))
+	assert.True(t, diags.HasError(), "expect_expire_time without backup_retention_period must fail schema validation: %v", diags)
+	validationText := ""
+	for _, d := range diags {
+		validationText += d.Summary + " " + d.Detail + " "
+	}
+	assert.Contains(t, validationText, "backup_retention_period")
+
+	diags = r.Validate(sdktf.NewResourceConfigRaw(map[string]interface{}{
+		"db_instance_id":          "db_instance_id",
+		"expect_expire_time":      "2031-06-01T00:00Z",
+		"backup_retention_period": 7,
+	}))
+	assert.False(t, diags.HasError(), "expect_expire_time with backup_retention_period must pass schema validation: %v", diags)
+
+	diags = r.Validate(sdktf.NewResourceConfigRaw(map[string]interface{}{
+		"db_instance_id": "db_instance_id",
+	}))
+	assert.False(t, diags.HasError(), "backup_retention_period alone must stay optional: %v", diags)
 }
 
 // The resource ID is the composite "DBInstanceId:BackupId" but DeleteBackup only

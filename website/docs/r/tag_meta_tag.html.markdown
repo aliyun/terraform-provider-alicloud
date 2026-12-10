@@ -45,8 +45,8 @@ resource "alicloud_tag_meta_tag" "example" {
 
 The following arguments are supported:
 
-* `key` - (Required, ForceNew) The key of the tag meta tag. key must be 1 to 128 characters in length.
-* `values` - (Required, ForceNew) The values of the tag meta tag.
+* `key` - (Required, ForceNew, String) The key of the tag meta tag. key must be 1 to 128 characters in length.
+* `values` - (Required, ForceNew, List) The values of the tag meta tag.
 
 ## Attributes Reference
 

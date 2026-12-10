@@ -111,7 +111,7 @@ Terraform cannot destroy resource `alicloud_ssl_certificates_service_certificate
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the certificate instance whose application is being waited on.
+* `instance_id` - (Required, ForceNew, String) The ID of the certificate instance whose application is being waited on.
 * `validation_record_ids` - (Optional, ForceNew, List) The IDs of the DNS records carrying the domain ownership validation information. The values themselves are never read; they exist so that Terraform creates the validation records before it starts waiting for issuance.
 
 ## Attributes Reference
@@ -119,9 +119,9 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `certificate_id` - The ID of the issued certificate.
-* `cert_identifier` - The global certificate identifier, formatted as the certificate ID plus `-` plus the site region ID. Alibaba Cloud services such as ALB, CDN and WAF reference a certificate by this value.
-* `certificate_status` - The status of the issued certificate.
+* `certificate_id` - (Int) The ID of the issued certificate.
+* `cert_identifier` - (String) The global certificate identifier, formatted as the certificate ID plus `-` plus the site region ID. Alibaba Cloud services such as ALB, CDN and WAF reference a certificate by this value.
+* `certificate_status` - (String) The status of the issued certificate.
 
   -> **NOTE:** Enabling managed renewal on the certificate instance causes a **new certificate** to be issued when the certificate is renewed, which changes `certificate_id` and `cert_identifier`. Resources referencing these attributes pick up the new certificate on the next apply.
 

@@ -46,21 +46,21 @@ resource "alicloud_ram_login_profile" "profile" {
 
 The following arguments are supported:
 
-* `mfa_bind_required` - (Optional, Computed) Specifies whether to forcefully enable multi-factor authentication (MFA) for the RAM user. Valid values:
+* `mfa_bind_required` - (Optional, Computed, Bool) Specifies whether to forcefully enable multi-factor authentication (MFA) for the RAM user. Valid values:
   - true: forcefully enables MFA for the RAM user. The RAM user must bind an MFA device upon the next logon.
   - false (default): does not forcefully enable MFA for the RAM user.
-* `password` - (Required, Sensitive) The password must meet the Password strength requirements. For more information about password strength setting requirements, see [GetPasswordPolicy](https://help.aliyun.com/document_detail/2337691.html).
-* `password_reset_required` - (Optional) Whether the user must reset the password at the next logon. Value:
+* `password` - (Required, String) The password must meet the Password strength requirements. For more information about password strength setting requirements, see [GetPasswordPolicy](https://help.aliyun.com/document_detail/2337691.html).
+* `password_reset_required` - (Optional, Bool) Whether the user must reset the password at the next logon. Value:
   - true
   - false (default)
-* `user_name` - (Required, ForceNew) The user name.
+* `user_name` - (Required, ForceNew, String) The user name.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Creation time.
+* `create_time` - (String) Creation time.
 
 ## Timeouts
 

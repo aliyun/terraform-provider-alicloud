@@ -63,7 +63,7 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `base_path` - (Optional) API base path. It must start with a forward slash (/), be at most 256 bytes long, and must not contain spaces. It is required when `type` is `Rest`; when `type` is `LLM`, `Ai`, or `Agent`, it can be omitted and defaults to `/`.
+* `base_path` - (Optional, String) API base path. It must start with a forward slash (/), be at most 256 bytes long, and must not contain spaces. It is required when `type` is `Rest`; when `type` is `LLM`, `Ai`, or `Agent`, it can be omitted and defaults to `/`.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
@@ -71,19 +71,19 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter is only evaluated during resource creation and update. Modifying it in isolation will not trigger any action.
 
-* `description` - (Optional) API description.
-* `enable_auth` - (Optional, Available since v1.285.0) Whether to enable authentication.
+* `description` - (Optional, String) API description.
+* `enable_auth` - (Optional, Bool, Available since v1.285.0) Whether to enable authentication.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `http_api_name` - (Required, ForceNew) Perform an exact search by name.
-* `model_category` - (Optional, Available since v1.285.0) AI model category
+* `http_api_name` - (Required, ForceNew, String) Perform an exact search by name.
+* `model_category` - (Optional, String, Available since v1.285.0) AI model category
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
 * `protocols` - (Required, List) List of API access protocols. Valid values: `HTTP`, `HTTPS`.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group. It can be modified to migrate the resource to another resource group.
-* `type` - (Required, ForceNew) The type of the HTTP API. Multiple types are supported and must be separated by commas (,).
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group. It can be modified to migrate the resource to another resource group.
+* `type` - (Required, ForceNew, String) The type of the HTTP API. Multiple types are supported and must be separated by commas (,).
   - Http
   - Rest
   - LLM

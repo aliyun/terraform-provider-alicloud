@@ -33,17 +33,17 @@ output "output" {
 
 The following arguments are supported:
 
-* `namespace` - (Optional) Name of container registry namespace where the repositories are located in.
-* `name_regex` - (Optional) A regex string to filter results by repository name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `enable_details` - (Optional) Boolean, false by default, only repository attributes are exported. Set to true if domain list and tags belong to this repository are needed. See `tags` in attributes.
+* `namespace` - (Optional, String) Name of container registry namespace where the repositories are located in.
+* `name_regex` - (Optional, String) A regex string to filter results by repository name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `enable_details` - (Optional, Bool) Boolean, false by default, only repository attributes are exported. Set to true if domain list and tags belong to this repository are needed. See `tags` in attributes.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of matched Container Registry Repositories. Its element is set to `names`.
-* `names` - A list of repository names.
+* `ids` - (List) A list of matched Container Registry Repositories. Its element is set to `names`.
+* `names` - (List) A list of repository names.
 * `repos` - A list of matched Container Registry Namespaces.
 
 ---
@@ -52,10 +52,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The repos supports the following attributes:
 
-* `namespace` - Name of container registry namespace where repo is located.
-* `name` - Name of container registry namespace.
-* `summary` - The repository general information.
-* `repo_type` - `PUBLIC` or `PRIVATE`, repository's visibility.
+* `namespace` - (String) Name of container registry namespace where repo is located.
+* `name` - (String) Name of container registry namespace.
+* `summary` - (String) The repository general information.
+* `repo_type` - (String) `PUBLIC` or `PRIVATE`, repository's visibility.
 * `domain_list` - A list of repository domain.
 * `tags` - A list of image tags belong to this repository. Each contains several attributes.
 
@@ -65,9 +65,9 @@ The repos supports the following attributes:
 
 The domain_list supports the following attributes:
 
-* `public` - Domain of public endpoint.
-* `internal` - Domain of internal endpoint, only in some regions.
-* `vpc` - Domain of vpc endpoint.
+* `public` - (String) Domain of public endpoint.
+* `internal` - (String) Domain of internal endpoint, only in some regions.
+* `vpc` - (String) Domain of vpc endpoint.
 
 ---
 
@@ -75,10 +75,10 @@ The domain_list supports the following attributes:
 
 The tags supports the following attributes:
 
-* `tag` - Tag of this image.
-* `image_id` - Id of this image.
-* `digest` - Digest of this image.
-* `status` - Status of this image.
-* `image_size` - Status of this image, in bytes.
-* `image_update` - Last update time of this image, unix time in nanoseconds.
-* `image_create` - Create time of this image, unix time in nanoseconds.
+* `tag` - (String) Tag of this image.
+* `image_id` - (String) Id of this image.
+* `digest` - (String) Digest of this image.
+* `status` - (String) Status of this image.
+* `image_size` - (Int) Status of this image, in bytes.
+* `image_update` - (Int) Last update time of this image, unix time in nanoseconds.
+* `image_create` - (Int) Create time of this image, unix time in nanoseconds.

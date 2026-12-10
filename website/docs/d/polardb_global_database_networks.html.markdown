@@ -70,17 +70,17 @@ output "polardb_global_database_network_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Global Database Network IDs.
-* `gdn_id` - (Optional)  The ID of the Global Database Network.
-* `db_cluster_id` - (Optional) The ID of the cluster.
-* `description` - (Optional, Computed) The description of the Global Database Network.
-* `status` - (Optional) The status of the Global Database Network. Valid values:
+* `ids` - (Optional, Computed, List)  A list of Global Database Network IDs.
+* `gdn_id` - (Optional, String)  The ID of the Global Database Network.
+* `db_cluster_id` - (Optional, String) The ID of the cluster.
+* `description` - (Optional, String) The description of the Global Database Network.
+* `status` - (Optional, String) The status of the Global Database Network. Valid values:
   - `creating`: The Global Database Network is being created.
   - `active`: The Global Database Network is running.
   - `deleting`: The Global Database Network is being deleted.
   - `locked`: The Global Database Network is locked. If the Global Database Network is locked, you cannot perform operations on clusters in the Global Database Network.
   - `removing_member`: The secondary cluster is being removed from the Global Database Network.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -94,13 +94,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The networks supports the following attributes:
 
-* `id` - The ID of the Global Database Network.
-* `gdn_id` - The ID of the Global Database Network.
-* `description` - The description of the Global Database Network.
-* `db_type` - The type of the database engine. Only MySQL is supported.
-* `db_version` - The version number of the database engine. Only the 8.0 version is supported.
-* `create_time` - The time when the Global Database Network was created. The time is in the YYYY-MM-DDThh:mm:ssZ format. The time is displayed in UTC.
-* `status` - The status of the Global Database Network.
+* `id` - (String) The ID of the Global Database Network.
+* `gdn_id` - (String) The ID of the Global Database Network.
+* `description` - (String) The description of the Global Database Network.
+* `db_type` - (String) The type of the database engine. Only MySQL is supported.
+* `db_version` - (String) The version number of the database engine. Only the 8.0 version is supported.
+* `create_time` - (String) The time when the Global Database Network was created. The time is in the YYYY-MM-DDThh:mm:ssZ format. The time is displayed in UTC.
+* `status` - (String) The status of the Global Database Network.
 * `db_clusters` - The details of each cluster in the Global Database Network.
 
 ---
@@ -109,6 +109,6 @@ The networks supports the following attributes:
 
 The db_clusters supports the following attributes:
 
-* `db_cluster_id` - The ID of the PolarDB cluster.
-* `role` - The role of the cluster.
-* `region_id` - The region ID of the cluster.
+* `db_cluster_id` - (String) The ID of the PolarDB cluster.
+* `role` - (String) The role of the cluster.
+* `region_id` - (String) The region ID of the cluster.

@@ -76,10 +76,10 @@ resource "alicloud_polardb_account_privilege" "default" {
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required, ForceNew) The Id of cluster in which account belongs.
-* `account_name` - (Required, ForceNew) A specified account name.
-* `account_privilege` - (Optional, ForceNew) The privilege of one account access database. Valid values: `ReadOnly`, `ReadWrite`, ["DMLOnly", "DDLOnly"] added since version v1.101.0. Default to `ReadOnly`.
-* `db_names` - (Required) List of specified database name.
+* `db_cluster_id` - (Required, ForceNew, String) The Id of cluster in which account belongs.
+* `account_name` - (Required, ForceNew, String) A specified account name.
+* `account_privilege` - (Optional, ForceNew, String) The privilege of one account access database. Valid values: `DDLOnly`, `DMLOnly`, `ReadOnly`, `ReadWrite`. Default to `ReadOnly`.
+* `db_names` - (Required, Set) List of specified database name.
 
 ## Attributes Reference
 

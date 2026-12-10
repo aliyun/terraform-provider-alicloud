@@ -30,15 +30,15 @@ output "alicloud_dbfs_auto_snap_shot_policy_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
-* `ids` - (Optional, Computed) A list of Auto Snap Shot Policy IDs.
-* `name_regex` - (Optional) A regex string to filter results by Auto Snap Shot Policy name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Auto Snap Shot Policy IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Auto Snap Shot Policy name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
-* `ids` - A list of Auto Snap Shot Policy IDs.
-* `names` - A list of Auto Snap Shot Policy names.
+* `ids` - (List) A list of Auto Snap Shot Policy IDs.
+* `names` - (List) A list of Auto Snap Shot Policy names.
 * `auto_snap_shot_policies` - A list of Auto Snap Shot Policy Entries.
 
 ---
@@ -47,14 +47,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 The auto_snap_shot_policies supports the following attributes:
 
-* `applied_dbfs_number` - The number of database file systems set by the automatic snapshot policy.
-* `create_time` - The creation time of the resource
-* `last_modified` - Last modification time of automatic snapshot policy
-* `policy_id` - Automatic snapshot policy ID
-* `id` - The ID of the policy.
-* `policy_name` - Automatic snapshot policy name
-* `repeat_weekdays` - A collection of automatic snapshots performed on several days of the week.
-* `retention_days` - Automatic snapshot retention days
-* `status` - Automatic snapshot policy status
-* `status_detail` - Automatic snapshot policy status details
-* `time_points` - The set of times at which the snapshot is taken on the day the automatic snapshot is executed.
+* `applied_dbfs_number` - (Int) The number of database file systems set by the automatic snapshot policy.
+* `create_time` - (String) The creation time of the resource
+* `last_modified` - (String) Last modification time of automatic snapshot policy
+* `policy_id` - (String) Automatic snapshot policy ID
+* `id` - (String) The ID of the policy.
+* `policy_name` - (String) Automatic snapshot policy name
+* `repeat_weekdays` - (List) A collection of automatic snapshots performed on several days of the week.
+* `retention_days` - (Int) Automatic snapshot retention days
+* `status` - (String) Automatic snapshot policy status
+* `status_detail` - (String) Automatic snapshot policy status details
+* `time_points` - (List) The set of times at which the snapshot is taken on the day the automatic snapshot is executed.

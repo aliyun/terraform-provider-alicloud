@@ -179,23 +179,23 @@ resource "alicloud_alb_listener_additional_certificate_attachment" "default" {
 
 The following arguments are supported:
 
-* `certificate_id` - (Required, ForceNew) The Certificate ID.
-* `listener_id` - (Required, ForceNew) The ID of the ALB listener.
+* `certificate_id` - (Required, ForceNew, String) The Certificate ID.
+* `listener_id` - (Required, ForceNew, String) The ID of the ALB listener.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Listener Additional Certificate Attachment. The value formats as `<listener_id>:<certificate_id>`.
-* `status` - The status of the certificate.
-* `certificate_type` - The type of the certificate.
+* `status` - (String) The status of the certificate.
+* `certificate_type` - (String) The type of the certificate.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 2 mins) Used when create the Listener.
-* `delete` - (Defaults to 2 mins) Used when delete the Listener.
+* `create` - (Defaults to 5 mins) Used when create the Listener.
+* `delete` - (Defaults to 5 mins) Used when delete the Listener.
 
 ## Import
 

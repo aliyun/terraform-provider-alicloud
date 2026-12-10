@@ -79,23 +79,23 @@ resource "alicloud_rds_custom_disk_attachment" "default" {
 
 The following arguments are supported:
 
-* `delete_with_instance` - (Optional, ForceNew) Whether the disk is released together with the instance when the instance is released. Value range:
+* `delete_with_instance` - (Optional, ForceNew, Computed, Bool) Whether the disk is released together with the instance when the instance is released. Value range:
 true: Release.
 false: Do not release. The disk is converted to a pay-as-you-go data disk and is retained.
 When Setting this parameter, you need to pay attention:
 After the DeleteWithInstance is set to false, once the instance is under security control, the value "LockReason" : "security" is marked in OperationLocks. When the instance is released, the disk will be ignored and released at the same time.
 If the target disk to be attached is an elastic temporary disk, you must set the DeleteWithInstance parameter to true.
 This parameter is not supported for cloud disks with the multi-Mount feature enabled.
-* `disk_id` - (Required, ForceNew) The ID of the cloud disk to be mounted. The cloud disk (`DiskId`) and the instance (`InstanceId`) must be in the same zone.
-* `instance_id` - (Required, ForceNew) The ID of the target RDS Custom instance.
+* `disk_id` - (Required, ForceNew, String) The ID of the cloud disk to be mounted. The cloud disk (`DiskId`) and the instance (`InstanceId`) must be in the same zone.
+* `instance_id` - (Required, ForceNew, String) The ID of the target RDS Custom instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<disk_id>:<instance_id>`.
-* `region_id` - The region ID of the resource.
-* `status` - The status of the disk.
+* `region_id` - (String) The region ID of the resource.
+* `status` - (String) The status of the disk.
 
 ## Timeouts
 

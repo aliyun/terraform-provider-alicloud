@@ -66,14 +66,14 @@ resource "alicloud_vpc_nat_ip_cidr" "default" {
 
 The following arguments are supported:
 
-* `dry_run` - (Optional) Specifies whether to only precheck this request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to only precheck this request. Valid values:
   - `true`: Sends a dry-run request without creating the NAT IP CIDR block. The system checks whether required parameters are specified, whether the request format is valid, and whether the request complies with service limits. If the check fails, an error is returned. If the check passes, the error code `DryRunOperation` is returned.
   - `false` (default): Sends a normal request. If the check passes, an HTTP 2xx status code is returned and the operation is performed.* `nat_gateway_id` - (Required, ForceNew) The ID of the Virtual Private Cloud (VPC) NAT gateway where you want to create the NAT CIDR block.
 
   -> **NOTE:** This parameter only applies during resource creation, update or deletion. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `nat_gateway_id` - (Required, ForceNew) The ID of the VPC NAT gateway instance to which the NAT IP address block belongs.
-* `nat_ip_cidr` - (Required, ForceNew) The NAT IP CIDR block to create.
+* `nat_gateway_id` - (Required, ForceNew, String) The ID of the VPC NAT gateway instance to which the NAT IP address block belongs.
+* `nat_ip_cidr` - (Required, ForceNew, String) The NAT IP CIDR block to create.
 
 The newly created CIDR block must meet the following requirements:
 
@@ -82,9 +82,9 @@ The newly created CIDR block must meet the following requirements:
 * It must not overlap with the private CIDR block of the VPC to which the VPC NAT gateway belongs. If you need to translate a private IP address to another address within the VPC's private CIDR block, create a vSwitch in the corresponding VPC private CIDR block and then create a new VPC NAT gateway in that vSwitch to provide private address translation.
 * If you want to use a public CIDR block as the NAT IP CIDR block, the CIDR block must belong to the customer CIDR block of the VPC to which the VPC NAT gateway belongs. For more information about customer CIDR blocks, see [What is a customer CIDR block?](https://help.aliyun.com/document_detail/185311.html).
 
-* `nat_ip_cidr_description` - (Optional) The description of the NAT IP CIDR block to modify.
+* `nat_ip_cidr_description` - (Optional, String) The description of the NAT IP CIDR block to modify.
   The description must be 2 to 256 characters in length, start with a letter or Chinese character, and cannot start with `http://` or `https://`.
-* `nat_ip_cidr_name` - (Required) The name of the NAT IP address block.
+* `nat_ip_cidr_name` - (Required, String) The name of the NAT IP address block.
   The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (_), and hyphens (-). It must start with a letter or a Chinese character, and cannot start with `http://` or `https://`.
 
 ## Attributes Reference
@@ -92,8 +92,8 @@ The newly created CIDR block must meet the following requirements:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<nat_gateway_id>:<nat_ip_cidr>`.
-* `create_time` - (Available since v1.273.0) The time when the NAT IP CIDR block was created.
-* `status` - The status of the NAT IP CIDR block to query.
+* `create_time` - (String, Available since v1.273.0) The time when the NAT IP CIDR block was created.
+* `status` - (String) The status of the NAT IP CIDR block to query.
 
 ## Timeouts
 

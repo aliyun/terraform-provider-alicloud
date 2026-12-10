@@ -51,7 +51,7 @@ resource "alicloud_kms_alias" "this" {
 The following arguments are supported:
 
 * `alias_name` - (Required, ForceNew, String) The alias of CMK. `Encrypt`、`GenerateDataKey`、`DescribeKey` can be called using aliases. Length of characters other than prefixes: minimum length of 1 character and maximum length of 255 characters. Must start with `alias/` and contain only letters, digits, underscores (_), hyphens (-), and forward slashes (/). The `alias/acs` prefix is reserved for service keys and cannot be used for a custom alias.
-* `key_id` - (Required) The id of the key.
+* `key_id` - (Required, String) The id of the key.
 
   -> **NOTE:** Each alias represents only one master key(CMK).
 

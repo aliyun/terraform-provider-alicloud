@@ -103,9 +103,9 @@ The following arguments are supported:
 
 -> **NOTE:** The "alicloud_cen_instance_attachment" resource should depend on the related "alicloud_vswitch" resource.
 
-* `instance_id` - (Required, ForceNew) The ID of the CEN.
-* `route_table_id` - (Required, ForceNew) The route table of the attached VBR or VPC.
-* `cidr_block` - (Required, ForceNew) The destination CIDR block of the route entry to publish.
+* `instance_id` - (Required, ForceNew, String) The ID of the CEN.
+* `route_table_id` - (Required, ForceNew, String) The route table of the attached VBR or VPC.
+* `cidr_block` - (Required, ForceNew, String) The destination CIDR block of the route entry to publish.
 
 ## Attributes Reference
 

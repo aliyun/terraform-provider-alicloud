@@ -107,8 +107,8 @@ resource "alicloud_sae_load_balancer_internet" "default" {
 
 The following arguments are supported:
 
-* `app_id` - (Required) The target application ID that needs to be bound to the SLB.
-* `internet_slb_id` - (Optional) The internet SLB ID.
+* `app_id` - (Required, String) The target application ID that needs to be bound to the SLB.
+* `internet_slb_id` - (Optional, String) The internet SLB ID.
 * `internet` - (Required) The bound private network SLB. See [`internet`](#internet) below.
 
 ---
@@ -117,17 +117,17 @@ The following arguments are supported:
 
 The internet supports the following:
 
-* `protocol` - (Optional) The Network protocol. Valid values: `TCP` ,`HTTP`,`HTTPS`.
-* `https_cert_id` - (Optional) The SSL certificate. `https_cert_id` is required when HTTPS is selected
-* `target_port` - (Optional) The Container port.
-* `port` - (Optional) The SLB Port.
+* `protocol` - (Optional, String) The Network protocol. Valid values: `TCP` ,`HTTP`,`HTTPS`.
+* `https_cert_id` - (Optional, String) The SSL certificate. `https_cert_id` is required when HTTPS is selected
+* `target_port` - (Optional, Int) The Container port.
+* `port` - (Optional, Int) The SLB Port.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID. The value is the same as the application ID.
-* `internet_ip` - Use designated public network SLBs that have been purchased to support non-shared instances.
+* `internet_ip` - (String) Use designated public network SLBs that have been purchased to support non-shared instances.
 
 ## Import
 

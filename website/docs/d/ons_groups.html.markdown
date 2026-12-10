@@ -50,20 +50,20 @@ output "first_group_name" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required) ID of the ONS Instance that owns the groups.
-* `ids` - (Optional) A list of group IDs to filter results.
-* `group_id_regex` - (Optional) A regex string to filter results by the group name.
-* `name_regex` - (Optional, Available in v1.98.0+) A regex string to filter results by the group name.
-* `group_type` - (Optional, Available in v1.98.0+) Specify the protocol applicable to the created Group ID. Valid values: `tcp`, `http`. Default to `tcp`.
-* `tags` - (Optional, Available in v1.98.0+) A map of tags assigned to the Ons instance.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `instance_id` - (Required, String) ID of the ONS Instance that owns the groups.
+* `ids` - (Optional, Computed, List) A list of group IDs to filter results.
+* `group_id_regex` - (Optional, String) A regex string to filter results by the group name.
+* `name_regex` - (Optional, String, Available in v1.98.0+) A regex string to filter results by the group name.
+* `group_type` - (Optional, String, Available in v1.98.0+) Specify the protocol applicable to the created Group ID. Valid values: `tcp`, `http`. Default to `tcp`.
+* `tags` - (Optional, Map, Available in v1.98.0+) A map of tags assigned to the Ons instance.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of group names.
-* `names` - A list of group names.
+* `ids` - (List) A list of group names.
+* `names` - (List) A list of group names.
 * `groups` - A list of groups.
 
 ---
@@ -72,11 +72,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `id` - The name of the group.
-* `group_name` - The name of the group.
-* `group_type` - Specify the protocol applicable to the created Group ID.
-* `owner` - The ID of the group owner, which is the Alibaba Cloud UID.
-* `independent_naming` - Indicates whether namespaces are available. Read [Fields in SubscribeInfoDo](https://www.alibabacloud.com/help/doc-detail/29619.html) for further details.
-* `instance_id` - ID of the ONS Instance that owns the group.
-* `remark` - Remark of the group.
-* `tags` - A map of tags assigned to the Ons group.
+* `id` - (String) The name of the group.
+* `group_name` - (String) The name of the group.
+* `group_type` - (String) Specify the protocol applicable to the created Group ID.
+* `owner` - (String) The ID of the group owner, which is the Alibaba Cloud UID.
+* `independent_naming` - (Bool) Indicates whether namespaces are available. Read [Fields in SubscribeInfoDo](https://www.alibabacloud.com/help/doc-detail/29619.html) for further details.
+* `instance_id` - (String) ID of the ONS Instance that owns the group.
+* `remark` - (String) Remark of the group.
+* `tags` - (Map) A map of tags assigned to the Ons group.

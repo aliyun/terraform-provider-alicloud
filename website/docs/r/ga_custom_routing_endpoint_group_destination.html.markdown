@@ -85,7 +85,7 @@ resource "alicloud_ga_custom_routing_endpoint_group_destination" "default" {
 
 The following arguments are supported:
 
-* `endpoint_group_id` - (Required, ForceNew) The ID of the endpoint group.
+* `endpoint_group_id` - (Required, ForceNew, String) The ID of the endpoint group.
 * `protocols` - (Required, List) The backend service protocol of the endpoint group. Valid values: `TCP`, `UDP`, `TCP, UDP`.
 * `from_port` - (Required, Int) The start port of the backend service port range of the endpoint group. The `from_port` value must be smaller than or equal to the `to_port` value. Valid values: `1` to `65499`.
 * `to_port` - (Required, Int) The end port of the backend service port range of the endpoint group. The `from_port` value must be smaller than or equal to the `to_port` value. Valid values: `1` to `65499`.
@@ -95,10 +95,10 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Custom Routing Endpoint Group Destination. It formats as `<endpoint_group_id>:<custom_routing_endpoint_group_destination_id>`.
-* `accelerator_id` - The ID of the GA instance.
-* `listener_id` - The ID of the listener.
-* `custom_routing_endpoint_group_destination_id` - The ID of the Custom Routing Endpoint Group Destination.
-* `status` - The status of the Custom Routing Endpoint Group Destination.
+* `accelerator_id` - (String) The ID of the GA instance.
+* `listener_id` - (String) The ID of the listener.
+* `custom_routing_endpoint_group_destination_id` - (String) The ID of the Custom Routing Endpoint Group Destination.
+* `status` - (String) The status of the Custom Routing Endpoint Group Destination.
 
 ## Timeouts
 

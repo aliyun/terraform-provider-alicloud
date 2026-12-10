@@ -73,15 +73,15 @@ resource "alicloud_vpc_gateway_endpoint_route_table_attachment" "default" {
 
 The following arguments are supported:
 
-* `gateway_endpoint_id` - (Required, ForceNew) The ID of the gateway endpoint instance to which you want to associate the route table.
-* `route_table_id` - (Required, ForceNew) Routing table ID.
+* `gateway_endpoint_id` - (Required, ForceNew, String) The ID of the gateway endpoint instance to which you want to associate the route table.
+* `route_table_id` - (Required, ForceNew, String) Routing table ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<gateway_endpoint_id>:<route_table_id>`.
-* `status` - Status of the gateway endpoint.
+* `status` - (String) Status of the gateway endpoint.
 
 ## Timeouts
 

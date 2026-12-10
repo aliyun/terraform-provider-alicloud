@@ -65,16 +65,16 @@ resource "alicloud_express_connect_traffic_qos_queue" "createQosQueue" {
 
 The following arguments are supported:
 
-* `bandwidth_percent` - (Optional, Computed) QoS queue bandwidth percentage.
+* `bandwidth_percent` - (Optional, Computed, String) QoS queue bandwidth percentage.
 
   - When the QoS queue type is `Medium`, this field must be entered. Valid values: `1` to `100`.
   - When the QoS queue type is `Default`, this field is "-".
-* `qos_id` - (Required, ForceNew) The ID of the QoS policy.
-* `queue_description` - (Optional) The description of the QoS queue.
+* `qos_id` - (Required, ForceNew, String) The ID of the QoS policy.
+* `queue_description` - (Optional, String) The description of the QoS queue.
 The length is 0 to 256 characters and cannot start with `http://` or `https`.
-* `queue_name` - (Optional) The name of the QoS queue.
+* `queue_name` - (Optional, String) The name of the QoS queue.
 The length is 0 to 128 characters and cannot start with `http://` or `https`.
-* `queue_type` - (Required, ForceNew) QoS queue type, value:
+* `queue_type` - (Required, ForceNew, String) QoS queue type, value:
   - `High`: High priority queue.
   - `Medium`: Normal priority queue.
   - `Default`: the Default priority queue.
@@ -86,8 +86,8 @@ The length is 0 to 128 characters and cannot start with `http://` or `https`.
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<qos_id>:<queue_id>`.
-* `queue_id` - The ID of the QoS queue.
-* `status` - The status of the resource
+* `queue_id` - (String) The ID of the QoS queue.
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

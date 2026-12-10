@@ -55,19 +55,19 @@ The following arguments are supported:
 
 -> **NOTE:** Ensure that the child instance is not used in Express Connect.
 
-* `instance_id` - (Required, ForceNew) The ID of the CEN.
-* `child_instance_id` - (Required, ForceNew) The ID of the child instance to attach.
-* `child_instance_region_id` - (Required, ForceNew) The region ID of the child instance to attach.
-* `child_instance_owner_id` - (Optional, Available since v1.42.0) The uid of the child instance. Only used when attach a child instance of other account.
-* `child_instance_type` - (Required, ForceNew, Available since v1.97.0) The type of the associated network. Valid values: `VPC`, `VBR` and `CCN`.
-* `cen_owner_id` - (Optional, Available since v1.97.0) The account ID to which the CEN instance belongs.
+* `instance_id` - (Required, ForceNew, String) The ID of the CEN.
+* `child_instance_id` - (Required, ForceNew, String) The ID of the child instance to attach.
+* `child_instance_region_id` - (Required, ForceNew, String) The region ID of the child instance to attach.
+* `child_instance_owner_id` - (Optional, Computed, Int, Available since v1.42.0) The uid of the child instance. Only used when attach a child instance of other account.
+* `child_instance_type` - (Required, ForceNew, String, Available since v1.97.0) The type of the associated network. Valid values: `VPC`, `VBR` and `CCN`.
+* `cen_owner_id` - (Optional, Int, Available since v1.97.0) The account ID to which the CEN instance belongs.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - ID of the resource, It is formatted to `<instance_id>:<child_instance_id>:<child_instance_type>:<child_instance_region_id>`. Before version 1.97.0, the value is `<instance_id>:<child_instance_id>`.
-* `status` - The associating status of the network.
+* `status` - (String) The associating status of the network.
 
 ## Timeouts
 

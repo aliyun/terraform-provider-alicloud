@@ -39,19 +39,19 @@ resource "alicloud_api_gateway_stage_model" "default" {
 
 The following arguments are supported:
 
-* `stage_model_name` - (Required, ForceNew) The name of the Stage Model. It must be 2-10 uppercase letters or digits. Valid values: `cannot` be `RELEASE`, `PRE`, or `TEST`.
-* `stage_model_alias` - (Required) The alias of the Stage Model.
-* `description` - (Optional) The description of the Stage Model.
+* `stage_model_name` - (Required, ForceNew, String) The name of the Stage Model. It must be 2-10 uppercase letters or digits. Valid values: `cannot` be `RELEASE`, `PRE`, or `TEST`.
+* `stage_model_alias` - (Required, String) The alias of the Stage Model.
+* `description` - (Optional, String) The description of the Stage Model.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Stage Model. The value is the `stage_model_id`.
-* `stage_model_id` - The ID of the Stage Model.
-* `type` - The type of the Stage Model. Valid values: `SYSTEM`, `CUSTOM`.
-* `created_time` - The creation time of the Stage Model.
-* `modified_time` - The last modified time of the Stage Model.
+* `stage_model_id` - (String) The ID of the Stage Model.
+* `type` - (String) The type of the Stage Model. Valid values: `SYSTEM`, `CUSTOM`.
+* `created_time` - (String) The creation time of the Stage Model.
+* `modified_time` - (String) The last modified time of the Stage Model.
 
 ## Timeouts
 

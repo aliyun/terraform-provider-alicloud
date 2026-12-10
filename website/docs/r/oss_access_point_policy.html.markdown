@@ -78,9 +78,9 @@ resource "alicloud_oss_access_point_policy" "default" {
 
 The following arguments are supported:
 
-* `access_point_name` - (Required, ForceNew) The name of the access point.
-* `bucket` - (Required, ForceNew) The name of the bucket to which the access point belongs.
-* `policy` - (Required) The JSON-formatted access point policy document. The policy is compared semantically (key ordering and whitespace differences are ignored).
+* `access_point_name` - (Required, ForceNew, String) The name of the access point.
+* `bucket` - (Required, ForceNew, String) The name of the bucket to which the access point belongs.
+* `policy` - (Required, String) The JSON-formatted access point policy document. The policy is compared semantically (key ordering and whitespace differences are ignored).
 
 ## Attributes Reference
 

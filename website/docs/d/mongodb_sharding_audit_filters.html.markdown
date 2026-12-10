@@ -72,8 +72,8 @@ output "sharding_audit_filter_id" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required) The ID of the sharding cluster instance.
-* `output_file` - (Optional) File name where to write the output of the data source invocation (when set, the file is created before the resource is applied).
+* `db_instance_id` - (Required, String) The ID of the sharding cluster instance.
+* `output_file` - (Optional, String) File name where to write the output of the data source invocation (when set, the file is created before the resource is applied).
 
 ## Attributes Reference
 
@@ -88,12 +88,12 @@ The following attributes are exported in addition to the `arguments` listed abov
 
 The filters supports the following attributes:
 
-* `id` - The ID of the Sharding Audit Filter, same as `db_instance_id`.
-* `db_instance_id` - The ID of the sharding cluster instance.
-* `audit_status` - Audit state. Valid values: `enable`, `disabled`.
-* `service_type` - The edition of the audit log. Valid values: `Standard`, `V2_Standard`.
-* `storage_period` - Audit log retention duration, in days.
-* `hot_storage_period` - The hot storage duration of the audit log, in days.
-* `filter` - The type of logs collected by the audit log feature of the instance. When every node role shares the same filter, this is that common value (for example `admin,slow`); otherwise it is the API's per-role merged view (for example `mongos@admin,slow-db@admin`).
-* `role_type` - The node role scope of the returned filter. The data source reads every node role at once, so the API returns its merged-view marker `logic` rather than a single role.
-* `region_id` - The region ID of the sharding cluster instance.
+* `id` - (String) The ID of the Sharding Audit Filter, same as `db_instance_id`.
+* `db_instance_id` - (String) The ID of the sharding cluster instance.
+* `audit_status` - (String) Audit state. Valid values: `enable`, `disabled`.
+* `service_type` - (String) The edition of the audit log. Valid values: `Standard`, `V2_Standard`.
+* `storage_period` - (Int) Audit log retention duration, in days.
+* `hot_storage_period` - (Int) The hot storage duration of the audit log, in days.
+* `filter` - (String) The type of logs collected by the audit log feature of the instance. When every node role shares the same filter, this is that common value (for example `admin,slow`); otherwise it is the API's per-role merged view (for example `mongos@admin,slow-db@admin`).
+* `role_type` - (String) The node role scope of the returned filter. The data source reads every node role at once, so the API returns its merged-view marker `logic` rather than a single role.
+* `region_id` - (String) The region ID of the sharding cluster instance.

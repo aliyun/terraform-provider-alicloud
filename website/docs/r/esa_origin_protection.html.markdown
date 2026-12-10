@@ -53,11 +53,11 @@ resource "alicloud_esa_origin_protection" "default" {
 
 The following arguments are supported:
 
-* `origin_converge` - (Optional) The IP convergence status.
+* `origin_converge` - (Optional, String) The IP convergence status.
 
   - on
   - off
-* `site_id` - (Required, ForceNew) Site Id
+* `site_id` - (Required, ForceNew, String) Site Id
 
 ## Attributes Reference
 

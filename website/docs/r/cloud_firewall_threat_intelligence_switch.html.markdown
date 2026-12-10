@@ -53,10 +53,10 @@ Terraform cannot destroy resource `alicloud_cloud_firewall_threat_intelligence_s
 
 The following arguments are supported:
 
-* `action` - (Optional) Rule action. Value:
+* `action` - (Optional, String) Rule action. Value:
   - `alert`: Watch
   - `drop`: Intercept
-* `category_id` - (Optional, ForceNew, Computed) The threat intelligence classification ID.
+* `category_id` - (Optional, ForceNew, Computed, String) The threat intelligence classification ID.
 * `enable_status` - (Optional, Int) Switch status. Value:
   - `1`: On
   - `0`: Closed
@@ -72,6 +72,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Threat Intelligence Switch.
+* `delete` - (Defaults to 5 mins) Used when delete the Threat Intelligence Switch.
 * `update` - (Defaults to 5 mins) Used when update the Threat Intelligence Switch.
 
 ## Import

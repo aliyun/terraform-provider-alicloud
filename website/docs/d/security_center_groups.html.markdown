@@ -30,15 +30,15 @@ output "security_center_groups" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Group IDs.
-* `name_regex` - (Optional) A regex string to filter results by Group name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Group IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Group name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Group names.
+* `names` - (List) A list of Group names.
 * `groups` - A list of Security Center Groups.
 
 ---
@@ -47,7 +47,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `id` - The ID of the Group(same as the `group_id`).
-* `group_id` - The ID of Group.
-* `group_name` - The name of Group.
-* `group_flag` - GroupFlag, '0' mean default group(created by system), '1' means customer defined group.
+* `id` - (String) The ID of the Group(same as the `group_id`).
+* `group_id` - (String) The ID of Group.
+* `group_name` - (String) The name of Group.
+* `group_flag` - (Int) GroupFlag, '0' mean default group(created by system), '1' means customer defined group.

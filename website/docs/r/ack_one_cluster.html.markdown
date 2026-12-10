@@ -67,13 +67,13 @@ resource "alicloud_ack_one_cluster" "default" {
 
 The following arguments are supported:
 
-* `cluster_name` - (Optional, ForceNew, Computed) Cluster name.
+* `cluster_name` - (Optional, ForceNew, Computed, String) Cluster name.
 * `network` - (Required, ForceNew) Cluster network information. See [`network`](#network) below.
-* `profile` - (Optional, ForceNew, Computed) Cluster attributes. Valid values: `Default`, `XFlow`.
+* `profile` - (Optional, ForceNew, Computed, String) Cluster attributes. Valid values: `Default`, `XFlow`.
 
   -> **NOTE:** When profile is Default, vswitches might not be deleted when cluster is deleted because there are some remaining resources in the vswitches. We are still fixing this problem.
 
-* `argocd_enabled` - (Optional, Computed) (Available since v1.243.0) Whether to enable ArgoCD. Default to `true`. Only valid when `profile` is `Default`. It has to be false when cluster is deleted.
+* `argocd_enabled` - (Optional, Computed, Bool) (Available since v1.243.0) Whether to enable ArgoCD. Default to `true`. Only valid when `profile` is `Default`. It has to be false when cluster is deleted.
 
 ---
 
@@ -81,18 +81,18 @@ The following arguments are supported:
 
 The network supports the following:
 
-* `vpc_id` - (Required, ForceNew) VpcId to which the cluster belongs.
-* `vswitches` - (Required, ForceNew) Switch to which the cluster belongs.
+* `vpc_id` - (Required, ForceNew, String) VpcId to which the cluster belongs.
+* `vswitches` - (Required, ForceNew, List) Switch to which the cluster belongs.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Cluster creation time.
+* `create_time` - (String) Cluster creation time.
 * `network` - Cluster network information.
-* `status` - The status of the resource.
-* `argocd_enabled` - Whether to enable ArgoCD.
+* `status` - (String) The status of the resource.
+* `argocd_enabled` - (Bool) Whether to enable ArgoCD.
 
 ---
 
@@ -100,7 +100,7 @@ The following attributes are exported:
 
 The network supports the following attributes:
 
-* `security_group_ids` - Security group to which the cluster belongs.
+* `security_group_ids` - (List) Security group to which the cluster belongs.
 
 ## Timeouts
 
@@ -108,6 +108,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 25 mins) Used when create the Cluster.
 * `delete` - (Defaults to 25 mins) Used when delete the Cluster.
+* `update` - (Defaults to 25 mins) Used when update the Cluster.
 
 ## Import
 

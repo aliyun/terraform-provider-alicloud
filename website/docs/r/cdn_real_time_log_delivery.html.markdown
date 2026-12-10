@@ -78,13 +78,13 @@ resource "alicloud_cdn_real_time_log_delivery" "default" {
 
 The following arguments are supported:
 
-* `domain` - (Required, ForceNew) The accelerated domain name for which you want to disable real-time log delivery. You can specify multiple domain names and separate them with commas (,).
-* `logstore` - (Required) The ID of the region where the Log Service project is deployed. You can specify multiple region IDs and separate them with commas (,).
+* `domain` - (Required, ForceNew, String) The accelerated domain name for which you want to disable real-time log delivery. You can specify multiple domain names and separate them with commas (,).
+* `logstore` - (Required, String) The ID of the region where the Log Service project is deployed. You can specify multiple region IDs and separate them with commas (,).
 
   For more information about regions, see [Regions that support real-time log delivery](https://www.alibabacloud.com/help/en/doc-detail/144883.html).
-* `project` - (Required) The name of the Logstore that collects log data from Alibaba Cloud CDN in real time. You can specify multiple Logstore names and separate them with commas (,).
-* `sls_region` - (Required) The ID of the region where the Log Service project is deployed. For more information, see [Regions that support real-time log delivery](https://www.alibabacloud.com/help/en/doc-detail/144883.html).
-* `status` - (Optional, Computed) Resource attribute fields that represent the status of the resource.
+* `project` - (Required, String) The name of the Logstore that collects log data from Alibaba Cloud CDN in real time. You can specify multiple Logstore names and separate them with commas (,).
+* `sls_region` - (Required, String) The ID of the region where the Log Service project is deployed. For more information, see [Regions that support real-time log delivery](https://www.alibabacloud.com/help/en/doc-detail/144883.html).
+* `status` - (Optional, Computed, String) Resource attribute fields that represent the status of the resource.
 
   Value:
   - offline

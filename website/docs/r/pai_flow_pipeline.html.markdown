@@ -152,15 +152,15 @@ EOF
 
 The following arguments are supported:
 
-* `manifest` - (Required) The pipeline definition. For more information, see the [sample pipeline definition]((https://www.alibabacloud.com/help/en/pai/developer-reference/api-paiflow-2021-02-02-createpipeline)).
-* `workspace_id` - (Required, ForceNew) The ID of the workspace.
+* `manifest` - (Required, String) The pipeline definition. For more information, see the [sample pipeline definition](https://www.alibabacloud.com/help/en/pai/developer-reference/api-paiflow-2021-02-02-createpipeline).
+* `workspace_id` - (Required, ForceNew, String) The ID of the workspace.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource.
+* `create_time` - (String) The creation time of the resource.
 
 ## Timeouts
 

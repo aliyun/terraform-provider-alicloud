@@ -65,22 +65,22 @@ data "alicloud_cloud_control_prices" "default" {
 
 The following arguments are supported:
 
-* `desire_attributes` - (Optional) This property represent the detailed configuration of the Resource which you are going to get price.  Give same content as DesireAttributes of the `Resource` Resource when start Create operation. `PaymentType` is necessary when in DesireAttributes.  Here is a probably example when you get the price of SLB LoadBalancer:
+* `desire_attributes` - (Optional, Map) This property represent the detailed configuration of the Resource which you are going to get price.  Give same content as DesireAttributes of the `Resource` Resource when start Create operation. `PaymentType` is necessary when in DesireAttributes.  Here is a probably example when you get the price of SLB LoadBalancer:
 
   ```json
   {"LoadBalancerName": "cc-test","Bandwidth": 6,"PaymentType": "PayAsYouGo","AddressType": "internet","LoadBalancerSpec": "slb.s3.small","InternetChargeType": "paybybandwidth"}
   ```
 
   Only flat string values are supported. It conflicts with `desire_attributes_json`.
-* `desire_attributes_json` - (Optional, Available since v1.295.0) The desired attributes in JSON format, which supports nested objects and arrays, such as the `SystemDisk` of an ECS instance. It has the same purpose as `desire_attributes` and conflicts with it. Here is a probably example when you get the price of an ECS instance:
+* `desire_attributes_json` - (Optional, String, Available since v1.295.0) The desired attributes in JSON format, which supports nested objects and arrays, such as the `SystemDisk` of an ECS instance. It has the same purpose as `desire_attributes` and conflicts with it. Here is a probably example when you get the price of an ECS instance:
 
   ```json
   {"InstanceType": "ecs.g7.large", "SystemDisk": {"Category": "cloud_essd"}}
   ```
 
-* `product` - (Required) The product Code represents the product to be operated. Currently supported products and resources can be queried at the following link: [supported-services-and-resource-types](https://help.aliyun.com/zh/cloud-control-api/product-overview/supported-services-and-resource-types).
-* `resource_code` - (Required) Resource Code, if there is a parent resource, split with `::`, such as VPC::VSwitch. The supported resource Code can be obtained from the following link: [supported-services-and-resource-types](https://help.aliyun.com/zh/cloud-control-api/product-overview/supported-services-and-resource-types).
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `product` - (Required, String) The product Code represents the product to be operated. Currently supported products and resources can be queried at the following link: [supported-services-and-resource-types](https://help.aliyun.com/zh/cloud-control-api/product-overview/supported-services-and-resource-types).
+* `resource_code` - (Required, String) Resource Code, if there is a parent resource, split with `::`, such as VPC::VSwitch. The supported resource Code can be obtained from the following link: [supported-services-and-resource-types](https://help.aliyun.com/zh/cloud-control-api/product-overview/supported-services-and-resource-types).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -94,12 +94,12 @@ The following attributes are exported in addition to the arguments listed above:
 
 The prices supports the following attributes:
 
-* `currency` - Currency. Value range: CNY: RMB. USD: USD. JPY: Japanese yen.
-* `discount_price` - Discount
+* `currency` - (String) Currency. Value range: CNY: RMB. USD: USD. JPY: Japanese yen.
+* `discount_price` - (Float) Discount
 * `module_details` - Pricing Module Price Details
-* `original_price` - Original Price
+* `original_price` - (Float) Original Price
 * `promotion_details` - Offer Details
-* `trade_price` - Preferential price
+* `trade_price` - (Float) Preferential price
 
 ---
 
@@ -107,12 +107,12 @@ The prices supports the following attributes:
 
 The module_details supports the following attributes:
 
-* `cost_after_discount` - Preferential price.
-* `invoice_discount` - Discount.
-* `module_code` - Valuation Module Identification.
-* `module_name` - Pricing Module Name.
-* `original_cost` - Original Price.
-* `price_type` - Price Type.
+* `cost_after_discount` - (Float) Preferential price.
+* `invoice_discount` - (Float) Discount.
+* `module_code` - (String) Valuation Module Identification.
+* `module_name` - (String) Pricing Module Name.
+* `original_cost` - (Float) Original Price.
+* `price_type` - (String) Price Type.
 
 ---
 
@@ -120,6 +120,6 @@ The module_details supports the following attributes:
 
 The promotion_details supports the following attributes:
 
-* `promotion_desc` - Offer Description.
-* `promotion_id` - Offer logo.
-* `promotion_name` - Offer Name.
+* `promotion_desc` - (String) Offer Description.
+* `promotion_id` - (Int) Offer logo.
+* `promotion_name` - (String) Offer Name.

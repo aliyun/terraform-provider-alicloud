@@ -109,7 +109,7 @@ data "alicloud_rocketmq_consumer_groups" "default" {
 The following arguments are supported:
 
 * `instance_id` - (Required, String) The ID of the RocketMQ 5.0 instance.
-* `ids` - (Optional, List) A list of consumer group IDs to filter results. When set to `[]`, no ID restriction is applied, every consumer group that matches the other filters is returned, and `ids` remains `[]` in state. When omitted, every matching consumer group is returned and `ids` contains the matched consumer group IDs.
+* `ids` - (Optional, Computed, List) A list of consumer group IDs to filter results. When set to `[]`, no ID restriction is applied, every consumer group that matches the other filters is returned, and `ids` remains `[]` in state. When omitted, every matching consumer group is returned and `ids` contains the matched consumer group IDs.
 * `filter` - (Optional, String) The keyword that the server uses to filter consumer groups. This value is sent to the server and is not applied on the provider side.
 * `name_regex` - (Optional, String) A regex string to filter results by consumer group ID. The filter is applied on the provider side after all pages are read.
 

@@ -49,7 +49,7 @@ resource "alicloud_max_compute_tenant_role_user_attachment" "default0" {
 
 The following arguments are supported:
 
-* `account_id` - (Optional, ForceNew, Computed) Account UID
+* `account_id` - (Optional, ForceNew, Computed, String) Account UID
 
 1. If the user is a primary account, the AccountId format is UID.
    Example: 200231703336555555
@@ -60,7 +60,7 @@ The following arguments are supported:
 3. If the user is a RAM role, the AccountId format is v4_UID.
    Example: v4_300007628597555555
 
-* `tenant_role` - (Optional, ForceNew, Computed) Tenant role. By default, admin and `super_administrator` are available. You can add more roles in the console.
+* `tenant_role` - (Optional, ForceNew, Computed, String) Tenant role. By default, admin and `super_administrator` are available. You can add more roles in the console.
 
 ## Attributes Reference
 

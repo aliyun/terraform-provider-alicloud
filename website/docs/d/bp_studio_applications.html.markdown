@@ -39,21 +39,21 @@ output "bp_studio_application_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Application IDs.
-* `name_regex` - (Optional) A regex string to filter results by Application name.
-* `keyword` - (Optional) The keyword of the Application.
-* `order_type` - (Optional) The order type of the Application. Valid values:
+* `ids` - (Optional, Computed, List)  A list of Application IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Application name.
+* `keyword` - (Optional, String) The keyword of the Application.
+* `order_type` - (Optional, Int) The order type of the Application. Valid values:
   - `1`: The update time of the Application.
   - `2`: The create time of the Application.
-* `resource_group_id` - (Optional) The ID of the resource group.
-* `status` - (Optional) The status of the Application. Valid values: `success`, `release`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `resource_group_id` - (Optional, String) The ID of the resource group.
+* `status` - (Optional, String) The status of the Application. Valid values: `success`, `release`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Application names.
+* `names` - (List) A list of Application names.
 * `applications` - A list of Cloud Architect Design Tools (BPStudio) Applications.
 
 ---
@@ -62,11 +62,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The applications supports the following attributes:
 
-* `id` - The ID of the Application.
-* `application_id` - The ID of the Application.
-* `application_name` - The name of the Application.
-* `resource_group_id` - The ID of the resource group.
-* `topo_url` - (Deprecated) The topo url of the Application.
-* `image_url` - The image url of the Application.
-* `create_time` - The creation time of the Application.
-* `status` - The status of the Application.
+* `id` - (String) The ID of the Application.
+* `application_id` - (String) The ID of the Application.
+* `application_name` - (String) The name of the Application.
+* `resource_group_id` - (String) The ID of the resource group.
+* `topo_url` - (Deprecated, String) The topo url of the Application.
+* `image_url` - (String) The image url of the Application.
+* `create_time` - (String) The creation time of the Application.
+* `status` - (String) The status of the Application.

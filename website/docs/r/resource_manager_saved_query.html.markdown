@@ -47,16 +47,16 @@ resource "alicloud_resource_manager_saved_query" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) Query Description.
-* `expression` - (Required) Query Expression.
-* `saved_query_name` - (Required) The name of the resource.
+* `description` - (Optional, String) Query Description.
+* `expression` - (Required, String) Query Expression.
+* `saved_query_name` - (Required, String) The name of the resource.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource.
+* `create_time` - (String) The creation time of the resource.
 
 ## Timeouts
 

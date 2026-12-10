@@ -121,9 +121,9 @@ resource "alicloud_cloud_storage_gateway_express_sync_share_attachment" "default
 
 The following arguments are supported:
 
-* `express_sync_id` - (Required, ForceNew) The ID of the ExpressSync.
-* `gateway_id` - (Required, ForceNew) The ID of the Gateway.
-* `share_name` - (Required, ForceNew) The name of the GatewayFileShare.
+* `express_sync_id` - (Required, ForceNew, String) The ID of the ExpressSync.
+* `gateway_id` - (Required, ForceNew, String) The ID of the Gateway.
+* `share_name` - (Required, ForceNew, String) The name of the GatewayFileShare.
 
   -> **NOTE:** When GatewayFileShare is associated with a speed sync group, its reverse synchronization function will be turned off by default.
 

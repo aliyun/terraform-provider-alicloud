@@ -59,25 +59,25 @@ The following arguments are supported:
 
 -> **NOTE:** `alicloud_hbr_nas_backup_plan` depends on the `alicloud_nas_file_system` and creates a mount point on the file system. If this dependency has not declared, the file system may not be deleted correctly.
 
-* `nas_backup_plan_name` - (Required) The name of the backup plan. 1~64 characters, the backup plan name of each data source type in a single warehouse required to be unique.
-* `vault_id` - (Required, ForceNew) The ID of Backup vault.
-* `retention` - (Required) Backup retention days, the minimum is 1.
-* `schedule` - (Required) Backup strategy. Optional format: `I|{startTime}|{interval}`. It means to execute a backup task every `{interval}` starting from `{startTime}`. The backup task for the elapsed time will not be compensated. If the last backup task has not completed yet, the next backup task will not be triggered.
+* `nas_backup_plan_name` - (Required, String) The name of the backup plan. 1~64 characters, the backup plan name of each data source type in a single warehouse required to be unique.
+* `vault_id` - (Required, ForceNew, String) The ID of Backup vault.
+* `retention` - (Required, String) Backup retention days, the minimum is 1.
+* `schedule` - (Required, String) Backup strategy. Optional format: `I|{startTime}|{interval}`. It means to execute a backup task every `{interval}` starting from `{startTime}`. The backup task for the elapsed time will not be compensated. If the last backup task has not completed yet, the next backup task will not be triggered.
   * `startTime` Backup start time, UNIX time seconds.
   * `interval` ISO8601 time interval. E.g: `PT1H` means one hour apart. `P1D` means one day apart.
-* `disabled` - (Optional) Whether to disable the backup task. Valid values: `true`, `false`.
-* `backup_type` - (Required, ForceNew) Backup type. Valid values: `COMPLETE`.
-* `file_system_id` - (Required, ForceNew) The File System ID of Nas.
-* `create_time` - (Optional, Deprecated) This field has been deprecated from provider version 1.153.0+. The creation time of NAS file system.
+* `disabled` - (Optional, Computed, Bool) Whether to disable the backup task. Valid values: `true`, `false`.
+* `backup_type` - (Required, ForceNew, String) Backup type. Valid values: `COMPLETE`.
+* `file_system_id` - (Required, ForceNew, String) The File System ID of Nas.
+* `create_time` - (Optional, Deprecated, String) This field has been deprecated from provider version 1.153.0+. The creation time of NAS file system.
 
   -> **NOTE:** The time format of the API adopts the ISO 8601, such as `2021-07-09T15:45:30CST` or `2021-07-09T07:45:30Z`.
-* `options` - (Optional) This parameter specifies whether to use Windows VSS to define a backup path.
-* `path` - (Required) List of backup path. Up to 65536 characters. e.g.`["/home", "/var"]`.
+* `options` - (Optional, String) This parameter specifies whether to use Windows VSS to define a backup path.
+* `path` - (Required, List) List of backup path. Up to 65536 characters. e.g.`["/home", "/var"]`.
 
   -> **NOTE:** You should at least specify a backup path, empty array not allowed here.
-* `cross_account_type` - (Optional, ForceNew, Computed, Available since v1.189.0) The type of the cross account backup. Valid values: `SELF_ACCOUNT`, `CROSS_ACCOUNT`.
-* `cross_account_user_id` - (Optional, ForceNew, Available since v1.189.0) The original account ID of the cross account backup managed by the current account.
-* `cross_account_role_name` - (Optional, ForceNew, Available since v1.189.0) The role name created in the original account RAM backup by the cross account managed by the current account.
+* `cross_account_type` - (Optional, ForceNew, Computed, String, Available since v1.189.0) The type of the cross account backup. Valid values: `SELF_ACCOUNT`, `CROSS_ACCOUNT`.
+* `cross_account_user_id` - (Optional, ForceNew, Int, Available since v1.189.0) The original account ID of the cross account backup managed by the current account.
+* `cross_account_role_name` - (Optional, ForceNew, String, Available since v1.189.0) The role name created in the original account RAM backup by the cross account managed by the current account.
 
 ## Attributes Reference
 

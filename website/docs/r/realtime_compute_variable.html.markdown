@@ -84,12 +84,12 @@ resource "alicloud_realtime_compute_variable" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of the variable.
-* `kind` - (Required, ForceNew) The kind of the variable. Valid values: `Clear`, `Encrypted`.
-* `name` - (Required, ForceNew) The name of the variable.
-* `namespace` - (Required, ForceNew) The name of the namespace.
-* `value` - (Required) The value of the variable.
-* `workspace` - (Required, ForceNew) The ID of the workspace.
+* `description` - (Optional, String) The description of the variable.
+* `kind` - (Required, ForceNew, String) The kind of the variable. Valid values: `Clear`, `Encrypted`.
+* `name` - (Required, ForceNew, String) The name of the variable.
+* `namespace` - (Required, ForceNew, String) The name of the namespace.
+* `value` - (Required, String) The value of the variable.
+* `workspace` - (Required, ForceNew, String) The ID of the workspace.
 
 ## Attributes Reference
 

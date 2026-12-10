@@ -32,10 +32,10 @@ output "storage_bundle_id" {
 
 The following arguments are supported:
 
-* `backend_bucket_region_id` - (Required) The region id of the backend bucket.
-* `ids` - (Optional, Computed) A list of Storage Bundle IDs.
-* `name_regex` - (Optional) A regex string to filter results by Storage Bundle name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `backend_bucket_region_id` - (Required, String) The region id of the backend bucket.
+* `ids` - (Optional, Computed, List) A list of Storage Bundle IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Storage Bundle name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `page_number` - (Optional) Page number.
 * `page_size` - (Optional) Page size. Default to `50`.
 
@@ -43,8 +43,8 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Storage Bundle IDs.
-* `names` - A list of Storage Bundle names.
+* `ids` - (List) A list of Storage Bundle IDs.
+* `names` - (List) A list of Storage Bundle names.
 * `total_count` - Total count of Storage Bundle.
 * `bundles` - A list of Cloud Storage Gateway Storage Bundles.
 
@@ -54,9 +54,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The bundles supports the following attributes:
 
-* `description` - Storage Bundle description.
-* `location` - Storage Bundle location.
-* `id` - The ID of the Storage Bundle.
-* `storage_bundle_id` - The ID of the Storage Bundle.
-* `storage_bundle_name` - The name of the Storage Bundle.
-* `create_time` - Storage Bundle created time.
+* `description` - (String) Storage Bundle description.
+* `location` - (String) Storage Bundle location.
+* `id` - (String) The ID of the Storage Bundle.
+* `storage_bundle_id` - (String) The ID of the Storage Bundle.
+* `storage_bundle_name` - (String) The name of the Storage Bundle.
+* `create_time` - (String) Storage Bundle created time.

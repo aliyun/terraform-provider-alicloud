@@ -25,7 +25,7 @@ data "alicloud_vpn_gateway_zones" "default" {
 
 The following arguments are supported:
 
-* `spec` - (Required) Bandwidth specification.-If an IPsec connection is bound to a VPN gateway instance, this parameter indicates the Bandwidth specification of the VPN gateway instance.-If an IPsec connection is bound to a forwarding router, this parameter indicates the bandwidth that you expect the IPsec connection to support.Different bandwidth specifications may affect the zone information that is found. Value:
+* `spec` - (Required, String) Bandwidth specification.-If an IPsec connection is bound to a VPN gateway instance, this parameter indicates the Bandwidth specification of the VPN gateway instance.-If an IPsec connection is bound to a forwarding router, this parameter indicates the bandwidth that you expect the IPsec connection to support.Different bandwidth specifications may affect the zone information that is found. Value:
   - `5M`
   - `10M`
   - `20M`
@@ -34,14 +34,14 @@ The following arguments are supported:
   - `200M`
   - `500M`
   - `1000M`
-* `ids` - (Optional, Computed) A list of Zone IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Zone IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Zone IDs.
+* `ids` - (List) A list of Zone IDs.
 * `zones` - A list of Zone Entries.
 
 ---
@@ -50,5 +50,5 @@ The following attributes are exported in addition to the arguments listed above:
 
 The zones supports the following attributes:
 
-* `zone_id` - The zone ID.
-* `zone_name` - The zone name.
+* `zone_id` - (String) The zone ID.
+* `zone_name` - (String) The zone name.

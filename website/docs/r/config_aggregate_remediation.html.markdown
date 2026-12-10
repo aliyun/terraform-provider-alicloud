@@ -104,23 +104,23 @@ resource "alicloud_config_aggregate_remediation" "default" {
 
 The following arguments are supported:
 
-* `aggregator_id` - (Required, ForceNew) The account Group ID.
+* `aggregator_id` - (Required, ForceNew, String) The account Group ID.
 For more information about how to obtain the account group ID, see [ListAggregators](~~ 255797 ~~).
-* `config_rule_id` - (Required, ForceNew) The rule ID.
+* `config_rule_id` - (Required, ForceNew, String) The rule ID.
 For more information about how to obtain the rule ID, see [ListAggregateConfigRules].
-* `invoke_type` - (Required) Correction of execution mode. Value:
+* `invoke_type` - (Required, String) Correction of execution mode. Value:
   - NON_EXECUTION: Not executed.
   - AUTO_EXECUTION: Automatically executed.
   - MANUAL_EXECUTION: Execute manually.
   - NOT_CONFIG: Not set.
-* `remediation_origin_params` - (Required) Correct the parameters of the settings.
+* `remediation_origin_params` - (Required, String) Correct the parameters of the settings.
 For more information about how to obtain the parameters of remediation settings, see the `Template definition` parameter in [ListRemediationTemplates](~~ 416781 ~~).
-* `remediation_source_type` - (Optional, ForceNew) The source of the template to perform the correction. Value:
+* `remediation_source_type` - (Optional, ForceNew, String) The source of the template to perform the correction. Value:
   - ALIYUN (default): Official website template.
   - CUSTOM: CUSTOM template.
   - NONE: NONE.
-* `remediation_template_id` - (Required) The ID of the correction template.
-* `remediation_type` - (Required, ForceNew) Remediation type. Value:
+* `remediation_template_id` - (Required, String) The ID of the correction template.
+* `remediation_type` - (Required, ForceNew, String) Remediation type. Value:
   - OOS: Operation and maintenance orchestration (Template correction).
   - FC: Function Compute (custom correction).
 
@@ -129,7 +129,7 @@ For more information about how to obtain the parameters of remediation settings,
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<aggregator_id>:<remediation_id>`.
-* `remediation_id` - Multi-account remediation ID
+* `remediation_id` - (String) Multi-account remediation ID
 
 ## Timeouts
 

@@ -39,18 +39,18 @@ output "cen_traffic_marking_policy_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Traffic Marking Policy IDs.
-* `name_regex` - (Optional) A regex string to filter results by Traffic Marking Policy name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the resource.  Valid values: `Active`, `Creating`, `Deleting`, `Updating`.
-* `description` - (Optional) The traffic marking policy description.
-* `transit_router_id` - (Required) The ID of the transit router.
+* `ids` - (Optional, Computed, List)  A list of Traffic Marking Policy IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Traffic Marking Policy name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the resource.  Valid values: `Active`, `Creating`, `Deleting`, `Updating`.
+* `description` - (Optional, String) The traffic marking policy description.
+* `transit_router_id` - (Required, String) The ID of the transit router.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Traffic Marking Policy names.
+* `names` - (List) A list of Traffic Marking Policy names.
 * `policies` - A list of Cen Traffic Marking Policies.
 
 ---
@@ -59,11 +59,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The policies supports the following attributes:
 
-* `description` - The description of the Traffic Marking Policy.
-* `id` - The ID of the resource. The value is formatted `<transit_router_id>:<traffic_marking_policy_id>`.
-* `marking_dscp` - The DSCP(Differentiated Services Code Point) of the Traffic Marking Policy.
-* `priority` - The Priority of the Traffic Marking Policy.
-* `transit_router_id` - The ID of the transit router.
-* `status` - The status of the resource.
-* `traffic_marking_policy_id` - The ID of the Traffic Marking Policy.
-* `traffic_marking_policy_name` - The name of the Traffic Marking Policy.
+* `description` - (String) The description of the Traffic Marking Policy.
+* `id` - (String) The ID of the resource. The value is formatted `<transit_router_id>:<traffic_marking_policy_id>`.
+* `marking_dscp` - (Int) The DSCP(Differentiated Services Code Point) of the Traffic Marking Policy.
+* `priority` - (Int) The Priority of the Traffic Marking Policy.
+* `transit_router_id` - (String) The ID of the transit router.
+* `status` - (String) The status of the resource.
+* `traffic_marking_policy_id` - (String) The ID of the Traffic Marking Policy.
+* `traffic_marking_policy_name` - (String) The name of the Traffic Marking Policy.

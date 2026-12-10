@@ -82,10 +82,10 @@ resource "alicloud_fnf_execution" "default" {
 
 The following arguments are supported:
 
-* `execution_name` - (Required, ForceNew) The name of the execution.
-* `flow_name` - (Required, ForceNew) The name of the flow.
-* `input` - (Optional, ForceNew) The Input information for this execution.
-* `status` - (Optional, Computed) The status of the resource. Valid values: `Stopped`.
+* `execution_name` - (Required, ForceNew, String) The name of the execution.
+* `flow_name` - (Required, ForceNew, String) The name of the flow.
+* `input` - (Optional, ForceNew, String) The Input information for this execution.
+* `status` - (Optional, Computed, String) The status of the resource. Valid values: `Stopped`.
 
 ## Attributes Reference
 

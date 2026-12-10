@@ -44,7 +44,7 @@ func DataSourceCloudFirewallControlPolicies() *schema.Resource {
 			"proto": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: validators.StringInSlice([]string{"TCP", " UDP", "ANY", "ICMP"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"TCP", "UDP", "ANY", "ICMP"}, false),
 			},
 			"source": {
 				Type:     schema.TypeString,

@@ -125,18 +125,18 @@ resource "alicloud_vpn_gateway_vco_route" "default" {
 
 The following arguments are supported:
 
-* `weight` - (Required, ForceNew) The weight value of the destination route. Valid values: `0`, `100`.
-* `next_hop` - (Required, ForceNew) The next hop of the destination route.
-* `vpn_connection_id` - (Required, ForceNew) The id of the vpn attachment.
-* `route_dest` - (Required, ForceNew) The destination network segment of the destination route.
-* `overlay_mode` - (Optional, ForceNew, Available since v1.235.0) The tunneling protocol. Set the value to Ipsec, which specifies the IPsec tunneling protocol.
+* `weight` - (Required, ForceNew, Int) The weight value of the destination route. Valid values: `0`, `100`.
+* `next_hop` - (Required, ForceNew, String) The next hop of the destination route.
+* `vpn_connection_id` - (Required, ForceNew, String) The id of the vpn attachment.
+* `route_dest` - (Required, ForceNew, String) The destination network segment of the destination route.
+* `overlay_mode` - (Optional, ForceNew, String, Available since v1.235.0) The tunneling protocol. Set the value to Ipsec, which specifies the IPsec tunneling protocol.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Vco Route. The value formats as `<vpn_connection_id>:<route_dest>:<next_hop>:<weight>`.
-* `status` - The status of the vpn route entry.
+* `status` - (String) The status of the vpn route entry.
 
 ## Timeouts
 

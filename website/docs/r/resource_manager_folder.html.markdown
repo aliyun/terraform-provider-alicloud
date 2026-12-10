@@ -69,7 +69,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - (Available since v1.259.0) The time when the folder was created.
+* `create_time` - (String, Available since v1.259.0) The time when the folder was created.
 
 ## Timeouts
 

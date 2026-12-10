@@ -30,20 +30,20 @@ output "alicloud_eflo_vpd_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
-* `resource_group_id` - (Optional) The Resource group id
-* `status` - (Optional) The Vpd status. Valid values: `Available`, `Not Available`, `Executing`, `Deleting`,
-* `vpd_id` - (Optional) The id of the vpd.
-* `vpd_name` - (Optional) The Name of the VPD.
-* `ids` - (Optional, Computed) A list of Vpd IDs.
-* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `resource_group_id` - (Optional, String) The Resource group id
+* `status` - (Optional, String) The Vpd status. Valid values: `Available`, `Not Available`, `Executing`, `Deleting`,
+* `vpd_id` - (Optional, String) The id of the vpd.
+* `vpd_name` - (Optional, String) The Name of the VPD.
+* `ids` - (Optional, Computed, List) A list of Vpd IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Group Metric Rule name.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
-* `ids` - A list of Vpd IDs.
-* `names` - A list of name of Vpds.
+* `ids` - (List) A list of Vpd IDs.
+* `names` - (List) A list of name of Vpds.
 * `vpds` - A list of Vpd Entries.
 
 ---
@@ -52,11 +52,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The vpds supports the following attributes:
 
-* `cidr` - CIDR network segment
-* `create_time` - The creation time of the resource
-* `gmt_modified` - Modification time
-* `id` - The id of the vpd.
-* `resource_group_id` - Resource group id
-* `status` - The Vpd status.
-* `vpd_id` - The id of the vpd.
-* `vpd_name` - The Name of the VPD.
+* `cidr` - (String) CIDR network segment
+* `create_time` - (String) The creation time of the resource
+* `gmt_modified` - (String) Modification time
+* `id` - (String) The id of the vpd.
+* `resource_group_id` - (String) Resource group id
+* `status` - (String) The Vpd status.
+* `vpd_id` - (String) The id of the vpd.
+* `vpd_name` - (String) The Name of the VPD.

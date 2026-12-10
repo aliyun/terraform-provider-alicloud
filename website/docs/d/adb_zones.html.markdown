@@ -24,14 +24,14 @@ data "alicloud_adb_zones" "zones_ids" {}
 
 The following arguments are supported:
 
-* `multi` - (Optional) Indicate whether the zones can be used in a multi AZ configuration. Default to `false`. Multi AZ is usually used to launch ADB instances.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `multi` - (Optional, Bool) Indicate whether the zones can be used in a multi AZ configuration. Default to `false`. Multi AZ is usually used to launch ADB instances.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of zone IDs.
+* `ids` - (List) A list of zone IDs.
 * `zones` - A list of availability zones.
 
 ---
@@ -40,5 +40,5 @@ The following attributes are exported in addition to the arguments listed above:
 
 The zones supports the following attributes:
 
-* `id` - ID of the zone.
-* `multi_zone_ids` - A list of zone ids in which the multi zone.
+* `id` - (String) ID of the zone.
+* `multi_zone_ids` - (List) A list of zone ids in which the multi zone.

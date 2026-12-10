@@ -44,14 +44,14 @@ resource "alicloud_direct_mail_domain" "example" {
 
 The following arguments are supported:
 
-* `domain_name` - (Required, ForceNew) Domain, length `1` to `50`, including numbers or capitals or lowercase letters or `.` or `-`
+* `domain_name` - (Required, ForceNew, String) Domain, length `1` to `50`, including numbers or capitals or lowercase letters or `.` or `-`
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Domain.
-* `status` - The status of the domain name. Valid values:`0` to `4`. `0`:Available, Passed. `1`: Unavailable, No passed. `2`: Available, cname no passed, icp no passed. `3`: Available, icp no passed. `4`: Available, cname no passed.
+* `status` - (String) The status of the domain name. Valid values:`0` to `4`. `0`:Available, Passed. `1`: Unavailable, No passed. `2`: Available, cname no passed, icp no passed. `3`: Available, icp no passed. `4`: Available, cname no passed.
 
 ## Import
 

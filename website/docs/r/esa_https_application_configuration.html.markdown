@@ -61,50 +61,50 @@ resource "alicloud_esa_https_application_configuration" "default" {
 
 The following arguments are supported:
 
-* `alt_svc` - (Optional) Function switch, default off. Value range:
+* `alt_svc` - (Optional, String) Function switch, default off. Value range:
   - `on`: on.
   - `off`: off.
-* `alt_svc_clear` - (Optional) Alt-Svc whether The header contains the clear parameter. This parameter is disabled by default. Value range:
+* `alt_svc_clear` - (Optional, String) Alt-Svc whether The header contains the clear parameter. This parameter is disabled by default. Value range:
   - `on`: on.
   - `off`: off.
-* `alt_svc_ma` - (Optional) The effective time of the Alt-Svc, in seconds. The default value is 86400 seconds.
-* `alt_svc_persist` - (Optional) Alt-Svc whether The header contains the persist parameter. This parameter is disabled by default. Value range:
+* `alt_svc_ma` - (Optional, String) The effective time of the Alt-Svc, in seconds. The default value is 86400 seconds.
+* `alt_svc_persist` - (Optional, String) Alt-Svc whether The header contains the persist parameter. This parameter is disabled by default. Value range:
   - `on`: on.
   - `off`: off.
-* `hsts` - (Optional) Whether to enable HSTS. It is disabled by default. Value range:
+* `hsts` - (Optional, String) Whether to enable HSTS. It is disabled by default. Value range:
   - `on`: on.
   - `off`: off.
-* `hsts_include_subdomains` - (Optional) Whether to include subdomains in HSTS is disabled by default. Value range:
+* `hsts_include_subdomains` - (Optional, String) Whether to include subdomains in HSTS is disabled by default. Value range:
   - `on`: on.
   - `off`: off.
-* `hsts_max_age` - (Optional) The expiration time of HSTS, in seconds.
-* `hsts_preload` - (Optional) Whether to enable HSTS preloading. It is disabled by default. Value range:
+* `hsts_max_age` - (Optional, String) The expiration time of HSTS, in seconds.
+* `hsts_preload` - (Optional, String) Whether to enable HSTS preloading. It is disabled by default. Value range:
   - `on`: on.
   - `off`: off.
-* `https_force` - (Optional) Whether to enable forced HTTPS. It is disabled by default. Value range:
+* `https_force` - (Optional, String) Whether to enable forced HTTPS. It is disabled by default. Value range:
   - `on`: on.
   - `off`: off.
-* `https_force_code` - (Optional) Forced HTTPS jump status code, value range:
+* `https_force_code` - (Optional, String) Forced HTTPS jump status code, value range:
   - `301`
   - `302`
   - `307`
   - `308`
-* `https_no_sni_deny` - (Optional, Available since v1.262.1) Whether to enable to reject TLS handshake requests without SNI. This parameter is disabled by default. Value range:
+* `https_no_sni_deny` - (Optional, String, Available since v1.262.1) Whether to enable to reject TLS handshake requests without SNI. This parameter is disabled by default. Value range:
   - `on`: open.
   - `off`: off.
-* `https_sni_verify` - (Optional, Available since v1.262.1) Whether to enable SNI verification. It is disabled by default. Value range:
+* `https_sni_verify` - (Optional, String, Available since v1.262.1) Whether to enable SNI verification. It is disabled by default. Value range:
   - `on`: open.
   - `off`: off.
-* `https_sni_whitelist` - (Optional, Available since v1.262.1) Specifies the list of allowed SNI whitelists, separated by spaces.
-* `rule` - (Optional) Rule content, using conditional expressions to match user requests. When adding global configuration, this parameter does not need to be set. There are two usage scenarios:
+* `https_sni_whitelist` - (Optional, String, Available since v1.262.1) Specifies the list of allowed SNI whitelists, separated by spaces.
+* `rule` - (Optional, String) Rule content, using conditional expressions to match user requests. When adding global configuration, this parameter does not need to be set. There are two usage scenarios:
   - Match all incoming requests: value set to true
   - Match specified request: Set the value to a custom expression, for example: (http.host eq \"video.example.com\")
-* `rule_enable` - (Optional) Rule switch. When adding global configuration, this parameter does not need to be set. Value range:
+* `rule_enable` - (Optional, String) Rule switch. When adding global configuration, this parameter does not need to be set. Value range:
   - `on`: open.
   - `off`: close.
-* `rule_name` - (Optional) Rule name. When adding global configuration, this parameter does not need to be set.
+* `rule_name` - (Optional, String) Rule name. When adding global configuration, this parameter does not need to be set.
 * `sequence` - (Optional, Computed, Int, Available since v1.262.1) The rule execution order prioritizes lower numerical values. It is only applicable when setting or modifying the order of individual rule configurations.
-* `site_id` - (Required, ForceNew) The site ID, which can be obtained by calling the ListSites API.
+* `site_id` - (Required, ForceNew, String) The site ID, which can be obtained by calling the ListSites API.
 * `site_version` - (Optional, ForceNew, Int) The version number of the site configuration. For sites that have enabled configuration version management, this parameter can be used to specify the effective version of the configuration site, which defaults to `version` 0.
 
 ## Attributes Reference
@@ -112,7 +112,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<config_id>`.
-* `config_id` - Config Id
+* `config_id` - (Int) Config Id
 
 ## Timeouts
 

@@ -151,41 +151,41 @@ EOF
 
 The following arguments are supported:
 
-* `account` - (Optional) The name of the database account.
-* `consistency` - (Optional) The delivery guarantee setting.
+* `account` - (Optional, String) The name of the database account.
+* `consistency` - (Optional, String) The delivery guarantee setting.
 
   Valid values:
 
   - ATLEAST
   - EXACTLY
-* `db_instance_id` - (Required, ForceNew) The instance ID.
-* `data_source_id` - (Required, ForceNew) The data source ID.
+* `db_instance_id` - (Required, ForceNew, String) The instance ID.
+* `data_source_id` - (Required, ForceNew, String) The data source ID.
 * `dest_columns` - (Optional, List) Target Field
-* `dest_database` - (Optional) The name of the destination database.
-* `dest_schema` - (Optional) Target Schema
-* `dest_table` - (Optional) The name of the destination table.
+* `dest_database` - (Optional, String) The name of the destination database.
+* `dest_schema` - (Optional, String) Target Schema
+* `dest_table` - (Optional, String) The name of the destination table.
 * `error_limit_count` - (Optional, Int) The number of allowed error rows. Write failures occur when Kafka data does not match the destination table in AnalyticDB for PostgreSQL. If the specified value is exceeded, the job fails.
-* `fallback_offset` - (Optional) Automatic offset reset
-* `group_name` - (Optional) Group Name
-* `job_config` - (Optional) The YAML configuration file of the job. This parameter must be specified when Mode is set to professional.
-* `job_description` - (Optional) The description of the job.
-* `job_name` - (Required, ForceNew) The name of the job.
+* `fallback_offset` - (Optional, String) Automatic offset reset
+* `group_name` - (Optional, String) Group Name
+* `job_config` - (Optional, String) The YAML configuration file of the job. This parameter must be specified when Mode is set to professional.
+* `job_description` - (Optional, String) The description of the job.
+* `job_name` - (Required, ForceNew, String) The name of the job.
 * `match_columns` - (Optional, List) Match Field
-* `mode` - (Optional, ForceNew) The configuration mode. Valid values:
+* `mode` - (Optional, ForceNew, String) The configuration mode. Valid values:
 
   1. basic: In basic mode, you must configure the configuration parameters.
 
   2. professional: In professional mode, you can submit a YAML configuration file.
-* `password` - (Optional) The password of the database account.
+* `password` - (Optional, String) The password of the database account.
 * `src_columns` - (Optional, List) Source Field
-* `try_run` - (Optional) Specifies whether to test the real-time job. Valid values:
+* `try_run` - (Optional, Bool) Specifies whether to test the real-time job. Valid values:
 
   - true
   - false
 
   Default value: `false`.
 * `update_columns` - (Optional, List) Update Field
-* `write_mode` - (Optional) The write mode.
+* `write_mode` - (Optional, String) The write mode.
 
   Valid values:
 
@@ -198,9 +198,9 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<db_instance_id>:<job_id>`.
-* `create_time` - The creation time of the resource
-* `job_id` - The job ID.
-* `status` - Service status, value:
+* `create_time` - (String) The creation time of the resource
+* `job_id` - (String) The job ID.
+* `status` - (String) Service status, value:
 
 ## Timeouts
 

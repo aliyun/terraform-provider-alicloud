@@ -40,24 +40,24 @@ resource "alicloud_cms_contact" "default" {
 
 The following arguments are supported:
 
-* `name` - (Required) The name of the contact.
-* `email` - (Optional, Sensitive) The email address of the contact. The value is not reconciled from the API, so the configured value is authoritative and out-of-band changes are not detectable. Removing the argument clears the stored address on update.
-* `phone` - (Optional, Sensitive) The phone number of the contact. Only Chinese mainland phone numbers are currently supported. The value is not reconciled from the API, so the configured value is authoritative and out-of-band changes are not detectable. Removing the argument clears the stored number on update.
-* `phone_code` - (Optional, Sensitive) The country code of the phone number, such as `0086`. The value is not reconciled from the API, so the configured value is authoritative and out-of-band changes are not detectable. Removing the argument clears the stored country code on update.
-* `lang` - (Optional) The language of the notification messages sent to the contact. Valid values: `zh_CN`, `en_US`. Removing the argument keeps the language unchanged: the API rejects an empty language, so the value cannot be cleared.
-* `im_user_ids` - (Optional, Sensitive) The IM user IDs of the contact. The map key is the IM type, such as `DING` or `WEIXIN`, and the value is the corresponding user ID. The bindings are not reconciled from the API, so the configured value is authoritative and out-of-band changes are not detectable. Configure an empty map (`{}`) to clear all IM bindings on update; removing the argument leaves the stored bindings unchanged.
-* `workspace` - (Optional, ForceNew) The name of the CMS workspace the contact belongs to. Omit it to use the default workspace of the account; an empty string is rejected. The value is immutable after creation, and the state keeps the workspace ListContacts reports — the account default workspace name for an unconfigured contact — so an imported contact converges.
+* `name` - (Required, String) The name of the contact.
+* `email` - (Optional, Sensitive, String) The email address of the contact. The value is not reconciled from the API, so the configured value is authoritative and out-of-band changes are not detectable. Removing the argument clears the stored address on update.
+* `phone` - (Optional, Sensitive, String) The phone number of the contact. Only Chinese mainland phone numbers are currently supported. The value is not reconciled from the API, so the configured value is authoritative and out-of-band changes are not detectable. Removing the argument clears the stored number on update.
+* `phone_code` - (Optional, Sensitive, String) The country code of the phone number, such as `0086`. The value is not reconciled from the API, so the configured value is authoritative and out-of-band changes are not detectable. Removing the argument clears the stored country code on update.
+* `lang` - (Optional, Computed, String) The language of the notification messages sent to the contact. Valid values: `zh_CN`, `en_US`. Removing the argument keeps the language unchanged: the API rejects an empty language, so the value cannot be cleared.
+* `im_user_ids` - (Optional, Computed, Sensitive, Map) The IM user IDs of the contact. The map key is the IM type, such as `DING` or `WEIXIN`, and the value is the corresponding user ID. The bindings are not reconciled from the API, so the configured value is authoritative and out-of-band changes are not detectable. Configure an empty map (`{}`) to clear all IM bindings on update; removing the argument leaves the stored bindings unchanged.
+* `workspace` - (Optional, ForceNew, Computed, String) The name of the CMS workspace the contact belongs to. Omit it to use the default workspace of the account; an empty string is rejected. The value is immutable after creation, and the state keeps the workspace ListContacts reports — the account default workspace name for an unconfigured contact — so an imported contact converges.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource. Same as `contact_id`.
-* `contact_id` - The ID of the contact, returned by CreateContact.
-* `group_list` - The names of the contact groups the contact belongs to. The membership is managed by the contact group resources.
-* `email_verify` - Whether the email address of the contact has been verified.
-* `phone_verify` - Whether the phone number of the contact has been verified.
-* `update_time` - The last update time of the contact, in `yyyy-MM-dd HH:mm:ss` format.
+* `contact_id` - (String) The ID of the contact, returned by CreateContact.
+* `group_list` - (List) The names of the contact groups the contact belongs to. The membership is managed by the contact group resources.
+* `email_verify` - (Bool) Whether the email address of the contact has been verified.
+* `phone_verify` - (Bool) Whether the phone number of the contact has been verified.
+* `update_time` - (String) The last update time of the contact, in `yyyy-MM-dd HH:mm:ss` format.
 
 ## Import
 

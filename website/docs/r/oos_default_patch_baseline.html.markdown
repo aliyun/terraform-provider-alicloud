@@ -43,14 +43,14 @@ resource "alicloud_oos_default_patch_baseline" "default" {
 
 The following arguments are supported:
 
-* `patch_baseline_name` - (Required, ForceNew) The name of the patch baseline.
+* `patch_baseline_name` - (Required, ForceNew, String) The name of the patch baseline.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above.
-* `patch_baseline_id` - The ID of the patch baseline.
+* `patch_baseline_id` - (String) The ID of the patch baseline.
 
 ## Timeouts
 

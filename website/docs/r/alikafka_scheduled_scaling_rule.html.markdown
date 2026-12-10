@@ -98,18 +98,18 @@ The following arguments are supported:
   -`true`: Enables the policy.
   -`false`: Disables the policy.
 * `first_scheduled_time` - (Required, ForceNew, Int) The time when the scheduled policy starts to execute.
-* `instance_id` - (Required, ForceNew) The instance ID.
-* `repeat_type` - (Optional, ForceNew) When `schedule_type` is `repeat`, the parameter is required. Valid values:
+* `instance_id` - (Required, ForceNew, String) The instance ID.
+* `repeat_type` - (Optional, ForceNew, String) When `schedule_type` is `repeat`, the parameter is required. Valid values:
   -`Daily`: Daily scheduled task.
   -`Weekly`: Weekly scheduled task.
 * `reserved_pub_flow` - (Required, ForceNew, Int) The scheduled elastic reserved production specification (unit: MB/s).
 * `reserved_sub_flow` - (Required, ForceNew, Int) The scheduled elastic reserved consumption specification (unit: MB/s).
-* `rule_name` - (Required, ForceNew) The name of the scheduled policy rule.
-* `schedule_type` - (Required, ForceNew) The schedule type. Valid values:
+* `rule_name` - (Required, ForceNew, String) The name of the scheduled policy rule.
+* `schedule_type` - (Required, ForceNew, String) The schedule type. Valid values:
   - `at`: Scheduled only once.
   - `repeat`: Scheduled repeatedly.
-* `time_zone` - (Required, ForceNew) The time zone (Coordinated Universal Time).
-* `weekly_types` - (Optional, ForceNew, List) The weekly types. Supports execution on multiple days. When `repeat_type` is set to `Weekly`, you need to input this parameter. Valid values: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`.
+* `time_zone` - (Required, ForceNew, String) The time zone (Coordinated Universal Time).
+* `weekly_types` - (Optional, ForceNew, Set) The weekly types. Supports execution on multiple days. When `repeat_type` is set to `Weekly`, you need to input this parameter. Valid values: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`.
 
 ## Attributes Reference
 

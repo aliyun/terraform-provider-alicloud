@@ -119,16 +119,16 @@ You can resume managing the instance refresh via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `scaling_group_id` - (Required, ForceNew) The ID of the scaling group.
-* `min_healthy_percentage` - (Optional, ForceNew) The percentage of instances that must be healthy in the scaling group during the instance refresh. The value is a percentage of the scaling group's capacity.
-* `max_healthy_percentage` - (Optional, ForceNew) The percentage by which the number of instances in the scaling group can exceed the group's capacity during the instance refresh.
-* `desired_configuration_image_id` - (Optional, ForceNew) The ID of the image file. This is the image resource used for automatic instance creation.
-* `desired_configuration_launch_template_id` - (Optional, ForceNew) The ID of the launch template. The scaling group uses this template to obtain launch configuration information.
-* `desired_configuration_launch_template_version` - (Optional, ForceNew) The version of the launch template.
+* `scaling_group_id` - (Required, ForceNew, String) The ID of the scaling group.
+* `min_healthy_percentage` - (Optional, ForceNew, Computed, Int) The percentage of instances that must be healthy in the scaling group during the instance refresh. The value is a percentage of the scaling group's capacity.
+* `max_healthy_percentage` - (Optional, ForceNew, Computed, Int) The percentage by which the number of instances in the scaling group can exceed the group's capacity during the instance refresh.
+* `desired_configuration_image_id` - (Optional, ForceNew, String) The ID of the image file. This is the image resource used for automatic instance creation.
+* `desired_configuration_launch_template_id` - (Optional, ForceNew, String) The ID of the launch template. The scaling group uses this template to obtain launch configuration information.
+* `desired_configuration_launch_template_version` - (Optional, ForceNew, String) The version of the launch template.
 * `desired_configuration_launch_template_overrides` - (Optional, ForceNew) The instance type information in the launch template overrides. See [`desired_configuration_launch_template_overrides`](#desired_configuration_launch_template_overrides) below for details.
 * `desired_configuration_containers` - (Optional, ForceNew) The list of containers in the instance. See [`desired_configuration_containers`](#desired_configuration_containers) below for details.
-* `skip_matching` - (Optional, ForceNew) Indicates whether to skip instances that match the desired configuration.
-* `status` - (Optional) The current status of the instance refresh task. Possible values:
+* `skip_matching` - (Optional, ForceNew, Computed, Bool) Indicates whether to skip instances that match the desired configuration.
+* `status` - (Optional, Computed, String) The current status of the instance refresh task. Possible values:
   - Pending: The instance refresh task is created and waiting to be scheduled.
   - InProgress: The instance refresh task is in progress.
   - Paused: The instance refresh task is paused.
@@ -141,7 +141,7 @@ The following arguments are supported:
   - RollbackFailed: The rollback of the instance refresh task failed.
   - Cancelled:  The instance refresh task is canceled. Set Cancelled to cancel the instance refresh task.
 * `checkpoints` - (Optional, ForceNew) The checkpoints for the refresh task. The task automatically pauses for the duration specified by CheckpointPauseTime when the percentage of new instances reaches a specified value. See [`checkpoints`](#checkpoints) below for details.
-* `checkpoint_pause_time` - (Optional, ForceNew) The duration of the pause when the task reaches a checkpoint. Unit: minutes.
+* `checkpoint_pause_time` - (Optional, ForceNew, Computed, Int) The duration of the pause when the task reaches a checkpoint. Unit: minutes.
 
 ---
 
@@ -149,7 +149,7 @@ The following arguments are supported:
 
 The desired_configuration_launch_template_overrides supports the following:
 
-* `instance_type` - (Optional) The specified instance type, which overwrites the instance type in the launch template.
+* `instance_type` - (Optional, String) The specified instance type, which overwrites the instance type in the launch template.
 
 ---
 
@@ -157,10 +157,10 @@ The desired_configuration_launch_template_overrides supports the following:
 
 The desired_configuration_containers supports the following:
 
-* `name` - (Optional, ForceNew) The custom name of the container.
-* `image` - (Optional, ForceNew) The container image.
-* `commands` - (Optional, ForceNew) The container startup command.
-* `args` - (Optional, ForceNew) The arguments for the container startup command.
+* `name` - (Optional, ForceNew, String) The custom name of the container.
+* `image` - (Optional, ForceNew, String) The container image.
+* `commands` - (Optional, ForceNew, List) The container startup command.
+* `args` - (Optional, ForceNew, List) The arguments for the container startup command.
 * `environment_vars` - (Optional, ForceNew) Information about the environment variables. See [`environment_vars`](#desired_configuration_containers-environment_vars) below for details.
 
 ---
@@ -169,7 +169,7 @@ The desired_configuration_containers supports the following:
 
 The checkpoints supports the following:
 
-* `percentage` - (Optional) The percentage of new instances out of the total instances in the scaling group. The task automatically pauses when this percentage is reached.
+* `percentage` - (Optional, Int) The percentage of new instances out of the total instances in the scaling group. The task automatically pauses when this percentage is reached.
 
 ---
 
@@ -177,9 +177,9 @@ The checkpoints supports the following:
 
 The environment_vars supports the following:
 
-* `key` - (Optional) The name of the environment variable.
-* `value` - (Optional) The value of the environment variable.
-* `field_ref_field_path` - (Optional) This parameter is not available for use.
+* `key` - (Optional, String) The name of the environment variable.
+* `value` - (Optional, Computed, String) The value of the environment variable.
+* `field_ref_field_path` - (Optional, String) This parameter is not available for use.
 
 ## Attributes Reference
 

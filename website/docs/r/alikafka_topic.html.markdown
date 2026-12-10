@@ -99,7 +99,7 @@ The following arguments are supported:
 * `compact_topic` - (Optional, ForceNew, Bool) The cleanup policy for the topic. This parameter is available only if you set the storage engine of the topic to Local storage. Valid values:
   - false: The delete cleanup policy is used.
   - true: The compact cleanup policy is used.
-* `configs` - (Optional, String, Available since v1.262.1) The advanced configurations of the topic, as a JSON encoded object. The service carries every value as a string; a value declared as a number or a boolean is compared through its literal text, so it matches the string the service reports for it. The keys the service accepts and their value ranges depend on the instance:
+* `configs` - (Optional, Computed, String, Available since v1.262.1) The advanced configurations of the topic, as a JSON encoded object. The service carries every value as a string; a value declared as a number or a boolean is compared through its literal text, so it matches the string the service reports for it. The keys the service accepts and their value ranges depend on the instance:
   - Serverless instance: `retention.hours` (the retention period in hours, from `24` to `8760`), `max.message.bytes` (the maximum message size in bytes, from `1048576` to `10485760`), `message.timestamp.type` (`CreateTime` or `LogAppendTime`) and `message.timestamp.difference.max.ms` (the maximum allowed difference between the timestamp carried by a message and the time the server receives it).
   - Reserved instance: only a topic that uses the Local storage engine can be configured, and the supported keys include `retention.ms` (the retention period in milliseconds, from `3600000` to `31536000000`), `max.message.bytes`, `message.timestamp.type`, `message.timestamp.difference.max.ms`, `min.insync.replicas` and `message.format.version`.
 
@@ -110,23 +110,23 @@ The following arguments are supported:
   -> **NOTE:** A key that the service does not accept for the instance makes the update fail with `InvalidParameter.NotSupport`, so a configuration written for one instance type cannot be reused for the other as is - `retention.ms` and `retention.hours` in particular are not interchangeable.
 
   -> **NOTE:** On a serverless instance, `replication-factor` is part of the configuration reported by the service, but the topic update does not accept it. Declaring it in `configs` therefore cannot make the reported configuration of a serverless topic match the configuration.
-* `instance_id` - (Required, ForceNew) The ID of the instance.
+* `instance_id` - (Required, ForceNew, String) The ID of the instance.
 * `local_topic` - (Optional, ForceNew, Bool) The storage engine of the topic. Valid values:
   - false: Cloud storage.
   - true: Local storage.
-* `partition_num` - (Optional, Int) The number of partitions in the topic.
-* `remark` - (Required) The description of the topic.
+* `partition_num` - (Optional, Computed, Int) The number of partitions in the topic.
+* `remark` - (Required, String) The description of the topic.
 * `tags` - (Optional, Map, Available since v1.63.0) A mapping of tags to assign to the resource.
-* `topic` - (Required, ForceNew) The topic name.
+* `topic` - (Required, ForceNew, String) The topic name.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<instance_id>:<topic>`.
-* `create_time` - (Available since v1.262.1) The time when the topic was created.
-* `region_id` - (Available since v1.262.1) The ID of the region where the instance resides.
-* `status` - (Available since v1.262.1) The status of the service.
+* `create_time` - (Int, Available since v1.262.1) The time when the topic was created.
+* `region_id` - (String, Available since v1.262.1) The ID of the region where the instance resides.
+* `status` - (String, Available since v1.262.1) The status of the service.
 
 ## Timeouts
 

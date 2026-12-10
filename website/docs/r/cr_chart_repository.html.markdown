@@ -62,11 +62,11 @@ resource "alicloud_cr_chart_repository" "example" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the Container Registry instance.
-* `repo_name` - (Required, ForceNew) The name of the repository that you want to create.
-* `repo_namespace_name` - (Required, ForceNew) The namespace to which the repository belongs.
-* `repo_type` - (Optional) The default repository type. Valid values: `PUBLIC`,`PRIVATE`.
-* `summary` - (Optional) The summary about the repository.
+* `instance_id` - (Required, ForceNew, String) The ID of the Container Registry instance.
+* `repo_name` - (Required, ForceNew, String) The name of the repository that you want to create.
+* `repo_namespace_name` - (Required, ForceNew, String) The namespace to which the repository belongs.
+* `repo_type` - (Optional, Computed, String) The default repository type. Valid values: `PUBLIC`,`PRIVATE`.
+* `summary` - (Optional, String) The summary about the repository.
 
 ## Attributes Reference
 

@@ -33,18 +33,18 @@ output "first_event_bridge_rule_id" {
 
 The following arguments are supported:
 
-* `event_bus_name` - (Required) The name of event bus.
-* `ids` - (Optional, Computed)  A list of Rule IDs.
-* `name_regex` - (Optional) A regex string to filter results by Rule name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `rule_name_prefix` - (Optional) The rule name prefix.
-* `status` - (Optional) Rule status, either Enable or Disable. Valid values: `DISABLE`, `ENABLE`.
+* `event_bus_name` - (Required, String) The name of event bus.
+* `ids` - (Optional, Computed, List)  A list of Rule IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Rule name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `rule_name_prefix` - (Optional, String) The rule name prefix.
+* `status` - (Optional, String) Rule status, either Enable or Disable. Valid values: `DISABLE`, `ENABLE`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Rule names.
+* `names` - (List) A list of Rule names.
 * `rules` - A list of Event Bridge Rules.
 
 ---
@@ -53,12 +53,12 @@ The following attributes are exported in addition to the arguments listed above:
 
 The rules supports the following attributes:
 
-* `description` - The description of rule.
-* `event_bus_name` - The name of event bus.
-* `filter_pattern` - The pattern to match interested events.
-* `id` - The ID of the Rule.
-* `rule_name` - The name of rule.
-* `status` - Rule status, either Enable or Disable.
+* `description` - (String) The description of rule.
+* `event_bus_name` - (String) The name of event bus.
+* `filter_pattern` - (String) The pattern to match interested events.
+* `id` - (String) The ID of the Rule.
+* `rule_name` - (String) The name of rule.
+* `status` - (String) Rule status, either Enable or Disable.
 * `targets` - The target for rule.
 
 ---
@@ -67,6 +67,6 @@ The rules supports the following attributes:
 
 The targets supports the following attributes:
 
-* `endpoint` - The endpoint.
-* `target_id` - The id of target.
-* `type` - The type of target.
+* `endpoint` - (String) The endpoint.
+* `target_id` - (String) The id of target.
+* `type` - (String) The type of target.

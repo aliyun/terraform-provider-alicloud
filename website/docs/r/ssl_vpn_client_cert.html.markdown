@@ -85,19 +85,19 @@ resource "alicloud_ssl_vpn_client_cert" "default" {
 
 The following arguments are supported:
 
-* `name` - (Optional) The name of the client certificate.
-* `ssl_vpn_server_id` - (Required, ForceNew) The ID of the SSL-VPN server.
+* `name` - (Optional, String) The name of the client certificate.
+* `ssl_vpn_server_id` - (Required, ForceNew, String) The ID of the SSL-VPN server.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the SSL-VPN client certificate.
-* `status` - (Computed) The status of the client certificate.
-* `ca_cert` - (Computed) The client ca cert.
-* `client_cert` - (Computed) The client cert.
-* `client_key` - (Computed) The client key.
-* `client_config` - (Computed) The vpn client config.
+* `status` - (Computed, String) The status of the client certificate.
+* `ca_cert` - (Computed, Sensitive, String) The client ca cert.
+* `client_cert` - (Computed, Sensitive, String) The client cert.
+* `client_key` - (Computed, Sensitive, String) The client key.
+* `client_config` - (Computed, Sensitive, String) The vpn client config.
 
 ## Import
 

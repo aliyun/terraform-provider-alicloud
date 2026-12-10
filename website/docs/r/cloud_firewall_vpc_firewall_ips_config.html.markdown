@@ -63,19 +63,19 @@ The following arguments are supported:
 * `enable_all_patch` - (Required, Int) Virtual patch switch. Value:
   - `1`: on.
   - `0`: Off.
-* `lang` - (Optional) Language
+* `lang` - (Optional, String) Language
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `member_uid` - (Optional) MemberUid
+* `member_uid` - (Optional, String) MemberUid
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `rule_class` - (Optional) IPS rule Group
+* `rule_class` - (Optional, String) IPS rule Group
 * `run_mode` - (Required, Int) IPS defense mode. Value:
   - `1`: Intercept mode.
   - `0`: Observation mode.
-* `vpc_firewall_id` - (Required, ForceNew) The ID of the VPC firewall instance. Value:
+* `vpc_firewall_id` - (Required, ForceNew, String) The ID of the VPC firewall instance. Value:
   - When VPC firewall protects the network instances (including VPC, VBR, and CCN) and the specified VPC, the instance ID uses the CEN instance ID. You can call the [DescribeVpcFirewallCenList](~~ 345777 ~~) operation to query the instance ID of CEN.
   - When the VPC firewall protects the traffic between two VPCs connected through the express connection, the instance ID uses the VPC firewall instance ID. You can call the [DescribeVpcFirewallList](~~ 342932 ~~) operation to query the instance ID of the VPC firewall.
 
@@ -90,6 +90,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Vpc Firewall Ips Config.
+* `delete` - (Defaults to 5 mins) Used when delete the Vpc Firewall Ips Config.
 * `update` - (Defaults to 5 mins) Used when update the Vpc Firewall Ips Config.
 
 ## Import

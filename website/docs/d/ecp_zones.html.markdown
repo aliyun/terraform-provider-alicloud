@@ -29,7 +29,7 @@ output "alicloud_nas_zones_id" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -43,4 +43,4 @@ The following attributes are exported in addition to the arguments listed above:
 
 The zones supports the following attributes:
 
-* `zone_id` - String to filter results by zone id.
+* `zone_id` - (String) String to filter results by zone id.

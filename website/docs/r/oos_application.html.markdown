@@ -57,10 +57,10 @@ resource "alicloud_oos_application" "default" {
 
 The following arguments are supported:
 
-* `application_name` - (Required) The name of the application.
-* `description` - (Optional) Application group description information.
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
-* `tags` - (Optional) The tag of the resource.
+* `application_name` - (Required, String) The name of the application.
+* `description` - (Optional, String) Application group description information.
+* `resource_group_id` - (Optional, ForceNew, Computed, String) The ID of the resource group.
+* `tags` - (Optional, Map) The tag of the resource.
 
 ## Attributes Reference
 

@@ -54,19 +54,19 @@ resource "alicloud_ens_vswitch" "default" {
 
 The following arguments are supported:
 
-* `cidr_block` - (Required, ForceNew) The CIDR block of the vSwitch.
-* `description` - (Optional) The description of the vSwitch.
-* `ens_region_id` - (Required, ForceNew) ENS Region ID.
-* `network_id` - (Optional, ForceNew) The ID of the network to which the vSwitch that you want to create belongs.
-* `vswitch_name` - (Optional) The name of the vSwitch.
+* `cidr_block` - (Required, ForceNew, String) The CIDR block of the vSwitch.
+* `description` - (Optional, String) The description of the vSwitch.
+* `ens_region_id` - (Required, ForceNew, String) ENS Region ID.
+* `network_id` - (Optional, ForceNew, Computed, String) The ID of the network to which the vSwitch that you want to create belongs.
+* `vswitch_name` - (Optional, String) The name of the vSwitch.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Vswitch.
-* `create_time` - The time when the VPC was created.
-* `status` - The status of the vSwitch.
+* `create_time` - (String) The time when the VPC was created.
+* `status` - (String) The status of the vSwitch.
 
 ## Timeouts
 

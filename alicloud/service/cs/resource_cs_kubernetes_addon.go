@@ -1,6 +1,7 @@
 package cs
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -23,7 +24,17 @@ func ResourceCSKubernetesAddon() *schema.Resource {
 		Update: resourceCSKubernetesAddonUpdate,
 		Delete: resourceCSKubernetesAddonDelete,
 		Importer: &schema.ResourceImporter{
-			State: schema.ImportStatePassthrough,
+			StateContext: resourceCSKubernetesAddonImport,
+		},
+		Identity: &schema.ResourceIdentity{
+			SchemaFunc: func() map[string]*schema.Schema {
+				return map[string]*schema.Schema{
+					// lintignore: S013
+					"cluster_id": {Type: schema.TypeString, RequiredForImport: true},
+					// lintignore: S013
+					"name": {Type: schema.TypeString, RequiredForImport: true},
+				}
+			},
 		},
 
 		Timeouts: &schema.ResourceTimeout{
@@ -75,6 +86,59 @@ func ResourceCSKubernetesAddon() *schema.Resource {
 	}
 }
 
+func resourceCSKubernetesAddonImport(_ context.Context, d *schema.ResourceData, _ interface{}) ([]*schema.ResourceData, error) {
+	if d.Id() != "" {
+		return []*schema.ResourceData{d}, nil
+	}
+	identity, err := d.Identity()
+	if err != nil {
+		return nil, fmt.Errorf("error getting identity: %w", err)
+	}
+	clusterID, ok := identity.GetOk("cluster_id")
+	if !ok {
+		return nil, fmt.Errorf("expected identity to contain key cluster_id")
+	}
+	name, ok := identity.GetOk("name")
+	if !ok {
+		return nil, fmt.Errorf("expected identity to contain key name")
+	}
+	clusterIDString, ok := clusterID.(string)
+	if !ok {
+		return nil, fmt.Errorf("expected identity key cluster_id to be a string, was: %T", clusterID)
+	}
+	nameString, ok := name.(string)
+	if !ok {
+		return nil, fmt.Errorf("expected identity key name to be a string, was: %T", name)
+	}
+	d.SetId(fmt.Sprintf("%s:%s", clusterIDString, nameString))
+	return []*schema.ResourceData{d}, nil
+}
+
+func resourceCSKubernetesAddonConfig(config, addonConfig string) (string, error) {
+	localConfig := map[string]interface{}{}
+	if config != "" {
+		if err := json.Unmarshal([]byte(config), &localConfig); err != nil {
+			return "", errs.WrapErrorf(err, errs.DefaultErrorMsg, ResourceAlicloudCSKubernetesAddon, "json config parse error", err)
+		}
+	}
+	remoteConfig, err := convert.ConvertJsonStringToMap(addonConfig)
+	if err != nil {
+		return "", errs.WrapError(err)
+	}
+	resultMap := remoteConfig
+	if config != "" {
+		resultMap = mergeConfigValues(localConfig, remoteConfig)
+	}
+	result, err := json.Marshal(resultMap)
+	if err != nil {
+		return "", errs.WrapError(err)
+	}
+	if string(result) == "{}" {
+		return "", nil
+	}
+	return string(result), nil
+}
+
 func resourceCSKubernetesAddonRead(d *schema.ResourceData, meta interface{}) error {
 	client, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
 	if err != nil {
@@ -103,28 +167,26 @@ func resourceCSKubernetesAddonRead(d *schema.ResourceData, meta interface{}) err
 	d.Set("can_upgrade", addon.CanUpgrade)
 	d.Set("required", addon.Required)
 	if addon.Config != "" {
-		config := d.Get("config").(string)
-		if config == "" {
-			config = "{}"
-		}
-		localConfig := map[string]interface{}{}
-		err := json.Unmarshal([]byte(config), &localConfig)
+		config, err := resourceCSKubernetesAddonConfig(d.Get("config").(string), addon.Config)
 		if err != nil {
-			return errs.WrapErrorf(err, errs.DefaultErrorMsg, ResourceAlicloudCSKubernetesAddon, "json config parse error", err)
+			return err
 		}
-		remoteConfig, err := convert.ConvertJsonStringToMap(addon.Config)
-		if err != nil {
-			return errs.WrapError(err)
+		if config != "" {
+			if err := d.Set("config", config); err != nil {
+				return errs.WrapError(err)
+			}
 		}
-		resultMap := mergeConfigValues(localConfig, remoteConfig)
+	}
 
-		result, err := json.Marshal(resultMap)
-		if err != nil {
-			return errs.WrapError(err)
-		}
-		if string(result) != "{}" {
-			d.Set("config", string(result))
-		}
+	identity, err := d.Identity()
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	if err := identity.Set("cluster_id", parts[0]); err != nil {
+		return errs.WrapError(err)
+	}
+	if err := identity.Set("name", addon.ComponentName); err != nil {
+		return errs.WrapError(err)
 	}
 
 	return nil

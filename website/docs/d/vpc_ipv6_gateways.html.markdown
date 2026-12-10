@@ -54,18 +54,18 @@ output "vpc_ipv6_gateway_id_4" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Ipv6 Gateway IDs.
-* `ipv6_gateway_name` - (Optional) The name of the IPv6 gateway.
-* `name_regex` - (Optional) A regex string to filter results by Ipv6 Gateway name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the resource. Valid values: `Available`, `Deleting`, `Pending`.
-* `vpc_id` - (Optional) The ID of the virtual private cloud (VPC) to which the IPv6 gateway belongs.
+* `ids` - (Optional, Computed, List)  A list of Ipv6 Gateway IDs.
+* `ipv6_gateway_name` - (Optional, String) The name of the IPv6 gateway.
+* `name_regex` - (Optional, String) A regex string to filter results by Ipv6 Gateway name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the resource. Valid values: `Available`, `Deleting`, `Pending`.
+* `vpc_id` - (Optional, String) The ID of the virtual private cloud (VPC) to which the IPv6 gateway belongs.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Ipv6 Gateway names.
+* `names` - (List) A list of Ipv6 Gateway names.
 * `gateways` - A list of Vpc Ipv6 Gateways.
 
 ---
@@ -74,14 +74,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 The gateways supports the following attributes:
 
-* `business_status` - The status of the IPv6 gateway. Valid values:`Normal`, `FinancialLocked` and `SecurityLocked`. `Normal`: working as expected. `FinancialLocked`: locked due to overdue payments. `SecurityLocked`: locked due to security reasons.
-* `create_time` - The creation time of the resource.
-* `description` - The description of the IPv6 gateway.
-* `expired_time` - The time when the IPv6 gateway expires.
-* `id` - The ID of the Ipv6 Gateway.
-* `instance_charge_type` - The metering method of the IPv6 gateway. Valid values: `PayAsYouGo`.
-* `ipv6_gateway_id` - The first ID of the resource.
-* `ipv6_gateway_name` - The name of the IPv6 gateway.
-* `spec` - The specification of the IPv6 gateway. Valid values: `Large`, `Medium` and `Small`. `Small` (default): Free Edition. `Medium`: Enterprise Edition . `Large`: Enhanced Enterprise Edition. The throughput capacity of an IPv6 gateway varies based on the edition. For more information, see [Editions of IPv6 gateways](https://www.alibabacloud.com/help/doc-detail/98926.htm).
-* `status` - The status of the IPv6 gateway. Valid values: `Available`, `Deleting`, `Pending`.
-* `vpc_id` - The ID of the virtual private cloud (VPC) to which the IPv6 gateway belongs.
+* `business_status` - (String) The status of the IPv6 gateway. Valid values:`Normal`, `FinancialLocked` and `SecurityLocked`. `Normal`: working as expected. `FinancialLocked`: locked due to overdue payments. `SecurityLocked`: locked due to security reasons.
+* `create_time` - (String) The creation time of the resource.
+* `description` - (String) The description of the IPv6 gateway.
+* `expired_time` - (String) The time when the IPv6 gateway expires.
+* `id` - (String) The ID of the Ipv6 Gateway.
+* `instance_charge_type` - (String) The metering method of the IPv6 gateway. Valid values: `PayAsYouGo`.
+* `ipv6_gateway_id` - (String) The first ID of the resource.
+* `ipv6_gateway_name` - (String) The name of the IPv6 gateway.
+* `spec` - (String) The specification of the IPv6 gateway. Valid values: `Large`, `Medium` and `Small`. `Small` (default): Free Edition. `Medium`: Enterprise Edition . `Large`: Enhanced Enterprise Edition. The throughput capacity of an IPv6 gateway varies based on the edition. For more information, see [Editions of IPv6 gateways](https://www.alibabacloud.com/help/doc-detail/98926.htm).
+* `status` - (String) The status of the IPv6 gateway. Valid values: `Available`, `Deleting`, `Pending`.
+* `vpc_id` - (String) The ID of the virtual private cloud (VPC) to which the IPv6 gateway belongs.

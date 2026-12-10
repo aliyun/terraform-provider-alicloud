@@ -92,12 +92,12 @@ resource "alicloud_apig_secret" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional, ForceNew) The secret description.
-* `gateway_type` - (Required, ForceNew) The gateway type.
+* `description` - (Optional, ForceNew, String) The secret description.
+* `gateway_type` - (Required, ForceNew, String) The gateway type.
 * `kms_config` - (Required, ForceNew) The KMS config of the secret. See [`kms_config`](#kms_config) below.
-* `name` - (Required, ForceNew) The secret name.
-* `secret_data` - (Required) The KMS credential value.
-* `secret_source` - (Required, ForceNew) The source of the key.
+* `name` - (Required, ForceNew, String) The secret name.
+* `secret_data` - (Required, Sensitive, String) The KMS credential value.
+* `secret_source` - (Required, ForceNew, String) The source of the key.
 
 ---
 
@@ -105,18 +105,18 @@ The following arguments are supported:
 
 The kms_config supports the following.
 
-* `kms_instance_id` - (Required, ForceNew) The KMS instance ID.
-* `kms_key_id` - (Required, ForceNew) The KMS key ID.
+* `kms_instance_id` - (Required, ForceNew, String) The KMS instance ID.
+* `kms_key_id` - (Required, ForceNew, String) The KMS key ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Secret.
-* `reference_count` - The reference count of the secret.
-* `status` - The status of the secret.
-* `create_timestamp` - The creation timestamp of the secret.
-* `update_timestamp` - The update timestamp of the secret.
+* `reference_count` - (Int) The reference count of the secret.
+* `status` - (String) The status of the secret.
+* `create_timestamp` - (Int) The creation timestamp of the secret.
+* `update_timestamp` - (Int) The update timestamp of the secret.
 
 ## Timeouts
 

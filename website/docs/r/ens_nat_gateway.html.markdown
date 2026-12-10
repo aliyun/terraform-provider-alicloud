@@ -68,18 +68,18 @@ resource "alicloud_ens_nat_gateway" "default" {
 
 The following arguments are supported:
 
-* `ens_region_id` - (Required, ForceNew) The ID of the ENS node.
-* `instance_type` - (Optional, ForceNew) NAT specifications. Value: `enat.default`.
-* `nat_name` - (Optional) The name of the NAT gateway. The length is 1 to 128 characters, but it cannot start with `http://` or `https`.
-* `network_id` - (Required, ForceNew) The network ID.
-* `vswitch_id` - (Required, ForceNew) The vSwitch ID.
+* `ens_region_id` - (Required, ForceNew, String) The ID of the ENS node.
+* `instance_type` - (Optional, ForceNew, Computed, String) NAT specifications. Value: `enat.default`.
+* `nat_name` - (Optional, String) The name of the NAT gateway. The length is 1 to 128 characters, but it cannot start with `http://` or `https`.
+* `network_id` - (Required, ForceNew, String) The network ID.
+* `vswitch_id` - (Required, ForceNew, String) The vSwitch ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Creation time. UTC time, in the format of YYYY-MM-DDThh:mm:ssZ.
+* `create_time` - (String) Creation time. UTC time, in the format of YYYY-MM-DDThh:mm:ssZ.
 
 ## Timeouts
 

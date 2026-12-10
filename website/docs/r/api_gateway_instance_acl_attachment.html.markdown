@@ -65,9 +65,9 @@ resource "alicloud_api_gateway_instance_acl_attachment" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the API Gateway instance that the ACL will be attached to.
-* `acl_id` - (Required, ForceNew) The ID of the ACL to attach.
-* `acl_type` - (Required, ForceNew) The type of the ACL. Valid values: `white`, `black`.
+* `instance_id` - (Required, ForceNew, String) The ID of the API Gateway instance that the ACL will be attached to.
+* `acl_id` - (Required, ForceNew, String) The ID of the ACL to attach.
+* `acl_type` - (Required, ForceNew, String) The type of the ACL. Valid values: `white`, `black`.
 
 ## Attributes Reference
 

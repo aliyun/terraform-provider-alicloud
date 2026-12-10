@@ -41,10 +41,10 @@ output "vpc_traffic_mirror_filter_egress_rule_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Traffic Mirror Filter Egress Rule IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the resource. Valid values:`Creating`, `Created`, `Modifying` and `Deleting`.
-* `traffic_mirror_filter_id` - (Required) The ID of the Traffic Mirror Filter.
+* `ids` - (Optional, Computed, List)  A list of Traffic Mirror Filter Egress Rule IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the resource. Valid values:`Creating`, `Created`, `Modifying` and `Deleting`.
+* `traffic_mirror_filter_id` - (Required, String) The ID of the Traffic Mirror Filter.
 
 ## Attributes Reference
 
@@ -58,14 +58,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 The rules supports the following attributes:
 
-* `destination_cidr_block` - The destination CIDR block of the outbound traffic.
-* `destination_port_range` - The destination port range of the outbound traffic.
-* `id` - The ID of the Traffic Mirror Filter Egress Rule.
-* `priority` - The priority of the outbound rule. A smaller value indicates a higher priority. The maximum value is `10`, which indicates that you can configure at most 10 inbound rules for a filter.
-* `rule_action` - The collection policy of the inbound rule. Valid values: `accept` or `drop`. `accept`: collects network traffic. `drop`: does not collect network traffic.
-* `protocol` - The transport protocol used by outbound traffic that needs to be mirrored. Valid values: `ALL`, `ICMP`, `TCP`, `UDP`.
-* `source_cidr_block` - The source CIDR block of the outbound traffic.
-* `source_port_range` - The source port range of the outbound traffic.
-* `status` - The status of the resource. Valid values:`Creating`, `Created`, `Modifying` and `Deleting`.
-* `traffic_mirror_filter_id` - The ID of the filter associated with the outbound rule.
-* `traffic_mirror_filter_rule_id` - The first ID of the resource.
+* `destination_cidr_block` - (String) The destination CIDR block of the outbound traffic.
+* `destination_port_range` - (String) The destination port range of the outbound traffic.
+* `id` - (String) The ID of the Traffic Mirror Filter Egress Rule.
+* `priority` - (Int) The priority of the outbound rule. A smaller value indicates a higher priority. The maximum value is `10`, which indicates that you can configure at most 10 inbound rules for a filter.
+* `rule_action` - (String) The collection policy of the inbound rule. Valid values: `accept` or `drop`. `accept`: collects network traffic. `drop`: does not collect network traffic.
+* `protocol` - (String) The transport protocol used by outbound traffic that needs to be mirrored. Valid values: `ALL`, `ICMP`, `TCP`, `UDP`.
+* `source_cidr_block` - (String) The source CIDR block of the outbound traffic.
+* `source_port_range` - (String) The source port range of the outbound traffic.
+* `status` - (String) The status of the resource. Valid values:`Creating`, `Created`, `Modifying` and `Deleting`.
+* `traffic_mirror_filter_id` - (String) The ID of the filter associated with the outbound rule.
+* `traffic_mirror_filter_rule_id` - (String) The first ID of the resource.

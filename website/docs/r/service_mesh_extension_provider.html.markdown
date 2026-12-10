@@ -81,10 +81,10 @@ resource "alicloud_service_mesh_extension_provider" "default" {
 
 The following arguments are supported:
 
-* `service_mesh_id` - (Required, ForceNew) The ID of the Service Mesh.
-* `extension_provider_name` - (Required, ForceNew) The name of the Service Mesh Extension Provider. It must be prefixed with `$type-`, for example `httpextauth-xxx`, `grpcextauth-xxx`.
-* `type` - (Required, ForceNew) The type of the Service Mesh Extension Provider. Valid values: `httpextauth`, `grpcextauth`.
-* `config` - (Required) The config of the Service Mesh Extension Provider. The `config` format is json.
+* `service_mesh_id` - (Required, ForceNew, String) The ID of the Service Mesh.
+* `extension_provider_name` - (Required, ForceNew, String) The name of the Service Mesh Extension Provider. It must be prefixed with `$type-`, for example `httpextauth-xxx`, `grpcextauth-xxx`.
+* `type` - (Required, ForceNew, String) The type of the Service Mesh Extension Provider. Valid values: `httpextauth`, `grpcextauth`.
+* `config` - (Required, String) The config of the Service Mesh Extension Provider. The `config` format is json.
 
 ## Attributes Reference
 

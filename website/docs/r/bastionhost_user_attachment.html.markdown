@@ -83,9 +83,9 @@ resource "alicloud_bastionhost_user_attachment" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) Specifies the user group to add the user's bastion host ID of.
-* `user_group_id` - (Required, ForceNew) Specifies the user group to which you want to add the user ID.
-* `user_id` - (Required, ForceNew) Specify that you want to add to the policy attached to the user group ID. This includes response parameters in a Json-formatted string supports up to set up 100 USER ID.
+* `instance_id` - (Required, ForceNew, String) Specifies the user group to add the user's bastion host ID of.
+* `user_group_id` - (Required, ForceNew, String) Specifies the user group to which you want to add the user ID.
+* `user_id` - (Required, ForceNew, String) Specify that you want to add to the policy attached to the user group ID. This includes response parameters in a Json-formatted string supports up to set up 100 USER ID.
 
 ## Attributes Reference
 

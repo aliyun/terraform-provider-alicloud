@@ -44,10 +44,10 @@ output "vpc_bgp_network_id_3" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Bgp Network IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `router_id` - (Optional) The ID of the router to which the route table belongs.
-* `status` - (Optional) The state of the advertised BGP network. Valid values: `Available`, `Pending`, `Deleting`.
+* `ids` - (Optional, Computed, List)  A list of Bgp Network IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `router_id` - (Optional, String) The ID of the router to which the route table belongs.
+* `status` - (Optional, String) The state of the advertised BGP network. Valid values: `Available`, `Pending`, `Deleting`.
 
 ## Attributes Reference
 
@@ -61,7 +61,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The networks supports the following attributes:
 
-* `dst_cidr_block` - Advertised BGP networks.
-* `id` - The ID of the Bgp Network. The value formats as `<router_id>:<dst_cidr_block>`.
-* `router_id` - The ID of the vRouter.
-* `status` - The state of the advertised BGP network.
+* `dst_cidr_block` - (String) Advertised BGP networks.
+* `id` - (String) The ID of the Bgp Network. The value formats as `<router_id>:<dst_cidr_block>`.
+* `router_id` - (String) The ID of the vRouter.
+* `status` - (String) The state of the advertised BGP network.

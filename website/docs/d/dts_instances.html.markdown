@@ -30,17 +30,17 @@ output "alicloud_dts_instance_example_id" {
 
 The following arguments are supported:
 
-* `resource_group_id` - (Optional) Resource Group ID
-* `ids` - (Optional, Computed) A list of Instance IDs.
-* `name_regex` - (Optional) A regex string to filter results by trail name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `resource_group_id` - (Optional, String) Resource Group ID
+* `ids` - (Optional, Computed, List) A list of Instance IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by trail name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Instance IDs.
-* `names` - A list of Instance names.
+* `ids` - (List) A list of Instance IDs.
+* `names` - (List) A list of Instance names.
 * `instances` - A list of Instance Entries.
 
 ---
@@ -49,17 +49,17 @@ The following attributes are exported in addition to the arguments listed above:
 
 The instances supports the following attributes:
 
-* `id` - The ID of the instance.
-* `create_time` - Instance creation time
-* `destination_endpoint_engine_name` - The target database engine type.
-* `dts_instance_id` - The ID of the subscription instance.
-* `instance_class` - The type of the migration or synchronization instance.- The specifications of the migration instance: **xxlarge**, **xlarge**, **large**, **medium**, **small**.- The types of synchronization instances: **large**, **medium**, **small**, **micro**.
-* `instance_name` - The name of the instance.
-* `payment_type` - The payment type of the resource.
-* `destination_region` - The target instance region.
-* `resource_group_id` - Resource Group ID.
-* `source_endpoint_engine_name` - Source instance database engine type.
-* `source_region` - The source instance region.
-* `status` - Instance status.
-* `tags` - (Optional) The tag value corresponding to the tag key.
-* `type` - The instance type. Valid values: `MIGRATION` (migration), `SYNC` (synchronization) and `SUBSCRIBE` (subscription).
+* `id` - (String) The ID of the instance.
+* `create_time` - (String) Instance creation time
+* `destination_endpoint_engine_name` - (String) The target database engine type.
+* `dts_instance_id` - (String) The ID of the subscription instance.
+* `instance_class` - (String) The type of the migration or synchronization instance.- The specifications of the migration instance: **xxlarge**, **xlarge**, **large**, **medium**, **small**.- The types of synchronization instances: **large**, **medium**, **small**, **micro**.
+* `instance_name` - (String) The name of the instance.
+* `payment_type` - (String) The payment type of the resource.
+* `destination_region` - (String) The target instance region.
+* `resource_group_id` - (String) Resource Group ID.
+* `source_endpoint_engine_name` - (String) Source instance database engine type.
+* `source_region` - (String) The source instance region.
+* `status` - (String) Instance status.
+* `tags` - (Optional, Map) The tag value corresponding to the tag key.
+* `type` - (String) The instance type. Valid values: `MIGRATION` (migration), `SYNC` (synchronization) and `SUBSCRIBE` (subscription).

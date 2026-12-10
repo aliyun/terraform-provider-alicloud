@@ -57,23 +57,23 @@ resource "alicloud_vpn_customer_gateway" "default" {
 
 The following arguments are supported:
 
-* `asn` - (Optional, ForceNew) Asn.
-* `customer_gateway_name` - (Optional) The name of the customer gateway.
-* `description` - (Optional) The description of the customer gateway.
-* `ip_address` - (Required, ForceNew) The IP address of the customer gateway.
+* `asn` - (Optional, ForceNew, String) Asn.
+* `customer_gateway_name` - (Optional, Computed, String) The name of the customer gateway.
+* `description` - (Optional, String) The description of the customer gateway.
+* `ip_address` - (Required, ForceNew, String) The IP address of the customer gateway.
 * `resource_group_id` - (Optional, Computed, String, Available since v2.5.0) The ID of the resource group to which the customer gateway belongs. If not specified, the customer gateway will belong to the default resource group. An empty string is not supported; to move an existing customer gateway back to the default resource group, set the ID of that resource group explicitly. Removing this argument from the configuration keeps the current resource group of an existing customer gateway.
 * `tags` - (Optional, Map) tag.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `name` - (Deprecated since v1.216.0). Field `name` has been deprecated from provider version 1.216.0. New field `customer_gateway_name` instead.
+* `name` - (Deprecated since v1.216.0, String). Field `name` has been deprecated from provider version 1.216.0. New field `customer_gateway_name` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the customer gateway was created.
+* `create_time` - (Int) The time when the customer gateway was created.
 
 ## Timeouts
 

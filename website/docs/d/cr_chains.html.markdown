@@ -43,19 +43,19 @@ output "cr_chain_id_2" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required) The ID of CR Enterprise Edition instance.
-* `name_regex` - (Optional) A regex string to filter results by Chain name.
-* `repo_name` - (Optional) The name of CR Enterprise Edition repository.
-* `repo_namespace_name` - (Optional) The name of CR Enterprise Edition namespace.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `instance_id` - (Required, String) The ID of CR Enterprise Edition instance.
+* `name_regex` - (Optional, String) A regex string to filter results by Chain name.
+* `repo_name` - (Optional, String) The name of CR Enterprise Edition repository.
+* `repo_namespace_name` - (Optional, String) The name of CR Enterprise Edition namespace.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - (Optional) A list of Chain IDs.
-* `names` - A list of Chain names.
+* `ids` - (Optional, List) A list of Chain IDs.
+* `names` - (List) A list of Chain names.
 * `chains` - A list of Cr Chains.
 
 ---
@@ -64,16 +64,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The chains supports the following attributes:
 
-* `id` - The resource ID of the delivery chain. The value formats as `<instance_id>:<chain_id>`.
-* `chain_id` - The ID of delivery chain.
-* `instance_id` - The ID of CR Enterprise Edition instance.
-* `chain_name` - The name of delivery chain.
-* `description` - The description of delivery chain.
+* `id` - (String) The resource ID of the delivery chain. The value formats as `<instance_id>:<chain_id>`.
+* `chain_id` - (String) The ID of delivery chain.
+* `instance_id` - (String) The ID of CR Enterprise Edition instance.
+* `chain_name` - (String) The name of delivery chain.
+* `description` - (String) The description of delivery chain.
 * `chain_config` - The configuration of delivery chain.
-* `create_time` - The creation time of delivery chain.
-* `modified_time` - The modification time of delivery chain description.
-* `scope_id` - Delivery chain scope ID.
-* `scope_type` - Delivery chain scope type.
+* `create_time` - (String) The creation time of delivery chain.
+* `modified_time` - (String) The modification time of delivery chain description.
+* `scope_id` - (String) Delivery chain scope ID.
+* `scope_type` - (String) Delivery chain scope type.
 
 ---
 
@@ -99,7 +99,7 @@ The routers supports the following attributes:
 
 The from supports the following attributes:
 
-* `node_name` - The name of node. Valid values: `DOCKER_IMAGE_BUILD`, `DOCKER_IMAGE_PUSH`, `VULNERABILITY_SCANNING`, `ACTIVATE_REPLICATION`, `TRIGGER`, `SNAPSHOT`, `TRIGGER_SNAPSHOT`.
+* `node_name` - (String) The name of node. Valid values: `DOCKER_IMAGE_BUILD`, `DOCKER_IMAGE_PUSH`, `VULNERABILITY_SCANNING`, `ACTIVATE_REPLICATION`, `TRIGGER`, `SNAPSHOT`, `TRIGGER_SNAPSHOT`.
 
 ---
 
@@ -107,7 +107,7 @@ The from supports the following attributes:
 
 The to supports the following attributes:
 
-* `node_name` - The name of node. Valid values: `DOCKER_IMAGE_BUILD`, `DOCKER_IMAGE_PUSH`, `VULNERABILITY_SCANNING`, `ACTIVATE_REPLICATION`, `TRIGGER`, `SNAPSHOT`, `TRIGGER_SNAPSHOT`.
+* `node_name` - (String) The name of node. Valid values: `DOCKER_IMAGE_BUILD`, `DOCKER_IMAGE_PUSH`, `VULNERABILITY_SCANNING`, `ACTIVATE_REPLICATION`, `TRIGGER`, `SNAPSHOT`, `TRIGGER_SNAPSHOT`.
 
 ---
 
@@ -115,8 +115,8 @@ The to supports the following attributes:
 
 The nodes supports the following attributes:
 
-* `node_name` - The name of delivery chain node.
-* `enable` - Whether to enable the delivery chain node. Valid values: `true`, `false`.
+* `node_name` - (String) The name of delivery chain node.
+* `enable` - (Bool) Whether to enable the delivery chain node. Valid values: `true`, `false`.
 * `node_config` - The configuration of delivery chain node.
 
 ---
@@ -135,7 +135,7 @@ The node_config supports the following attributes:
 
 The deny_policy supports the following attributes:
 
-* `issue_count` - The count of scanning vulnerabilities that triggers blocking.
-* `issue_level` - The level of scanning vulnerability that triggers blocking. Valid values: `LOW`, `MEDIUM`, `HIGH`, `UNKNOWN`.
-* `logic` - The logic of trigger blocking. Valid values: `AND`, `OR`.
-* `action` - (Optional) The action of trigger blocking. Valid values: `BLOCK`, `BLOCK_RETAG`, `BLOCK_DELETE_TAG`. While `Block` means block the delivery chain from continuing to execute, `BLOCK_RETAG` means block overwriting push image tag, `BLOCK_DELETE_TAG` means block deletion of mirror tags.
+* `issue_count` - (String) The count of scanning vulnerabilities that triggers blocking.
+* `issue_level` - (String) The level of scanning vulnerability that triggers blocking. Valid values: `LOW`, `MEDIUM`, `HIGH`, `UNKNOWN`.
+* `logic` - (String) The logic of trigger blocking. Valid values: `AND`, `OR`.
+* `action` - (Optional, String) The action of trigger blocking. Valid values: `BLOCK`, `BLOCK_RETAG`, `BLOCK_DELETE_TAG`. While `Block` means block the delivery chain from continuing to execute, `BLOCK_RETAG` means block overwriting push image tag, `BLOCK_DELETE_TAG` means block deletion of mirror tags.

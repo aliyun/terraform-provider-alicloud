@@ -47,15 +47,15 @@ resource "alicloud_dcdn_kv_namespace" "default" {
 
 The following arguments are supported:
 
-* `description` - (Required, ForceNew) Namespace description information
-* `namespace` - (Required, ForceNew) Namespace name. The name can contain letters, digits, hyphens (-), and underscores (_).
+* `description` - (Required, ForceNew, String) Namespace description information
+* `namespace` - (Required, ForceNew, String) Namespace name. The name can contain letters, digits, hyphens (-), and underscores (_).
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above.
-* `status` - The status of the resource
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

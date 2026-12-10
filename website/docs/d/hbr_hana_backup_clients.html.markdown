@@ -32,12 +32,12 @@ output "hbr_hana_backup_clients_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of Hana Backup Client IDs.
-* `vault_id` - (Required) The ID of the backup vault.
-* `client_id` - (Optional) The ID of the backup client.
-* `cluster_id` - (Optional) The ID of the SAP HANA instance.
-* `status` - (Optional) The status of the Hana Backup Client. Valid Values: `REGISTERED`, `ACTIVATED`, `DEACTIVATED`, `INSTALLING`, `INSTALL_FAILED`, `NOT_INSTALLED`, `UPGRADING`, `UPGRADE_FAILED`, `UNINSTALLING`, `UNINSTALL_FAILED`, `STOPPED`, `UNKNOWN`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Hana Backup Client IDs.
+* `vault_id` - (Required, String) The ID of the backup vault.
+* `client_id` - (Optional, String) The ID of the backup client.
+* `cluster_id` - (Optional, String) The ID of the SAP HANA instance.
+* `status` - (Optional, String) The status of the Hana Backup Client. Valid Values: `REGISTERED`, `ACTIVATED`, `DEACTIVATED`, `INSTALLING`, `INSTALL_FAILED`, `NOT_INSTALLED`, `UPGRADING`, `UPGRADE_FAILED`, `UNINSTALLING`, `UNINSTALL_FAILED`, `STOPPED`, `UNKNOWN`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -51,18 +51,18 @@ The following attributes are exported in addition to the arguments listed above:
 
 The hana_backup_clients supports the following attributes:
 
-* `id` - The id of the Hana Backup Client. It formats as `<vault_id>:<client_id>`.
-* `vault_id` - The ID of the backup vault.
-* `client_id` - The ID of the backup client.
-* `client_name` - The name of the backup client.
-* `client_type` - The type of the backup client.
-* `client_version` - The version number of the backup client.
-* `max_version` - The maximum version number of the backup client.
-* `cluster_id` - The ID of the SAP HANA instance.
-* `instance_id` - The ID of the instance.
-* `instance_name` - The name of the ECS instance.
-* `alert_setting` - The alert settings.
-* `use_https` - Indicates whether data is transmitted over HTTPS.
-* `network_type` - The network type.
-* `status_message` - The status information.
-* `status` - The status of the backup client.
+* `id` - (String) The id of the Hana Backup Client. It formats as `<vault_id>:<client_id>`.
+* `vault_id` - (String) The ID of the backup vault.
+* `client_id` - (String) The ID of the backup client.
+* `client_name` - (String) The name of the backup client.
+* `client_type` - (String) The type of the backup client.
+* `client_version` - (String) The version number of the backup client.
+* `max_version` - (String) The maximum version number of the backup client.
+* `cluster_id` - (String) The ID of the SAP HANA instance.
+* `instance_id` - (String) The ID of the instance.
+* `instance_name` - (String) The name of the ECS instance.
+* `alert_setting` - (String) The alert settings.
+* `use_https` - (Bool) Indicates whether data is transmitted over HTTPS.
+* `network_type` - (String) The network type.
+* `status_message` - (String) The status information.
+* `status` - (String) The status of the backup client.

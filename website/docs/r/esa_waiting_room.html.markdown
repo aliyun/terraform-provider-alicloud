@@ -78,41 +78,41 @@ resource "alicloud_esa_waiting_room" "default" {
 
 The following arguments are supported:
 
-* `cookie_name` - (Required) Custom Cookie name.
-* `custom_page_html` - (Optional) User-defined waiting room page content, when the waiting room type is custom type, you need to enter. The incoming content needs to be base64 encoded.
-* `description` - (Optional) Waiting room description.
-* `disable_session_renewal_enable` - (Optional) Disable session renewal. Value:
+* `cookie_name` - (Required, String) Custom Cookie name.
+* `custom_page_html` - (Optional, String) User-defined waiting room page content, when the waiting room type is custom type, you need to enter. The incoming content needs to be base64 encoded.
+* `description` - (Optional, String) Waiting room description.
+* `disable_session_renewal_enable` - (Optional, String) Disable session renewal. Value:
   - `on`: open.
   - `off`: closed.
 * `host_name_and_path` - (Required, List) Host name and path. See [`host_name_and_path`](#host_name_and_path) below.
-* `json_response_enable` - (Optional) The JSON response. If the accept request header contains "application/json", JSON data is returned. Value:
+* `json_response_enable` - (Optional, String) The JSON response. If the accept request header contains "application/json", JSON data is returned. Value:
   - `on`: open.
   - `off`: closed.
-* `language` - (Optional) The language of the waiting room page. When the waiting room type is the default type, it needs to be passed in. The following types are supported:
+* `language` - (Optional, String) The language of the waiting room page. When the waiting room type is the default type, it needs to be passed in. The following types are supported:
   - `enus`: English.
   - `zhcn`: Simplified Chinese.
   - `zhhk`: Traditional Chinese.
-* `new_users_per_minute` - (Required) Number of new users per minute.
-* `queue_all_enable` - (Optional) All in line. Value:
+* `new_users_per_minute` - (Required, String) Number of new users per minute.
+* `queue_all_enable` - (Optional, String) All in line. Value:
   - `on`: open.
   - `off`: closed.
-* `queuing_method` - (Required) Way of queuing. Value:
+* `queuing_method` - (Required, String) Way of queuing. Value:
   - `random`: random.
   - `fifo`: first in, first out.
   - `Passthrough`: through.
   - `Reject-all`: reject all.
-* `queuing_status_code` - (Required) Waiting room status code. Value:
+* `queuing_status_code` - (Required, String) Waiting room status code. Value:
   - `200`
   - `202`
   - `429`
-* `session_duration` - (Required) Session duration in minutes.
-* `site_id` - (Required, ForceNew) The site ID, which can be obtained by calling the [ListSites](https://help.aliyun.com/document_detail/2850189.html) interface.
-* `status` - (Required) Waiting room enabled status. Value:
+* `session_duration` - (Required, String) Session duration in minutes.
+* `site_id` - (Required, ForceNew, String) The site ID, which can be obtained by calling the [ListSites](https://help.aliyun.com/document_detail/2850189.html) interface.
+* `status` - (Required, String) Waiting room enabled status. Value:
   - `on`: Enable waiting room
   - `off`: Disabled waiting room
-* `total_active_users` - (Required) Total number of active users.
-* `waiting_room_name` - (Required) The name of the waiting room.
-* `waiting_room_type` - (Required) Waiting room type, support:
+* `total_active_users` - (Required, String) Total number of active users.
+* `waiting_room_name` - (Required, String) The name of the waiting room.
+* `waiting_room_type` - (Required, String) Waiting room type, support:
   - `default`: Indicates the default type.
   - `custom`: indicates a custom type.
 
@@ -122,16 +122,16 @@ The following arguments are supported:
 
 The host_name_and_path supports the following:
 
-* `domain` - (Required) The domain name.
-* `path` - (Required) The path.
-* `subdomain` - (Required) The subdomain.
+* `domain` - (Required, String) The domain name.
+* `path` - (Required, String) The path.
+* `subdomain` - (Required, String) The subdomain.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<waiting_room_id>`.
-* `waiting_room_id` - The waiting room ID, which can be obtained by calling the [ListWaitingRooms](https://help.aliyun.com/document_detail/2850279.html) API.
+* `waiting_room_id` - (String) The waiting room ID, which can be obtained by calling the [ListWaitingRooms](https://help.aliyun.com/document_detail/2850279.html) API.
 
 ## Timeouts
 

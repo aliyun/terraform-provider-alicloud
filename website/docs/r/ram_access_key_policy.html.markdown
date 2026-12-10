@@ -63,9 +63,9 @@ resource "alicloud_ram_access_key_policy" "default" {
 
 The following arguments are supported:
 
-* `user_access_key_id` - (Required, ForceNew) The ID of the access key that the network access restriction policy applies to.
-* `user_principal_name` - (Optional, ForceNew) The logon name of the RAM user. Specify this parameter when managing the access key policy of another RAM user. If it is left empty, the policy is applied to the specified access key of the current user.
-* `access_key_policy` - (Required) The network access restriction policy, in JSON format. For the structure of the policy document, see [SetAccessKeyPolicy](https://www.alibabacloud.com/help/en/ram/developer-reference/api-ims-2019-08-15-setaccesskeypolicy).
+* `user_access_key_id` - (Required, ForceNew, String) The ID of the access key that the network access restriction policy applies to.
+* `user_principal_name` - (Optional, ForceNew, String) The logon name of the RAM user. Specify this parameter when managing the access key policy of another RAM user. If it is left empty, the policy is applied to the specified access key of the current user.
+* `access_key_policy` - (Required, String) The network access restriction policy, in JSON format. For the structure of the policy document, see [SetAccessKeyPolicy](https://www.alibabacloud.com/help/en/ram/developer-reference/api-ims-2019-08-15-setaccesskeypolicy).
 
 ## Attributes Reference
 

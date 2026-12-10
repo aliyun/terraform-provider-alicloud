@@ -42,17 +42,17 @@ output "cloud_sso_access_configuration_id_2" {
 
 The following arguments are supported:
 
-* `directory_id` - (Required) The ID of the Directory.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, Computed)  A list of Access Configuration IDs.
-* `name_regex` - (Optional) A regex string to filter results by Access Configuration name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `directory_id` - (Required, String) The ID of the Directory.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List)  A list of Access Configuration IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Access Configuration name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Access Configuration names.
+* `names` - (List) A list of Access Configuration names.
 * `configurations` - A list of Cloud Sso Access Configurations.
 
 ---
@@ -61,16 +61,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The configurations supports the following attributes:
 
-* `access_configuration_id` - The AccessConfigurationId of the Access Configuration.
-* `access_configuration_name` - The AccessConfigurationName of the Access Configuration.
-* `create_time` - The Created Time of the Directory.
-* `description` - The Description of the Directory.
-* `directory_id` - The ID of the Directory.
-* `id` - The ID of the Access Configuration.
+* `access_configuration_id` - (String) The AccessConfigurationId of the Access Configuration.
+* `access_configuration_name` - (String) The AccessConfigurationName of the Access Configuration.
+* `create_time` - (String) The Created Time of the Directory.
+* `description` - (String) The Description of the Directory.
+* `directory_id` - (String) The ID of the Directory.
+* `id` - (String) The ID of the Access Configuration.
 * `permission_policies` - The Policy List.
-* `relay_state` - The RelayState of the Access Configuration.
-* `session_duration` - The SessionDuration of the Access Configuration.
-* `status_notifications` - The StatusNotifications of the Access Configuration.
+* `relay_state` - (String) The RelayState of the Access Configuration.
+* `session_duration` - (Int) The SessionDuration of the Access Configuration.
+* `status_notifications` - (List) The StatusNotifications of the Access Configuration.
 
 ---
 
@@ -78,7 +78,7 @@ The configurations supports the following attributes:
 
 The permission_policies supports the following attributes:
 
-* `add_time` - The Creation time of policy.
-* `permission_policy_document` - The Content of Policy.
-* `permission_policy_name` - The Policy Name of policy.
-* `permission_policy_type` - The Policy Type of policy. Valid values: `System`, `Inline`.
+* `add_time` - (String) The Creation time of policy.
+* `permission_policy_document` - (String) The Content of Policy.
+* `permission_policy_name` - (String) The Policy Name of policy.
+* `permission_policy_type` - (String) The Policy Type of policy. Valid values: `System`, `Inline`.

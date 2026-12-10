@@ -59,17 +59,17 @@ resource "alicloud_oss_bucket_style" "default" {
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) Storage space to which the picture style belongs
-* `category` - (Optional, Computed) Style category, valid values: `image`, `document`, `video`.
-* `content` - (Required) The Image style content can contain single or multiple image processing parameters.
-* `style_name` - (Required, ForceNew) Image Style Name
+* `bucket` - (Required, ForceNew, String) Storage space to which the picture style belongs
+* `category` - (Optional, Computed, String) Style category, valid values: `image`, `document`, `video`.
+* `content` - (Required, String) The Image style content can contain single or multiple image processing parameters.
+* `style_name` - (Required, ForceNew, String) Image Style Name
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<bucket>:<style_name>`.
-* `create_time` - Image Style Creation Time
+* `create_time` - (String) Image Style Creation Time
 
 ## Timeouts
 

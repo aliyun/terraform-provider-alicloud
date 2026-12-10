@@ -38,15 +38,15 @@ output "simple_application_server_custom_image_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Custom Image IDs.
-* `name_regex` - (Optional) A regex string to filter results by Custom Image name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Custom Image IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Custom Image name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Custom Image names.
+* `names` - (List) A list of Custom Image names.
 * `images` - A list of Simple Application Server Custom Images.
 
 ---
@@ -55,8 +55,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The images supports the following attributes:
 
-* `custom_image_id` - The first ID of the resource.
-* `custom_image_name` - The name of the resource.
-* `description` - Image description information.
-* `id` - The ID of the Custom Image.
-* `platform` - The type of operating system used by the Mirror. Valid values: `Linux`, `Windows`.
+* `custom_image_id` - (String) The first ID of the resource.
+* `custom_image_name` - (String) The name of the resource.
+* `description` - (String) Image description information.
+* `id` - (String) The ID of the Custom Image.
+* `platform` - (String) The type of operating system used by the Mirror. Valid values: `Linux`, `Windows`.

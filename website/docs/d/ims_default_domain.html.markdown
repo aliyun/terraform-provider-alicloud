@@ -34,4 +34,4 @@ This data source takes no arguments.
 The following attributes are exported:
 
 * `id` - The default domain, same as `default_domain`.
-* `default_domain` - The default domain of the Alibaba Cloud account, for example `examplecompany.onaliyun.com`.
+* `default_domain` - (String) The default domain of the Alibaba Cloud account, for example `examplecompany.onaliyun.com`.

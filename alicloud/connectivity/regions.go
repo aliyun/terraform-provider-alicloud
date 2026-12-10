@@ -41,11 +41,15 @@ const (
 
 	NASouth1 = config.NASouth1
 
+	SAEast1 = config.SAEast1
+
 	MEEast1    = config.MEEast1
 	MECentral1 = config.MECentral1
 
 	EUCentral1 = config.EUCentral1
 	EUWest1    = config.EUWest1
+	EUWest2    = config.EUWest2
+	EUWest3    = config.EUWest3
 
 	RusWest1 = config.RusWest1
 

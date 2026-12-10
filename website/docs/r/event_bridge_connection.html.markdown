@@ -112,8 +112,8 @@ resource "alicloud_event_bridge_connection" "default" {
 
 The following arguments are supported:
 
-* `connection_name` - (Required, ForceNew) The name of the connection.
-* `description` - (Optional) The description of the connection.
+* `connection_name` - (Required, ForceNew, String) The name of the connection.
+* `description` - (Optional, String) The description of the connection.
 * `network_parameters` - (Required, Set) The parameters that are configured for the network. See [`network_parameters`](#network_parameters) below.
 * `auth_parameters` - (Optional, Set) The parameters that are configured for authentication. See [`auth_parameters`](#auth_parameters) below.
 
@@ -123,12 +123,12 @@ The following arguments are supported:
 
 The network_parameters supports the following:
 
-* `network_type` - (Required) The network type. Valid values: `PublicNetwork`, `PrivateNetwork`.
+* `network_type` - (Required, String) The network type. Valid values: `PublicNetwork`, `PrivateNetwork`.
 
   -> **NOTE:** If you set `network_type` to `PrivateNetwork`, you must configure `vpc_id`, `vswitche_id`, and `security_group_id`.
-* `vpc_id` - (Optional) The ID of the VPC.
-* `vswitche_id` - (Optional) The ID of the VSwitch.
-* `security_group_id` - (Optional) The ID of the security group.
+* `vpc_id` - (Optional, String) The ID of the VPC.
+* `vswitche_id` - (Optional, String) The ID of the VSwitch.
+* `security_group_id` - (Optional, String) The ID of the security group.
 
 ---
 
@@ -136,7 +136,7 @@ The network_parameters supports the following:
 
 The auth_parameters supports the following:
 
-* `authorization_type` - (Optional) The type of the authentication. Valid values: `API_KEY_AUTH`, `BASIC_AUTH`, `OAUTH_AUTH`.
+* `authorization_type` - (Optional, String) The type of the authentication. Valid values: `API_KEY_AUTH`, `BASIC_AUTH`, `OAUTH_AUTH`.
 * `api_key_auth_parameters` - (Optional, Set) The parameters that are configured for API key authentication. See [`api_key_auth_parameters`](#auth_parameters-api_key_auth_parameters) below.
 * `basic_auth_parameters` - (Optional, Set) The parameters that are configured for basic authentication. See [`basic_auth_parameters`](#auth_parameters-basic_auth_parameters) below.
 * `oauth_parameters` - (Optional, Set) The parameters that are configured for OAuth authentication. See [`oauth_parameters`](#auth_parameters-oauth_parameters) below.
@@ -147,8 +147,8 @@ The auth_parameters supports the following:
 
 The api_key_auth_parameters supports the following:
 
-* `api_key_name` - (Optional) The name of the API key.
-* `api_key_value` - (Optional) The value of the API key.
+* `api_key_name` - (Optional, String) The name of the API key.
+* `api_key_value` - (Optional, Sensitive, String) The value of the API key.
 
 ---
 
@@ -156,8 +156,8 @@ The api_key_auth_parameters supports the following:
 
 The basic_auth_parameters supports the following:
 
-* `username` - (Optional) The username for basic authentication.
-* `password` - (Optional) The password for basic authentication.
+* `username` - (Optional, String) The username for basic authentication.
+* `password` - (Optional, Sensitive, String) The password for basic authentication.
 
 ---
 
@@ -165,8 +165,8 @@ The basic_auth_parameters supports the following:
 
 The oauth_parameters supports the following:
 
-* `authorization_endpoint` - (Optional) The IP address of the authorized endpoint.
-* `http_method` - (Optional) The HTTP request method. Valid values: `GET`, `POST`, `HEAD`, `DELETE`, `PUT`, `PATCH`.
+* `authorization_endpoint` - (Optional, String) The IP address of the authorized endpoint.
+* `http_method` - (Optional, String) The HTTP request method. Valid values: `GET`, `POST`, `HEAD`, `DELETE`, `PUT`, `PATCH`.
 * `client_parameters` - (Optional, Set) The parameters that are configured for the client. See [`client_parameters`](#auth_parameters-oauth_parameters-client_parameters) below.
 * `oauth_http_parameters` - (Optional, Set) The request parameters that are configured for OAuth authentication. See [`oauth_http_parameters`](#auth_parameters-oauth_parameters-oauth_http_parameters) below.
 
@@ -176,8 +176,8 @@ The oauth_parameters supports the following:
 
 The client_parameters supports the following:
 
-* `client_id` - (Optional) The ID of the client.
-* `client_secret` - (Optional) The AccessKey secret of the client.
+* `client_id` - (Optional, String) The ID of the client.
+* `client_secret` - (Optional, Sensitive, String) The AccessKey secret of the client.
 
 ---
 
@@ -195,9 +195,9 @@ The oauth_http_parameters supports the following:
 
 The header_parameters supports the following:
 
-* `key` - (Optional) The key of the request header.
-* `value` - (Optional) The value of the request header.
-* `is_value_secret` - (Optional) Specifies whether to enable authentication.
+* `key` - (Optional, String) The key of the request header.
+* `value` - (Optional, String) The value of the request header.
+* `is_value_secret` - (Optional, String) Specifies whether to enable authentication.
 
 ---
 
@@ -205,9 +205,9 @@ The header_parameters supports the following:
 
 The body_parameters supports the following:
 
-* `key` - (Optional) The key of the request body.
-* `value` - (Optional) The value of the request body.
-* `is_value_secret` - (Optional) Specifies whether to enable authentication.
+* `key` - (Optional, String) The key of the request body.
+* `value` - (Optional, String) The value of the request body.
+* `is_value_secret` - (Optional, String) Specifies whether to enable authentication.
 
 ---
 
@@ -215,16 +215,16 @@ The body_parameters supports the following:
 
 The query_string_parameters supports the following:
 
-* `key` - (Optional) The key of the request path.
-* `value` - (Optional) The key of the request path.
-* `is_value_secret` - (Optional) Specifies whether to enable authentication.
+* `key` - (Optional, String) The key of the request path.
+* `value` - (Optional, String) The key of the request path.
+* `is_value_secret` - (Optional, String) Specifies whether to enable authentication.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Connection.
-* `create_time` - The creation time of the Connection.
+* `create_time` - (String) The creation time of the Connection.
 
 ## Timeouts
 

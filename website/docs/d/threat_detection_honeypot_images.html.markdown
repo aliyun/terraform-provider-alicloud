@@ -30,17 +30,17 @@ output "alicloud_threat_detection_honeypot_image_example_id" {
 
 The following arguments are supported:
 
-* `node_id` - (Optional) The id of the honeypot management node.
-* `ids` - (Optional, Computed) A list of Honeypot Image IDs.
-* `name_regex` - (Optional) A regex string to filter results by Honeypot mirror nam.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `node_id` - (Optional, String) The id of the honeypot management node.
+* `ids` - (Optional, Computed, List) A list of Honeypot Image IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Honeypot mirror nam.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Honeypot Image IDs.
-* `names` - A list of name of Honeypot Images.
+* `ids` - (List) A list of Honeypot Image IDs.
+* `names` - (List) A list of name of Honeypot Images.
 * `images` - A list of Honeypot Image Entries.
 
 ---
@@ -49,13 +49,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The images supports the following attributes:
 
-* `id` - The image ID of the honeypot.The value is the same as `honeypot_image_id`.
-* `honeypot_image_display_name` - The name of the honeypot image display.
-* `honeypot_image_id` - The image ID of the honeypot.
-* `honeypot_image_name` - Honeypot mirror name.
-* `honeypot_image_type` - Honeypot mirror type.
-* `honeypot_image_version` - Honeypot Mirror version.
-* `multiports` - Ports supported by honeypots. In JSON format. Contains the following fields:-`log_type`: log type-**proto**: Support Protocol-**description**: description-**ports**: supports Port collection-`port_str`: supports port strings-**type**: type
-* `proto` - Honeypot-supported protocols.
-* `service_port` - Honeypot service port.
-* `template` - Honeypot configuration parameter template.
+* `id` - (String) The image ID of the honeypot.The value is the same as `honeypot_image_id`.
+* `honeypot_image_display_name` - (String) The name of the honeypot image display.
+* `honeypot_image_id` - (String) The image ID of the honeypot.
+* `honeypot_image_name` - (String) Honeypot mirror name.
+* `honeypot_image_type` - (String) Honeypot mirror type.
+* `honeypot_image_version` - (String) Honeypot Mirror version.
+* `multiports` - (String) Ports supported by honeypots. In JSON format. Contains the following fields:-`log_type`: log type-**proto**: Support Protocol-**description**: description-**ports**: supports Port collection-`port_str`: supports port strings-**type**: type
+* `proto` - (String) Honeypot-supported protocols.
+* `service_port` - (String) Honeypot service port.
+* `template` - (String) Honeypot configuration parameter template.

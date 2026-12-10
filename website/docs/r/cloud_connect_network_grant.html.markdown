@@ -86,9 +86,9 @@ resource "alicloud_cloud_connect_network_grant" "default" {
 
 The following arguments are supported:
 
-* `ccn_id` - (Required, ForceNew) The ID of the CCN instance.
-* `cen_id` - (Required, ForceNew) The ID of the CEN instance.
-* `cen_uid` - (Required, ForceNew) The ID of the account to which the CEN instance belongs.
+* `ccn_id` - (Required, ForceNew, String) The ID of the CCN instance.
+* `cen_id` - (Required, ForceNew, String) The ID of the CEN instance.
+* `cen_uid` - (Required, ForceNew, String) The ID of the account to which the CEN instance belongs.
 
 ## Attributes Reference
 

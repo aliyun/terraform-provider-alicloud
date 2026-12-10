@@ -74,16 +74,16 @@ resource "alicloud_express_connect_grant_rule_to_cen" "default" {
 
 The following arguments are supported:
 
-* `cen_id` - (Required, ForceNew) The ID of the CEN instance to which you want to grant permissions.
-* `cen_owner_id` - (Required, ForceNew) The user ID (UID) of the Alibaba Cloud account to which the CEN instance belongs.
-* `instance_id` - (Required, ForceNew) The ID of the VBR.
+* `cen_id` - (Required, ForceNew, String) The ID of the CEN instance to which you want to grant permissions.
+* `cen_owner_id` - (Required, ForceNew, String) The user ID (UID) of the Alibaba Cloud account to which the CEN instance belongs.
+* `instance_id` - (Required, ForceNew, String) The ID of the VBR.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<cen_id>:<cen_owner_id>:<instance_id>`.
-* `create_time` - (Available since v1.263.0) The time when the instance was created.
+* `create_time` - (String, Available since v1.263.0) The time when the instance was created.
 
 ## Timeouts
 

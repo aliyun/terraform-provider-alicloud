@@ -39,20 +39,20 @@ output "privatelink_vpc_endpoint_services_id_0" {
 
 The following arguments are supported:
 
-* `ids` (Optional, List)  A list of Vpc Endpoint Service IDs.
-* `name_regex` - (Optional) A regex string to filter results by Vpc Endpoint Service name.
-* `vpc_endpoint_service_name` - (Optional) The name of the endpoint service.
+* `ids` (Optional, Computed, List)  A list of Vpc Endpoint Service IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Vpc Endpoint Service name.
+* `vpc_endpoint_service_name` - (Optional, String) The name of the endpoint service.
 * `auto_accept_connection` - (Optional, Bool) Specifies whether to automatically accept endpoint connection requests. Valid values: : `true`, `false`.
-* `service_business_status` - (Optional) The service state of the endpoint service. Default value: `Normal`. Valid values: `Normal`, `FinancialLocked` and `SecurityLocked`.
-* `status` - (Optional) The state of the endpoint service. Valid values: `Active`, `Creating`, `Deleted`, `Deleting` and `Pending`.
-* `tags` - (Optional, ForceNew,  Available since v1.232.0)  A mapping of tags to assign to the resource.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `service_business_status` - (Optional, String) The service state of the endpoint service. Default value: `Normal`. Valid values: `Normal`, `FinancialLocked` and `SecurityLocked`.
+* `status` - (Optional, String) The state of the endpoint service. Valid values: `Active`, `Creating`, `Deleted`, `Deleting` and `Pending`.
+* `tags` - (Optional, ForceNew, Map, Available since v1.232.0)  A mapping of tags to assign to the resource.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Vpc Endpoint Service names.
+* `names` - (List) A list of Vpc Endpoint Service names.
 * `services` - A list of Vpc Endpoint Services.
 
 ---
@@ -61,13 +61,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The services supports the following attributes:
 
-* `id` - The ID of the Vpc Endpoint Service.
-* `service_id` - The ID of the endpoint service.
-* `vpc_endpoint_service_name` - The name of the endpoint service.
-* `service_description` - The description of the endpoint service.
-* `service_domain` - The domain name of the endpoint service.
-* `connect_bandwidth` - The default maximum bandwidth of the endpoint connection.
-* `auto_accept_connection` - Indicates whether endpoint connection requests are automatically accepted.
-* `service_business_status` - The service state of the endpoint service.
-* `status` - The state of the endpoint service.
-* `tags` - The tags added to the resource.
+* `id` - (String) The ID of the Vpc Endpoint Service.
+* `service_id` - (String) The ID of the endpoint service.
+* `vpc_endpoint_service_name` - (String) The name of the endpoint service.
+* `service_description` - (String) The description of the endpoint service.
+* `service_domain` - (String) The domain name of the endpoint service.
+* `connect_bandwidth` - (Int) The default maximum bandwidth of the endpoint connection.
+* `auto_accept_connection` - (Bool) Indicates whether endpoint connection requests are automatically accepted.
+* `service_business_status` - (String) The service state of the endpoint service.
+* `status` - (String) The state of the endpoint service.
+* `tags` - (Map) The tags added to the resource.

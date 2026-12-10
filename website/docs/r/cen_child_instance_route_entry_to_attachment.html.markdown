@@ -97,26 +97,26 @@ resource "alicloud_cen_child_instance_route_entry_to_attachment" "example" {
 
 The following arguments are supported:
 
-* `cen_id` - (Required, ForceNew) The ID of the CEN instance.
-* `child_instance_route_table_id` - (Required, ForceNew) The first ID of the resource
-* `destination_cidr_block` - (Required, ForceNew) DestinationCidrBlock
-* `transit_router_attachment_id` - (Required, ForceNew) TransitRouterAttachmentId
-* `dry_run` - (Optional) Whether to perform pre-check on this request, including permission and instance status verification.
+* `cen_id` - (Required, ForceNew, String) The ID of the CEN instance.
+* `child_instance_route_table_id` - (Required, ForceNew, String) The first ID of the resource
+* `destination_cidr_block` - (Required, ForceNew, String) DestinationCidrBlock
+* `transit_router_attachment_id` - (Required, ForceNew, String) TransitRouterAttachmentId
+* `dry_run` - (Optional, Bool) Whether to perform pre-check on this request, including permission and instance status verification.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above.The value is formulated as `<cen_id>:<child_instance_route_table_id>:<transit_router_attachment_id>:<destination_cidr_block>`.
-* `service_type` - ServiceType
-* `status` - The status of the resource
+* `service_type` - (String) ServiceType
+* `status` - (String) The status of the resource
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when create the Child Instance Route Entry To Attachment.
-* `delete` - (Defaults to 5 mins) Used when delete the Child Instance Route Entry To Attachment.
+* `create` - (Defaults to 6 mins) Used when create the Child Instance Route Entry To Attachment.
+* `delete` - (Defaults to 6 mins) Used when delete the Child Instance Route Entry To Attachment.
 
 ## Import
 

@@ -54,18 +54,18 @@ resource "alicloud_api_gateway_backend_model" "default" {
 
 The following arguments are supported:
 
-* `backend_id` - (Required, ForceNew) The ID of the Backend.
-* `backend_type` - (Required, ForceNew) The type of the Backend. Valid values: `HTTP`, `VPC`, `FC_EVENT`, `FC_EVENT_V3`, `FC_HTTP`, `FC_HTTP_V3`, `OSS`, `MOCK`, `EVENTBRIDGE`.
-* `stage_name` - (Required, ForceNew) The stage name of the Backend Model. Valid values: `RELEASE`, `PRE`, `TEST`.
-* `description` - (Optional) The description of the Backend Model.
-* `backend_model_data` - (Required) The backend model data in JSON format. The structure varies by `backend_type`. See [CreateBackendModel](https://www.alibabacloud.com/help/en/api-gateway/developer-reference/api-cloudapi-2016-07-14-createbackendmodel) for more details.
+* `backend_id` - (Required, ForceNew, String) The ID of the Backend.
+* `backend_type` - (Required, ForceNew, String) The type of the Backend. Valid values: `HTTP`, `VPC`, `FC_EVENT`, `FC_EVENT_V3`, `FC_HTTP`, `FC_HTTP_V3`, `OSS`, `MOCK`, `EVENTBRIDGE`.
+* `stage_name` - (Required, ForceNew, String) The stage name of the Backend Model. Valid values: `RELEASE`, `PRE`, `TEST`.
+* `description` - (Optional, String) The description of the Backend Model.
+* `backend_model_data` - (Required, String) The backend model data in JSON format. The structure varies by `backend_type`. See [CreateBackendModel](https://www.alibabacloud.com/help/en/api-gateway/developer-reference/api-cloudapi-2016-07-14-createbackendmodel) for more details.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Backend Model. The value is formatted as `<backend_id>:<stage_name>`.
-* `backend_model_id` - The ID of the Backend Model.
+* `backend_model_id` - (String) The ID of the Backend Model.
 
 ## Timeouts
 

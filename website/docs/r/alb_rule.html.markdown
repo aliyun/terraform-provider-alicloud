@@ -179,13 +179,13 @@ resource "alicloud_alb_rule" "remove_header" {
 
 The following arguments are supported:
 
-* `listener_id` - (Required, ForceNew) The ID of the listener to which the forwarding rule belongs.
-* `rule_name` - (Required) The name of the forwarding rule. The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (_), and hyphens (-). The name must start with a letter.
+* `listener_id` - (Required, ForceNew, String) The ID of the listener to which the forwarding rule belongs.
+* `rule_name` - (Required, String) The name of the forwarding rule. The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (_), and hyphens (-). The name must start with a letter.
 * `priority` - (Required, Int) The priority of the rule. Valid values: `1` to `10000`. A smaller value indicates a higher priority.
 
   -> **NOTE:** The priority of each rule within the same listener must be unique.
 
-* `direction` - (Optional, ForceNew, Available since v1.205.0) The direction to which the forwarding rule is applied. Default value: `Request`. Valid values:
+* `direction` - (Optional, ForceNew, Computed, String, Available since v1.205.0) The direction to which the forwarding rule is applied. Default value: `Request`. Valid values:
   - `Request`: The forwarding rule is applied to the client requests received by ALB.
   - `Response`: The forwarding rule is applied to the responses returned by backend servers.
 * `dry_run` - (Optional, Bool) Specifies whether to precheck this request.
@@ -202,7 +202,7 @@ The rule_actions supports the following:
 
   -> **NOTE:** The `ForwardGroup`, `Redirect` or `FixedResponse` action is performed last, so its `order` must be greater than the `order` of every other action in the same rule. Otherwise the rule is rejected with `IllegalParam.Order`.
 
-* `type` - (Required) The action type. Valid values: `ForwardGroup`, `Redirect`, `FixedResponse`, `Rewrite`, `InsertHeader`, `RemoveHeader`, `TrafficLimit`, `TrafficMirror` and `Cors`.
+* `type` - (Required, String) The action type. Valid values: `ForwardGroup`, `Redirect`, `FixedResponse`, `Rewrite`, `InsertHeader`, `RemoveHeader`, `TrafficLimit`, `TrafficMirror` and `Cors`.
 
   -> **NOTE:** A forwarding rule must contain exactly one `ForwardGroup`, `Redirect` or `FixedResponse` action, which is performed last. Every other action is performed before it and can only be used together with it: a rule can contain multiple `InsertHeader` actions, but at most one `Rewrite` action.
 
@@ -211,7 +211,7 @@ The rule_actions supports the following:
   -> **NOTE:** From version 1.205.0, `type` can be set to `Cors`.
 
 * `fixed_response_config` - (Optional, Set) The configuration of the fixed response. See [`fixed_response_config`](#rule_actions-fixed_response_config) below.
-* `forward_group_config` - (Optional, Set) The forward response action within ALB. See [`forward_group_config`](#rule_actions-forward_group_config) below.
+* `forward_group_config` - (Optional, Computed, Set) The forward response action within ALB. See [`forward_group_config`](#rule_actions-forward_group_config) below.
 * `insert_header_config` - (Optional, Set) The configuration of the inserted header field. See [`insert_header_config`](#rule_actions-insert_header_config) below.
 * `remove_header_config` - (Optional, Set) The configuration of the removed header field. See [`remove_header_config`](#rule_actions-remove_header_config) below.
 * `redirect_config` - (Optional, Set) The configuration of the external redirect action. See [`redirect_config`](#rule_actions-redirect_config) below.
@@ -226,9 +226,9 @@ The rule_actions supports the following:
 
 The fixed_response_config supports the following:
 
-* `content` - (Required) The fixed response. The response cannot exceed 1 KB in size and can contain only ASCII characters.
-* `content_type` - (Optional) The format of the fixed response. Valid values: `text/plain`, `text/css`, `text/html`, `application/javascript`, and `application/json`.
-* `http_code` - (Optional) The HTTP status code of the response. The code must be an `HTTP_2xx`, `HTTP_4xx` or `HTTP_5xx.x` is a digit.
+* `content` - (Required, String) The fixed response. The response cannot exceed 1 KB in size and can contain only ASCII characters.
+* `content_type` - (Optional, String) The format of the fixed response. Valid values: `text/plain`, `text/css`, `text/html`, `application/javascript`, and `application/json`.
+* `http_code` - (Optional, String) The HTTP status code of the response. The code must be an `HTTP_2xx`, `HTTP_4xx` or `HTTP_5xx.x` is a digit.
 
 ---
 
@@ -236,8 +236,8 @@ The fixed_response_config supports the following:
 
 The forward_group_config supports the following:
 
-* `server_group_tuples` - (Optional, Set) The destination server group to which requests are forwarded. See [`server_group_tuples`](#rule_actions-forward_group_config-server_group_tuples) below.
-* `server_group_sticky_session` - (Optional, Set, Available since v1.179.0) The configuration of session persistence for server groups. See [`server_group_sticky_session`](#rule_actions-forward_group_config-server_group_sticky_session) below.
+* `server_group_tuples` - (Optional, Computed, Set) The destination server group to which requests are forwarded. See [`server_group_tuples`](#rule_actions-forward_group_config-server_group_tuples) below.
+* `server_group_sticky_session` - (Optional, Computed, Set, Available since v1.179.0) The configuration of session persistence for server groups. See [`server_group_sticky_session`](#rule_actions-forward_group_config-server_group_sticky_session) below.
 
 ---
 
@@ -245,7 +245,7 @@ The forward_group_config supports the following:
 
 The server_group_tuples supports the following:
 
-* `server_group_id` - (Optional) The ID of the destination server group to which requests are forwarded.
+* `server_group_id` - (Optional, Computed, String) The ID of the destination server group to which requests are forwarded.
 * `weight` - (Optional, Int, Available since v1.162.0) The Weight of server group. Default value: `100`. Valid values: `0` to `100`.
 
   -> **NOTE:** `weight` is required when the number of `server_group_tuples` is greater than 2. From version 1.264.0, `weight` can be set to `0`.
@@ -256,8 +256,8 @@ The server_group_tuples supports the following:
 
 The server_group_sticky_session supports the following:
 
-* `enabled` - (Optional, Bool, Available since v1.179.0) Whether to enable session persistence.
-* `timeout` - (Optional, Int, Available since v1.179.0) The timeout period. Unit: seconds. Valid values: `1` to `86400`. Default value: `1000`.
+* `enabled` - (Optional, Computed, Bool, Available since v1.179.0) Whether to enable session persistence.
+* `timeout` - (Optional, Computed, Int, Available since v1.179.0) The timeout period. Unit: seconds. Valid values: `1` to `86400`. Default value: `1000`.
 
 ---
 
@@ -265,11 +265,11 @@ The server_group_sticky_session supports the following:
 
 The insert_header_config supports the following:
 
-* `key` - (Optional) The name of the inserted header field. The name must be 1 to 40 characters in length, and can contain letters, digits, underscores (_), and hyphens (-). You cannot use the same name in InsertHeader.
+* `key` - (Optional, String) The name of the inserted header field. The name must be 1 to 40 characters in length, and can contain letters, digits, underscores (_), and hyphens (-). You cannot use the same name in InsertHeader.
 
   -> **NOTE:** The header name cannot be set to the following fields (case insensitive): slb-id, slb-ip, x-forwarded-for, x-forwarded-proto, x-forwarded-eip, x-forwarded-port, x-forwarded-client-srcport, connection, upgrade, content-length, transfer-encoding, keep-alive, te, host, cookie, remoteip, authority, and x-forwarded-host.
 
-* `value` - (Optional) The content of the inserted header field. Valid values:
+* `value` - (Optional, String) The content of the inserted header field. Valid values:
   * If the `value_type` is set to `SystemDefined`, the following values are used:
     - `ClientSrcPort`: the port of the client.
     - `ClientSrcIp`: the IP address of the client.
@@ -278,7 +278,7 @@ The insert_header_config supports the following:
     - `SLBPort`: the listener port of the ALB instance.
   * If the `value_type` is set to `UserDefined`, the `value` must be 1 to 128 characters in length, and can contain lowercase letters, printable characters whose ASCII value is ch >= 32 && ch < 127, and wildcards such as asterisks (*) and question marks (?). The header value cannot start or end with a space.
   * If the `value_type` is set to `ReferenceHeader`, the `value` must be 1 to 128 characters in length, and can contain lowercase letters, digits, underscores (_), and hyphens (-).
-* `value_type` - (Optional) The value type of the inserted header field. Valid values:
+* `value_type` - (Optional, String) The value type of the inserted header field. Valid values:
   - `UserDefined`: a custom value
   - `ReferenceHeader`: uses a field of the user request header.
   - `SystemDefined`: a system value.
@@ -289,7 +289,7 @@ The insert_header_config supports the following:
 
 The remove_header_config supports the following:
 
-* `key` - (Optional) The name of the removed header field. It can be 1 to 40 characters in length and supports upper and lower case letters a to z, numbers, underscores (_), and dashes (-). Header field names cannot be used repeatedly in RemoveHeader.
+* `key` - (Optional, String) The name of the removed header field. It can be 1 to 40 characters in length and supports upper and lower case letters a to z, numbers, underscores (_), and dashes (-). Header field names cannot be used repeatedly in RemoveHeader.
   * Request Direction: The header name cannot be set to the following fields (case insensitive):slb-id, slb-ip, x-forwarded-for, x-forwarded-proto, x-forwarded-eip, x-forwarded-port, x-forwarded-client-srcport, connection, upgrade, content-length, transfer-encoding, keep-alive, te, host, cookie, remoteip, authority, and x-forwarded-host.
   * Response Direction: The header name cannot be set to the following fields (case insensitive):connection, upgrade, content-length, transfer-encoding.
 
@@ -299,15 +299,15 @@ The remove_header_config supports the following:
 
 The redirect_config supports the following:
 
-* `host` - (Optional) The host name of the destination to which requests are directed. The host name must meet the following rules:  The host name must be 3 to 128 characters in length, and can contain letters, digits, hyphens (-), periods (.), asterisks (*), and question marks (?). The host name must contain at least one period (.), and cannot start or end with a period (.). The rightmost domain label can contain only letters, asterisks (*) and question marks (?) and cannot contain digits or hyphens (-). Other domain labels cannot start or end with a hyphen (-). You can include asterisks (*) and question marks (?) anywhere in a domain label. Default value: `${host}`. You cannot use this value with other characters at the same time.
-* `http_code` - (Optional) The redirect method. Valid values: `301`, `302`, `303`, `307`, and `308`.
-* `path` - (Optional) The path of the destination to which requests are directed. The path must be `1` to `128` characters in length, and start with a forward slash (/). The path can contain letters, digits, asterisks (*), question marks (?) and the following special characters: `$ - _ . + / & ~ @ :`. It cannot contain the following special characters: " % # ; ! ( ) [ ] ^ , ”. The path is case-sensitive. Default value: `${path}`. You can also reference `${host}`, `${protocol}`, and `${port}`. Each variable can appear at most once. You can use the preceding variables at the same time, or use them with a valid string.
-* `port` - (Optional) The port of the destination to which requests are redirected. Valid values: `1` to `63335`. Default value: `${port}`. You cannot use this value together with other characters at the same time.
-* `protocol` - (Optional) The protocol of the requests to be redirected. Valid values: `HTTP` and `HTTPS`. Default value: `${protocol}`. You cannot use this value together with other characters at the same time.
+* `host` - (Optional, String) The host name of the destination to which requests are directed. The host name must meet the following rules:  The host name must be 3 to 128 characters in length, and can contain letters, digits, hyphens (-), periods (.), asterisks (*), and question marks (?). The host name must contain at least one period (.), and cannot start or end with a period (.). The rightmost domain label can contain only letters, asterisks (*) and question marks (?) and cannot contain digits or hyphens (-). Other domain labels cannot start or end with a hyphen (-). You can include asterisks (*) and question marks (?) anywhere in a domain label. Default value: `${host}`. You cannot use this value with other characters at the same time.
+* `http_code` - (Optional, String) The redirect method. Valid values: `301`, `302`, `303`, `307`, and `308`.
+* `path` - (Optional, String) The path of the destination to which requests are directed. The path must be `1` to `128` characters in length, and start with a forward slash (/). The path can contain letters, digits, asterisks (*), question marks (?) and the following special characters: `$ - _ . + / & ~ @ :`. It cannot contain the following special characters: " % # ; ! ( ) [ ] ^ , ”. The path is case-sensitive. Default value: `${path}`. You can also reference `${host}`, `${protocol}`, and `${port}`. Each variable can appear at most once. You can use the preceding variables at the same time, or use them with a valid string.
+* `port` - (Optional, String) The port of the destination to which requests are redirected. Valid values: `1` to `63335`. Default value: `${port}`. You cannot use this value together with other characters at the same time.
+* `protocol` - (Optional, String) The protocol of the requests to be redirected. Valid values: `${protocol}`, `HTTP`, `HTTPS`. Default value: `${protocol}`. You cannot use this value together with other characters at the same time.
 
   -> **NOTE:** HTTPS listeners can redirect only HTTPS requests.
 
-* `query` - (Optional) The query string of the request to be redirected. The query string must be `1` to `128` characters in length, can contain letters and printable characters. It cannot contain the following special characters: # [ ] { } \ | < > &. Default value: `${query}`. You can also reference `${host}`, `${protocol}`, and `${port}`. Each variable can appear at most once. You can use the preceding variables at the same time, or use them together with a valid string.
+* `query` - (Optional, String) The query string of the request to be redirected. The query string must be `1` to `128` characters in length, can contain letters and printable characters. It cannot contain the following special characters: # [ ] { } \ | < > &. Default value: `${query}`. You can also reference `${host}`, `${protocol}`, and `${port}`. Each variable can appear at most once. You can use the preceding variables at the same time, or use them together with a valid string.
 
 ---
 
@@ -315,9 +315,9 @@ The redirect_config supports the following:
 
 The rewrite_config supports the following:
 
-* `host` - (Optional) The host name of the destination to which requests are redirected within ALB. The host name must be 3 to 128 characters in length, and can contain letters, digits, hyphens (-), periods (.), asterisks (*), and question marks (?). The host name must contain at least one period (.), and cannot start or end with a period (.). The rightmost domain label can contain only letters, asterisks (*) and question marks (?) and cannot contain digits or hyphens (-). Other domain labels cannot start or end with a hyphen (-). You can include asterisks (*) and question marks (?) anywhere in a domain label. Default value: `${host}`. You cannot use this value with other characters at the same time.
-* `path` - (Optional) The path to which requests are to be redirected within ALB. The path must be 1 to 128 characters in length, and start with a forward slash (/). The path can contain letters, digits, asterisks (*), question marks (?)and the following special characters: `$ - _ . + / & ~ @ :`. It cannot contain the following special characters: " % # ; ! ( ) [ ] ^ , ”. The path is case-sensitive. Default value: `${path}`. This value can be used only once. You can use it with a valid string.
-* `query` - (Optional) The query string of the request to be redirected within ALB. The query string must be 1 to 128 characters in length, can contain letters and printable characters. It cannot contain the following special characters: # [ ] { } \ | < > &. Default value: `${query}`. This value can be used only once. You can use it with a valid string.
+* `host` - (Optional, String) The host name of the destination to which requests are redirected within ALB. The host name must be 3 to 128 characters in length, and can contain letters, digits, hyphens (-), periods (.), asterisks (*), and question marks (?). The host name must contain at least one period (.), and cannot start or end with a period (.). The rightmost domain label can contain only letters, asterisks (*) and question marks (?) and cannot contain digits or hyphens (-). Other domain labels cannot start or end with a hyphen (-). You can include asterisks (*) and question marks (?) anywhere in a domain label. Default value: `${host}`. You cannot use this value with other characters at the same time.
+* `path` - (Optional, String) The path to which requests are to be redirected within ALB. The path must be 1 to 128 characters in length, and start with a forward slash (/). The path can contain letters, digits, asterisks (*), question marks (?)and the following special characters: `$ - _ . + / & ~ @ :`. It cannot contain the following special characters: " % # ; ! ( ) [ ] ^ , ”. The path is case-sensitive. Default value: `${path}`. This value can be used only once. You can use it with a valid string.
+* `query` - (Optional, String) The query string of the request to be redirected within ALB. The query string must be 1 to 128 characters in length, can contain letters and printable characters. It cannot contain the following special characters: # [ ] { } \ | < > &. Default value: `${query}`. This value can be used only once. You can use it with a valid string.
 
 ---
 
@@ -336,7 +336,7 @@ The traffic_limit_config supports the following:
 
 The traffic_mirror_config supports the following:
 
-* `target_type` - (Optional) The Mirror target type.
+* `target_type` - (Optional, String) The Mirror target type.
 * `mirror_group_config` - (Optional, Set) The Traffic is mirrored to the server group. See [`mirror_group_config`](#rule_actions-traffic_mirror_config-mirror_group_config) below.
 
 ---
@@ -353,7 +353,7 @@ The mirror_group_config supports the following:
 
 The server_group_tuples supports the following:
 
-* `server_group_id` - (Optional) The ID of the destination server group to which requests are forwarded.
+* `server_group_id` - (Optional, String) The ID of the destination server group to which requests are forwarded.
 
 ---
 
@@ -365,7 +365,7 @@ The cors_config supports the following:
 * `allow_methods` - (Optional, List) The allowed HTTP methods for CORS requests. Valid values: `GET`, `POST`, `PUT`, `DELETE`, `HEAD`, `OPTIONS`, `PATCH`.
 * `allow_headers` - (Optional, List) The allowed headers for CORS requests.
 * `expose_headers` - (Optional, List) The headers that can be exposed.
-* `allow_credentials` - (Optional) Specifies whether credentials can be passed during CORS operations. Valid values: `on`, `off`.
+* `allow_credentials` - (Optional, String) Specifies whether credentials can be passed during CORS operations. Valid values: `on`, `off`.
 * `max_age` - (Optional, Int) The maximum cache time of preflight requests in the browser. Unit: seconds. Valid values: `-1` to `172800`.
 
 ---
@@ -374,7 +374,7 @@ The cors_config supports the following:
 
 The rule_conditions supports the following:
 
-* `type` - (Required) The type of the forwarding rule. Valid values:
+* `type` - (Required, String) The type of the forwarding rule. Valid values:
   - `Host`: Requests are forwarded based on hosts.
   - `Path`: Requests are forwarded based on the path.
   - `Header`: Requests are forwarded based on the HTTP header field.
@@ -411,8 +411,8 @@ The cookie_config supports the following:
 
 The values supports the following:
 
-* `key` - (Optional) The key of the cookie.
-* `value` - (Optional) The value of the cookie.
+* `key` - (Optional, String) The key of the cookie.
+* `value` - (Optional, String) The value of the cookie.
 
 ---
 
@@ -420,8 +420,8 @@ The values supports the following:
 
 The header_config supports the following:
 
-* `key` - (Optional) The key of the header field. The key must be 1 to 40 characters in length, and can contain letters, digits, hyphens (-) and underscores (_). The key does not support Cookie or Host.
-* `values` - (Optional, List) The value of the header field. The value must be 1 to 128 characters in length, and can contain lowercase letters, printable ASCII characters whose values are ch >= 32 && ch < 127, asterisks (*), and question marks (?). The value cannot start or end with a space.
+* `key` - (Optional, String) The key of the header field. The key must be 1 to 40 characters in length, and can contain letters, digits, hyphens (-) and underscores (_). The key does not support Cookie or Host.
+* `values` - (Optional, Set) The value of the header field. The value must be 1 to 128 characters in length, and can contain lowercase letters, printable ASCII characters whose values are ch >= 32 && ch < 127, asterisks (*), and question marks (?). The value cannot start or end with a space.
 
 ---
 
@@ -429,8 +429,8 @@ The header_config supports the following:
 
 The response_header_config supports the following:
 
-* `key` - (Optional) The key of the header field. The key must be 1 to 40 characters in length, and can contain letters, digits, hyphens (-) and underscores (_). The key does not support Cookie or Host.
-* `values` - (Optional, List) The value of the header field. The value must be 1 to 128 characters in length, and can contain lowercase letters, printable ASCII characters whose values are ch >= 32 && ch < 127, asterisks (*), and question marks (?). The value cannot start or end with a space.
+* `key` - (Optional, String) The key of the header field. The key must be 1 to 40 characters in length, and can contain letters, digits, hyphens (-) and underscores (_). The key does not support Cookie or Host.
+* `values` - (Optional, Set) The value of the header field. The value must be 1 to 128 characters in length, and can contain lowercase letters, printable ASCII characters whose values are ch >= 32 && ch < 127, asterisks (*), and question marks (?). The value cannot start or end with a space.
 
 ---
 
@@ -438,7 +438,7 @@ The response_header_config supports the following:
 
 The response_status_code_config supports the following:
 
-* `values` - (Optional, List) Response status code list.
+* `values` - (Optional, Set) Response status code list.
 
 ---
 
@@ -446,7 +446,7 @@ The response_status_code_config supports the following:
 
 The host_config supports the following:
 
-* `values` - (Optional, List) The name of the host.
+* `values` - (Optional, Set) The name of the host.
 
   -> **NOTE:** The host name must meet the following rules: The hostname must be 3 to 128 characters in length, and can contain lowercase letters, digits, hyphens (-), periods (.), asterisks (*), and question marks (?). The host name must contain at least one period (.), and cannot start or end with a period (.). The rightmost field can contain only letters and wildcards, and cannot contain digits or hyphens (-). Other fields cannot start or end with a hyphen (-). You can enter asterisks (*) and question marks (?) anywhere in a field.
 
@@ -456,7 +456,7 @@ The host_config supports the following:
 
 The method_config supports the following:
 
-* `values` - (Optional, List) The request method. Valid values: `HEAD`, `GET`, `POST`, `OPTIONS`, `PUT`, `PATCH`, and `DELETE`.
+* `values` - (Optional, Set) The request method. Valid values: `HEAD`, `GET`, `POST`, `OPTIONS`, `PUT`, `PATCH`, and `DELETE`.
 
 ---
 
@@ -464,7 +464,7 @@ The method_config supports the following:
 
 The path_config supports the following:
 
-* `values` - (Optional, List) The path of the request to be forwarded. The path must be 1 to 128 characters in length and must start with a forward slash (/). The path can contain letters, digits, and the following special characters: $ - _ . + / & ~ @ :. It cannot contain the following special characters: " % # ; ! ( ) [ ] ^ , ". The value is case-sensitive, and can contain asterisks (*) and question marks (?).
+* `values` - (Optional, Set) The path of the request to be forwarded. The path must be 1 to 128 characters in length and must start with a forward slash (/). The path can contain letters, digits, and the following special characters: $ - _ . + / & ~ @ :. It cannot contain the following special characters: " % # ; ! ( ) [ ] ^ , ". The value is case-sensitive, and can contain asterisks (*) and question marks (?).
 
 ---
 
@@ -480,8 +480,8 @@ The query_string_config supports the following:
 
 The values supports the following:
 
-* `key` - (Optional) The key must be 1 to 100 characters in length, and can contain lowercase letters, printable characters, asterisks (*), and question marks (?). The key cannot contain spaces or the following special characters: # [ ] { } \ | < > &.
-* `value` - (Optional) The value must be 1 to 128 characters in length, and can contain lowercase letters, printable characters, asterisks (*), and question marks (?). The value cannot contain spaces or the following special characters: # [ ] { } \ | < > &.
+* `key` - (Optional, String) The key must be 1 to 100 characters in length, and can contain lowercase letters, printable characters, asterisks (*), and question marks (?). The key cannot contain spaces or the following special characters: # [ ] { } \ | < > &.
+* `value` - (Optional, String) The value must be 1 to 128 characters in length, and can contain lowercase letters, printable characters, asterisks (*), and question marks (?). The value cannot contain spaces or the following special characters: # [ ] { } \ | < > &.
 
 ---
 
@@ -489,14 +489,14 @@ The values supports the following:
 
 The source_ip_config supports the following:
 
-* `values` - (Optional, List) Add one or more IP addresses or IP address segments. You can add up to 5 forwarding rules in a SourceIp.
+* `values` - (Optional, Set) Add one or more IP addresses or IP address segments. You can add up to 5 forwarding rules in a SourceIp.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Rule.
-* `status` - The status of the resource.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

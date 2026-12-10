@@ -103,33 +103,33 @@ output "alicloud_cms_alert_rule_v2_example_id" {
 
 The following arguments are supported:
 
-* `filter_datasource_type_eq` - (Optional) Filter by exact match of data source type
-* `filter_display_name_contains` - (Optional) Filter by display name using contains matching
-* `filter_display_name_not_contains` - (Optional) Filter by display name that does not contain the specified value
-* `filter_enabled_eq` - (Optional) Filter by exact match on enabled status.
-* `filter_labels_all_of_key` - (Optional) Filter by full match of label keys (all specified keys must exist)
-* `filter_labels_all_of_value` - (Optional) Filter by label values using full matching (all specified key-value pairs must match)
-* `filter_labels_any_of_key` - (Optional) Filter by label keys using any matching (any of the specified keys exist)
-* `filter_labels_any_of_value` - (Optional) Filter by matching any label value (matches if any specified key-value pair matches)
-* `filter_notify_strategy_id_eq` - (Optional) Filter by Exact Match on Notification Policy ID
-* `filter_observe_resource_global_scope_eq` - (Optional) Filters by exact match based on whether the rule applies globally to the resource type.
-* `filter_observe_resource_instance_id` - (Optional) Filter by observable resource instance ID
-* `filter_observe_resource_list_contains` - (Optional) Filter by matching based on the inclusion of observable resources in the list
-* `filter_observe_resource_type_eq` - (Optional) Filters by exact match of the observable resource type.
-* `filter_partition_key_eq` - (Optional) Filter by partition key using exact matching
-* `filter_severity_levels_contains` - (Optional) Filter by severity levels that contain the specified value
-* `filter_status_eq` - (Optional) Filter by alert status using exact matching
-* `filter_uuid_eq` - (Optional) Filter by exact UUID match
-* `filter_uuid_in` - (Optional) Filter by UUID list inclusion match. Separate multiple UUIDs with commas (,).
+* `filter_datasource_type_eq` - (Optional, String) Filter by exact match of data source type
+* `filter_display_name_contains` - (Optional, String) Filter by display name using contains matching
+* `filter_display_name_not_contains` - (Optional, String) Filter by display name that does not contain the specified value
+* `filter_enabled_eq` - (Optional, Bool) Filter by exact match on enabled status.
+* `filter_labels_all_of_key` - (Optional, String) Filter by full match of label keys (all specified keys must exist)
+* `filter_labels_all_of_value` - (Optional, String) Filter by label values using full matching (all specified key-value pairs must match)
+* `filter_labels_any_of_key` - (Optional, String) Filter by label keys using any matching (any of the specified keys exist)
+* `filter_labels_any_of_value` - (Optional, String) Filter by matching any label value (matches if any specified key-value pair matches)
+* `filter_notify_strategy_id_eq` - (Optional, String) Filter by Exact Match on Notification Policy ID
+* `filter_observe_resource_global_scope_eq` - (Optional, Bool) Filters by exact match based on whether the rule applies globally to the resource type.
+* `filter_observe_resource_instance_id` - (Optional, String) Filter by observable resource instance ID
+* `filter_observe_resource_list_contains` - (Optional, String) Filter by matching based on the inclusion of observable resources in the list
+* `filter_observe_resource_type_eq` - (Optional, String) Filters by exact match of the observable resource type.
+* `filter_partition_key_eq` - (Optional, String) Filter by partition key using exact matching
+* `filter_severity_levels_contains` - (Optional, String) Filter by severity levels that contain the specified value
+* `filter_status_eq` - (Optional, String) Filter by alert status using exact matching
+* `filter_uuid_eq` - (Optional, String) Filter by exact UUID match
+* `filter_uuid_in` - (Optional, String) Filter by UUID list inclusion match. Separate multiple UUIDs with commas (,).
 * `workspace` - (Optional, String) Workspace. The example creates a rule in the referenced CloudMonitor workspace and queries it by ID.
-* `ids` - (Optional, Computed) A list of Alert Rule V2 IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Alert Rule V2 IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Alert Rule V2 IDs.
+* `ids` - (List) A list of Alert Rule V2 IDs.
 * `rules` - A list of Alert Rule V2 Entries.
 
 ---
@@ -139,31 +139,31 @@ The following attributes are exported in addition to the arguments listed above:
 The rules supports the following attributes:
 
 * `action_integration_config` - Action integration configuration.
-* `alert_rule_v2_id` - The unique identifier of the alert rule, mapped to a UUID (system-generated).
-* `annotations` - Annotations.
+* `alert_rule_v2_id` - (String) The unique identifier of the alert rule, mapped to a UUID (system-generated).
+* `annotations` - (Map) Annotations.
 * `arms_integration_config` - ARMS integration configuration.
 * `condition_config` - (List) Unified alert condition configuration. See [`condition_config`](#rules-condition_config) below.
-* `content_template` - The alert content template.
-* `created_at` - Creation time (read-only), in ISO 8601 format.
+* `content_template` - (String) The alert content template.
+* `created_at` - (String) Creation time (read-only), in ISO 8601 format.
 * `datasource_config` - (List) Unified data source configuration. See [`datasource_config`](#rules-datasource_config) below.
-* `datasource_type` - Data source type (read-only, derived).
-* `display_name` - The display name of the alert rule.
-* `enabled` - Specifies whether the alert rule is enabled.
-* `labels` - Labels.
+* `datasource_type` - (String) Data source type (read-only, derived).
+* `display_name` - (String) The display name of the alert rule.
+* `enabled` - (Bool) Specifies whether the alert rule is enabled.
+* `labels` - (Map) Labels.
 * `notify_config` - Unified notification configuration.
-* `notify_strategy_id` - Notification policy ID (read-only, derived).
+* `notify_strategy_id` - (String) Notification policy ID (read-only, derived).
 * `observe_resource_config` - (List, Available since 待发布) Observed resource configuration. See [`observe_resource_config`](#rules-observe_resource_config) below.
-* `observe_resource_global_scope` - Indicates whether the rule applies to all resources of this resource type (read-only, derived).
-* `observe_resource_type` - Observable resource type (read-only, derived).
-* `partition_key` - The partition key.
+* `observe_resource_global_scope` - (Bool) Indicates whether the rule applies to all resources of this resource type (read-only, derived).
+* `observe_resource_type` - (String) Observable resource type (read-only, derived).
+* `partition_key` - (String) The partition key.
 * `query_config` - (List) Unified query configuration. See [`query_config`](#rules-query_config) below.
 * `rca_config` - (List, Available since 待发布) Root-cause analysis configuration. See [`rca_config`](#rules-rca_config) below.
 * `schedule_config` - Unified scheduling configuration.
-* `severity_levels` - The severity levels covered by this rule, separated by commas (read-only derived).
-* `status` - Alert status (read-only).
-* `updated_at` - The update time (read-only), in ISO 8601 format.
-* `workspace` - Workspace.
-* `id` - The ID of the resource supplied above.
+* `severity_levels` - (String) The severity levels covered by this rule, separated by commas (read-only derived).
+* `status` - (String) Alert status (read-only).
+* `updated_at` - (String) The update time (read-only), in ISO 8601 format.
+* `workspace` - (String) Workspace.
+* `id` - (String) The ID of the resource supplied above.
 
 ---
 
@@ -171,8 +171,8 @@ The rules supports the following attributes:
 
 The action_integration_config supports the following attributes:
 
-* `actions` - List of actions.
-* `enabled` - Indicates whether action integration is enabled.
+* `actions` - (List) List of actions.
+* `enabled` - (Bool) Indicates whether action integration is enabled.
 
 ---
 
@@ -180,7 +180,7 @@ The action_integration_config supports the following attributes:
 
 The arms_integration_config supports the following attributes:
 
-* `enabled` - Specifies whether to enable ARMS integration.
+* `enabled` - (Bool) Specifies whether to enable ARMS integration.
 
 ---
 
@@ -213,17 +213,17 @@ The condition_config supports the following attributes:
 * `triggers` - (List, Available since 待发布) Trigger cases for SLS, UModel metric-set multi, and Prometheus multi conditions. See [`triggers`](#rules-condition_config-triggers) below.
 * `max` - (Float, Available since 待发布) Upper range bound for a UModel metric-set range condition.
 * `min` - (Float, Available since 待发布) Lower range bound for a UModel metric-set range condition.
-* `operator` - The comparison operator.
+* `operator` - (String) The comparison operator.
 * `prometheus` - The PromQL trigger configuration.
 * `relation` - (String) The logical relationship between conditions in an APM composite condition.
 * `sensitivity` - (String, Available since 待发布) Dynamic baseline sensitivity.
-* `severity` - The severity level.
+* `severity` - (String) The severity level.
 * `simple_escalation` - Single-metric trigger configuration (Required when type=CLOUD_MONITORING and escalationType=simple).
 * `threshold` - (Float) Comparison threshold.
 * `threshold_list` - (List) Multi-severity threshold list for an APM simple condition.
-* `type` - The detection condition type.
-* `yoy_time_unit` - Year-over-year time unit.
-* `yoy_time_value` - Year-over-Year Time Value (Effective only when type=APM_SIMPLE and operator=YOY_UP or YOY_DOWN).
+* `type` - (String) The detection condition type.
+* `yoy_time_unit` - (String) Year-over-year time unit.
+* `yoy_time_value` - (Int) Year-over-Year Time Value (Effective only when type=APM_SIMPLE and operator=YOY_UP or YOY_DOWN).
 
 ---
 
@@ -231,11 +231,11 @@ The condition_config supports the following attributes:
 
 The compare_list supports the following attributes:
 
-* `aggregate` - Aggregation Function.
-* `operator` - Comparison Operator.
-* `threshold` - Threshold.
-* `yoy_time_unit` - Year-over-year time unit.
-* `yoy_time_value` - Year-over-year time value.
+* `aggregate` - (String) Aggregation Function.
+* `operator` - (String) Comparison Operator.
+* `threshold` - (Float) Threshold.
+* `yoy_time_unit` - (String) Year-over-year time unit.
+* `yoy_time_value` - (Int) Year-over-year time value.
 
 ---
 
@@ -244,9 +244,9 @@ The compare_list supports the following attributes:
 The composite_escalation supports the following attributes:
 
 * `escalations` - List of trigger conditions.
-* `relation` - The logical relationship between multiple metrics.
-* `severity` - Severity Level.
-* `times` - Consecutive Trigger Count.
+* `relation` - (String) The logical relationship between multiple metrics.
+* `severity` - (String) Severity Level.
+* `times` - (Int) Consecutive Trigger Count.
 
 ---
 
@@ -254,12 +254,12 @@ The composite_escalation supports the following attributes:
 
 The escalations supports the following attributes:
 
-* `comparison_operator` - Comparison operator.
-* `metric_name` - Metric name.
-* `period` - Collection period (s).
-* `pre_condition` - Precondition.
-* `statistics` - Statistical Method.
-* `threshold` - Threshold.
+* `comparison_operator` - (String) Comparison operator.
+* `metric_name` - (String) Metric name.
+* `period` - (Int) Collection period (s).
+* `pre_condition` - (String) Precondition.
+* `statistics` - (String) Statistical Method.
+* `threshold` - (String) Threshold.
 
 ---
 
@@ -267,9 +267,9 @@ The escalations supports the following attributes:
 
 The express_escalation supports the following attributes:
 
-* `raw_expression` - Raw Expression.
-* `severity` - Severity Level.
-* `times` - Consecutive Trigger Count.
+* `raw_expression` - (String) Raw Expression.
+* `severity` - (String) Severity Level.
+* `times` - (Int) Consecutive Trigger Count.
 
 ---
 
@@ -277,9 +277,9 @@ The express_escalation supports the following attributes:
 
 The prometheus supports the following attributes:
 
-* `prom_ql` - Prometheus Query Expression.
-* `severity` - Severity Level.
-* `times` - Consecutive Trigger Count.
+* `prom_ql` - (String) Prometheus Query Expression.
+* `severity` - (String) Severity Level.
+* `times` - (Int) Consecutive Trigger Count.
 
 ---
 
@@ -288,8 +288,8 @@ The prometheus supports the following attributes:
 The simple_escalation supports the following attributes:
 
 * `escalations` - Trigger Condition List.
-* `metric_name` - Metric Name.
-* `period` - Collection Period (Seconds).
+* `metric_name` - (String) Metric Name.
+* `period` - (Int) Collection Period (Seconds).
 
 ---
 
@@ -297,12 +297,12 @@ The simple_escalation supports the following attributes:
 
 The escalations supports the following attributes:
 
-* `comparison_operator` - Comparison Operator.
-* `pre_condition` - Precondition.
-* `severity` - Severity level.
-* `statistics` - Statistical Method.
-* `threshold` - Threshold.
-* `times` - Consecutive Trigger Count.
+* `comparison_operator` - (String) Comparison Operator.
+* `pre_condition` - (String) Precondition.
+* `severity` - (String) Severity level.
+* `statistics` - (String) Statistical Method.
+* `threshold` - (String) Threshold.
+* `times` - (Int) Consecutive Trigger Count.
 
 ---
 
@@ -310,8 +310,8 @@ The escalations supports the following attributes:
 
 The threshold_list supports the following attributes:
 
-* `severity` - Severity Level.
-* `threshold` - Threshold.
+* `severity` - (String) Severity Level.
+* `threshold` - (Float) Threshold.
 
 ---
 
@@ -359,14 +359,14 @@ The conditions supports the following attributes:
 
 The datasource_config supports the following attributes:
 
-* `instance_id` - The Prometheus instance ID.
-* `legacy_raw` - The original V1 datasource JSON string returned when type=UNKNOWN and parsing fails.
-* `legacy_type` - Returned when type=UNKNOWN, indicating that this rule cannot be edited by using the new API.
-* `product_category` - The cloud service category.
+* `instance_id` - (String) The Prometheus instance ID.
+* `legacy_raw` - (String) The original V1 datasource JSON string returned when type=UNKNOWN and parsing fails.
+* `legacy_type` - (String) Returned when type=UNKNOWN, indicating that this rule cannot be edited by using the new API.
+* `product_category` - (String) The cloud service category.
 * `project` - (String, Available since 待发布) SLS project name.
 * `stores` - (List, Available since 待发布) Ordered SLS stores. See [`stores`](#rules-datasource_config-stores) below.
-* `region_id` - The region ID.
-* `type` - The data source type.
+* `region_id` - (String) The region ID.
+* `type` - (String) The data source type.
 
 ---
 
@@ -383,14 +383,14 @@ The stores supports the following attributes:
 
 The notify_config supports the following attributes:
 
-* `active_days` - The days of the week on which notifications are sent, 1-7 (type=DIRECT_NOTIFY).
-* `active_end_time` - The daily end time of the effective notification period (HH:mm, type=DIRECT_NOTIFY).
-* `active_start_time` - The daily start time of the effective notification period (HH:mm, type=DIRECT_NOTIFY).
+* `active_days` - (List) The days of the week on which notifications are sent, 1-7 (type=DIRECT_NOTIFY).
+* `active_end_time` - (String) The daily end time of the effective notification period (HH:mm, type=DIRECT_NOTIFY).
+* `active_start_time` - (String) The daily start time of the effective notification period (HH:mm, type=DIRECT_NOTIFY).
 * `channels` - List of notification channels (type=DIRECT_NOTIFY).
-* `notify_strategies` - List of notification policy IDs (type=NOTIFY_POLICY, up to 1 for the current business).
-* `silence_time_secs` - The channel silence period in seconds (type=DIRECT_NOTIFY).
-* `type` - Notification configuration type.
-* `utc_offset` - UTC time zone offset (type=DIRECT_NOTIFY).
+* `notify_strategies` - (List) List of notification policy IDs (type=NOTIFY_POLICY, up to 1 for the current business).
+* `silence_time_secs` - (Int) The channel silence period in seconds (type=DIRECT_NOTIFY).
+* `type` - (String) Notification configuration type.
+* `utc_offset` - (String) UTC time zone offset (type=DIRECT_NOTIFY).
 
 ---
 
@@ -398,8 +398,8 @@ The notify_config supports the following attributes:
 
 The channels supports the following attributes:
 
-* `identifiers` - List of channel identifiers.
-* `type` - Notification Channel Type.
+* `identifiers` - (List) List of channel identifiers.
+* `type` - (String) Notification Channel Type.
 
 ---
 
@@ -423,32 +423,32 @@ The query_config supports the following attributes:
 The current service returns `ParameterInvalid` for `aggregate`, `window_secs`, and `offset_secs` with `UMODEL_METRICSET_MULTI_QUERY`; these fields are therefore not applicable to that type.
 
 * `aggregate` - (String, Available since 待发布) UModel metric-set or log-set aggregation function.
-* `dimensions` - The dimension list (type=CLOUD_MONITORING_QUERY).
+* `dimensions` - (List) The dimension list (type=CLOUD_MONITORING_QUERY).
 * `enable_data_complete_check` - (Bool) Whether the data completeness check is enabled for `PROMETHEUS_SINGLE_QUERY` or `PROMETHEUS_MULTI_QUERY`.
-* `entity_domain` - Domain to which the entity belongs (type=UMODEL_METRICSET_QUERY).
+* `entity_domain` - (String) Domain to which the entity belongs (type=UMODEL_METRICSET_QUERY).
 * `entity_fields` - List of Entity Fields to Return (type=UMODEL_METRICSET_QUERY).
 * `entity_filters` - The list of entity filter conditions (type=UMODEL_METRICSET_QUERY).
-* `entity_type` - Entity type (type=UMODEL_METRICSET_QUERY).
+* `entity_type` - (String) Entity type (type=UMODEL_METRICSET_QUERY).
 * `expr` - (String) Prometheus, SLS, UModel metric-set, or UModel log-set query expression.
 * `filter_list` - The APM filter condition list (type=APM_MULTI_QUERY).
-* `group_id` - Resource group ID (used when type=CLOUD_MONITORING_QUERY and relationType=GROUP).
+* `group_id` - (String) Resource group ID (used when type=CLOUD_MONITORING_QUERY and relationType=GROUP).
 * `group_type` - (String, Available since 待发布) SLS query grouping type.
 * `group_field_list` - (List, Available since 待发布) Ordered SLS custom grouping field names returned when `group_type = "custom"`.
 * `joinings` - (List, Available since 待发布) Positional SLS query joins. Index `0` joins queries `0` and `1`; index `1` joins queries `1` and `2`. See [`joinings`](#rules-query_config-joinings) below.
 * `label_filters` - List of label filter conditions (type=UMODEL_METRICSET_QUERY).
-* `legacy_raw` - The raw V1 query JSON string returned when type=UNKNOWN_QUERY and parsing fails.
-* `legacy_type` - Returned when type=UNKNOWN_QUERY, indicating that this rule cannot be edited through the new API.
+* `legacy_raw` - (String) The raw V1 query JSON string returned when type=UNKNOWN_QUERY and parsing fails.
+* `legacy_type` - (String) Returned when type=UNKNOWN_QUERY, indicating that this rule cannot be edited through the new API.
 * `log_set` - (String, Available since 待发布) UModel log-set name.
 * `measure_list` - APM measure configuration list (type=APM_MULTI_QUERY).
-* `metric` - Metric name (type=UMODEL_METRICSET_QUERY).
-* `metric_set` - Metric set name (type=UMODEL_METRICSET_QUERY).
-* `namespace` - CloudMonitor namespace (cloud service name, type=CLOUD_MONITORING_QUERY).
+* `metric` - (String) Metric name (type=UMODEL_METRICSET_QUERY).
+* `metric_set` - (String) Metric set name (type=UMODEL_METRICSET_QUERY).
+* `namespace` - (String) CloudMonitor namespace (cloud service name, type=CLOUD_MONITORING_QUERY).
 * `offset_secs` - (Int, Available since 待发布) UModel query window offset in seconds.
 * `prom_ql` - (String) [Deprecated] Legacy PromQL field.
 * `queries` - (List, Available since 待发布) SLS positional subqueries or named Prometheus/UModel metric-set multi queries. See [`queries`](#rules-query_config-queries) below.
-* `relation_type` - Resource association type (type=CLOUD_MONITORING_QUERY).
-* `service_id_list` - Application Service ID List (type=APM_MULTI_QUERY).
-* `type` - Query type.
+* `relation_type` - (String) Resource association type (type=CLOUD_MONITORING_QUERY).
+* `service_id_list` - (List) Application Service ID List (type=APM_MULTI_QUERY).
+* `type` - (String) Query type.
 * `window_secs` - (Int, Available since 待发布) UModel query window in seconds.
 
 ---
@@ -457,8 +457,8 @@ The current service returns `ParameterInvalid` for `aggregate`, `window_secs`, a
 
 The entity_fields supports the following attributes:
 
-* `field` - Entity Field Name.
-* `value` - Entity Field Value.
+* `field` - (String) Entity Field Name.
+* `value` - (String) Entity Field Value.
 
 ---
 
@@ -466,9 +466,9 @@ The entity_fields supports the following attributes:
 
 The entity_filters supports the following attributes:
 
-* `field` - The entity filter field name.
-* `operator` - The entity filter operator.
-* `value` - The entity filter value.
+* `field` - (String) The entity filter field name.
+* `operator` - (String) The entity filter operator.
+* `value` - (String) The entity filter value.
 
 ---
 
@@ -476,9 +476,9 @@ The entity_filters supports the following attributes:
 
 The filter_list supports the following attributes:
 
-* `key` - APM filter dimension key.
-* `type` - The APM filter type.
-* `value` - APM filter value (can be empty when type=ALL/DISABLED).
+* `key` - (String) APM filter dimension key.
+* `type` - (String) The APM filter type.
+* `value` - (String) APM filter value (can be empty when type=ALL/DISABLED).
 
 ---
 
@@ -486,9 +486,9 @@ The filter_list supports the following attributes:
 
 The label_filters supports the following attributes:
 
-* `name` - Label name.
-* `operator` - Label filter operator.
-* `value` - Label value.
+* `name` - (String) Label name.
+* `operator` - (String) Label filter operator.
+* `value` - (String) Label value.
 
 ---
 
@@ -541,9 +541,9 @@ The label_filters supports the following attributes:
 
 The measure_list supports the following attributes:
 
-* `group_by` - Grouping dimension list.
-* `measure_code` - APM metric code.
-* `window_secs` - Query Time Window (Seconds).
+* `group_by` - (List) Grouping dimension list.
+* `measure_code` - (String) APM metric code.
+* `window_secs` - (Int) Query Time Window (Seconds).
 
 ---
 
@@ -560,5 +560,5 @@ The rca_config supports the following attributes:
 
 The schedule_config supports the following attributes:
 
-* `interval_secs` - The scheduling interval in seconds.
-* `type` - The scheduling type.
+* `interval_secs` - (Int) The scheduling interval in seconds.
+* `type` - (String) The scheduling type.

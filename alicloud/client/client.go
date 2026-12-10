@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
@@ -964,16 +965,31 @@ func (client *AliyunClient) WithOtsClient(do func(*ots.Client) (interface{}, err
 		return do(client.otsconn)
 	}
 	product := "ots"
-	endpoint, err := client.loadApiEndpoint(product)
-	if err != nil {
+	endpoint := client.config.OtsOpenapiEndpoint
+	if endpoint == "" {
+		var err error
+		endpoint, err = client.loadApiEndpoint(product)
+		if err != nil {
+			return nil, err
+		}
+	}
+	// The resolved endpoint may come from the env/local endpoint file fallback
+	// and becomes the request host below, so it still has to pass the
+	// ots_openapi host-only validation before it is trimmed.
+	if err := ValidateOtsOpenapiEndpoint(endpoint); err != nil {
 		return nil, err
 	}
-	if endpoint != "" {
-		_ = endpoints.AddEndpointMapping(client.config.RegionId, product, endpoint)
-	}
+	otsEndpoint := trimEndpointScheme(endpoint)
 	otsconn, err := ots.NewClientWithOptions(client.config.RegionId, client.getSdkConfig(), client.config.AuthCredential(true))
 	if err != nil {
 		return nil, fmt.Errorf("unable to initialize the OTS client: %#v", err)
+	}
+	// Keep the openapi endpoint on this client. The sdk endpoint mapping is
+	// process wide and keyed by region and product, so two provider
+	// configurations in the same region would overwrite each other and send
+	// every OTS openapi request to the host registered last.
+	if otsEndpoint != "" {
+		otsconn.Domain = otsEndpoint
 	}
 
 	proxy, err := client.getHttpProxy()
@@ -1005,18 +1021,37 @@ func (client *AliyunClient) WithOtsClient(do func(*ots.Client) (interface{}, err
 func (client *AliyunClient) NewOtsRoaClient(productCode string) (*roa.Client, error) {
 	// The legacy ROA client signs HMAC-SHA1 only; the V4 REST data-plane
 	// path goes through OtsRestV4 instead of this constructor.
-	// first, load endpoint by user setting
-	if v, ok := client.config.Endpoints.Load(productCode); !ok || v.(string) == "" {
-		// second,  load endpoint by serverside rule
-		if err := client.loadEndpoint(context.Background(), productCode); err != nil {
+	// The OTS openapi is published under the "tablestore" product code while the
+	// provider exposes the openapi endpoint override as "ots_openapi".
+	otsOpenapi := productCode == "tablestore" || productCode == "ots"
+	endpoint := ""
+	if otsOpenapi {
+		endpoint = client.config.OtsOpenapiEndpoint
+	}
+	if endpoint == "" {
+		// first, load endpoint by user setting
+		if v, ok := client.config.Endpoints.Load(productCode); !ok || v.(string) == "" {
+			// second,  load endpoint by serverside rule
+			if err := client.loadEndpoint(context.Background(), productCode); err != nil {
+				return nil, err
+			}
+		}
+		if v, ok := client.config.Endpoints.Load(productCode); ok && v.(string) != "" {
+			endpoint = v.(string)
+		}
+	}
+	// The OTS openapi endpoint is written verbatim into the request host header
+	// (see trimEndpointScheme below), so a resolved value that still carries a
+	// path — including one coming from the env/local endpoint file fallback —
+	// must be rejected instead of silently producing a malformed host.
+	if otsOpenapi {
+		if err := ValidateOtsOpenapiEndpoint(endpoint); err != nil {
 			return nil, err
 		}
 	}
-	// set endpoint
-	endpoint := ""
-	if v, ok := client.config.Endpoints.Load(productCode); ok && v.(string) != "" {
-		endpoint = v.(string)
-	}
+	// tea-roa writes the endpoint into the request host header, so a URL scheme
+	// must be stripped before it is used as the host.
+	endpoint = trimEndpointScheme(endpoint)
 	if endpoint == "" {
 		return nil, fmt.Errorf("[ERROR] missing the product %s endpoint", productCode)
 	}
@@ -1674,14 +1709,8 @@ func newTableStoreContextTransport(cfg *tablestore.TableStoreConfig) http.RoundT
 }
 
 func (client *AliyunClient) newTableStoreClient(instanceName string, tableStoreConfig *tablestore.TableStoreConfig) (*tablestore.TableStoreClient, error) {
-	endpoint := client.config.OtsEndpoint
-	if endpoint == "" {
-		endpoint = config.LoadEndpoint(client.RegionId, config.OTSCode)
-	}
-	if endpoint == "" {
-		endpoint = fmt.Sprintf("%s.%s.ots.aliyuncs.com", instanceName, client.RegionId)
-	}
-	if !strings.HasPrefix(endpoint, "https") && !strings.HasPrefix(endpoint, "http") {
+	endpoint := client.otsDataEndpoint(instanceName)
+	if _, rest := splitEndpointScheme(endpoint); rest == endpoint {
 		endpoint = fmt.Sprintf("https://%s", endpoint)
 	}
 	externalHeaders := make(map[string]string)
@@ -1712,6 +1741,129 @@ func getTableStoreConfig() *tablestore.TableStoreConfig {
 	return config
 }
 
+// otsDataEndpoint resolves the TableStore data-plane endpoint for one instance.
+// An explicitly configured endpoint (the ots endpoint setting, the OTS_ENDPOINT
+// environment variable, or the local endpoint file) is used exactly as given —
+// including custom DNS, CNAME, and reverse-proxy endpoints — except for two
+// forms that identify a shared regional host, which are expanded for the
+// instance: a template containing the {instance} placeholder, and the official
+// regional shared host (see otsEndpointWithInstance). When nothing is
+// configured the endpoint falls back to the instance host
+// "{instance}.{region}.ots.aliyuncs.com".
+func (client *AliyunClient) otsDataEndpoint(instanceName string) string {
+	endpoint := client.config.OtsEndpoint
+	if endpoint == "" {
+		endpoint = config.LoadEndpoint(client.RegionId, config.OTSCode)
+	}
+	if endpoint == "" {
+		return fmt.Sprintf("%s.%s.ots.aliyuncs.com", instanceName, client.RegionId)
+	}
+	return otsEndpointWithInstance(endpoint, instanceName)
+}
+
+// otsInstancePlaceholder marks the instance-name slot of a template TableStore
+// data-plane endpoint, e.g. "https://{instance}.ots-proxy.example.com:8443/api".
+const otsInstancePlaceholder = "{instance}"
+
+// otsEndpointWithInstance adapts a configured TableStore data-plane endpoint
+// for one instance. Only two forms identify a shared host whose per-instance
+// address is derived:
+//
+//   - a template containing the {instance} placeholder: the placeholder is
+//     replaced with the instance name and every other component is preserved;
+//   - the official regional shared host "<region>.ots.aliyuncs.com" (exactly
+//     one DNS label before the ots.aliyuncs.com suffix): the instance name is
+//     prepended, giving "<instance>.<region>.ots.aliyuncs.com".
+//
+// Every other endpoint — a DNS name, CNAME, reverse proxy, or IP literal that
+// already addresses the instance, including ots.aliyuncs.com hosts with more
+// than one leading label — is returned unchanged, matching the behavior
+// WithTableStoreClient and WithTableStoreTunnelClient had before instance
+// expansion was introduced. Scheme, port, and path are preserved in both
+// expansion forms; the port is stripped only while inspecting the host.
+func otsEndpointWithInstance(endpoint, instanceName string) string {
+	if instanceName == "" || endpoint == "" {
+		return endpoint
+	}
+	if strings.Contains(endpoint, otsInstancePlaceholder) {
+		return strings.ReplaceAll(endpoint, otsInstancePlaceholder, instanceName)
+	}
+	scheme, rest := splitEndpointScheme(endpoint)
+	host := rest
+	path := ""
+	if i := strings.IndexByte(rest, '/'); i >= 0 {
+		host = rest[:i]
+		path = rest[i:]
+	}
+	if host == "" {
+		return endpoint
+	}
+	hostName := host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		hostName = h
+	} else if strings.HasPrefix(hostName, "[") && strings.HasSuffix(hostName, "]") {
+		hostName = strings.TrimSuffix(strings.TrimPrefix(hostName, "["), "]")
+	}
+	if !isOtsRegionalSharedHost(hostName) {
+		return endpoint
+	}
+	return fmt.Sprintf("%s%s.%s%s", scheme, instanceName, host, path)
+}
+
+// isOtsRegionalSharedHost reports whether host is the official regional shared
+// TableStore data-plane host "<region>.ots.aliyuncs.com". The per-instance host
+// is "<instance>.<region>.ots.aliyuncs.com", so exactly one DNS label before
+// the ots.aliyuncs.com suffix is the reliable signature of the shared form;
+// hosts with more labels, other suffixes, and IP literals are not shared hosts.
+func isOtsRegionalSharedHost(host string) bool {
+	const suffix = ".ots.aliyuncs.com"
+	lowered := strings.ToLower(host)
+	if !strings.HasSuffix(lowered, suffix) {
+		return false
+	}
+	label := strings.TrimSuffix(lowered, suffix)
+	return label != "" && !strings.Contains(label, ".")
+}
+
+// splitEndpointScheme splits an optional http(s) scheme from an endpoint.
+func splitEndpointScheme(endpoint string) (scheme, rest string) {
+	lower := strings.ToLower(endpoint)
+	for _, candidate := range []string{"https://", "http://"} {
+		if strings.HasPrefix(lower, candidate) {
+			return endpoint[:len(candidate)], endpoint[len(candidate):]
+		}
+	}
+	return "", endpoint
+}
+
+// trimEndpointScheme removes an optional http(s) scheme and trailing slashes so
+// the endpoint can be used as a request host.
+func trimEndpointScheme(endpoint string) string {
+	endpoint = strings.TrimSpace(endpoint)
+	endpoint = strings.TrimRight(endpoint, "/")
+	if _, rest := splitEndpointScheme(endpoint); rest != endpoint {
+		return rest
+	}
+	return endpoint
+}
+
+// ValidateOtsOpenapiEndpoint rejects URL components that cannot be used in a request host.
+func ValidateOtsOpenapiEndpoint(endpoint string) error {
+	trimmed := strings.TrimSpace(endpoint)
+	trimmed = strings.TrimRight(trimmed, "/")
+	if _, rest := splitEndpointScheme(trimmed); rest != trimmed {
+		trimmed = rest
+	}
+	if trimmed == "" {
+		return nil
+	}
+	parsed, err := url.Parse("//" + trimmed)
+	if err == nil && parsed.Hostname() != "" && parsed.User == nil && parsed.Path == "" && !parsed.ForceQuery && parsed.RawQuery == "" && parsed.Fragment == "" && !strings.ContainsAny(trimmed, "?#") {
+		return nil
+	}
+	return fmt.Errorf("ots_openapi only accepts a host with an optional port; path, query, fragment, and userinfo are not supported: %q", endpoint)
+}
+
 func (client *AliyunClient) WithTableStoreTunnelClient(instanceName string, do func(otsTunnel.TunnelClient) (interface{}, error)) (interface{}, error) {
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
@@ -1721,14 +1873,8 @@ func (client *AliyunClient) WithTableStoreTunnelClient(instanceName string, do f
 	if ok && !client.config.NeedRefreshCredential() {
 		return do(tunnelClient)
 	}
-	endpoint := client.config.OtsEndpoint
-	if endpoint == "" {
-		endpoint = config.LoadEndpoint(client.RegionId, config.OTSCode)
-	}
-	if endpoint == "" {
-		endpoint = fmt.Sprintf("%s.%s.ots.aliyuncs.com", instanceName, client.RegionId)
-	}
-	if !strings.HasPrefix(endpoint, "https") && !strings.HasPrefix(endpoint, "http") {
+	endpoint := client.otsDataEndpoint(instanceName)
+	if _, rest := splitEndpointScheme(endpoint); rest == endpoint {
 		endpoint = fmt.Sprintf("https://%s", endpoint)
 	}
 
@@ -2778,6 +2924,22 @@ func (client *AliyunClient) RpcPostWithContext(ctx context.Context, apiProductCo
 	return client.rpcRequestWithContext(ctx, "POST", apiProductCode, apiVersion, apiName, query, body)
 }
 
+// RpcPostWithContextAndEndpoint is RpcPostWithContext with an explicit endpoint
+// override, for callers that switch to a product-specific endpoint for one
+// request. An empty endpoint uses the product endpoint, exactly like
+// RpcPostWithEndpoint; unlike that method the HTTP round trip carries the
+// lifecycle context, so cancellation aborts the request instead of leaving it
+// running in the background.
+func (client *AliyunClient) RpcPostWithContextAndEndpoint(ctx context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, endpoint string) (map[string]interface{}, error) {
+	return client.rpcRequestWithContextNumber(ctx, "POST", apiProductCode, apiVersion, apiName, query, body, false, endpoint)
+}
+
+// RpcPostWithContextUseNumber preserves JSON numbers as json.Number instead of
+// converting them to float64. Callers must handle json.Number explicitly.
+func (client *AliyunClient) RpcPostWithContextUseNumber(ctx context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+	return client.rpcRequestWithContextNumber(ctx, "POST", apiProductCode, apiVersion, apiName, query, body, true, "")
+}
+
 // contextHTTPClient is the tea HttpClient used by RpcPostWithContext. tea builds
 // the request without a context, so the lifecycle context is attached here and
 // the whole round trip is bounded by the remaining budget.
@@ -2844,6 +3006,9 @@ func (e *UnreadableResponseError) HTTPStatusCode() int { return e.StatusCode }
 // endpoint did not perform the action, so callers must not reconcile it as an
 // unknown write.
 var ErrRpcRejectedResponse = errors.New("rpc request was rejected")
+
+// ErrRpcRequestNotSent proves that the lifecycle context ended before transport began.
+var ErrRpcRequestNotSent = errors.New("rpc request was not sent")
 
 // redactedError keeps the original error chain (cancellation, timeouts and
 // retry classification) while exposing a message with signed URLs stripped.
@@ -3114,6 +3279,10 @@ func decodeRpcResponse(response *tea.Response) (map[string]interface{}, error) {
 }
 
 func decodeRpcResponseWithEmptyBody(response *tea.Response, allowEmpty bool) (map[string]interface{}, error) {
+	return decodeRpcResponseWithNumberAndEmptyBody(response, false, allowEmpty)
+}
+
+func decodeRpcResponseWithNumberAndEmptyBody(response *tea.Response, useNumber bool, allowEmpty bool) (map[string]interface{}, error) {
 	if response == nil || response.Body == nil {
 		return nil, fmt.Errorf("%w: empty response", ErrUnreadableResponse)
 	}
@@ -3130,7 +3299,16 @@ func decodeRpcResponseWithEmptyBody(response *tea.Response, allowEmpty bool) (ma
 		return nil, undecodableRpcResponseError(response, fmt.Errorf("empty body"))
 	}
 	var decoded interface{}
-	if err := json.Unmarshal(body, &decoded); err != nil {
+	if useNumber {
+		decoder := json.NewDecoder(bytes.NewReader(body))
+		decoder.UseNumber()
+		if err := decoder.Decode(&decoded); err != nil {
+			return nil, undecodableRpcResponseError(response, err)
+		}
+		if trailing := bytes.TrimSpace(body[decoder.InputOffset():]); len(trailing) > 0 {
+			return nil, undecodableRpcResponseError(response, fmt.Errorf("unexpected trailing JSON payload"))
+		}
+	} else if err := json.Unmarshal(body, &decoded); err != nil {
 		return nil, undecodableRpcResponseError(response, err)
 	}
 	if decoded == nil && allowEmpty && status >= 200 && status < 300 {
@@ -3230,19 +3408,35 @@ func undecodableRpcResponseError(response *tea.Response, cause error) error {
 // flattening, signing and error decoding) but executes the request through a
 // context aware HTTP client.
 func (client *AliyunClient) rpcRequestWithContext(ctx context.Context, method string, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+	return client.rpcRequestWithContextNumber(ctx, method, apiProductCode, apiVersion, apiName, query, body, false, "")
+}
+
+// rpcRequestWithContextNumber is rpcRequestWithContext with two extra knobs:
+// useNumber preserves JSON numbers as json.Number instead of float64, and
+// endpointOverride routes this one request to a product-specific endpoint,
+// exactly like the endpoint argument of RpcPostWithEndpoint.
+func (client *AliyunClient) rpcRequestWithContextNumber(ctx context.Context, method string, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, useNumber bool, endpointOverride string) (map[string]interface{}, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrRpcRequestNotSent, err)
 	}
-	endpointProduct := strings.ToLower(ConvertKebabToSnake(apiProductCode))
-	endpoint, err := client.loadApiEndpointWithContext(ctx, endpointProduct)
-	if err != nil {
-		return nil, err
+	apiProductCode = strings.ToLower(ConvertKebabToSnake(apiProductCode))
+	endpointProduct := apiProductCode
+	endpoint := endpointOverride
+	var err error
+	if endpoint == "" {
+		endpoint, err = client.loadApiEndpointWithContext(ctx, endpointProduct)
+		if err != nil {
+			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+				return nil, fmt.Errorf("%w: %w", ErrRpcRequestNotSent, err)
+			}
+			return nil, err
+		}
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrRpcRequestNotSent, err)
 	}
 	request := tea.NewRequest()
 	request.Protocol = util.DefaultString(client.teaSdkConfig.Protocol, tea.String("HTTPS"))
@@ -3269,11 +3463,11 @@ func (client *AliyunClient) rpcRequestWithContext(ctx context.Context, method st
 	if err != nil {
 		return nil, sanitizeRpcError(err)
 	}
-	result, err := decodeRpcResponseWithEmptyBody(response, endpointProduct == "foasconsole")
+	result, err := decodeRpcResponseWithNumberAndEmptyBody(response, useNumber, endpointProduct == "foasconsole")
 	if err != nil {
 		return nil, sanitizeRpcError(err)
 	}
-	return result, sanitizeRpcError(formatError(redactLogValue(result, false).(map[string]interface{}), nil))
+	return result, sanitizeRpcError(formatContextRpcError(redactLogValue(result, false).(map[string]interface{})))
 }
 
 func (client *AliyunClient) signContextRPCV1(apiProductCode, endpoint, apiVersion, apiName string, request *tea.Request, query, body map[string]interface{}) error {
@@ -3845,6 +4039,51 @@ func applyLogClientSignVersion(c *sls.Client, signVersion *sync.Map, apiProductC
 	}
 }
 
+// formatContextRpcError normalizes numeric business codes only for the context
+// transport whose JSON decoder produces float64 values. Legacy RPC/ROA callers
+// retain their existing numeric-code behavior.
+func formatContextRpcError(response map[string]interface{}) error {
+	normalized := response
+	copied := false
+	for _, key := range []string{"Code", "code"} {
+		value, ok := response[key]
+		if !ok {
+			continue
+		}
+		code, ok := contextRpcNumericCode(value)
+		if !ok {
+			continue
+		}
+		if !copied {
+			normalized = make(map[string]interface{}, len(response))
+			for k, v := range response {
+				normalized[k] = v
+			}
+			copied = true
+		}
+		normalized[key] = code
+	}
+	return formatError(normalized, nil)
+}
+
+func contextRpcNumericCode(value interface{}) (string, bool) {
+	switch v := value.(type) {
+	case float64:
+		if math.IsNaN(v) || math.IsInf(v, 0) || v != math.Trunc(v) {
+			return "", false
+		}
+		return strconv.FormatFloat(v, 'f', -1, 64), true
+	case float32:
+		f := float64(v)
+		if math.IsNaN(f) || math.IsInf(f, 0) || f != math.Trunc(f) {
+			return "", false
+		}
+		return strconv.FormatFloat(f, 'f', -1, 32), true
+	default:
+		return "", false
+	}
+}
+
 func formatError(response map[string]interface{}, err error) error {
 	if err != nil {
 		return err
@@ -3907,12 +4146,24 @@ func formatErrorStatusCode(value interface{}) (int, bool) {
 	case int:
 		return typed, true
 	case int64:
+		if int64(int(typed)) != typed {
+			return 0, false
+		}
 		return int(typed), true
 	case float64:
+		if math.IsNaN(typed) || math.IsInf(typed, 0) || typed != math.Trunc(typed) || float64(int(typed)) != typed {
+			return 0, false
+		}
+		return int(typed), true
+	case float32:
+		converted := float64(typed)
+		if math.IsNaN(converted) || math.IsInf(converted, 0) || converted != math.Trunc(converted) || float64(int(typed)) != converted {
+			return 0, false
+		}
 		return int(typed), true
 	case json.Number:
 		parsed, err := typed.Int64()
-		if err != nil {
+		if err != nil || int64(int(parsed)) != parsed {
 			return 0, false
 		}
 		return int(parsed), true

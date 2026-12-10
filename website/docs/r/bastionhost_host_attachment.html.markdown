@@ -83,9 +83,9 @@ resource "alicloud_bastionhost_host_attachment" "default" {
 
 The following arguments are supported:
 
-* `host_group_id` - (Required, ForceNew) Specifies the added to the host group ID.
-* `host_id` - (Required, ForceNew) Specified to be part of a host group of host ID.
-* `instance_id` - (Required, ForceNew) The bastion host instance id.
+* `host_group_id` - (Required, ForceNew, String) Specifies the added to the host group ID.
+* `host_id` - (Required, ForceNew, String) Specified to be part of a host group of host ID.
+* `instance_id` - (Required, ForceNew, String) The bastion host instance id.
 
 ## Attributes Reference
 

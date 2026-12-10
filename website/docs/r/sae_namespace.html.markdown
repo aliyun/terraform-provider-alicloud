@@ -54,11 +54,11 @@ resource "alicloud_sae_namespace" "example" {
 
 The following arguments are supported:
 
-* `namespace_name` - (Required) The Name of Namespace.
-* `namespace_id` - (Optional, ForceNew) The ID of the Namespace. It can contain 2 to 32 lowercase characters. The value is in format `{RegionId}:{namespace}`.
-* `namespace_short_id` - (Optional, ForceNew, Available since v1.206.0) The short ID of the Namespace. You do not need to specify a region ID. The value of `namespace_short_id` can be up to 20 characters in length and can contain only lowercase letters and digits.
-* `namespace_description` - (Optional) The Description of Namespace.
-* `enable_micro_registration` - (Optional, Available since v1.206.0) Specifies whether to enable the SAE built-in registry. If you do not use the built-in registry, you can set `enable_micro_registration` to `false` to accelerate the creation of the namespace. Default value: `true`. Valid values:
+* `namespace_name` - (Required, String) The Name of Namespace.
+* `namespace_id` - (Optional, ForceNew, Computed, String) The ID of the Namespace. It can contain 2 to 32 lowercase characters. The value is in format `{RegionId}:{namespace}`. Exactly one of `namespace_id` and `namespace_short_id` must be specified.
+* `namespace_short_id` - (Optional, ForceNew, Computed, String, Available since v1.206.0) The short ID of the Namespace. You do not need to specify a region ID. The value of `namespace_short_id` can be up to 20 characters in length and can contain only lowercase letters and digits.
+* `namespace_description` - (Optional, String) The Description of Namespace.
+* `enable_micro_registration` - (Optional, Computed, Bool, Available since v1.206.0) Specifies whether to enable the SAE built-in registry. If you do not use the built-in registry, you can set `enable_micro_registration` to `false` to accelerate the creation of the namespace. Default value: `true`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
 

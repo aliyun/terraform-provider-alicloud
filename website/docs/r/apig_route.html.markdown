@@ -151,7 +151,7 @@ resource "alicloud_apig_route" "default" {
 The following arguments are supported:
 
 * `backend` - (Optional, Set) Backend service. See [`backend`](#backend) below.
-* `deploy` - (Optional) Specifies whether to publish (deploy) the route after it is created or updated. When it is set to `true`, the route is deployed via BatchDeployHttpApiRoutes after every creation or change, and the resource waits until the route deployment status becomes `Deployed`.
+* `deploy` - (Optional, Bool) Specifies whether to publish (deploy) the route after it is created or updated. When it is set to `true`, the route is deployed via BatchDeployHttpApiRoutes after every creation or change, and the resource waits until the route deployment status becomes `Deployed`.
 
   -> **NOTE:** Available since v2.5.0.
 
@@ -160,15 +160,15 @@ The following arguments are supported:
   -> **NOTE:** Route publishing is rejected by the API for HTTP APIs whose type does not support route-level deployment; for example, `Rest`-type HTTP APIs return `InvalidParameter.HttpApiTypeNotSupported` on publish. For those APIs, publishing is done at the API level (DeployHttpApi) instead.
 
   -> **NOTE:** This resource does not take a deployed route offline. Setting `deploy` to `false` only stops Terraform from publishing the route; an already deployed route stays online. To take routes offline, undeploy the HTTP API in the console or use the UndeployHttpApi API.
-* `description` - (Optional) The description of the route.
+* `description` - (Optional, String) The description of the route.
 * `domain_ids` - (Optional, List) The list of domain name identifiers associated with this APIG route for inbound traffic routing.
 
   -> **NOTE:** This parameter is only evaluated during resource creation and update. Modifying it in isolation will not trigger any action.
 
 * `environment_info` - (Optional, ForceNew, Set) The environment information of the route. See [`environment_info`](#environment_info) below.
-* `http_api_id` - (Optional, ForceNew, Computed) The ID of the HTTP API to which the route belongs.
+* `http_api_id` - (Optional, ForceNew, Computed, String) The ID of the HTTP API to which the route belongs.
 * `match` - (Optional, Set) The route match rule. See [`match`](#match) below.
-* `route_name` - (Optional, ForceNew) The name of the route.
+* `route_name` - (Optional, ForceNew, String) The name of the route.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
@@ -178,7 +178,7 @@ The following arguments are supported:
 
 The backend supports the following:
 
-* `scene` - (Optional) The backend service scenario.
+* `scene` - (Optional, String) The backend service scenario.
   - SingleService: Single service.
   - MultiServiceByRatio: Canary release across multiple services by ratio.
   - Mock: Mock service.
@@ -192,10 +192,10 @@ The backend supports the following:
 The backend-services supports the following:
 
 * `port` - (Optional, ForceNew, Int) Service port. Do not specify this parameter for dynamic ports.
-* `protocol` - (Optional, ForceNew) Service protocol. Valid values: `HTTP`, `TCP`, and `DUBBO`.
-* `service_id` - (Optional) The unique identifier of the backend service to which this route forwards traffic.
-* `version` - (Optional, ForceNew) The version label of the backend service used for routing and canary release scenarios.
-* `weight` - (Optional, Int) The percentage value of the traffic ratio. You can specify the weight of the service when the scenario is proportional (canary) routing. This parameter is not required in other scenarios.
+* `protocol` - (Optional, ForceNew, String) Service protocol. Valid values: `HTTP`, `TCP`, and `DUBBO`.
+* `service_id` - (Optional, String) The unique identifier of the backend service to which this route forwards traffic.
+* `version` - (Optional, ForceNew, String) The version label of the backend service used for routing and canary release scenarios.
+* `weight` - (Optional, Computed, Int) The percentage value of the traffic ratio. You can specify the weight of the service when the scenario is proportional (canary) routing. This parameter is not required in other scenarios.
 
 ---
 
@@ -203,7 +203,7 @@ The backend-services supports the following:
 
 The environment_info supports the following:
 
-* `environment_id` - (Optional, ForceNew) The unique identifier of the APIG environment where this route is published and deployed.
+* `environment_id` - (Optional, ForceNew, String) The unique identifier of the APIG environment where this route is published and deployed.
 
 ---
 
@@ -212,7 +212,7 @@ The environment_info supports the following:
 The match supports the following:
 
 * `headers` - (Optional, List) The list of HTTP request header matching rules. See [`headers`](#match-headers) below.
-* `ignore_uri_case` - (Optional) Specifies whether the path is case-sensitive.
+* `ignore_uri_case` - (Optional, Bool) Specifies whether the path is case-sensitive.
 * `methods` - (Optional, List) The request method. Valid values: `GET`, `HEAD`, `POST`, `PUT`, `DELETE`, `CONNECT`, `OPTION`, `TRACE`, and `PATCH`.
 * `path` - (Optional, Set) The path rule. See [`path`](#match-path) below.
 * `query_params` - (Optional, List) The matching rules for query parameters. See [`query_params`](#match-query_params) below.
@@ -223,9 +223,9 @@ The match supports the following:
 
 The match-headers supports the following:
 
-* `name` - (Optional) The HTTP request header name used to match incoming requests to this route.
-* `type` - (Optional) The header matching rule type. Valid values: `Exact` (exact match), Prefix (prefix match), and Regex (regular expression match).
-* `value` - (Optional) The HTTP request header value that incoming requests must supply to be routed.
+* `name` - (Optional, String) The HTTP request header name used to match incoming requests to this route.
+* `type` - (Optional, String) The header matching rule type. Valid values: `Exact` (exact match), Prefix (prefix match), and Regex (regular expression match).
+* `value` - (Optional, String) The HTTP request header value that incoming requests must supply to be routed.
 
 ---
 
@@ -233,8 +233,8 @@ The match-headers supports the following:
 
 The match-path supports the following:
 
-* `type` - (Optional) The path matching type. Valid values: `Exact` (exact match), Prefix (prefix match), and Regex (regular expression match).
-* `value` - (Optional) The URI path pattern that incoming requests must match to be routed by this route.
+* `type` - (Optional, String) The path matching type. Valid values: `Exact` (exact match), Prefix (prefix match), and Regex (regular expression match).
+* `value` - (Optional, String) The URI path pattern that incoming requests must match to be routed by this route.
 
 ---
 
@@ -242,21 +242,21 @@ The match-path supports the following:
 
 The match-query_params supports the following:
 
-* `name` - (Optional) The query parameter name used to match incoming requests to this route.
-* `type` - (Optional) The matching rule for the query parameter. Valid values: `Exact` (exact match), Prefix (prefix match), and Regex (regular expression match).
-* `value` - (Optional) The query parameter value that incoming requests must supply to be routed by this route.
+* `name` - (Optional, String) The query parameter name used to match incoming requests to this route.
+* `type` - (Optional, String) The matching rule for the query parameter. Valid values: `Exact` (exact match), Prefix (prefix match), and Regex (regular expression match).
+* `value` - (Optional, String) The query parameter value that incoming requests must supply to be routed by this route.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<http_api_id>:<route_id>`.
-* `builtin` - Indicates whether the route is a built-in route.
-* `create_time` - The creation time in UTC format: yyyy-MM-ddTHH:mm:ssZ.
-* `gateway_status` - The publishing status of the route on each gateway.
-* `route_id` - The unique identifier of the APIG HTTP API route generated by the service backend.
-* `status` - The deployment status of the route.
-* `update_time` - The update time in Greenwich Mean Time (GMT).
+* `builtin` - (String) Indicates whether the route is a built-in route.
+* `create_time` - (String) The creation time in UTC format: yyyy-MM-ddTHH:mm:ssZ.
+* `gateway_status` - (Map) The publishing status of the route on each gateway.
+* `route_id` - (String) The unique identifier of the APIG HTTP API route generated by the service backend.
+* `status` - (String) The deployment status of the route.
+* `update_time` - (String) The update time in Greenwich Mean Time (GMT).
 * `backend` - Backend service.
 * `environment_info` - The environment information of the route.
 
@@ -274,7 +274,7 @@ The backend supports the following attributes:
 
 The services supports the following attributes:
 
-* `name` - The name of the service.
+* `name` - (String) The name of the service.
 
 ---
 
@@ -282,8 +282,8 @@ The services supports the following attributes:
 
 The environment_info supports the following attributes:
 
-* `alias` - The alias of the environment name.
-* `name` - The human-readable name of the APIG environment where this route is published.
+* `alias` - (String) The alias of the environment name.
+* `name` - (String) The human-readable name of the APIG environment where this route is published.
 * `gateway_info` - The gateway instance information corresponding to the environment.
 * `sub_domains` - The default second-level domain names of the environment.
 
@@ -293,9 +293,9 @@ The environment_info supports the following attributes:
 
 The gateway_info supports the following attributes:
 
-* `gateway_edition` - The edition of the gateway instance.
-* `gateway_id` - The ID of the Cloud-native API Gateway.
-* `name` - The name of the gateway.
+* `gateway_edition` - (String) The edition of the gateway instance.
+* `gateway_id` - (String) The ID of the Cloud-native API Gateway.
+* `name` - (String) The name of the gateway.
 
 ---
 
@@ -303,10 +303,10 @@ The gateway_info supports the following attributes:
 
 The sub_domains supports the following attributes:
 
-* `domain_id` - The ID of the second-level domain name.
-* `network_type` - The domain access type, such as Intranet or Internet.
-* `protocol` - The domain protocol, such as HTTP or HTTPS.
-* `name` - The name of the second-level domain name.
+* `domain_id` - (String) The ID of the second-level domain name.
+* `network_type` - (String) The domain access type, such as Intranet or Internet.
+* `protocol` - (String) The domain protocol, such as HTTP or HTTPS.
+* `name` - (String) The name of the second-level domain name.
 
 ## Timeouts
 

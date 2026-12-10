@@ -45,17 +45,17 @@ resource "alicloud_cloud_firewall_address_book" "example" {
 
 The following arguments are supported:
 
-* `group_name` - (Required) The name of the Address Book.
-* `group_type` - (Required, ForceNew) The type of the Address Book. Valid values: `ip`, `ipv6`, `domain`, `port`, `tag`, `asset`, `assetIpv6`.
+* `group_name` - (Required, String) The name of the Address Book.
+* `group_type` - (Required, ForceNew, String) The type of the Address Book. Valid values: `ip`, `ipv6`, `domain`, `port`, `tag`, `asset`, `assetIpv6`.
 
   -> **NOTE:** From version 1.213.1, `group_type` can be set to `ipv6`, `domain`, `port`. From version 1.286.0, `group_type` can be set to `asset`, `assetIpv6`.
-* `description` - (Required) The description of the Address Book.
+* `description` - (Required, String) The description of the Address Book.
 * `auto_add_tag_ecs` - (Optional, Int) Whether you want to automatically add new matching tags of the ECS IP address to the Address Book. Valid values: `0`, `1`.
-* `tag_relation` - (Optional) The logical relation among the ECS tags that to be matched. Default value: `and`. Valid values:
+* `tag_relation` - (Optional, Computed, String) The logical relation among the ECS tags that to be matched. Default value: `and`. Valid values:
   - `and`: Only the public IP addresses of ECS instances that match all the specified tags can be added to the Address Book.
   - `or`: The public IP addresses of ECS instances that match one of the specified tags can be added to the Address Book.
-* `lang` - (Optional) The language of the content within the request and response. Valid values: `zh`, `en`.
-* `address_list` - (Optional, List) The list of addresses.
+* `lang` - (Optional, String) The language of the content within the request and response. Valid values: `zh`, `en`.
+* `address_list` - (Optional, Computed, List) The list of addresses.
 * `ecs_tags` - (Optional, Set) A list of ECS tags. See [`ecs_tags`](#ecs_tags) below.
 * `asset_member_uids` - (Optional, List, Available since v1.286.0) The list of member account UIDs of the asset Address Book.
 * `asset_region_resource_types` - (Optional, List, Available since v1.286.0) The list of regions and asset types of the asset Address Book. See [`asset_region_resource_types`](#asset_region_resource_types) below.
@@ -66,8 +66,8 @@ The following arguments are supported:
 
 The ecs_tags supports the following:
 
-* `tag_key` - (Optional) The key of ECS tag that to be matched.
-* `tag_value` - (Optional) The value of ECS tag that to be matched.
+* `tag_key` - (Optional, String) The key of ECS tag that to be matched.
+* `tag_value` - (Optional, String) The value of ECS tag that to be matched.
 
 ---
 
@@ -75,7 +75,7 @@ The ecs_tags supports the following:
 
 The asset_region_resource_types supports the following:
 
-* `asset_region_id` - (Optional) The region ID of the assets. Set the value to `all` to specify all the regions.
+* `asset_region_id` - (Optional, String) The region ID of the assets. Set the value to `all` to specify all the regions.
 
   -> **NOTE:** `asset_region_id` cannot be modified after the Address Book is created.
 * `resource_type` - (Optional, List) The types of the assets. See [`resource_type`](#asset_region_resource_types-resource_type) below.
@@ -133,8 +133,8 @@ The ipv6 supports the following:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Address Book.
-* `address_list_count` - (Available since v1.286.0) The number of addresses in the Address Book.
-* `reference_count` - (Available since v1.286.0) The number of times that the Address Book is referenced.
+* `address_list_count` - (Int, Available since v1.286.0) The number of addresses in the Address Book.
+* `reference_count` - (Int, Available since v1.286.0) The number of times that the Address Book is referenced.
 
 ## Import
 

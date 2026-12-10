@@ -106,7 +106,7 @@ data "alicloud_rocketmq_topics" "default" {
 The following arguments are supported:
 
 * `instance_id` - (Required, String) The ID of the RocketMQ 5.0 instance.
-* `ids` - (Optional, List) A list of topic names to filter results. When set to `[]`, no ID restriction is applied, every topic that matches the other filters is returned, and `ids` remains `[]` in state. When omitted, every matching topic is returned and `ids` contains the matched topic names.
+* `ids` - (Optional, Computed, List) A list of topic names to filter results. When set to `[]`, no ID restriction is applied, every topic that matches the other filters is returned, and `ids` remains `[]` in state. When omitted, every matching topic is returned and `ids` contains the matched topic names.
 * `filter` - (Optional, String) The keyword that the server uses to filter topics. This value is sent to the server and is not applied on the provider side.
 * `message_types` - (Optional, List) A list of message types used to filter results. Valid values: `NORMAL`, `FIFO`, `DELAY`, `TRANSACTION` and `LITE`.
 * `name_regex` - (Optional, String) A regex string to filter results by topic name. The filter is applied on the provider side after all pages are read.

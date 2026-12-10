@@ -44,11 +44,11 @@ resource "alicloud_ecd_user" "default" {
 
 The following arguments are supported:
 
-* `email` - (Required, ForceNew) The email of the user email.
-* `end_user_id` - (Required, ForceNew) The Username. The custom setting is composed of lowercase letters, numbers and underscores, and the length is 3~24 characters.
-* `password` - (Optional, ForceNew) The password of the user password.
-* `phone` - (Optional, ForceNew) The phone of the mobile phone number.
-* `status` - (Optional, Computed) The status of the resource. Valid values: `Unlocked`, `Locked`.
+* `email` - (Required, ForceNew, String) The email of the user email.
+* `end_user_id` - (Required, ForceNew, String) The Username. The custom setting is composed of lowercase letters, numbers and underscores, and the length is 3~24 characters.
+* `password` - (Optional, ForceNew, Sensitive, String) The password of the user password.
+* `phone` - (Optional, ForceNew, String) The phone of the mobile phone number.
+* `status` - (Optional, Computed, String) The status of the resource. Valid values: `Unlocked`, `Locked`.
 
 ## Attributes Reference
 

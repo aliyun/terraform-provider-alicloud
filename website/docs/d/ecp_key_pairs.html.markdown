@@ -36,16 +36,16 @@ output "ecp_key_pair_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Key Pair IDs. Its element value is same as Key Pair Name.
-* `key_pair_finger_print` - (Optional) The Private Key of the Fingerprint.
-* `name_regex` - (Optional) A regex string to filter results by Key Pair name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Key Pair IDs. Its element value is same as Key Pair Name.
+* `key_pair_finger_print` - (Optional, String) The Private Key of the Fingerprint.
+* `name_regex` - (Optional, String) A regex string to filter results by Key Pair name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Key Pair names.
+* `names` - (List) A list of Key Pair names.
 * `pairs` - A list of Ecp Key Pairs.
 
 ---
@@ -54,6 +54,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The pairs supports the following attributes:
 
-* `id` - The ID of the Key Pair. Its value is same as Queue Name.
-* `key_pair_finger_print` - The Private Key of the Fingerprint.
-* `key_pair_name` - The Key Name.
+* `id` - (String) The ID of the Key Pair. Its value is same as Queue Name.
+* `key_pair_finger_print` - (String) The Private Key of the Fingerprint.
+* `key_pair_name` - (String) The Key Name.

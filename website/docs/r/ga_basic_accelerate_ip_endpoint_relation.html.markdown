@@ -127,16 +127,16 @@ resource "alicloud_ga_basic_accelerate_ip_endpoint_relation" "default" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the Basic GA instance.
-* `accelerate_ip_id` - (Required, ForceNew) The ID of the Basic Accelerate IP.
-* `endpoint_id` - (Required, ForceNew) The ID of the Basic Endpoint.
+* `accelerator_id` - (Required, ForceNew, String) The ID of the Basic GA instance.
+* `accelerate_ip_id` - (Required, ForceNew, String) The ID of the Basic Accelerate IP.
+* `endpoint_id` - (Required, ForceNew, String) The ID of the Basic Endpoint.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Basic Accelerate Ip Endpoint Relation. It formats as `<accelerator_id>:<accelerate_ip_id>:<endpoint_id>`.
-* `status` - The status of the Basic Accelerate Ip Endpoint Relation.
+* `status` - (String) The status of the Basic Accelerate Ip Endpoint Relation.
 
 ## Timeouts
 

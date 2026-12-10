@@ -83,24 +83,24 @@ resource "alicloud_privatelink_vpc_endpoint_service_resource" "example" {
 
 The following arguments are supported:
 
-* `dry_run` - (Optional) Specifies whether to perform only a dry run, without performing the actual request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Valid values:
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error code is returned. If the request passes the dry run, the DryRunOperation error code is returned.
   - **false (default)**: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
-* `resource_id` - (Required, ForceNew) The service resource ID.
-* `resource_type` - (Required, ForceNew) Service resource type, value:
+* `resource_id` - (Required, ForceNew, String) The service resource ID.
+* `resource_type` - (Required, ForceNew, String) Service resource type, value:
   - `slb`: indicates that the service resource type is Classic Load Balancer (CLB).
   - `alb`: indicates that the service resource type is Application Load Balancer (ALB).
   - `nlb`: indicates that the service resource type is Network Load Balancer (NLB).
   - `gwlb`: indicates that the service resource type is Gateway Load Balancer (GWLB).
-* `service_id` - (Required, ForceNew) The endpoint service ID.
-* `zone_id` - (Optional, ForceNew, Computed, Available since v1.212.0) The ID of the zone to which the service resource belongs. (valid when the resource type is nlb/alb).
+* `service_id` - (Required, ForceNew, String) The endpoint service ID.
+* `zone_id` - (Optional, ForceNew, Computed, String, Available since v1.212.0) The ID of the zone to which the service resource belongs. (valid when the resource type is nlb/alb).
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<service_id>:<resource_id>:<zone_id>`.
-* `region_id` - (Available since v1.235.0) The ID of the region where the service resource is deployed.
+* `region_id` - (String, Available since v1.235.0) The ID of the region where the service resource is deployed.
 
 ## Timeouts
 
@@ -108,6 +108,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Vpc Endpoint Service Resource.
 * `delete` - (Defaults to 5 mins) Used when delete the Vpc Endpoint Service Resource.
+* `update` - (Defaults to 5 mins) Used when update the Vpc Endpoint Service Resource.
 
 ## Import
 

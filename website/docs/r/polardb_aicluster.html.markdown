@@ -47,34 +47,34 @@ resource "alicloud_polardb_aicluster" "default" {
 
 The following arguments are supported:
 
-* `region_id` - (Required, ForceNew) The region ID of the AI cluster.
-* `zone_id` - (Optional, ForceNew) The zone ID of the AI cluster.
-* `db_node_class` - (Required, ForceNew) The DB node class of the AI cluster.
-* `db_cluster_description` - (Optional, ForceNew) The description of the AI DB cluster.
-* `pay_type` - (Required, ForceNew) The billing method. Valid values: `Postpaid`, `Prepaid`.
-* `auto_renew` - (Optional, ForceNew) Whether to enable auto-renewal.
-* `period` - (Optional, ForceNew) The subscription period.
-* `used_time` - (Optional, ForceNew) The subscription duration.
-* `vpc_id` - (Required, ForceNew) The VPC ID.
-* `vswitch_id` - (Required, ForceNew) The vSwitch ID.
-* `security_group_id` - (Optional, ForceNew) The security group ID.
-* `kube_type` - (Optional, ForceNew) The type of the Kubernetes cluster. Valid values: `ainode`.
-* `model_name` - (Optional, ForceNew) The model name. Example: `Qwen3.5-9B`.
-* `extension` - (Optional, ForceNew) The extension type. Valid values: `maas`, `custom`.
-* `inference_engine` - (Optional, ForceNew) The inference engine. Valid values: `sglang`, `vllm`.
-* `db_cluster_id` - (Optional, ForceNew) The ID of the associated DB cluster.
-* `auto_use_coupon` - (Optional, ForceNew) Whether to use coupons automatically. Default value: `true`.
-* `promotion_code` - (Optional, ForceNew) The promotion code.
+* `region_id` - (Required, ForceNew, String) The region ID of the AI cluster.
+* `zone_id` - (Optional, ForceNew, String) The zone ID of the AI cluster.
+* `db_node_class` - (Required, ForceNew, String) The DB node class of the AI cluster.
+* `db_cluster_description` - (Optional, ForceNew, String) The description of the AI DB cluster.
+* `pay_type` - (Required, ForceNew, String) The billing method. Valid values: `Postpaid`, `Prepaid`.
+* `auto_renew` - (Optional, ForceNew, String) Whether to enable auto-renewal.
+* `period` - (Optional, ForceNew, String) The subscription period.
+* `used_time` - (Optional, ForceNew, String) The subscription duration.
+* `vpc_id` - (Required, ForceNew, String) The VPC ID.
+* `vswitch_id` - (Required, ForceNew, String) The vSwitch ID.
+* `security_group_id` - (Optional, ForceNew, String) The security group ID.
+* `kube_type` - (Optional, ForceNew, String) The type of the Kubernetes cluster. Valid values: `ainode`.
+* `model_name` - (Optional, ForceNew, String) The model name. Example: `Qwen3.5-9B`.
+* `extension` - (Optional, ForceNew, String) The extension type. Valid values: `maas`, `custom`.
+* `inference_engine` - (Optional, ForceNew, String) The inference engine. Valid values: `sglang`, `vllm`.
+* `db_cluster_id` - (Optional, ForceNew, String) The ID of the associated DB cluster.
+* `auto_use_coupon` - (Optional, ForceNew, Bool) Whether to use coupons automatically. Default value: `true`.
+* `promotion_code` - (Optional, ForceNew, String) The promotion code.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
 * `id` - The resource ID (same as the AI cluster ID).
-* `status` - The status of the AI cluster.
-* `model_type` - The model type. Example: `public`.
-* `connection_string` - (Available since 1.284.0) The connection string of the AI cluster endpoint.
-* `api_key` - (Sensitive, Available since 1.284.0) The API key for accessing the AI cluster. This field is marked as sensitive and will be hidden in Terraform plan/apply output. To retrieve its value, use `terraform output` with `-json` flag or read from state file directly.
+* `status` - (String) The status of the AI cluster.
+* `model_type` - (String) The model type. Example: `public`.
+* `connection_string` - (String, Available since 1.284.0) The connection string of the AI cluster endpoint.
+* `api_key` - (Sensitive, String, Available since 1.284.0) The API key for accessing the AI cluster. This field is marked as sensitive and will be hidden in Terraform plan/apply output. To retrieve its value, use `terraform output` with `-json` flag or read from state file directly.
 
 ## Timeouts
 

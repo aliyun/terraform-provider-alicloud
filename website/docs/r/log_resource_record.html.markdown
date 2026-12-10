@@ -85,10 +85,10 @@ EOF
 
 The following arguments are supported:
 
-* `resource_name` - (Required) The name defined in `log_resource`, log service have some internal resource, such as `sls.common.user` and `sls.common.user_group`. More detail see [Resource Data Structure](https://www.alibabacloud.com/help/en/sls/developer-reference/data-structure-of-alert-resource-data).
-* `record_id` - (Required, ForceNew) The record's id, should be unique.
-* `tag` - (Required) The record's tag, can be used for search.
-* `value` - (Required) The json value of record. More detail see [Resource Data Structure](https://www.alibabacloud.com/help/en/sls/developer-reference/data-structure-of-alert-resource-data).
+* `resource_name` - (Required, String) The name defined in `log_resource`, log service have some internal resource, such as `sls.common.user` and `sls.common.user_group`. More detail see [Resource Data Structure](https://www.alibabacloud.com/help/en/sls/developer-reference/data-structure-of-alert-resource-data).
+* `record_id` - (Required, ForceNew, String) The record's id, should be unique.
+* `tag` - (Required, String) The record's tag, can be used for search.
+* `value` - (Required, String) The json value of record. More detail see [Resource Data Structure](https://www.alibabacloud.com/help/en/sls/developer-reference/data-structure-of-alert-resource-data).
 
 ## Attributes Reference
 

@@ -114,19 +114,19 @@ resource "alicloud_ga_access_log" "default" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the global acceleration instance.
-* `listener_id` - (Required, ForceNew) The ID of the listener.
-* `endpoint_group_id` - (Required, ForceNew) The ID of the endpoint group instance.
-* `sls_project_name` - (Required, ForceNew) The name of the Log Service project.
-* `sls_log_store_name` - (Required, ForceNew) The name of the Log Store.
-* `sls_region_id` - (Required, ForceNew) The region ID of the Log Service project.
+* `accelerator_id` - (Required, ForceNew, String) The ID of the global acceleration instance.
+* `listener_id` - (Required, ForceNew, String) The ID of the listener.
+* `endpoint_group_id` - (Required, ForceNew, String) The ID of the endpoint group instance.
+* `sls_project_name` - (Required, ForceNew, String) The name of the Log Service project.
+* `sls_log_store_name` - (Required, ForceNew, String) The name of the Log Store.
+* `sls_region_id` - (Required, ForceNew, String) The region ID of the Log Service project.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Access Log. The value formats as `<accelerator_id>:<listener_id>:<endpoint_group_id>`.
-* `status` - Whether access log is enabled.
+* `status` - (String) Whether access log is enabled.
 
 ## Timeouts
 

@@ -40,8 +40,8 @@ resource "alicloud_event_bridge_event_bus" "example" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of event bus.
-* `event_bus_name` - (Required, ForceNew) The name of event bus. The length is limited to 2 ~ 127 characters, which can be composed of letters, numbers or hyphens (-)
+* `description` - (Optional, String) The description of event bus.
+* `event_bus_name` - (Required, ForceNew, String) The name of event bus. The length is limited to 2 ~ 127 characters, which can be composed of letters, numbers or hyphens (-)
 
 ## Attributes Reference
 

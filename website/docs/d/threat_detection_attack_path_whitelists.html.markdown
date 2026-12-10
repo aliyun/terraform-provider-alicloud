@@ -56,19 +56,19 @@ output "alicloud_threat_detection_attack_path_whitelist_example_id" {
 
 The following arguments are supported:
 
-* `lang` - (Optional) The language of the request and response. Valid values: `zh` (Chinese, default), `en` (English).
-* `path_name_desc` - (Optional) The description of the path name. You can call [ListAvailableAttackPath](https://next.api.alibabacloud.com/document/Sas/2018-12-03/ListAvailableAttackPath) to query the path name descriptions.
-* `path_type` - (Optional) The path type of the whitelist. You can call [ListAvailableAttackPath](https://next.api.alibabacloud.com/document/Sas/2018-12-03/ListAvailableAttackPath) to query the available path types.
-* `whitelist_name` - (Optional) The name of the whitelist.
-* `ids` - (Optional, Computed) A list of Attack Path Whitelist IDs.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `lang` - (Optional, String) The language of the request and response. Valid values: `zh` (Chinese, default), `en` (English).
+* `path_name_desc` - (Optional, String) The description of the path name. You can call [ListAvailableAttackPath](https://next.api.alibabacloud.com/document/Sas/2018-12-03/ListAvailableAttackPath) to query the path name descriptions.
+* `path_type` - (Optional, String) The path type of the whitelist. You can call [ListAvailableAttackPath](https://next.api.alibabacloud.com/document/Sas/2018-12-03/ListAvailableAttackPath) to query the available path types.
+* `whitelist_name` - (Optional, String) The name of the whitelist.
+* `ids` - (Optional, Computed, List) A list of Attack Path Whitelist IDs.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Attack Path Whitelist IDs.
+* `ids` - (List) A list of Attack Path Whitelist IDs.
 * `whitelists` - A list of Attack Path Whitelist Entries.
 
 ---
@@ -80,13 +80,13 @@ The whitelists supports the following attributes:
 * `attack_path_asset_list` - The list of attack path cloud product assets.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `attack_path_whitelist_id` - The ID of the attack path whitelist.
-* `path_name` - The path name of the whitelist.
-* `path_type` - The path type of the whitelist.
-* `remark` - The remarks of the whitelist.
-* `whitelist_name` - The name of the whitelist.
-* `whitelist_type` - The type of the whitelist.
-* `id` - The ID of the resource supplied above.
+* `attack_path_whitelist_id` - (String) The ID of the attack path whitelist.
+* `path_name` - (String) The path name of the whitelist.
+* `path_type` - (String) The path type of the whitelist.
+* `remark` - (String) The remarks of the whitelist.
+* `whitelist_name` - (String) The name of the whitelist.
+* `whitelist_type` - (String) The type of the whitelist.
+* `id` - (String) The ID of the resource supplied above.
 
 ---
 
@@ -94,9 +94,9 @@ The whitelists supports the following attributes:
 
 The attack_path_asset_list supports the following attributes:
 
-* `asset_sub_type` - The subtype of the cloud product asset.
-* `asset_type` - The type of the cloud product asset.
-* `instance_id` - The instance ID of the cloud product asset.
-* `node_type` - The type of the whitelist node.
-* `region_id` - The region ID of the cloud product asset instance.
-* `vendor` - The vendor of the cloud product asset.
+* `asset_sub_type` - (Int) The subtype of the cloud product asset.
+* `asset_type` - (Int) The type of the cloud product asset.
+* `instance_id` - (String) The instance ID of the cloud product asset.
+* `node_type` - (String) The type of the whitelist node.
+* `region_id` - (String) The region ID of the cloud product asset instance.
+* `vendor` - (Int) The vendor of the cloud product asset.

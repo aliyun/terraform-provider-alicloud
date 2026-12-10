@@ -67,44 +67,44 @@ The following arguments are supported:
   - When creating a VBR instance for an exclusive leased line, the values are `50`, `100`, `200`, `300`, `400`, `500`, `1000`, `2048`, `5120`, `8192`, `10240`, `20480`, `40960`, `50120`, `61440`, and `102400`.
   - When creating a VBR instance for a shared line, you do not need to configure it. The bandwidth of the VBR is the bandwidth set when creating a shared physical line.
 
-* `circuit_code` - (Optional) The circuit code provided by the operator for the physical connection.
-* `description` - (Optional) The description information of the VBR.
+* `circuit_code` - (Optional, String) The circuit code provided by the operator for the physical connection.
+* `description` - (Optional, String) The description information of the VBR.
 * `detect_multiplier` - (Optional, Computed, Int) Multiple of detection time.
 That is, the maximum number of connection packet losses allowed by the receiver to send messages, which is used to detect whether the link is normal.
 Valid values: `3` to `10`.
-* `enable_ipv6` - (Optional) Whether IPv6 is enabled.
+* `enable_ipv6` - (Optional, Bool) Whether IPv6 is enabled.
   - `true`: on.
   - `false`: closed.
-* `local_gateway_ip` - (Required) The IPv4 address on the Alibaba Cloud side of the VBR instance.
-* `local_ipv6_gateway_ip` - (Optional) The IPv6 address on the Alibaba Cloud side of the VBR instance.
+* `local_gateway_ip` - (Required, String) The IPv4 address on the Alibaba Cloud side of the VBR instance.
+* `local_ipv6_gateway_ip` - (Optional, String) The IPv6 address on the Alibaba Cloud side of the VBR instance.
 * `min_rx_interval` - (Optional, Computed, Int) Configure the receiving interval of BFD packets. Values: **200 to 1000**, in ms.
 * `min_tx_interval` - (Optional, Computed, Int) Configure the sending interval of BFD packets. Value: **200~1000**, unit: ms.
 * `mtu` - (Optional, Computed, Int, Available since v1.263.0) Maximum transmission unit
-* `peer_gateway_ip` - (Required) The IPv4 address of the client side of the VBR instance.
-* `peer_ipv6_gateway_ip` - (Optional) The IPv6 address of the client side of the VBR instance.
-* `peering_ipv6_subnet_mask` - (Optional) The subnet masks of the Alibaba Cloud-side IPv6 and the customer-side IPv6 of The VBR instance.
-* `peering_subnet_mask` - (Required) The subnet masks of the Alibaba Cloud-side IPv4 and the customer-side IPv4 of The VBR instance.
-* `physical_connection_id` - (Required, ForceNew) The ID of the physical connection to which the VBR belongs.
-* `resource_group_id` - (Optional, Computed, Available since v1.263.0) The ID of the resource group
-* `sitelink_enable` - (Optional, Available since v1.263.0) Whether to allow inter-IDC communication
-* `status` - (Optional, Computed) Status of the VBR
+* `peer_gateway_ip` - (Required, String) The IPv4 address of the client side of the VBR instance.
+* `peer_ipv6_gateway_ip` - (Optional, String) The IPv6 address of the client side of the VBR instance.
+* `peering_ipv6_subnet_mask` - (Optional, String) The subnet masks of the Alibaba Cloud-side IPv6 and the customer-side IPv6 of The VBR instance.
+* `peering_subnet_mask` - (Required, String) The subnet masks of the Alibaba Cloud-side IPv4 and the customer-side IPv4 of The VBR instance.
+* `physical_connection_id` - (Required, ForceNew, String) The ID of the physical connection to which the VBR belongs.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.263.0) The ID of the resource group
+* `sitelink_enable` - (Optional, Bool, Available since v1.263.0) Whether to allow inter-IDC communication
+* `status` - (Optional, Computed, String) Status of the VBR
 * `tags` - (Optional, Map, Available since v1.263.0) The tag of the resource
-* `vbr_owner_id` - (Optional) The account ID of the VBR instance owner.
+* `vbr_owner_id` - (Optional, String) The account ID of the VBR instance owner.
 The default value is the logon Alibaba Cloud account ID.
 
 -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `virtual_border_router_name` - (Optional) The name of the VBR instance.
+* `virtual_border_router_name` - (Optional, String) The name of the VBR instance.
 * `vlan_id` - (Required, Int) The VLAN ID of the VBR instance. Valid values: `0` to `2999`.
-* `associated_physical_connections` - (Deprecated since v1.263.0) Field `associated_physical_connections` has been deprecated from provider version 1.263.0. Please use the resource `alicloud_express_connect_vbr_pconn_association` instead.
+* `associated_physical_connections` - (Deprecated since v1.263.0, String) Field `associated_physical_connections` has been deprecated from provider version 1.263.0. Please use the resource `alicloud_express_connect_vbr_pconn_association` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - (Available since v1.263.0) The creation time of the VBR.
-* `route_table_id` - (Available since v1.263.0) The ID of the route table of the VBR.
+* `create_time` - (String, Available since v1.263.0) The creation time of the VBR.
+* `route_table_id` - (String, Available since v1.263.0) The ID of the route table of the VBR.
 
 ## Timeouts
 

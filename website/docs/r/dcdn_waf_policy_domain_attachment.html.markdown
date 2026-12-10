@@ -75,8 +75,8 @@ resource "alicloud_dcdn_waf_policy_domain_attachment" "example" {
 
 The following arguments are supported:
 
-* `domain_name` - (Required, ForceNew) Access the accelerated domain name of the specified protection policy.
-* `policy_id` - (Required, ForceNew) The protection policy ID. Only one input is supported.
+* `domain_name` - (Required, ForceNew, String) Access the accelerated domain name of the specified protection policy.
+* `policy_id` - (Required, ForceNew, String) The protection policy ID. Only one input is supported.
 
 ## Attributes Reference
 

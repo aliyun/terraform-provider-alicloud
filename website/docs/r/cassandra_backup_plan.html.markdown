@@ -74,12 +74,12 @@ resource "alicloud_cassandra_backup_plan" "example" {
 
 The following arguments are supported:
 
-* `active` - (Optional, Computed) Specifies whether to activate the backup plan. Valid values: `True`, `False`. Default value: `True`.
-* `backup_period` - (Optional, Computed) The backup cycle. Valid values: `Friday`, `Monday`, `Saturday`, `Sunday`, `Thursday`, `Tuesday`, `Wednesday`.
-* `backup_time` - (Required) The start time of the backup task each day. The time is displayed in UTC and denoted by Z.
-* `cluster_id` - (Required, ForceNew) The ID of the cluster for the backup.
-* `data_center_id` - (Required, ForceNew) The ID of the data center for the backup in the cluster.
-* `retention_period` - (Optional, Computed) The duration for which you want to retain the backup. Valid values: `1` to `30`. Unit: days. Default value: `30`.
+* `active` - (Optional, Computed, Bool) Specifies whether to activate the backup plan. Valid values: `True`, `False`. Default value: `True`.
+* `backup_period` - (Optional, Computed, String) The backup cycle. Valid values: `Friday`, `Monday`, `Saturday`, `Sunday`, `Thursday`, `Tuesday`, `Wednesday`.
+* `backup_time` - (Required, String) The start time of the backup task each day. The time is displayed in UTC and denoted by Z.
+* `cluster_id` - (Required, ForceNew, String) The ID of the cluster for the backup.
+* `data_center_id` - (Required, ForceNew, String) The ID of the data center for the backup in the cluster.
+* `retention_period` - (Optional, Computed, Int) The duration for which you want to retain the backup. Valid values: `1` to `30`. Unit: days. Default value: `30`.
 
 ## Attributes Reference
 

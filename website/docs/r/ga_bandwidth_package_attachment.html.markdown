@@ -53,8 +53,8 @@ resource "alicloud_ga_bandwidth_package_attachment" "default" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the Global Accelerator instance.
-* `bandwidth_package_id` - (Required) The ID of the Bandwidth Package.
+* `accelerator_id` - (Required, ForceNew, String) The ID of the Global Accelerator instance.
+* `bandwidth_package_id` - (Required, String) The ID of the Bandwidth Package.
 
   -> **NOTE:** From version 1.192.0, `bandwidth_package_id` can be modified.
 
@@ -65,8 +65,8 @@ The following attributes are exported:
 * `id` - The resource ID in terraform of Bandwidth Package Attachment. It formats as `<accelerator_id>:<bandwidth_package_id>`.
 
   -> **NOTE:** Before provider version 1.120.0, it formats as `<bandwidth_package_id>`.
-* `accelerators` - Accelerators bound with current Bandwidth Package.
-* `status` - State of Bandwidth Package.
+* `accelerators` - (List) Accelerators bound with current Bandwidth Package.
+* `status` - (String) State of Bandwidth Package.
 
 ## Timeouts
 

@@ -76,15 +76,22 @@ locals {
 
 The following arguments are supported:
 
-* `directory_id` - (Required, ForceNew) The ID of the directory.
-* `group_id` - (Required, ForceNew) The ID of the group.
-* `user_id` - (Required, ForceNew) The ID of the user.
+* `directory_id` - (Required, ForceNew, String) The ID of the directory.
+* `group_id` - (Required, ForceNew, String) The ID of the group.
+* `user_id` - (Required, ForceNew, String) The ID of the user.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of User Attachment. It formats as `<directory_id>:<group_id>:<user_id>`.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 5 mins) Used when create the resource.
+* `delete` - (Defaults to 5 mins) Used when delete the resource.
 
 ## Import
 

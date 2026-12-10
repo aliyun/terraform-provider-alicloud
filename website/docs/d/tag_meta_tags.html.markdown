@@ -30,8 +30,8 @@ output "tag_meta_tag_default_1" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `key_name` - (Optional) The name of the key.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `key_name` - (Optional, String) The name of the key.
 
 ## Attributes Reference
 
@@ -45,6 +45,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The tags supports the following attributes:
 
-* `value_name` - The name of the value.
-* `key_name` - The name of the key.
-* `category` - The type of the resource tags.
+* `value_name` - (String) The name of the value.
+* `key_name` - (String) The name of the key.
+* `category` - (String) The type of the resource tags.

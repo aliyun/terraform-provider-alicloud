@@ -96,17 +96,17 @@ resource "alicloud_nas_access_point" "default" {
 
 The following arguments are supported:
 
-* `access_group` - (Required) The name of the permission group.
-* `access_point_name` - (Optional) The name of the access point.
+* `access_group` - (Required, String) The name of the permission group.
+* `access_point_name` - (Optional, String) The name of the access point.
 * `enabled_ram` - (Optional, Bool) Specifies whether to enable the RAM policy. Default value: `false`. Valid values:
   - `true`: The RAM policy is enabled.
   - `false`: The RAM policy is disabled.
-* `file_system_id` - (Required, ForceNew) The ID of the file system.
-* `posix_user` - (Optional, ForceNew, Set) The Posix user. See [`posix_user`](#posix_user) below.
-* `root_path` - (Optional, ForceNew) The root directory of the access point.
-* `root_path_permission` - (Optional, ForceNew, Set) Root permissions. See [`root_path_permission`](#root_path_permission) below.
-* `vswitch_id` - (Required, ForceNew) The vSwitch ID.
-* `vpc_id` - (Required, ForceNew) The ID of the VPC.
+* `file_system_id` - (Required, ForceNew, String) The ID of the file system.
+* `posix_user` - (Optional, ForceNew, Computed, Set) The Posix user. See [`posix_user`](#posix_user) below.
+* `root_path` - (Optional, ForceNew, Computed, String) The root directory of the access point.
+* `root_path_permission` - (Optional, ForceNew, Computed, Set) Root permissions. See [`root_path_permission`](#root_path_permission) below.
+* `vswitch_id` - (Required, ForceNew, String) The vSwitch ID.
+* `vpc_id` - (Required, ForceNew, String) The ID of the VPC.
 
 ---
 
@@ -114,8 +114,8 @@ The following arguments are supported:
 
 The posix_user supports the following:
 
-* `posix_group_id` - (Optional, ForceNew, Int) The ID of the Posix user group.
-* `posix_user_id` - (Optional, ForceNew, Int) The Posix user ID.
+* `posix_group_id` - (Optional, ForceNew, Computed, Int) The ID of the Posix user group.
+* `posix_user_id` - (Optional, ForceNew, Computed, Int) The Posix user ID.
 
 ---
 
@@ -123,20 +123,20 @@ The posix_user supports the following:
 
 The root_path_permission supports the following:
 
-* `owner_group_id` - (Optional, ForceNew, Int) The ID of the primary user group.
-* `owner_user_id` - (Optional, ForceNew, Int) The owner user ID.
-* `permission` - (Optional, ForceNew) The Portable Operating System Interface for UNIX (POSIX) permission.
+* `owner_group_id` - (Optional, ForceNew, Computed, Int) The ID of the primary user group.
+* `owner_user_id` - (Optional, ForceNew, Computed, Int) The owner user ID.
+* `permission` - (Optional, ForceNew, String) The Portable Operating System Interface for UNIX (POSIX) permission.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<file_system_id>:<access_point_id>`.
-* `access_point_id` - The ID of the access point.
-* `create_time` - The time when the access point was created.
+* `access_point_id` - (String) The ID of the access point.
+* `create_time` - (String) The time when the access point was created.
 * `posix_user` - The Posix user.
-* `region_id` - (Available since v1.254.0) The region ID.
-* `status` - The status of the access point.
+* `region_id` - (String, Available since v1.254.0) The region ID.
+* `status` - (String) The status of the access point.
 
 ---
 
@@ -144,7 +144,7 @@ The following attributes are exported:
 
 The posix_user supports the following attributes:
 
-* `posix_secondary_group_ids` - The ID of the second user group.
+* `posix_secondary_group_ids` - (List) The ID of the second user group.
 
 ## Timeouts
 

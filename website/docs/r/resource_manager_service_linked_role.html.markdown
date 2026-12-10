@@ -37,18 +37,18 @@ resource "alicloud_resource_manager_service_linked_role" "default" {
 
 The following arguments are supported:
 
-* `service_name` - (Required, ForceNew) The service name. For more information about the service name, see [Cloud services that support service linked roles](https://www.alibabacloud.com/help/en/doc-detail/160674.htm)
-* `custom_suffix` - (Optional, ForceNew) The suffix of the role name. Only a few service linked roles support custom suffixes. The role name (including its suffix) must be 1 to 64 characters in length and can contain letters, digits, periods (.), and hyphens (-). For example, if the suffix is Example, the role name is `ServiceLinkedRoleName_Example`.
-* `description` - (Optional, ForceNew) The description of the service linked role.  This parameter must be specified for only the service linked roles that support custom suffixes. Otherwise, the preset value is used and cannot be modified. The description must be 1 to 1,024 characters in length.
+* `service_name` - (Required, ForceNew, String) The service name. For more information about the service name, see [Cloud services that support service linked roles](https://www.alibabacloud.com/help/en/doc-detail/160674.htm)
+* `custom_suffix` - (Optional, ForceNew, String) The suffix of the role name. Only a few service linked roles support custom suffixes. The role name (including its suffix) must be 1 to 64 characters in length and can contain letters, digits, periods (.), and hyphens (-). For example, if the suffix is Example, the role name is `ServiceLinkedRoleName_Example`.
+* `description` - (Optional, ForceNew, String) The description of the service linked role.  This parameter must be specified for only the service linked roles that support custom suffixes. Otherwise, the preset value is used and cannot be modified. The description must be 1 to 1,024 characters in length.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Service Linked Role. The value formats as `<service_name>:<role_name>`.
-* `role_name` - The name of the role.
-* `role_id` - The ID of the role.
-* `arn` - The Alibaba Cloud Resource Name (ARN) of the role.
+* `role_name` - (String) The name of the role.
+* `role_id` - (String) The ID of the role.
+* `arn` - (String) The Alibaba Cloud Resource Name (ARN) of the role.
 
 ## Import
 

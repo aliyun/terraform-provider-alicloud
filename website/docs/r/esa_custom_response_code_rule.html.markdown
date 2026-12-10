@@ -65,27 +65,27 @@ resource "alicloud_esa_custom_response_code_rule" "default" {
 
 The following arguments are supported:
 
-* `page_id` - (Required) Response page.
-* `return_code` - (Required) The response code.
-* `rule` - (Optional) The content of the rule. A conditional expression is used to match a user request. You do not need to set this parameter when you add global configurations. Use cases:
+* `page_id` - (Required, String) Response page.
+* `return_code` - (Required, String) The response code.
+* `rule` - (Optional, String) The content of the rule. A conditional expression is used to match a user request. You do not need to set this parameter when you add global configurations. Use cases:
 
   - Match all incoming requests: Set the value to true.
   - Set the value to a custom expression, for example, (http.host eq "video.example.com"): Match the specified request.
-* `rule_enable` - (Optional) Specifies whether to enable the rule. You do not need to set this parameter when you add global configurations. Valid values:
+* `rule_enable` - (Optional, String) Specifies whether to enable the rule. You do not need to set this parameter when you add global configurations. Valid values:
 
   - `on`
   - `off`
-* `rule_name` - (Optional) The rule name.
+* `rule_name` - (Optional, String) The rule name.
 * `sequence` - (Optional, Computed, Int) The order in which the rule is executed. A smaller value gives priority to the rule.
-* `site_id` - (Required, ForceNew) The website ID, which can be obtained by calling the [ListSites](https://www.alibabacloud.com/help/en/doc-detail/2850189.html) operation.
-* `site_version` - (Optional, ForceNew, Int) The version number of the website configurations. You can use this parameter to specify a version of your website to apply the feature settings. By default, version 0 is used.
+* `site_id` - (Required, ForceNew, String) The website ID, which can be obtained by calling the [ListSites](https://www.alibabacloud.com/help/en/doc-detail/2850189.html) operation.
+* `site_version` - (Optional, ForceNew, Computed, Int) The version number of the website configurations. You can use this parameter to specify a version of your website to apply the feature settings. By default, version 0 is used.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<site_id>:<config_id>`.
-* `config_id` - The ID of the configuration.
+* `config_id` - (String) The ID of the configuration.
 
 ## Timeouts
 

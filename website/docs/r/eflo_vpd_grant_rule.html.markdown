@@ -61,17 +61,17 @@ resource "alicloud_eflo_vpd_grant_rule" "default" {
 
 The following arguments are supported:
 
-* `er_id` - (Required, ForceNew) The ID of the ER instance under the cross-account tenant.
-* `grant_tenant_id` - (Required, ForceNew) Cross-account authorized tenant ID.
-* `instance_id` - (Required, ForceNew) Instance ID of VPD.
+* `er_id` - (Required, ForceNew, String) The ID of the ER instance under the cross-account tenant.
+* `grant_tenant_id` - (Required, ForceNew, String) Cross-account authorized tenant ID.
+* `instance_id` - (Required, ForceNew, String) Instance ID of VPD.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The Creation time.
-* `region_id` - The Region ID.
+* `create_time` - (String) The Creation time.
+* `region_id` - (String) The Region ID.
 
 ## Timeouts
 

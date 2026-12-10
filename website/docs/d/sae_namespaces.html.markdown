@@ -31,15 +31,15 @@ output "sae_namespace_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Namespace IDs.
-* `name_regex` - (Optional) A regex string to filter results by Namespace name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Namespace IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Namespace name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Namespace names.
+* `names` - (List) A list of Namespace names.
 * `namespaces` - A list of Sae Namespaces.
 
 ---
@@ -48,7 +48,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The namespaces supports the following attributes:
 
-* `id` - The ID of the Namespace.
-* `namespace_description` - The Description of Namespace.
-* `namespace_id` - The Id of Namespace.It can contain 2 to 32 characters.The value is in format {RegionId}:{namespace}.
-* `namespace_name` - The Name of Namespace.
+* `id` - (String) The ID of the Namespace.
+* `namespace_description` - (String) The Description of Namespace.
+* `namespace_id` - (String) The Id of Namespace.It can contain 2 to 32 characters.The value is in format {RegionId}:{namespace}.
+* `namespace_name` - (String) The Name of Namespace.

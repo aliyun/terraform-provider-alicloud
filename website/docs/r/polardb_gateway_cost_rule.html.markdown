@@ -35,19 +35,27 @@ resource "alicloud_polardb_gateway_cost_rule" "example" {
 
 ## Argument Reference
 
-* `gateway_id` - (Required, ForceNew, Available since v2.1.0) The ID of the PolarDB AI gateway.
-* `model_name` - (Required, ForceNew, Available since v2.1.0) The model name.
-* `model_service_id` - (Required, ForceNew, Available since v2.1.0) The model service ID returned by the service API, without the gateway portion of the Terraform composite ID.
-* `input_cost_points_per_million` - (Optional, Available since v2.1.0) Input-token cost points. Default: `0`.
-* `output_cost_points_per_million` - (Optional, Available since v2.1.0) Output-token cost points. Default: `0`.
-* `cache_cost_points_per_million` - (Optional, Available since v2.1.0) Cached-token cost points. Default: `0`.
+* `gateway_id` - (Required, ForceNew, String, Available since v2.1.0) The ID of the PolarDB AI gateway.
+* `model_name` - (Required, ForceNew, String, Available since v2.1.0) The model name.
+* `model_service_id` - (Required, ForceNew, String, Available since v2.1.0) The model service ID returned by the service API, without the gateway portion of the Terraform composite ID.
+* `input_cost_points_per_million` - (Optional, String, Available since v2.1.0) Input-token cost points. Default: `0`.
+* `output_cost_points_per_million` - (Optional, String, Available since v2.1.0) Output-token cost points. Default: `0`.
+* `cache_cost_points_per_million` - (Optional, String, Available since v2.1.0) Cached-token cost points. Default: `0`.
 
 ## Attributes Reference
 
 * `id` - The resource ID in the format `<gateway_id>:<cost_rule_id>`.
-* `cost_rule_id` - (Available since v2.1.0) The cost rule ID returned by the service API.
-* `create_time` - (Available since v2.1.0) The creation time.
-* `modify_time` - (Available since v2.1.0) The last modification time.
+* `cost_rule_id` - (String, Available since v2.1.0) The cost rule ID returned by the service API.
+* `create_time` - (String, Available since v2.1.0) The creation time.
+* `modify_time` - (String, Available since v2.1.0) The last modification time.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to 5 mins) Used when create the resource.
+* `delete` - (Defaults to 5 mins) Used when delete the resource.
+* `update` - (Defaults to 5 mins) Used when update the resource.
 
 ## Import
 

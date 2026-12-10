@@ -65,17 +65,17 @@ resource "alicloud_fcv3_function_version" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional, ForceNew) Description of the function version
-* `function_name` - (Required, ForceNew) Function Name
+* `description` - (Optional, ForceNew, String) Description of the function version
+* `function_name` - (Required, ForceNew, String) Function Name
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<function_name>:<version_id>`.
-* `version_id` - Function Version
-* `create_time` - The creation time of the resource
-* `last_modified_time` - (Available since v1.234.0) Update time
+* `version_id` - (String) Function Version
+* `create_time` - (String) The creation time of the resource
+* `last_modified_time` - (String, Available since v1.234.0) Update time
 
 ## Timeouts
 

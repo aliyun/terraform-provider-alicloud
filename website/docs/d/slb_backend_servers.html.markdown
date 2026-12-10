@@ -29,9 +29,9 @@ output "first_slb_backend_server_id" {
 
 The following arguments are supported:
 
-* `load_balancer_id` - (Required) ID of the SLB with attachments.
-* `ids` - (Optional) List of attached ECS instance IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `load_balancer_id` - (Required, String) ID of the SLB with attachments.
+* `ids` - (Optional, Computed, List) List of attached ECS instance IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -45,6 +45,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The backend_servers supports the following attributes:
 
-* `id` - backend server ID.
-* `weight` - Weight associated to the ECS instance.
-* `server_type` - Type of the backend server.
+* `id` - (String) backend server ID.
+* `weight` - (Int) Weight associated to the ECS instance.
+* `server_type` - (String) Type of the backend server.

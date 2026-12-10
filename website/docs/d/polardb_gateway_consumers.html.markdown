@@ -24,9 +24,9 @@ data "alicloud_polardb_gateway_consumers" "example" {
 
 ## Argument Reference
 
-* `gateway_id` - (Required, Available since v2.1.0) The ID of the PolarDB AI gateway.
-* `ids` - (Optional, Available since v2.1.0) A list of consumer IDs used to filter results.
-* `consumer_group_id` - (Optional, Available since v2.1.0) The consumer group ID used to filter results.
+* `gateway_id` - (Required, String, Available since v2.1.0) The ID of the PolarDB AI gateway.
+* `ids` - (Optional, List, Available since v2.1.0) A list of consumer IDs used to filter results.
+* `consumer_group_id` - (Optional, String, Available since v2.1.0) The consumer group ID used to filter results.
 
 ## Attributes Reference
 
@@ -38,15 +38,15 @@ data "alicloud_polardb_gateway_consumers" "example" {
 
 The consumers supports the following attributes:
 
-* `id` - The consumer ID.
-* `name` - The consumer name.
-* `consumer_group_id` - The consumer group ID.
-* `consumer_group_name` - The consumer group name.
-* `nickname` - The consumer nickname.
-* `allowed_models` - The models the consumer is allowed to access.
-* `month_to_date_cost_count` - The month-to-date cost count.
-* `lifetime_cost_count` - The lifetime cost count.
-* `month_to_date_token_count` - The month-to-date token count.
-* `lifetime_token_count` - The lifetime token count.
-* `create_time` - The creation time.
-* `modify_time` - The last modification time.
+* `id` - (String) The consumer ID.
+* `name` - (String) The consumer name.
+* `consumer_group_id` - (String) The consumer group ID.
+* `consumer_group_name` - (String) The consumer group name.
+* `nickname` - (String) The consumer nickname.
+* `allowed_models` - (String) The models the consumer is allowed to access.
+* `month_to_date_cost_count` - (Int) The month-to-date cost count.
+* `lifetime_cost_count` - (Int) The lifetime cost count.
+* `month_to_date_token_count` - (Int) The month-to-date token count.
+* `lifetime_token_count` - (Int) The lifetime token count.
+* `create_time` - (String) The creation time.
+* `modify_time` - (String) The last modification time.

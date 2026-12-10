@@ -90,18 +90,18 @@ resource "alicloud_rds_db_node" "default" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The Id of instance that can run database.
-* `class_code` - (Required, ForceNew) The specification information of the node.
-* `zone_id` - (Required, ForceNew) The zone ID of the node.
+* `db_instance_id` - (Required, ForceNew, String) The Id of instance that can run database.
+* `class_code` - (Required, ForceNew, String) The specification information of the node.
+* `zone_id` - (Required, ForceNew, String) The zone ID of the node.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of node.The value formats as `<db_instance_id>:<node_id>`.
-* `node_id` - The ID of the node.
-* `node_role` - The role of node.
-* `node_region_id` - The region ID of the node.
+* `node_id` - (String) The ID of the node.
+* `node_role` - (String) The role of node.
+* `node_region_id` - (String) The region ID of the node.
 
 ## Timeouts
 

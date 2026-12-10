@@ -9,7 +9,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
-	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
@@ -35,8 +34,6 @@ type DataSourceBase struct {
 	withMeta
 }
 
-// These three have no wrapper yet, so metaNotInjected does not cover them: a
-// shadowed Configure stays invisible until Meta() returns nil.
 type EphemeralResourceBase struct {
 	withMeta
 }
@@ -65,7 +62,7 @@ var (
 		Configure(context.Context, ephemeral.ConfigureRequest, *ephemeral.ConfigureResponse)
 	} = (*EphemeralResourceBase)(nil)
 	_ interface {
-		Configure(context.Context, list.ConfigureRequest, *list.ConfigureResponse)
+		Configure(context.Context, resource.ConfigureRequest, *resource.ConfigureResponse)
 	} = (*ListResourceBase)(nil)
 	_ interface {
 		Configure(context.Context, action.ConfigureRequest, *action.ConfigureResponse)
@@ -100,7 +97,7 @@ func (b *EphemeralResourceBase) Configure(ctx context.Context, req ephemeral.Con
 	}
 }
 
-func (b *ListResourceBase) Configure(ctx context.Context, req list.ConfigureRequest, resp *list.ConfigureResponse) {
+func (b *ListResourceBase) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	meta, diags := metaFromProviderData(req.ProviderData)
 	resp.Diagnostics.Append(diags...)
 	if meta != nil {

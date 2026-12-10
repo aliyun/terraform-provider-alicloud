@@ -34,14 +34,14 @@ data "alicloud_cr_internet_endpoint" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required) The ID of the Container Registry Enterprise Edition instance.
+* `instance_id` - (Required, String) The ID of the Container Registry Enterprise Edition instance.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
 * `id` - The ID of the Internet Endpoint, which equals to the instance ID.
-* `status` - The status of the Internet endpoint.
+* `status` - (String) The status of the Internet endpoint.
 * `entries` - The ACL entries of the Internet endpoint.
 
   -> **NOTE:** The system-managed loopback ACL policy (entry `127.0.0.1/32`, comment `default`) is filtered out of `entries` on Read; the data source only returns user-managed entries.
@@ -52,5 +52,5 @@ The following attributes are exported in addition to the arguments listed above:
 
 The entries supports the following attributes:
 
-* `entry` - The CIDR-formatted IP address range that is allowed to access.
-* `comment` - The comment of the entry.
+* `entry` - (String) The CIDR-formatted IP address range that is allowed to access.
+* `comment` - (String) The comment of the entry.

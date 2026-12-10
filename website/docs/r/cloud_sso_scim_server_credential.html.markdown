@@ -51,19 +51,19 @@ resource "alicloud_cloud_sso_scim_server_credential" "default" {
 
 The following arguments are supported:
 
-* `directory_id` - (Required, ForceNew) The ID of the Directory.
-* `status` - (Optional) The status of the SCIM Server Credential. Valid values: `Enabled`, `Disabled`.
-* `credential_secret_file` - (Optional, ForceNew, Available since v1.245.0) The name of file that can save Credential ID and Credential Secret. Strongly suggest you to specified it when you creating credential, otherwise, you wouldn't get its secret ever.
+* `directory_id` - (Required, ForceNew, String) The ID of the Directory.
+* `status` - (Optional, Computed, String) The status of the SCIM Server Credential. Valid values: `Enabled`, `Disabled`.
+* `credential_secret_file` - (Optional, ForceNew, String, Available since v1.245.0) The name of file that can save Credential ID and Credential Secret. Strongly suggest you to specified it when you creating credential, otherwise, you wouldn't get its secret ever.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of SCIM Server Credential. It formats as `<directory_id>:<credential_id>`.
-* `credential_id` - The ID of the SCIM credential.
-* `credential_type` - (Available since v1.245.0) The type of the SCIM credential.
-* `create_time` - (Available since v1.245.0) The time when the SCIM credential was created.
-* `expire_time` - (Available since v1.245.0) The time when the SCIM credential expires.
+* `credential_id` - (String) The ID of the SCIM credential.
+* `credential_type` - (String, Available since v1.245.0) The type of the SCIM credential.
+* `create_time` - (String, Available since v1.245.0) The time when the SCIM credential was created.
+* `expire_time` - (String, Available since v1.245.0) The time when the SCIM credential expires.
 
 ## Import
 

@@ -38,7 +38,7 @@ resource "alicloud_security_center_service_linked_role" "service_linked_role" {
 The following attributes are exported:
 
 * `id` - The ID of the DataSource. Valid Value: `AliyunServiceRolePolicyForSas`.
-* `status` - The status of the service Associated role. Valid Values: `true`: Created. `false`: not created.
+* `status` - (Bool) The status of the service Associated role. Valid Values: `true`: Created. `false`: not created.
 
 ## Timeouts
 

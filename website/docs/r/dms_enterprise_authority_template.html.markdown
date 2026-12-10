@@ -50,17 +50,17 @@ resource "alicloud_dms_enterprise_authority_template" "default" {
 
 The following arguments are supported:
 
-* `authority_template_name` - (Required) Permission Template name.
-* `description` - (Optional) Permission template description information.
-* `tid` - (Required, ForceNew) Tenant ID.
+* `authority_template_name` - (Required, String) Permission Template name.
+* `description` - (Optional, String) Permission template description information.
+* `tid` - (Required, ForceNew, Int) Tenant ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<tid>:<authority_template_id>`.
-* `authority_template_id` - Permission template ID.
-* `create_time` - The creation time of the resource.
+* `authority_template_id` - (Int) Permission template ID.
+* `create_time` - (String) The creation time of the resource.
 
 ## Timeouts
 

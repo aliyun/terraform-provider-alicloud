@@ -49,26 +49,26 @@ resource "alicloud_live_domain" "default" {
 
 The following arguments are supported:
 
-* `check_url` - (Optional) Health check URL.
+* `check_url` - (Optional, String) Health check URL.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `domain_name` - (Required, ForceNew) Fuzzy match filter for domain names.
+* `domain_name` - (Required, ForceNew, String) Fuzzy match filter for domain names.
 
   -> **NOTE:** - If `domain_type` (live streaming domain business type) is set to `liveVideo`, and this parameter is not specified, the system queries information about the user's playback domains by default.
 
   -> **NOTE:** - If `domain_type` is set to `liveEdge`, and this parameter is not specified, the system queries information about the user's ingest domains by default.
 
-* `domain_type` - (Required, ForceNew) Domain business type. Valid values:
+* `domain_type` - (Required, ForceNew, String) Domain business type. Valid values:
   - `liveVideo`: Playback domain.
   - `liveEdge`: Edge ingest domain.
-* `region` - (Required, ForceNew) Region to which the domain belongs.
-* `resource_group_id` - (Optional, Computed) Resource group ID. For more information about resource groups, see [What is a resource group?](https://help.aliyun.com/document_detail/2381067.html).
-* `scope` - (Optional, Computed) Acceleration region. This parameter takes effect only for international users and China site users with L3 or higher privileges. Valid values:
+* `region` - (Required, ForceNew, String) Region to which the domain belongs.
+* `resource_group_id` - (Optional, Computed, String) Resource group ID. For more information about resource groups, see [What is a resource group?](https://help.aliyun.com/document_detail/2381067.html).
+* `scope` - (Optional, Computed, String) Acceleration region. This parameter takes effect only for international users and China site users with L3 or higher privileges. Valid values:
   - `domestic` (default): Mainland China.
   - `overseas`: Acceleration in regions outside mainland China, including Hong Kong, Macao, and Taiwan.
   - `global`: Global acceleration.
-* `status` - (Optional, Computed) Domain status. Valid values:
+* `status` - (Optional, Computed, String) Domain status. Valid values:
   - `online`: Running (indicating that the domain name service is operating normally).
   - `offline`: Stopped.
 * `tags` - (Optional, Map) List of tags.
@@ -78,7 +78,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Creation time.
+* `create_time` - (String) Creation time.
 
 ## Timeouts
 

@@ -51,18 +51,18 @@ resource "alicloud_ens_snapshot" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) Snapshot Description Information.
-* `disk_id` - (Required, ForceNew) Cloud Disk ID.
-* `ens_region_id` - (Required, ForceNew) The node ID of ENS.
-* `snapshot_name` - (Optional) Name of the snapshot instance.
+* `description` - (Optional, String) Snapshot Description Information.
+* `disk_id` - (Required, ForceNew, String) Cloud Disk ID.
+* `ens_region_id` - (Required, ForceNew, String) The node ID of ENS.
+* `snapshot_name` - (Optional, String) Name of the snapshot instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Instance creation timeIt is expressed in accordance with the ISO8601 standard and uses UTC +0 time in the format of yyyy-MM-ddTHH:mm:ssZ.Example value: 2020-08-20 T14:52:28Z.
-* `status` - Snapshot Status. Valid values: `creating`, `available`, `deleting`, `error`.
+* `create_time` - (String) Instance creation timeIt is expressed in accordance with the ISO8601 standard and uses UTC +0 time in the format of yyyy-MM-ddTHH:mm:ssZ.Example value: 2020-08-20 T14:52:28Z.
+* `status` - (String) Snapshot Status. Valid values: `creating`, `available`, `deleting`, `error`.
 
 ## Timeouts
 

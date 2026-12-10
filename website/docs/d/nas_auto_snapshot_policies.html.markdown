@@ -28,16 +28,16 @@ output "nas_auto_snapshot_policies_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Auto Snapshot Policies IDs.
-* `name_regex` - (Optional) A regex string to filter results by Auto Snapshot Policy name.
-* `status` - (Optional) The status of the automatic snapshot policy. Valid values: `Creating`, `Available`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Auto Snapshot Policies IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Auto Snapshot Policy name.
+* `status` - (Optional, String) The status of the automatic snapshot policy. Valid values: `Creating`, `Available`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Auto Snapshot Policy names.
+* `names` - (List) A list of Auto Snapshot Policy names.
 * `policies` - A list of Auto Snapshot Policies.
 
 ---
@@ -46,12 +46,12 @@ The following attributes are exported in addition to the arguments listed above:
 
 The policies supports the following attributes:
 
-* `id` - ID of the Auto Snapshot Policy.
-* `auto_snapshot_policy_id` - The ID of the automatic snapshot policy.
-* `auto_snapshot_policy_name` - The name of the automatic snapshot policy.
-* `create_time` - The time when the automatic snapshot policy was created.
-* `file_system_nums` - The number of file systems to which the automatic snapshot policy applies.
-* `repeat_weekdays` - The day on which an auto snapshot was created.
-* `retention_days` - The number of days for which you want to retain auto snapshots.
-* `status` - The status of the automatic snapshot policy.
-* `time_points` - The point in time at which an auto snapshot was created. Unit: hours.
+* `id` - (String) ID of the Auto Snapshot Policy.
+* `auto_snapshot_policy_id` - (String) The ID of the automatic snapshot policy.
+* `auto_snapshot_policy_name` - (String) The name of the automatic snapshot policy.
+* `create_time` - (String) The time when the automatic snapshot policy was created.
+* `file_system_nums` - (Int) The number of file systems to which the automatic snapshot policy applies.
+* `repeat_weekdays` - (List) The day on which an auto snapshot was created.
+* `retention_days` - (Int) The number of days for which you want to retain auto snapshots.
+* `status` - (String) The status of the automatic snapshot policy.
+* `time_points` - (List) The point in time at which an auto snapshot was created. Unit: hours.

@@ -41,23 +41,23 @@ resource "alicloud_cen_instance" "default" {
 
 The following arguments are supported:
 
-* `cen_instance_name` - (Optional, Available since v1.98.0) The name of the CEN instance.
-* `description` - (Optional) The description of the CEN instance.
-* `protection_level` - (Optional, Available since v1.76.0) The level of CIDR block overlapping. Valid values:  `REDUCED`: Overlapped CIDR blocks are allowed. However, the overlapped CIDR blocks cannot be the same.
-* `resource_group_id` - (Optional, Computed, Available since v1.232.0) The ID of the resource group
+* `cen_instance_name` - (Optional, Computed, String, Available since v1.98.0) The name of the CEN instance.
+* `description` - (Optional, String) The description of the CEN instance.
+* `protection_level` - (Optional, Computed, String, Available since v1.76.0) The level of CIDR block overlapping. Valid values:  `REDUCED`: Overlapped CIDR blocks are allowed. However, the overlapped CIDR blocks cannot be the same.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.232.0) The ID of the resource group
 * `tags` - (Optional, Map, Available since v1.80.0) The tags of the CEN instance.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `name` - (Deprecated since v1.98.0). Field `name` has been deprecated from provider version 1.246.0. New field `cen_instance_name` instead.
+* `name` - (Deprecated since v1.98.0, String). Field `name` has been deprecated from provider version 1.246.0. New field `cen_instance_name` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the CEN instance was created.
-* `status` - The state of the CEN instance.   Creating: The CEN instance is being created. Active: The CEN instance is running. Deleting: The CEN instance is being deleted.
+* `create_time` - (String) The time when the CEN instance was created.
+* `status` - (String) The state of the CEN instance.   Creating: The CEN instance is being created. Active: The CEN instance is running. Deleting: The CEN instance is being deleted.
 
 ## Timeouts
 

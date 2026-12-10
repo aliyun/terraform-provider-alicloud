@@ -45,18 +45,18 @@ resource "alicloud_cms_workspace" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of the workspace.
-* `display_name` - (Optional) The dispalyName of the workspace.
-* `sls_project` - (Required, ForceNew) The project bind to workspace.
-* `workspace_name` - (Required, ForceNew) The name of the workspace.
+* `description` - (Optional, String) The description of the workspace.
+* `display_name` - (Optional, String) The dispalyName of the workspace.
+* `sls_project` - (Required, ForceNew, String) The project bind to workspace.
+* `workspace_name` - (Required, ForceNew, String) The name of the workspace.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the workspace.
-* `region_id` - The region of the workspace.
+* `create_time` - (String) The creation time of the workspace.
+* `region_id` - (String) The region of the workspace.
 
 ## Timeouts
 

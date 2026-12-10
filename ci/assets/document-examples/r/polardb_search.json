@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "cases": [],
+  "notApplicableReason": "The Search AutoETL lifecycle (EnableSearchAutoETL, DescribeSearchAutoETLStatus, DisableSearchAutoETL) answers InvalidDBClusterId.NotFound for every PolarDB cluster reachable in the documentation test account: the Search engine APIs only know Search-capable clusters and the account has none, so no runnable alicloud_polardb_search scenario exists. Restore the example with a runnable manifest once a Search-engine fixture cluster is available in the test account."
+}
