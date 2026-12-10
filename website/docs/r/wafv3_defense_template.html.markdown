@@ -76,8 +76,8 @@ The following arguments are supported:
   - `1`: enabled.
 * `template_origin` - (Required, ForceNew, String) The origin of the protection rule template that you want to create. Set the value to `custom`. The value specifies that the protection rule template is a custom template.
 * `template_type` - (Required, ForceNew, String) The type of the protection rule template. Valid values:
-  - **user_default:** default template.
-  - **user_custom:** custom template.
+  - `user_default`: default template.
+  - `user_custom`: custom template.
 
 ## Attributes Reference
 

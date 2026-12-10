@@ -129,8 +129,8 @@ The following arguments are supported:
 * `password` - (Optional, Sensitive, String, Available since v1.208.0) The instance password. At least one of Password, KeyPairName, and PasswordInherit
 * `password_inherit` - (Optional, Bool, Available since v1.208.0) Whether to use image preset password prompt: Password and KeyPairNamePasswordInherit must be passed
 * `payment_type` - (Required, String, Available since v1.208.0) Instance payment method. Since v1.230.0, you can modify `payment_type`. Optional values:
-  - Subscription: prepaid, annual and monthly
-  - PayAsYouGo: Pay by volume
+  - `Subscription`: prepaid, annual and monthly
+  - `PayAsYouGo`: Pay by volume
 * `period` - (Optional, Int, Available since v1.208.0) The duration of the resource purchase. Value method:
   - If PeriodUnit is set to Day, Period can only be set to 3.
   - If PeriodUnit is set to Month, Period can be set to 1-9,12.

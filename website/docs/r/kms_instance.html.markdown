@@ -240,8 +240,8 @@ The following arguments are supported:
 * `log_storage` - (Optional, Computed, Int) Instance log capacity. Unit: GB. Valid values: `0`, or `1000` to `500000` in increments of `1000`. This attribute was limited to Subscription (prepaid) payment type before v1.264.0. As of v1.264.0, it is also supported for PayAsYouGo (postpaid) instances.
 * `payment_type` - (Optional, ForceNew, Computed, String) The billing method. Valid values:
 
-  - Subscription: the subscription billing method.
-  - PayAsYouGo: the pay-as-you-go billing method.
+  - `Subscription`: the subscription billing method.
+  - `PayAsYouGo`: the pay-as-you-go billing method.
 * `period` - (Optional, Int) The subscription duration. Unit: month. The value must be an integral multiple of 12. Default Value: `1`.
 
   -> **NOTE:**   This parameter is required if you create a subscription instance.
@@ -260,12 +260,11 @@ The following arguments are supported:
 
 * `renew_status` - (Optional, Computed, String) The renewal status of the specified instance. Valid values:
 
-  - AutoRenewal: The instance is automatically renewed.
-  - ManualRenewal: The instance is manually renewed.
-  - NotRenewal: The instance is not renewed.
+  - `AutoRenewal`: The instance is automatically renewed.
+  - `ManualRenewal`: The instance is manually renewed.
 * `renewal_period_unit` - (Optional, String, Available since v1.257.0) Automatic renewal period unit, value:
-  - M: Month.
-  - Y: Year.
+  - `M`: Month.
+  - `Y`: Year.
 
   -> **NOTE:** This parameter only applies during resource update. If modified in isolation without other property changes, Terraform will not trigger any action.
 

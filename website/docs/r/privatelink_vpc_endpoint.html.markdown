@@ -129,7 +129,7 @@ resource "alicloud_privatelink_vpc_endpoint_zone" "example" {
 
 The following arguments are supported:
 
-* `address_ip_version` - (Optional, Computed, String, Available since v1.239.0) The IP address version. Valid values:
+* `address_ip_version` - (Optional, Computed, String, Available since v1.239.0) The IP address version. Valid values: `IPv4`, `DualStack`, `IPv6`.
   - `IPv4` (default): IPv4.
   - `DualStack`: dual-stack.
 * `cross_region_bandwidth` - (Optional, Computed, Int, Available since v1.282.0) The cross-region bandwidth that is supported by the cross-region endpoint.

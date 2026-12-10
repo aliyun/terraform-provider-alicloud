@@ -67,9 +67,9 @@ The following arguments are supported:
 * `parent_cmdline` - (Optional, String) The parent command line.
 * `parent_proc_path` - (Optional, String) Parent process path.
 * `platform` - (Required, String) The operating system type. Value:
-  - **windows**:widows
-  - **linux**:linux
-  - **all**: all.
+  - `windows`:widows
+  - `linux`:linux
+  - `all`: all.
 * `port_str` - (Optional, Computed, String) The port number. When the value of the Type attribute is 3, the PortStr attribute is required. Value range: **1-65535**.
 * `proc_path` - (Optional, String) The process path. When the Type attribute is set to 2, 3, 4, 5, 6, or 7, the ProcPath attribute is required.
 * `registry_content` - (Optional, String) The registry value. When the value of the Type attribute is 5, the RegistryKey attribute is required.

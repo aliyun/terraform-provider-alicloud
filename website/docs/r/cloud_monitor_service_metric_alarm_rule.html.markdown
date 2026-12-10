@@ -101,10 +101,10 @@ You can specify a new alarm rule ID or use an existing alarm rule ID from CloudM
 
   -> **NOTE:**  When you create a Prometheus alert rule for Enterprise Cloud Monitoring, this parameter must be set to `acs_prometheus`.
 
-* `no_data_policy` - (Optional, Computed, String) The policy to apply when no monitoring data is available. Valid values:
+* `no_data_policy` - (Optional, Computed, String) The policy to apply when no monitoring data is available. Valid values: `KEEP_LAST_STATE`, `INSUFFICIENT_DATA`, `OK`.
   - KEEP_LAST_STATE (default): No action is taken.
-  - INSUFFICIENT_DATA: The alert status is set to "Insufficient Data."
-  - OK: The alert status is set to "OK."
+  - `INSUFFICIENT_DATA`: The alert status is set to "Insufficient Data."
+  - `OK`: The alert status is set to "OK."
 * `no_effective_interval` - (Optional, Computed, String) The time range during which the alarm rule is inactive.
 * `period` - (Optional, Computed, String) The statistical period of the metric. Unit: seconds. By default, this is the original reporting period of the metric.
 

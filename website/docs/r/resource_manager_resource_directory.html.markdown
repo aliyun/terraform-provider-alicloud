@@ -41,11 +41,11 @@ resource "alicloud_resource_manager_resource_directory" "default" {
 The following arguments are supported:
 
 * `member_account_display_name_sync_status` - (Optional, Computed, String, Available since v1.259.0) The status of the Member Display Name Synchronization feature. Valid values:
-  - Enabled
-  - Disabled
+  - `Enabled`
+  - `Disabled`
 * `member_deletion_status` - (Optional, Computed, String) The status of the member deletion feature. Valid values:
-  - Enabled: The feature is enabled. You can call the DeleteAccount operation to delete members of the resource account type.
-  - Disabled: The feature is disabled. You cannot delete members of the resource account type.
+  - `Enabled`: The feature is enabled. You can call the DeleteAccount operation to delete members of the resource account type.
+  - `Disabled`: The feature is disabled. You cannot delete members of the resource account type.
 * `status` - (Optional, Computed, String, Available since v1.120.0) ScpStatus
 
 ## Attributes Reference

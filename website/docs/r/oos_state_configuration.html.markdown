@@ -58,7 +58,7 @@ The following arguments are supported:
 * `schedule_type` - (Required, String) Timing type. Valid values: `rate`.
 * `tags` - (Optional, Map) The tag of the resource.
 * `targets` - (Required, String) The Target resources.  This field is in the format of JSON strings. For detailed definition instructions, please refer to [Parameter](https://www.alibabacloud.com/help/en/doc-detail/120674.html).
-* `template_name` - (Required, ForceNew, String) The name of the template.
+* `template_name` - (Required, ForceNew, String) The name of the template. Valid values: `ACS-ECS-InventoryDataCollection`.
 * `template_version` - (Optional, Computed, ForceNew, String) The version number. If you do not specify this parameter, the system uses the latest version.
 
 ## Attributes Reference

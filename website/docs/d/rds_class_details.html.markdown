@@ -30,14 +30,14 @@ data "alicloud_rds_class_details" "default" {
 The following arguments are supported:
 
 * `commodity_code` - (Required, String) The commodity code of the instance. Valid values:
-  * **bards**: The instance is a pay-as-you-go primary instance. This value is available on the China site (aliyun.com).
-  * **rds**: The instance is a subscription primary instance. This value is available on the China site (aliyun.com).
-  * **rords**: The instance is a pay-as-you-go read-only instance. This value is available on the China site (aliyun.com).
-  * **rds_rordspre_public_cn**: The instance is a subscription read-only instance. This value is available on the China site (aliyun.com).
-  * **bards_intl**: The instance is a pay-as-you-go primary instance. This value is available on the International site (alibabacloud.com).
-  * **rds_intl**: The instance is a subscription primary instance. This value is available on the International site (alibabacloud.com).
-  * **rords_intl**: The instance is a pay-as-you-go read-only instance. This value is available on the International site (alibabacloud.com).
-  * **rds_rordspre_public_intl**: The instance is a subscription read-only instance. This value is available on the International site (alibabacloud.com).
+  * `bards`: The instance is a pay-as-you-go primary instance. This value is available on the China site (aliyun.com).
+  * `rds`: The instance is a subscription primary instance. This value is available on the China site (aliyun.com).
+  * `rords`: The instance is a pay-as-you-go read-only instance. This value is available on the China site (aliyun.com).
+  * `rds_rordspre_public_cn`: The instance is a subscription read-only instance. This value is available on the China site (aliyun.com).
+  * `bards_intl`: The instance is a pay-as-you-go primary instance. This value is available on the International site (alibabacloud.com).
+  * `rds_intl`: The instance is a subscription primary instance. This value is available on the International site (alibabacloud.com).
+  * `rords_intl`: The instance is a pay-as-you-go read-only instance. This value is available on the International site (alibabacloud.com).
+  * `rds_rordspre_public_intl`: The instance is a subscription read-only instance. This value is available on the International site (alibabacloud.com).
 * `class_code` - (Required, String) The code of the instance type.
 * `engine_version` - (Required, String) Database version. Value options:
   - MySQL: [ 5.5、5.6、5.7、8.0、8.4 ]

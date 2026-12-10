@@ -94,17 +94,17 @@ The following arguments are supported:
   -> **NOTE:** This parameter only takes effect when other resource properties are also modified. Changing this parameter alone will not trigger a resource update.
 
 * `instance_category` - (Optional, ForceNew, Computed, String, Available since v1.267.0) Edition type:
-  - x-pack: Creates a commercial edition instance, or a kernel-enhanced edition instance without Indexing Service or OpenStore enabled.
-  - IS: Creates a kernel-enhanced edition instance with Indexing Service or OpenStore enabled.
+  - `x-pack`: Creates a commercial edition instance, or a kernel-enhanced edition instance without Indexing Service or OpenStore enabled.
+  - `IS`: Creates a kernel-enhanced edition instance with Indexing Service or OpenStore enabled.
 * `index_node_configuration` - (Optional, Computed, Set, Available since v1.295.0) Configuration of index nodes for the Elasticsearch cluster. Search (query) and index nodes are supported only on Elasticsearch `9.99` instances and cannot coexist with data nodes, cold nodes, or coordinator nodes; a `9.99` instance is composed of these node roles and they are set at creation. **Note: The `spec` parameter is immutable after resource creation.** See [`index_node_configuration`](#index_node_configuration) below.
 * `kibana_configuration` - (Optional, Computed, Set, Available since v1.267.0) The configuration of Elasticsearch Kibana nodes. See [`kibana_configuration`](#kibana_configuration) below.
 * `kibana_private_security_group_id` - (Optional, String) List of security groups.
 * `kibana_private_whitelist` - (Optional, Computed, Set, Available since v1.87.0) List of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and is used to modify the default group's whitelist.
 * `kibana_whitelist` - (Optional, Computed, Set) The list of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and modifies the default group's whitelist.
 * `master_configuration` - (Optional, Computed, Set, Available since v1.267.0) Configuration information for Elasticsearch dedicated master nodes. See [`master_configuration`](#master_configuration) below.
-* `order_action_type` - (Optional, String, Available since v1.267.0) Configuration change type. Valid values:
-  - upgrade (default): Upgrade configuration
-  - downgrade: Downgrade configuration.
+* `order_action_type` - (Optional, String, Available since v1.267.0) Configuration change type. Valid values: `UPGRADE`, `DOWNGRADE`.
+  - `UPGRADE` (default): Upgrade configuration
+  - `DOWNGRADE`: Downgrade configuration.
 
   -> **NOTE:** This parameter only takes effect when other resource properties are also modified. Changing this parameter alone will not trigger a resource update.
 

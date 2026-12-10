@@ -141,8 +141,8 @@ The following arguments are supported:
 * `namespace_source` - (Optional, String) Special third parties are required.
 * `parameters` - (Optional, String) User-defined parameters, which can be obtained at runtime.
 * `status` - (Optional, Computed, String) Task status. The values are as follows:
-  - `1`: Enabled and can be triggered normally.
-  - `0`: Disabled and will not be triggered.
+  - `Enable`: Enabled and can be triggered normally.
+  - `Disable`: Disabled and will not be triggered.
 * `success_notice_enable` - (Optional, Bool) Success Notification Switch
 * `task_dispatch_mode` - (Optional, String) Advanced configuration of parallel grid tasks, push model or pull model
 * `template` - (Optional, String) K8s task type custom task template

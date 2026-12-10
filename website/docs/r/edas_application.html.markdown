@@ -63,7 +63,7 @@ resource "alicloud_edas_application" "default" {
 The following arguments are supported:
 
 * `application_name` - (Required, String) Name of your EDAS application. Only letters '-' '_' and numbers are allowed. The length cannot exceed 36 characters.
-* `package_type` - (Required, ForceNew, String) The type of the package for the deployment of the application that you want to create. The valid values are: WAR and JAR. We strongly recommend you to set this parameter when creating the application.
+* `package_type` - (Required, ForceNew, String) The type of the package for the deployment of the application that you want to create. The valid values are: WAR and JAR. We strongly recommend you to set this parameter when creating the application. Valid values: `JAR`, `WAR`.
 * `cluster_id` - (Required, ForceNew, String) The ID of the cluster that you want to create the application. The default cluster will be used if you do not specify this parameter.
 * `build_pack_id` - (Optional, Int) The package ID of Enterprise Distributed Application Service (EDAS) Container, which can be retrieved by calling container version list interface ListBuildPack or the "Pack ID" column in container version list. When creating High-speed Service Framework (HSF) application, this parameter is required.
 * `descriotion` - (Optional, String) The description of the application that you want to create.

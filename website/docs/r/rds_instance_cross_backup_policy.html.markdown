@@ -87,8 +87,8 @@ The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew, String) The ID of the instance.
 * `log_backup_enabled` - (Optional, Computed, String) The status of the cross-region log backup feature on the instance. Valid values:
-  - Enable: Enables the feature.
-  - Disabled: Disables the feature.
+  - `Enable`: Enables the feature.
+  - `Disabled`: Disables the feature.
 * `cross_backup_region` - (Required, String) The ID of the destination region where the cross-region backup files of the instance are stored.
 * `retention` - (Optional, Computed, Int) The number of days for which the cross-region backup files of the instance are retained. Valid values: `7` to `1825`. Default value: `7`.
 

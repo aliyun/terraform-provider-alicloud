@@ -110,8 +110,8 @@ The following arguments are supported:
 * `priority` - (Required, Int) QoS rule priority. Value range: `1` to `9000`. The larger the number, the higher the priority. The priority of a QoS rule cannot be repeated in the same QoS policy.
 * `protocol` - (Required, String) QoS rule protocol type, value:
   - `ALL`
-  - **ICMP(IPv4)**
-  - **ICMPv6(IPv6)**
+  - `ICMP(IPv4)`
+  - `ICMPv6(IPv6)`
   - `TCP`
   - `UDP`
   - `GRE`
@@ -119,12 +119,12 @@ The following arguments are supported:
   - `Telnet`
   - `HTTP`
   - `HTTPS`
-  - **MS SQL**
+  - `MS SQL`
   - `Oracle`
   - `MySql`
   - `RDP`
-  - `PostgreSQL`
   - `Redis`
+  - `Postgre SQL`
 * `qos_id` - (Required, ForceNew, String) The QoS policy ID.
 * `queue_id` - (Required, ForceNew, String) The QoS queue ID.
 * `remarking_dscp` - (Optional, Computed, Int) Modify The DSCP value in the flow. Value range: `0` to `63`. If the value is not modified, the value is - 1.

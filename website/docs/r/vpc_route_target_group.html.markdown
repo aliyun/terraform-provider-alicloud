@@ -174,7 +174,7 @@ resource "alicloud_vpc_route_target_group" "default" {
 The following arguments are supported:
 
 * `config_mode` - (Required, ForceNew, String) The configuration mode of the route target group. Supported modes include:
-  - **Active-Standby**: active-standby mode.
+  - `Active-Standby`: active-standby mode.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group to which the route target group belongs.
 * `route_target_group_description` - (Optional, String) The description of the route target group.
 The description must be 1 to 256 characters in length and cannot start with http:// or https://.

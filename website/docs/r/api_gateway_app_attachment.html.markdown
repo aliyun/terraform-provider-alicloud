@@ -101,7 +101,7 @@ The following arguments are supported:
 * `api_id` - (Required, ForceNew, String) The `api_id` that app apply to access.
 * `group_id` - (Required, ForceNew, String) The group that the api belongs to.
 * `app_id` - (Required, ForceNew, String) The app that apply to the authorization.
-* `stage_name` - (Required, ForceNew, String) Stage that the app apply to access.
+* `stage_name` - (Required, ForceNew, String) Stage that the app apply to access. Valid values: `PRE`, `RELEASE`, `TEST`.
 
 ## Attributes Reference
 

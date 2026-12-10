@@ -156,7 +156,7 @@ By default, this value is the same as the city name of the organization associat
 
 * `state` - (Optional, ForceNew, String) The name of the province, municipality, or autonomous region where the certificate's organization is located. Chinese and English characters are supported. By default, this value is the same as the province, municipality, or autonomous region of the organization associated with the subordinate CA certificate that issued this certificate.
 The name of the state or province where the certificate's organization is located. Chinese and English characters are supported. By default, this value is the same as the state or province of the organization associated with the subordinate CA certificate that issued this certificate.
-* `status` - (Optional, Computed, String) The status of the certificate. Valid values:
+* `status` - (Optional, Computed, String) The status of the certificate. Valid values: `ISSUE`, `PENDING`, `REVOKE`.
   - `REVOKE`: indicates that the certificate has been revoked.
 
   -> **NOTE:** If you want to destroy `alicloud_ssl_certificates_service_pca_cert`, `status` must be set to `REVOKE`

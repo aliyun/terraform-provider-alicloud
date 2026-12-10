@@ -43,7 +43,7 @@ resource "alicloud_scdn_domain" "example" {
 
 The following arguments are supported:
 
-* `biz_name` - (Optional, Deprecated, String) Attribute perm has been deprecated and suggest removing it from your template.
+* `biz_name` - (Optional, Deprecated, String) Attribute perm has been deprecated and suggest removing it from your template. Valid values: `download`, `image`, `scdn`, `video`.
 * `cert_infos` - (Optional) Certificate Information. See [`cert_infos`](#cert_infos) below for details.
 * `check_url` - (Optional, String) The health check url.
 * `domain_name` - (Required, ForceNew, String) The name of domain.

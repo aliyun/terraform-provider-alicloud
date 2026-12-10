@@ -118,11 +118,11 @@ The following arguments are supported:
 * `opposite_region_id` - (Required, ForceNew, String) Region of the connection peer
 * `opposite_router_id` - (Optional, ForceNew, String) The ID of the router to which the opposite router interface belongs.
 * `opposite_router_type` - (Optional, ForceNew, Computed, String) The router type associated with the peer router interface. Valid values:
-  - VRouter: VPC router.
-  - VBR: Virtual Border Router.
+  - `VRouter`: VPC router.
+  - `VBR`: Virtual Border Router.
 * `payment_type` - (Optional, ForceNew, Computed, String) The payment method of the router interface. Valid values:
-  - Subscription : PrePaid.
-  - PayAsYouGo : PostPaid.
+  - `Subscription` : PrePaid.
+  - `PayAsYouGo` : PostPaid.
 * `period` - (Optional, Int) Purchase duration, value:
   - When you choose to pay on a monthly basis, the value range is **1 to 9**.
   - When you choose to pay per year, the value range is **1 to 3**.
@@ -141,40 +141,41 @@ The following arguments are supported:
 
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group
 * `role` - (Required, ForceNew, String) The role of the router interface. Valid values:
-  - InitiatingSide : the initiator of the connection.
-  - AcceptingSide : Connect to the receiving end.
+  - `InitiatingSide` : the initiator of the connection.
+  - `AcceptingSide` : Connect to the receiving end.
 * `router_id` - (Required, ForceNew, String) The ID of the router where the route entry is located.
 * `router_interface_name` - (Optional, String) Resource attribute field representing the resource name. It must be 2 to 128 characters in length and must start with a letter or a Chinese character, but cannot start with http:// or https.
 * `router_type` - (Required, ForceNew, String) The type of the router where the routing table resides. Valid values:
-  - VRouter:VPC router
-  - VBR: Border Router
+  - `VRouter`:VPC router
+  - `VBR`: Border Router
 * `spec` - (Required, String) The specification of the router interface. The available specifications and corresponding bandwidth values are as follows:
-  - Mini.2: 2 Mbps
-  - Mini.5: 5 Mbps
-  - Small.1: 10 Mbps
-  - Small.2: 20 Mbps
-  - Small.5: 50 Mbps
-  - Middle.1: 100 Mbps
-  - Middle.2: 200 Mbps
-  - Middle.5: 500 Mbps
-  - Large.1: 1000 Mbps
-  - Large.2: 2000 Mbps
-  - Large.5: 5000 Mbps
-  - Xlarge.1: 10000 Mbps
+  - `Mini.2`: 2 Mbps
+  - `Mini.5`: 5 Mbps
+  - `Small.1`: 10 Mbps
+  - `Small.2`: 20 Mbps
+  - `Small.5`: 50 Mbps
+  - `Middle.1`: 100 Mbps
+  - `Middle.2`: 200 Mbps
+  - `Middle.5`: 500 Mbps
+  - `Large.1`: 1000 Mbps
+  - `Large.2`: 2000 Mbps
+  - `Large.5`: 5000 Mbps
+  - `Xlarge.1`: 10000 Mbps
+  - `Negative`
 
 When the Role is AcceptingSide (connecting to the receiving end), the Spec value is Negative, which means that the specification is not involved in creating the receiving end router interface.
 
 * `status` - (Optional, Computed, String) Resource attribute fields that represent the status of the resource. Value range:
-  - Idle : Initialize.
-  - Connecting : the initiator is in the process of Connecting.
-  - AcceptingConnecting : the receiving end is being connected.
-  - Activating : Restoring.
-  - Active : Normal.
-  - Modifying : Modifying.
-  - Deactivating : Freezing.
-  - Inactive : Frozen.
-  - Deleting : Deleting.
-  - Deleted : Deleted.
+  - `Idle` : Initialize.
+  - `Connecting` : the initiator is in the process of Connecting.
+  - `AcceptingConnecting` : the receiving end is being connected.
+  - `Activating` : Restoring.
+  - `Active` : Normal.
+  - `Modifying` : Modifying.
+  - `Deactivating` : Freezing.
+  - `Inactive` : Frozen.
+  - `Deleting` : Deleting.
+  - `Deleted` : Deleted.
 * `tags` - (Optional, Map) The tag of the resource
 
 The following arguments will be discarded. Please use new fields as soon as possible:

@@ -56,14 +56,14 @@ Terraform cannot destroy resource `alicloud_quotas_quota_application`. Terraform
 The following arguments are supported:
 
 * `audit_mode` - (Optional, ForceNew, Computed, String) This parameter is discontinued and is not recommended. The mode in which you want the application to be reviewed. Valid values:
-  - Sync: The application is reviewed in a synchronous manner. Quota Center automatically reviews the application. The result is returned immediately after you submit the application. However, the chance of an approval for an application that is reviewed in Sync mode is lower than the chance of an approval for an application that is reviewed in Async mode. The validity period of the new quota value is 1 hour.
-  - Async: The application is reviewed in an asynchronous manner. An Alibaba Cloud support engineer reviews the application. The chance of an approval for an application that is reviewed in Async mode is higher than the chance of an approval for an application that is reviewed in Sync mode. The validity period of the new quota value is one month.
+  - `Sync`: The application is reviewed in a synchronous manner. Quota Center automatically reviews the application. The result is returned immediately after you submit the application. However, the chance of an approval for an application that is reviewed in Sync mode is lower than the chance of an approval for an application that is reviewed in Async mode. The validity period of the new quota value is 1 hour.
+  - `Async`: The application is reviewed in an asynchronous manner. An Alibaba Cloud support engineer reviews the application. The chance of an approval for an application that is reviewed in Async mode is higher than the chance of an approval for an application that is reviewed in Sync mode. The validity period of the new quota value is one month.
 * `desire_value` - (Required, ForceNew, Float) The desire value of the quota application.
 * `dimensions` - (Optional, ForceNew) QuotaDimensions. See [`dimensions`](#dimensions) below.
 * `effective_time` - (Optional, ForceNew, String) The effective time of the quota application.
 * `env_language` - (Optional, ForceNew, String, Available in v1.206.0+) The language of the quota alert notification. Value:
-  - zh (default): Chinese.
-  - en: English.
+  - `zh` (default): Chinese.
+  - `en`: English.
 * `expire_time` - (Optional, ForceNew, String) The expired time of the quota application.
 * `notice_type` - (Optional, ForceNew, Computed, Int) Specifies whether to send a notification about the application result. Valid values: `0` (the application result is not notified) and `3` (a notification about the application result is sent).
 * `product_code` - (Required, ForceNew, String) The product code. You can call the [ListProductQuotas](https://next.api.aliyun.com/document/quotas/2020-05-10/ListProductQuotas) operation and use the value of `ProductCode` in the response, or call the [ListProducts](https://next.api.aliyun.com/document/quotas/2020-05-10/ListProducts) operation to query the product codes of all Alibaba Cloud services.

@@ -61,8 +61,8 @@ resource "alicloud_pai_workspace_code_source" "default" {
 The following arguments are supported:
 
 * `accessibility` - (Required, String) Visibility of the code configuration, possible values:
-  - PRIVATE: In this workspace, it is only visible to you and the administrator.
-  - PUBLIC: In this workspace, it is visible to everyone.
+  - `PRIVATE`: In this workspace, it is only visible to you and the administrator.
+  - `PUBLIC`: In this workspace, it is visible to everyone.
 * `code_branch` - (Optional, String) Code repository branch.
 * `code_commit` - (Optional, String) The code CommitId.
 * `code_repo` - (Required, String) Code repository address.

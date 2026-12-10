@@ -112,7 +112,7 @@ The following arguments are supported:
 * `image_owner_alias` - (Optional, String) The image owner alias. Valid values: `system`, `self`, `others`, `marketplace`. Default Value: `""`.
 * `instance_name` - (Optional, String) The name of the instance. The name is a string of 2 to 128 characters. It must begin with an English or a Chinese character. It can contain A-Z, a-z, Chinese characters, numbers, periods (.), colons (:), underscores (_), and hyphens (-).
 * `instance_charge_type` - (Optional, String) Billing methods. Optional values:
-  - PrePaid: Monthly, or annual subscription. Make sure that your registered credit card is invalid or you have insufficient balance in your PayPal account. Otherwise, InvalidPayMethod error may occur.
+  - `PrePaid`: Monthly, or annual subscription. Make sure that your registered credit card is invalid or you have insufficient balance in your PayPal account. Otherwise, InvalidPayMethod error may occur.
   - PostPaid: Pay-As-You-Go.
 
     Default value: `PostPaid`.
@@ -124,8 +124,8 @@ The following arguments are supported:
 * `internet_max_bandwidth_in` - (Optional, Computed, Int) The maximum inbound bandwidth from the Internet network, measured in Mbit/s. Value range: [1, 200].
 * `internet_max_bandwidth_out` - (Optional, Int) Maximum outbound bandwidth from the Internet, its unit of measurement is Mbit/s. Value range: [0, 100].
 * `io_optimized` - (Optional, String) Whether it is an I/O-optimized instance or not. Optional values:
-  - none
-  - optimized
+  - `none`
+  - `optimized`
 * `key_pair_name` - (Optional, String) The name of the key pair.
   - Ignore this parameter for Windows instances. It is null by default. Even if you enter this parameter, only the Password content is used.
   - The password logon method for Linux instances is set to forbidden upon initialization.
@@ -142,9 +142,9 @@ The following arguments are supported:
 * `spot_duration` - (Optional, String) The protection period of the preemptible instance. Valid values: `0`, `1`, `2`, `3`, `4`, `5`, `6`. Default to `1`.
 * `spot_price_limit` - (Optional, Float) Sets the maximum hourly instance price. Supports up to three decimal places.
 * `spot_strategy` - (Optional, String) The spot strategy for a Pay-As-You-Go instance. This parameter is valid and required only when InstanceChargeType is set to PostPaid. Value range:
-  - NoSpot: Normal Pay-As-You-Go instance.
-  - SpotWithPriceLimit: Sets the maximum price for a spot instance.
-  - SpotAsPriceGo: The system automatically calculates the price. The maximum value is the Pay-As-You-Go price.
+  - `NoSpot`: Normal Pay-As-You-Go instance.
+  - `SpotWithPriceLimit`: Sets the maximum price for a spot instance.
+  - `SpotAsPriceGo`: The system automatically calculates the price. The maximum value is the Pay-As-You-Go price.
 * `system_disk_category` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0. New field `system_disk` instead. Valid values: `all`, `cloud`, `ephemeral_ssd`, `cloud_essd`, `cloud_efficiency`, `cloud_ssd`, `local_disk`. This parameter conflicts with `system_disk`.
 * `system_disk_description` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0. New field `system_disk` instead. This parameter conflicts with `system_disk`.
 * `system_disk_name` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0. New field `system_disk` instead.

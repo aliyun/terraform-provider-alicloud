@@ -43,7 +43,7 @@ The following arguments are supported:
 * `remark` - (Optional, String) The remark of the Private Zone.
 * `proxy_pattern` - (Optional, String, Available in 1.69.0+) The recursive DNS proxy. Valid values:
   - ZONE: indicates that the recursive DNS proxy is disabled.
-  - RECORD: indicates that the recursive DNS proxy is enabled.
+  - `RECORD`: indicates that the recursive DNS proxy is enabled.
   Default to `ZONE`.
 * `dns_group` - (Optional, Computed, String) The built-in authoritative location zone of the Private Zone. Valid values: `NORMAL_ZONE` (normal zone) and `FAST_ZONE` (fast zone). If not specified, the system uses the account default (accounts opened after April 30, 2025 default to `FAST_ZONE`). Updating this field switches the zone from `NORMAL_ZONE` to `FAST_ZONE`; the reverse direction (`FAST_ZONE` -> `NORMAL_ZONE`) is not supported by the API.
 * `user_client_ip` - (Optional, String, Available in 1.69.0+) The IP address of the client.

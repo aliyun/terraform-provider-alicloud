@@ -52,8 +52,8 @@ resource "alicloud_dfs_file_system" "default" {
 The following arguments are supported:
 
 * `data_redundancy_type` - (Optional, String) Redundancy mode of the file system. Value:
-  - LRS (default): Local redundancy.
-  - ZRS: Same-City redundancy. When ZRS is selected, zoneId is a string consisting of multiple zones that are expected to be redundant in the same city, for example,  'zoneId1,zoneId2 '.
+  - `LRS` (default): Local redundancy.
+  - `ZRS`: Same-City redundancy. When ZRS is selected, zoneId is a string consisting of multiple zones that are expected to be redundant in the same city, for example,  'zoneId1,zoneId2 '.
 * `dedicated_cluster_id` - (Optional, String) Dedicated cluster id, which is used to support scenarios such as group cloud migration.
 * `description` - (Optional, String) The description of the file system resource. No more than 32 characters in length.
 * `file_system_name` - (Required, String) The file system name. The naming rules are as follows: The length is 6~64 characters. Globally unique and cannot be an empty string. English letters are supported and can contain numbers, underscores (_), and dashes (-).

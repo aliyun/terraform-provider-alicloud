@@ -102,22 +102,22 @@ The following arguments are supported:
 * `initial_databases` - (Optional, String) Initialize the database and split multiple database names ",".
 * `instance_name` - (Required, String) The name of the resource.
 * `instance_type` - (Required, ForceNew, String) The instance type. Value:
-  - Standard: Universal.
-  - Follower: Read-only slave instance.
-  - Warehouse: calculation group type.
-  - Shared: Shared.
-  - Serverless: (Available since v1.259.0) Serverless.
+  - `Standard`: Universal.
+  - `Follower`: Read-only slave instance.
+  - `Warehouse`: calculation group type.
+  - `Shared`: Shared.
+  - `Serverless`: (Available since v1.259.0) Serverless.
 * `leader_instance_id` - (Optional, ForceNew, String) The ID of the primary instance.
 * `payment_type` - (Required, ForceNew, String) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
 * `pricing_cycle` - (Optional, String) Billing cycle. Value:
-  - Month: monthly billing
-  - Hour: hourly billing
+  - `Month`: monthly billing
+  - `Hour`: hourly billing
 
   -> **NOTE:**  Subscription instances (PrePaid) only supports Month. PayAsYouGo instances (PostPaid) only supports Hour. The Shared type is automatically set to Hour without specifying it.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
 * `scale_type` - (Optional, String) Change matching type. Value:
-  - UPGRADE: UPGRADE
-  - DOWNGRADE: Downgrading
+  - `UPGRADE`: UPGRADE
+  - `DOWNGRADE`: Downgrading
 
   -> **NOTE:** The upgrade specification cannot be less than the original specification. A blank field indicates that the original specification remains unchanged. On this basis, at least one specification is larger than the original specification. The downgrading specification cannot be greater than the original specification. A blank field indicates that the original specification remains unchanged. On this basis, at least one specification is smaller than the original specification.
 * `status` - (Optional, Computed, String) The status of the resource. Valid values: `Running`, `Allocating`, `Suspended`, `Creating`.

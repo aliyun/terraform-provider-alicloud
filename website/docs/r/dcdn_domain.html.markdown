@@ -59,7 +59,7 @@ The following arguments are supported:
 * `cert_id` - (Optional, Computed, String) The certificate ID. This parameter is required and valid only when `CertType` is set to `cas`. If you specify this parameter, an existing certificate is used.
 * `cert_name` - (Optional, Computed, String) The name of the new certificate. You can specify only one certificate name. This parameter is optional and valid only when `CertType` is set to `upload`.
 * `cert_region` - (Optional, Computed, String, Available since v1.227.1) The region of the SSL certificate. This parameter takes effect only when `CertType` is set to `cas`. Default value: `cn-hangzhou`. Valid values: `cn-hangzhou` and **ap-southeast-1**.
-* `cert_type` - (Optional, Computed, String) The certificate type.
+* `cert_type` - (Optional, Computed, String) The certificate type. Valid values: `upload`, `cas`, `free`.
   * `upload`: a user-uploaded SSL certificate.
   * `cas`: a certificate that is acquired through Certificate Management Service.
 

@@ -90,7 +90,8 @@ The following arguments are supported:
 
 * `password` - (Optional, Sensitive, String) Login password, 8-32 digits, must contain at least two letters, symbols, or numbers
 * `payment_type` - (Required, ForceNew, String) Payment type, value:
-  - Subscription: Prepaid.
+  - `Subscription`: Prepaid.
+  - `PayAsYouGo`
 * `period` - (Optional, Int) Prepaid cycle. The unit is Monthly, please enter an integer multiple of 12 for annual paid products.
 
   -> **NOTE:**  must be set when creating a prepaid instance.
@@ -104,8 +105,8 @@ The following arguments are supported:
   -> **NOTE:**  The value is also Computed: when omitted from the configuration, the observed renewal cycle is kept as-is (no renewal change is planned), instead of being treated as zero.
 
 * `renewal_status` - (Optional, Computed, String) Automatic renewal status, updated in place via SetRenewal. Valid values:
-  - AutoRenewal: automatic renewal.
-  - ManualRenewal: manual renewal.
+  - `AutoRenewal`: automatic renewal.
+  - `ManualRenewal`: manual renewal.
 
   Default ManualRenewal.
 * `repo_quota` - (Optional, Int, Available since v1.268.0) The number of additional repositories to purchase. The value is an integral multiple of `1000`.

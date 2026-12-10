@@ -45,8 +45,8 @@ The following arguments are supported:
 
 * `baseline_strategy_name` - (Required, ForceNew, String) Policy name.
 * `custom_type` - (Required, String) The type of policy. Value:
-  * **common**: standard policy
-  * **custom**: custom policy
+  * `common`: standard policy
+  * `custom`: custom policy
 * `cycle_days` - (Required, Int) The detection period of the policy.
 * `cycle_start_time` - (Optional, Computed, Int) The detection period of the policy. Value:
   * **0**: 0:00~06:00
@@ -57,8 +57,8 @@ The following arguments are supported:
 * `risk_sub_type_name` - (Required, String) Detection item subtype.
 * `start_time` - (Required, String) The baseline check policy start time.
 * `target_type` - (Required, String) The method of adding assets that take effect from the policy. Value:
-  * **groupId**: Added by asset group.
-  * **uuid**: Add by single asset.
+  * `groupId`: Added by asset group.
+  * `uuid`: Add by single asset.
 
 ## Attributes Reference
 

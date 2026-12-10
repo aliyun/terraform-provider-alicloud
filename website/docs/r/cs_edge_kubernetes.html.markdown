@@ -155,8 +155,8 @@ Global params
 * `tags` - (Optional, Map, Available since v1.120.0) Default nil, A map of tags assigned to the kubernetes cluster and work node.
 * `retain_resources` - (Optional, List, Available since v1.141.0) Resources that are automatically created during cluster creation, including NAT gateways, SNAT rules, SLB instances, and RAM Role, will be deleted. Resources that are manually created after you create the cluster, such as SLB instances for Services, will also be deleted. If you need to retain resources, please configure with `retain_resources`. There are several aspects to pay attention to when using `retain_resources` to retain resources. After configuring `retain_resources` into the terraform configuration manifest file, you first need to run `terraform apply`.Then execute `terraform destroy`.
 * `cluster_spec` - (Optional, Computed, String, Available since v1.185.0) The cluster specifications of kubernetes cluster,which can be empty. Valid values:
-  * ack.standard : Standard edge clusters.
-  * ack.pro.small : Professional edge clusters.
+  * `ack.standard` : Standard edge clusters.
+  * `ack.pro.small` : Professional edge clusters.
 * `runtime` - (Optional, Available since v1.185.0) A list of runtime of containers. If you select another container runtime, see [Comparison of Docker, containerd, and Sandboxed-Container](https://www.alibabacloud.com/help/doc-detail/160313.htm). See [`runtime`](#runtime) below.
 * `availability_zone` - (Optional, Computed, String) The ID of availability zone.
 * `skip_set_certificate_authority` - (Optional, Bool) Configure whether to save certificate authority data for your cluster to attribute `certificate_authority`. For cluster security, recommended configuration as `true`. Will be removed with attribute `certificate_authority` removed.

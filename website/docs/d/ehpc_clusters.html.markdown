@@ -41,13 +41,15 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of Cluster IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Cluster name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, String) The status of the resource. Valid values:
+* `status` - (Optional, String) The status of the resource. Valid values: `creating`, `exception`, `initing`, `releasing`, `running`, `stopped`, `uninit`.
   * `uninit`: The cluster is not initialized.
   * `creating`: The cluster is being created.
-  * `init`: The cluster is being initialized.
+  * `initing`: Accepted by the current Provider, but does not match clusters whose API status is `init`.
   * `running`: The cluster is running.
   * `exception`: The cluster encounters an exception.
   * `releasing`: The cluster is being released.
+
+  -> **NOTE:** The `ListClusters` API returns `init` for a cluster that is being initialized. The current Provider accepts only `initing` and compares it literally with the API response. Therefore, no supported `status` value currently selects initializing clusters.
 
 ## Attributes Reference
 
