@@ -133,8 +133,15 @@ func generateImportConfigWithCapabilities(stateFilePath, docsDir string, capabil
 		if err != nil {
 			return fmt.Errorf("import %s.%s: %w", res.Type, res.Name, err)
 		}
+		// Emit the import-block provider argument only for aliased bindings.
+		// Terraform resolves the default provider configuration implicitly, and
+		// an explicit argument for it is rejected by any plan that re-runs
+		// after generate-config-out has already written the imported resource
+		// blocks: those import blocks no longer generate configuration, so
+		// the argument becomes invalid. The post-patch plan retry of the
+		// docs-example flow re-plans in exactly that state.
 		providerLine := ""
-		if providerRef != "" {
+		if strings.Contains(providerRef, ".") {
 			providerLine = " provider = " + providerRef + "\n"
 		}
 		for _, instance := range res.Instances {

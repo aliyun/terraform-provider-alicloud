@@ -5,7 +5,9 @@ import (
 	"errors"
 	"io"
 	"net/url"
+	"runtime"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -136,6 +138,194 @@ func TestUnitIncrementalWaitContextStopsWhenCancelled(t *testing.T) {
 	}
 	if elapsed := time.Since(start); elapsed > time.Second {
 		t.Fatalf("IncrementalWaitContext slept %s after cancellation", elapsed)
+	}
+}
+
+// TestUnitRetryRpcPostJoinsInFlightCallOnCancellation covers the bounded join
+// of a dispatched call that is still executing when the retry loop returns on
+// cancellation: the ROA clients carry no request-level context, so the request
+// keeps running and may be applied on the server. The join reports that
+// call's own outcome — the response of a write the server did apply, or the
+// call's real rejection — instead of a bare cancellation whose server-side
+// effect is unknown; when the call does not finish within the grace, the
+// cancellation itself is reported and the outcome stays unknown.
+func TestUnitRetryRpcPostJoinsInFlightCallOnCancellation(t *testing.T) {
+	originalGrace := callJoinGrace
+	callJoinGrace = 5 * time.Second
+	t.Cleanup(func() { callJoinGrace = originalGrace })
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 1.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	t.Run("joined success", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		started := make(chan struct{})
+		release := make(chan struct{})
+		// release is closed exactly once: the body releases the in-flight call
+		// before joining it and the deferred cleanup covers the early-exit path,
+		// so a bare deferred close would double-close.
+		var releaseOnce sync.Once
+		releaseCall := func() { releaseOnce.Do(func() { close(release) }) }
+		defer releaseCall()
+		finished := make(chan struct{})
+		var response map[string]interface{}
+		var err error
+		go func() {
+			defer close(finished)
+			response, err = RetryRpcPost(ctx, "Test", func() (map[string]interface{}, error) {
+				close(started)
+				<-release
+				return map[string]interface{}{"policyAttachmentId": "created"}, nil
+			}, time.Minute, func(error) bool { return true })
+		}()
+		<-started
+		cancel()
+		// Give the retry loop time to return on the cancellation, so the
+		// dispatched call is genuinely in flight when the join starts.
+		time.Sleep(100 * time.Millisecond)
+		releaseCall()
+		select {
+		case <-finished:
+		case <-time.After(2 * time.Second):
+			t.Fatal("RetryRpcPost did not join the in-flight call within the grace")
+		}
+		if err != nil {
+			t.Errorf("RetryRpcPost reported %v for a joined in-flight success, want nil", err)
+		}
+		if response == nil || response["policyAttachmentId"] != "created" {
+			t.Errorf("RetryRpcPost returned %v, want the joined call's response", response)
+		}
+	})
+
+	t.Run("joined failure", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		started := make(chan struct{})
+		release := make(chan struct{})
+		var releaseOnce sync.Once
+		releaseCall := func() { releaseOnce.Do(func() { close(release) }) }
+		defer releaseCall()
+		finished := make(chan struct{})
+		var response map[string]interface{}
+		var err error
+		go func() {
+			defer close(finished)
+			response, err = RetryRpcPost(ctx, "Test", func() (map[string]interface{}, error) {
+				close(started)
+				<-release
+				return nil, errors.New("boom rejected")
+			}, time.Minute, func(error) bool { return true })
+		}()
+		<-started
+		cancel()
+		time.Sleep(100 * time.Millisecond)
+		releaseCall()
+		select {
+		case <-finished:
+		case <-time.After(2 * time.Second):
+			t.Fatal("RetryRpcPost did not join the in-flight call within the grace")
+		}
+		if err == nil {
+			t.Fatal("RetryRpcPost reported no error for a joined in-flight failure")
+		}
+		if !strings.Contains(err.Error(), "boom rejected") {
+			t.Errorf("the joined call's rejection was not reported: %v", err)
+		}
+		if strings.Contains(err.Error(), context.Canceled.Error()) {
+			t.Errorf("the bare cancellation was reported instead of the joined rejection: %v", err)
+		}
+		if response != nil {
+			t.Errorf("RetryRpcPost returned response %v for a joined failed call, want nil", response)
+		}
+	})
+
+	t.Run("grace expiry reports the cancellation", func(t *testing.T) {
+		originalGrace := callJoinGrace
+		callJoinGrace = 50 * time.Millisecond
+		t.Cleanup(func() { callJoinGrace = originalGrace })
+
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		started := make(chan struct{})
+		release := make(chan struct{})
+		defer close(release)
+		finished := make(chan struct{})
+		var err error
+		go func() {
+			defer close(finished)
+			_, err = RetryRpcPost(ctx, "Test", func() (map[string]interface{}, error) {
+				close(started)
+				<-release
+				return map[string]interface{}{"policyAttachmentId": "created"}, nil
+			}, time.Minute, func(error) bool { return true })
+		}()
+		<-started
+		cancel()
+		select {
+		case <-finished:
+		case <-time.After(2 * time.Second):
+			t.Fatal("RetryRpcPost kept waiting for the in-flight call beyond the join grace")
+		}
+		if err == nil {
+			t.Fatal("RetryRpcPost reported no error after the join grace expired")
+		}
+		if !strings.Contains(err.Error(), context.Canceled.Error()) {
+			t.Errorf("the cancellation was not reported after the join grace expired: %v", err)
+		}
+	})
+}
+
+// TestUnitRetryRpcPostReturnsRecordedSuccessAfterCancellation covers the race
+// where the last dispatched call completed and recorded a success on its own
+// right after the retry loop returned on the lifecycle cancellation: the SDK
+// waiter's consumer had already committed to ctx.Done, so the join handshake
+// finds no in-flight call, and the already-recorded success must still be
+// returned as success — a write the server applied keeps its id persistable
+// instead of being wrapped in the stale cancellation, which would leave the
+// created object outside the state. The consumer-side wake ordering is forced
+// deterministically: with GOMAXPROCS(1) the call cancels the context while it
+// itself is running and the waiter's consumer is parked with nothing buffered
+// (the loop's own stored result was drained during the call's sleep), so the
+// consumer commits to ctx.Done, and the call's recording — return, mutex,
+// assignment, channel close, the SDK wrapper's result send — never blocks and
+// therefore finishes before the woken consumer can read the shared state.
+// With the fix the test is green whichever way that interleaving resolves:
+// the join, the recorded-success branch and the loop's own success path all
+// report the recorded success.
+func TestUnitRetryRpcPostReturnsRecordedSuccessAfterCancellation(t *testing.T) {
+	originalProcs := runtime.GOMAXPROCS(1)
+	t.Cleanup(func() { runtime.GOMAXPROCS(originalProcs) })
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	started := make(chan struct{})
+	finished := make(chan struct{})
+	var response map[string]interface{}
+	var err error
+	go func() {
+		defer close(finished)
+		response, err = RetryRpcPost(ctx, "Test", func() (map[string]interface{}, error) {
+			close(started)
+			// Park the call long enough for the waiter's consumer to drain
+			// the loop's initial stored result and re-park, so the cancel
+			// below wakes a consumer committed to ctx.Done.
+			time.Sleep(50 * time.Millisecond)
+			cancel()
+			return map[string]interface{}{"policyAttachmentId": "created"}, nil
+		}, time.Minute, func(error) bool { return true })
+	}()
+	<-started
+	select {
+	case <-finished:
+	case <-time.After(2 * time.Second):
+		t.Fatal("RetryRpcPost did not return after the cancelled loop")
+	}
+	if err != nil {
+		t.Errorf("RetryRpcPost reported %v for a recorded success, want nil", err)
+	}
+	if response == nil || response["policyAttachmentId"] != "created" {
+		t.Errorf("RetryRpcPost returned %v, want the recorded success response", response)
 	}
 }
 
