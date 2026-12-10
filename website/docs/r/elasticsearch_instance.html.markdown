@@ -102,7 +102,7 @@ The following arguments are supported:
 * `kibana_private_whitelist` - (Optional, Computed, Set, Available since v1.87.0) List of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and is used to modify the default group's whitelist.
 * `kibana_whitelist` - (Optional, Computed, Set) The list of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and modifies the default group's whitelist.
 * `master_configuration` - (Optional, Computed, Set, Available since v1.267.0) Configuration information for Elasticsearch dedicated master nodes. See [`master_configuration`](#master_configuration) below.
-* `order_action_type` - (Optional, String, Available since v1.267.0) Configuration change type. Valid values: `UPGRADE`, `DOWNGRADE`.
+* `order_action_type` - (Optional, String, Available since v1.267.0) Configuration change type. Supported values:
   - `UPGRADE` (default): Upgrade configuration
   - `DOWNGRADE`: Downgrade configuration.
 
