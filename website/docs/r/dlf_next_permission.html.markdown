@@ -76,7 +76,7 @@ output "permission_id" {
 
 Table-level usage with column restrictions
 
-This example requires an existing `analytics.events` table with `user_id`, `event`, `phone`, and `region` columns.
+This example requires the first `RUNNING` catalog returned by `alicloud_dlf_next_catalogs` to contain an `analytics.events` table with `user_id`, `event`, `phone`, and `region` columns.
 
 ```terraform
 terraform {
@@ -87,23 +87,20 @@ terraform {
   }
 }
 
-variable "name" {
-  default = "terraform-example"
-}
-
 provider "alicloud" {
   region = "cn-hangzhou"
 }
 
 data "alicloud_caller_identity" "current" {}
 
-resource "alicloud_dlf_next_catalog" "default" {
-  name = var.name
-  type = "PAIMON"
+data "alicloud_dlf_next_catalogs" "default" {}
+
+locals {
+  running_catalogs = [for catalog in data.alicloud_dlf_next_catalogs.default.catalogs : catalog if catalog.status == "RUNNING"]
 }
 
 resource "alicloud_dlf_next_permission" "table" {
-  catalog_id    = alicloud_dlf_next_catalog.default.catalog_id
+  catalog_id    = local.running_catalogs[0].catalog_id
   principal     = data.alicloud_caller_identity.current.arn
   resource_type = "TABLE"
   database      = "analytics"

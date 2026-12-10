@@ -57,10 +57,8 @@ resource "alicloud_dlf_next_permission" "default" {
 }
 
 data "alicloud_dlf_next_permissions" "default" {
-  catalog_id    = alicloud_dlf_next_catalog.default.catalog_id
+  catalog_id    = alicloud_dlf_next_permission.default.catalog_id
   resource_type = "CATALOG"
-
-  depends_on = [alicloud_dlf_next_permission.default]
 }
 
 output "first_permission_id" {
@@ -102,12 +100,10 @@ resource "alicloud_dlf_next_permission" "default" {
 }
 
 data "alicloud_dlf_next_permissions" "grants" {
-  catalog_id    = alicloud_dlf_next_catalog.default.catalog_id
+  catalog_id    = alicloud_dlf_next_permission.default.catalog_id
   resource_type = "CATALOG"
   principal     = alicloud_dlf_next_permission.default.principal
   access        = "SELECT"
-
-  depends_on = [alicloud_dlf_next_permission.default]
 }
 
 output "filtered_permission_ids" {
