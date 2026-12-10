@@ -19,6 +19,8 @@ For information about DLF Next and how to use it, see [What is DLF Next](https:/
 
 -> **NOTE:** The provider does not auto-grant the RAM permissions listed below; the caller needs them to call the ListPermissions API.
 
+-> **NOTE:** The examples grant permission to the current caller through `data.alicloud_caller_identity.current.arn`. Replace `principal` with the RAM user or role ARN that should receive the grant in real use.
+
 ## Example Usage
 
 Basic Usage
@@ -37,7 +39,7 @@ variable "name" {
 }
 
 provider "alicloud" {
-  region = "cn-shanghai"
+  region = "cn-hangzhou"
 }
 
 data "alicloud_caller_identity" "current" {}
@@ -49,7 +51,7 @@ resource "alicloud_dlf_next_catalog" "default" {
 
 resource "alicloud_dlf_next_permission" "default" {
   catalog_id    = alicloud_dlf_next_catalog.default.catalog_id
-  principal     = "acs:ram::${data.alicloud_caller_identity.current.account_id}:user/terraform_integration"
+  principal     = data.alicloud_caller_identity.current.arn
   resource_type = "CATALOG"
   access        = "SELECT"
 }
@@ -68,9 +70,37 @@ output "first_permission_id" {
 
 Filter by principal
 
-The following fragment uses the Catalog, permission and caller identity from the basic example.
+```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
 
-```text
+variable "name" {
+  default = "terraform-example"
+}
+
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
+data "alicloud_caller_identity" "current" {}
+
+resource "alicloud_dlf_next_catalog" "default" {
+  name = var.name
+  type = "PAIMON"
+}
+
+resource "alicloud_dlf_next_permission" "default" {
+  catalog_id    = alicloud_dlf_next_catalog.default.catalog_id
+  principal     = data.alicloud_caller_identity.current.arn
+  resource_type = "CATALOG"
+  access        = "SELECT"
+}
+
 data "alicloud_dlf_next_permissions" "grants" {
   catalog_id    = alicloud_dlf_next_catalog.default.catalog_id
   resource_type = "CATALOG"
@@ -78,6 +108,10 @@ data "alicloud_dlf_next_permissions" "grants" {
   access        = "SELECT"
 
   depends_on = [alicloud_dlf_next_permission.default]
+}
+
+output "filtered_permission_ids" {
+  value = data.alicloud_dlf_next_permissions.grants.ids
 }
 ```
 

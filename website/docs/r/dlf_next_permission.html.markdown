@@ -23,6 +23,8 @@ For information about DLF Next and how to use it, see [What is DLF Next](https:/
 
 -> **NOTE:** `expire_time` accepts either the `yyyy-MM-dd'T'HH:mm:ss'Z'` format (e.g. `2027-01-01T00:00:00Z`) or a millisecond Unix timestamp (e.g. `1762398431157`), the two forms the API contract leaves open. Omitting `expire_time` means the permission does not expire.
 
+-> **NOTE:** The examples grant permission to the current caller through `data.alicloud_caller_identity.current.arn`. Replace `principal` with the RAM user or role ARN that should receive the grant in real use.
+
 ## Example Usage
 
 Basic Usage
@@ -41,7 +43,7 @@ variable "name" {
 }
 
 provider "alicloud" {
-  region = "cn-shanghai"
+  region = "cn-hangzhou"
 }
 
 data "alicloud_caller_identity" "current" {}
@@ -53,7 +55,7 @@ resource "alicloud_dlf_next_catalog" "default" {
 
 resource "alicloud_dlf_next_permission" "default" {
   catalog_id    = alicloud_dlf_next_catalog.default.catalog_id
-  principal     = "acs:ram::${data.alicloud_caller_identity.current.account_id}:user/terraform_integration"
+  principal     = data.alicloud_caller_identity.current.arn
   resource_type = "CATALOG"
   access        = "SELECT"
 
@@ -66,16 +68,43 @@ resource "alicloud_dlf_next_permission" "default" {
     delete = "5m"
   }
 }
+
+output "permission_id" {
+  value = alicloud_dlf_next_permission.default.id
+}
 ```
 
 Table-level usage with column restrictions
 
-The following fragment uses the Catalog and caller identity from the basic example. It requires an existing `analytics.events` table.
+This example requires an existing `analytics.events` table with `user_id`, `event`, `phone`, and `region` columns.
 
-```text
+```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
+variable "name" {
+  default = "terraform-example"
+}
+
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
+data "alicloud_caller_identity" "current" {}
+
+resource "alicloud_dlf_next_catalog" "default" {
+  name = var.name
+  type = "PAIMON"
+}
+
 resource "alicloud_dlf_next_permission" "table" {
   catalog_id    = alicloud_dlf_next_catalog.default.catalog_id
-  principal     = "acs:ram::${data.alicloud_caller_identity.current.account_id}:user/terraform_integration"
+  principal     = data.alicloud_caller_identity.current.arn
   resource_type = "TABLE"
   database      = "analytics"
   table         = "events"
@@ -139,10 +168,10 @@ The `timeouts` block supports `create`, `read`, `update` and `delete`. Each valu
 DLF Next Permission can be imported using the permission id (`catalog_id|principal|resource_type|database|table|function|view|access`), e.g.
 
 ```shell
-$ terraform import alicloud_dlf_next_permission.example "clg-paimon-xxxx|acs:ram::1234567890123456:user/tf-user|CATALOG|||||SELECT"
+$ terraform import alicloud_dlf_next_permission.default "$(terraform output -raw permission_id)"
 ```
 
-Quote the id in shells that treat `|` specially. On import the Provider reads the remote permission and refreshes `expire_time` and the column-level fields from it.
+The `permission_id` output from the basic example supplies the real permission id. Quote the id in shells that treat `|` specially. On import the Provider reads the remote permission and refreshes `expire_time` and the column-level fields from it.
 
 ## RAM Permissions
 
