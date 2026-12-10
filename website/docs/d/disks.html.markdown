@@ -63,7 +63,7 @@ The following arguments are supported:
 * `payment_type` - (Optional, String) The payment type. Valid values: `PayAsYouGo`, `Subscription`.
 * `portable` - (Optional, Bool) Whether the disk is portable.
 * `snapshot_id` - (Optional, String) The snapshot ID.
-* `status` - (Optional, String) The status of the disk.
+* `status` - (Optional, String) The status of the disk. Valid values: `Attaching`, `Available`, `Creating`, `Detaching`, `In_use`, `Migrating`, `ReIniting`, `Transferring`.
 * `zone_id` - (Optional, String) The zone ID.
 * `availability_zone` - (Optional, Deprecated, String) The availability zone. Deprecated; use `zone_id` instead.
 

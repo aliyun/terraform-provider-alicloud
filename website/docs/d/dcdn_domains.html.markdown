@@ -37,7 +37,7 @@ The following arguments are supported:
 * `domain_search_type` - (Optional, String) The search method. Default value: `fuzzy_match`. Valid values: `fuzzy_match`, `pre_match`, `suf_match`, `full_match`.
 * `resource_group_id` - (Optional, String) The ID of the resource group.
 * `security_token` - (Optional, String) The security token.
-* `status` - (Optional, String) The status of DCDN Domain.
+* `status` - (Optional, String) The status of DCDN Domain. Valid values: `check_failed`, `checking`, `configure_failed`, `configuring`, `offline`, `online`.
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to true can output more details.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

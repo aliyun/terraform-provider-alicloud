@@ -34,7 +34,7 @@ The following arguments are supported:
 * `image` - (Optional, String) Find the mirror cache containing it according to the image name.
 * `image_cache_name` - (Optional, String) The name of ECI Image Cache.
 * `snapshot_id` - (Optional, String) The id of snapshot.
-* `status` - (Optional, String) The status of ECI Image Cache.
+* `status` - (Optional, String) The status of ECI Image Cache. Valid values: `Creating`, `Failed`, `Preparing`, `Ready`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

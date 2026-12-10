@@ -30,7 +30,7 @@ output "tid" {
 
 The following arguments are supported:
 
-* `status` - (Optional, String) The status of the user tenant.
+* `status` - (Optional, String) The status of the user tenant. Valid values: `ACTIVE`, `IN_ACTIVE`.
 * `ids` - (Optional, Computed, List) A list of DMS User Tenant IDs (TID).
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

@@ -115,7 +115,7 @@ The following arguments are supported:
 * `memory` - (Optional, Float) The amount of memory resources allocated to the container group.
 * `resource_group_id` - (Optional, String) ID of resource group.
 * `dns_policy` - (Optional, String) dns policy of contain group.
-* `override` - (Optional, Bool, Available since v1.268.0) Specifies whether to overwrite the data. Valid values: `true`, `false`.
+* `override` - (Optional, Bool, Available since v1.268.0) Specifies whether to overwrite the data. Valid values: `true`, `false`. Default Value: `false`.
 * `enable_sls` - (Optional, Bool) Enable sls log service.
 * `ram_role_name` - (Optional, String) The RAM role that the container group assumes. ECI and ECS share the same RAM role.
 * `spot_strategy` - (Optional, String) The spot strategy for a Pay-As-You-Go instance. Valid values: `NoSpot`, `SpotAsPriceGo`

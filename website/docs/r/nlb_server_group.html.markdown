@@ -82,7 +82,7 @@ The following arguments are supported:
 
   - `true`
   - `false` (default)
-* `connection_drain_enabled` - (Optional, Computed, Bool) Specifies whether to enable connection draining. Valid values:
+* `connection_drain_enabled` - (Optional, Computed, Bool) Specifies whether to enable connection draining. This parameter conflicts with `connection_drain`. Valid values:
 
   - `true`
   - `false` (default)

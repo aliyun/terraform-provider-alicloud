@@ -83,7 +83,7 @@ The following arguments are supported:
 
 * `description` - (Optional, ForceNew, String) The description of OOS Execution.
 * `loop_mode` - (Optional, ForceNew, String) The loop mode of OOS Execution.
-* `mode` - (Optional, ForceNew, String) The mode of OOS Execution. Valid: `Automatic`, `Debug`. Default to `Automatic`.
+* `mode` - (Optional, ForceNew, String) The mode of OOS Execution. Valid: `Automatic`, `Debug`. Default to `Automatic`. Valid values: `Automatic`, `Debug`.
 * `parameters` - (Optional, ForceNew, String) The parameters required by the template. Default to `{}`.
 * `parent_execution_id` - (Optional, ForceNew, String) The id of parent execution.
 * `safety_check` - (Optional, ForceNew, Computed, String) The mode of safety check. If not specified, the mode returned by the server is used.

@@ -85,7 +85,7 @@ The following arguments are supported:
 
   If your services are deployed in China East 1 Finance, this parameter is required and you must set the parameter to `BGP_FinanceCloud`.
 
-* `netmode` - (Optional, String, Available since v1.207.0) The network type. Set the value to `public`, which specifies the public network type.
+* `netmode` - (Optional, String, Available since v1.207.0) The network type. Set the value to `public`, which specifies the public network type. Valid values: `public`.
 * `resource_group_id` - (Optional, String) The resource group ID.
 * `zone` - (Optional, ForceNew, Computed, String) The zone of the contiguous EIP group.
 

@@ -6,10 +6,27 @@ import (
 
 // ServicePackage returns the registration declaration of the Cloud Firewall
 // service. It registers the whole migrated product: the SDKv2 resources and
-// data sources that previously lived in the legacy root-package schema maps.
+// data sources that previously lived in the legacy root-package schema maps,
+// plus the plugin-framework types added after the migration.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name: "CloudFirewall",
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_cloud_firewall_asset",
+				Factory:  NewAssetResource,
+			},
+			{
+				TypeName: "alicloud_cloud_firewall_explicit_proxy_config",
+				Factory:  NewExplicitProxyConfigResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_cloud_firewall_explicit_proxy_configs",
+				Factory:  NewExplicitProxyConfigsDataSource,
+			},
+		},
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_cloud_firewall_instance_v2", Factory: ResourceCloudFirewallInstanceV2},
 			{TypeName: "alicloud_cloud_firewall_instance", Factory: ResourceCloudFirewallInstance},
@@ -46,9 +63,6 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_cloud_firewall_vpc_firewall_cens", Factory: DataSourceCloudFirewallVpcFirewallCens},
 			{TypeName: "alicloud_cloud_firewall_vpc_firewalls", Factory: DataSourceCloudFirewallVpcFirewalls},
 			{TypeName: "alicloud_cloud_firewall_vpc_firewall_control_policies", Factory: DataSourceCloudFirewallVpcFirewallControlPolicies},
-		},
-		Resources: []conns.Resource{
-			{TypeName: "alicloud_cloud_firewall_asset", Factory: NewAssetResource},
 		},
 	}
 }

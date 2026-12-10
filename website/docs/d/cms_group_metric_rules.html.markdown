@@ -41,7 +41,7 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter results by Group Metric Rule name.
 * `namespace` - (Optional, String) The namespace of the service.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, String) The status of Group Metric Rule.
+* `status` - (Optional, String) The status of Group Metric Rule. Valid values: `ALARM`, `INSUFFICIENT_DATA`, `OK`.
 
 ## Attributes Reference
 

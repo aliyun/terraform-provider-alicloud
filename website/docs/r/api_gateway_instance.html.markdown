@@ -126,7 +126,7 @@ When the value of> ChargeType is **PrePaid**, this parameter is available and mu
 * `instance_type` - (Optional, ForceNew, Computed, String) The type of the instance. Valid values are:
   - `normal`: traditional dedicated instance (default).
   - `vpc_connect`: Vpc integration instance. When this type is selected, `instance_cidr`, `user_vpc_id` and `zone_vswitch_security_group` must be specified.
-* `payment_type` - (Required, ForceNew, String) The payment type of the resource.
+* `payment_type` - (Required, ForceNew, String) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
 * `pricing_cycle` - (Optional, String) The subscription instance is of the subscription year or month type. This parameter is required when the Payment type is PrePaid. The value range is as follows:
   - `year`: year.
   - `month`: month.

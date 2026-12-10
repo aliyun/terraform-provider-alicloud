@@ -851,7 +851,7 @@ The following arguments are supported:
 
   -> **NOTE:** The attribute `ssl_action` will be ignored when setting `instance_charge_type = "Serverless"` for SQLServer, PostgreSQL or MariaDB.
 * `ssl_connection_string` - (Optional, Computed, String, Available since v1.198.0) The internal or public endpoint for which the server certificate needs to be created or updated.
-* `tde_status` - (Optional, Computed, String, Available since v1.90.0) The TDE(Transparent Data Encryption) status. After TDE is turned on, it cannot be turned off. See more [engine and engineVersion limitation](https://www.alibabacloud.com/help/zh/doc-detail/26256.htm).
+* `tde_status` - (Optional, Computed, String, Available since v1.90.0) The TDE(Transparent Data Encryption) status. After TDE is turned on, it cannot be turned off. See more [engine and engineVersion limitation](https://www.alibabacloud.com/help/zh/doc-detail/26256.htm). Valid values: `Enabled`, `Disabled`.
 
   -> **NOTE:** When creating an instance and enabling disk encryption, the value of encryption_key can only be a Key ID; it cannot be a ServiceKey. After the instance is created, you can manage the disk encryption using: ServiceKey, Key ID, or disabled.
 * `encryption_key` - (Optional, Computed, String, Available since v1.109.0) The key id of the KMS. Used for encrypting a disk if not null. Only for PostgreSQL, MySQL and SQLServer.
@@ -868,7 +868,7 @@ The following arguments are supported:
 
   - aliyun: a cloud certificate
   - custom: a custom certificate
-* `collect_stat_mode` - (Optional, String, Available since v1.277.0) Specify the point in time at which the system collects the statistics of the instance.
+* `collect_stat_mode` - (Optional, String, Available since v1.277.0) Specify the point in time at which the system collects the statistics of the instance. Valid values: `Before`, `After`.
   - Before: The system collects the statistics of the instance before the switchover to ensure service stability. If the instance contains a large amount of data, the upgrade may require a long period of time.
   - After: The system collects the statistics of the instance after the switchover to accelerate the upgrade. After the upgrade, if you access tables for which no statistics are generated, the query plans may be inaccurate, and your database service may be unavailable during peak hours.
 
@@ -962,7 +962,7 @@ The following arguments are supported:
 * `storage_upper_bound` - (Optional, Int, Available since v1.129.0) The upper limit of the total storage space for automatic expansion of the storage space, that is, automatic expansion will not cause the total storage space of the instance to exceed this value. Unit: GB. The value must be ≥0.
 
   -> **NOTE:** Because of data backup and migration, change DB instance type and storage would cost 15~20 minutes. Please make full preparation before changing them.
-* `deletion_protection` - (Optional, Bool, Available since v1.165.0) The switch of delete protection. Valid values:
+* `deletion_protection` - (Optional, Bool, Available since v1.165.0) The switch of delete protection. Default Value: `false`. Valid values:
   - true: delete protect.
   - false: no delete protect.
 
@@ -1042,13 +1042,13 @@ The pg_hba_conf mapping supports the following:
   * **hostnossl**: specifies to verify only TCP/IP connections that are established over non-SSL connections.
 
   -> **NOTE:** You can set this parameter to hostssl only when SSL encryption is enabled for the instance. For more information, see [Configure SSL encryption for an ApsaraDB RDS for PostgreSQL instance](https://www.alibabacloud.com/help/en/doc-detail/229518.htm).
-* `mask` - (Optional, String) The mask of the instance. If the value of the `Address` parameter is an IP address, you can use this parameter to specify the mask of the IP address.
+* `mask` - (Optional, String) The mask of the instance. If the value of the `Address` parameter is an IP address, you can use this parameter to specify the mask of the IP address. Default Value: `""`.
 * `database` - (Required, String) The name of the database that the specified users are allowed to access. If you set this parameter to all, the specified users are allowed to access all databases in the instance. If you specify multiple databases, separate the database names with commas (,).
 * `priority_id` - (Required, Int) The priority of an AD domain. If you set this parameter to 0, the AD domain has the highest priority. Valid values: `0` to `10000`. This parameter is used to identify each AD domain. When you add an AD domain, the value of the PriorityId parameter of the new AD domain cannot be the same as the value of the PriorityId parameter for any existing AD domain. When you modify or delete an AD domain, you must also modify or delete the value of the PriorityId parameter for this AD domain.
 * `address` - (Required, String) The IP addresses from which the specified users can access the specified databases. If you set this parameter to 0.0.0.0/0, the specified users are allowed to access the specified databases from all IP addresses.
 * `user` - (Required, String) The user that is allowed to access the instance. If you specify multiple users, separate the usernames with commas (,).
 * `method` - (Required, String) The authentication method of Lightweight Directory Access Protocol (LDAP). Valid values: `trust`, `reject`, `scram-sha-256`, `md5`, `password`, `gss`, `sspi`, `ldap`, `radius`, `cert`, `pam`.
-* `option` - (Optional, String) Optional. The value of this parameter is based on the value of the HbaItem.N.Method parameter. In this topic, LDAP is used as an example. You must configure this parameter. For more information, see [Authentication Methods](https://www.postgresql.org/docs/11/auth-methods.html).
+* `option` - (Optional, String) Optional. The value of this parameter is based on the value of the HbaItem.N.Method parameter. In this topic, LDAP is used as an example. You must configure this parameter. For more information, see [Authentication Methods](https://www.postgresql.org/docs/11/auth-methods.html). Default Value: `""`.
 
 ---
 

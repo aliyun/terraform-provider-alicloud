@@ -60,7 +60,7 @@ The following arguments are supported:
   - `VBR`: VBR instance.
   - `CCN`: CCN instance.
   - `VPN`:IPsec connection.
-* `order_type` - (Optional, Computed, String) Cross-account authorization Payment type, you can select an instance account or a CEN account to pay.
+* `order_type` - (Optional, Computed, String) Cross-account authorization Payment type, you can select an instance account or a CEN account to pay. Valid values: `PayByResourceOwner`, `PayByCenOwner`.
 
 ## Attributes Reference
 

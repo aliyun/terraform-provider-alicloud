@@ -42,7 +42,7 @@ resource "alicloud_polardb_gateway_consumer" "example" {
 * `name` - (Required, ForceNew, String, Available since v2.1.0) The name of the consumer.
 * `consumer_group_id` - (Optional, ForceNew, String, Available since v2.1.0) The ID of the consumer group to which the consumer belongs.
 * `nickname` - (Optional, ForceNew, String, Available since v2.1.0) The nickname of the consumer.
-* `key_type` - (Optional, ForceNew, String, Available since v2.1.0) The key type. Currently, only `ApiKey` is supported. Default: `ApiKey`.
+* `key_type` - (Optional, ForceNew, String, Available since v2.1.0) The key type. Currently, only `ApiKey` is supported. Default: `ApiKey`. Valid values: `ApiKey`.
 * `is_default` - (Optional, ForceNew, String, Available since v2.1.0) Whether the consumer belongs to the default group. Valid values: `0`, `1`. Default: `0`.
 * `api_key_reset_token` - (Optional, String, Available since v2.1.0) An arbitrary value that, when changed to a non-empty value, resets the API key. Store this trigger separately from the generated key.
 

@@ -106,7 +106,7 @@ The permissions supports the following:
   - `istio-ops`: The administrator of the service mesh resource.
   - `istio-readonly`: The read only permission.
 * `service_mesh_id` - (Optional, Computed, String) The service mesh id.
-* `role_type` - (Optional, Computed, String) The role type. Valid Value: `custom`.
+* `role_type` - (Optional, Computed, String) The role type. Valid Value: `custom`. Valid values: `custom`.
 * `is_custom` - (Optional, Computed, Bool) Whether the grant object is a RAM role.
 * `is_ram_role` - (Optional, Computed, Bool) Whether the grant object is an entity.
 

@@ -60,8 +60,8 @@ The following arguments are supported:
 * `dry_run` - (Optional, Bool, Available in 1.95.0+) Specifies whether the image is running on an ECS instance. Default value: `false`. Valid values:
   - `true`: The validity of the request is checked but resources are not queried. Check items include whether your AccessKey pair is valid, whether RAM users are authorized, and whether the required parameters are specified. If the check fails, the corresponding error message is returned. If the check succeeds, the DryRunOperation error code is returned.
   - `false`: The validity of the request is checked, and a 2XX HTTP status code is returned and resources are queried if the check succeeds.
-* `most_recent` - (Optional, type: bool, Bool) If more than one result are returned, select the most recent one.
-* `owners` - (Optional, String) Filter results by a specific image owner. Valid items are `system`, `self`, `others`, `marketplace`.
+* `most_recent` - (Optional, type: bool, Bool) If more than one result are returned, select the most recent one. Default Value: `false`.
+* `owners` - (Optional, String) Filter results by a specific image owner. Valid items are `system`, `self`, `others`, `marketplace`. Valid values: `system`, `self`, `others`, `marketplace`.
 * `tags` - (Optional, Map, Available in 1.95.0+) A mapping of tags to assign to the resource.
 * `image_owner_id` - (Optional, String, Available in 1.165.0+) The ID of the Alibaba Cloud account to which the image belongs. This parameter takes effect only when you query shared images or community images.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

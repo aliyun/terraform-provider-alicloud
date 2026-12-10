@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "existing-database",
+      "blocks": [1, 2],
+      "originalSha256": "d5e7624e5ebe9e04f2db2e83a77929769ee870ad966233992a5ba1029de025a5",
+      "mainTf": "provider \"alicloud\" {\n  region = \"cn-hangzhou\"\n}\n\ndata \"alicloud_db_zones\" \"example\" {\n  engine                   = \"PostgreSQL\"\n  engine_version           = \"18.0\"\n  instance_charge_type     = \"PostPaid\"\n  category                 = \"HighAvailability\"\n  db_instance_storage_type = \"cloud_essd\"\n}\n\ndata \"alicloud_db_instance_classes\" \"example\" {\n  zone_id                  = data.alicloud_db_zones.example.zones[0].id\n  engine                   = \"PostgreSQL\"\n  engine_version           = \"18.0\"\n  instance_charge_type     = \"PostPaid\"\n  category                 = \"HighAvailability\"\n  db_instance_storage_type = \"cloud_essd\"\n}\n\nresource \"alicloud_vpc\" \"example\" {\n  vpc_name   = \"tf-example-pg-extensions\"\n  cidr_block = \"192.168.0.0/16\"\n}\n\nresource \"alicloud_vswitch\" \"example\" {\n  vswitch_name = \"tf-example-pg-extensions\"\n  vpc_id       = alicloud_vpc.example.id\n  cidr_block   = \"192.168.1.0/24\"\n  zone_id      = data.alicloud_db_zones.example.zones[0].id\n}\n\nresource \"alicloud_rds_service_linked_role\" \"example\" {\n  service_name = \"AliyunServiceRoleForRdsPgsqlOnEcs\"\n}\n\nresource \"alicloud_db_instance\" \"example\" {\n  engine                   = \"PostgreSQL\"\n  engine_version           = \"18.0\"\n  category                 = \"HighAvailability\"\n  db_instance_storage_type = \"cloud_essd\"\n  instance_charge_type     = \"Postpaid\"\n  instance_type            = data.alicloud_db_instance_classes.example.instance_classes[0].instance_class\n  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes[0].storage_range[0].min\n  vswitch_id               = alicloud_vswitch.example.id\n  instance_name            = \"tf-example-pg-extensions\"\n  depends_on               = [alicloud_rds_service_linked_role.example]\n\n  parameters {\n    name  = \"shared_preload_libraries\"\n    value = \"'pg_stat_statements,auth_delay,auto_explain,pgaudit'\"\n  }\n  force_restart = true\n}\n\nresource \"alicloud_rds_account\" \"example\" {\n  db_instance_id   = alicloud_db_instance.example.id\n  account_name     = \"extensionadmin\"\n  account_type     = \"Super\"\n  account_password = \"Example1234!\"\n}\n\nresource \"alicloud_db_database\" \"example\" {\n  instance_id       = alicloud_db_instance.example.id\n  data_base_name    = \"appdb\"\n  character_set     = \"UTF8\"\n  account_name      = alicloud_rds_account.example.account_name\n  account_privilege = \"DBOwner\"\n}\n\nresource \"alicloud_rds_postgres_extensions\" \"example\" {\n  db_instance_id = alicloud_db_instance.example.id\n  db_name        = alicloud_db_database.example.data_base_name\n  extensions     = [\"pgcrypto\"]\n  account_name   = alicloud_rds_account.example.account_name\n\n  timeouts {\n    create = \"20m\"\n    read   = \"5m\"\n    update = \"20m\"\n    delete = \"10m\"\n  }\n}\n",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "apply-and-converge",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import-no-changes",
+          "check": "import"
+        },
+        {
+          "id": "destroy-and-empty-state",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

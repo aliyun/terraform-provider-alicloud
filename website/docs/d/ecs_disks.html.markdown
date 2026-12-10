@@ -72,7 +72,7 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, String) The Id of resource group which the disk belongs.
 * `snapshot_id` - (Optional, String) The source snapshot id.
 * `status` - (Optional, String) The status of disk. Valid Values: `Attaching`, `Available`, `Creating`, `Detaching`, `In_use`, `Migrating`, `ReIniting`, `Transferring`.
-* `type` - (Optional, ForceNew, Deprecated since v1.122.0, String) Field `type` has been deprecated from provider version 1.122.0. New field `disk_type` instead.
+* `type` - (Optional, ForceNew, Deprecated since v1.122.0, String) Field `type` has been deprecated from provider version 1.122.0. New field `disk_type` instead. Valid values: `system`, `data`, `all`.
 * `tags` - (Optional, Map) A map of tags assigned to the disks.
 * `operation_locks` - (Optional) The reasons why the disk was locked. See [`operation_locks`](#operation_locks) below for details.
 

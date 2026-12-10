@@ -95,7 +95,7 @@ The next_hops supports the following:
 The route_publish_targets supports the following:
 
 * `target_instance_id` - (Optional, Computed, String, Available since v1.245.0) Route publish target instance id.
-* `target_type` - (Required, String, Available since v1.245.0) Route publish target type
+* `target_type` - (Required, String, Available since v1.245.0) Route publish target type. Valid values: `ECR`.
 
 ## Attributes Reference
 

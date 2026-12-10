@@ -66,10 +66,10 @@ The following arguments are supported:
 * `alert_config` - (Optional) The alert notification methods. See [`alert_config`](#alert_config) below for details.
 * `alert_group` - (Optional, Set) The alert group.
 * `force_update` - (Optional, Bool) The force update.
-* `cname_type` - (Optional, Computed, String) The access type of the CNAME domain name. Valid value: `PUBLIC`.
+* `cname_type` - (Optional, Computed, String) The access type of the CNAME domain name. Valid value: `PUBLIC`. Valid values: `PUBLIC`.
 * `instance_name` - (Required, String) The name of the instance.
 * `lang` - (Optional, String) The lang.
-* `payment_type` - (Required, ForceNew, String) The Payment Type of the resource. Valid value: `Subscription`.
+* `payment_type` - (Required, ForceNew, String) The Payment Type of the resource. Valid value: `Subscription`. Valid values: `Subscription`.
 * `period` - (Required, Int) Creating a pre-paid instance, it must be set, the unit is month, please enter an integer multiple of 12 for annually paid products.
 * `renew_period` - (Optional, ForceNew, Int) Automatic renewal period, the unit is month. When setting `renewal_status` to AutoRenewal, it must be set.
 * `renewal_status` - (Optional, ForceNew, Computed, String) Automatic renewal status. Valid values: `AutoRenewal`, `ManualRenewal`.

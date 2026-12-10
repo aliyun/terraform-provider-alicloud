@@ -40,10 +40,10 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List, Available 1.52.0+) A list of RDS instance IDs.
 * `engine` - (Optional, String) Database type. Options are `MySQL`, `SQLServer`, `PostgreSQL`, `MariaDB`. If no value is specified, all types are returned.
 * `status` - (Optional, String) Status of the instance.
-* `db_type` - (Optional, String) `Primary` for primary instance, `Readonly` for read-only instance, `Guard` for disaster recovery instance, and `Temp` for temporary instance.
+* `db_type` - (Optional, String) `Primary` for primary instance, `Readonly` for read-only instance, `Guard` for disaster recovery instance, and `Temp` for temporary instance. Valid values: `Primary`, `Readonly`, `Guard`, `Temp`.
 * `vpc_id` - (Optional, String) Used to retrieve instances belong to specified VPC.
 * `vswitch_id` - (Optional, String) Used to retrieve instances belong to specified `vswitch` resources.
-* `connection_mode` - (Optional, String) `Standard` for standard access mode and `Safe` for high security access mode.
+* `connection_mode` - (Optional, String) `Standard` for standard access mode and `Safe` for high security access mode. Valid values: `Standard`, `Safe`.
 * `tags` - (Optional, Map) A map of tags assigned to the DB instances.
 Note: Before 1.60.0, the value's format is a `json` string which including `TagKey` and `TagValue`. `TagKey` cannot be null, and `TagValue` can be empty. Format example `"{\"key1\":\"value1\"}"`
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

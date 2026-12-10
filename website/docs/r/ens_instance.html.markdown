@@ -80,7 +80,7 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `amount` - (Optional, Int) The number of instances created, with a minimum of 1 and a maximum of 100
+* `amount` - (Optional, Int) The number of instances created, with a minimum of 1 and a maximum of 100. Default Value: `1`.
 * `auto_release_time` - (Optional, ForceNew, String, Available since v1.230.0) The automatic release time of the pay-as-you-go instance. According to the [ISO 8601] standard, UTC +0 time is used. The format is: 'yyyy-MM-ddTHH:mm:ssZ '.
   - If the second (`ss`) value is not '00', it is automatically taken as the start of the current minute (`mm`).
   - The minimum release time is one hour after the current time.

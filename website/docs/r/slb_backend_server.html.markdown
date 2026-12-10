@@ -115,7 +115,7 @@ The servers mapping supports the following:
 
 * `server_id` - (Required, String) A list backend server ID (ECS instance ID).
 * `weight` - (Required, Int) Weight of the backend server. Valid value range: [0-100].
-* `type` - (Optional, String) Type of the backend server. Valid value `ecs`, `eni`, `eci`. Default to `ecs`.
+* `type` - (Optional, String) Type of the backend server. Valid value `ecs`, `eni`, `eci`. Default to `ecs`. Valid values: `eni`, `ecs`, `eci`.
 
   -> **NOTE:** From 1.170.0+, The `eci` is valid.
 * `server_ip` - (Optional, Computed, String, Available in 1.93.0+) ServerIp of the backend server. This parameter can be specified when the type is `eni`. `ecs` type currently does not support adding `server_ip` parameter.

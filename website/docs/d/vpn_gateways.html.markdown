@@ -79,12 +79,12 @@ The following arguments are supported:
 
 * `vpc_id` - (Optional, String) Use the VPC ID as the search key.
 * `ids` - (Optional, Computed, List) IDs of the VPN.
-* `status` - (Optional, String) Limit search to specific status - valid value is "Init", "Provisioning", "Active", "Updating", "Deleting".
-* `business_status` - (Optional, String) Limit search to specific business status - valid value is "Normal", "FinancialLocked".
+* `status` - (Optional, String) Limit search to specific status - valid value is "Init", "Provisioning", "Active", "Updating", "Deleting". Valid values: `Init`, `Provisioning`, `Active`, `Updating`, `Deleting`.
+* `business_status` - (Optional, String) Limit search to specific business status - valid value is "Normal", "FinancialLocked". Valid values: `Normal`, `FinancialLocked`.
 * `name_regex` - (Optional, String) A regex string of VPN name.
 * `output_file` - (Optional, String) Save the result to the file.
 * `enable_ipsec` - (Deprecated, Optional, Bool, Available 1.161.0+, has been deprecated from provider version 1.193.0, it will be removed in the future version.) Indicates whether the IPsec-VPN feature is enabled.
-* `ssl_vpn` - (Optional, String, Available since v1.243.0) Indicates whether the SSL-VPN feature is enabled. Valid value is `enable`, `disable`.
+* `ssl_vpn` - (Optional, String, Available since v1.243.0) Indicates whether the SSL-VPN feature is enabled. Valid value is `enable`, `disable`. Valid values: `enable`, `disable`.
 * `gateway_type` - (Optional, String, Available since v1.285.0) Limit search to specific gateway type. Valid values: `Traditional`, `Enhanced.SiteToSite`.
 * `include_reservation_data` - (Optional, Bool, Available 1.193.0+) Include ineffective ordering data.
 

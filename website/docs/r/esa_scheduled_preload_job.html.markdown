@@ -50,7 +50,7 @@ resource "alicloud_esa_scheduled_preload_job" "default" {
 
 The following arguments are supported:
 
-* `insert_way` - (Required, ForceNew, String) The method to submit the URLs to be prefetched.
+* `insert_way` - (Required, ForceNew, String) The method to submit the URLs to be prefetched. Valid values: `textBox`, `oss`.
 * `oss_url` - (Optional, String) Preheat OSS files regularly and fill in the OSS file address. Note: The OSS file contains the URL that you need to warm up.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.

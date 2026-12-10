@@ -76,7 +76,7 @@ The following arguments are supported:
   - receive_last: Keep the last backup set.
 
   -> **NOTE:**   The default value is delete_all.
-* `cpu_arch` - (Optional, ForceNew, Computed, String, Available since v1.230.0) Cpu architecture, x86, arm. If no, the default value is x86
+* `cpu_arch` - (Optional, ForceNew, Computed, String, Available since v1.230.0) The CPU architecture. If not specified, the default value is `X86`. Valid values: `ARM`, `X86`.
 
 * `disk_size` - (Required, Int) The size of the storage space, in GB.
 
@@ -87,7 +87,7 @@ The following arguments are supported:
   - 62C400G:800GB ~ 10000GB.
 
   The default value of each package is its minimum value.
-* `disk_type` - (Optional, ForceNew, Computed, String) The storage type of the cluster. Effective only in the standard cluster version (cloud disk).
+* `disk_type` - (Optional, ForceNew, Computed, String) The storage type of the cluster. Effective only in the standard cluster version (cloud disk). Valid values: `cloud_essd_pl1`, `cloud_essd_pl0`.
 
   Two types are currently supported:
   - cloud_essd_pl1: cloud disk ESSD pl1.
@@ -132,11 +132,11 @@ The following arguments are supported:
 
   Package year and Month value range: Month.
 
-  Default value: `Month` of the package, which is billed by volume. The default period is Hour.
+  Default value: `Month` of the package, which is billed by volume. The default period is Hour. Valid values: `Month`, `Hour`.
 * `primary_instance` - (Optional, ForceNew, String, Available since v1.230.0) The ID of the primary instance.
 * `primary_region` - (Optional, ForceNew, String, Available since v1.230.0) The primary instance Region.
 * `resource_group_id` - (Optional, ForceNew, Computed, String) The ID of the enterprise resource group to which the instance resides.
-* `series` - (Required, ForceNew, String) Series of OceanBase cluster instances-normal (default): Standard cluster version (cloud disk)-`normal_SSD`: Standard cluster version (local disk)-history: history Library cluster version.
+* `series` - (Required, ForceNew, String) The series of the OceanBase cluster instances. Valid values: `normal`, `normal_ssd`, `history`, `normal_kv`, `normal_hg`.
 * `zones` - (Required, ForceNew, Set) Information about the zone where the cluster is deployed.
 * `upgrade_spec_native` - (Optional, Bool, Available since v1.230.0) Valid values:
   - false: migration and configuration change.

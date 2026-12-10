@@ -52,7 +52,7 @@ resource "alicloud_dbfs_instance" "example" {
 
 The following arguments are supported:
 * `advanced_features` - (Optional, Computed, String, Available since v1.212.0) The number of CPU cores and the upper limit of memory used by the database file storage instance.
-* `category` - (Required, ForceNew, String) Category of database file system.
+* `category` - (Required, ForceNew, String) Category of database file system. Valid values: `standard`, `enterprise`.
 * `delete_snapshot` - (Optional, Bool) Whether to delete the original snapshot after creating DBFS using the snapshot.
 * `enable_raid` - (Optional, ForceNew, Bool) Whether to create DBFS in RAID mode. If created in RAID mode, the capacity is at least 66GB.Valid values: `true` or `false`. Default value: `false`.
 * `encryption` - (Optional, ForceNew, Bool) Whether to encrypt DBFS.Valid values: `true` or `false`. Default value: `false`.

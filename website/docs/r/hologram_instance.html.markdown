@@ -108,7 +108,7 @@ The following arguments are supported:
   - Shared: Shared.
   - Serverless: (Available since v1.259.0) Serverless.
 * `leader_instance_id` - (Optional, ForceNew, String) The ID of the primary instance.
-* `payment_type` - (Required, ForceNew, String) The payment type of the resource.
+* `payment_type` - (Required, ForceNew, String) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
 * `pricing_cycle` - (Optional, String) Billing cycle. Value:
   - Month: monthly billing
   - Hour: hourly billing
@@ -120,7 +120,7 @@ The following arguments are supported:
   - DOWNGRADE: Downgrading
 
   -> **NOTE:** The upgrade specification cannot be less than the original specification. A blank field indicates that the original specification remains unchanged. On this basis, at least one specification is larger than the original specification. The downgrading specification cannot be greater than the original specification. A blank field indicates that the original specification remains unchanged. On this basis, at least one specification is smaller than the original specification.
-* `status` - (Optional, Computed, String) The status of the resource.
+* `status` - (Optional, Computed, String) The status of the resource. Valid values: `Running`, `Allocating`, `Suspended`, `Creating`.
 * `storage_size` - (Optional, Int) The standard storage space of the instance. Unit: GB.
 
   -> **NOTE:**  PayAsYouGo instances (PostPaid) ignore this parameter.

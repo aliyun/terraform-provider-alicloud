@@ -52,7 +52,7 @@ The following arguments are supported:
 
 * `name` - (Required, ForceNew, String) Name of Container Registry namespace.
 * `auto_create` - (Required, Bool) Boolean, when it set to true, repositories are automatically created when pushing new images. If it set to false, you create repository for images before pushing.
-* `default_visibility` - (Required, String) `PUBLIC` or `PRIVATE`, default repository visibility in this namespace.
+* `default_visibility` - (Required, String) `PUBLIC` or `PRIVATE`, default repository visibility in this namespace. Valid values: `PUBLIC`, `PRIVATE`.
 
 ## Attributes Reference
 

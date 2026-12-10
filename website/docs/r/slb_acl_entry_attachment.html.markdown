@@ -83,7 +83,7 @@ The following arguments are supported:
 
 * `acl_id` - (Required, ForceNew, String) The ID of the Acl.
 * `entry` - (Optional, ForceNew, Deprecated, String) The CIDR block of the acl entry. Field `entry` has been deprecated from provider version 2.1.0 and it will be removed in the future version. Please use the new field `entries`. Exactly one of `entry` and `entries` must be specified.
-* `comment` - (Optional, ForceNew, String) The comment of the entry. Only valid when `entry` is set.
+* `comment` - (Optional, ForceNew, String) The comment of the entry. Only valid when `entry` is set. This parameter conflicts with `entries`.
 * `entries` - (Optional, Available since v2.1.0) One or more entry blocks. Exactly one of `entry` and `entries` must be specified. The order of the blocks is not significant. See [`entries`](#entries) below for details.
 
 ---

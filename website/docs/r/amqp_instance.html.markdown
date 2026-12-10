@@ -222,12 +222,12 @@ The following arguments are supported:
   - Subscription: Pre-paid.
   - PayAsYouGo: Post-paid, and for serverless Edition.
 * `period` - (Optional, Int) Prepayment cycle, unit: periodCycle. This parameter is valid when PaymentType is set to Subscription.
-* `period_cycle` - (Optional, String, Available since v1.129.0) Prepaid cycle units. Value: Month, Year.
+* `period_cycle` - (Optional, String, Available since v1.129.0) Prepaid cycle units. Value: Month, Year. Valid values: `Month`, `Year`.
 * `provisioned_capacity` - (Optional, Int, Available since v1.266.0) The provisioned TPS capacity for reserved + elastic instances.
 * `queue_capacity` - (Optional, Computed, String) Configure the maximum number of queues. The value range is as follows:  Professional version:[50,1000], minimum modification step size is 5  Enterprise Edition:[200,6000], minimum modification step size is 100  Platinum version:[10000,80000], minimum modification step size is 100.
 * `renewal_duration` - (Optional, Computed, Int) The number of automatic renewal cycles.
-* `renewal_duration_unit` - (Optional, Computed, String) Auto-Renewal Cycle Unit Values Include: Month: Month. Year: Years.
-* `renewal_status` - (Optional, Computed, String) The renewal status. Value: AutoRenewal: automatic renewal. ManualRenewal: manual renewal. NotRenewal: no renewal.
+* `renewal_duration_unit` - (Optional, Computed, String) Auto-Renewal Cycle Unit Values Include: Month: Month. Year: Years. Valid values: `Month`, `Year`.
+* `renewal_status` - (Optional, Computed, String) The renewal status. Value: AutoRenewal: automatic renewal. ManualRenewal: manual renewal. NotRenewal: no renewal. Valid values: `AutoRenewal`, `ManualRenewal`, `NotRenewal`.
 * `serverless_charge_type` - (Optional, String, Available since v1.129.0) The billing type of the serverless instance. Valid values: `onDemand`, `provisioned`.
 * `serverless_switch` - (Optional, Computed, Bool, Available since v1.283.0) Whether to enable the Serverless elastic capability on the instance.
   - `true`: Enable. The instance's maximum TPS is increased to base TPS multiplied by an edition factor (1.5x for Professional Edition, 2x for Enterprise and Platinum Edition).

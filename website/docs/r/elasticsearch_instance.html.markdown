@@ -109,13 +109,13 @@ The following arguments are supported:
   -> **NOTE:** This parameter only takes effect when other resource properties are also modified. Changing this parameter alone will not trigger a resource update.
 
 * `password` - (Optional, Sensitive, String) The access password for the instance. It must be 8 to 32 characters in length and contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters (!@#$%^&*()_+-=). One of `password`, `kms_encrypted_password` and `password_wo` is required when creating the instance. Removing `password` from the configuration does not reset the instance password on later in-place updates.
-* `password_wo` - (Optional, WriteOnly, String, Available since v2.2.0) The write-only password of the account. It is only sent to the server when the resource is created or the `password_wo_version` changes and is never stored in the state or plan.
-* `password_wo_version` - (Optional, Int, Available since v2.2.0) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `password_wo` changes.
+* `password_wo` - (Optional, WriteOnly, String, Available since v2.2.0) The write-only password of the account. It is only sent to the server when the resource is created or the `password_wo_version` changes and is never stored in the state or plan. This parameter conflicts with `password`, `kms_encrypted_password`. This parameter must be specified together with `password_wo_version`.
+* `password_wo_version` - (Optional, Int, Available since v2.2.0) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `password_wo` changes. This parameter must be specified together with `password_wo`.
 * `payment_type` - (Optional, Computed, String, Available since v1.267.0) The billing method of the instance. Supported values:
   - `PayAsYouGo`: Pay-as-you-go
   - `Subscription`: Subscription
 * `private_whitelist` - (Optional, Computed, Set) The list of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and modifies the default group's whitelist.
-* `protocol` - (Optional, Computed, String, Available since v1.101.0) The access protocol. Supported protocols: HTTP and HTTPS.
+* `protocol` - (Optional, Computed, String, Available since v1.101.0) The access protocol. Supported protocols: HTTP and HTTPS. Valid values: `HTTP`, `HTTPS`.
 
   -> **NOTE:** For instances of version 7.10 and earlier (region-dependent for 7.10), setting `protocol` to `HTTPS` requires dedicated coordinating nodes. Without them, the creation fails with the `HttpsNeedClientNode` error, and coordinating nodes purchased on these versions cannot be disabled or removed afterwards. Set `client_node_configuration` (or the deprecated `client_node_spec` and `client_node_amount`) together with `protocol` on affected versions. Instances of version 7.16 and later do not require coordinating nodes for `HTTPS`. For more information, see [FAQ about Alibaba Cloud Elasticsearch clusters](https://www.alibabacloud.com/help/en/es/support/faq-about-alibaba-cloud-elasticsearch-clusters).
 * `public_whitelist` - (Optional, Computed, Set) The IP address whitelist. This parameter is available when whiteIpGroup is empty and is used to modify the default group's whitelist.
@@ -185,7 +185,7 @@ The client_node_configuration supports the following:
 
 * `amount` - (Optional, Int, Available since v1.267.0) Number of nodes.
 * `disk` - (Optional, ForceNew, Computed, Int, Available since v1.267.0) Node storage capacity, in GB.
-* `disk_type` - (Optional, ForceNew, String, Available since v1.267.0) Storage type of the node. Only ultra disk (`cloud_efficiency`) is supported.
+* `disk_type` - (Optional, ForceNew, String, Available since v1.267.0) Storage type of the node. Only ultra disk (`cloud_efficiency`) is supported. Valid values: `cloud_efficiency`.
 * `spec` - (Optional, String) Node specification. You can view specification details in [Product Specifications](https://help.aliyun.com/document_detail/271718.html).
 
 ---

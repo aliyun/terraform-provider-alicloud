@@ -38,7 +38,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of Gateway IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Gateway name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, String) gateway status.
+* `status` - (Optional, String) gateway status. Valid values: `Deactivated`, `Rebooting`, `Failed`, `Starting`, `Stopped`, `Unknown`, `Stopping`, `Activated`, `Deleting`, `Deploying`, `Initialized`, `Modifying`, `Running`, `Upgrading`.
 * `storage_bundle_id` - (Required, String) storage bundle id.
 
 ## Attributes Reference

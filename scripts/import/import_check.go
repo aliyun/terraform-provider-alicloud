@@ -298,11 +298,112 @@ func patchGeneratedConfig(dir, docsDir string) ([]string, error) {
 	if len(applied) == 0 {
 		return nil, nil
 	}
+	if err := stripImportProviderArgs(dir, genFile); err != nil {
+		return nil, err
+	}
 	formatted := hclwrite.Format(genFile.Bytes())
 	if err := os.WriteFile(genPath, formatted, 0644); err != nil {
 		return nil, fmt.Errorf("writing patched generate.tf: %w", err)
 	}
 	return applied, nil
+}
+
+// stripImportProviderArgs removes the provider argument from import blocks
+// whose targets are defined by the generated config, because Terraform only
+// accepts the provider argument in import blocks that generate configuration:
+// once generate.tf defines the target, a plain re-plan rejects it. Root
+// references (alicloud) are dropped; the default provider configuration binds
+// identically. Alias references are moved onto the generated resource block to
+// preserve the state's provider binding, per Terraform's own guidance.
+func stripImportProviderArgs(dir string, genFile *hclwrite.File) error {
+	importPath := filepath.Join(dir, "import.tf")
+	importBytes, err := os.ReadFile(importPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return fmt.Errorf("reading import.tf: %w", err)
+	}
+	importFile, diags := hclwrite.ParseConfig(importBytes, importPath, hcl.InitialPos)
+	if diags.HasErrors() {
+		return fmt.Errorf("parsing import.tf: %s", diags.Error())
+	}
+
+	defined := make(map[string]*hclwrite.Block)
+	for _, block := range genFile.Body().Blocks() {
+		if block.Type() == "resource" && len(block.Labels()) == 2 {
+			defined[block.Labels()[0]+"."+block.Labels()[1]] = block
+		}
+	}
+
+	changed := false
+	for _, block := range importFile.Body().Blocks() {
+		if block.Type() != "import" {
+			continue
+		}
+		to := traversalString(block.Body().GetAttribute("to"))
+		if to == "" {
+			continue
+		}
+		target, ok := defined[to]
+		if !ok {
+			continue // target not defined here: the block still generates config
+		}
+		providerAttr := block.Body().GetAttribute("provider")
+		if providerAttr == nil {
+			continue
+		}
+		providerRef := traversalString(providerAttr)
+		if providerRef == "" {
+			continue
+		}
+		if block.Body().RemoveAttribute("provider") == nil {
+			continue
+		}
+		changed = true
+		if providerRef != "alicloud" && target.Body().GetAttribute("provider") == nil {
+			target.Body().SetAttributeRaw("provider", providerAttr.Expr().BuildTokens(nil))
+			log.Printf("[import-override] moved import provider binding %q onto %s", providerRef, to)
+		}
+	}
+	if !changed {
+		return nil
+	}
+	formatted := hclwrite.Format(importFile.Bytes())
+	if err := os.WriteFile(importPath, formatted, 0644); err != nil {
+		return fmt.Errorf("writing import.tf: %w", err)
+	}
+	return nil
+}
+
+// traversalString renders a simple dotted traversal such as
+// alicloud_amqp_static_account.default-import as a dotted string; it returns
+// "" for anything else (indexes, calls, splats, literals).
+func traversalString(attr *hclwrite.Attribute) string {
+	if attr == nil {
+		return ""
+	}
+	var parts []string
+	for _, tok := range attr.Expr().BuildTokens(nil) {
+		switch tok.Type {
+		case hclsyntax.TokenIdent:
+			name := strings.TrimSpace(string(tok.Bytes))
+			if name == "" {
+				return ""
+			}
+			parts = append(parts, name)
+		case hclsyntax.TokenDot:
+		default:
+			if len(strings.TrimSpace(string(tok.Bytes))) == 0 {
+				continue // whitespace trivia
+			}
+			return ""
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return strings.Join(parts, ".")
 }
 
 func loadImportMap(path string) map[string]ImportSourceRef {
@@ -394,8 +495,8 @@ func parseDocumentedManualImportFields(markdown string) []string {
 }
 
 func hasField(body *hclwrite.Body, name string) bool {
-	if body.GetAttribute(name) != nil {
-		return true
+	if attr := body.GetAttribute(name); attr != nil {
+		return !isNullLiteralExpr(attr.Expr())
 	}
 	for _, b := range body.Blocks() {
 		if b.Type() == name {
@@ -403,6 +504,33 @@ func hasField(body *hclwrite.Body, name string) bool {
 		}
 	}
 	return false
+}
+
+// Terraform's -generate-config-out emits `attr = null # sensitive` for
+// Required arguments the importer did not set, and Terraform validation then
+// reports the argument as required with "no definition was found", exactly
+// like a missing attribute. A bare null literal therefore counts as absent
+// so the documented restoration can fill it; any valued or unknown
+// expression still counts as present.
+func isNullLiteralExpr(expr *hclwrite.Expression) bool {
+	var sawNull bool
+	for _, tok := range expr.BuildTokens(nil) {
+		switch tok.Type {
+		case hclsyntax.TokenIdent:
+			if string(tok.Bytes) != "null" {
+				return false
+			}
+			sawNull = true
+		case hclsyntax.TokenComment:
+			// trailing comments (e.g. `# sensitive`) are trivia
+		default:
+			if len(strings.TrimSpace(string(tok.Bytes))) == 0 {
+				continue // whitespace trivia
+			}
+			return false
+		}
+	}
+	return sawNull
 }
 
 func copyField(dst, src *hclwrite.Body, name string) bool {

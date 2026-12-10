@@ -57,13 +57,13 @@ The permissions supports the following:
 * `description` - (Optional, String, Available since v1.287.0) Rule description information
 * `dest_cidr_ip` - (Optional, String, Available since v1.287.0) Destination IP address segment for outbound authorization
 Example value: 0.0.0.0/0
-* `direction` - (Optional, String, Available since v1.287.0) Authorized direction
+* `direction` - (Optional, String, Available since v1.287.0) Authorized direction. Valid values: `ingress`, `egress`.
 Example value: ingress
-* `ip_protocol` - (Optional, Computed, String, Available since v1.287.0) IP protocol
+* `ip_protocol` - (Optional, Computed, String, Available since v1.287.0) IP protocol. Valid values: `TCP`, `UDP`, `ICMP`, `ALL`.
 Example value: TCP
 * `ipv6_dest_cidr_ip` - (Optional, String, Available since v1.287.0) The target IPv6 address segment.
 * `ipv6_source_cidr_ip` - (Optional, String, Available since v1.287.0) The source IPv6 address segment.
-* `policy` - (Optional, Computed, String, Available since v1.287.0) Authorization Policy
+* `policy` - (Optional, Computed, String, Available since v1.287.0) Authorization Policy. Valid values: `Accept`, `Drop`.
 Example value: Accept
 * `port_range` - (Optional, Computed, String, Available since v1.287.0) Source end port range.
 * `priority` - (Optional, Computed, Int, Available since v1.287.0) Rule Priority

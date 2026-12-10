@@ -33,10 +33,10 @@ output "alicloud_ecs_capacity_reservation_example_id" {
 The following arguments are supported:
 
 * `instance_type` - (Optional, String) Instance type. Currently, you can only set the capacity reservation service for one instance type.
-* `payment_type` - (Optional, String) The payment type of the resource. value range `PostPaid`, `PrePaid`.
-* `platform` - (Optional, String) platform of the capacity reservation , value range `windows`, `linux`, `all`.
+* `payment_type` - (Optional, String) The payment type of the resource. value range `PostPaid`, `PrePaid`. Valid values: `PostPaid`, `PrePaid`.
+* `platform` - (Optional, String) platform of the capacity reservation , value range `windows`, `linux`, `all`. Valid values: `windows`, `linux`, `all`.
 * `resource_group_id` - (Optional, String) The resource group id.
-* `status` - (Optional, String) The status of the capacity reservation. value range `All`, `Pending`, `Preparing`, `Prepared`, `Active`, `Released`.
+* `status` - (Optional, String) The status of the capacity reservation. value range `All`, `Pending`, `Preparing`, `Prepared`, `Active`, `Released`. Valid values: `All`, `Pending`, `Preparing`, `Prepared`, `Active`, `Released`.
 * `tags` - (Optional, Map) The tag of the resource.
 * `ids` - (Optional, Computed, List) A list of Capacity Reservation IDs.
 * `capacity_reservation_ids` - (Optional, List) A list of Capacity Reservation IDs.

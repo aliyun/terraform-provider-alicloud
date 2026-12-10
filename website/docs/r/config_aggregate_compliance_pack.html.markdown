@@ -91,8 +91,8 @@ The following arguments are supported:
   - `2`: warning.
   - `3`: info.
 * `compliance_pack_template_id` - (Optional, ForceNew, String, Available since v1.141.0) The Template ID of compliance package.
-* `config_rule_ids` - (Optional, Set, Available since v1.141.0) A list of Config Rule IDs. See [`config_rule_ids`](#config_rule_ids) below.
-* `config_rules` - (Optional, Set, Deprecated since v1.141.0) A list of Config Rules. See [`config_rules`](#config_rules) below. Use `config_rule_ids` instead.
+* `config_rule_ids` - (Optional, Set, Available since v1.141.0) A list of Config Rule IDs. See [`config_rule_ids`](#config_rule_ids) below. This parameter conflicts with `config_rules`.
+* `config_rules` - (Optional, Set, Deprecated since v1.141.0) A list of Config Rules. See [`config_rules`](#config_rules) below. Use `config_rule_ids` instead. This parameter conflicts with `config_rule_ids`.
 
 ---
 

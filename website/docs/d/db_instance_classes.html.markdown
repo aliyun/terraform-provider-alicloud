@@ -33,13 +33,13 @@ output "first_db_instance_class" {
 The following arguments are supported:
 
 * `zone_id` - (Optional, String) The Zone to launch the DB instance.
-* `sorted_by` - (Optional, String) Sort the results by specified fields. The supported value is `Price`. Modifying this field will trigger resource reconstruction.
+* `sorted_by` - (Optional, String) Sort the results by specified fields. The supported value is `Price`. Modifying this field will trigger resource reconstruction. Valid values: `Price`.
 * `instance_charge_type` - (Optional, String) Filter the results by charge type. Valid values: `PrePaid` and `PostPaid` and `Serverless`. Default to `PostPaid`.
 * `engine` - (Optional, String) Database type. Valid values: `MariaDB`, `MySQL`, `PPAS`, `PostgreSQL`, `SQLServer`. If not set, it will match all of engines.
-* `category` - (Optional, String) DB Instance category. the value like [`Basic`, `HighAvailability`, `Finance`, `AlwaysOn`, `serverless_basic`, `serverless_standard`, `serverless_ha`, `cluster`], [detail info](https://www.alibabacloud.com/help/doc-detail/69795.htm).
+* `category` - (Optional, String) DB Instance category. the value like [`Basic`, `HighAvailability`, `Finance`, `AlwaysOn`, `serverless_basic`, `serverless_standard`, `serverless_ha`, `cluster`], [detail info](https://www.alibabacloud.com/help/doc-detail/69795.htm). Valid values: `Basic`, `HighAvailability`, `AlwaysOn`, `Finance`, `serverless_basic`, `serverless_standard`, `serverless_ha`, `cluster`.
 * `engine_version` - (Optional, String) Database version required by the user. Value options can refer to the latest docs [detail info](https://www.alibabacloud.com/help/doc-detail/26228.htm) `EngineVersion`.
 * `db_instance_class` - (Optional, String, Available in 1.51.0+) The DB instance class type by the user.
-* `storage_type` - (Optional, String) It has been deprecated from version 1.134.0+ and using `db_instance_storage_type` instead.
+* `storage_type` - (Optional, String) It has been deprecated from version 1.134.0+ and using `db_instance_storage_type` instead. Valid values: `cloud_ssd`, `local_ssd`, `cloud_essd`, `cloud_essd2`, `cloud_essd3`, `general_essd`.
 * `db_instance_storage_type` - (Optional, String, Available in 1.134.0+) The DB instance storage space required by the user. Valid values: `cloud_ssd`, `local_ssd`, `cloud_essd`, `cloud_essd2`, `cloud_essd3`, `general_essd`.
 * `commodity_code` - (Optional, String, Available in 1.166.0+) The commodity code of the instance. Valid values:
   * **bards**: The instance is a pay-as-you-go primary instance. This value is available on the China site (aliyun.com).

@@ -109,7 +109,7 @@ The following arguments are supported:
 
 * `vault_id` - (Required, ForceNew, String) The ID of the backup vault.
 * `client_info` - (Optional, String) The installation information of the HBR clients.
-* `alert_setting` - (Optional, ForceNew, Computed, String) The alert settings. Valid value: `INHERITED`.
+* `alert_setting` - (Optional, ForceNew, Computed, String) The alert settings. Valid value: `INHERITED`. Valid values: `INHERITED`.
 * `use_https` - (Optional, ForceNew, Bool) Specifies whether to transmit data over HTTPS. Valid values: `true`, `false`.
 
 ## Attributes Reference

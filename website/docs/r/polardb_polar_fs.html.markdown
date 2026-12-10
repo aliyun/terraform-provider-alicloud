@@ -47,7 +47,7 @@ The following arguments are supported:
 * `zone_id` - (Optional, ForceNew, Computed, String, Available since v2.1.0) The zone ID.
 * `storage_space` - (Optional, ForceNew, Computed, Int, Available since v2.1.0) The storage capacity in GB. Valid values: `10` to `100000`.
 * `db_cluster_id` - (Optional, ForceNew, Computed, String, Available since v2.1.0) The ID of the associated PolarDB cluster.
-* `pay_type` - (Optional, ForceNew, Computed, String, Available since v2.1.0) The billing method. Valid value: `Postpaid`.
+* `pay_type` - (Optional, ForceNew, Computed, String, Available since v2.1.0) The billing method. Valid value: `Postpaid`. Valid values: `Postpaid`.
 * `accelerate_switch` - (Optional, ForceNew, String, Available since v2.1.0) The acceleration switch. Valid values: `ONLY` and `ON`.
 * `accelerate_storage_size` - (Optional, ForceNew, Int, Available since v2.1.0) The accelerated storage capacity in GB.
 * `creation_category` - (Optional, ForceNew, Computed, String, Available since v2.1.0) The product category. Valid values: `basic`, `cold`, and `high_performance`.

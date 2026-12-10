@@ -121,7 +121,7 @@ The rate_limit supports the following:
 * `interval` - (Optional, Int) Statistical duration, 5-1800.
 * `status` - (Optional) Response code statistics. See [`status`](#rate_limit-status) below.
 * `sub_key` - (Optional, String) The subfield of the target field. If you set `target` to `Header`, `Query String Parameter`, or `Cookie Name`, you must configure `sub_key`.
-* `target` - (Optional, String) The statistical field for frequency control. Currently, `IP`, `Header`, `Query String Parameter`, `Cookie Name`, `Session` is supported.
+* `target` - (Optional, String) The statistical field for frequency control. Currently, `IP`, `Header`, `Query String Parameter`, `Cookie Name`, `Session` is supported. Valid values: `IP`, `Header`, `Query String Parameter`, `Cookie Name`, `Session`.
 * `threshold` - (Optional, Int) The trigger threshold of rate limiting. Valid values: `2` to `500000`. Unit: requests.
 * `ttl` - (Optional, Int) The validity period of the blacklist. Valid values: `60` to `86400`. Unit: seconds.
 

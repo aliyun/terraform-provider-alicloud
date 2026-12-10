@@ -113,7 +113,7 @@ The following arguments are supported:
 * `description` - (Optional, String) Description of the nat gateway, This description can have a string of 2 to 256 characters, It cannot begin with http:// or https://. Defaults to `null`.
 * `dry_run` - (Optional, Bool) Specifies whether to only precheck this request. Default value: `false`.
 * `force` - (Optional, Bool) Specifies whether to forcefully delete the NAT gateway.
-* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.121.0) The billing method of the NAT gateway. Valid values are `PayAsYouGo`, `Subscription`. Default to `PayAsYouGo`.
+* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.121.0) The billing method of the NAT gateway. Valid values are `PayAsYouGo`, `Subscription`. Default to `PayAsYouGo`. This parameter conflicts with `instance_charge_type`.
 * `period` - (Optional, Int, Available since v1.45.0) The duration that you will buy the resource, in month. It is valid when `payment_type` is `Subscription`. Valid values: `1-9`, `12`, `24`, `36`. At present, the provider does not support modify "period" and you can do that via web console.
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
@@ -148,7 +148,7 @@ The following arguments are supported:
   - `CrossAZ`: cross-zone disaster recovery (default). The NAT gateway is deployed across multiple zones.
   - `SingleAZ`: single-zone disaster recovery. The NAT gateway is deployed in a single zone.
 * `name` - (Optional, Deprecated since v1.121.0, String) Field `name` has been deprecated from provider version 1.121.0. New field `nat_gateway_name` instead.
-* `instance_charge_type` - (Optional, ForceNew, Deprecated since v1.121.0, String) Field `instance_charge_type` has been deprecated from provider version 1.121.0. New field `payment_type` instead.
+* `instance_charge_type` - (Optional, ForceNew, Deprecated since v1.121.0, String) Field `instance_charge_type` has been deprecated from provider version 1.121.0. New field `payment_type` instead. Valid values: `PostPaid`, `PrePaid`. This parameter conflicts with `payment_type`.
 
   -> **NOTE:** From version 1.194.0, `eip_bind_mode` can be modified. If the `eip_bind_mode` parameter is set to `MULTI_BINDED` when the NAT gateway is created, you can change the value of this parameter from `MULTI_BINDED` to `NAT`. If the `eip_bind_mode` parameter is set to `NAT` when the NAT gateway is created, you cannot change the value of this parameter from `NAT` to `MULTI_BINDED`.
 

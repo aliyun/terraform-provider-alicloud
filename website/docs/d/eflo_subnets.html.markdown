@@ -33,7 +33,7 @@ output "alicloud_eflo_subnet_example_id" {
 The following arguments are supported:
 
 * `resource_group_id` - (Optional, String) Resource Group ID.
-* `status` - (Optional, String) The status of the resource.
+* `status` - (Optional, String) The status of the resource. Valid values: `Available`, `Not Available`, `Executing`, `Deleting`.
 * `subnet_id` - (Optional, String) Primary key ID.
 * `subnet_name` - (Optional, String) The Subnet name.
 * `type` - (Optional, String) Eflo subnet usage type, optional value:

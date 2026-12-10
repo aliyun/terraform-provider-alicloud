@@ -68,7 +68,7 @@ The following arguments are supported:
 * `notice_type` - (Optional, ForceNew, Computed, Int) Specifies whether to send a notification about the application result. Valid values: `0` (the application result is not notified) and `3` (a notification about the application result is sent).
 * `product_code` - (Required, ForceNew, String) The product code. You can call the [ListProductQuotas](https://next.api.aliyun.com/document/quotas/2020-05-10/ListProductQuotas) operation and use the value of `ProductCode` in the response, or call the [ListProducts](https://next.api.aliyun.com/document/quotas/2020-05-10/ListProducts) operation to query the product codes of all Alibaba Cloud services.
 * `quota_action_code` - (Required, ForceNew, String) The ID of quota action.
-* `quota_category` - (Optional, ForceNew, String) The quota type.
+* `quota_category` - (Optional, ForceNew, String) The quota type. Valid values: `CommonQuota`, `FlowControl`, `WhiteListLabel`.
   - CommonQuota (default): Generic quota.
   - FlowControl:API rate quota.
   - WhiteListLabel: Equity quota.

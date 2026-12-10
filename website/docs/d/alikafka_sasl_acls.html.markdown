@@ -35,7 +35,7 @@ The following arguments are supported:
 
 * `instance_id` - (Required, String) ID of the ALIKAFKA Instance that owns the sasl acls.
 * `username` - (Required, String) Get results for the specified username.
-* `acl_resource_type` - (Required, String) Get results for the specified resource type.
+* `acl_resource_type` - (Required, String) Get results for the specified resource type. Valid values: `Group`, `Topic`.
 * `acl_resource_name` - (Required, String) Get results for the specified resource name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

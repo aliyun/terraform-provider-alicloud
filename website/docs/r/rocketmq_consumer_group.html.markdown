@@ -107,7 +107,7 @@ The following arguments are supported:
 
 * `consume_retry_policy` - (Required, Set) Consumption retry strategy. See [`consume_retry_policy`](#consume_retry_policy) below.
 * `consumer_group_id` - (Required, ForceNew, String) The first ID of the resource.
-* `delivery_order_type` - (Optional, String) Delivery order.
+* `delivery_order_type` - (Optional, String) Delivery order. Valid values: `Concurrently`, `Orderly`.
 * `instance_id` - (Required, ForceNew, String) Instance ID.
 * `max_receive_tps` - (Optional, Int, Available since v1.247.0) Maximum received message tps.
 * `remark` - (Optional, String) Custom remarks.
@@ -120,7 +120,7 @@ The consume_retry_policy supports the following:
 
 * `dead_letter_target_topic` - (Optional, String, Available since v1.247.0) The dead-letter topic. If the consumer fails to consume a message in an abnormal situation and the message is still unsuccessful after retrying, the message will be delivered to the dead letter Topic for subsequent business recovery or backtracking.
 * `max_retry_times` - (Optional, Int) Maximum number of retries.
-* `retry_policy` - (Optional, String) Consume retry policy.
+* `retry_policy` - (Optional, String) Consume retry policy. Valid values: `DefaultRetryPolicy`, `FixedRetryPolicy`, `BackoffRetryPolicy`.
 
 ## Attributes Reference
 

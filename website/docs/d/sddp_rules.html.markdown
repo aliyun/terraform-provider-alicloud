@@ -60,7 +60,7 @@ The following arguments are supported:
   * `4`:S3 High Risk Level.
   * `5`:S4, the Highest Risk Level.
 * `rule_type` - (Optional, Int) Rule Type.
-* `status` - (Optional, String) Sensitive Data Identification Rules Detection State of.
+* `status` - (Optional, String) Sensitive Data Identification Rules Detection State of. Valid values: `0`, `1`.
 * `warn_level` - (Optional, Int) The Level of Risk. Valid values:
   * `1`: Weak warn Level.
   * `2`: Medium Risk Level.

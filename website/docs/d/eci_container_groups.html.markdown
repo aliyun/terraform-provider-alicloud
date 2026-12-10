@@ -38,7 +38,7 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter results by Container Group name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `resource_group_id` - (Optional, String) The ID of the resource group to which the container group belongs. If you have not specified a resource group for the container group, it is added to the default resource group.
-* `status` - (Optional, String) The status list. For more information, see the description of ContainerGroup arrays.
+* `status` - (Optional, String) The status list. For more information, see the description of ContainerGroup arrays. Valid values: `Pending`, `Running`, `ScheduleFailed`, `Scheduling`, `Succeeded`.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 * `vswitch_id` - (Optional, String) The ID of the vSwitch. Currently, container groups can only be deployed in VPC networks.
 * `with_event` - (Optional, Bool) Whether to return container group events.

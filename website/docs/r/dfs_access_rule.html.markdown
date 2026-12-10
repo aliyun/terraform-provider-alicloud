@@ -54,7 +54,7 @@ The following arguments are supported:
 * `description` - (Optional, String) Permission rule description.  No more than 32 characters in length.
 * `network_segment` - (Required, ForceNew, String) The IP address or network segment of the authorized object.
 * `priority` - (Required, Int) Permission rule priority. When the same authorization object matches multiple rules, the high-priority rule takes effect. Value range: 1~100,1 is the highest priority.
-* `rw_access_type` - (Required, String) The read and write permissions of the authorized object on the file system. Value: RDWR: readable and writable RDONLY: Read only.
+* `rw_access_type` - (Required, String) The read and write permissions of the authorized object on the file system. Value: RDWR: readable and writable RDONLY: Read only. Valid values: `RDWR`, `RDONLY`.
 
 ## Attributes Reference
 

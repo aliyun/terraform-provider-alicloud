@@ -227,7 +227,7 @@ the workbench still accepts the same decisions, but nobody needs to open it.
 ### Switching pipeline 344310
 
 The pipeline owner performs the switch personally, and only after the matching
-ACube version is live on pre-acube: the AI endpoint accepts opened MRs (until
+ACube version is live on `https://acube.aliyun-inc.com`: the AI endpoint accepts opened MRs (until
 then it answers HTTP 409 `AI review requires reviewer approval` for MRs that
 change service code), returns skips with a reason, and applies Code replies.
 Switching earlier fails every AI check on MRs that change service code.

@@ -17,7 +17,7 @@ description: |-
 
 The following arguments are supported:
 
-* `scheduled_action` - (Optional, String) The operation to be performed when a scheduled task is triggered. Enter the unique identifier of a scaling rule.
+* `scheduled_action` - (Optional, String) The operation to be performed when a scheduled task is triggered. Enter the unique identifier of a scaling rule. This parameter conflicts with `scaling_group_id`.
 
   -> **NOTE:** You cannot specify `scheduled_action` and `scaling_group_id` at the same time.
 * `scheduled_task_name` - (Optional, String) Display name of the scheduled task, which must be 2-40 characters (English or Chinese) long.

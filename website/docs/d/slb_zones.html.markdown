@@ -33,7 +33,7 @@ The following arguments are supported:
   * classic_internet: a public-facing SLB instance.
   * classic_intranet: an internal SLB instance that is deployed in a classic network.
 
-* `available_slb_address_ip_version` - (Optional, String) Filter the results by a slb instance address version. Can be either `ipv4`, or `ipv6`.
+* `available_slb_address_ip_version` - (Optional, String) Filter the results by a slb instance address version. Can be either `ipv4`, or `ipv6`. Valid values: `ipv4`, `ipv6`.
 * `master_zone_id` - (Optional, String, Available in 1.157.0+) The primary zone.
 * `slave_zone_id` - (Optional, String, Available in 1.157.0+) The secondary zone.
 

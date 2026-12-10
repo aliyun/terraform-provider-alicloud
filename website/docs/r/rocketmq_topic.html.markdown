@@ -102,7 +102,7 @@ The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew, String) Instance ID.
 * `max_send_tps` - (Optional, Int, Available since v1.247.0) The maximum TPS for message sending.
-* `message_type` - (Optional, ForceNew, String) Message type.
+* `message_type` - (Optional, ForceNew, String) Message type. Valid values: `NORMAL`, `FIFO`, `DELAY`, `TRANSACTION`.
 * `remark` - (Optional, String) Custom remarks.
 * `topic_name` - (Required, ForceNew, String) Topic name and identification.
 

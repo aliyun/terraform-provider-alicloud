@@ -61,7 +61,7 @@ The following arguments are supported:
 * `type` - (Required, ForceNew, String) The data type of the common parameter. Valid values: `String` and `StringList`.
 * `value` - (Optional, Computed, String) The value of the common parameter. The value must be `1` to `4096` characters in length. Exactly one of `value` and `value_wo` can be set.
 * `value_wo` - (Optional, WriteOnly, String, Available since v2.0.0-beta5) The write-only value of the common parameter. It is only sent to the server when the resource is created or updated and is never stored in the state or plan. The value must be `1` to `4096` characters in length. It requires Terraform v1.11.0 or later and must be used together with `value_wo_version`. Exactly one of `value` and `value_wo` can be set.
-* `value_wo_version` - (Optional, Int, Available since v2.0.0-beta5) The version of the write-only value. The write-only value is re-sent to the server only when this argument changes, so it must be changed whenever `value_wo` changes.
+* `value_wo_version` - (Optional, Int, Available since v2.0.0-beta5) The version of the write-only value. The write-only value is re-sent to the server only when this argument changes, so it must be changed whenever `value_wo` changes. This parameter must be specified together with `value_wo`.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 
 ## Attributes Reference

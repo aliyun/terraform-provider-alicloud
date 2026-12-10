@@ -389,7 +389,7 @@ The sticky_session_config supports the following:
 
 The uch_config supports the following:
 
-* `type` - (Optional, String, Available since v1.242.0) The parameter type. Only QueryString can be filled.
+* `type` - (Optional, String, Available since v1.242.0) The parameter type. Only QueryString can be filled. Valid values: `QueryString`.
 * `value` - (Optional, String, Available since v1.242.0) Consistency hash parameter value
 
 ## Attributes Reference

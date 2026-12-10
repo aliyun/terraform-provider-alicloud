@@ -75,7 +75,7 @@ The following arguments are supported:
   - BOOLEAN
   - DOUBLE
   - TIMESTAMP
-* `comment` - (Optional, String) Comment of the datahub topic. It cannot be longer than 255 characters.
+* `comment` - (Optional, String) Comment of the datahub topic. It cannot be longer than 255 characters. Default Value: `topic added by terraform`.
 
 **Notes:** Currently `life_cycle` can not be modified and it will be supported in the next future.
 

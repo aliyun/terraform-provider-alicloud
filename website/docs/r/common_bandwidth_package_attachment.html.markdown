@@ -70,7 +70,7 @@ You can specify up to 50 EIP IDs. Separate multiple IDs with commas (,).
 
 -> **NOTE:** If both `EipAddress` and `AllocationId` are specified, you can specify up to 50 EIP IDs for `AllocationId`, and specify up to 50 EIPs for `EipAddress`.
 
-* `ip_type` - (Optional, String) The type of IP address. Set the value to `EIP` to associate EIPs with the Internet Shared Bandwidth instance.
+* `ip_type` - (Optional, String) The type of IP address. Set the value to `EIP` to associate EIPs with the Internet Shared Bandwidth instance. Valid values: `EIP`.
 
 ## Attributes Reference
 

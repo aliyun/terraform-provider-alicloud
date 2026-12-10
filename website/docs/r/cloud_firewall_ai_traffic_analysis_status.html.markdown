@@ -51,7 +51,7 @@ Terraform cannot destroy resource `alicloud_cloud_firewall_ai_traffic_analysis_s
 
 The following arguments are supported:
 
-* `status` - (Optional, Computed, String) Status
+* `status` - (Optional, Computed, String) Status. Valid values: `Open`, `Close`.
 
 ## Attributes Reference
 

@@ -49,7 +49,7 @@ The following arguments are supported:
 
 * `tid` - (Optional, Int) The tenant ID.
 * `uid` - (Required, ForceNew, String) The Alibaba Cloud unique ID (UID) of the user to add.
-* `status` - (Optional, String) The state of DMS Enterprise User. Valid values: `NORMAL`, `DISABLE`.
+* `status` - (Optional, String) The state of DMS Enterprise User. Valid values: `NORMAL`, `DISABLE`. Default Value: `NORMAL`.
 * `role_names` - (Optional, Set) The roles that the user plays.
 * `nick_name` - (Optional, Deprecated, String) It has been deprecated from 1.100.0 and use `user_name` instead.
 * `user_name` - (Optional, Computed, String, Available in 1.100.0+) The nickname of the user.

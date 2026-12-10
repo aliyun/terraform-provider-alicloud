@@ -109,7 +109,7 @@ The following arguments are supported:
 * `description` - (Optional, String) Description of instance launch template version 1. It can be [2, 256] characters in length. It cannot start with "http://" or "https://". The default value is null.
 * `host_name` - (Optional, String) Instance host name. It cannot start or end with a period (.) or a hyphen (-) and it cannot have two or more consecutive periods (.) or hyphens (-). For Windows: The host name can be [2, 15] characters in length. It can contain A-Z, a-z, numbers, periods (.), and hyphens (-). It cannot only contain numbers. For other operating systems: The host name can be [2, 64] characters in length. It can be segments separated by periods (.). It can contain A-Z, a-z, numbers, and hyphens (-).
 * `image_id` - (Optional, String) Image ID.
-* `image_owner_alias` - (Optional, String) The image owner alias. Valid values: `system`, `self`, `others`, `marketplace`.
+* `image_owner_alias` - (Optional, String) The image owner alias. Valid values: `system`, `self`, `others`, `marketplace`. Default Value: `""`.
 * `instance_name` - (Optional, String) The name of the instance. The name is a string of 2 to 128 characters. It must begin with an English or a Chinese character. It can contain A-Z, a-z, Chinese characters, numbers, periods (.), colons (:), underscores (_), and hyphens (-).
 * `instance_charge_type` - (Optional, String) Billing methods. Optional values:
   - PrePaid: Monthly, or annual subscription. Make sure that your registered credit card is invalid or you have insufficient balance in your PayPal account. Otherwise, InvalidPayMethod error may occur.
@@ -120,7 +120,7 @@ The following arguments are supported:
 * `auto_release_time` - (Optional, String) Instance auto release time. The time is presented using the ISO8601 standard and in UTC time. The format is YYYY-MM-DDTHH:MM:SSZ.
 * `auto_renew` - (Optional, ForceNew, Computed, Bool) Whether to enable auto-renewal for the instance.
 * `auto_renew_period` - (Optional, ForceNew, Computed, Int) The auto-renewal period of the instance.
-* `internet_charge_type` - (Optional, String) Internet bandwidth billing method. Optional values: `PayByTraffic` | `PayByBandwidth`.
+* `internet_charge_type` - (Optional, String) Internet bandwidth billing method. Optional values: `PayByTraffic` | `PayByBandwidth`. Valid values: `PayByBandwidth`, `PayByTraffic`.
 * `internet_max_bandwidth_in` - (Optional, Computed, Int) The maximum inbound bandwidth from the Internet network, measured in Mbit/s. Value range: [1, 200].
 * `internet_max_bandwidth_out` - (Optional, Int) Maximum outbound bandwidth from the Internet, its unit of measurement is Mbit/s. Value range: [0, 100].
 * `io_optimized` - (Optional, String) Whether it is an I/O-optimized instance or not. Optional values:
@@ -129,14 +129,14 @@ The following arguments are supported:
 * `key_pair_name` - (Optional, String) The name of the key pair.
   - Ignore this parameter for Windows instances. It is null by default. Even if you enter this parameter, only the Password content is used.
   - The password logon method for Linux instances is set to forbidden upon initialization.
-* `network_type` - (Optional, String) Network type of the instance. Value options: `classic` | `vpc`.
+* `network_type` - (Optional, String) Network type of the instance. Value options: `classic` | `vpc`. Valid values: `classic`, `vpc`.
 * `password_inherit` - (Optional, Bool) Whether to use the password inherited from the image.
 * `period` - (Optional, ForceNew, Computed, Int) The purchase duration of the instance.
 * `period_unit` - (Optional, ForceNew, Computed, String) The unit of the purchase duration.
 * `private_ip_address` - (Optional, String) The private IP address of the instance.
 * `ram_role_name` - (Optional, String) The RAM role name of the instance. You can use the RAM API ListRoles to query instance RAM role names.
 * `resource_group_id` - (Optional, String) The ID of the resource group to which the resource belongs.
-* `security_enhancement_strategy` - (Optional, String) Whether or not to activate the security enhancement feature and install network security software free of charge. Optional values: Active | Deactive.
+* `security_enhancement_strategy` - (Optional, String) Whether or not to activate the security enhancement feature and install network security software free of charge. Optional values: Active | Deactive. Valid values: `Active`, `Deactive`.
 * `security_group_id` - (Optional, String) The security group ID.
 * `security_group_ids` - (Optional, List) The list of security group IDs.
 * `spot_duration` - (Optional, String) The protection period of the preemptible instance. Valid values: `0`, `1`, `2`, `3`, `4`, `5`, `6`. Default to `1`.
@@ -145,12 +145,12 @@ The following arguments are supported:
   - NoSpot: Normal Pay-As-You-Go instance.
   - SpotWithPriceLimit: Sets the maximum price for a spot instance.
   - SpotAsPriceGo: The system automatically calculates the price. The maximum value is the Pay-As-You-Go price.
-* `system_disk_category` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0. New field `system_disk` instead.
-* `system_disk_description` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0. New field `system_disk` instead.
+* `system_disk_category` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0. New field `system_disk` instead. Valid values: `all`, `cloud`, `ephemeral_ssd`, `cloud_essd`, `cloud_efficiency`, `cloud_ssd`, `local_disk`. This parameter conflicts with `system_disk`.
+* `system_disk_description` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0. New field `system_disk` instead. This parameter conflicts with `system_disk`.
 * `system_disk_name` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0. New field `system_disk` instead.
-* `system_disk_size` - (Optional, Deprecated, Int) It has been deprecated from version 1.120.0. New field `system_disk` instead.
-* `userdata` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0. New field `user_data` instead.
-* `user_data` - (Optional, Computed, String) User data of the instance, which is Base64-encoded. Size of the raw data cannot exceed 16 KB.
+* `system_disk_size` - (Optional, Deprecated, Int) It has been deprecated from version 1.120.0. New field `system_disk` instead. This parameter conflicts with `system_disk`.
+* `userdata` - (Optional, Deprecated, String) It has been deprecated from version 1.120.0. New field `user_data` instead. This parameter conflicts with `user_data`.
+* `user_data` - (Optional, Computed, String) User data of the instance, which is Base64-encoded. Size of the raw data cannot exceed 16 KB. This parameter conflicts with `userdata`.
 * `vswitch_id` - (Optional, String) When creating a VPC-Connected instance, you must specify its VSwitch ID.
 * `version_description` - (Optional, String) The description of the launch template version.
 * `vpc_id` - (Optional, Computed, String) The VPC ID.

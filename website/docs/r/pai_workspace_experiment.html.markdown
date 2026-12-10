@@ -55,7 +55,7 @@ resource "alicloud_pai_workspace_experiment" "default" {
 
 The following arguments are supported:
 
-* `accessibility` - (Optional, Computed, String) Experimental Visibility
+* `accessibility` - (Optional, Computed, String) Experimental Visibility. Valid values: `PRIVATE`, `PUBLIC`.
 * `artifact_uri` - (Required, ForceNew, String) ArtifactUri is default OSS storage path of the output of trials in the experiment
 * `experiment_name` - (Required, String) Name is the name of the experiment, unique in a namespace
 * `labels` - (Optional, Set, Available since v2.1.0) Labels are tags of the experiment. See [`labels`](#labels) below.

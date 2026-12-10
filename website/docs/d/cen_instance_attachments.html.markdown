@@ -32,7 +32,7 @@ The following arguments are supported:
 * `instance_id` - (Required, String) The ID of the CEN instance.
 * `child_instance_region_id` - (Optional, String) The region to which the network to be queried belongs.
 * `child_instance_type` - (Optional, String) The type of the associated network. Valid values: `VPC`, `VBR` and `CCN`.
-* `status` - (Optional, String) The status of the Cen Child Instance Attachment. Valid value: `Attaching`, `Attached` and `Aetaching`.
+* `status` - (Optional, String) The status of the Cen Child Instance Attachment. Valid value: `Attaching`, `Attached` and `Aetaching`. Valid values: `Aetaching`, `Attached`, `Attaching`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

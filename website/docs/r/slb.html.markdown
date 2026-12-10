@@ -85,12 +85,12 @@ Terraform will autogenerate a name beginning with `tf-lb`.
   values are `PayByBandwidth`, `PayByTraffic`. If this value is "PayByBandwidth", then argument "internet" must be "true". Default is "PayByTraffic". If load balancer launched in VPC, this value must be "PayByTraffic".
   Before version 1.10.1, the valid values are "paybybandwidth" and "paybytraffic".
 * `bandwidth` - (Optional, Int) Valid
-  value is between 1 and 1000, If argument "internet_charge_type" is "paybytraffic", then this value will be ignore.
+  value is between 1 and 1000, If argument "internet_charge_type" is "paybytraffic", then this value will be ignore. Default Value: `1`.
 * `vswitch_id` - (Optional, ForceNew, String) The vSwitch ID to launch in. If `address_type` is internet, it will be ignore.
 * `vpc_id` - (Computed, String, Optional, ForceNew, Available since v2.4.0) The ID of the VPC to which the SLB instance belongs. If specified, it must be the VPC that `vswitch_id` belongs to. If not specified, Terraform uses the VPC of `vswitch_id` for a VPC SLB instance. This value is read back from the API and is empty for classic network instances.
 * `specification` - (Optional, Deprecated from v1.123.1, String) The specification of the Server Load Balancer instance. If it is left empty, the instance is a Shared-Performance instance.
  Launching "[Performance-guaranteed](https://www.alibabacloud.com/help/en/slb/product-overview/announcements-and-updates)" instance, it is must be specified and it valid values are: "slb.s1.small", "slb.s2.small", "slb.s2.medium",
- "slb.s3.small", "slb.s3.medium", "slb.s3.large" and "slb.s4.large".
+ "slb.s3.small", "slb.s3.medium", "slb.s3.large" and "slb.s4.large". This parameter conflicts with `load_balancer_spec`.
 * `tags` - (Optional, Computed, Map) A mapping of tags to assign to the resource. The `tags` can have a maximum of 10 tag for every load balancer instance.
 * `instance_charge_type` - (Optional, Computed, String, Available since v1.34.0) The billing method of the load balancer. Valid values are "PrePaid" and "PostPaid". Default to `PostPaid`.
 * `period` - (Optional, Int, Available since v1.34.0) The duration that you will buy the resource, in month. It is valid when `instance_charge_type` is `PrePaid`. Valid values: `1-9`, `12`, `24`, `36`.
@@ -98,11 +98,11 @@ Terraform will autogenerate a name beginning with `tf-lb`.
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
 * `master_zone_id` - (Optional, ForceNew, Computed, String, Available since v1.36.0) The primary zone ID of the SLB instance. If not specified, the system will be randomly assigned. You can query the primary and standby zones in a region by calling the DescribeZone API.
 * `slave_zone_id` - (Optional, ForceNew, Computed, String, Available since v1.36.0) The standby zone ID of the SLB instance. If not specified, the system will be randomly assigned. You can query the primary and standby zones in a region by calling the DescribeZone API.
-* `delete_protection` - (Optional, String, Available since v1.51.0) Whether enable the deletion protection or not. on: Enable deletion protection. off: Disable deletion protection. Default to `off`. Only postpaid instance support this function.
-* `address_ip_version` - (Optional, ForceNew, String, Available since v1.55.2) The IP version of the SLB instance to be created, which can be set to ipv4 or ipv6 . Default to `ipv4`. Now, only internet instance support ipv6 address.
+* `delete_protection` - (Optional, String, Available since v1.51.0) Whether enable the deletion protection or not. on: Enable deletion protection. off: Disable deletion protection. Default to `off`. Only postpaid instance support this function. Valid values: `off`, `on`.
+* `address_ip_version` - (Optional, ForceNew, String, Available since v1.55.2) The IP version of the SLB instance to be created, which can be set to ipv4 or ipv6 . Default to `ipv4`. Now, only internet instance support ipv6 address. Valid values: `ipv4`, `ipv6`.
 * `address` - (Optional, ForceNew, Computed, String, Available since v1.55.2) Specify the IP address of the private network for the SLB instance, which must be in the destination CIDR block of the correspond ing switch.
 * `resource_group_id` - (Optional, ForceNew, Computed, String, Available since v1.55.3) The Id of resource group which the SLB belongs.
-* `load_balancer_spec` - (Optional, Computed, String) The specification of the Server Load Balancer instance. If it is left empty, the instance is a Shared-Performance instance. Launching "Performance-guaranteed" instance, it must be specified. Valid values: `slb.s1.small`, `slb.s2.small`, `slb.s2.medium`.
+* `load_balancer_spec` - (Optional, Computed, String) The specification of the Server Load Balancer instance. If it is left empty, the instance is a Shared-Performance instance. Launching "Performance-guaranteed" instance, it must be specified. Valid values: `slb.s1.small`, `slb.s2.small`, `slb.s2.medium`. This parameter conflicts with `specification`.
 * `modification_protection_reason` - (Optional, String) The reason of modification protection. It's effective when `modification_protection_status` is `ConsoleProtection`.
 * `modification_protection_status` - (Optional, Computed, String) The status of modification protection. Valid values: `ConsoleProtection` and `NonProtection`. Default value: `NonProtection`.
 * `payment_type` - (Optional, Computed, String) The billing method of the load balancer. Valid values are `PayAsYouGo` and `Subscription`. Default to `PayAsYouGo`.

@@ -97,11 +97,11 @@ Value:
 -> **NOTE:** This parameter only applies during resource creation, update or deletion. If modified in isolation without other property changes, Terraform will not trigger any action.
 
 * `file_system_id` - (Required, ForceNew, String) The ID of the file system.
-* `protocol_spec` - (Required, ForceNew, String) The specification of the protocol machine cluster.
+* `protocol_spec` - (Required, ForceNew, String) The specification of the protocol machine cluster. Valid values: `General`, `CL1`, `CL2`.
   - Value range: General、CL1、CL2
   - Default value: `General`
 * `protocol_throughput` - (Optional, ForceNew, Computed, Int) The throughput of the protocol service. Unit: MB/s.
-* `protocol_type` - (Required, ForceNew, String) The protocol type supported by the protocol service.
+* `protocol_type` - (Required, ForceNew, String) The protocol type supported by the protocol service. Valid values: `NFS`.
 
 Value range:
 

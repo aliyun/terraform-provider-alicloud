@@ -26,7 +26,7 @@ data "alicloud_polardb_gateway_budget_policies" "example" {
 
 * `gateway_id` - (Required, String, Available since v2.1.0) The ID of the PolarDB AI gateway.
 * `ids` - (Optional, List, Available since v2.1.0) A list of budget policy IDs.
-* `status` - (Optional, String, Available since v2.1.0) The policy status.
+* `status` - (Optional, String, Available since v2.1.0) The policy status. Valid values: `Enabled`, `Disabled`, `Disenabled`.
 * `budget_dimension_type` - (Optional, String, Available since v2.1.0) The policy dimension. Valid values: `ConsumerGroup`, `Consumer`.
 * `budget_dimension_ref_id` - (Optional, String, Available since v2.1.0) The consumer group or consumer ID.
 * `scope_ref_name` - (Optional, String, Available since v2.1.0) The dimension object name.

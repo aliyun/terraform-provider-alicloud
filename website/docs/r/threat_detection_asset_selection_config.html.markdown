@@ -54,7 +54,7 @@ Terraform cannot destroy resource `alicloud_threat_detection_asset_selection_con
 The following arguments are supported:
 
 * `business_type` - (Required, ForceNew, String) The first ID of the resource
-* `platform` - (Optional, ForceNew, String) The operating system type.
+* `platform` - (Optional, ForceNew, String) The operating system type. Valid values: `all`.
 * `target_type` - (Required, ForceNew, String) Target object type.
 
 ## Attributes Reference

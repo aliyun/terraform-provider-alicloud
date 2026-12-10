@@ -34,8 +34,8 @@ The following arguments are supported:
 
 * `domain_name` - (Required, String) The domain name associated to the records.
 * `type` - (Optional, String) Record type. Valid values: `A`, `NS`, `MX`, `TXT`, `CNAME`, `SRV`, `AAAA`, `CAA`, `REDIRECT_URL`, `FORWORD_URL`.
-* `line` - (Optional, String) ISP line. For checking all resolution lines enumeration please visit [Alibaba Cloud DNS doc](https://www.alibabacloud.com/help/en/dns/resolve-line-enumeration)
-* `status` - (Optional, String) Record status. Valid values: `ENABLE` and `DISABLE`.
+* `line` - (Optional, String) ISP line. For checking all resolution lines enumeration please visit [Alibaba Cloud DNS doc](https://www.alibabacloud.com/help/en/dns/resolve-line-enumeration) Default Value: `default`.
+* `status` - (Optional, String) Record status. Valid values: `ENABLE` and `DISABLE`. Default Value: `ENABLE`.
 * `ids` - (Optional, Computed, List) A list of record IDs.
 * `direction` - (Optional, String) Sorting direction. Valid values: `DESC`,`ASC`. Default to `AESC`.
 * `group_id` - (Optional, Int) Domain name group ID.

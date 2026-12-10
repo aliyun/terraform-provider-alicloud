@@ -144,7 +144,7 @@ resource "alicloud_ram_role" "role" {
 
 The following arguments are supported:
 
-* `version` - (Optional, String) Version of the RAM policy document. Valid value is `1`. Default value is `1`.
+* `version` - (Optional, String) Version of the RAM policy document. Valid value is `1`. Default value is `1`. Valid values: `1`.
 * `statement` - (Optional) Statement of the RAM policy document. See the following `Block statement`. See [`statement`](#statement) below.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

@@ -48,7 +48,7 @@ resource "alicloud_ecs_image_component" "example" {
 
 The following arguments are supported:
 
-* `component_type` - (Optional, ForceNew, Computed, String) The component type. Supports mirrored build components and test components.
+* `component_type` - (Optional, ForceNew, Computed, String) The component type. Supports mirrored build components and test components. Valid values: `Build`, `Test`.
 
   Value range:
   - Build
@@ -68,7 +68,7 @@ The following arguments are supported:
   -> **NOTE:**  When `Name` is not set, the `ImageComponentId` return value is used by default.
 
 * `resource_group_id` - (Optional, Computed, String) The ID of the enterprise resource group to which the created image component belongs.
-* `system_type` - (Optional, ForceNew, Computed, String) The operating system supported by the component.
+* `system_type` - (Optional, ForceNew, Computed, String) The operating system supported by the component. Valid values: `Linux`, `Windows`.
 
   Value range:
   - Linux

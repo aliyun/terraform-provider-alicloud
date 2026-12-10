@@ -39,7 +39,7 @@ The following arguments are supported:
 * `db_type` - (Optional, String) Database type. Options are `MySQL`, `PostgreSQL`, `Oracle`. If `db_type` is set, `db_version` also needs to be set.
 * `db_version` - (Optional, String) Database version required by the user. Value options can refer to the latest docs [detail info](https://www.alibabacloud.com/help/doc-detail/98169.htm) `DBVersion`. If `db_version` is set, `db_type` also needs to be set.
 * `db_node_class` - (Optional, String) The PolarDB node class type by the user.
-* `category` - (Optional, String) The PolarDB node cluster series.
+* `category` - (Optional, String) The PolarDB node cluster series. Valid values: `Normal`, `Basic`, `ArchiveNormal`, `NormalMultimaster`, `SENormal`.
 * `region_id` - (Optional, String) The Region to launch the PolarDB cluster.
 * `zone_id` - (Optional, String) The Zone to launch the PolarDB cluster.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform apply`).

@@ -61,7 +61,7 @@ resource "alicloud_ens_network_route_table" "default" {
 The following arguments are supported:
 
 * `network_id` - (Required, ForceNew, String) The network ID.
-* `associate_type` - (Required, ForceNew, String) The binding type of the created routing table. Value: `Gateway`.
+* `associate_type` - (Required, ForceNew, String) The binding type of the created routing table. Value: `Gateway`. Valid values: `Gateway`.
 * `route_table_name` - (Optional, String) The name of the routing table. The length is 1 to 128 characters, but it cannot start with `http://` or `https://`.
 * `description` - (Optional, String) The description of the routing table. The length is 1 to 256 characters, but it cannot start with `http://` or `https://`.
 

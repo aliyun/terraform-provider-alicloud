@@ -56,8 +56,8 @@ resource "alicloud_gpdb_elastic_instance" "adb_pg_instance" {
 
 The following arguments are supported:
 
-* `engine` - (Required, ForceNew, String) Database engine: `gpdb`.
-* `engine_version` - (Required, ForceNew, String) Database version. Valid value is `6.0`.
+* `engine` - (Required, ForceNew, String) Database engine: `gpdb`. Valid values: `gpdb`.
+* `engine_version` - (Required, ForceNew, String) Database version. Valid value is `6.0`. Valid values: `6.0`.
 * `seg_storage_type` - (Required, ForceNew, String) The disk type of segment nodes. Valid values: `cloud_essd`, `cloud_efficiency`.
 * `seg_node_num` - (Required, ForceNew, Int) The number of segment nodes. Minimum is `4`, max is `256`, step is `4`.
 * `storage_size` - (Required, ForceNew, Int) The storage capacity of per segment node. Unit: GB. Minimum is `50`, max is `4000`, step is `50`.
@@ -66,7 +66,7 @@ The following arguments are supported:
   * When `db_instance_category` is `Basic`, Valid values: `2C8G`, `4C16G`, `8C32G`, `16C64G`.
 * `db_instance_category` - (Optional, ForceNew, Computed, String, Available since v1.158.0) The edition of the instance. Valid values: `Basic`, `HighAvailability`. Default value: `HighAvailability`.
 * `db_instance_description` - (Optional, String) The description of ADB PG instance. It is a string of 2 to 256 characters.
-* `instance_network_type` - (Optional, ForceNew, String) The network type of ADB PG instance. Only `VPC` supported now.
+* `instance_network_type` - (Optional, ForceNew, String) The network type of ADB PG instance. Only `VPC` supported now. Default Value: `VPC`. Valid values: `VPC`.
 * `payment_type` - (Optional, ForceNew, String) Valid values are `PayAsYouGo`, `Subscription`. Default to `PayAsYouGo`.
 * `payment_duration_unit` - (Optional, String) The unit of the subscription period. Valid values: `Month`, `Year`. It is valid when `payment_type` is `Subscription`.
 

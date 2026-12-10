@@ -173,7 +173,7 @@ The following arguments are supported:
   -> **NOTE:** From version 1.243.0, the default value `PostPaid` will be removed.
 
 * `resource_group_id` - (Optional, Computed, String, Available since v1.57.0, Modifiable in 1.115.0) The Id of resource group which the instance belongs.
-* `period_unit` - (Optional, String) The duration unit that you will buy the resource. It is valid when `instance_charge_type` is `PrePaid`. Valid value: `Week`, `Month`. Default to `Month`.
+* `period_unit` - (Optional, String) The duration unit that you will buy the resource. It is valid when `instance_charge_type` is `PrePaid`. Valid value: `Week`, `Month`. Default to `Month`. Valid values: `Week`, `Month`.
 * `period` - (Optional, Computed, Int) The duration that you will buy the resource, in month. It is valid and required when `instance_charge_type` is `PrePaid`. Valid values:
   - [1-9, 12, 24, 36, 48, 60] when `period_unit` in "Month"
   - [1-3] when `period_unit` in "Week"
@@ -206,7 +206,7 @@ The following arguments are supported:
   -> **NOTE:** When modifying `key_name`, if the instance status is `Running`, the ECS instance will be rebooted; If the instance status is `Stopped`, the ECS instance status will be changed to `Running`.
 
   -> **NOTE:** From version 1.268.0, `key_name` can be modified. If you want to use `key_name`, We recommend you to use the resource [alicloud_ecs_key_pair_attachment](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ecs_key_pair_attachment).
-* `include_data_disks` - (Optional, Bool) Whether to change instance disks charge type when changing instance charge type.
+* `include_data_disks` - (Optional, Bool) Whether to change instance disks charge type when changing instance charge type. Default Value: `true`.
 * `dry_run` - (Optional, Bool) Specifies whether to send a dry-run request. Default to `false`.
   - true: Only a dry-run request is sent and no instance is created. The system checks whether the required parameters are set, and validates the request format, service permissions, and available ECS instances. If the validation fails, the corresponding error code is returned. If the validation succeeds, the `DryRunOperation` error code is returned.
   - false: A request is sent. If the validation succeeds, the instance is created.
@@ -230,7 +230,7 @@ The following arguments are supported:
 
   -> **NOTE:** `deletion_protection` is valid only when `instance_charge_type` is set to `PostPaid`.
 * `force_delete` - (Optional, Bool, Available since v1.18.0) If it is true, the `PrePaid` instance will be change to `PostPaid` and then deleted forcibly.
-  However, because of changing instance charge type has CPU core count quota limitation, so strongly recommand that "Don't modify instance charge type frequentlly in one month".
+  However, because of changing instance charge type has CPU core count quota limitation, so strongly recommand that "Don't modify instance charge type frequentlly in one month". Default Value: `false`.
 * `auto_release_time` - (Optional, String, Available since v1.70.0) The automatic release time of the `PostPaid` instance.
   The time follows the ISO 8601 standard and is in UTC time. Format: yyyy-MM-ddTHH:mm:ssZ. It must be at least half an hour later than the current time and less than 3 years since the current time.
   Setting it to null can cancel automatic release feature, and the ECS instance will not be released automatically.

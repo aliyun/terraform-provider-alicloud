@@ -36,10 +36,10 @@ The following arguments are supported:
 
 * `cen_id` - (Required, String) The ID of the CEN instance.
 * `ids` - (Optional, Computed, List) A list of CEN route map IDs. Each item formats as `<cen_id>:<route_map_id>`.
-* `status` - (Optional, String) The status of the route map, including `Creating`, `Active` and `Deleting`.
+* `status` - (Optional, String) The status of the route map, including `Creating`, `Active` and `Deleting`. Valid values: `Active`, `Creating`, `Deleting`.
 * `description_regex` - (Optional, String) A regex string to filter CEN route map by description.
 * `cen_region_id` - (Optional, String) The ID of the region to which the CEN instance belongs.
-* `transmit_direction` - (Optional, String) The direction in which the route map is applied, including `RegionIn` and `RegionOut`.
+* `transmit_direction` - (Optional, String) The direction in which the route map is applied, including `RegionIn` and `RegionOut`. Valid values: `RegionIn`, `RegionOut`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -82,7 +82,7 @@ The following arguments are supported:
   - `static`: Static mode.
   - `dynamic`: Dynamic mode.
 * `rule` - (Optional, String) The rule execution order prioritizes lower numerical values. It is only applicable when setting or modifying the order of individual rule configurations.
-* `rule_enable` - (Optional, String) Rule switch. When adding global configuration, this parameter does not need to be set. Value range:
+* `rule_enable` - (Optional, String) Rule switch. When adding global configuration, this parameter does not need to be set. Value range: Valid values: `on`, `off`.
 ‒ on: open.
 ‒ off: close.
 * `rule_name` - (Optional, String) Rule name. When adding global configuration, this parameter does not need to be set.

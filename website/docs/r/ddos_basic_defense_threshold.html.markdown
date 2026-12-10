@@ -51,7 +51,7 @@ resource "alicloud_ddos_basic_defense_threshold" "default" {
 
 The following arguments are supported:
 
-* `instance_type` - (Required, ForceNew, String) The instance type of the public IP address asset. Value: `ecs`,`slb`,`eip`.
+* `instance_type` - (Required, ForceNew, String) The instance type of the public IP address asset. Value: `ecs`,`slb`,`eip`. Valid values: `ecs`, `slb`, `eip`.
 * `instance_id` - (Required, ForceNew, String) The ID of the instance.
 * `ddos_type` - (Required, ForceNew, String) The type of the threshold to query. Valid values: `defense`.
   -`defense` - scrubbing threshold.

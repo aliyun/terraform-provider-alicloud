@@ -57,7 +57,7 @@ The following arguments are supported:
 * `dedicated_host_type` - (Optional, String) The type of the dedicated host.
 * `operation_locks` - (Optional, Available since v1.123.1) The reason why the dedicated host resource is locked. See [`operation_locks`](#operation_locks) below.
 * `resource_group_id` - (Optional, String) The ID of the resource group to which the ECS Dedicated Host belongs.
-* `status` - (Optional, String) The status of the ECS Dedicated Host. Valid Value: `Available`, `Creating`, `PermanentFailure`, `Released`, `UnderAssessment`.
+* `status` - (Optional, String) The status of the ECS Dedicated Host. Valid Value: `Available`, `Creating`, `PermanentFailure`, `Released`, `UnderAssessment`. Valid values: `Available`, `Creating`, `PermanentFailure`, `Released`, `UnderAssessment`.
 * `zone_id` - (Optional, String) The zone ID of the ECS Dedicated Host.
 * `tags` - (Optional, ForceNew, Map) A mapping of tags to assign to the resource.
 * `output_file` - (Optional, String) Save the result to the file.

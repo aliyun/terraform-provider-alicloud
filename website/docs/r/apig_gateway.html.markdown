@@ -176,7 +176,7 @@ The vpc supports the following:
 
 The zone_config supports the following:
 
-* `select_option` - (Required, String) Zone selection option.
+* `select_option` - (Required, String) Zone selection option. Valid values: `Auto`, `Manual`.
 
 ---
 

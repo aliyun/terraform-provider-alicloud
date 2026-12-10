@@ -188,17 +188,17 @@ resource "alicloud_emrv2_cluster" "default" {
 The following arguments are supported:
 
 * `resource_group_id` - (Optional, Computed, String) The Id of resource group which the emr-cluster belongs.
-* `payment_type` - (Optional, Computed, String) Payment Type for this cluster. Supported value: PayAsYouGo or Subscription.
+* `payment_type` - (Optional, Computed, String) Payment Type for this cluster. Supported value: PayAsYouGo or Subscription. Valid values: `PayAsYouGo`, `Subscription`.
 
   -> **NOTE:** From version 1.227.0, `payment_type` can be modified.
 * `subscription_config` - (Optional) The detail configuration of subscription payment type. See [`subscription_config`](#subscription_config) below.
-* `cluster_type` - (Required, ForceNew, String) EMR Cluster Type, e.g. DATALAKE, OLAP, DATAFLOW, DATASERVING, CUSTOM etc. You can find all valid EMR cluster type in emr web console.
+* `cluster_type` - (Required, ForceNew, String) EMR Cluster Type, e.g. DATALAKE, OLAP, DATAFLOW, DATASERVING, CUSTOM etc. You can find all valid EMR cluster type in emr web console. Valid values: `DATALAKE`, `OLAP`, `DATAFLOW`, `DATASERVING`, `CUSTOM`.
 * `release_version` - (Required, ForceNew, String) EMR Version, e.g. EMR-5.10.0. You can find the all valid EMR Version in emr web console.
 * `cluster_name` - (Required, String) The name of emr cluster. The name length must be less than 64. Supported characters: chinese character, english character, number, "-", "_".
-* `deploy_mode` - (Optional, ForceNew, Computed, String) The deploy mode of EMR cluster. Supported value: NORMAL or HA.
+* `deploy_mode` - (Optional, ForceNew, Computed, String) The deploy mode of EMR cluster. Supported value: NORMAL or HA. Valid values: `NORMAL`, `HA`.
 * `log_collect_strategy` - (Optional, Computed, String, Available since v1.219.0) The log collect strategy of EMR cluster.
 * `deletion_protection` - (Optional, Bool, Available since v1.236.0) The deletion protection of EMR cluster.
-* `security_mode` - (Optional, Computed, String) The security mode of EMR cluster. Supported value: NORMAL or KERBEROS.
+* `security_mode` - (Optional, Computed, String) The security mode of EMR cluster. Supported value: NORMAL or KERBEROS. Valid values: `NORMAL`, `KERBEROS`.
 * `applications` - (Required, ForceNew, Set) The applications of EMR cluster to be installed, e.g. HADOOP-COMMON, HDFS, YARN, HIVE, SPARK2, SPARK3, ZOOKEEPER etc. You can find all valid applications in emr web console.
 * `application_configs` - (Optional) The application configurations of EMR cluster. See [`application_configs`](#application_configs) below.
 * `node_attributes` - (Required, ForceNew) The node attributes of ecs instances which the emr-cluster belongs. See [`node_attributes`](#node_attributes) below.
@@ -214,11 +214,11 @@ The following arguments are supported:
 
 The `subscription_config` block supports the following:
 
-* `payment_duration_unit` - (Required, String) If paymentType is Subscription, this should be specified. Supported value: Month or Year.
+* `payment_duration_unit` - (Required, String) If paymentType is Subscription, this should be specified. Supported value: Month or Year. Valid values: `Month`, `Year`.
 * `payment_duration` - (Required, Int) If paymentType is Subscription, this should be specified. Supported value: 1、2、3、4、5、6、7、8、9、12、24、36、48.
 * `auto_renew` - (Optional, Bool) Auto renew for prepaid, ’true’ or ‘false’ . Default value: `false`.
 * `auto_pay_order` - (Optional, Bool, Available since v1.219.0) Auto pay order for payment type of subscription, ’true’ or ‘false’ .  Default value is ’true’.
-* `auto_renew_duration_unit` - (Optional, String) If paymentType is Subscription, this should be specified. Supported value: Month or Year.
+* `auto_renew_duration_unit` - (Optional, String) If paymentType is Subscription, this should be specified. Supported value: Month or Year. Valid values: `Month`, `Year`.
 * `auto_renew_duration` - (Optional, Int) If paymentType is Subscription, this should be specified. Supported value: 1、2、3、4、5、6、7、8、9、12、24、36、48.
 
 ---
@@ -231,7 +231,7 @@ The `application_configs` block supports the following:
 * `config_file_name` - (Required, String) The configuration file name of application installed.
 * `config_item_key` - (Required, String) The configuration item key of application installed.
 * `config_item_value` - (Required, String) The configuration item value of application installed.
-* `config_scope` - (Optional, String) The configuration scope of emr cluster. Supported value: CLUSTER or NODEGROUP.
+* `config_scope` - (Optional, String) The configuration scope of emr cluster. Valid values: `CLUSTER`, `NODE_GROUP`.
 * `config_description` - (Optional, String) The configuration description of application installed.
 * `node_group_name` - (Optional, String) The configuration effected which node group name of emr cluster.
 * `node_group_id` - (Optional, String) The configuration effected which node group id of emr cluster.
@@ -258,7 +258,7 @@ The `node_attributes` block supports the following:
 
 The node_groups mapping supports the following:
 
-* `node_group_type` - (Required, String) The node group type of emr cluster, supported value: MASTER, CORE or TASK. Node group type of GATEWAY is available since v1.219.0. Node group type of MASTER-EXTEND is available since v1.243.0.
+* `node_group_type` - (Required, String) The node group type of emr cluster, supported value: MASTER, CORE or TASK. Node group type of GATEWAY is available since v1.219.0. Node group type of MASTER-EXTEND is available since v1.243.0. Valid values: `MASTER`, `CORE`, `TASK`, `GATEWAY`, `MASTER-EXTEND`.
 * `node_group_name` - (Required, String) The node group name of emr cluster.
 * `payment_type` - (Optional, Computed, String) Payment Type for this cluster. Supported value: PayAsYouGo or Subscription.
 * `subscription_config` - (Optional) The detail configuration of subscription payment type. See [`subscription_config`](#node_groups-subscription_config) below.
@@ -285,12 +285,12 @@ The node_groups mapping supports the following:
 * `cost_optimized_config` - (Optional) The detail cost optimized configuration of emr cluster. See [`cost_optimized_config`](#node_groups-cost_optimized_config) below.
 
   -> **NOTE:** From version 1.236.0, `cost_optimized_config` can be modified.
-* `deployment_set_strategy` - (Optional, Computed, String, Available since v1.219.0) Deployment set strategy for this cluster node group. Supported value: NONE, CLUSTER or NODE_GROUP.
+* `deployment_set_strategy` - (Optional, Computed, String, Available since v1.219.0) Deployment set strategy for this cluster node group. Supported value: NONE, CLUSTER or NODE_GROUP. Valid values: `NONE`, `CLUSTER`, `NODE_GROUP`.
 
   -> **NOTE:** From version 1.236.0, `deployment_set_strategy` can be modified.
 * `auto_scaling_policy` - (Optional, Available since v1.227.0) The node group auto scaling policy for emr cluster. See [`auto_scaling_policy`](#node_groups-auto_scaling_policy) below.
 * `ack_config` - (Optional, Available since v1.236.0) The node group of ack configuration for emr cluster to deploying on kubernetes. See [`ack_config`](#node_groups-ack_config) below.
-* `node_resize_strategy` - (Optional, Computed, String, Available since v1.219.0) Node resize strategy for this cluster node group. Supported value: PRIORITY, COST_OPTIMIZED.
+* `node_resize_strategy` - (Optional, Computed, String, Available since v1.219.0) Node resize strategy for this cluster node group. Supported value: PRIORITY, COST_OPTIMIZED. Valid values: `PRIORITY`, `COST_OPTIMIZED`.
 
 ---
 
@@ -517,7 +517,7 @@ The time_constraints mapping supports the following:
 The conditions mapping supports the following:
 
 * `metric_name` - (Required, String) The metric name for this scaling rule specific metrics trigger.
-* `statistics` - (Required, String) The statistics for this scaling rule specific metrics trigger.
+* `statistics` - (Required, String) The statistics for this scaling rule specific metrics trigger. Valid values: `MAX`, `MIN`, `AVG`.
 * `comparison_operator` - (Required, String) The comparison operator for this scaling rule specific metrics trigger. Invalid values: `EQ`, `NE`, `GT`, `LT`, `GE`, `LE`.
 * `threshold` - (Required, Float) The threshold for this scaling rule specific metrics trigger.
 * `tags` - (Optional) The tags for this scaling rule specific metrics trigger. See [`tags`](#node_groups-auto_scaling_policy-scaling_rules-metrics_trigger-conditions-tags) below.
@@ -550,8 +550,8 @@ The bootstrap_scripts mapping supports the following:
 * `script_path` - (Required, String) The bootstrap script path, e.g. "oss://bucket/path".
 * `script_args` - (Required, String) The bootstrap script args, e.g. "--a=b".
 * `priority` - (Deprecated since v1.227.0, Int) The bootstrap scripts priority.
-* `execution_moment` - (Required, String) The bootstrap scripts execution moment, ’BEFORE_INSTALL’, ‘AFTER_STARTED’ or ‘BEFORE_START’. The execution moment of BEFORE_START is available since v1.243.0.
-* `execution_fail_strategy` - (Required, String) The bootstrap scripts execution fail strategy, ’FAILED_BLOCK’ or ‘FAILED_CONTINUE’ .
+* `execution_moment` - (Required, String) The bootstrap scripts execution moment, ’BEFORE_INSTALL’, ‘AFTER_STARTED’ or ‘BEFORE_START’. The execution moment of BEFORE_START is available since v1.243.0. Valid values: `BEFORE_INSTALL`, `AFTER_STARTED`, `BEFORE_START`.
+* `execution_fail_strategy` - (Required, String) The bootstrap scripts execution fail strategy, ’FAILED_BLOCK’ or ‘FAILED_CONTINUE’ . Valid values: `FAILED_CONTINUE`, `FAILED_BLOCK`.
 * `node_selector` - (Required) The bootstrap scripts execution target. See [`node_selector`](#bootstrap_scripts-node_selector) below.
 
 ---
@@ -560,7 +560,7 @@ The bootstrap_scripts mapping supports the following:
 
 The node_selector mapping supports the following:
 
-* `node_select_type` - (Required, String) The bootstrap scripts execution target node select type. Supported value: NODE, NODEGROUP or CLUSTER.
+* `node_select_type` - (Required, String) The bootstrap scripts execution target node select type. Valid values: `CLUSTER`, `NODE_GROUP`, `NODE`.
 * `node_names` - (Optional, List) The bootstrap scripts execution target node names.
 * `node_group_id` - (Deprecated since v1.227.0, String) It has been deprecated from version 1.227.0 and new field `node_group_ids` replaces it.
 * `node_group_ids` - (Optional, List, Available since v1.227.0) The bootstrap scripts execution target node group ids.

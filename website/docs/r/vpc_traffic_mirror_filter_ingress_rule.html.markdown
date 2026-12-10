@@ -47,7 +47,7 @@ resource "alicloud_vpc_traffic_mirror_filter_ingress_rule" "example" {
 
 The following arguments are supported:
 
-* `action` - (Optional, Computed, String, Available since v1.211.0) The collection policy of the inbound rule. Valid values: `accept` or `drop`. `accept`: collects network traffic. `drop`: does not collect network traffic.
+* `action` - (Optional, Computed, String, Available since v1.211.0) The collection policy of the inbound rule. Valid values: `accept` or `drop`. `accept`: collects network traffic. `drop`: does not collect network traffic. Exactly one of `action`, `rule_action` must be specified.
 * `destination_cidr_block` - (Required, String) The destination CIDR block of the inbound traffic.
 * `destination_port_range` - (Optional, Computed, String) The destination CIDR block of the inbound traffic. Valid values: `1` to `65535`. Separate the first port and last port with a forward slash (/), for example, `1/200` or `80/80`. A value of `-1/-1` indicates that all ports are available. Therefore, do not set the value to `-1/-1`.
 
@@ -65,7 +65,7 @@ The following arguments are supported:
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `rule_action` - (Deprecated since v1.211.0, String). Field `rule_action` has been deprecated from provider version 1.211.0. New field `action` instead.
+* `rule_action` - (Deprecated since v1.211.0, String). Field `rule_action` has been deprecated from provider version 1.211.0. New field `action` instead. Valid values: `accept`, `drop`.
 
 ## Attributes Reference
 

@@ -60,7 +60,7 @@ The following arguments are supported:
 * `line` - (Optional, String) The resolution line of domain record. When the `type` is `FORWORD_URL`, this parameter must be `default`. Default value is `default`. For checking all resolution lines enumeration please visit [Alibaba Cloud DNS doc](https://www.alibabacloud.com/help/en/alibaba-cloud-dns/latest/adding-a-dns-record) or using `alicloud_dns_resolution_lines` in data source to get the value.
 * `lang` - (Optional, String) User language.
 * `remark` - (Optional, String) The remark of the domain record.
-* `status` - (Optional, String) The status of the domain record. Valid values: `ENABLE`,`DISABLE`.
+* `status` - (Optional, String) The status of the domain record. Valid values: `ENABLE`,`DISABLE`. Default Value: `ENABLE`.
 * `user_client_ip` - (Optional, String) The IP address of the client.
 
 ## Attributes Reference

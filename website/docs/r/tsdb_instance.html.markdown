@@ -55,7 +55,7 @@ The following arguments are supported:
 * `app_key` - (Optional, String) The app key.
 * `disk_category` - (Optional, ForceNew, String) The disk type of instance. Valid when the engine type is `tsdb_influxdb`. `cloud_ssd` refers to SSD disk, `cloud_efficiency` refers to efficiency disk, `cloud_essd` refers to ESSD PL1 disk. Valid values: `cloud_efficiency`, `cloud_essd`, `cloud_ssd`.
 * `duration` - (Optional, ForceNew, String) The duration.
-* `engine_type` - (Optional, ForceNew, String) The engine type of instance Enumerative: `tsdb_tsdb` refers to TSDB, `tsdb_influxdb` refers to TSDB for InfluxDB️.
+* `engine_type` - (Optional, ForceNew, String) The engine type of instance Enumerative: `tsdb_tsdb` refers to TSDB, `tsdb_influxdb` refers to TSDB for InfluxDB️. Valid values: `tsdb_influxdb`, `tsdb_tsdb`.
 * `instance_alias` - (Optional, String) The alias of the instance.
 * `instance_class` - (Required, String) The specification of the instance.
   - Following enumerative value for TSDB for InfluxDB️ standart edition:

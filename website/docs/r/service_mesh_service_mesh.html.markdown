@@ -208,13 +208,13 @@ resource "alicloud_service_mesh_service_mesh" "default" {
 The following arguments are supported:
 
 * `cluster_ids` - (Optional, List, Available since v1.166.0) List of clusters.
-* `cluster_spec` - (Optional, Computed, String, Available since v1.166.0) Cluster specification
+* `cluster_spec` - (Optional, Computed, String, Available since v1.166.0) Cluster specification. Valid values: `standard`, `enterprise`, `ultimate`.
 * `customized_prometheus` - (Optional, Bool, Available since v1.211.2) Whether to customize Prometheus. Value:
   -`true`: custom Prometheus.
   -`false`: Do not customize Prometheus.
 
   Default value: `false`.
-* `edition` - (Optional, ForceNew, String) Grid instance version type (for example: the standard, the Pro version, etc.)
+* `edition` - (Optional, ForceNew, String) Grid instance version type (for example: the standard, the Pro version, etc.) Valid values: `Default`, `Pro`.
 * `extra_configuration` - (Optional, Computed, List) Data plane KubeAPI access capability See [`extra_configuration`](#extra_configuration) below.
 * `force` - (Optional, Bool) Whether to forcibly delete the ASM instance. Value:
   -`true`: force deletion of ASM instance
@@ -263,7 +263,7 @@ The mesh_config supports the following:
 * `include_ip_ranges` - (Optional, Computed, String) The IP ADDRESS range
 * `kiali` - (Optional, List) Kiali configuration See [`kiali`](#mesh_config-kiali) below.
 * `opa` - (Optional, List) The open-door policy of agent (OPA) plug-in information See [`opa`](#mesh_config-opa) below.
-* `outbound_traffic_policy` - (Optional, String) Out to the traffic policy
+* `outbound_traffic_policy` - (Optional, String) Out to the traffic policy. Valid values: `ALLOW_ANY`, `REGISTRY_ONLY`.
 * `pilot` - (Optional, List) Link trace sampling information See [`pilot`](#mesh_config-pilot) below.
 * `proxy` - (Optional, List) Proxy configuration, the fields under this structure have service segment default values, if not explicitly specified, you need to manually add them based on the return value of the server after the instance is created. See [`proxy`](#mesh_config-proxy) below.
 * `sidecar_injector` - (Optional, List) Sidecar injector configuration See [`sidecar_injector`](#mesh_config-sidecar_injector) below.
@@ -310,7 +310,7 @@ The mesh_config-control_plane_log supports the following:
 
 The mesh_config-kiali supports the following:
 
-* `auth_strategy` - (Optional, Computed, String, Available since v1.232.0) The authentication strategy used when logging into the mesh topology. In data plane deployment mode, the mesh topology can use token, openid, or ramoauth authentication strategies; in managed mode, the mesh topology can use openid or ramoauth authentication strategies.
+* `auth_strategy` - (Optional, Computed, String, Available since v1.232.0) The authentication strategy used when logging into the mesh topology. In data plane deployment mode, the mesh topology can use token, openid, or ramoauth authentication strategies; in managed mode, the mesh topology can use openid or ramoauth authentication strategies. Valid values: `token`, `openid`, `ramoauth`.
 * `custom_prometheus_url` - (Optional, Computed, String, Available since v1.232.0) When the mesh topology cannot automatically use the integrated ARMS Prometheus, you need to use this property to specify a custom Prometheus HTTP API Url. The corresponding Prometheus instance needs to have been configured to collect Istio metrics in the cluster within the service mesh.
 * `enabled` - (Optional, Bool) Whether to enable kiali, you must first open the collection Prometheus, when the configuration update is false, the system automatically set this value to false)
 * `integrate_clb` - (Optional, Bool, Available since v1.232.0) Whether to integrate CLB for mesh topology services to provide external access.
@@ -405,7 +405,7 @@ The mesh_config-kiali-server_config supports the following:
 * `web_fqdn` - (Optional, String, Available since v1.232.0) The domain name or address used when accessing the mesh topology in a custom way
 * `web_port` - (Optional, Int, Available since v1.232.0) The port used when accessing the mesh topology in a custom way
 * `web_root` - (Optional, String, Available since v1.232.0) The root path of the service when accessing the mesh topology in a custom way
-* `web_schema` - (Optional, String, Available since v1.232.0) The protocol used when accessing the mesh topology in a custom way. Can only be http or https
+* `web_schema` - (Optional, String, Available since v1.232.0) The protocol used when accessing the mesh topology in a custom way. Can only be http or https. Valid values: `http`, `https`.
 
 ---
 

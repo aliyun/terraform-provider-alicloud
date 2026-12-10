@@ -51,7 +51,7 @@ This parameter is required only if the PermissionModel is SERVICE_MANAGED. See [
 * `description` - (Optional, String) The description of the stack group.
 * `execution_role_name` - (Optional, Computed, String) The name of the RAM role that you specify for the execution account when you create the self-managed stack group. You can use the administrator role AliyunROSStackGroupAdministrationRole to assume the execution role. If you do not specify this parameter, the default value AliyunROSStackGroupExecutionRole is used. You can use this role in ROS to perform operations on the stacks that correspond to stack instances in the stack group.
 * `parameters` - (Optional, List) Parameters See [`parameters`](#parameters) below.
-* `permission_model` - (Optional, Computed, String, Available since v1.257.0) The permission model.
+* `permission_model` - (Optional, Computed, String, Available since v1.257.0) The permission model. Valid values: `SELF_MANAGED`, `SERVICE_MANAGED`.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.257.0) The ID of the resource group.
 * `stack_group_name` - (Required, ForceNew, String) StackGroupName
 * `tags` - (Optional, Map, Available since v1.257.0) The label of the resource stack group.

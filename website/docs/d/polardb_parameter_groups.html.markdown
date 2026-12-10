@@ -46,7 +46,7 @@ The following arguments are supported:
 
 * `ids` - (Optional, Computed, List)  A list of Parameter Group IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Parameter Group name.
-* `db_type` - (Optional, String) The type of the database engine. Only `MySQL` is supported.
+* `db_type` - (Optional, String) The type of the database engine. Only `MySQL` is supported. Valid values: `MySQL`.
 * `db_version` - (Optional, String) The version number of the database engine. Valid values: `5.6`, `5.7`, `8.0`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

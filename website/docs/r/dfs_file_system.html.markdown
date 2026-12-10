@@ -58,12 +58,12 @@ The following arguments are supported:
 * `description` - (Optional, String) The description of the file system resource. No more than 32 characters in length.
 * `file_system_name` - (Required, String) The file system name. The naming rules are as follows: The length is 6~64 characters. Globally unique and cannot be an empty string. English letters are supported and can contain numbers, underscores (_), and dashes (-).
 * `partition_number` - (Optional, Int, Available since v1.218.0) Save set sequence number, the user selects the content of the specified sequence number in the Save set.
-* `protocol_type` - (Required, ForceNew, String) The protocol type. Value: `HDFS`, `PANGU`.
+* `protocol_type` - (Required, ForceNew, String) The protocol type. Value: `HDFS`, `PANGU`. Valid values: `HDFS`, `PANGU`.
 * `provisioned_throughput_in_mi_bps` - (Optional, Int) Provisioned throughput. This parameter is required when ThroughputMode is set to Provisioned. Unit: MB/s Value range: 1~5120.
 * `space_capacity` - (Required, Int) File system capacity.  When the actual amount of data stored reaches the capacity of the file system, data cannot be written.  Unit: GiB.
 * `storage_set_name` - (Optional, String, Available since v1.218.0) Save set identity, used to select a user-specified save set.
-* `storage_type` - (Required, ForceNew, String) The storage media type. Value: STANDARD (default): STANDARD PERFORMANCE: PERFORMANCE type.
-* `throughput_mode` - (Optional, Computed, String) The throughput mode. Value: Standard (default): Standard throughput Provisioned: preset throughput.
+* `storage_type` - (Required, ForceNew, String) The storage media type. Value: STANDARD (default): STANDARD PERFORMANCE: PERFORMANCE type. Valid values: `STANDARD`, `PERFORMANCE`.
+* `throughput_mode` - (Optional, Computed, String) The throughput mode. Value: Standard (default): Standard throughput Provisioned: preset throughput. Valid values: `Standard`, `Provisioned`.
 * `zone_id` - (Optional, ForceNew, String) Zone Id, which is used to create file system resources to the specified zone.
 
 ## Attributes Reference

@@ -19,6 +19,7 @@ type UnreadableResponseError = client.UnreadableResponseError
 var (
 	ErrUnreadableResponse  = client.ErrUnreadableResponse
 	ErrRpcRejectedResponse = client.ErrRpcRejectedResponse
+	ErrRpcRequestNotSent   = client.ErrRpcRequestNotSent
 )
 
 // RedactLogValue 保留旧包的日志脱敏入口。

@@ -156,7 +156,7 @@ The nodes supports the following:
 
 * `id` - (Optional, String) The ID of the node.
 * `parameters` - (Optional, Map) The parameters of the node. The parameters vary depending on the node type. A value that is a valid JSON document (e.g. `jsonencode(["a", "b"])` for an array, `"10"` for a number, `"true"` for a boolean) is sent in its parsed form; any other value is sent verbatim as a string.
-* `type` - (Optional, ForceNew, String) The type of the node.
+* `type` - (Optional, ForceNew, String) The type of the node. Valid values: `dataset`.
 
 ---
 

@@ -38,7 +38,7 @@ The following arguments are supported:
   * `TR`: transit router
   * `VPN`: VPN attachment
 
-* `status` - (Optional, String) The status of the route table, including `Active`, `Associating`, `Dissociating`.
+* `status` - (Optional, String) The status of the route table. Valid values: `Active`, `Creating`, `Deleting`.
 * `ids` - (Optional, Computed, List) A list of CEN Transit Router Route Table Association IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

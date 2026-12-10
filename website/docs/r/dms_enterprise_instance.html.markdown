@@ -133,7 +133,7 @@ The following arguments are supported:
 
   ~> **NOTE:** The `database_user` will be encrypted if `sell_trust` set to `false`.
 
-* `instance_alias` - (Optional, Computed, Deprecated since v1.100.0, String) It has been deprecated from provider version 1.100.0 and `instance_name` instead.
+* `instance_alias` - (Optional, Computed, Deprecated since v1.100.0, String) It has been deprecated from provider version 1.100.0 and `instance_name` instead. This parameter conflicts with `instance_name`.
 * `instance_name` - (Optional, Computed, String, Available since v1.100.0) Instance name, to help users quickly distinguish positioning.
 * `dba_uid` - (Required, ForceNew, Int)  The DBA of the instance is passed into the Alibaba Cloud uid of the DBA.
 * `safe_rule` - (Required, ForceNew, String) The security rule of the instance is passed into the name of the security rule in the enterprise.

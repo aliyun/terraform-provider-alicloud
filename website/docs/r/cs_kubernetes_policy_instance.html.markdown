@@ -164,7 +164,7 @@ The following arguments are supported:
 * `cluster_id` - (Required, ForceNew, String) Target cluster ID
 * `namespaces` - (Optional, List) Limits the namespace of the policy implementation. Empty indicates all namespaces.
 * `parameters` - (Optional, Map) The parameter configuration of the current rule instance. For more information about the parameters supported by each policy rule, see [Container Security Policy Rule Base Description](https://www.alibabacloud.com/help/doc-detail/359819.html).
-* `action` - (Optional, Computed, String) Policy Governance Implementation Actions
+* `action` - (Optional, Computed, String) Policy Governance Implementation Actions. Valid values: `warn`, `deny`.
 * `policy_name` - (Required, ForceNew, String) Policy Name
 
 ## Attributes Reference

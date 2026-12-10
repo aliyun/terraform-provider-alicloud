@@ -115,7 +115,7 @@ Default value: `Physical`.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `expect_expire_time` - (Optional, Computed, String, Available since v2.6.0) The expire time to extend the backup set to, in UTC format `yyyy-MM-ddTHH:mmZ`. Values with non-zero seconds are rejected at plan time: the API truncates them, which would leave a permanent diff. When set at creation, the provider calls ModifyBackupSetExpireTime right after the backup set is created; changing it afterwards updates the expire time in place.
+* `expect_expire_time` - (Optional, Computed, String, Available since v2.6.0) The expire time to extend the backup set to, in UTC format `yyyy-MM-ddTHH:mmZ`. Values with non-zero seconds are rejected at plan time: the API truncates them, which would leave a permanent diff. When set at creation, the provider calls ModifyBackupSetExpireTime right after the backup set is created; changing it afterwards updates the expire time in place. This parameter must be specified together with `backup_retention_period`.
 
   -> **NOTE:** This parameter is supported only when the database engine is SQL Server, `BackupStrategy` is `db`, `BackupMethod` is `Physical`, `BackupType` is `FullBackup` and the backup set is in the `Success` state, which also requires `backup_retention_period` to be set. The provider rejects `expect_expire_time` at plan time when `backup_retention_period` is not set.
 

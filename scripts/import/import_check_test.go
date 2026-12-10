@@ -9,6 +9,7 @@ import (
 
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
+	"github.com/hashicorp/hcl/v2/hclwrite"
 )
 
 func TestImportCapabilitiesFCExample(t *testing.T) {
@@ -341,5 +342,286 @@ func TestRealDocsDeclareApigGatewayAndPolicyOverrides(t *testing.T) {
 	pol := documentedManualImportFields(docsDir, "alicloud_apig_policy")
 	if len(pol) != 2 || pol[0] != "attach_resource_ids" || pol[1] != "attach_resource_type" {
 		t.Fatalf("expected alicloud_apig_policy overrides [attach_resource_ids attach_resource_type], got %v", pol)
+	}
+}
+
+// Terraform's -generate-config-out writes `attr = null # sensitive` for
+// Required arguments the importer did not set, so the import plan fails with
+// "Missing required argument" exactly like a missing attribute. The patch must
+// restore such fields from main.tf and also drop the provider argument from
+// import blocks whose targets generate.tf now defines, because Terraform only
+// accepts that argument while the block generates configuration.
+func TestUnitPatchGeneratedRestoresNullRequiredFields(t *testing.T) {
+	dir := t.TempDir()
+	docsDir := filepath.Join(dir, "docs")
+	if err := os.MkdirAll(docsDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	doc := `## Argument Reference
+
+* ` + "`secret_key`" + ` - (Required, Sensitive) The secret key. **Note: This parameter is not returned by the API and must be manually configured after import.**
+`
+	if err := os.WriteFile(filepath.Join(docsDir, "amqp_static_account.html.markdown"), []byte(doc), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mainTf := `resource "alicloud_amqp_static_account" "default" {
+  instance_id = "example-instance"
+  access_key  = "LTAI-example"
+  secret_key  = var.alicloud_test_accounts["owner"].secret_key
+}
+`
+	generateTf := `resource "alicloud_amqp_static_account" "default-import" {
+  access_key  = "LTAI-example"
+  instance_id = "example-instance"
+  secret_key  = null # sensitive
+}
+`
+	importTf := `import {
+  id = "example-instance:LTAI-example"
+  to = alicloud_amqp_static_account.default-import
+  provider = alicloud
+}
+`
+	importMap := `{"alicloud_amqp_static_account.default-import": {"type": "alicloud_amqp_static_account", "name": "default"}}`
+	for name, content := range map[string]string{
+		"main.tf":         mainTf,
+		"generate.tf":     generateTf,
+		"import.tf":       importTf,
+		importMapFilename: importMap,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	applied, err := patchGeneratedConfig(dir, docsDir)
+	if err != nil {
+		t.Fatalf("patchGeneratedConfig error: %v", err)
+	}
+	if len(applied) != 1 || applied[0] != "alicloud_amqp_static_account.default-import.secret_key" {
+		t.Fatalf("applied=%v, want [alicloud_amqp_static_account.default-import.secret_key]", applied)
+	}
+
+	patched, err := os.ReadFile(filepath.Join(dir, "generate.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, diags := hclsyntax.ParseConfig(patched, "generate.tf", hcl.InitialPos); diags.HasErrors() {
+		t.Fatalf("patched generate.tf failed hclsyntax parse: %s\n%s", diags.Error(), patched)
+	}
+	for _, needle := range []string{
+		`var.alicloud_test_accounts["owner"].secret_key`,
+		`ignore_changes = [secret_key]`,
+	} {
+		if !strings.Contains(string(patched), needle) {
+			t.Fatalf("expected patched generate.tf to contain %q, got:\n%s", needle, patched)
+		}
+	}
+	if strings.Contains(string(patched), "= null") {
+		t.Fatalf("expected the null literal to be replaced, got:\n%s", patched)
+	}
+
+	stripped, err := os.ReadFile(filepath.Join(dir, "import.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, diags := hclsyntax.ParseConfig(stripped, "import.tf", hcl.InitialPos); diags.HasErrors() {
+		t.Fatalf("patched import.tf failed hclsyntax parse: %s\n%s", diags.Error(), stripped)
+	}
+	if !strings.Contains(string(stripped), "to = alicloud_amqp_static_account.default-import") || strings.Contains(string(stripped), "provider") {
+		t.Fatalf("expected import.tf to keep the target without the provider argument, got:\n%s", stripped)
+	}
+
+	// Second run is a no-op: the restored field is present and import.tf stays stripped.
+	again, err := patchGeneratedConfig(dir, docsDir)
+	if err != nil {
+		t.Fatalf("second patchGeneratedConfig error: %v", err)
+	}
+	if len(again) != 0 {
+		t.Fatalf("expected second run to apply nothing, got %v", again)
+	}
+	after, _ := os.ReadFile(filepath.Join(dir, "import.tf"))
+	if string(after) != string(stripped) {
+		t.Fatalf("second run rewrote import.tf:\n%s", after)
+	}
+}
+
+// Only a bare null literal counts as absent; valued or unknown expressions
+// (references, string literals) count as present and must be preserved.
+func TestUnitHasFieldTreatsOnlyBareNullAsAbsent(t *testing.T) {
+	for _, tc := range []struct {
+		expr string
+		want bool
+	}{
+		{`null`, false},
+		{`null # sensitive`, false},
+		{`var.alicloud_test_accounts["owner"].secret_key # sensitive`, true},
+		{`alicloud_other.default.id`, true},
+		{`"null"`, true},
+		{`"literal"`, true},
+	} {
+		src := "resource \"alicloud_x\" \"y\" {\n  field = " + tc.expr + "\n}\n"
+		file, diags := hclwrite.ParseConfig([]byte(src), "gen.tf", hcl.InitialPos)
+		if diags.HasErrors() {
+			t.Fatalf("parse %q: %s", tc.expr, diags.Error())
+		}
+		body := file.Body().Blocks()[0].Body()
+		if got := hasField(body, "field"); got != tc.want {
+			t.Fatalf("hasField(%q) = %v, want %v", tc.expr, got, tc.want)
+		}
+	}
+}
+
+func TestUnitPatchGeneratedPreservesValuedExpressions(t *testing.T) {
+	dir := t.TempDir()
+	docsDir := filepath.Join(dir, "docs")
+	if err := os.MkdirAll(docsDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	doc := `## Argument Reference
+
+* ` + "`secret_key`" + ` - (Required, Sensitive) The secret key. **Note: This parameter is not returned by the API and must be manually configured after import.**
+`
+	if err := os.WriteFile(filepath.Join(docsDir, "amqp_static_account.html.markdown"), []byte(doc), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mainTf := `resource "alicloud_amqp_static_account" "valued" {
+  instance_id = "example-instance"
+  secret_key  = var.alicloud_test_accounts["owner"].secret_key
+}
+
+resource "alicloud_amqp_static_account" "missing" {
+  instance_id = "other-instance"
+  secret_key  = var.alicloud_test_accounts["owner"].secret_key
+}
+`
+	// valued-import already carries a valued expression; missing-import
+	// carries the null literal Terraform emits for unset Required arguments.
+	generateTf := `resource "alicloud_amqp_static_account" "valued-import" {
+  instance_id = "example-instance"
+  secret_key  = var.alicloud_test_accounts["owner"].secret_key
+}
+
+resource "alicloud_amqp_static_account" "missing-import" {
+  instance_id = "other-instance"
+  secret_key  = null
+}
+`
+	if err := os.WriteFile(filepath.Join(dir, "main.tf"), []byte(mainTf), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "generate.tf"), []byte(generateTf), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	applied, err := patchGeneratedConfig(dir, docsDir)
+	if err != nil {
+		t.Fatalf("patchGeneratedConfig error: %v", err)
+	}
+	if len(applied) != 1 || applied[0] != "alicloud_amqp_static_account.missing-import.secret_key" {
+		t.Fatalf("applied=%v, want [alicloud_amqp_static_account.missing-import.secret_key]", applied)
+	}
+
+	patched, err := os.ReadFile(filepath.Join(dir, "generate.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, diags := hclsyntax.ParseConfig(patched, "generate.tf", hcl.InitialPos)
+	if diags.HasErrors() {
+		t.Fatalf("patched generate.tf failed hclsyntax parse: %s\n%s", diags.Error(), patched)
+	}
+	for _, block := range parsed.Body.(*hclsyntax.Body).Blocks {
+		if block.Type != "resource" || len(block.Labels) != 2 {
+			continue
+		}
+		hasLifecycle := false
+		for _, child := range block.Body.Blocks {
+			if child.Type == "lifecycle" {
+				hasLifecycle = true
+			}
+		}
+		if block.Labels[1] == "valued-import" {
+			if hasLifecycle {
+				t.Fatalf("valued expression must not gain ignore_changes, got:\n%s", patched)
+			}
+			if block.Body.Attributes["secret_key"] == nil {
+				t.Fatalf("valued secret_key must stay present, got:\n%s", patched)
+			}
+		}
+		if block.Labels[1] == "missing-import" && !hasLifecycle {
+			t.Fatalf("restored null field must gain ignore_changes, got:\n%s", patched)
+		}
+	}
+}
+
+func TestUnitStripImportProviderArgs(t *testing.T) {
+	dir := t.TempDir()
+	generateTf := `resource "alicloud_amqp_static_account" "default-import" {
+  access_key = "LTAI-example"
+}
+
+resource "alicloud_other" "pending-import" {
+  name = "example"
+}
+`
+	importTf := `import {
+  id = "example-instance:LTAI-example"
+  to = alicloud_amqp_static_account.default-import
+  provider = alicloud
+}
+
+import {
+  id = "other-instance:LTAI-other"
+  to = alicloud_amqp_static_account.other-import
+  provider = alicloud.owner
+}
+
+import {
+  id = "other"
+  to = alicloud_other.pending-import
+  provider = alicloud.owner
+}
+`
+	if err := os.WriteFile(filepath.Join(dir, "import.tf"), []byte(importTf), 0644); err != nil {
+		t.Fatal(err)
+	}
+	genFile, diags := hclwrite.ParseConfig([]byte(generateTf), "generate.tf", hcl.InitialPos)
+	if diags.HasErrors() {
+		t.Fatal(diags.Error())
+	}
+
+	if err := stripImportProviderArgs(dir, genFile); err != nil {
+		t.Fatalf("stripImportProviderArgs error: %v", err)
+	}
+
+	stripped, err := os.ReadFile(filepath.Join(dir, "import.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, diags := hclsyntax.ParseConfig(stripped, "import.tf", hcl.InitialPos)
+	if diags.HasErrors() {
+		t.Fatalf("patched import.tf failed hclsyntax parse: %s\n%s", diags.Error(), stripped)
+	}
+	blocks := parsed.Body.(*hclsyntax.Body).Blocks
+	if len(blocks) != 3 {
+		t.Fatalf("expected three imports: %s", stripped)
+	}
+	// Root binding on a defined target: dropped, the default provider config binds identically.
+	if blocks[0].Body.Attributes["provider"] != nil {
+		t.Fatalf("expected root provider argument to be dropped: %s", stripped)
+	}
+	// Undefined target: the block still generates configuration, keep the provider argument.
+	if blocks[1].Body.Attributes["provider"] == nil {
+		t.Fatalf("expected provider argument kept for a still-generating import: %s", stripped)
+	}
+	// Alias binding on a defined target: moved onto the generated resource.
+	if blocks[2].Body.Attributes["provider"] != nil {
+		t.Fatalf("expected alias provider argument to be moved: %s", stripped)
+	}
+	genOut := string(hclwrite.Format(genFile.Bytes()))
+	// Exactly one provider argument: the alias binding moved onto its
+	// generated resource; the root-bound resource gains none.
+	if strings.Count(genOut, "provider") != 1 || !strings.Contains(genOut, "provider = alicloud.owner") {
+		t.Fatalf("expected only the moved alias binding in generate.tf, got:\n%s", genOut)
 	}
 }

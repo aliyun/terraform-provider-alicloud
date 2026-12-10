@@ -37,7 +37,7 @@ The following arguments are supported:
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `name_regex` - (Optional, String) A regex string to filter results by rule name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `config_rule_state` - (Optional, ForceNew, Deprecated, String) Field `config_rule_state` has been deprecated from provider version 1.124.1. New field `status` instead.
+* `config_rule_state` - (Optional, ForceNew, Deprecated, String) Field `config_rule_state` has been deprecated from provider version 1.124.1. New field `status` instead. Valid values: `ACTIVE`, `DELETING`, `DELETING_RESULTS`, `EVALUATING`, `INACTIVE`.
 
 ## Attributes Reference
 

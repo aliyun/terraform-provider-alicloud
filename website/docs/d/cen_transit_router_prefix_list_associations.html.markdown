@@ -37,7 +37,7 @@ The following arguments are supported:
 * `transit_router_table_id` - (Required, String) The ID of the route table of the transit router.
 * `prefix_list_id` - (Optional, String) The ID of the prefix list.
 * `owner_uid` - (Optional, Int) The ID of the Alibaba Cloud account to which the prefix list belongs.
-* `status` - (Optional, String) The status of the prefix list. Valid Value: `Active`, `Updating`.
+* `status` - (Optional, String) The status of the prefix list. Valid Value: `Active`, `Updating`. Valid values: `Active`, `Updating`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

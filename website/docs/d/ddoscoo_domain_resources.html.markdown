@@ -34,7 +34,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of Domain Resource IDs.
 * `instance_ids` - (Optional, List) A ID list of Ddoscoo instance.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `query_domain_pattern` - (Optional, String) Match the pattern.
+* `query_domain_pattern` - (Optional, String) Match the pattern. Valid values: `fuzzy`, `exact`.
 
 ## Attributes Reference
 

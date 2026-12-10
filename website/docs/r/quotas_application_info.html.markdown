@@ -69,7 +69,7 @@ The following arguments are supported:
 * `notice_type` - (Optional, ForceNew, Computed, Int) Specifies whether to send a notification about the application result. Valid values: `0` (the application result is not notified) and `3` (a notification about the application result is sent).
 * `product_code` - (Required, ForceNew, String) The product code.
 * `quota_action_code` - (Required, ForceNew, String) The ID of quota action.
-* `quota_category` - (Optional, ForceNew, String) The quota type.
+* `quota_category` - (Optional, ForceNew, String) The quota type. Valid values: `CommonQuota`, `FlowControl`, `WhiteListLabel`.
   - CommonQuota (default): Generic quota.
   - FlowControl:API rate quota.
   - WhiteListLabel: Equity quota.

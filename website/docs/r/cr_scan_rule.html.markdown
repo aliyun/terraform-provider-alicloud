@@ -72,14 +72,14 @@ The following arguments are supported:
   - This parameter must not be empty when the scan scope is REPO.
 * `repo_tag_filter_pattern` - (Required, String) Regular expression for matching tags that trigger a scan
 * `rule_name` - (Required, String) Event rule name
-* `scan_scope` - (Required, String) Scan scope
+* `scan_scope` - (Required, String) Scan scope. Valid values: `NAMESPACE`, `REPO`, `INSTANCE`.
 * `scan_type` - (Required, ForceNew, String) Scan type:
   - `VUL`: Artifact vulnerability scan
   - `SBOM`: Artifact content analysis
 
 The default value of this parameter is `VUL`.
 
-* `trigger_type` - (Required, String) Trigger type
+* `trigger_type` - (Required, String) Trigger type. Valid values: `MANUAL`, `AUTO`.
 
 ## Attributes Reference
 

@@ -116,7 +116,7 @@ The following arguments are supported:
 The artifact supports the following:
 
 * `jar_artifact` - (Optional, List) JarArtifact See [`jar_artifact`](#artifact-jar_artifact) below.
-* `kind` - (Required, ForceNew, String) Artifact type
+* `kind` - (Required, ForceNew, String) Artifact type. Valid values: `SQLSCRIPT`, `JAR`, `PYTHON`.
 * `python_artifact` - (Optional, List) PythonArtifact See [`python_artifact`](#artifact-python_artifact) below.
 * `sql_artifact` - (Optional, List) SqlArtifact See [`sql_artifact`](#artifact-sql_artifact) below.
 

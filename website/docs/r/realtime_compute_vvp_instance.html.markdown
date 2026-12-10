@@ -95,8 +95,8 @@ The following arguments are supported:
 
 * `auto_renew_duration` - (Optional, Int) The auto-renewal period of the subscription instance. It only takes effect when `payment_type = "Subscription"` and `renew_status = "AutoRenewal"`. Valid values: `1`, `2`, `3`, `6`, `12`. The unit is specified by `renewal_duration_unit`.
 * `duration` - (Optional, Int) The number of subscription periods. If the payment type is PRE, this parameter is required.
-* `payment_type` - (Required, ForceNew, String) The payment type of the resource.
-* `pricing_cycle` - (Optional, String) The subscription period. If the payment type is PRE, this parameter is required.
+* `payment_type` - (Required, ForceNew, String) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
+* `pricing_cycle` - (Optional, String) The subscription period. If the payment type is PRE, this parameter is required. Valid values: `Month`.
 * `renew_status` - (Optional, Computed, String) The renewal status of the subscription instance. It only takes effect when `payment_type = "Subscription"`. Valid values: `AutoRenewal`, `ManualRenewal`, `NotRenewal`.
 * `renewal_duration_unit` - (Optional, Computed, String) The unit of the auto-renewal period. It only takes effect when `payment_type = "Subscription"` and `renew_status = "AutoRenewal"`. Valid values: `M` (month), `Y` (year).
 * `resource_group_id` - (Optional, Computed, String) The resource group to which the newly purchased instance belongs.
