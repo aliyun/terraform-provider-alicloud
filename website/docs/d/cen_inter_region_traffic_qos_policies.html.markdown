@@ -50,7 +50,7 @@ The following arguments are supported:
 * `traffic_qos_policy_id` - (Optional, String) The ID of the QoS policy.
 * `traffic_qos_policy_name` - (Optional, String) The name of the QoS policy.
 * `traffic_qos_policy_description` - (Optional, String) The description of the QoS policy.
-* `status` - (Optional, String) The status of the traffic scheduling policy. Valid Value: `Creating`, `Active`, `Modifying`, `Deleting`, `Deleted`.
+* `status` - (Optional, String) The status of the traffic scheduling policy. Valid Value: `Creating`, `Active`, `Modifying`, `Deleting`, `Deleted`. Valid values: `Creating`, `Active`, `Modifying`, `Deleting`, `Deleted`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

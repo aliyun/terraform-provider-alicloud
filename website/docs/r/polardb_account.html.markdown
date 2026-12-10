@@ -85,7 +85,7 @@ The following arguments are supported:
   - Be 8 to 32 characters in length.
   - Special characters include !@#$%^&*()_+-=.
 * `account_password_wo` - (Optional, WriteOnly, String, Available since v2.0.0-beta5) The write-only password of the account. It is only sent to the server when the resource is created or the `account_password_wo_version` changes and is never stored in the state or plan. It requires Terraform v1.11.0 or later and must be used together with `account_password_wo_version`. It conflicts with `account_password` and `kms_encrypted_password`, and one of `account_password`, `kms_encrypted_password` and `account_password_wo` must be set.
-* `account_password_wo_version` - (Optional, Int, Available since v2.0.0-beta5) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `account_password_wo` changes.
+* `account_password_wo_version` - (Optional, Int, Available since v2.0.0-beta5) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `account_password_wo` changes. This parameter must be specified together with `account_password_wo`.
 * `account_password_valid_time` - (Optional, Computed, String, Available since v1.265.0) The time when the password for the database account expires.
 * `account_type` - (Optional, ForceNew, Computed, String) The account type. Default value:`Normal`. Valid values: `DynamoDB`, `Normal`, `Super`.
 * `db_cluster_id` - (Required, ForceNew, String) The cluster ID.

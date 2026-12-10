@@ -72,10 +72,10 @@ resource "alicloud_ddoscoo_domain_resource" "default" {
 
 The following arguments are supported:
 
-* `ai_mode` - (Optional, Computed, String, Available since v1.270.0) the mode of the Intelligent Protection policy.
+* `ai_mode` - (Optional, Computed, String, Available since v1.270.0) the mode of the Intelligent Protection policy. Valid values: `watch`, `defense`.
   - watch: the Warning mode
   - defense: the Defense mode
-* `ai_template` - (Optional, Computed, String, Available since v1.270.0) the level of the Intelligent Protection policy.
+* `ai_template` - (Optional, Computed, String, Available since v1.270.0) the level of the Intelligent Protection policy. Valid values: `level30`, `level60`, `level90`.
   - level30: the Low level
   - level60: the Normal level
   - level90: the Strict level
@@ -83,9 +83,7 @@ The following arguments are supported:
 * `bw_list_enable` - (Optional, Computed, Int, Available since v1.270.0) The status of the blacklist and whitelist feature. Valid values:
   - 0: Disabled
   - 1: Enabled
-* `cc_global_switch` - (Optional, Computed, String, Available since v1.270.0) CC safety protection switch.
-  - 0: Disabled
-  - 1: Enabled
+* `cc_global_switch` - (Optional, Computed, String, Available since v1.270.0) CC safety protection switch. Valid values: `close`, `open`.
 * `cert` - (Optional, Sensitive, String, Available since v1.231.0) The private key of the certificate that you want to associate. This parameter must be used together with the CertName and Cert parameters.
 
   -> **NOTE:**   If you specify a value for the CertName, Cert, and Key parameters, you do not need to specify a value for the CertId parameter.

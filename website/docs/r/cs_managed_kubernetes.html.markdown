@@ -439,7 +439,7 @@ Global params
 * `name` - (Optional, Computed, String) The kubernetes cluster's name. It is unique in one Alicloud account.
 * `zone_ids` - (Optional, List, Available since v1.243.0) The IDs of the zone in which the cluster control plane is deployed. ACK automatically creates a VPC in the region and vSwitches in the specified zones. Only works for **Create** Operation. Do not specify this with `vswitch_ids` together.
 * `worker_vswitch_ids` - (Optional, Deprecated since v1.241.0, List) The vSwitches used by control plane. Modification after creation will not take effect. Please use `vswitch_ids` to managed control plane vSwitches, which supports modifying control plane vSwitches.
-* `vswitch_ids` - (Optional, Computed, List, Available since v1.241.0) The vSwitches of the control plane.
+* `vswitch_ids` - (Optional, Computed, List, Available since v1.241.0) The vSwitches of the control plane. Exactly one of `vswitch_ids`, `worker_vswitch_ids`, `zone_ids` must be specified.
 
   -> **NOTE:** Please take of note before updating the `vswitch_ids`:
   * This parameter overwrites the existing configuration. You must specify all vSwitches of the control plane.
@@ -479,11 +479,11 @@ Supported only for clusters running Kubernetes 1.35 or later. The Kubernetes com
 * `tags` - (Optional, Map, Available since v1.97.0) Default nil, A map of tags assigned to the kubernetes cluster and work nodes. See [`tags`](#tags) below.
 * `support_policy` - (Optional, Computed, String, Available since v2.3.0) Kubernetes version support policy. Valid values: `Standard` and `Extended`. `Extended` is available only for ACK Pro clusters using the Default profile. When omitted during creation, ACK chooses its configured default; Terraform reads the effective value from the cluster. Existing clusters can change the policy without recreation. ACK validates whether disabling extended support is allowed for the current version. Enabling this policy may incur extended support charges when the version enters its extended support period.
 * `cluster_spec` - (Optional, Computed, String, Available since v1.101.0) The cluster specifications of kubernetes cluster, which can be empty. Valid values:
-  * ack.standard : Basic managed clusters.
-  * ack.pro.small : Professional managed clusters.
-  * ack.pro.xlarge : ACK Pro Provisioned Control Plane (Pro XL).
-  * ack.pro.2xlarge : ACK Pro Provisioned Control Plane (Pro 2XL).
-  * ack.pro.4xlarge : ACK Pro Provisioned Control Plane (Pro 4XL). Requires whitelist access from customer service.
+  * `ack.standard` : Basic managed clusters.
+  * `ack.pro.small` : Professional managed clusters.
+  * `ack.pro.xlarge` : ACK Pro Provisioned Control Plane (Pro XL).
+  * `ack.pro.2xlarge` : ACK Pro Provisioned Control Plane (Pro 2XL).
+  * `ack.pro.4xlarge` : ACK Pro Provisioned Control Plane (Pro 4XL). Requires whitelist access from customer service.
 
   ACK Pro Provisioned Control Plane (Pro XL/2XL/4XL) tiers pre-allocate and dedicate control plane resources to ensure consistently high API concurrency and pod scheduling performance, making them suitable for AI training/inference, ultra-large-scale clusters, and mission-critical workloads. For details, see [Cluster management fees](https://www.alibabacloud.com/help/en/ack/ack-managed-and-ack-dedicated/product-overview/cluster-management-fee) and [ACK Pro Provisioned Control Plane](https://www.alibabacloud.com/help/en/ack/ack-managed-and-ack-dedicated/user-guide/ack-pro-provisioned-control-plane).
 * `profile` - (Optional, ForceNew, Computed, String, Available since v1.250.0) The profile of cluster. Valid values:
@@ -499,7 +499,7 @@ Supported only for clusters running Kubernetes 1.35 or later. The Kubernetes com
   -> **NOTE:** When enabling encryption, you must explicitly set `disable_encryption = false` along with `encryption_provider_key`. When disabling encryption, you only need to set `disable_encryption = true`, and the `encryption_provider_key` will be ignored.
 * `maintenance_window` - (Optional, Computed, Available since v1.109.1) The cluster maintenance window. Managed node pool will use it. See [`maintenance_window`](#maintenance_window) below.
 * `operation_policy` - (Optional, Computed, Available since v1.232.0) The cluster automatic operation policy, only works when `maintenance_window` is enabled. See [`operation_policy`](#operation_policy) below.
-* `load_balancer_spec` - (Optional, Deprecated since v1.232.0, String) The cluster api server load balancer instance specification. For more information on how to select a LB instance specification, see [SLB instance overview](https://help.aliyun.com/document_detail/85931.html). Only works for **Create** Operation. The spec will not take effect because the charge of the load balancer has been changed to PayByCLCU.
+* `load_balancer_spec` - (Optional, Deprecated since v1.232.0, String) The cluster api server load balancer instance specification. For more information on how to select a LB instance specification, see [SLB instance overview](https://help.aliyun.com/document_detail/85931.html). Only works for **Create** Operation. The spec will not take effect because the charge of the load balancer has been changed to PayByCLCU. Valid values: `slb.s1.small`, `slb.s2.small`, `slb.s2.medium`, `slb.s3.small`, `slb.s3.medium`, `slb.s3.large`.
 * `control_plane_log_ttl` - (Optional, Computed, String, Available since v1.141.0) Control plane log retention duration (unit: day). Default `30`. If control plane logs are to be collected, `control_plane_log_ttl` and `control_plane_log_components` must be specified.
 * `control_plane_log_components` - (Optional, List, Available since v1.141.0) List of target components for which logs need to be collected. Supports `apiserver`, `kcm`, `scheduler`, `ccm` and `controlplane-events`.
 * `control_plane_log_project` - (Optional, Computed, String, Available since v1.141.0) Control plane log project. If this field is not set, a log service project named k8s-log-{ClusterID} will be automatically created.

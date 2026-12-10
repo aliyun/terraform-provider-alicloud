@@ -65,7 +65,7 @@ The following arguments are supported:
   - `PayByTraffic`: pay-by-data-transfer.
 
 * `ip_address` - (Optional, ForceNew, Computed, String) The IP address of the EIP. Supports a maximum of 50 EIPs.
-* `isp` - (Optional, ForceNew, Computed, String) The line type. Valid values:
+* `isp` - (Optional, ForceNew, Computed, String) The line type. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`, `BGP_FinanceCloud`, `BGP_International`.
   - `BGP` (default): BGP (Multi-ISP) line
   - `BGP_PRO`: BGP (Multi-ISP) Pro line
 
@@ -76,8 +76,8 @@ The following arguments are supported:
   - `MULTI_BINDED`: multi-EIP-to-ENI mode
   - `BINDED`: cut-network interface controller mode
 
-* `netmode` - (Optional, ForceNew, Computed, String) The network type. By default, this value is set to `public`, which specifies the public network type.
-* `payment_type` - (Optional, ForceNew, Computed, String) The billing method of the EIP. Valid values:
+* `netmode` - (Optional, ForceNew, Computed, String) The network type. By default, this value is set to `public`, which specifies the public network type. Valid values: `public`.
+* `payment_type` - (Optional, ForceNew, Computed, String) The billing method of the EIP. This parameter conflicts with `instance_charge_type`. Valid values: `Subscription`, `PayAsYouGo`, `PrePaid`, `PostPaid`.
   - `Subscription`: subscription
   - `PayAsYouGo` (default): pay-as-you-go
 
@@ -97,7 +97,7 @@ The following arguments are supported:
 The following arguments will be discarded. Please use new fields as soon as possible:
 
 * `name` - (Deprecated since v1.126.0, String). Field `name` has been deprecated from provider version 1.126.0. New field `address_name` instead.
-* `instance_charge_type` - (Deprecated since v1.126.0, String). Field `instance_charge_type` has been deprecated from provider version 1.126.0. New field `payment_type` instead.
+* `instance_charge_type` - (Deprecated since v1.126.0, String). Field `instance_charge_type` has been deprecated from provider version 1.126.0. New field `payment_type` instead. Valid values: `Subscription`, `PayAsYouGo`, `PrePaid`, `PostPaid`.
 
 ## Attributes Reference
 

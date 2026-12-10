@@ -36,7 +36,7 @@ The following arguments are supported:
 
   -> **NOTE:** Before 1.162.0, each element same as `access_region_id`.
 * `host_region_id` - (Optional, String) The service region is the target region of the PrivateZone service accessed through CEN.
-* `status` - (Optional, String) The status of the PrivateZone service, including `Creating`, `Active` and `Deleting`.
+* `status` - (Optional, String) The status of the PrivateZone service, including `Creating`, `Active` and `Deleting`. Valid values: `Active`, `Creating`, `Deleting`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

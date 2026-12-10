@@ -57,6 +57,157 @@ func clearProxyEnv(t *testing.T) {
 	}
 }
 
+func TestUnitContextRpcRejectsEndedContextBeforeSend(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		newContext func() (context.Context, context.CancelFunc)
+		wantCause  error
+	}{
+		{
+			name: "cancelled",
+			newContext: func() (context.Context, context.CancelFunc) {
+				ctx, cancel := context.WithCancel(context.Background())
+				cancel()
+				return ctx, cancel
+			},
+			wantCause: context.Canceled,
+		},
+		{
+			name: "deadline expired",
+			newContext: func() (context.Context, context.CancelFunc) {
+				return context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+			},
+			wantCause: context.DeadlineExceeded,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			clearProxyEnv(t)
+			var requests atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requests.Add(1)
+			}))
+			defer server.Close()
+			client := newLocalRpcClient(t, strings.TrimPrefix(server.URL, "http://"))
+			ctx, cancel := tc.newContext()
+			defer cancel()
+			_, err := client.RpcPostWithContext(ctx, "Slb", "2014-05-15", "SetLoadBalancerHTTPListenerAttribute", nil, map[string]interface{}{
+				"LoadBalancerId": "lb-unit-test",
+			})
+			if !errors.Is(err, ErrRpcRequestNotSent) || !errors.Is(err, tc.wantCause) {
+				t.Fatalf("error = %v, want ErrRpcRequestNotSent wrapping %v", err, tc.wantCause)
+			}
+			if got := requests.Load(); got != 0 {
+				t.Fatalf("requests = %d, want no transport call", got)
+			}
+		})
+	}
+}
+
+func TestUnitContextRpcCancellationDuringEndpointResolutionIsNotSent(t *testing.T) {
+	clearProxyEnv(t)
+	t.Setenv("ALIBABA_CLOUD_ENDPOINT_SLB", "")
+	t.Setenv("SLB_ENDPOINT", "")
+	var locationCalls atomic.Int32
+	var businessCalls atomic.Int32
+	locationStarted := make(chan struct{})
+	var startedOnce sync.Once
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parsing request form: %s", err)
+		}
+		if r.Form.Get("Action") == "SetLoadBalancerHTTPListenerAttribute" {
+			businessCalls.Add(1)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"LoadBalancerId":"lb-unit-test"}`))
+			return
+		}
+		call := locationCalls.Add(1)
+		if call == 1 {
+			startedOnce.Do(func() { close(locationStarted) })
+			<-r.Context().Done()
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"Success":true,"Endpoints":{"Endpoint":[{"Type":"openAPI","Endpoint":"` + server.Listener.Addr().String() + `"}]}}`))
+	}))
+	defer server.Close()
+
+	client := newLocalRpcClient(t, "unused")
+	client.config.Endpoints = new(sync.Map)
+	client.config.LocationEndpoint = server.Listener.Addr().String()
+	client.config.ClientConnectTimeout = 1000
+	client.config.ClientReadTimeout = 1000
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go func() {
+		<-locationStarted
+		cancel()
+	}()
+	_, err := client.RpcPostWithContext(ctx, "Slb", "2014-05-15", "SetLoadBalancerHTTPListenerAttribute", nil, map[string]interface{}{
+		"LoadBalancerId": "lb-unit-test",
+	})
+	if !errors.Is(err, ErrRpcRequestNotSent) || !errors.Is(err, context.Canceled) {
+		t.Fatalf("error = %v, want ErrRpcRequestNotSent wrapping context.Canceled", err)
+	}
+	if got := locationCalls.Load(); got != 1 {
+		t.Fatalf("Location calls = %d, want no repeated RPC", got)
+	}
+	if got := businessCalls.Load(); got != 0 {
+		t.Fatalf("business requests = %d, want no transport call", got)
+	}
+}
+
+type cancelOnErrCheckContext struct {
+	context.Context
+	checks   atomic.Int32
+	cancelOn int32
+}
+
+func (c *cancelOnErrCheckContext) Err() error {
+	if c.checks.Add(1) >= c.cancelOn {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestUnitContextRpcCloudfwCancellationAfterEndpointResolutionIsNotSent(t *testing.T) {
+	clearProxyEnv(t)
+	t.Setenv("ALIBABA_CLOUD_ENDPOINT_CLOUDFW", "")
+	t.Setenv("CLOUDFW_ENDPOINT", "")
+	t.Setenv("NO_PROXY", "")
+	t.Setenv("no_proxy", "")
+	var transportCalls atomic.Int32
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		transportCalls.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ConfigId":"id-unexpected"}`))
+	}))
+	defer proxy.Close()
+	t.Setenv("HTTP_PROXY", proxy.URL)
+	t.Setenv("http_proxy", proxy.URL)
+
+	client := newLocalRpcClient(t, "unused")
+	client.config.Endpoints = new(sync.Map)
+	ctx := &cancelOnErrCheckContext{Context: context.Background(), cancelOn: 5}
+	_, err := client.RpcPostWithContext(ctx, "Cloudfw", "2017-12-07", "CreateExplicitProxyConfig", nil, map[string]interface{}{
+		"ConfigName": "unit-test",
+	})
+	if !errors.Is(err, ErrRpcRequestNotSent) || !errors.Is(err, context.Canceled) {
+		t.Fatalf("error = %v, want ErrRpcRequestNotSent wrapping context.Canceled", err)
+	}
+	if got := ctx.checks.Load(); got != 5 {
+		t.Fatalf("context Err checks = %d, want cancellation on the post-resolution pre-signing check", got)
+	}
+	endpoint, ok := client.config.Endpoints.Load("cloudfw")
+	if !ok || endpoint != "cloudfw.aliyuncs.com" {
+		t.Fatalf("resolved endpoint = %v, %v; want the built-in Cloudfw rule before cancellation", endpoint, ok)
+	}
+	if got := transportCalls.Load(); got != 0 {
+		t.Fatalf("business transport calls = %d, want no Create request", got)
+	}
+}
+
 // The transport used by RpcPostWithContext must abort an in-flight request when
 // the lifecycle context is cancelled, not only stop the outer waiter.
 func TestUnitContextHTTPClientCancelsInFlightRequest(t *testing.T) {
@@ -170,6 +321,69 @@ func TestUnitContextRpcFastDialDelayedHeader(t *testing.T) {
 	}
 }
 
+func TestUnitContextRpcBusinessCodeClassification(t *testing.T) {
+	clearProxyEnv(t)
+	cases := []struct {
+		name       string
+		body       string
+		wantError  bool
+		wantCode   string
+		wantStatus int
+	}{
+		{name: "numeric 202 with numeric status", body: `{"Code":202,"Message":"not buy user","StatusCode":400}`, wantError: true, wantCode: "202", wantStatus: 400},
+		{name: "numeric non-whitelisted code", body: `{"Code":1,"Message":"business failure"}`, wantError: true, wantCode: "1", wantStatus: 200},
+		{name: "numeric zero succeeds", body: `{"Code":0,"Message":"ok"}`},
+		{name: "numeric 200 succeeds", body: `{"Code":200,"Message":"ok"}`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(tc.body))
+			}))
+			defer server.Close()
+			client := newLocalRpcClient(t, strings.TrimPrefix(server.URL, "http://"))
+			_, err := client.RpcPostWithContext(context.Background(), "Slb", "2014-05-15", "DescribeLoadBalancerHTTPListenerAttribute", nil, map[string]interface{}{"LoadBalancerId": "lb-unit-test"})
+			if !tc.wantError {
+				if err != nil {
+					t.Fatalf("expected success, got %v", err)
+				}
+				return
+			}
+			sdkErr, ok := err.(*tea.SDKError)
+			if !ok {
+				t.Fatalf("expected a typed SDK error, got %T: %v", err, err)
+			}
+			if got := tea.StringValue(sdkErr.Code); got != tc.wantCode {
+				t.Fatalf("business code = %q, want %q", got, tc.wantCode)
+			}
+			if got := tea.IntValue(sdkErr.StatusCode); got != tc.wantStatus {
+				t.Fatalf("status code = %d, want %d", got, tc.wantStatus)
+			}
+		})
+	}
+}
+func TestUnitLegacyRpcNumericCodeBehaviorUnchanged(t *testing.T) {
+	t.Run("float64 map value remains a success", func(t *testing.T) {
+		if err := formatError(map[string]interface{}{"Code": float64(1), "Message": "legacy success"}, nil); err != nil {
+			t.Fatalf("legacy float64 behavior changed: %v", err)
+		}
+	})
+	t.Run("legacy SDK json number remains a typed error", func(t *testing.T) {
+		clearProxyEnv(t)
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"Code":1,"Message":"legacy error"}`))
+		}))
+		defer server.Close()
+		client := newLocalRpcClient(t, strings.TrimPrefix(server.URL, "http://"))
+		_, err := client.RpcPost("Slb", "2014-05-15", "DescribeLoadBalancerHTTPListenerAttribute", nil, map[string]interface{}{"LoadBalancerId": "lb-unit-test"}, false)
+		sdkErr, ok := err.(*tea.SDKError)
+		if !ok || tea.StringValue(sdkErr.Code) != "1" {
+			t.Fatalf("legacy json.Number behavior changed: %T %v", err, err)
+		}
+	})
+}
 func TestUnitContextRpcNormalizesBusinessError(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
@@ -207,7 +421,6 @@ func TestUnitContextRpcNormalizesBusinessError(t *testing.T) {
 		})
 	}
 }
-
 func TestUnitContextRpcPreservesNumericResult(t *testing.T) {
 	clearProxyEnv(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -226,7 +439,6 @@ func TestUnitContextRpcPreservesNumericResult(t *testing.T) {
 		t.Fatalf("InstanceCount = %T(%v), want float64(1)", result["InstanceCount"], result["InstanceCount"])
 	}
 }
-
 func TestUnitContextRpcRejectsTrailingJSON(t *testing.T) {
 	clearProxyEnv(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -65,7 +65,7 @@ The following arguments are supported:
 
 * `db_cluster_id` - (Required, ForceNew, String) The Id of cluster that can run database.
 * `ssl_enabled` - (Optional, String) Specifies how to modify the SSL encryption status. Valid values: `Disable`, `Enable`, `Update`.
-* `net_type` - (Optional, String) The network type of the endpoint address.
+* `net_type` - (Optional, String) The network type of the endpoint address. Valid values: `Public`, `Private`, `Inner`.
 * `ssl_auto_rotate` - (Optional, String) Specifies whether automatic rotation of SSL certificates is enabled. Valid values: `Enable`,`Disable`.
 
   -> **NOTE:** For a PolarDB for MySQL cluster, this parameter is required, and only one connection string in each endpoint can enable the ssl, for other notes, see [Configure SSL encryption](https://www.alibabacloud.com/help/doc-detail/153182.htm).

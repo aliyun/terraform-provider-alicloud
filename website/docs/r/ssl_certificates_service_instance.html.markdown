@@ -61,7 +61,7 @@ resource "alicloud_ssl_certificates_service_instance" "default" {
 
 The following arguments are supported:
 
-* `auto_reissue` - (Optional, Computed, String) Specifies whether to enable managed renewal.
+* `auto_reissue` - (Optional, Computed, String) Specifies whether to enable managed renewal. Valid values: `enable`, `disable`.
 enable: Enabled
 disable: Disabled
 
@@ -87,7 +87,7 @@ disable: Disabled
 | `online` | The system generates the CSR and `domain` is used as you set it. Leave `csr` unset; the generated value is read back into state. |
 | `upload` | The domain is taken from the `CN` field of the CSR you upload, so leave `domain` unset and let it be read back from the certificate. Setting it to a value that disagrees with the CSR is rejected by the API. |
 
-* `generate_csr_method` - (Optional, Computed, String) The method used to generate the Certificate Signing Request (CSR). Default value: `online`.
+* `generate_csr_method` - (Optional, Computed, String) The method used to generate the Certificate Signing Request (CSR). Default value: `online`. Valid values: `online`, `upload`.
 online: The system generates the CSR. In this case, the Csr parameter is ignored.
 upload: You upload the CSR. In this case, the Csr parameter is required.
 * `instance_name` - (Optional, Computed, String) The name of the instance. When a certificate is issued, this value is used as the default name of the certificate.
@@ -122,7 +122,7 @@ This parameter applies only to specific product types (ProductType is ddos_origi
 
 * `resource_group_id` - (Optional, ForceNew, Computed, String) The ID of the resource group.
 * `tags` - (Optional, Map) The list of tags.
-* `validation_method` - (Optional, Computed, String) The verification method for the certificate application.
+* `validation_method` - (Optional, Computed, String) The verification method for the certificate application. Valid values: `DNS`, `HTTP`.
 DNS: DNS verification, using TXT or CNAME records.
 HTTP: File verification.
 

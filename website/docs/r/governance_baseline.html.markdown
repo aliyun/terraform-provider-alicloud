@@ -91,7 +91,7 @@ The baseline_items supports the following:
 
 * `config` - (Optional, String) Baseline item configuration. The format is a JSON string.
 * `name` - (Optional, String) The baseline item name.
-* `version` - (Optional, Computed, String) The baseline item version.
+* `version` - (Optional, Computed, String) The baseline item version. Valid values: `1.0`.
 
 ## Attributes Reference
 

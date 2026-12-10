@@ -43,7 +43,7 @@ The following arguments are supported:
 * `file_system_id` - (Required, String) The ID of the file system.
 * `ids` - (Optional, Computed, List)  A list of Data Flow IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, String) The status of the Data flow. Including: `Starting`, `Running`, `Updating`, `Deleting`, `Stopping`, `Stopped`, `Misconfigured`.
+* `status` - (Optional, String) The status of the Data flow. Including: `Starting`, `Running`, `Updating`, `Deleting`, `Stopping`, `Stopped`, `Misconfigured`. Valid values: `Starting`, `Running`, `Stopped`, `Updating`, `Deleting`, `Stopping`, `Misconfigured`.
 
 ## Attributes Reference
 

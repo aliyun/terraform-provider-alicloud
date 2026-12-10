@@ -138,7 +138,7 @@ The following arguments are supported:
 * `enable` - (Optional, Bool, Available in 1.48.0+) Whether to enable specific ess alarm. Default to `true`.
 * `alarm_actions` - (Required, Set) The list of actions to execute when this alarm transition into an ALARM state. Each action is specified as ess scaling rule ari.
 * `scaling_group_id` - (Required, ForceNew, String) The scaling group associated with this alarm, the `ForceNew` attribute is available in 1.56.0+.
-* `metric_type` - (Optional, ForceNew, String) The type for the alarm's associated metric. Supported value: system, custom. "system" means the metric data is collected by Aliyun Cloud Monitor Service(CMS), "custom" means the metric data is upload to CMS by users. Defaults to `system`.
+* `metric_type` - (Optional, ForceNew, String) The type for the alarm's associated metric. Supported value: system, custom. "system" means the metric data is collected by Aliyun Cloud Monitor Service(CMS), "custom" means the metric data is upload to CMS by users. Defaults to `system`. Valid values: `system`, `custom`.
 * `metric_name` - (Optional, Computed, String) The name for the alarm's associated metric. See [`dimensions`](#dimensions) below for details.
 * `period` - (Optional, Computed, Int) The period in seconds over which the specified statistic is applied. Supported value: 60, 120, 300, 900. Defaults to `300`.
 * `statistics` - (Optional, Computed, String) The statistic to apply to the alarm's associated metric. Supported value: Average, Minimum, Maximum. Defaults to `Average`.

@@ -55,9 +55,9 @@ The following arguments are supported:
 * `app_key` - (Optional, String) The app key.
 * `disk_category` - (Optional, ForceNew, String) The disk type of instance. Valid when the engine type is `tsdb_influxdb`. `cloud_ssd` refers to SSD disk, `cloud_efficiency` refers to efficiency disk, `cloud_essd` refers to ESSD PL1 disk. Valid values: `cloud_efficiency`, `cloud_essd`, `cloud_ssd`.
 * `duration` - (Optional, ForceNew, String) The duration.
-* `engine_type` - (Optional, ForceNew, String) The engine type of instance Enumerative: `tsdb_tsdb` refers to TSDB, `tsdb_influxdb` refers to TSDB for InfluxDB️.
+* `engine_type` - (Optional, ForceNew, String) The engine type of instance Enumerative: `tsdb_tsdb` refers to TSDB, `tsdb_influxdb` refers to TSDB for InfluxDB️. Valid values: `tsdb_influxdb`, `tsdb_tsdb`.
 * `instance_alias` - (Optional, String) The alias of the instance.
-* `instance_class` - (Required, String) The specification of the instance.
+* `instance_class` - (Required, String) The specification of the instance. Valid values: `influxdata.n1.16xlarge`, `influxdata.n1.16xlarge_ha`, `influxdata.n1.2xlarge`, `influxdata.n1.2xlarge_ha`, `influxdata.n1.4xlarge`, `influxdata.n1.4xlarge_ha`, `influxdata.n1.8xlarge`, `influxdata.n1.8xlarge_ha`, `influxdata.n1.mxlarge`, `influxdata.n1.mxlarge_ha`, `influxdata.n1.xlarge`, `influxdata.n1.xlarge_ha`, `tsdb.12x.standard`, `tsdb.1x.basic`, `tsdb.24x.standard`, `tsdb.3x.basic`, `tsdb.48x.large`, `tsdb.4x.basic`, `tsdb.96x.large`, `tsdb.iot.1x.small`.
   - Following enumerative value for TSDB for InfluxDB️ standart edition:
   - `influxdata.n1.mxlarge` refers to 2 CPU 8GB memory;
   - `influxdata.n1.xlarge` refers to 4 CPU 16GB memory;

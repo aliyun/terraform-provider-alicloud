@@ -68,14 +68,14 @@ The following arguments are supported:
 * `project_name` - (Required, ForceNew, String) The name of the datahub project that this topic belongs to. It is case-insensitive.
 * `shard_count` - (Optional, ForceNew, Int) The number of shards this topic contains. The permitted range of values is [1, 10]. The default value is 1.
 * `life_cycle` - (Optional, Int) How many days this topic lives. The permitted range of values is [1, 7]. The default value is 3.
-* `record_type` - (Optional, ForceNew, String) The type of this topic. Its value must be one of {BLOB, TUPLE}. For BLOB topic, data will be organized as binary and encoded by BASE64. For TUPLE topic, data has fixed schema. The default value is "TUPLE" with a schema {STRING}.
+* `record_type` - (Optional, ForceNew, String) The type of this topic. Its value must be one of {BLOB, TUPLE}. For BLOB topic, data will be organized as binary and encoded by BASE64. For TUPLE topic, data has fixed schema. The default value is "TUPLE" with a schema {STRING}. Valid values: `TUPLE`, `BLOB`.
 * `record_schema` - (Optional, ForceNew, Map) Schema of this topic, required only for TUPLE topic. Supported data types (case-insensitive) are:
   - BIGINT
   - STRING
   - BOOLEAN
   - DOUBLE
   - TIMESTAMP
-* `comment` - (Optional, String) Comment of the datahub topic. It cannot be longer than 255 characters.
+* `comment` - (Optional, String) Comment of the datahub topic. It cannot be longer than 255 characters. Default Value: `topic added by terraform`.
 
 **Notes:** Currently `life_cycle` can not be modified and it will be supported in the next future.
 

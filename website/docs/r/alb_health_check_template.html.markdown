@@ -52,7 +52,7 @@ false (default): Sends a normal request, returns the http_2xx status code after 
 * `health_check_interval` - (Optional, Computed, Int) The time interval between two consecutive health checks.  Valid values: `1` to `50`. Unit: seconds.  Default value: `2`.
 * `health_check_method` - (Optional, Computed, String) The health check method.  Valid values: `GET` and `HEAD`.  Default value: `HEAD`.
 * `health_check_path` - (Optional, Computed, String) The URL that is used for health checks.  The URL must be 1 to 80 characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), and ampersands (&). The URL can also contain the following extended characters: `_ ; ~ ! ( ) * [ ] @ $ ^ : ' , +`. The URL must start with a forward slash (/).
-* `health_check_protocol` - (Optional, Computed, String) The protocol used for the health check. Value:
+* `health_check_protocol` - (Optional, Computed, String) The protocol used for the health check. Value: Valid values: `HTTP`, `TCP`, `gRPC`, `HTTPS`.
 HTTP (default): Sends a HEAD or GET request to simulate the browser's access behavior to check whether the server application is healthy.
 HTTPS: Sends a HEAD or GET request to simulate the browser's access behavior to check whether the server application is healthy. (Data encryption is more secure than HTTP.)
 TCP: Sends a SYN handshake packet to check whether the server port is alive.

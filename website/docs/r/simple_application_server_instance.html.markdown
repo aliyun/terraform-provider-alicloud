@@ -78,6 +78,8 @@ The following arguments are supported:
 * `plan_id` - (Required, String) The ID of the plan. You can use the `alicloud_simple_application_server_plans`  to query all the plans provided by Simple Application Server in the specified region.
 * `status` - (Optional, Computed, String) The status of the simple application server. Valid values: `Resetting`, `Running`, `Stopped`.
 
+  -> **NOTE:** `Upgrading` is an intermediate state during a plan upgrade, not a configurable target value. Changing only `status` does not initiate an upgrade; change `plan_id` to upgrade the instance plan.
+
 ## Attributes Reference
 
 The following attributes are exported:

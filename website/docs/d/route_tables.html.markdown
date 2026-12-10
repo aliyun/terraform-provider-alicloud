@@ -52,7 +52,7 @@ The following arguments are supported:
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `resource_group_id` - (Optional, String, Available in 1.60.0+) The Id of resource group which route tables belongs.
 * `route_table_name` - (Optional, String, Available in 1.119.1+) The route table name.
-* `route_table_type` - (Optional, String, Available since v1.230.0) The route table type.
+* `route_table_type` - (Optional, String, Available since v1.230.0) The route table type. Valid values: `System`, `Custom`.
 * `router_id` - (Optional, String, Available in 1.119.1+) The router ID.
 * `router_type` - (Optional, String, Available in 1.119.1+) The route type of route table. Valid values: `VRouter` and `VBR`.
 * `status` - (Optional, String, Available in 1.119.1+) The status of resource. Valid values: `Available` and `Pending`.

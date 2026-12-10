@@ -50,8 +50,8 @@ The following arguments are supported:
 * `anycast_eip_address_name` - (Optional, String) Anycast EIP instance name.
 * `bandwidth` - (Optional, Computed, Int)  The peak bandwidth of the Anycast EIP instance, in Mbps.
 * `description` - (Optional, String) Anycast EIP instance description
-* `internet_charge_type` - (Optional, ForceNew, String) The billing method of Anycast EIP instance. "PayByBandwidth": refers to the method of billing based on traffic.
-* `payment_type` - (Optional, ForceNew, String) The payment model of Anycast EIP instance. "PayAsYouGo": Refers to the post-paid mode
+* `internet_charge_type` - (Optional, ForceNew, String) The billing method of Anycast EIP instance. "PayByBandwidth": refers to the method of billing based on traffic. Default Value: `PayByTraffic`.
+* `payment_type` - (Optional, ForceNew, String) The payment model of Anycast EIP instance. "PayAsYouGo": Refers to the post-paid mode. Default Value: `PayAsYouGo`. Valid values: `PayAsYouGo`.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.208.1) The ID of the resource group to which the instance belongs.
 * `service_location` - (Required, ForceNew, String) Anycast EIP instance access area. "international": Refers to areas outside of Mainland China.
 * `tags` - (Optional, Map, Available since v1.208.0) List of resource-bound tags.

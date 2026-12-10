@@ -45,7 +45,7 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter results by Transit Router Multicast Domain name.
 * `transit_router_id` - (Required, String) The ID of the transit router.
 * `transit_router_multicast_domain_id` - (Optional, String) The ID of the multicast domain.
-* `status` - (Optional, String) The status of the multicast domain. Valid Value: `Active`.
+* `status` - (Optional, String) The status of the multicast domain. Valid Value: `Active`. Valid values: `Active`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

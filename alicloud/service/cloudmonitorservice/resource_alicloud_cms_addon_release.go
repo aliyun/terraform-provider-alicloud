@@ -96,7 +96,7 @@ func resourceAliCloudCmsAddonRelease() *schema.Resource {
 						"region_ids": {
 							Type:     schema.TypeSet,
 							Optional: true,
-							Elem:     &schema.Schema{Type: schema.TypeString},
+							Elem:     &schema.Schema{Type: schema.TypeString, ValidateFunc: validation.StringIsNotEmpty},
 						},
 						"ip_match_rule": {
 							Type:     schema.TypeList,

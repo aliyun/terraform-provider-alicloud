@@ -195,7 +195,7 @@ The following arguments are supported:
 * `db_version` - (Required, ForceNew, String) Database version. Value options can refer to the latest docs [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1) `DBVersion`.
 * `db_minor_version` - (Optional, ForceNew, Computed, String, Available since 1.247.0) Database minor version. Value options can refer to the latest docs [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1) `DBMinorVersion`. This parameter takes effect only when `db_type` is MySQL and `db_version` is 8.0.
 * `target_minor_version` - (Optional, ForceNew, String, Available since 1.285.0) The target minor version of the cluster. Used during creation.
-* `db_node_class` - (Optional, String) The `db_node_class` of cluster node. Required for non-distributed clusters.
+* `db_node_class` - (Optional, String) The `db_node_class` of cluster node. Required for non-distributed clusters. Exactly one of `db_node_class`, `cn_node_class` must be specified.
 
   -> **NOTE:** Node specifications are divided into cluster version, single node version and History Library version. They can't change each other, but the general specification and exclusive specification of cluster version can be changed.
   From version 1.204.0, If you need to create a Serverless cluster with MySQL , `db_node_class` can be set to `polar.mysql.sl.small` for enterprise edition, and `polar.mysql.sl.small.c` for standard edition.
@@ -306,7 +306,7 @@ The following arguments are supported:
 * `serverless_rule_cpu_enlarge_threshold` - (Optional, Computed, Int, Available since v1.250.0) CPU upscale threshold. Valid values: `40` to `100`. This parameter is valid only for serverless clusters.
 
   -> **NOTE:** `serverless_rule_cpu_enlarge_threshold` should be at least 30 greater than `serverless_rule_cpu_shrink_threshold`.
-* `upgrade_type` - (Optional, String, Available since v1.208.1) Version upgrade type. Valid values are PROXY, DB, ALL. PROXY means upgrading the proxy version, DB means upgrading the db version, ALL means upgrading both db and proxy versions simultaneously.
+* `upgrade_type` - (Optional, String, Available since v1.208.1) Version upgrade type. Valid values are PROXY, DB, ALL. PROXY means upgrading the proxy version, DB means upgrading the db version, ALL means upgrading both db and proxy versions simultaneously. Valid values: `PROXY`, `DB`, `ALL`.
 * `from_time_service` - (Optional, String, Available since v1.208.1) Immediate or scheduled kernel version upgrade. Valid values are `true`, `false`. True means immediate execution, False means scheduled execution.
 * `planned_start_time` - (Optional, String, Available since v1.208.1) The earliest time to start executing a scheduled (i.e. within the target time period) kernel version upgrade task. The format is YYYY-MM-DDThh: mm: ssZ (UTC).
 
@@ -317,7 +317,7 @@ The following arguments are supported:
 * `proxy_type` - (Optional, String, Available since 1.210.0) The type of PolarProxy. Valid values are `EXCLUSIVE` `GENERAL`.
 
   -> **NOTE:** This parameter is valid for both standard and enterprise clusters.
-* `proxy_class` - (Optional, String, Available since 1.210.0) The specifications of the Standard Edition PolarProxy. Available parameters can refer to the latest docs [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1)
+* `proxy_class` - (Optional, String, Available since 1.210.0) The specifications of the Standard Edition PolarProxy. Available parameters can refer to the latest docs [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1) Valid values: `polar.maxscale.g2.medium.c`, `polar.maxscale.g2.large.c`, `polar.maxscale.g2.xlarge.c`, `polar.maxscale.g2.2xlarge.c`, `polar.maxscale.g2.3xlarge.c`, `polar.maxscale.g2.4xlarge.c`, `polar.maxscale.g2.8xlarge.c`.
 
   -> **NOTE:** This parameter is valid only for standard edition clusters.
 * `loose_polar_log_bin` - (Optional, Computed, String, Available since 1.210.0) Enable the Binlog function. Default value: `OFF`. Valid values are `OFF`, `ON`.
@@ -338,13 +338,13 @@ The following arguments are supported:
 * `lower_case_table_names`  - (Optional, ForceNew, Computed, Int, Available since 1.210.0)  Specifies whether the table names are case-sensitive. Default value: `1`.  Valid values are `1`, `0`.
 
   -> **NOTE:** This parameter is valid only when the DBType parameter is set to MySQL.
-* `default_time_zone` - (Optional, Computed, String, Available since 1.210.0) The time zone of the cluster. You can set the parameter to a value that is on the hour from -12:00 to +13:00 based on UTC. Example: 00:00. Default value: `SYSTEM`. This value indicates that the time zone of the cluster is the same as the time zone of the region.
+* `default_time_zone` - (Optional, Computed, String, Available since 1.210.0) The time zone of the cluster. You can set the parameter to a value that is on the hour from -12:00 to +13:00 based on UTC. Example: 00:00. Default value: `SYSTEM`. This value indicates that the time zone of the cluster is the same as the time zone of the region. Valid values: `-12:00`, `-11:00`, `-10:00`, `-9:00`, `-8:00`, `-7:00`, `-6:00`, `-5:00`, `-4:00`, `-3:00`, `-2:00`, `-1:00`, `+0:00`, `+1:00`, `+2:00`, `+3:00`, `+4:00`, `+5:00`, `+6:00`, `+7:00`, `+8:00`, `+9:00`, `+10:00`, `+11:00`, `+12:00`, `+13:00`, `SYSTEM`.
 
   -> **NOTE:** This parameter is valid only when the DBType parameter is set to MySQL.
 * `db_node_id` - (Optional, String, Available since v1.211.2) The ID of the node or node subscript. Node subscript values: 1 to 15.
-* `hot_replica_mode` - (Optional, Computed, String, Available since v1.211.2) Indicates whether the hot standby feature is enabled. Valid values are `ON`, `OFF`. Only MySQL supports.
+* `hot_replica_mode` - (Optional, Computed, String, Available since v1.211.2) Indicates whether the hot standby feature is enabled. Valid values are `ON`, `OFF`. Only MySQL supports. This parameter must be specified together with `db_node_id`.
 * `target_db_revision_version_code` - (Optional, String, Available since v1.216.0) The Version Code of the target version, whose parameter values can be obtained from the [DescribeDBClusterVersion](https://www.alibabacloud.com/help/en/polardb/latest/describedbclusterversion) interface.
-* `compress_storage` - (Optional, Computed, String, Available since v1.232.0) Enable storage compression function. The value of this parameter is `ON`. Only MySQL supports.
+* `compress_storage` - (Optional, Computed, String, Available since v1.232.0) Enable storage compression function. The value of this parameter is `ON`. Only MySQL supports. Valid values: `ON`, `OFF`.
 
   -> **NOTE:** When the value of db_type is not MySQL, the value of creation_option is neither empty nor Normal, and the value of storage_type is not PSL4, this field will be ignored.
 * `global_security_group_list` - (Optional, Set, Available since v1.271.0) The list of global security ip group ids.

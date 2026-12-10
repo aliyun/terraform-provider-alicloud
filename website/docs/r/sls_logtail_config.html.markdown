@@ -97,7 +97,7 @@ The following arguments are supported:
 
 * `create_time` - (Optional, ForceNew, Computed, String, Available since v1.255.0) The creation time of the resource
 * `input_detail` - (Optional, ForceNew, String) The detailed configuration entered by logtail.
-* `input_type` - (Optional, ForceNew, String) Method of log entry
+* `input_type` - (Optional, ForceNew, String) Method of log entry. Valid values: `plugin`, `file`.
 * `last_modify_time` - (Optional, ForceNew, Computed, Int) Last modification time, unix timestamp
 * `log_sample` - (Optional, ForceNew, String) Sample log
 * `logtail_config_name` - (Optional, ForceNew, Computed, String, Available since v1.255.0) The name of the resource

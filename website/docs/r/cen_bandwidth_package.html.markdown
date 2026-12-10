@@ -49,16 +49,16 @@ The following arguments are supported:
 -> **NOTE:** PrePaid mode will deduct fees from the account directly and the bandwidth package can't be deleted before expired time.
 
 * `bandwidth` - (Required, Int) The bandwidth in Mbps of the bandwidth package. Cannot be less than 2Mbps.
-* `geographic_region_ids` - (Required, Deprecated from 1.98.0+, Set) Field `geographic_region_ids` has been deprecated from version 1.97.0. Use `geographic_region_a_id` and `geographic_region_b_id` instead.
+* `geographic_region_ids` - (Required, Deprecated from 1.98.0+, Set) Field `geographic_region_ids` has been deprecated from version 1.97.0. Use `geographic_region_a_id` and `geographic_region_b_id` instead. This parameter conflicts with `geographic_region_a_id`, `geographic_region_b_id`.
 * `name` - (Optional, Deprecated from 1.98.0+, String) Field `name` has been deprecated from version 1.97.0. Use `cen_bandwidth_package_name` and instead.
 * `description` - (Optional, String) The description of the bandwidth package. Default to `null`.
-* `charge_type` - (Optional, Deprecated from 1.98.0+, String) Field `charge_type` has been deprecated from version 1.97.0. Use `payment_type` and instead.
+* `charge_type` - (Optional, Deprecated from 1.98.0+, String) Field `charge_type` has been deprecated from version 1.97.0. Use `payment_type` and instead. Valid values: `PostPaid`, `PrePaid`. This parameter conflicts with `payment_type`.
 * `period` - (Optional, Int) The purchase period in month. Valid value: `1`, `2`, `3`, `6`, `12`.
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
 * `geographic_region_a_id` - (Optional, ForceNew, Computed, String, Available since v1.98.0) The area A to which the network instance belongs. Valid values: `China` | `North-America` | `Asia-Pacific` | `Europe` | `Australia` | `Middle-East` | `South-America`.
 * `geographic_region_b_id` - (Optional, ForceNew, Computed, String, Available since v1.98.0) The area B to which the network instance belongs. Valid values: `China` | `North-America` | `Asia-Pacific` | `Europe` | `Australia` | `Middle-East` | `South-America`.
-* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.98.0) The billing method. Valid value: `PostPaid` | `PrePaid`. Default to `PrePaid`. If set to PrePaid, the bandwidth package can't be deleted before expired time.
+* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.98.0) The billing method. Valid value: `PostPaid` | `PrePaid`. Default to `PrePaid`. If set to PrePaid, the bandwidth package can't be deleted before expired time. Valid values: `PostPaid`, `PrePaid`. This parameter conflicts with `charge_type`.
 * `cen_bandwidth_package_name` - (Optional, Computed, String, Available since v1.98.0) The name of the bandwidth package. Defaults to `null`.
 * `auto_renew` - (Optional, Bool, Available since v1.267.0) Whether to enable auto-renewal for the bandwidth package. Only applicable when `payment_type` is `PrePaid`. Valid values: `true`, `false`. Default to `false`.
 

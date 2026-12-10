@@ -176,8 +176,8 @@ The servers mapping supports the following:
 * `server_id` - (Required, String) A list backend server ID (ECS instance ID).
 * `port` - (Required, Int) The port used by the backend server. Valid value range: [1-65535].
 * `weight` - (Optional, Int) Weight of the backend server. Valid value range: [0-100]. Default to `100`.
-* `type` - (Optional, String, Available in 1.51.0+) Type of the backend server. Valid value ecs, eni. Default to `ecs`.
-* `server_type` - (Optional, String) The server type of the backend server. Valid value Master, Slave.
+* `type` - (Optional, String, Available in 1.51.0+) Type of the backend server. Valid value ecs, eni. Default to `ecs`. Valid values: `eni`, `ecs`.
+* `server_type` - (Optional, String) The server type of the backend server. Valid value Master, Slave. Valid values: `Master`, `Slave`.
 * `description` - (Optional, ForceNew, String) The description of the backend server. It must be 1 to 80 characters in length and can contain Chinese characters, letters, digits, hyphens (-), forward slashes (/), periods (.) and underscores (_). Available since v2.4.0.
 
 ## Attributes Reference

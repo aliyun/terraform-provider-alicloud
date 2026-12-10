@@ -45,8 +45,8 @@ The following arguments are supported:
 * `component_list` - (Required, ForceNew, List) List of components. Its element valid values: `component.live`, `component.liveRecord`, `component.liveBeauty`, `component.rtc`, `component.rtcRecord`, `component.im`, `component.whiteboard`, `component.liveSecurity`, `component.chatSecurity`.
 * `config_list` - (Optional, Computed) Configuration list. It have several default configs after the resource is created. See [`config_list`](#config_list) below.
 * `integration_mode` - (Optional, ForceNew, String) Integration mode. Valid values:
-  * paasSDK: Integrated SDK.
-  * standardRoom: Model Room.
+  * `paasSDK`: Integrated SDK.
+  * `standardRoom`: Model Room.
 
 * `scene` - (Optional, ForceNew, String) Application Template scenario. Valid values: `business`, `classroom`.
 

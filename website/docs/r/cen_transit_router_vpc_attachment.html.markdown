@@ -114,7 +114,7 @@ The following arguments are supported:
 
   - `PayByCenOwner`: the Alibaba Cloud account that owns the CEN instance.
   - `PayByResourceOwner`: the Alibaba Cloud account that owns the network instance.
-* `payment_type` - (Optional, ForceNew, Computed, String) The billing method. The default value is `PayAsYouGo`, which specifies the pay-as-you-go billing method.
+* `payment_type` - (Optional, ForceNew, Computed, String) The billing method. The default value is `PayAsYouGo`, which specifies the pay-as-you-go billing method. Valid values: `PayAsYouGo`.
 * `tags` - (Optional, Map) The tag of the resource
 * `transit_router_attachment_description` - (Optional, String) The description of the VPC connection.
 The description must be 1 to 256 characters in length. The description must start with a letter but cannot start with `http://` or `https://`.

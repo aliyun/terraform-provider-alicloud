@@ -89,12 +89,12 @@ The following arguments are supported:
 
 * `source_db_instance_id` - (Required, ForceNew, String) The source db instance id.
 * `db_instance_storage_type` - (Required, String) The type of storage media that is used for the new instance. Valid values:
-  * **local_ssd**: local SSDs
-  * **cloud_ssd**: standard SSDs
-  * **cloud_essd**: enhanced SSDs (ESSDs) of performance level 1 (PL1)
-  * **cloud_essd2**: ESSDs of PL2
-  * **cloud_essd3**: ESSDs of PL3
-  * **general_essd**: general ESSDS Available since v1.258.0
+  * `local_ssd`: local SSDs
+  * `cloud_ssd`: standard SSDs
+  * `cloud_essd`: enhanced SSDs (ESSDs) of performance level 1 (PL1)
+  * `cloud_essd2`: ESSDs of PL2
+  * `cloud_essd3`: ESSDs of PL3
+  * `general_essd`: general ESSDS Available since v1.258.0
 * `payment_type` - (Required, String) The billing method of the new instance. Valid values: `PayAsYouGo` and `Subscription` and `Serverless`.
 * `db_instance_class` - (Optional, Computed, String) The instance type of the new instance. For information, see [Primary ApsaraDB RDS instance types](https://www.alibabacloud.com/help/en/rds/product-overview/primary-apsaradb-rds-instance-types).
 * `restore_time` - (Optional, String) The point in time to which you want to restore the data of the original instance. The point in time must fall within the specified log backup retention period. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time must be in UTC.
@@ -106,8 +106,8 @@ The following arguments are supported:
   -> **NOTE:** The default value of this parameter is the storage capacity of the original instance.
 * `restore_table` - (Optional, String) Specifies whether to restore only the databases and tables that you specify. The value 1 specifies to restore only the specified databases and tables. If you do not want to restore only the specified databases or tables, you can choose not to specify this parameter.
 * `backup_type` - (Optional, String) The type of backup that is used to restore the data of the original instance. Valid values:
-  * **FullBackup**: full backup
-  * **IncrementalBackup**: incremental backup
+  * `FullBackup`: full backup
+  * `IncrementalBackup`: incremental backup
 * `vpc_id` - (Optional, Computed, ForceNew, String) The ID of the VPC to which the new instance belongs.
 
   -> **NOTE:** Make sure that the VPC resides in the specified region.
@@ -130,20 +130,20 @@ The following arguments are supported:
   -> **NOTE:** `deletion_protection` is valid only when attribute `payment_type` is set to `PayAsYouGo`, supported engine type: **MySQL**, **PostgreSQL**, **MariaDB**, **MSSQL**.
 * `acl` - (Optional, Computed, String) This parameter is only supported by the RDS PostgreSQL cloud disk version. This parameter indicates the authentication method. It is allowed only when the public key of the client certificate authority is enabled. Valid values: `cert`, `perfer`, `verify-ca`, `verify-full`.
 * `auto_upgrade_minor_version` - (Optional, Computed, String) How to upgrade the minor version of the instance. Valid values:
-  * **Auto**: automatically upgrade the minor version.
-  * **Manual**: It is not automatically upgraded. It is only mandatory when the current version is offline.
+  * `Auto`: automatically upgrade the minor version.
+  * `Manual`: It is not automatically upgraded. It is only mandatory when the current version is offline.
 * `ca_type` - (Optional, Computed, String) This parameter is only supported by the RDS PostgreSQL cloud disk version. It indicates the certificate type. When the value of `ssl_action` is Open, the default value of this parameter is aliyun. Value range:
   * **aliyun**: using cloud certificates
   * **custom**: use a custom certificate. Valid values: `aliyun`, `custom`.
 * `category` - (Optional, Computed, ForceNew, String) Instance series. Valid values:
-  * **Basic**: Basic Edition
-  * **HighAvailability**: High availability
-  * **AlwaysOn**: Cluster Edition
-  * **Finance**: Three-node Enterprise Edition.
-  * **serverless_basic**: Serverless Basic Edition. (Available since v1.200.0)
-  * **serverless_standard**: MySQL Serverless High Availability Edition. (Available since v1.207.0)
-  * **serverless_ha**: SQLServer Serverless High Availability Edition. (Available since v1.207.0)
-  * **cluster**: MySQL Cluster Edition. (Available since v1.207.0)
+  * `Basic`: Basic Edition
+  * `HighAvailability`: High availability
+  * `AlwaysOn`: Cluster Edition
+  * `Finance`: Three-node Enterprise Edition.
+  * `serverless_basic`: Serverless Basic Edition. (Available since v1.200.0)
+  * `serverless_standard`: MySQL Serverless High Availability Edition. (Available since v1.207.0)
+  * `serverless_ha`: SQLServer Serverless High Availability Edition. (Available since v1.207.0)
+  * `cluster`: MySQL Cluster Edition. (Available since v1.207.0)
 * `certificate` - (Optional, String) The file that contains the certificate used for TDE.
 * `tags` - (Optional, Map, Available since v1.273.0) A mapping of tags to assign to the resource.
   - Key: It can be up to 64 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It cannot be a null string.
@@ -170,8 +170,8 @@ The following arguments are supported:
   * PostgreSQL:**9.4/10.0/11.0/12.0/13.0**
   * MariaDB:**10.3**.
 * `instance_network_type` - (Optional, Computed, ForceNew, String) The network type of the instance. Valid values:
-  * **Classic**: Classic Network
-  * **VPC**: VPC.
+  * `Classic`: Classic Network
+  * `VPC`: VPC.
 * `maintain_time` - (Optional, Computed, String) The maintainable time period of the instance. Format: <I> HH:mm</I> Z-<I> HH:mm</I> Z(UTC time).
 * `password` - (Optional, String) The password of the certificate.
 
@@ -195,12 +195,12 @@ The following arguments are supported:
 * `ssl_enabled` - (Optional, Computed, Int) Enable or disable SSL. Valid values: `0` and `1`.
 * `switch_time` - (Optional, String) The time at which you want to apply the specification changes. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time must be in UTC.
 * `ha_mode` - (Optional, Computed, String) The high availability mode. Valid values:
-  * **RPO**: Data persistence is preferred. The instance preferentially ensures data reliability to minimize data loss. Use this mode if you have higher requirements on data consistency.
-  * **RTO**: Instance availability is preferred. The instance restores services as soon as possible to ensure availability. Use this mode if you have higher requirements on service availability.
+  * `RPO`: Data persistence is preferred. The instance preferentially ensures data reliability to minimize data loss. Use this mode if you have higher requirements on data consistency.
+  * `RTO`: Instance availability is preferred. The instance restores services as soon as possible to ensure availability. Use this mode if you have higher requirements on service availability.
 * `sync_mode` - (Optional, Computed, String) [The data replication mode](https://www.alibabacloud.com/help/doc-detail/96055.htm). Valid values:
-  * **Sync**: strong synchronization
-  * **Semi-sync**: Semi-synchronous
-  * **Async**: asynchronous
+  * `Sync`: strong synchronization
+  * `Semi-sync`: Semi-synchronous
+  * `Async`: asynchronous
 
   -> **NOTE:** SQL Server 2017 cluster version is currently not supported.
 * `table_meta` - (Optional, String) The information about the databases and tables that you want to restore. Format:
@@ -217,8 +217,8 @@ The following arguments are supported:
 * `parameters` - (Optional, Computed) Set of parameters needs to be set after DB instance was launched. Available parameters can refer to the latest docs [View database parameter templates](https://www.alibabacloud.com/help/doc-detail/26284.htm).See [`parameters`](#parameters) below.
 * `force_restart` - (Optional, Bool) Set it to true to make some parameter efficient when modifying them. Default to `false`.
 * `tcp_connection_type` - (Optional, Computed, String, Available since v1.171.0) The availability check method of the instance. Valid values:
-  - **SHORT**: Alibaba Cloud uses short-lived connections to check the availability of the instance.
-  - **LONG**: Alibaba Cloud uses persistent connections to check the availability of the instance.
+  - `SHORT`: Alibaba Cloud uses short-lived connections to check the availability of the instance.
+  - `LONG`: Alibaba Cloud uses persistent connections to check the availability of the instance.
 * `pg_hba_conf` - (Optional, Computed, Available since v1.155.0) The details of the AD domain.See [`pg_hba_conf`](#pg_hba_conf) below.
 
 * `serverless_config` - (Optional, Available since v1.200.0) The settings of the serverless instance. This parameter is required when you create a serverless instance. This parameter takes effect only when you create an ApsaraDB RDS for MySQL instance.See [`serverless_config`](#serverless_config) below.
@@ -244,13 +244,13 @@ The pg_hba_conf support the following:
   * **hostnossl**: specifies to verify only TCP/IP connections that are established over non-SSL connections.
 
   -> **NOTE:** You can set this parameter to hostssl only when SSL encryption is enabled for the instance. For more information, see [Configure SSL encryption for an ApsaraDB RDS for PostgreSQL instance](https://www.alibabacloud.com/help/en/doc-detail/229518.htm).
-* `mask` - (Optional, String) The mask of the instance. If the value of the `Address` parameter is an IP address, you can use this parameter to specify the mask of the IP address.
+* `mask` - (Optional, String) The mask of the instance. If the value of the `Address` parameter is an IP address, you can use this parameter to specify the mask of the IP address. Default Value: `""`.
 * `database` - (Required, String) The name of the database that the specified users are allowed to access. If you set this parameter to all, the specified users are allowed to access all databases in the instance. If you specify multiple databases, separate the database names with commas (,).
 * `priority_id` - (Required, Int) The priority of an AD domain. If you set this parameter to 0, the AD domain has the highest priority. Valid values: `0` to `10000`. This parameter is used to identify each AD domain. When you add an AD domain, the value of the PriorityId parameter of the new AD domain cannot be the same as the value of the PriorityId parameter for any existing AD domain. When you modify or delete an AD domain, you must also modify or delete the value of the PriorityId parameter for this AD domain.
 * `address` - (Required, String) The IP addresses from which the specified users can access the specified databases. If you set this parameter to 0.0.0.0/0, the specified users are allowed to access the specified databases from all IP addresses.
 * `user` - (Required, String) The user that is allowed to access the instance. If you specify multiple users, separate the usernames with commas (,).
 * `method` - (Required, String) The authentication method of Lightweight Directory Access Protocol (LDAP). Valid values: `trust`, `reject`, `scram-sha-256`, `md5`, `password`, `gss`, `sspi`, `ldap`, `radius`, `cert`, `pam`.
-* `option` - (Optional, String) Optional. The value of this parameter is based on the value of the HbaItem.N.Method parameter. In this topic, LDAP is used as an example. You must configure this parameter. For more information, see [Authentication Methods](https://www.postgresql.org/docs/11/auth-methods.html).
+* `option` - (Optional, String) Optional. The value of this parameter is based on the value of the HbaItem.N.Method parameter. In this topic, LDAP is used as an example. You must configure this parameter. For more information, see [Authentication Methods](https://www.postgresql.org/docs/11/auth-methods.html). Default Value: `""`.
 
 ---
 

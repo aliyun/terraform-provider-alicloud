@@ -61,7 +61,7 @@ The following arguments are supported:
 * `queue_type` - (Optional, ForceNew, Computed, String, Available since v1.283.0) The type of the queue. Default value: `normal`. Valid values:
   - `normal`: Standard queue.
   - `fifo`: FIFO queue.
-* `sse_algorithm` - (Optional, Computed, String, Available since v1.291.0) The encryption algorithm that is used to encrypt the messages in the queue. Valid value: `AES-256-GCM`.
+* `sse_algorithm` - (Optional, Computed, String, Available since v1.291.0) The encryption algorithm that is used to encrypt the messages in the queue. Valid value: `AES-256-GCM`. Valid values: `AES-256-GCM`.
 * `sse_type` - (Optional, Computed, String, Available since v1.291.0) The type of server-side encryption (SSE). Valid values:
   - `SMQ`: The keys that are managed by Message Service are used to encrypt and decrypt messages.
   - `KMS`: The customer master key (CMK) that is managed by Key Management Service (KMS) is used to encrypt and decrypt messages.

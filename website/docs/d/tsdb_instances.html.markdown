@@ -33,11 +33,11 @@ The following arguments are supported:
 
 * `app_key` - (Optional, String) The app key.
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `engine_type` - (Optional, String) The engine type of instance. Enumerative: `tsdb_tsdb` refers to TSDB, `tsdb_influxdb` refers to TSDB for InfluxDB️.
+* `engine_type` - (Optional, String) The engine type of instance. Enumerative: `tsdb_tsdb` refers to TSDB, `tsdb_influxdb` refers to TSDB for InfluxDB️. Valid values: `tsdb_influxdb`, `tsdb_tsdb`.
 * `ids` - (Optional, Computed, List)  A list of Instance IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `query_str` - (Optional, String) The query str.
-* `status` - (Optional, String) Instance status, enumerative: `ACTIVATION`, `DELETED`, `CREATING`, `CLASS_CHANGING`, `LOCKED`.
+* `status` - (Optional, String) Instance status, enumerative: `ACTIVATION`, `DELETED`, `CREATING`, `CLASS_CHANGING`, `LOCKED`. Valid values: `ACTIVATION`, `CLASS_CHANGING`, `CREATING`, `DELETED`, `LOCKED`.
 * `status_list` - (Optional, String) The status list.
 
 ## Attributes Reference

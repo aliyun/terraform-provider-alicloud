@@ -75,7 +75,7 @@ The following arguments are supported:
 The regions supports the following:
 
 * `region_id` - (Optional, String) Representative region ID.
-* `transit_mode` - (Optional, Computed, String) Represents the forwarding mode of the current region.
+* `transit_mode` - (Optional, Computed, String) Represents the forwarding mode of the current region. Valid values: `NearBy`, `ECMP`.
 
 ## Attributes Reference
 

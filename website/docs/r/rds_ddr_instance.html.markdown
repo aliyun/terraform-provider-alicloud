@@ -215,11 +215,11 @@ The following arguments are supported:
 This value must be a multiple of 5 GB. For more information, see Primary ApsaraDB RDS instance types.
 
 * `db_instance_storage_type` - (Optional, Computed, String) The storage type of the instance. Valid values:
-  - local_ssd: specifies to use local SSDs. This value is recommended.
-  - cloud_ssd: specifies to use standard SSDs.
-  - cloud_essd: specifies to use enhanced SSDs (ESSDs).
-  - cloud_essd2: specifies to use enhanced SSDs (ESSDs).
-  - cloud_essd3: specifies to use enhanced SSDs (ESSDs).
+  - `local_ssd`: specifies to use local SSDs. This value is recommended.
+  - `cloud_ssd`: specifies to use standard SSDs.
+  - `cloud_essd`: specifies to use enhanced SSDs (ESSDs).
+  - `cloud_essd2`: specifies to use enhanced SSDs (ESSDs).
+  - `cloud_essd3`: specifies to use enhanced SSDs (ESSDs).
 
   -> **NOTE:** You can specify the time zone when you create a primary instance. You cannot specify the time zone when you create a read-only instance. Read-only instances inherit the time zone of their primary instance. If you do not specify this parameter, the system assigns the default time zone of the region where the instance resides.
 * `sql_collector_status` - (Optional, Computed, String) The sql collector status of the instance. Valid values are `Enabled`, `Disabled`, Default to `Disabled`.
@@ -252,15 +252,15 @@ The multiple zone ID can be retrieved by setting `multi` to "true" in the data s
   -> **NOTE:** The IP address whitelists that have the hidden attribute are not displayed in the ApsaraDB RDS console. These IP address whitelists are used to access Alibaba Cloud services, such as Data Transmission Service (DTS).
 * `security_ip_type` - (Optional, String) The type of IP address in the IP address whitelist.
 * `whitelist_network_type` - (Optional, String) The network type of the IP address whitelist. Default value: `MIX`. Valid values:
-  - Classic: classic network in enhanced whitelist mode
-  - VPC: virtual private cloud (VPC) in enhanced whitelist mode
+  - `Classic`: classic network in enhanced whitelist mode
+  - `VPC`: virtual private cloud (VPC) in enhanced whitelist mode
   - MIX: standard whitelist mode
 
   -> **NOTE:** In standard whitelist mode, IP addresses and CIDR blocks can be added only to the default IP address whitelist. In enhanced whitelist mode, IP addresses and CIDR blocks can be added to both IP address whitelists of the classic network type and those of the VPC network type.
 * `modify_mode` - (Optional, String) The method that is used to modify the IP address whitelist. Default value: `Cover`. Valid values:
   - Cover: Use the value of the SecurityIps parameter to overwrite the existing entries in the IP address whitelist.
-  - Append: Add the IP addresses and CIDR blocks that are specified in the SecurityIps parameter to the IP address whitelist.
-  - Delete: Delete IP addresses and CIDR blocks that are specified in the SecurityIps parameter from the IP address whitelist. You must retain at least one IP address or CIDR block.
+  - `Append`: Add the IP addresses and CIDR blocks that are specified in the SecurityIps parameter to the IP address whitelist.
+  - `Delete`: Delete IP addresses and CIDR blocks that are specified in the SecurityIps parameter from the IP address whitelist. You must retain at least one IP address or CIDR block.
 * `security_ip_mode` - (Optional, Computed, String)  Valid values are `normal`, `safety`, Default to `normal`. support `safety` switch to high security access mode.
 * `fresh_white_list_readins` - (Optional, String) The read-only instances to which you want to synchronize the IP address whitelist.
   * If the instance is attached with a read-only instance, you can use this parameter to synchronize the IP address whitelist to the read-only instance. If the instance is attached with multiple read-only instances, the read-only instances must be separated by commas (,).
@@ -273,8 +273,8 @@ The multiple zone ID can be retrieved by setting `multi` to "true" in the data s
 * `security_group_ids` - (Optional, Computed, List(string, Set) ) The list IDs to join ECS Security Group. At most supports three security groups.
 * `maintain_time` - (Optional, Computed, String) Maintainable time period format of the instance: HH:MMZ-HH:MMZ (UTC time)
 * `auto_upgrade_minor_version` - (Optional, Computed, String) The upgrade method to use. Valid values:
-  - Auto: Instances are automatically upgraded to a higher minor version.
-  - Manual: Instances are forcibly upgraded to a higher minor version when the current version is unpublished.
+  - `Auto`: Instances are automatically upgraded to a higher minor version.
+  - `Manual`: Instances are forcibly upgraded to a higher minor version when the current version is unpublished.
 
    See more [details and limitation](https://www.alibabacloud.com/help/doc-detail/123605.htm).
 * `upgrade_db_instance_kernel_version` - (Optional, Bool) Whether to upgrade a minor version of the kernel. Valid values:
@@ -282,8 +282,8 @@ The multiple zone ID can be retrieved by setting `multi` to "true" in the data s
   - false: not to upgrade
 * `upgrade_time` - (Optional, String) The method to update the minor engine version. Default value: `Immediate`. It is valid only when `upgrade_db_instance_kernel_version = true`. Valid values:
   - Immediate: The minor engine version is immediately updated.
-  - MaintainTime: The minor engine version is updated during the maintenance window. For more information about how to change the maintenance window, see ModifyDBInstanceMaintainTime.
-  - SpecifyTime: The minor engine version is updated at the point in time you specify.
+  - `MaintainTime`: The minor engine version is updated during the maintenance window. For more information about how to change the maintenance window, see ModifyDBInstanceMaintainTime.
+  - `SpecifyTime`: The minor engine version is updated at the point in time you specify.
 * `switch_time` - (Optional, String) The specific point in time when you want to perform the update. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. It is valid only when `upgrade_db_instance_kernel_version = true`. The time must be in UTC.
 
   -> **NOTE:** This parameter takes effect only when you set the UpgradeTime parameter to SpecifyTime.
@@ -297,7 +297,7 @@ The multiple zone ID can be retrieved by setting `multi` to "true" in the data s
 
   -> **NOTE:** For more information about minor engine versions, see Release notes of minor AliPG versions, Release notes of minor AliSQL versions, and Release notes of minor engine versions of ApsaraDB RDS for SQL Server.
 * `ssl_action` - (Optional, Computed, String) Actions performed on SSL functions, Valid values: `Open`: turn on SSL encryption; `Close`: turn off SSL encryption; `Update`: update SSL certificate. See more [engine and engineVersion limitation](https://www.alibabacloud.com/help/zh/doc-detail/26254.htm).
-* `tde_status` - (Optional, ForceNew, String) The TDE(Transparent Data Encryption) status. See more [engine and engineVersion limitation](https://www.alibabacloud.com/help/zh/doc-detail/26256.htm).
+* `tde_status` - (Optional, ForceNew, String) The TDE(Transparent Data Encryption) status. See more [engine and engineVersion limitation](https://www.alibabacloud.com/help/zh/doc-detail/26256.htm). Valid values: `Enabled`.
 * `encryption_key` - (Optional, String) The key id of the KMS. Used for encrypting a disk if not null. Only for PostgreSQL, MySQL and SQLServer.
 * `ca_type` - (Optional, Computed, String) The type of the server certificate. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. If you set the SSLEnabled parameter to 1, the default value of this parameter is aliyun. Value range:
   - aliyun: a cloud certificate
@@ -324,21 +324,21 @@ The multiple zone ID can be retrieved by setting `multi` to "true" in the data s
   - verify-full (supported only when the instance runs PostgreSQL 12 or later)
 * `ha_config` - (Optional, Computed, String) The primary/secondary switchover mode of the instance. Default value: `Auto`. Valid values:
   - Auto: The system automatically switches over services from the primary to secondary instances in the event of a fault.
-  - Manual: You must manually switch over services from the primary to secondary instances in the event of a fault.
+  - `Manual`: You must manually switch over services from the primary to secondary instances in the event of a fault.
 
   -> **NOTE:** If you set this parameter to Manual, you must specify the ManualHATime parameter.
 * `manual_ha_time` - (Optional, String) The time after when you want to enable automatic primary/secondary switchover. At most, you can set this parameter to 23:59:59 seven days later. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time must be in UTC.
 
   -> **NOTE:** This parameter only takes effect when the HAConfig parameter is set to Manual.
 * `released_keep_policy` - (Optional, String) The policy based on which ApsaraDB RDS retains archived backup files after the instance is released. Valid values:
-  - None: No archived backup files are retained.
-  - Lastest: Only the last archived backup file is retained.
-  - All: All the archived backup files are retained.
+  - `None`: No archived backup files are retained.
+  - `Lastest`: Only the last archived backup file is retained.
+  - `All`: All the archived backup files are retained.
 
   -> **NOTE:** This parameter is supported only when the instance runs the MySQL database engine.
 * `storage_auto_scale` - (Optional, String)Automatic storage space expansion switch. Valid values:
-  - Enable
-  - Disable
+  - `Enable`
+  - `Disable`
 
   -> **NOTE:** This parameter only takes effect when the StorageAutoScale parameter is set to Enable.
 * `storage_threshold` - (Optional, Int)The trigger threshold (percentage) for automatic storage space expansion. Valid values:
@@ -358,8 +358,8 @@ The multiple zone ID can be retrieved by setting `multi` to "true" in the data s
 
   -> **NOTE:** `deletion_protection` is valid only when attribute `payment_type` is set to `PayAsYouGo`, supported engine type: **MySQL**, **PostgreSQL**, **MariaDB**, **MSSQL**.
 * `tcp_connection_type` - (Optional, Computed, String) The availability check method of the instance. Valid values:
-  - **SHORT**: Alibaba Cloud uses short-lived connections to check the availability of the instance.
-  - **LONG**: Alibaba Cloud uses persistent connections to check the availability of the instance.
+  - `SHORT`: Alibaba Cloud uses short-lived connections to check the availability of the instance.
+  - `LONG`: Alibaba Cloud uses persistent connections to check the availability of the instance.
 
 * `pg_hba_conf` - (Optional, Computed) The configuration of [AD domain](https://www.alibabacloud.com/help/en/doc-detail/349288.htm) . See [`pg_hba_conf`](#pg_hba_conf) below.
 * `vpc_id` - (Optional, Computed, String) The VPC ID of the instance.
@@ -367,11 +367,11 @@ The multiple zone ID can be retrieved by setting `multi` to "true" in the data s
   -> **NOTE:** This parameter applies only to ApsaraDB RDS for MySQL instances. For more information about Upgrade the major engine version of an ApsaraDB RDS for MySQL instance, see [Upgrade the major engine version of an RDS instance in the ApsaraDB RDS console](https://www.alibabacloud.com/help/en/apsaradb-for-rds/latest/upgrade-the-major-engine-version-of-an-apsaradb-rds-for-mysql-instance-1).
 * `effective_time` - (Optional, String) The method to update the engine version and change.  Default value: `Immediate`. Valid values:
   - Immediate: The change immediately takes effect.
-  - MaintainTime: The change takes effect during the specified maintenance window. For more information, see ModifyDBInstanceMaintainTime.
+  - `MaintainTime`: The change takes effect during the specified maintenance window. For more information, see ModifyDBInstanceMaintainTime.
 
 * `restore_type` - (Required, ForceNew, String) The method that is used to restore data. Valid values:
-  - BackupSet: Data is restored from a backup set. If you use this value, you must also specify the BackupSetID parameter.
-  - BackupTime: restores data to a point in time. You must also specify the RestoreTime, SourceRegion, and SourceDBInstanceName parameters.
+  - `BackupSet`: Data is restored from a backup set. If you use this value, you must also specify the BackupSetID parameter.
+  - `BackupTime`: restores data to a point in time. You must also specify the RestoreTime, SourceRegion, and SourceDBInstanceName parameters.
 * `backup_set_id` - (Optional, ForceNew, String) The ID of the backup set that is used for the restoration. You can call the DescribeCrossRegionBackups operation to query the ID of the backup set.
 * `restore_time` - (Optional, ForceNew, String) The point in time to which you want to restore data. The point in time that you specify must be earlier than the current time. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time must be in UTC.
 * `source_region` - (Optional, ForceNew, String) The region ID of the source instance if you want to restore data to a point in time.

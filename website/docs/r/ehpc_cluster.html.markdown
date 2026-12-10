@@ -110,7 +110,7 @@ The following arguments are supported:
   - `Tiny`: A management node and multiple compute nodes are deployed. The management node consists of an account node, a scheduling node, and a logon node. The compute nodes are separately deployed.
 * `description` - (Optional, Computed, String) The description of the cluster. The description must be `2` to `256` characters in length. It cannot start with `http://` or `https://`.
 * `domain` - (Optional, String) The domain name of the on-premises cluster. This parameter takes effect only when the AccoutType parameter is set to Idap.
-* `ecs_charge_type` - (Optional, ForceNew, Computed, String) The billing method of the nodes.
+* `ecs_charge_type` - (Optional, ForceNew, Computed, String) The billing method of the nodes. Valid values: `PostPaid`, `PrePaid`.
 * `ehpc_version` - (Optional, Computed, String) The version of E-HPC. By default, the parameter is set to the latest version number.
 * `ha_enable` - (Optional, ForceNew, Computed, Bool) Specifies whether to enable the high availability feature. Default value: `false`.
 

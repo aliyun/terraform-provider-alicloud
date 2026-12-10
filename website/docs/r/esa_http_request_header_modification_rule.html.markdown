@@ -82,8 +82,8 @@ The following arguments are supported:
   - Match all incoming requests: value set to true
   - Match specified request: Set the value to a custom expression, for example: (http.host eq \"video.example.com\")
 * `rule_enable` - (Optional, String) Rule switch. When adding global configuration, this parameter does not need to be set. Value range:
-  - on: open.
-  - off: close.
+  - `on`: open.
+  - `off`: close.
 * `rule_name` - (Optional, String) Rule name. When adding global configuration, this parameter does not need to be set.
 * `sequence` - (Optional, Computed, Int, Available since v1.263.0) The rule execution order prioritizes lower numerical values. It is only applicable when setting or modifying the order of individual rule configurations.
 * `site_id` - (Required, ForceNew, String) The site ID.

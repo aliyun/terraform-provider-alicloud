@@ -76,7 +76,7 @@ You can resume managing the subscription dedicated host via the AlibabaCloud Con
 
 The following arguments are supported:
 
-* `action_on_maintenance` - (Optional, String) The policy used to migrate the instances from the dedicated host when the dedicated host fails or needs to be repaired online. Valid values: `Migrate`, `Stop`.
+* `action_on_maintenance` - (Optional, String) The policy used to migrate the instances from the dedicated host when the dedicated host fails or needs to be repaired online. Valid values: `Migrate`, `Stop`. Default Value: `Stop`.
 * `auto_placement` - (Optional, String) Specifies whether to add the dedicated host to the resource pool for automatic deployment. If you do not specify the DedicatedHostId parameter when you create an instance on a dedicated host, Alibaba Cloud automatically selects a dedicated host from the resource pool to host the instance. Valid values: `on`, `off`. Default: `on`.
 * `auto_release_time` - (Optional, Computed, String) The automatic release time of the dedicated host. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time must be in UTC+0.
 * `auto_renew` - (Optional, Bool) Specifies whether to automatically renew the subscription dedicated host.

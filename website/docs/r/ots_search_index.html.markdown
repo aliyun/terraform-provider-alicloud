@@ -322,7 +322,7 @@ The index_sort supports the following:
 
 The sorter supports the following:
 
-* `sorter_type` - (Optional, ForceNew, String) Data is sorted by Which fields or keys. valid values: `PrimaryKeySort`, `FieldSort`.
+* `sorter_type` - (Optional, ForceNew, String) Data is sorted by Which fields or keys. valid values: `PrimaryKeySort`, `FieldSort`. Default Value: `PrimaryKeySort`.
 * `order` - (Optional, ForceNew, String) The sort order. Data can be sorted in ascending(`Asc`) or descending(`Desc`) order. Default value: `Asc`.
 * `field_name` - (Optional, ForceNew, String) The name of the field that is used to sort data. only required if `sorter_type` is FieldSort.
 * `mode` - (Optional, ForceNew, String) The sorting method that is used when the field contains multiple values. valid values: `Min`, `Max`, `Avg`. only required if `sorter_type` is FieldSort.

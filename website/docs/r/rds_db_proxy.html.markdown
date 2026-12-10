@@ -100,18 +100,18 @@ The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew, String) The Id of instance that can run database.
 * `db_proxy_instance_num` - (Required, Int)The number of proxy instances that are enabled. Valid values: `1` to `60`.
-* `instance_network_type` - (Required, ForceNew, String)The network type of the instance. Set the value to VPC.
+* `instance_network_type` - (Required, ForceNew, String)The network type of the instance. Set the value to VPC. Valid values: `VPC`.
 * `vpc_id` - (Required, ForceNew, String)The ID of the virtual private cloud (VPC) to which the instance belongs.
 * `vswitch_id` - (Required, ForceNew, String)The ID of the vSwitch that is associated with the specified VPC.
 * `db_proxy_connection_prefix` - (Optional, Computed, String) The new prefix of the proxy endpoint. Enter a prefix.
 * `db_proxy_connect_string_port` - (Optional, Computed, Int) The port number that is associated with the proxy endpoint.
 * `db_proxy_instance_type` - (Optional, Computed, String, Available since v1.230.0) The database proxy type. Valid values:
-  - common: universal proxy.
-  - exclusive: Exclusive proxy (default).
+  - `common`: universal proxy.
+  - `exclusive`: Exclusive proxy (default).
 * `effective_time` - (Optional, Computed, String) When modifying the number of proxy instances,The time when you want to apply the new database proxy settings.Valid values:
-  - Immediate: ApsaraDB RDS immediately applies the new settings.
-  - MaintainTime: ApsaraDB RDS applies the new settings during the maintenance window that you specified. For more information, see Modify the maintenance window.
-  - SpecificTime: ApsaraDB RDS applies the new settings at a specified point in time.
+  - `Immediate`: ApsaraDB RDS immediately applies the new settings.
+  - `MaintainTime`: ApsaraDB RDS applies the new settings during the maintenance window that you specified. For more information, see Modify the maintenance window.
+  - `SpecificTime`: ApsaraDB RDS applies the new settings at a specified point in time.
 
   -> **NOTE:** Note If you set the EffectiveTime parameter to SpecificTime, you must specify the EffectiveSpecificTime parameter.
 
@@ -131,8 +131,8 @@ The following arguments are supported:
   -> **NOTE:** Note You must specify this parameter only when the read/write splitting feature is enabled.
 
 * `read_only_instance_distribution_type` - (Optional, Computed, String) The policy that is used to allocate read weights. Valid values:
-  - Standard: ApsaraDB RDS automatically allocates read weights to the instance and its read-only instances based on the specifications of the instances.
-  - Custom: You must manually allocate read weights to the instance and its read-only instances.
+  - `Standard`: ApsaraDB RDS automatically allocates read weights to the instance and its read-only instances based on the specifications of the instances.
+  - `Custom`: You must manually allocate read weights to the instance and its read-only instances.
 
   -> **NOTE:** Note If you set the ReadOnlyInstanceDistributionType parameter to Custom, you must specify the ReadOnlyInstanceWeight parameter.
 
@@ -144,14 +144,16 @@ The following arguments are supported:
   -> **NOTE:** Note This setting causes your instance to restart. Proceed with caution.
 
 * `db_proxy_ssl_enabled` - (Optional, Computed, String) The SSL configuration setting that you want to apply on the instance. Valid values:
-  - Close: disables SSL encryption.
-  - Open: enables SSL encryption or modifies the endpoint that requires SSL encryption.
-  - Update: updates the validity period of the SSL certificate.
-* `upgrade_time` - (Optional, String) The time when you want to upgrade the database proxy version of the instance. Valid values:
-  - MaintainTime: ApsaraDB RDS performs the upgrade during the maintenance window that you specified. This is the default value. For more information, see Modify the maintenance window.
-  - Immediate: ApsaraDB RDS immediately performs the upgrade.
-  - SpecificTime: ApsaraDB RDS performs the upgrade at a specified point in time.
-* `switch_time` - (Optional, String) The point in time at which you want to upgrade the database proxy version of the instance. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time must be in UTC.
+  - `Close`: disables SSL encryption.
+  - `Open`: enables SSL encryption or modifies the endpoint that requires SSL encryption.
+  - `Update`: updates the validity period of the SSL certificate.
+* `upgrade_time` - (Optional, String) The time when you want to upgrade the database proxy version of the instance. Valid values: `Immediate`, `MaintainTime`, `SpecifyTime`.
+  - `MaintainTime`: ApsaraDB RDS performs the upgrade during the maintenance window that you specified. This is the default value. For more information, see Modify the maintenance window.
+  - `Immediate`: ApsaraDB RDS immediately performs the upgrade.
+  - `SpecifyTime`: ApsaraDB RDS performs the upgrade at a specified point in time.
+* `switch_time` - (Optional, String) The point in time at which you want to upgrade the database proxy version of the instance. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time must be in UTC. The API requires this argument when `upgrade_time` is `SpecifyTime`.
+
+  -> **NOTE:** `SpecifyTime` is the correct API spelling, but the current Provider checks for `SpecificTime` before sending `SwitchTime`. Because the Provider schema accepts `SpecifyTime` and rejects `SpecificTime`, setting `upgrade_time` to `SpecifyTime` does not send the required `switch_time`. Scheduled upgrades are therefore unavailable through these arguments in the current Provider.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
 
 ---

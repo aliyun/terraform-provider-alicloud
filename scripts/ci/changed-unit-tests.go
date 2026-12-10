@@ -342,6 +342,77 @@ func isProviderSource(file string) bool {
 	return file == "alicloud/provider/sdkv2/provider.go" || file == "alicloud/provider.go"
 }
 
+var godebugDirectivePattern = regexp.MustCompile(`(?m)^\s*godebug(?:\s|\(|$)`)
+
+// Compare Go's parsed module declarations, ignoring only require.Indirect and
+// require block/entry ordering (e.g. go mod tidy moving entries between direct
+// and indirect require blocks). This is deliberately not an impact-graph
+// heuristic: every other directive and requirement must match, and any
+// read/parse failure keeps full coverage.
+func moduleDeclarationsUnchanged(base string) bool {
+	if base == "" {
+		return false
+	}
+	before, err := exec.Command("git", "show", base+":go.mod").Output()
+	if err != nil {
+		return false
+	}
+	after, err := os.ReadFile("go.mod")
+	if err != nil {
+		return false
+	}
+	dir, err := os.MkdirTemp("", "ci-module-scope-")
+	if err != nil {
+		return false
+	}
+	defer os.RemoveAll(dir)
+	var normalized [2][]byte
+	for i, source := range [][]byte{before, after} {
+		file := filepath.Join(dir, "go.mod")
+		if os.WriteFile(file, source, 0600) != nil {
+			return false
+		}
+		cmd := exec.Command("go", "mod", "edit", "-json", file)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "GO111MODULE=on", "GOWORK=off", "GOTOOLCHAIN=local", "GOPROXY=off")
+		out, err := cmd.Output()
+		if err != nil {
+			return false
+		}
+		var module map[string]interface{}
+		if json.Unmarshal(out, &module) != nil {
+			return false
+		}
+		// Go < 1.26 omits godebug directives from `go mod edit -json`; fail closed
+		// if a godebug directive is present without a parsed GoDebug field.
+		if module["GoDebug"] == nil && godebugDirectivePattern.Match(source) {
+			return false
+		}
+		if requirements, ok := module["Require"].([]interface{}); ok {
+			keys := make([]string, len(requirements))
+			for j, requirement := range requirements {
+				entry, ok := requirement.(map[string]interface{})
+				if !ok {
+					return false
+				}
+				delete(entry, "Indirect")
+				key, err := json.Marshal(entry)
+				if err != nil {
+					return false
+				}
+				keys[j] = string(key)
+			}
+			sort.Strings(keys)
+			module["Require"] = keys
+		}
+		normalized[i], err = json.Marshal(module)
+		if err != nil {
+			return false
+		}
+	}
+	return bytes.Equal(normalized[0], normalized[1])
+}
+
 // Resource/data-source implementations have companion tests. Every other source
 // file is shared helper/service code and broadens to all TestUnit* in its package.
 func selectCases(files []string, bases ...string) ([]unitCase, []string, error) {
@@ -349,7 +420,7 @@ func selectCases(files []string, bases ...string) ([]unitCase, []string, error) 
 	broad := map[string]bool{}
 	allPackages := false
 	for _, file := range files {
-		if file == "go.mod" || file == "go.sum" {
+		if file == "go.sum" || (file == "go.mod" && (len(bases) != 1 || !moduleDeclarationsUnchanged(bases[0]))) {
 			allPackages = true
 		}
 		if !strings.HasSuffix(file, ".go") {

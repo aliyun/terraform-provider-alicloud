@@ -44,7 +44,7 @@ The following arguments are supported:
 
 * `application_id` - (Required, ForceNew, String) The ID of the PolarDB application to which the endpoint belongs.
 * `endpoint_id` - (Required, ForceNew, String) The ID of the endpoint. This is usually obtained from the application details or list interfaces.
-* `net_type` - (Required, ForceNew, String) The network type of the endpoint. Valid value: `Public`.
+* `net_type` - (Required, ForceNew, String) The network type of the endpoint. Valid value: `Public`. Valid values: `Public`.
 
 ## Attributes Reference
 

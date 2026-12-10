@@ -52,9 +52,9 @@ The following arguments are supported:
 * `description` - (Optional, String) The description of the EIP.
 * `eip_name` - (Optional, String) The name of the EIP.
 * `ens_region_id` - (Required, ForceNew, String) Ens node ID.
-* `internet_charge_type` - (Required, ForceNew, String) The metering method of the EIP. Valid value: `95BandwidthByMonth`.
+* `internet_charge_type` - (Required, ForceNew, String) The metering method of the EIP. Valid value: `95BandwidthByMonth`. Valid values: `95BandwidthByMonth`.
 * `isp` - (Optional, ForceNew, Computed, String) The Internet service provider. Valid value: `cmcc`, `unicom`, `telecom`.
-* `payment_type` - (Required, ForceNew, String) The billing method of the EIP. Valid value: `PayAsYouGo`.
+* `payment_type` - (Required, ForceNew, String) The billing method of the EIP. Valid value: `PayAsYouGo`. Valid values: `PayAsYouGo`.
 
 ## Attributes Reference
 

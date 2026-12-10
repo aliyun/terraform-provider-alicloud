@@ -51,7 +51,7 @@ The following arguments are supported:
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `ids` - (Optional, Computed, List)  A list of Db Instance IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, String) Instance status. Value range: `Creating`, `Running`, `Deleting`, `DBInstanceClassChanging`, `NetAddressCreating` and `NetAddressDeleting`.
+* `status` - (Optional, String) Instance status. Value range: `Creating`, `Running`, `Deleting`, `DBInstanceClassChanging`, `NetAddressCreating` and `NetAddressDeleting`. Valid values: `Creating`, `Running`, `Deleting`, `DBInstanceClassChanging`, `NetAddressCreating`, `NetAddressDeleting`.
 
 ---
 

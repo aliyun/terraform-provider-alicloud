@@ -36,7 +36,7 @@ Valid values: `Instance`, `Disk`, `VSwitch`, `Rds`, `KVStore`, `FunctionCompute`
 -> **NOTE:** From version 1.134.0, the `available_resource_creation` value "Rds" has been deprecated.
 If you want to fetch the available zones for RDS instance, you can use datasource [alicloud_db_zones](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/db_zones)
 
-* `available_disk_category` - (Optional, String) Filter the results by a specific disk category. Can be either `cloud`, `cloud_efficiency`, `cloud_ssd`, `ephemeral_ssd`.
+* `available_disk_category` - (Optional, String) Filter the results by a specific disk category. Can be either `cloud`, `cloud_efficiency`, `cloud_ssd`, `ephemeral_ssd`. Valid values: `all`, `cloud`, `ephemeral_ssd`, `cloud_essd`, `cloud_efficiency`, `cloud_ssd`, `local_disk`.
 * `multi` - (Optional, type: bool, Bool) Indicate whether the zones can be used in a multi AZ configuration. Default to `false`. Multi AZ is usually used to launch RDS instances.
 * `instance_charge_type` - (Optional, String) Filter the results by a specific ECS instance charge type. Valid values: `PrePaid` and `PostPaid`. Default to `PostPaid`.
 * `network_type` - (Optional, String) Filter the results by a specific network type. Valid values: `Classic` and `Vpc`.

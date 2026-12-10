@@ -184,7 +184,7 @@ The following arguments are supported:
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `next_token` - (Optional, String) The next token is used to list clusters for next page.
-* `max_results` - (Optional) The max results is used to list clusters for next page.
+* `max_results` - (Optional) The max results is used to list clusters for next page. Default Value: `50`.
 
 ## Attributes Reference
 

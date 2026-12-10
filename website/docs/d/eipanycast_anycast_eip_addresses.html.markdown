@@ -36,11 +36,11 @@ The following arguments are supported:
 * `bind_instance_ids` - (Optional, Set) The bind instance ids.
 * `business_status` - (Optional, String) The business status of the Anycast EIP instance. -`Normal`: Normal state. -`FinancialLocked`: The status of arrears locked.
 * `ids` - (Optional, Computed, List)  A list of Anycast Eip Address IDs.
-* `internet_charge_type` - (Optional, String) The billing method of Anycast EIP instance. `PayByBandwidth`: refers to the method of billing based on traffic.
+* `internet_charge_type` - (Optional, String) The billing method of Anycast EIP instance. `PayByBandwidth`: refers to the method of billing based on traffic. Default Value: `PayByTraffic`.
 * `ip_address` - (Optional, String)  Anycast EIP instance IP address.
 * `name_regex` - (Optional, String) A regex string to filter results by Anycast Eip Address name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `payment_type` - (Optional, String) The payment model of Anycast EIP instance. `PayAsYouGo`: Refers to the post-paid mode. Default value is `PayAsYouGo`.
+* `payment_type` - (Optional, String) The payment model of Anycast EIP instance. `PayAsYouGo`: Refers to the post-paid mode. Default value is `PayAsYouGo`. Valid values: `PayAsYouGo`.
 * `service_location` - (Optional, String) Anycast EIP instance access area. `international`: Refers to areas outside of Mainland China.
 * `status` - (Optional, String) IP status。- `Associating`, `Unassociating`, `Allocated`, `Associated`, `Modifying`, `Releasing`, `Released`. Valid values: `Allocated`, `Associated`, `Associating`, `Unassociating`.
 

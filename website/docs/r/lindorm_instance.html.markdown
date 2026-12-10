@@ -97,8 +97,8 @@ The following arguments are supported:
 * `table_engine_node_count` - (Optional, Computed, Int) The count of table engine.
 * `table_engine_specification` - (Optional, Computed, String) The specification of  table engine. Valid values: `lindorm.c.2xlarge`, `lindorm.c.4xlarge`, `lindorm.c.8xlarge`, `lindorm.g.xlarge`, `lindorm.g.2xlarge`, `lindorm.g.4xlarge`, `lindorm.g.8xlarge`.
 * `time_series_engine_node_count` - (Optional, Computed, Int) The count of time series engine.
-* `time_serires_engine_specification` - (Deprecated since v1.182.0, String) Field `time_serires_engine_specification` has been deprecated from provider version 1.182.0. New field `time_series_engine_specification` instead.
-* `time_series_engine_specification` - (Optional, Computed, String, Available since v1.182.0) The specification of time series engine. Valid values: `lindorm.g.xlarge`, `lindorm.g.2xlarge`, `lindorm.g.4xlarge`, `lindorm.g.8xlarge`, `lindorm.r.8xlarge`.
+* `time_serires_engine_specification` - (Deprecated since v1.182.0, String) Field `time_serires_engine_specification` has been deprecated from provider version 1.182.0. New field `time_series_engine_specification` instead. This parameter conflicts with `time_series_engine_specification`.
+* `time_series_engine_specification` - (Optional, Computed, String, Available since v1.182.0) The specification of time series engine. Valid values: `lindorm.g.xlarge`, `lindorm.g.2xlarge`, `lindorm.g.4xlarge`, `lindorm.g.8xlarge`, `lindorm.r.8xlarge`. This parameter conflicts with `time_serires_engine_specification`.
 * `stream_engine_node_count` - (Optional, Computed, Int, Available since v1.211.0) The number of LindormStream nodes in the instance.
 * `stream_engine_specification` - (Optional, Computed, String, Available since v1.211.0) The specification of the LindormStream nodes in the instance. Valid values: `lindorm.g.xlarge`, `lindorm.g.2xlarge`, `lindorm.g.4xlarge`, `lindorm.g.8xlarge`.
 * `vpc_id` - (Optional, ForceNew, Computed, String, Available since v1.185.0) The VPC ID of the instance.

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "4843785565ebfe19430bd9aa5441c643e506c6a3cefe1c0dd76744a2d046072d",
+      "ready": true,
+      "mainTf": "terraform {\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n  }\n}\n\nprovider \"alicloud\" {\n  access_key = var.alicloud_test_accounts[\"owner\"].access_key\n  secret_key = var.alicloud_test_accounts[\"owner\"].secret_key\n  region     = \"cn-shanghai\"\n}\nvariable \"name\" {\n  default = \"terraform-example\"\n}\nvariable \"alicloud_test_accounts\" {\n  description = \"Platform-injected protected test-account map (owner/receiver); values never appear in configuration or logs.\"\n  type = map(object({\n    access_key = string\n    secret_key = string\n  }))\n  sensitive = true\n  default    = {}\n}\nresource \"alicloud_vpc\" \"default\" {\n  vpc_name   = var.name\n  cidr_block = \"192.168.0.0/16\"\n}\nresource \"alicloud_vswitch\" \"default_e\" {\n  vpc_id     = alicloud_vpc.default.id\n  zone_id    = \"cn-shanghai-e\"\n  cidr_block = \"192.168.0.0/24\"\n}\nresource \"alicloud_vswitch\" \"default_f\" {\n  vpc_id     = alicloud_vpc.default.id\n  zone_id    = \"cn-shanghai-f\"\n  cidr_block = \"192.168.1.0/24\"\n}\nresource \"alicloud_security_group\" \"default\" {\n  vpc_id              = alicloud_vpc.default.id\n  security_group_name = var.name\n}\nresource \"alicloud_amqp_instance\" \"default\" {\n  instance_name          = var.name\n  payment_type           = \"PayAsYouGo\"\n  vpc_id                 = alicloud_vpc.default.id\n  vswitch_ids            = [alicloud_vswitch.default_e.id, alicloud_vswitch.default_f.id]\n  security_group_id      = alicloud_security_group.default.id\n  serverless_charge_type = \"onDemand\"\n}\nresource \"alicloud_amqp_static_account\" \"default\" {\n  instance_id = alicloud_amqp_instance.default.id\n  access_key  = var.alicloud_test_accounts[\"owner\"].access_key\n  secret_key  = var.alicloud_test_accounts[\"owner\"].secret_key\n}\n",
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

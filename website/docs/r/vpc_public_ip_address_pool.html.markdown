@@ -45,7 +45,7 @@ resource "alicloud_vpc_public_ip_address_pool" "default" {
 
 The following arguments are supported:
 
-* `biz_type` - (Optional, ForceNew, Computed, String) The name of the VPC Public IP address pool.
+* `biz_type` - (Optional, ForceNew, Computed, String) The name of the VPC Public IP address pool. Valid values: `Default`, `CloudBox`.
 * `description` - (Optional, String) Description.
 * `isp` - (Optional, ForceNew, Computed, String) The Internet service provider. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`, `BGP_FinanceCloud`. Default Value: `BGP`.
 * `public_ip_address_pool_name` - (Optional, String) The name of the VPC Public IP address pool.

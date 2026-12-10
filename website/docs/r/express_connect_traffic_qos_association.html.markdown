@@ -56,7 +56,7 @@ resource "alicloud_express_connect_traffic_qos_association" "associateQos" {
 The following arguments are supported:
 
 * `instance_id` - (Optional, ForceNew, Computed, String) The ID of the associated instance.
-* `instance_type` - (Optional, ForceNew, Computed, String) The type of the associated instance. Value: **physical connection** physical connection.
+* `instance_type` - (Optional, ForceNew, Computed, String) The type of the associated instance. Value: **physical connection** physical connection. Valid values: `PHYSICALCONNECTION`.
 * `qos_id` - (Required, ForceNew, String) The QoS policy ID.
 
 ## Attributes Reference

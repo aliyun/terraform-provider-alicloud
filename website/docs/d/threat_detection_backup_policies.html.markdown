@@ -43,7 +43,7 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter results by Threat Detection Backup Policies name.
 * `name` - (Optional, String) The name of the anti-ransomware policy that you want to query.
 * `machine_remark` - (Optional, String) The information that you want to use to identify the servers protected by the anti-ransomware policy. You can enter the IP address or ID of a server.
-* `status` - (Optional, String) The status of the anti-ransomware policy. Valid Value: `enabled`, `disabled`, `closed`.
+* `status` - (Optional, String) The status of the anti-ransomware policy. Valid Value: `enabled`, `disabled`, `closed`. Valid values: `enabled`, `disabled`, `closed`.
 * `current_page` - (Optional, Int) The page number. Must be greater than 0.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

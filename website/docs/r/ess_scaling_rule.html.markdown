@@ -122,9 +122,9 @@ The following arguments are supported:
 
 * `scaling_group_id` - (Required, ForceNew, String) ID of the scaling group of a scaling rule.
 * `adjustment_type` - (Optional, String) Adjustment mode of a scaling rule. Optional values:
-  - QuantityChangeInCapacity: It is used to increase or decrease a specified number of ECS instances.
-  - PercentChangeInCapacity: It is used to increase or decrease a specified proportion of ECS instances.
-  - TotalCapacity: It is used to adjust the quantity of ECS instances in the current scaling group to a specified value.
+  - `QuantityChangeInCapacity`: It is used to increase or decrease a specified number of ECS instances.
+  - `PercentChangeInCapacity`: It is used to increase or decrease a specified proportion of ECS instances.
+  - `TotalCapacity`: It is used to adjust the quantity of ECS instances in the current scaling group to a specified value.
 * `adjustment_value` - (Optional, Int) The number of ECS instances to be adjusted in the scaling rule. This parameter is required and applicable only to simple scaling rules. The number of ECS instances to be adjusted in a single scaling activity cannot exceed 500. Value range:
   - QuantityChangeInCapacity：(0, 500] U (-500, 0]
   - PercentChangeInCapacity：[0, 10000] U [-100, 0]

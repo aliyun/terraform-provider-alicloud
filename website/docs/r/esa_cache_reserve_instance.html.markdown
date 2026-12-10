@@ -56,7 +56,7 @@ The following arguments are supported:
 * `cr_region` - (Optional, ForceNew, String) Cache holding area
   - `HK`: Hong Kong, China
   - `CN`: Mainland China
-* `payment_type` - (Required, ForceNew, String) Specifies whether to enable auto payment.
+* `payment_type` - (Required, ForceNew, String) Specifies whether to enable auto payment. Valid values: `Subscription`.
 * `period` - (Optional, ForceNew, Int) Purchase period (unit: month).
 * `quota_gb` - (Optional, Int) Cache retention specification (unit: GB).
 

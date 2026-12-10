@@ -221,19 +221,19 @@ The following arguments are supported:
 * `db_instance_name` - (Optional, Computed, String, Available since v1.101.0) The name of KVStore DBInstance. It is a string of 2 to 256 characters.
 * `password`- (Optional, Sensitive, String) The password of the KVStore DBInstance. The password that is used to connect to the instance. The password must be 8 to 32 characters in length and must contain at least three of the following character types: uppercase letters, lowercase letters, special characters, and digits. Special characters include: `! @ # $ % ^ & * ( ) _ + - =`
 * `password_wo` - (Optional, WriteOnly, String, Available since v2.2.0) The write-only password of the account. It is only sent to the server when the resource is created or the `password_wo_version` changes and is never stored in the state or plan. It conflicts with `password` and `kms_encrypted_password`.
-* `password_wo_version` - (Optional, Int, Available since v2.2.0) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `password_wo` changes.
+* `password_wo_version` - (Optional, Int, Available since v2.2.0) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `password_wo` changes. This parameter must be specified together with `password_wo`.
 * `kms_encrypted_password` - (Optional, String, Available since v1.57.1) An KMS encrypts password used to an instance. If the `password` is filled in, this field will be ignored.
 * `kms_encryption_context` - (Optional, MapString, Available since v1.57.1) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating instance with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
 * `instance_class` - (Optional, String) Type of the applied Tair (Redis OSS-Compatible) And Memcache (KVStore) Classic Instance. It can be retrieved by data source [`alicloud_kvstore_instance_classes`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/kvstore_instance_classes)
   or referring to help-docs [Instance type table](https://www.alibabacloud.com/help/doc-detail/26350.htm).
 * `capacity` - (Optional, ForceNew, Computed, Int, Available since v1.101.0) The storage capacity of the KVStore DBInstance. Unit: MB.
-* `availability_zone` - (Deprecated since v1.101.0, String) It has been deprecated from provider version 1.101.0 and `zone_id` instead.
+* `availability_zone` - (Deprecated since v1.101.0, String) It has been deprecated from provider version 1.101.0 and `zone_id` instead. This parameter conflicts with `zone_id`.
 * `zone_id` - (Optional, Computed, String, Available since v1.101.0) The ID of the zone.
 * `secondary_zone_id` - (Optional, String, Available since v1.128.0) The ID of the secondary zone to which you want to migrate the Tair (Redis OSS-Compatible) And Memcache (KVStore) Classic Instance.
 
   -> **NOTE:** If you specify this parameter, the master node and replica node of the instance can be deployed in different zones and disaster recovery is implemented across zones. The instance can withstand failures in data centers.
-* `instance_charge_type` - (Deprecated since v1.101.0, String) It has been deprecated from provider version 1.101.0 and `payment_type` instead.
-* `payment_type` - (Optional, Computed, String, Available since v1.101.0) The billing method of the KVStore DBInstance. Valid values: `PrePaid`, `PostPaid`. Default value: `PostPaid`.
+* `instance_charge_type` - (Deprecated since v1.101.0, String) It has been deprecated from provider version 1.101.0 and `payment_type` instead. Valid values: `PostPaid`, `PrePaid`. This parameter conflicts with `payment_type`.
+* `payment_type` - (Optional, Computed, String, Available since v1.101.0) The billing method of the KVStore DBInstance. Valid values: `PrePaid`, `PostPaid`. Default value: `PostPaid`. This parameter conflicts with `instance_charge_type`.
 * `period` - (Optional, String) The duration that you will buy KVStore DBInstance (in month). It is valid when `payment_type` is `PrePaid`. Valid values: `1`, `12`, `2`, `24`, `3`, `36`, `4`, `5`, `6`, `7`, `8`, `9`.
 * `auto_renew` - (Optional, Bool, Available since v1.36.0) Whether to renewal a KVStore DBInstance automatically or not. It is valid when `payment_type` is `PrePaid`. Default value: `false`.
 * `auto_renew_period` - (Optional, Int, Available since v1.36.0) Auto-renewal period of an KVStore DBInstance, in the unit of the month. It is valid when `payment_type` is `PrePaid`. Valid values: `1~12`. Default value: `1`.
@@ -252,8 +252,8 @@ The following arguments are supported:
 * `srcdb_instance_id`- (Optional, ForceNew, String, Available since v1.101.0) The ID of the source instance.
 * `restore_time`- (Optional, ForceNew, String, Available since v1.101.0) The point in time of a backup file.
 * `vpc_auth_mode`- (Optional, String) Only meaningful if `instance_type` is `Redis` and network type is VPC. Valid values: `Close`, `Open`. Default value: `Open`. `Close` means the redis instance can be accessed without authentication. `Open` means authentication is required.
-* `parameters` - (Deprecated since v1.101.0) It has been deprecated from provider version 1.101.0 and `config` instead. See [`parameters`](#parameters) below.
-* `config` - (Optional, Computed, MapString, Available since v1.101.0) The configuration of the KVStore DBInstance. Available parameters can refer to the latest docs [Instance configurations table](https://www.alibabacloud.com/help/en/redis/user-guide/supported-parameters).
+* `parameters` - (Deprecated since v1.101.0) It has been deprecated from provider version 1.101.0 and `config` instead. See [`parameters`](#parameters) below. This parameter conflicts with `config`.
+* `config` - (Optional, Computed, MapString, Available since v1.101.0) The configuration of the KVStore DBInstance. Available parameters can refer to the latest docs [Instance configurations table](https://www.alibabacloud.com/help/en/redis/user-guide/supported-parameters). This parameter conflicts with `parameters`.
 * `maintain_start_time` - (Optional, Computed, String, Available since v1.56.0) The start time of the operation and maintenance time period of the KVStore DBInstance, in the format of HH:mmZ (UTC time).
 * `maintain_end_time` - (Optional, Computed, String, Available since v1.56.0) The end time of the operation and maintenance time period of the KVStore DBInstance, in the format of HH:mmZ (UTC time).
 * `effective_time` - (Optional, String, Available since v1.204.0) The time when the database is switched after the instance is migrated, or when the major version is upgraded, or when the instance class is upgraded. Valid values:

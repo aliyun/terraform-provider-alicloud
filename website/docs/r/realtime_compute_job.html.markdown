@@ -124,7 +124,7 @@ The following arguments are supported:
 
 * `restore_strategy` - (Optional, ForceNew, List) Restore strategy See [`restore_strategy`](#restore_strategy) below.
 * `status` - (Optional, Computed, List) job status See [`status`](#status) below.
-* `stop_strategy` - (Optional, String) Job Stop Policy
+* `stop_strategy` - (Optional, String) Job Stop Policy. Valid values: `NONE`, `STOP_WITH_SAVEPOINT`, `STOP_WITH_DRAIN`.
 
   -> **NOTE:** This parameter only applies during resource update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
@@ -145,7 +145,7 @@ The restore_strategy supports the following:
 
 * `allow_non_restored_state` - (Optional, ForceNew, Bool) Stateless startup
 * `job_start_time_in_ms` - (Optional, ForceNew, Int) Stateless start time. When stateless start is selected, you can set this parameter to enable all source tables that support startTime to read data from this time.
-* `kind` - (Optional, ForceNew, String) Restore type
+* `kind` - (Optional, ForceNew, String) Restore type. Valid values: `NONE`, `LATEST_SAVEPOINT`, `FROM_SAVEPOINT`, `LATEST_STATE`.
 * `savepoint_id` - (Optional, ForceNew, String) SavepointId
 
 ---

@@ -31,7 +31,7 @@ The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of disks IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by disk name.
-* `type` - (Optional, Deprecated, String) Disk type. Possible values: `system` and `data`.
+* `type` - (Optional, Deprecated, String) Disk type. Valid values: `system`, `data`, `all`.
 * `category` - (Optional, String) Disk category. Valid values: `cloud`, `cloud_efficiency`, `cloud_ssd`, `ephemeral_ssd`, `cloud_essd`, `cloud_auto`, `cloud_essd_entry`, and `cloud_regional_disk_auto` (Regional ESSD).
 * `encrypted` - (Optional, String) Indicate whether the disk is encrypted or not. Possible values: `on` and `off`.
 * `instance_id` - (Optional, String) Filter the results by the specified ECS instance ID.
@@ -53,7 +53,7 @@ The following arguments are supported:
 * `delete_auto_snapshot` - (Optional, Bool) Whether to delete the automatic snapshot.
 * `delete_with_instance` - (Optional, Bool) Whether to delete the disk with the instance.
 * `disk_name` - (Optional, String) The name of the disk.
-* `disk_type` - (Optional, String) Disk type. Valid values: `Data`, `System`.
+* `disk_type` - (Optional, String) Disk type. Valid values: `system`, `data`, `all`.
 * `dry_run` - (Optional, Bool) Whether to check validity without making the request.
 * `enable_auto_snapshot` - (Optional, Bool) Whether to enable the automatic snapshot.
 * `enable_automated_snapshot_policy` - (Optional, Bool) Whether to enable the automated snapshot policy.
@@ -63,7 +63,7 @@ The following arguments are supported:
 * `payment_type` - (Optional, String) The payment type. Valid values: `PayAsYouGo`, `Subscription`.
 * `portable` - (Optional, Bool) Whether the disk is portable.
 * `snapshot_id` - (Optional, String) The snapshot ID.
-* `status` - (Optional, String) The status of the disk.
+* `status` - (Optional, String) The status of the disk. Valid values: `Attaching`, `Available`, `Creating`, `Detaching`, `In_use`, `Migrating`, `ReIniting`, `Transferring`.
 * `zone_id` - (Optional, String) The zone ID.
 * `availability_zone` - (Optional, Deprecated, String) The availability zone. Deprecated; use `zone_id` instead.
 

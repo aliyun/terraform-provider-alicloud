@@ -114,7 +114,7 @@ The following arguments are supported:
 * `app_id` - (Required, ForceNew, String) The ID of the application to which you want to bind an SLB instance.
 * `slb_id` - (Required, ForceNew, String) The ID of the SLB instance that is going to be bound.
 * `slb_ip` - (Required, ForceNew, String) The IP address that is allocated to the bound SLB instance.
-* `type` - (Required, ForceNew, String) The type of the bound SLB instance.
+* `type` - (Required, ForceNew, String) The type of the bound SLB instance. Valid values: `internet`, `intranet`.
 * `listener_port` - (Optional, ForceNew, Int) The listening port for the bound SLB instance.
 * `vserver_group_id` - (Optional, ForceNew, String) The ID of the virtual server (VServer) group associated with the intranet SLB instance.
 

@@ -91,8 +91,8 @@ The following arguments are supported:
 
   When DLC uses a dataset, you can specify the default Mount path for the dataset by configuring the mountPath field.
 * `property` - (Required, ForceNew, String) The properties of the dataset. The following values are supported:
-  - FILE: FILE.
-  - DIRECTORY: folder.
+  - `FILE`: FILE.
+  - `DIRECTORY`: folder.
 * `source_id` - (Optional, ForceNew, String) The data source ID.
 * `source_type` - (Optional, ForceNew, String) The data source type. The default value is USER.
 * `uri` - (Required, ForceNew, String) The Uri configuration sample is as follows:

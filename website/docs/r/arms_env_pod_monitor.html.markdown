@@ -143,7 +143,7 @@ EOF
 
 The following arguments are supported:
 
-* `aliyun_lang` - (Optional, String) Language environment, default is Chinese zh | en.
+* `aliyun_lang` - (Optional, String) Language environment, default is Chinese zh | en. Valid values: `zh`, `en`.
 * `config_yaml` - (Required, String) Yaml configuration string.
 * `environment_id` - (Required, ForceNew, String) Environment id.
 

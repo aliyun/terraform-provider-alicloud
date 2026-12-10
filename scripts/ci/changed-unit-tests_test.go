@@ -122,6 +122,78 @@ func TestUnitChangedSelectorModuleChanges(t *testing.T) {
 		t.Fatalf("%+v %v %v", cases, broad, err)
 	}
 }
+
+func TestUnitModuleMetadataKeepsSourceCoverage(t *testing.T) {
+	const before = "module example.com/provider\n\ngo 1.23.0\n\nrequire (\n\texample.com/direct v1.0.0\n)\n\nrequire (\n\texample.com/a-sdk v1.0.0 // indirect\n\texample.com/z-sdk v1.0.0 // indirect\n)\n"
+	const indirectToDirect = "module example.com/provider\n\ngo 1.23.0\n\nrequire (\n\texample.com/a-sdk v1.0.0\n\texample.com/direct v1.0.0\n)\n\nrequire (\n\texample.com/z-sdk v1.0.0 // indirect\n)\n"
+	const directToIndirect = "module example.com/provider\n\ngo 1.23.0\n\nrequire (\n\texample.com/a-sdk v1.0.0 // indirect\n\texample.com/direct v1.0.0 // indirect\n\texample.com/z-sdk v1.0.0 // indirect\n)\n"
+	for _, tc := range []struct {
+		name, after             string
+		sum, badBase, emptyBase bool
+		missing                 bool
+		broad                   bool
+	}{
+		{name: "indirect to direct across blocks", after: indirectToDirect},
+		{name: "direct to indirect across blocks", after: directToIndirect},
+		{name: "comments", after: before + "// documentation\n"},
+		{name: "version", after: strings.Replace(before, "example.com/a-sdk v1.0.0", "example.com/a-sdk v1.1.0", 1), broad: true},
+		{name: "added dependency", after: before + "require example.com/other v1.0.0\n", broad: true},
+		{name: "removed dependency", after: "module example.com/provider\ngo 1.23.0\n", broad: true},
+		{name: "replace", after: before + "replace example.com/a-sdk => ../sdk\n", broad: true},
+		{name: "exclude", after: before + "exclude example.com/a-sdk v1.1.0\n", broad: true},
+		{name: "go version", after: strings.ReplaceAll(before, "1.23.0", "1.24.0"), broad: true},
+		{name: "toolchain", after: before + "toolchain go1.24.0\n", broad: true},
+		{name: "godebug", after: before + "godebug default=go1.23\n", broad: true},
+		{name: "module path", after: strings.ReplaceAll(before, "example.com/provider", "example.com/other"), broad: true},
+		{name: "invalid", after: "invalid module file", broad: true},
+		{name: "checksum change", after: before, sum: true, broad: true},
+		{name: "unknown base", after: before, badBase: true, broad: true},
+		{name: "empty base", after: before, emptyBase: true, broad: true},
+		{name: "deleted module", missing: true, broad: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			unitFixture(t, map[string]string{"go.mod": before, "p/resource_demo_test.go": unitSample, "other/other_test.go": unitSample})
+			base := registrationGitBase(t)
+			if tc.badBase {
+				base = "missing-base"
+			}
+			if tc.emptyBase {
+				base = ""
+			}
+			if tc.missing {
+				if err := os.Remove("go.mod"); err != nil {
+					t.Fatal(err)
+				}
+			} else if err := os.WriteFile("go.mod", []byte(tc.after), 0600); err != nil {
+				t.Fatal(err)
+			}
+			files := []string{"go.mod", "p/resource_demo.go"}
+			if tc.sum {
+				files = append(files, "go.sum")
+			}
+			cases, broad, err := selectCases(files, base)
+			want := 1
+			if tc.broad {
+				want = 2
+			}
+			if err != nil || len(cases) != want || (len(broad) > 0) != tc.broad {
+				t.Fatalf("cases=%+v broad=%v err=%v", cases, broad, err)
+			}
+			if !tc.broad && cases[0].Package != "./p" {
+				t.Fatalf("source coverage lost: %+v", cases)
+			}
+			if tc.name == "indirect to direct across blocks" {
+				// Execute the narrowed selection too: the optimization must retain
+				// a real PASS for the changed resource, not merely return no cases.
+				t.Setenv("GO111MODULE", "off")
+				t.Setenv("GOWORK", "off")
+				if err := runCases(cases); err != nil || cases[0].Result != "PASS" {
+					t.Fatalf("selected source test did not pass: %+v %v", cases, err)
+				}
+			}
+		})
+	}
+}
 func TestUnitChangedSelectorMalformedTestFails(t *testing.T) {
 	unitFixture(t, map[string]string{"p/resource_x_test.go": "package p\nfunc TestUnitBroken("})
 	_, _, err := selectCases([]string{"p/resource_x.go"})

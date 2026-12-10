@@ -42,18 +42,18 @@ The following arguments are supported:
 * `engine` - (Optional, String) Database type. Options are `Redis`, `Memcache`. Default to `Redis`.
 * `engine_version` - (Optional, String) Database version required by the user. Value options of Redis can refer to the latest docs [detail info](https://www.alibabacloud.com/help/en/redis/developer-reference/api-r-kvstore-2015-01-01-createinstance-redis) `EngineVersion`. Value of Memcache should be empty.
 * `architecture` - (Optional, String) The Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance system architecture required by the user. Valid values: `standard`, `cluster` and `rwsplit`.
-* `performance_type` - (Optional, Deprecated, String) It has been deprecated from 1.68.0.
-* `storage_type` - (Optional, Deprecated, String) It has been deprecated from 1.68.0.
+* `performance_type` - (Optional, Deprecated, String) It has been deprecated from 1.68.0. Valid values: `standard_performance_type`, `enhance_performance_type`.
+* `storage_type` - (Optional, Deprecated, String) It has been deprecated from 1.68.0. Valid values: `inmemory`, `hybrid`.
 * `node_type` - (Optional, String) The Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance node type required by the user. Valid values: `double`, `single`, `readone`, `readthree` and `readfive`.
-* `package_type` - (Optional, Deprecated, String) It has been deprecated from 1.68.0.
+* `package_type` - (Optional, Deprecated, String) It has been deprecated from 1.68.0. Valid values: `standard`, `customized`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform apply`).
 * `edition_type` - (Optional, String, Available since v1.68.0) The Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance edition type required by the user. Valid values: `Community` and `Enterprise`.
 * `series_type` - (Optional, String, Available since v1.68.0) The Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance series type required by the user. Valid values: `enhanced_performance_type` and `hybrid_storage`.
 * `shard_number` - (Optional, Int, Available since v1.68.0) The number of shard.Valid values: `1`, `2`, `4`, `8`, `16`, `32`, `64`, `128`, `256`.
 * `sorted_by` - (Optional, String) The field used to sort the returned instance classes. Valid values: `Price`.
-* `product_type` - (Optional, String, Available since v1.130.0) The type of the service. Valid values:
-  * Local: a Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance with a local disk.
-  * OnECS: a Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance with a standard disk. This type is available only on the Alibaba Cloud China site.
+* `product_type` - (Optional, String, Available since v1.130.0) The type of the service. Valid values: `Local`, `Tair_rdb`, `Tair_scm`, `Tair_essd`, `OnECS`.
+  * `Local`: a Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance with a local disk.
+  * `OnECS`: a Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance with a standard disk. This type is available only on the Alibaba Cloud China site.
 
 ## Attributes Reference
 

@@ -42,19 +42,22 @@ source (`…_associations`). An empty suffix uses the prefix unchanged.
 Use `{,}` when both kinds have exactly the same registered name. Additional
 entities still need their own declarations.
 
-When two or more distinct existing entities require more than 128 characters
-for their mandatory title markers alone, use `provider: <change summary>`.
+When the mandatory title segments of the change — the modified-entity markers
+plus the declarations of the new entities, which no title may drop — together
+require more than 128 characters, use `provider: <change summary>`.
 For example:
 
 ```text
 provider: migrate legacy ECS, NAS, CMS and SLS RPC calls to shared request signing
 ```
 
-CI determines eligibility from the diff, counts resources and data sources
-separately, and lists their services and registered names in the job summary.
-Repeated changes to one entity count once. At 128 characters or fewer the
-existing rules apply. Mixed changes must still explicitly declare new entities
-after the summary, e.g. `provider: fix shared signing; New Resource: alicloud_example`.
+CI determines eligibility from the diff, counts resources, data sources and
+new-entity declarations separately, and lists their services and registered
+names in the job summary. Repeated changes to one entity count once. The
+segments are self-delimiting, so their widths alone decide eligibility. At 128
+characters or fewer the existing rules apply. Mixed changes must still
+explicitly declare new entities after the summary, e.g. `provider: fix shared
+signing; New Resource: alicloud_example`.
 
 A new Code MR Title run uses the current target branch checker against the MR
 commit. After a rule merges, edit the title and start a new run on the existing

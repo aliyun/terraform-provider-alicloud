@@ -709,12 +709,12 @@ The following arguments are supported:
     Note: There is extra 5 GB storage for SQL Server Instance, and it is not in specified `instance_storage`.
 
 * `db_instance_storage_type` - (Optional, Computed, String, Available since v1.68.0) The storage type of the instance. Serverless instance, only `cloud_essd` can be selected. Valid values:
-  - local_ssd: specifies to use local SSDs. This value is recommended.
-  - cloud_ssd: specifies to use standard SSDs.
+  - `local_ssd`: specifies to use local SSDs. This value is recommended.
+  - `cloud_ssd`: specifies to use standard SSDs.
   - cloud_essd: specifies to use enhanced SSDs (ESSDs).
-  - cloud_essd2: specifies to use enhanced SSDs (ESSDs).
-  - cloud_essd3: specifies to use enhanced SSDs (ESSDs).
-  - general_essd: general essd.
+  - `cloud_essd2`: specifies to use enhanced SSDs (ESSDs).
+  - `cloud_essd3`: specifies to use enhanced SSDs (ESSDs).
+  - `general_essd`: general essd.
 
 * `template_id_list` - (Optional, List, Available since v1.254.0)  Whitelist Template ID List. It conflicts with `db_instance_ip_arrays`.
 
@@ -780,15 +780,15 @@ The following arguments are supported:
   * `true` - Table names are not case-sensitive. This is the default value.
   * `false` - Table names are case-sensitive.
 * `whitelist_network_type` - (Optional, String, Available since v1.125.0) The network type of the IP address whitelist. Default value: `MIX`. Valid values:
-  - Classic: classic network in enhanced whitelist mode
-  - VPC: virtual private cloud (VPC) in enhanced whitelist mode
+  - `Classic`: classic network in enhanced whitelist mode
+  - `VPC`: virtual private cloud (VPC) in enhanced whitelist mode
   - MIX: standard whitelist mode
 
   -> **NOTE:** In standard whitelist mode, IP addresses and CIDR blocks can be added only to the default IP address whitelist. In enhanced whitelist mode, IP addresses and CIDR blocks can be added to both IP address whitelists of the classic network type and those of the VPC network type.
 * `modify_mode` - (Optional, String, Available since v1.125.0) The method that is used to modify the IP address whitelist. Default value: `Cover`. Valid values:
   - Cover: Use the value of the SecurityIps parameter to overwrite the existing entries in the IP address whitelist.
-  - Append: Add the IP addresses and CIDR blocks that are specified in the SecurityIps parameter to the IP address whitelist.
-  - Delete: Delete IP addresses and CIDR blocks that are specified in the SecurityIps parameter from the IP address whitelist. You must retain at least one IP address or CIDR block.
+  - `Append`: Add the IP addresses and CIDR blocks that are specified in the SecurityIps parameter to the IP address whitelist.
+  - `Delete`: Delete IP addresses and CIDR blocks that are specified in the SecurityIps parameter from the IP address whitelist. You must retain at least one IP address or CIDR block.
 * `security_ip_mode` - (Optional, String, Available since v1.62.1)  Valid values are `normal`, `safety`, Default to `normal`. support `safety` switch to high security access mode.
 * `fresh_white_list_readins` - (Optional, String, Available since v1.148.0) The read-only instances to which you want to synchronize the IP address whitelist.
   * If the instance is attached with a read-only instance, you can use this parameter to synchronize the IP address whitelist to the read-only instance. If the instance is attached with multiple read-only instances, the read-only instances must be separated by commas (,).
@@ -808,8 +808,8 @@ The following arguments are supported:
 * `security_group_ids` - (Optional, Computed, List(string, Set) , Available since v1.69.0) The list IDs to join ECS Security Group. At most supports three security groups.
 * `maintain_time` - (Optional, Computed, String, Available since v1.56.0) Maintainable time period format of the instance: HH:MMZ-HH:MMZ (UTC time)
 * `auto_upgrade_minor_version` - (Optional, Computed, String, Available since v1.62.1) The upgrade method to use. Valid values:
-  - Auto: Instances are automatically upgraded to a higher minor version.
-  - Manual: Instances are forcibly upgraded to a higher minor version when the current version is unpublished.
+  - `Auto`: Instances are automatically upgraded to a higher minor version.
+  - `Manual`: Instances are forcibly upgraded to a higher minor version when the current version is unpublished.
 
   See more [details and limitation](https://www.alibabacloud.com/help/doc-detail/123605.htm).
 * `upgrade_db_instance_kernel_version` - (Deprecated from v1.198.0, Bool)  Whether to upgrade a minor version of the kernel. Valid values:
@@ -823,12 +823,12 @@ The following arguments are supported:
   -> **NOTE:** Activation Stage: Supports only during instance creation or when enabling write optimization features for existing  (high-availability/cluster series) instances.
 
 * `optimized_writes` - (Optional, Computed, String, Available since v1.245.0) Write optimization function switch. supported engine type: `MySQL`. Valid values:
-  - optimized: Enable
-  - none: Disable
+  - `optimized`: Enable
+  - `none`: Disable
 * `upgrade_time` - (Optional, String, Available since v1.126.0) The method to update the minor engine version. Default value: `Immediate`. It is valid only when `target_minor_version` is changed. Valid values:
   - Immediate: The minor engine version is immediately updated.
-  - MaintainTime: The minor engine version is updated during the maintenance window. For more information about how to change the maintenance window, see ModifyDBInstanceMaintainTime.
-  - SpecifyTime: The minor engine version is updated at the point in time you specify.
+  - `MaintainTime`: The minor engine version is updated during the maintenance window. For more information about how to change the maintenance window, see ModifyDBInstanceMaintainTime.
+  - `SpecifyTime`: The minor engine version is updated at the point in time you specify.
 * `switch_time` - (Optional, String, Available since v1.126.0) The specific point in time when you want to perform the update. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. It is valid only when `target_minor_version` is changed. The time must be in UTC.
 
   -> **NOTE:** This parameter takes effect only when you set the UpgradeTime parameter to SpecifyTime.
@@ -851,7 +851,7 @@ The following arguments are supported:
 
   -> **NOTE:** The attribute `ssl_action` will be ignored when setting `instance_charge_type = "Serverless"` for SQLServer, PostgreSQL or MariaDB.
 * `ssl_connection_string` - (Optional, Computed, String, Available since v1.198.0) The internal or public endpoint for which the server certificate needs to be created or updated.
-* `tde_status` - (Optional, Computed, String, Available since v1.90.0) The TDE(Transparent Data Encryption) status. After TDE is turned on, it cannot be turned off. See more [engine and engineVersion limitation](https://www.alibabacloud.com/help/zh/doc-detail/26256.htm).
+* `tde_status` - (Optional, Computed, String, Available since v1.90.0) The TDE(Transparent Data Encryption) status. After TDE is turned on, it cannot be turned off. See more [engine and engineVersion limitation](https://www.alibabacloud.com/help/zh/doc-detail/26256.htm). Valid values: `Enabled`, `Disabled`.
 
   -> **NOTE:** When creating an instance and enabling disk encryption, the value of encryption_key can only be a Key ID; it cannot be a ServiceKey. After the instance is created, you can manage the disk encryption using: ServiceKey, Key ID, or disabled.
 * `encryption_key` - (Optional, Computed, String, Available since v1.109.0) The key id of the KMS. Used for encrypting a disk if not null. Only for PostgreSQL, MySQL and SQLServer.
@@ -868,7 +868,7 @@ The following arguments are supported:
 
   - aliyun: a cloud certificate
   - custom: a custom certificate
-* `collect_stat_mode` - (Optional, String, Available since v1.277.0) Specify the point in time at which the system collects the statistics of the instance.
+* `collect_stat_mode` - (Optional, String, Available since v1.277.0) Specify the point in time at which the system collects the statistics of the instance. Valid values: `Before`, `After`.
   - Before: The system collects the statistics of the instance before the switchover to ensure service stability. If the instance contains a large amount of data, the upgrade may require a long period of time.
   - After: The system collects the statistics of the instance after the switchover to accelerate the upgrade. After the upgrade, if you access tables for which no statistics are generated, the query plans may be inaccurate, and your database service may be unavailable during peak hours.
 
@@ -933,7 +933,7 @@ The following arguments are supported:
   - verify-full (supported only when the instance runs PostgreSQL 12 or later)
 * `ha_config` - (Optional, Computed, String, Available since v1.128.0) The primary/secondary switchover mode of the instance. Default value: `Auto`. Valid values:
   - Auto: The system automatically switches over services from the primary to secondary instances in the event of a fault.
-  - Manual: You must manually switch over services from the primary to secondary instances in the event of a fault.
+  - `Manual`: You must manually switch over services from the primary to secondary instances in the event of a fault.
 * `pg_bouncer_enabled`- (Optional, Bool, Available since v1.240.0) Modify the PgBouncer feature of the RDS PostgreSQL instance. Valid values:
   - true: enable.
   - false: disable.
@@ -945,14 +945,14 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter only takes effect when the HAConfig parameter is set to Manual.
 * `released_keep_policy` - (Optional, String, Available since v1.136.0) The policy based on which ApsaraDB RDS retains archived backup files after the instance is released. Valid values:
-  - None: No archived backup files are retained.
-  - Lastest: Only the last archived backup file is retained.
-  - All: All the archived backup files are retained.
+  - `None`: No archived backup files are retained.
+  - `Lastest`: Only the last archived backup file is retained.
+  - `All`: All the archived backup files are retained.
 
   -> **NOTE:** This parameter is supported only when the instance runs the MySQL database engine.
 * `storage_auto_scale` - (Optional, String, Available since v1.129.0)Automatic storage space expansion switch. Valid values:
-  - Enable
-  - Disable
+  - `Enable`
+  - `Disable`
 
   -> **NOTE:** This parameter only takes effect when the StorageAutoScale parameter is set to Enable.
 * `storage_threshold` - (Optional, Int, Available since v1.129.0)The threshold in percentage based on which an automatic storage expansion is triggered. If the available storage reaches the threshold, ApsaraDB RDS increases the storage capacity of the instance.
@@ -962,24 +962,24 @@ The following arguments are supported:
 * `storage_upper_bound` - (Optional, Int, Available since v1.129.0) The upper limit of the total storage space for automatic expansion of the storage space, that is, automatic expansion will not cause the total storage space of the instance to exceed this value. Unit: GB. The value must be ≥0.
 
   -> **NOTE:** Because of data backup and migration, change DB instance type and storage would cost 15~20 minutes. Please make full preparation before changing them.
-* `deletion_protection` - (Optional, Bool, Available since v1.165.0) The switch of delete protection. Valid values:
+* `deletion_protection` - (Optional, Bool, Available since v1.165.0) The switch of delete protection. Default Value: `false`. Valid values:
   - true: delete protect.
   - false: no delete protect.
 
   -> **NOTE:** `deletion_protection` is valid only when attribute `instance_charge_type` is set to `Postpaid` or `Serverless`, supported engine type: `MySQL`, `PostgreSQL`, `MariaDB`, `MSSQL`.
 * `tcp_connection_type` - (Optional, Computed, String, Available since v1.171.0) The availability check method of the instance. Valid values:
-  - **SHORT**: Alibaba Cloud uses short-lived connections to check the availability of the instance.
-  - **LONG**: Alibaba Cloud uses persistent connections to check the availability of the instance.
+  - `SHORT`: Alibaba Cloud uses short-lived connections to check the availability of the instance.
+  - `LONG`: Alibaba Cloud uses persistent connections to check the availability of the instance.
 
 * `category` - (Optional, Computed, String, Available since v1.187.0) The RDS edition of the instance. If you want to create a serverless instance, you must use this value. Valid values:
-  * **Basic**: Basic Edition.
-  * **HighAvailability**: High-availability Edition.
-  * **AlwaysOn**: Cluster Edition.
-  * **Finance**: Enterprise Edition.
-  * **cluster**: MySQL Cluster Edition. (Available since v1.202.0)
-  * **serverless_basic**: RDS Serverless Basic Edition. This edition is available only for instances that run MySQL and PostgreSQL. (Available since v1.200.0)
-  * **serverless_standard**: RDS Serverless Basic Edition. This edition is available only for instances that run MySQL and PostgreSQL. (Available since v1.204.0)
-  * **serverless_ha**: RDS Serverless High-availability Edition for SQL Server. (Available since v1.204.0)
+  * `Basic`: Basic Edition.
+  * `HighAvailability`: High-availability Edition.
+  * `AlwaysOn`: Cluster Edition.
+  * `Finance`: Enterprise Edition.
+  * `cluster`: MySQL Cluster Edition. (Available since v1.202.0)
+  * `serverless_basic`: RDS Serverless Basic Edition. This edition is available only for instances that run MySQL and PostgreSQL. (Available since v1.200.0)
+  * `serverless_standard`: RDS Serverless Basic Edition. This edition is available only for instances that run MySQL and PostgreSQL. (Available since v1.204.0)
+  * `serverless_ha`: RDS Serverless High-availability Edition for SQL Server. (Available since v1.204.0)
 
   -> **NOTE:** `zone_id_slave_a` and `zone_id_slave_b` can specify slave zone ids when creating the high-availability or enterprise edition instances. Meanwhile, `vswitch_id` needs to pass in the corresponding vswitch id to the slave zone by order (If the `vswitch_id` is not specified, the classic network version will be created). For example, `zone_id` = "zone-a" and `zone_id_slave_a` = "zone-c", `zone_id_slave_b` = "zone-b", then the `vswitch_id` must be "vsw-zone-a,vsw-zone-c,vsw-zone-b". Of course, you can also choose automatic allocation , for example, `zone_id` = "zone-a" and `zone_id_slave_a` = "Auto",`zone_id_slave_b` = "Auto", then the `vswitch_id` must be "vsw-zone-a,Auto,Auto". The list contains up to 2 slave zone ids , separated by commas.
 * `pg_hba_conf` - (Optional, Computed, Available since v1.155.0) The configuration of [AD domain](https://www.alibabacloud.com/help/en/doc-detail/349288.htm) . See [`pg_hba_conf`](#pg_hba_conf) below.
@@ -994,7 +994,7 @@ The following arguments are supported:
   -> **NOTE:** This parameter applies only to ApsaraDB RDS for MySQL instances. For more information about Upgrade the major engine version of an ApsaraDB RDS for MySQL instance, see [Upgrade the major engine version of an RDS instance in the ApsaraDB RDS console](https://www.alibabacloud.com/help/en/apsaradb-for-rds/latest/upgrade-the-major-engine-version-of-an-apsaradb-rds-for-mysql-instance-1).
 * `effective_time` - (Optional, String, Available since v1.191.0) The method to update the engine version and change.  Default value: `Immediate`. Valid values:
   - Immediate: The change immediately takes effect.
-  - MaintainTime: The change takes effect during the specified maintenance window. For more information, see ModifyDBInstanceMaintainTime.
+  - `MaintainTime`: The change takes effect during the specified maintenance window. For more information, see ModifyDBInstanceMaintainTime.
 
 * `serverless_config` - (Optional, Available since v1.200.0) The settings of the serverless instance. This parameter is required when you create a serverless instance. This parameter takes effect only when you create an ApsaraDB RDS for Serverless instance. See [`serverless_config`](#serverless_config) below.
 * `role_arn` - (Optional, Computed, String, Available since v1.208.0) The Alibaba Cloud Resource Name (ARN) of the RAM role.
@@ -1009,8 +1009,8 @@ The following arguments are supported:
 
 * `node_id` - (Optional, Computed, String, Available since v1.213.1) The globally unique identifier (GUID) of the secondary instance. You can call the DescribeDBInstanceHAConfig operation to query the GUID of the secondary instance.
 * `force` - (Optional, String, Available since v1.213.1) Specifies whether to enable forcible switching. Valid values:
-  - Yes
-  - No
+  - `Yes`
+  - `No`
 
 * `db_param_group_id` - (Optional, String, Available since v1.222.0) Parameter template ID. Only MySQL and PostgreSQL support this parameter. If this parameter is not specified, the default parameter template is used. You can also customize a parameter template and use it here.
 
@@ -1042,13 +1042,13 @@ The pg_hba_conf mapping supports the following:
   * **hostnossl**: specifies to verify only TCP/IP connections that are established over non-SSL connections.
 
   -> **NOTE:** You can set this parameter to hostssl only when SSL encryption is enabled for the instance. For more information, see [Configure SSL encryption for an ApsaraDB RDS for PostgreSQL instance](https://www.alibabacloud.com/help/en/doc-detail/229518.htm).
-* `mask` - (Optional, String) The mask of the instance. If the value of the `Address` parameter is an IP address, you can use this parameter to specify the mask of the IP address.
+* `mask` - (Optional, String) The mask of the instance. If the value of the `Address` parameter is an IP address, you can use this parameter to specify the mask of the IP address. Default Value: `""`.
 * `database` - (Required, String) The name of the database that the specified users are allowed to access. If you set this parameter to all, the specified users are allowed to access all databases in the instance. If you specify multiple databases, separate the database names with commas (,).
 * `priority_id` - (Required, Int) The priority of an AD domain. If you set this parameter to 0, the AD domain has the highest priority. Valid values: `0` to `10000`. This parameter is used to identify each AD domain. When you add an AD domain, the value of the PriorityId parameter of the new AD domain cannot be the same as the value of the PriorityId parameter for any existing AD domain. When you modify or delete an AD domain, you must also modify or delete the value of the PriorityId parameter for this AD domain.
 * `address` - (Required, String) The IP addresses from which the specified users can access the specified databases. If you set this parameter to 0.0.0.0/0, the specified users are allowed to access the specified databases from all IP addresses.
 * `user` - (Required, String) The user that is allowed to access the instance. If you specify multiple users, separate the usernames with commas (,).
 * `method` - (Required, String) The authentication method of Lightweight Directory Access Protocol (LDAP). Valid values: `trust`, `reject`, `scram-sha-256`, `md5`, `password`, `gss`, `sspi`, `ldap`, `radius`, `cert`, `pam`.
-* `option` - (Optional, String) Optional. The value of this parameter is based on the value of the HbaItem.N.Method parameter. In this topic, LDAP is used as an example. You must configure this parameter. For more information, see [Authentication Methods](https://www.postgresql.org/docs/11/auth-methods.html).
+* `option` - (Optional, String) Optional. The value of this parameter is based on the value of the HbaItem.N.Method parameter. In this topic, LDAP is used as an example. You must configure this parameter. For more information, see [Authentication Methods](https://www.postgresql.org/docs/11/auth-methods.html). Default Value: `""`.
 
 ---
 

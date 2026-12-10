@@ -61,7 +61,7 @@ The following arguments are supported:
 * `pai_task_enabled` - (Required, Bool, Available since v1.237.0) Create PAI Workspace Together
 * `project_name` - (Required, ForceNew, String) Workspace Name
 * `resource_group_id` - (Optional, Computed, String, Available since v1.237.0) Aliyun Resource Group Id
-* `status` - (Optional, Computed, String) Workspace Status
+* `status` - (Optional, Computed, String) Workspace Status. Valid values: `Available`, `Initializing`, `Forbidden`, `InitFailed`, `Deleting`, `DeleteFailed`, `Frozen`, `Updating`, `UpdateFailed`.
 * `tags` - (Optional, Map, Available since v1.237.0) Aliyun Resource Tag
 
 ## Attributes Reference

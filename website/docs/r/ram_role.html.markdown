@@ -77,10 +77,10 @@ The following arguments are supported:
 * `tags` - (Optional, Map, Available since v1.252.0) The list of tags for the role.
 * `force` - (Optional, Bool) Set to `true` to detach policies from the role before deletion. Defaults to `false`.
 * `name` - (Optional, ForceNew, Deprecated since v1.252.0, String) Field `name` has been deprecated from provider version 1.252.0. New field `role_name` instead.
-* `document` - (Optional, Deprecated since v1.252.0, String) Field `document` has been deprecated from provider version 1.252.0. New field `assume_role_policy_document` instead.
-* `version` - (Optional, Deprecated since v1.49.0, String) Field `version` has been deprecated from provider version 1.49.0. New field `document` instead.
-* `ram_users` - (Optional, Computed, Set, Deprecated since v1.49.0) Field `ram_users` has been deprecated from provider version 1.49.0. New field `document` instead.
-* `services` - (Optional, Computed, Set, Deprecated since v1.49.0) Field `services` has been deprecated from provider version 1.49.0. New field `document` instead.
+* `document` - (Optional, Deprecated since v1.252.0, String) Field `document` has been deprecated from provider version 1.252.0. New field `assume_role_policy_document` instead. This parameter conflicts with `assume_role_policy_document`, `version`, `ram_users`, `services`.
+* `version` - (Optional, Deprecated since v1.49.0, String) Field `version` has been deprecated from provider version 1.49.0. New field `document` instead. Default Value: `1`. Valid values: `1`. This parameter conflicts with `assume_role_policy_document`, `document`.
+* `ram_users` - (Optional, Computed, Set, Deprecated since v1.49.0) Field `ram_users` has been deprecated from provider version 1.49.0. New field `document` instead. This parameter conflicts with `assume_role_policy_document`, `document`.
+* `services` - (Optional, Computed, Set, Deprecated since v1.49.0) Field `services` has been deprecated from provider version 1.49.0. New field `document` instead. This parameter conflicts with `assume_role_policy_document`, `document`.
 
 ## Attributes Reference
 

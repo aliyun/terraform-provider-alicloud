@@ -71,7 +71,7 @@ The following arguments are supported:
 * `endpoint_config` - (Optional, Computed, Map) The advanced settings of the endpoint of Apsara PolarDB clusters are in JSON format. Including the settings of consistency level, transaction splitting, connection pool, and offload reads from primary node. For more details, see the [description of EndpointConfig in the Request parameters table for details](https://www.alibabacloud.com/help/doc-detail/116593.htm).
 * `scc_mode` - (Optional, Computed, String, Available since v1.294.0) Specifies whether to enable global consistency (high-performance mode). Valid values are `on` and `off`. Before setting this argument to `on`, set `ConsistLevel` in `endpoint_config` to `0` (eventual consistency).
 * `ssl_enabled` - (Optional, String) Specifies how to modify the SSL encryption status. Valid values: `Disable`, `Enable`, `Update`.
-* `net_type` - (Optional, String) The network type of the endpoint address.
+* `net_type` - (Optional, String) The network type of the endpoint address. Valid values: `Public`, `Private`, `Inner`.
 * `ssl_auto_rotate` - (Optional, String) Specifies whether automatic rotation of SSL certificates is enabled. Valid values: `Enable`,`Disable`.
 
   -> **NOTE:** For a PolarDB for MySQL cluster, this parameter is required, and only one connection string in each endpoint can enable the ssl, for other notes, see [Configure SSL encryption](https://www.alibabacloud.com/help/doc-detail/153182.htm).

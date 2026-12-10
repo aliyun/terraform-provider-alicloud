@@ -33,7 +33,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List) A list of Portfolio IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Group Metric Rule name.
 * `scope` - (Optional, String) The query scope. Valid values: `Local`(default), `Import`, `All`.
-* `sort_by` - (Optional, String) The field that is used to sort the queried data. The value is fixed as CreateTime, which specifies the creation time of product portfolios.
+* `sort_by` - (Optional, String) The field that is used to sort the queried data. The value is fixed as CreateTime, which specifies the creation time of product portfolios. Valid values: `CreateTime`.
 * `sort_order` - (Optional, String) The order in which you want to sort the queried data. Valid values: `Asc`, `Desc`.
 * `product_id` - (Optional, String) The ID of the product.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

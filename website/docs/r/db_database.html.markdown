@@ -117,7 +117,7 @@ The following arguments are supported:
 * `account_name` - (Optional, ForceNew, String, Available since v2.2.0) The name of the account to be granted permissions on the database when you create the database. You can call the DescribeAccounts operation to query the account name.
 
   -> **NOTE:** The account must belong to the instance specified by `instance_id` and must exist before the database is created.
-* `account_privilege` - (Optional, ForceNew, String, Available since v2.2.0) The privilege granted to the account specified by `account_name` when you create the database. Valid values: `ReadOnly`, `ReadWrite`, `DDLOnly`, `DMLOnly`, `DBOwner`.
+* `account_privilege` - (Optional, ForceNew, String, Available since v2.2.0) The privilege granted to the account specified by `account_name` when you create the database. Valid values: `ReadOnly`, `ReadWrite`, `DDLOnly`, `DMLOnly`, `DBOwner`. This parameter must be specified together with `account_name`.
 
   -> **NOTE:** The valid values depend on the database engine. `DDLOnly` and `DMLOnly` are supported only by MySQL and MariaDB; `DBOwner` is supported only by SQL Server and PostgreSQL. This argument requires `account_name` to be set.
 * `collation_name` - (Optional, ForceNew, String, Available since v2.2.0) The collation of the database. This parameter is supported only for MySQL instances. Specify a collation that matches `character_set`, for example `gbk_chinese_ci` for `gbk` or `utf8mb4_general_ci` for `utf8mb4`.

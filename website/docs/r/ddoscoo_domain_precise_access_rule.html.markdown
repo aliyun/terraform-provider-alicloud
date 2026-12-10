@@ -73,7 +73,7 @@ resource "alicloud_ddoscoo_domain_precise_access_rule" "default" {
 
 The following arguments are supported:
 
-* `action` - (Required, String) Action to take on match. Valid values:
+* `action` - (Required, String) Action to take on match. Valid values: `accept`, `block`, `challenge`, `watch`.
   - `accept`: Allow.
   - `block`: Block.
   - `challenge`: Challenge

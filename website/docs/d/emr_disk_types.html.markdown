@@ -34,7 +34,7 @@ output "data_disk_type" {
 
 The following arguments are supported:
 
-* `destination_resource` - (Required, String) The destination resource of emr cluster instance
+* `destination_resource` - (Required, String) The destination resource of emr cluster instance. Valid values: `Zone`, `Network`, `InstanceType`, `SystemDisk`, `DataDisk`.
 * `instance_charge_type` - (Required, String) Filter the results by charge type. Valid values: `PrePaid` and `PostPaid`. Default to `PostPaid`.
 * `cluster_type` - (Required, String) The cluster type of the emr cluster instance. Possible values: `HADOOP`, `KAFKA`, `ZOOKEEPER`, `DRUID`.
 * `instance_type` - (Required, String) The ecs instance type of create emr cluster instance.

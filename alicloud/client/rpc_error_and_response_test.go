@@ -266,6 +266,50 @@ func TestUnitDecodeRpcResponse(t *testing.T) {
 	})
 }
 
+func TestUnitFormatErrorStatusCodeTypes(t *testing.T) {
+	cases := []struct {
+		name  string
+		value interface{}
+		want  int
+	}{
+		{name: "legacy pointer", value: func() *int { v := 400; return &v }(), want: 400},
+		{name: "json float64", value: float64(400), want: 400},
+		{name: "float32", value: float32(400), want: 400},
+		{name: "json number", value: json.Number("400"), want: 400},
+		{name: "invalid type falls back", value: "bad", want: 200},
+		{name: "nil pointer falls back", value: (*int)(nil), want: 200},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := formatError(map[string]interface{}{"Code": "InvalidParameter", "Message": "bad", "StatusCode": tc.value}, nil)
+			sdkErr, ok := err.(*tea.SDKError)
+			if !ok {
+				t.Fatalf("expected a typed SDK error, got %T: %v", err, err)
+			}
+			if got := tea.IntValue(sdkErr.StatusCode); got != tc.want {
+				t.Fatalf("status code = %d, want %d", got, tc.want)
+			}
+		})
+	}
+	t.Run("missing status falls back", func(t *testing.T) {
+		err := formatError(map[string]interface{}{"Code": "InvalidParameter", "Message": "bad"}, nil)
+		sdkErr, ok := err.(*tea.SDKError)
+		if !ok || tea.IntValue(sdkErr.StatusCode) != 200 {
+			t.Fatalf("missing status did not use the diagnostic fallback: %#v", err)
+		}
+	})
+}
+
+func TestUnitFormatContextRpcErrorDoesNotMutateSuccessResponse(t *testing.T) {
+	response := map[string]interface{}{"Code": float64(200), "Message": "ok"}
+	if err := formatContextRpcError(response); err != nil {
+		t.Fatalf("numeric success code failed: %v", err)
+	}
+	if _, ok := response["Code"].(float64); !ok {
+		t.Fatalf("the original success response was mutated: %T", response["Code"])
+	}
+}
+
 type failingReader struct{}
 
 func (f *failingReader) Read([]byte) (int, error) { return 0, errors.New("unexpected EOF") }

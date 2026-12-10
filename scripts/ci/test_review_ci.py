@@ -242,7 +242,7 @@ class ReviewCiTest(unittest.TestCase):
 
     def test_report_contains_findings_and_annotation_link(self):
         md = ci.render({'status':'completed','conclusion':'failure','summary':'risk', 'findings':[
-            {'severity':'p0','title':'<script>x</script> [bad](https://bad)', 'description':'impact','difference':'delta'}]}, 'https://pre-acube.aliyun-inc.com', 'Formal', 'a'*40)
+            {'severity':'p0','title':'<script>x</script> [bad](https://bad)', 'description':'impact','difference':'delta'}]}, 'https://acube.aliyun-inc.com', 'Formal', 'a'*40)
         self.assertIn('ACube 评审报告 ↗', md)
         self.assertIn('在 ACube 查看本条 ↗', md)
         self.assertIn('P0 1 / P1 0 / P2 0', md)

@@ -86,10 +86,10 @@ The following arguments are supported:
 * `account_name` - (Required, ForceNew, String) A specified account name.
 * `privilege` - (Optional, ForceNew, String) The privilege of one account access database. Valid values:
   - ReadOnly: This value is only for MySQL, MariaDB and SQL Server
-  - ReadWrite: This value is only for MySQL, MariaDB and SQL Server
-  - DDLOnly: (Available in 1.64.0+) This value is only for MySQL and MariaDB
-  - DMLOnly: (Available in 1.64.0+) This value is only for MySQL and MariaDB
-  - DBOwner: (Available in 1.64.0+) This value is only for SQL Server and PostgreSQL.
+  - `ReadWrite`: This value is only for MySQL, MariaDB and SQL Server
+  - `DDLOnly`: (Available in 1.64.0+) This value is only for MySQL and MariaDB
+  - `DMLOnly`: (Available in 1.64.0+) This value is only for MySQL and MariaDB
+  - `DBOwner`: (Available in 1.64.0+) This value is only for SQL Server and PostgreSQL.
     Default to `ReadOnly`.
 * `db_names` - (Required, Set) List of specified database name.
 

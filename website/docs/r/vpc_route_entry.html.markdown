@@ -59,7 +59,7 @@ The following arguments are supported:
 * `description` - (Optional, String, Available since v1.231.0) Description of the route entry.
 * `destination_cidr_block` - (Required, ForceNew, String, Available since v1.245.0) The destination network segment of the routing entry.
 * `nexthop_id` - (Optional, Computed, String) The ID of the next hop instance of the custom route entry.
-* `nexthop_type` - (Optional, Computed, String) The type of the next hop of the custom route entry. Valid values:
+* `nexthop_type` - (Optional, Computed, String) The type of the next hop of the custom route entry. Valid values: `HaVip`, `RouterInterface`, `NetworkInterface`, `VpnGateway`, `IPv6Gateway`, `NatGateway`, `Attachment`, `VpcPeer`, `Ipv4Gateway`, `GatewayEndpoint`, `Ecr`, `GatewayLoadBalancerEndpoint`, `Instance`.
   - `Instance` (default): The ECS Instance.
   - `HaVip`: a highly available virtual IP address.
   - `RouterInterface`: indicates the router interface.
@@ -95,7 +95,7 @@ The next_hops supports the following:
 The route_publish_targets supports the following:
 
 * `target_instance_id` - (Optional, Computed, String, Available since v1.245.0) Route publish target instance id.
-* `target_type` - (Required, String, Available since v1.245.0) Route publish target type
+* `target_type` - (Required, String, Available since v1.245.0) Route publish target type. Valid values: `ECR`.
 
 ## Attributes Reference
 

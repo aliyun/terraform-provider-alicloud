@@ -37,7 +37,7 @@ output "sddp_config_id" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed, List)  A list of Config IDs.
-* `lang` - (Optional, String) The Request and Receive the Language of the Message Type. Valid values: `zh`, `en`.
+* `lang` - (Optional, String) The Request and Receive the Language of the Message Type. Valid values: `zh`, `en`. Default Value: `zh`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

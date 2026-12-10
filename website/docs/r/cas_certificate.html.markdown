@@ -101,7 +101,7 @@ The following arguments are supported:
 * `cert` - (Optional, ForceNew, String) The content of a non-SM certificate in PEM format.
 * `key` - (Optional, ForceNew, Sensitive, String) The private key of a non-SM certificate in PEM format. It conflicts with `key_wo`.
 * `key_wo` - (Optional, WriteOnly, String, Available since v2.0.0-beta5) The write-only private key of a non-SM certificate in PEM format. It is only sent to the server when the resource is created and is never stored in the state or plan. It requires Terraform v1.11.0 or later and must be used together with `key_wo_version`. It conflicts with `key`.
-* `key_wo_version` - (Optional, ForceNew, Int, Available since v2.0.0-beta5) The version of the write-only private key. The write-only private key is re-sent to the server only when this argument changes, so changing it recreates the resource with the new `key_wo` value.
+* `key_wo_version` - (Optional, ForceNew, Int, Available since v2.0.0-beta5) The version of the write-only private key. The write-only private key is re-sent to the server only when this argument changes, so changing it recreates the resource with the new `key_wo` value. This parameter must be specified together with `key_wo`.
 * `encrypt_cert` - (Optional, ForceNew, String, Available since v1.260.1) The content of an SM encryption certificate in PEM format.
 * `encrypt_private_key` - (Optional, ForceNew, Sensitive, String, Available since v1.260.1) The private key of an SM encryption certificate in PEM format.
 * `sign_cert` - (Optional, ForceNew, String, Available since v1.260.1) The content of an SM signing certificate in PEM format.

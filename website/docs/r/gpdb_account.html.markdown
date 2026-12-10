@@ -84,7 +84,7 @@ The following arguments are supported:
 * `account_name` - (Required, ForceNew, String) The account name.
 * `account_password` - (Optional, Sensitive, String) The password of the account. Exactly one of `account_password` and `account_password_wo` can be set.
 * `account_password_wo` - (Optional, WriteOnly, String, Available since v2.0.0-beta5) The write-only password of the account. It is only sent to the server when the resource is created or the `account_password_wo_version` changes and is never stored in the state or plan. It requires Terraform v1.11.0 or later and must be used together with `account_password_wo_version`. Exactly one of `account_password` and `account_password_wo` can be set.
-* `account_password_wo_version` - (Optional, Int, Available since v2.0.0-beta5) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `account_password_wo` changes.
+* `account_password_wo_version` - (Optional, Int, Available since v2.0.0-beta5) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `account_password_wo` changes. This parameter must be specified together with `account_password_wo`.
 * `account_type` - (Optional, ForceNew, Computed, String, Available since v1.230.0) Account type. The value range is as follows:
 
   Normal: Normal account number.

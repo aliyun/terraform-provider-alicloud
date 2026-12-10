@@ -34,7 +34,7 @@ The following arguments are supported:
 
 * `role` - (Optional, String) The role of the user to query.
 * `search_key` - (Optional, String) The keyword used to query users.
-* `status` - (Optional, String) The status of the user.
+* `status` - (Optional, String) The status of the user. Valid values: `DELETE`, `DISABLE`, `NORMAL`.
 * `tid` - (Optional, Int) The ID of the tenant in DMS Enterprise.
 * `ids` - (Optional, Computed, List)  A list of DMS Enterprise User IDs (UID).
 * `name_regex` - (Optional, String, Available in 1.100.0+) A regex string to filter the results by the DMS Enterprise User `nick_name`.

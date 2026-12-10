@@ -69,9 +69,9 @@ The following arguments are supported:
   -> **NOTE:** From version 1.255.0, `conditions` can be modified.
 * `event_key` - (Optional, ForceNew, String) The keyword of the alert item.
 * `event_name` - (Optional, ForceNew, String) The name of the alert item.
-* `event_type` - (Required, ForceNew, String) The alert type.
+* `event_type` - (Required, ForceNew, String) The alert type. Valid values: `sensitiveFile`, `maliciousFile`, `buildRisk`.
 * `note` - (Optional, String, Available since v1.255.0) The remarks.
-* `operation_code` - (Required, ForceNew, String) The operation code.
+* `operation_code` - (Required, ForceNew, String) The operation code. Valid values: `whitelist`.
 * `scenarios` - (Optional, Computed, String) The application scope of the rule.
 * `source` - (Optional, ForceNew, Computed, String, Available since v1.255.0) The source of the whitelist. Valid values:
 

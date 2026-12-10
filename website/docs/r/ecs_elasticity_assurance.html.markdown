@@ -87,7 +87,7 @@ Default value: `Year`
 * `period` - (Optional, Int) Length of purchase. The unit of duration is determined by the `period_unit` parameter. Default value: `1`.
   - When the `period_unit` parameter is set to Month, the valid values are 1, 2, 3, 4, 5, 6, 7, 8, and 9.
   - When the `period_unit` parameter is set to Year, the valid values are 1, 2, 3, 4, and 5.
-* `period_unit` - (Optional, String) Duration unit. Value range:-Month: Month-Year: YearDefault value: Year
+* `period_unit` - (Optional, String) Duration unit. Value range:-Month: Month-Year: YearDefault value: Year. Valid values: `Month`, `Year`.
 * `private_pool_options_match_criteria` - (Optional, ForceNew, Computed, String) The matching mode of flexible guarantee service. Possible values:-Open: flexible guarantee service for Open mode.-Target: specifies the flexible guarantee service of the mode.
 * `private_pool_options_name` - (Optional, Computed, String) The name of the flexible protection service.
 * `resource_group_id` - (Optional, ForceNew, Computed, String) The ID of the resource group.

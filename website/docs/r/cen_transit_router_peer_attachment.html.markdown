@@ -109,7 +109,7 @@ The following arguments are supported:
   -> **NOTE:**   If you set `BandwidthType` to `DataTransfer`, you do not need to set this parameter.
 
 * `cen_id` - (Optional, ForceNew, String) The ID of the Cloud Enterprise Network (CEN) instance.
-* `default_link_type` - (Optional, Computed, String, Available since v1.223.1) The default line type.
+* `default_link_type` - (Optional, Computed, String, Available since v1.223.1) The default line type. Valid values: `Platinum`, `Gold`.
 Valid values: `Platinum` and `Gold`.
 Platinum is supported only when BandwidthType is set to DataTransfer.
 * `dry_run` - (Optional, Bool) Whether to perform PreCheck on this request, including permissions and instance status verification. Value:

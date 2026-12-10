@@ -77,7 +77,7 @@ resource "alicloud_kvstore_backup_policy" "default" {
 The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew, String) The id of Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance.
-* `backup_time` - (Optional, String) Backup time, in the format of HH:mmZ- HH:mm Z.
+* `backup_time` - (Optional, String) Backup time, in the format of HH:mmZ- HH:mm Z. Default Value: `02:00Z-03:00Z`.
 * `backup_period` - (Optional, Computed, Set) Backup Cycle. Allowed values: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday.
 
 ## Attributes Reference

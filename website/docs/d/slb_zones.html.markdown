@@ -28,12 +28,12 @@ The following arguments are supported:
 
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `enable_details` - (Deprecated from v1.154.0+, Bool) Default to `false` and only output `id` in the `zones` block. Set it to true can output more details.
-* `available_slb_address_type` - (Optional, String) Filter the results by a slb instance network type. Valid values:
-  * vpc: an internal SLB instance that is deployed in a virtual private cloud (VPC).
-  * classic_internet: a public-facing SLB instance.
-  * classic_intranet: an internal SLB instance that is deployed in a classic network.
+* `available_slb_address_type` - (Optional, String) Filter the results by a slb instance network type. Valid values: `vpc`, `classic_intranet`, `classic_internet`, `Vpc`.
+  * `vpc`: an internal SLB instance that is deployed in a virtual private cloud (VPC).
+  * `classic_internet`: a public-facing SLB instance.
+  * `classic_intranet`: an internal SLB instance that is deployed in a classic network.
 
-* `available_slb_address_ip_version` - (Optional, String) Filter the results by a slb instance address version. Can be either `ipv4`, or `ipv6`.
+* `available_slb_address_ip_version` - (Optional, String) Filter the results by a slb instance address version. Can be either `ipv4`, or `ipv6`. Valid values: `ipv4`, `ipv6`.
 * `master_zone_id` - (Optional, String, Available in 1.157.0+) The primary zone.
 * `slave_zone_id` - (Optional, String, Available in 1.157.0+) The secondary zone.
 

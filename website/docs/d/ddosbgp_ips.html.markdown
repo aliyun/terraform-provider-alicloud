@@ -36,8 +36,8 @@ The following arguments are supported:
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `product_name` - (Optional, String) The product name. Valid Value:`ECS`, `SLB`, `EIP`, `WAF`.
 * `status` - (Optional, String) The current state of the IP address. Valid Value:
-  - normal: indicates normal (not attacked).
-  - hole_begin: indicates that you are in a black hole state.
+  - `normal`: indicates normal (not attacked).
+  - `hole_begin`: indicates that you are in a black hole state.
 
 ## Attributes Reference
 

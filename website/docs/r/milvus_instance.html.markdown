@@ -117,8 +117,8 @@ The following arguments are supported:
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
 * `payment_duration_unit` - (Optional, String) Paid unit , Enumeration value:
-  - Month: Month
-  - Year: Year
+  - `month`: Month
+  - `year`: Year
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
@@ -143,7 +143,7 @@ The components supports the following:
   - general: Generic
   - ram: Capacity
 * `data_disk` - (Optional, Computed, Set, Available since v1.294.0) The QueryNode data disk configuration. Only Type=query is supported. See [`data_disk`](#components-data_disk) below.
-* `disk_size_type` - (Optional, ForceNew, Computed, String) Default Normal. The Query Node is configured with the capacity type, performance type, and capacity type Large, and the rest are configured with Normal.
+* `disk_size_type` - (Optional, ForceNew, Computed, String) Default Normal. The Query Node is configured with the capacity type, performance type, and capacity type Large, and the rest are configured with Normal. Valid values: `Normal`, `Large`.
 * `pay_type` - (Computed, String, Available since v1.294.0) The default is consistent with the cluster.
 * `replica` - (Required, Int) The number of component replicas. The number of highly available replicas must be greater than or equal to 2.
 * `type` - (Required, String) The component type. Different types need to be configured according to different versions.

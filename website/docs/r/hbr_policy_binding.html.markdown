@@ -153,7 +153,7 @@ The following arguments are supported:
 
 * `advanced_options` - (Optional, ForceNew, Computed, Set) Backup Advanced Options See [`advanced_options`](#advanced_options) below.
 * `cross_account_role_name` - (Optional, ForceNew, String, Available since v1.230.0) Valid only when CrossAccountType = CROSS_ACCOUNT, indicating the name of the cross-account authorization role of the data source, and the management account uses this role to access the data source.
-* `cross_account_type` - (Optional, ForceNew, Computed, String, Available since v1.230.0) Cross-account type, supported
+* `cross_account_type` - (Optional, ForceNew, Computed, String, Available since v1.230.0) Cross-account type, supported. Valid values: `SELF_ACCOUNT`, `CROSS_ACCOUNT`.
 * `cross_account_user_id` - (Optional, ForceNew, Int, Available since v1.230.0) Valid only when CrossAccountType = CROSS_ACCOUNT, indicating the ID of the actual account to which the data source belongs.
 * `data_source_id` - (Optional, ForceNew, Computed, String) The data source ID.
 * `disabled` - (Optional, Bool) Whether the policy is effective for the data source.

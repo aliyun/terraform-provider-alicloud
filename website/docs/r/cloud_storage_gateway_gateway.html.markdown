@@ -88,7 +88,7 @@ The following arguments are supported:
 * `public_network_bandwidth` - (Optional, Computed, Int) The public bandwidth of the gateway. Default value: `5`. Valid values: `5` to `200`.
 
   -> **NOTE:** `public_network_bandwidth` is only valid when `location` is `Cloud`. If `payment_type` is set to `Subscription`, `public_network_bandwidth` cannot be modified.
-* `payment_type` - (Optional, ForceNew, String) The Payment type of gateway. Valid values: `PayAsYouGo`, `Subscription`.
+* `payment_type` - (Optional, ForceNew, String) The Payment type of gateway. Valid values: `PayAsYouGo`, `Subscription`. Default Value: `PayAsYouGo`.
 
   -> **NOTE:** Since version 1.233.0, `payment_type` can be set to `Subscription`, but even after the gateway is created by Terraform, you still need to make purchases on the console.
 * `description` - (Optional, String) The description of the gateway.

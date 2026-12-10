@@ -105,7 +105,7 @@ The `alicloud_polardb_backup_policy` resource manages a cluster policy, but Terr
 The following arguments are supported:
 
 * `db_cluster_id` - (Required, ForceNew, String) The Id of cluster that can run database.
-* `backup_policy_level` - (Optional, Computed, String, Available since v2.2.0) Backup policy level, `Normal` or `Advanced`. Transitioning from `Normal` to `Advanced` cannot be reversed.
+* `backup_policy_level` - (Optional, Computed, String, Available since v2.2.0) Backup policy level, `Normal` or `Advanced`. Transitioning from `Normal` to `Advanced` cannot be reversed. Valid values: `Normal`, `Advanced`.
 * `advanced_data_policies` - (Optional, Available since v2.2.0) Custom advanced data backup policy blocks. Available only when `backup_policy_level` is `Advanced`. The provider creates, updates, or deletes these rules to match the configuration; service-generated rules are not managed. See [`advanced_data_policies`](#advanced_data_policies) below.
 * `preferred_backup_period` - (Optional, Computed, Set) PolarDB Cluster backup period. Valid values: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`. Default to `Tuesday`, `Thursday`, `Saturday`.
 * `preferred_backup_time` - (Optional, Computed, String) PolarDB Cluster backup time, in the format of HH:mmZ- HH:mmZ. Time setting interval is one hour. Defaults to `02:00Z-03:00Z`. China time is 8 hours behind it.

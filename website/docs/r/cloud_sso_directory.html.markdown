@@ -44,14 +44,14 @@ resource "alicloud_cloud_sso_directory" "default" {
 
 The following arguments are supported:
 
-* `directory_global_access_status` - (Optional, Computed, String, Available since v1.248.0) Directory Global Acceleration activation status
+* `directory_global_access_status` - (Optional, Computed, String, Available since v1.248.0) Directory Global Acceleration activation status. Valid values: `Disabled`, `Enabled`.
 * `directory_name` - (Optional, String) DirectoryName
 * `login_preference` - (Optional, Computed, List, Available since v1.248.0) Login preferences See [`login_preference`](#login_preference) below.
-* `mfa_authentication_status` - (Optional, Computed, String) MFA Authentication Status
+* `mfa_authentication_status` - (Optional, Computed, String) MFA Authentication Status. Valid values: `Enabled`, `Disabled`.
 * `mfa_authentication_setting_info` - (Optional, Computed, List, Available since v1.248.0) Global MFA verification configuration. See [`mfa_authentication_setting_info`](#mfa_authentication_setting_info) below.
 * `password_policy` - (Optional, Computed, List, Available since v1.248.0) Password policy See [`password_policy`](#password_policy) below.
 * `saml_identity_provider_configuration` - (Optional, Computed, List) Identity Provider (IDP) See [`saml_identity_provider_configuration`](#saml_identity_provider_configuration) below.
-* `scim_synchronization_status` - (Optional, Computed, String) SCIM Synchronization Status
+* `scim_synchronization_status` - (Optional, Computed, String) SCIM Synchronization Status. Valid values: `Enabled`, `Disabled`.
 * `saml_service_provider` - (Optional, Computed, List, Available since v1.248.0) SP information. See [`saml_service_provider`](#saml_service_provider) below.
 * `user_provisioning_configuration` - (Optional, Computed, List, Available since v1.248.0) User Provisioning configuration See [`user_provisioning_configuration`](#user_provisioning_configuration) below.
 
@@ -96,7 +96,7 @@ The saml_identity_provider_configuration supports the following:
 * `encoded_metadata_document` - (Optional, Sensitive, String) EncodedMetadataDocument
 * `entity_id` - (Optional, ForceNew, Computed, String, Available since v1.248.0) EntityId
 * `login_url` - (Optional, ForceNew, Computed, String, Available since v1.248.0) LoginUrl
-* `sso_status` - (Optional, Computed, String) SSOStatus
+* `sso_status` - (Optional, Computed, String) SSOStatus. Valid values: `Disabled`, `Enabled`.
 * `want_request_signed` - (Optional, ForceNew, Computed, Bool, Available since v1.248.0) SP Request whether the signature is required
 
 ---

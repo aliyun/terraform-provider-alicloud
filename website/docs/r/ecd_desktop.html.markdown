@@ -103,7 +103,7 @@ The following arguments are supported:
 * `policy_group_id` - (Required, String) The policy group id of the Desktop.
 * `root_disk_size_gib` - (Optional, Int) The root disk size gib of the Desktop.
 * `status` - (Optional, Computed, String) The status of the Desktop. Valid values: `Deleted`, `Expired`, `Pending`, `Running`, `Starting`, `Stopped`, `Stopping`.
-* `stopped_mode` - (Optional, Computed, String) The stopped mode of the Desktop.
+* `stopped_mode` - (Optional, Computed, String) The stopped mode of the Desktop. Valid values: `StopCharging`, `KeepCharging`.
 * `user_assign_mode` - (Optional, Computed, String) The user assign mode of the Desktop. Valid values: `ALL`, `PER_USER`. Default to `ALL`.
 * `user_disk_size_gib` - (Optional, Int) The user disk size gib of the Desktop.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.

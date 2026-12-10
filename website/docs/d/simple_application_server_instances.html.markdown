@@ -41,8 +41,8 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of Instance IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Instance name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `payment_type` - (Optional, String) The paymen type of the resource. Valid values: `Subscription`.
-* `status` - (Optional, String) The status of the resource. Valid values: `Resetting`, `Running`, `Stopped`, `Upgrading`.
+* `payment_type` - (Optional, String) The paymen type of the resource. Valid values: `Subscription`. Default Value: `Subscription`.
+* `status` - (Optional, String) The status of the resource. Valid values: `Resetting`, `Running`, `Stopped`, `Upgrading`, `Disabled`, `Pending`, `Starting`, `Stopping`.
 
 ## Attributes Reference
 

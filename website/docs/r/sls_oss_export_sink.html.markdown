@@ -154,7 +154,7 @@ The configuration-sink supports the following:
 * `delay_seconds` - (Optional, Int) The latency of data shipping. The value of this parameter cannot exceed the data retention period of the source Logstore.
 * `endpoint` - (Required, String) The OSS Endpoint can only be an OSS intranet Endpoint and only supports the same region. Example value: `https://oss-cn-hangzhou-internal.aliyuncs.com`
 * `path_format` - (Optional, String) The directory is dynamically generated according to the time. The default value is% Y/%m/%d/%H/%M. The corresponding generated directory is, for example, 2017/01/23/12/00. Note that the partition format cannot start and end. Example values:%Y/%m/%d
-* `path_format_type` - (Optional, String) The partition format type. only support time
+* `path_format_type` - (Optional, String) The partition format type. only support time. Valid values: `time`.
 * `prefix` - (Optional, String) The prefix of the OSS object.
 * `role_arn` - (Required, String) The ARN of the RAM role that is used to write data to OSS. Example value: acs:ram::xxxxxxx
 

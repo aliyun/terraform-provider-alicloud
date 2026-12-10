@@ -103,7 +103,7 @@ The following arguments are supported:
 * `private_ip` - (Optional, Deprecated, String) The primary private IP address of the ENI. Deprecated; use `primary_ip_address` instead.
 * `security_group_id` - (Optional, String) The security group ID linked to ENIs.
 * `name` - (Optional, Deprecated, String) The name of the ENIs. Deprecated; use `network_interface_name` instead.
-* `type` - (Optional, String) The type of ENIs, Only support for "Primary" or "Secondary".
+* `type` - (Optional, String) The type of ENIs, Only support for "Primary" or "Secondary". Valid values: `Primary`, `Secondary`.
 * `instance_id` - (Optional, String) The ECS instance ID that the ENI is attached to.
 * `tags` - (Optional, Map) A map of tags assigned to ENIs.
 * `output_file` - (Optional, String) The name of output file that saves the filter results.
@@ -111,7 +111,7 @@ The following arguments are supported:
 * `network_interface_name` - (Optional, String) The name of the ENI.
 * `primary_ip_address` - (Optional, String) The primary private IP address of the ENI.
 * `service_managed` - (Optional, Bool) Whether the ENI is service managed.
-* `status` - (Optional, String) The status of the ENI.
+* `status` - (Optional, String) The status of the ENI. Valid values: `Attaching`, `Available`, `CreateFailed`, `Creating`, `Deleting`, `Detaching`, `InUse`, `Linked`, `Linking`, `Unlinking`.
 
 ## Attributes Reference
 

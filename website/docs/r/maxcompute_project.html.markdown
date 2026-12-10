@@ -55,7 +55,7 @@ If the calculation Quota is not specified, the default Quota resource will be co
 * `project_name` - (Optional, ForceNew, Computed, String) The name begins with a letter, containing letters, digits, and underscores (_). It can be 3 to 28 characters in length and is globally unique.
 * `properties` - (Optional, Computed, List) Project base attributes See [`properties`](#properties) below.
 * `security_properties` - (Optional, Computed, List) Security-related attributes See [`security_properties`](#security_properties) below.
-* `status` - (Optional, Computed, String) The project status. Default value: `AVAILABLE`. Value: (AVAILABLE/READONLY/FROZEN/DELETING)
+* `status` - (Optional, Computed, String) The project status. Default value: `AVAILABLE`. Value: (AVAILABLE/READONLY/FROZEN/DELETING) Valid values: `AVAILABLE`, `READONLY`, `DELETING`, `FROZEN`.
 * `three_tier_model` - (Optional, Computed, Bool, Available since v1.253.0) Indicates whether data storage by schema is supported. Valid values:
   - `true`: supported.
 * `tags` - (Optional, Map) The tag of the resource

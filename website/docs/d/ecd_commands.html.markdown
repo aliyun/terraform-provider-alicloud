@@ -73,7 +73,7 @@ output "ecd_command_id_1" {
 The following arguments are supported:
 
 * `command_type` - (Optional, String) The Script Type. Valid values: `RunBatScript`, `RunPowerShellScript`.
-* `content_encoding` - (Optional, String) That Returns the Data Encoding Method. Valid values: `Base64`, `PlainText`.
+* `content_encoding` - (Optional, String) That Returns the Data Encoding Method. Valid values: `Base64`, `PlainText`. Default Value: `PlainText`.
 * `ids` - (Optional, Computed, List)  A list of Command IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `desktop_id` - (Optional, String) The desktop id of the Desktop.

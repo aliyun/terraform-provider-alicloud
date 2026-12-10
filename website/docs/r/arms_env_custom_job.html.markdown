@@ -81,7 +81,7 @@ The following arguments are supported:
 * `config_yaml` - (Required, String) Yaml configuration string.
 * `env_custom_job_name` - (Required, ForceNew, String) Custom job name.
 * `environment_id` - (Required, ForceNew, String) Environment id.
-* `status` - (Optional, Computed, String) Status: run, stop.
+* `status` - (Optional, Computed, String) Status: run, stop. Valid values: `run`, `stop`.
 
 ## Attributes Reference
 

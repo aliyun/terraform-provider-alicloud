@@ -33,7 +33,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List) A list of CEN instances IDs.
 * `name_regex` - (Optional, String) A regex string to filter CEN instances by name.
 * `tags` - (Optional, Map, Available since v1.81.0) A mapping of tags to assign to the resource.
-* `status` - (Optional, String, Available since v1.98.0) The status of CEN instance. Valid value: `Active`, `Creating` and `Deleting`.
+* `status` - (Optional, String, Available since v1.98.0) The status of CEN instance. Valid value: `Active`, `Creating` and `Deleting`. Valid values: `Active`, `Creating`, `Deleting`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

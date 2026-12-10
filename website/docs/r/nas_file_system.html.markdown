@@ -144,14 +144,14 @@ The following arguments are supported:
 
 * `options` - (Optional, Computed, List, Available since v1.248.0) Option. See [`options`](#options) below.
 
-* `protocol_type` - (Required, ForceNew, String) File transfer protocol type.
+* `protocol_type` - (Required, ForceNew, String) File transfer protocol type. Valid values: `NFS`, `SMB`, `cpfs`.
   - When FileSystemType = standard, the values are NFS and SMB.
   - When FileSystemType = extreme, the value is NFS.
   - When FileSystemType = cpfs, the value is cpfs.
 
 * `recycle_bin` - (Optional, Computed, List) Recycle Bin See [`recycle_bin`](#recycle_bin) below.
 
-* `redundancy_type` - (Optional, ForceNew, Computed, String, Available since v1.267.0) Storage redundancy type. Only effective for General CPFS. Options: Locally Redundant Storage (LRS), Zone-Redundant Storage (ZRS). Default value: `LRS`.
+* `redundancy_type` - (Optional, ForceNew, Computed, String, Available since v1.267.0) Storage redundancy type. Only effective for General CPFS. Options: Locally Redundant Storage (LRS), Zone-Redundant Storage (ZRS). Default value: `LRS`. Valid values: `LRS`, `ZRS`.
 
 * `redundancy_vswitch_ids` - (Optional, ForceNew, List, Available since v1.267.0) Redundancy vSwitch ID list. Only set when the file system's storage redundancy type is Zone-Redundant Storage (ZRS), and must set vSwitch IDs from three different availability zones under the same VPC.
 
@@ -167,7 +167,7 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `storage_type` - (Required, ForceNew, String) The storage type.
+* `storage_type` - (Required, ForceNew, String) The storage type. Valid values: `Performance`, `Capacity`, `standard`, `advance`, `advance_100`, `advance_200`, `Premium`, `Agentic`.
   - When FileSystemType = standard, the values are Performance, Capacity, Premium, and Agentic.
   - When FileSystemType = extreme, the value is standard or advance.
   - When FileSystemType = cpfs, the values are advance_100(100MB/s/TiB baseline) and advance_200(200MB/s/TiB baseline).

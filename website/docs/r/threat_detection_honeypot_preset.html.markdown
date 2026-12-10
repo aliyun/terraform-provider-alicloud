@@ -68,8 +68,8 @@ The following arguments are supported:
 The meta supports the following:
 
 * `portrait_option` - (Optional, Bool) Social traceability.
-* `burp` - (Required, String) Burp counter.
-* `trojan_git` - (Optional, String) Git countered.
+* `burp` - (Required, String) Burp counter. Valid values: `close`, `open`.
+* `trojan_git` - (Optional, String) Git countered. Valid values: `close`, `open`.
 
 ## Attributes Reference
 

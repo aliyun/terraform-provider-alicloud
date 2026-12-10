@@ -103,7 +103,7 @@ The following arguments are supported:
 * `api_id` - (Required, ForceNew, String) The `api_id` that plugin attaches to.
 * `group_id` - (Required, ForceNew, String) The group that the api belongs to.
 * `plugin_id` - (Required, ForceNew, String) The plugin that attaches to the api.
-* `stage_name` - (Required, ForceNew, String) Stage that the plugin attaches to.
+* `stage_name` - (Required, ForceNew, String) Stage that the plugin attaches to. Valid values: `PRE`, `RELEASE`, `TEST`.
 
 ## Attributes Reference
 

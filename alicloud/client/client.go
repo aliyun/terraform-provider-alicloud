@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
@@ -2923,10 +2924,20 @@ func (client *AliyunClient) RpcPostWithContext(ctx context.Context, apiProductCo
 	return client.rpcRequestWithContext(ctx, "POST", apiProductCode, apiVersion, apiName, query, body)
 }
 
+// RpcPostWithContextAndEndpoint is RpcPostWithContext with an explicit endpoint
+// override, for callers that switch to a product-specific endpoint for one
+// request. An empty endpoint uses the product endpoint, exactly like
+// RpcPostWithEndpoint; unlike that method the HTTP round trip carries the
+// lifecycle context, so cancellation aborts the request instead of leaving it
+// running in the background.
+func (client *AliyunClient) RpcPostWithContextAndEndpoint(ctx context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, endpoint string) (map[string]interface{}, error) {
+	return client.rpcRequestWithContextNumber(ctx, "POST", apiProductCode, apiVersion, apiName, query, body, false, endpoint)
+}
+
 // RpcPostWithContextUseNumber preserves JSON numbers as json.Number instead of
 // converting them to float64. Callers must handle json.Number explicitly.
 func (client *AliyunClient) RpcPostWithContextUseNumber(ctx context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
-	return client.rpcRequestWithContextNumber(ctx, "POST", apiProductCode, apiVersion, apiName, query, body, true)
+	return client.rpcRequestWithContextNumber(ctx, "POST", apiProductCode, apiVersion, apiName, query, body, true, "")
 }
 
 // contextHTTPClient is the tea HttpClient used by RpcPostWithContext. tea builds
@@ -2995,6 +3006,9 @@ func (e *UnreadableResponseError) HTTPStatusCode() int { return e.StatusCode }
 // endpoint did not perform the action, so callers must not reconcile it as an
 // unknown write.
 var ErrRpcRejectedResponse = errors.New("rpc request was rejected")
+
+// ErrRpcRequestNotSent proves that the lifecycle context ended before transport began.
+var ErrRpcRequestNotSent = errors.New("rpc request was not sent")
 
 // redactedError keeps the original error chain (cancellation, timeouts and
 // retry classification) while exposing a message with signed URLs stripped.
@@ -3394,23 +3408,35 @@ func undecodableRpcResponseError(response *tea.Response, cause error) error {
 // flattening, signing and error decoding) but executes the request through a
 // context aware HTTP client.
 func (client *AliyunClient) rpcRequestWithContext(ctx context.Context, method string, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
-	return client.rpcRequestWithContextNumber(ctx, method, apiProductCode, apiVersion, apiName, query, body, false)
+	return client.rpcRequestWithContextNumber(ctx, method, apiProductCode, apiVersion, apiName, query, body, false, "")
 }
 
-func (client *AliyunClient) rpcRequestWithContextNumber(ctx context.Context, method string, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, useNumber bool) (map[string]interface{}, error) {
+// rpcRequestWithContextNumber is rpcRequestWithContext with two extra knobs:
+// useNumber preserves JSON numbers as json.Number instead of float64, and
+// endpointOverride routes this one request to a product-specific endpoint,
+// exactly like the endpoint argument of RpcPostWithEndpoint.
+func (client *AliyunClient) rpcRequestWithContextNumber(ctx context.Context, method string, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, useNumber bool, endpointOverride string) (map[string]interface{}, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrRpcRequestNotSent, err)
 	}
-	endpointProduct := strings.ToLower(ConvertKebabToSnake(apiProductCode))
-	endpoint, err := client.loadApiEndpointWithContext(ctx, endpointProduct)
-	if err != nil {
-		return nil, err
+	apiProductCode = strings.ToLower(ConvertKebabToSnake(apiProductCode))
+	endpointProduct := apiProductCode
+	endpoint := endpointOverride
+	var err error
+	if endpoint == "" {
+		endpoint, err = client.loadApiEndpointWithContext(ctx, endpointProduct)
+		if err != nil {
+			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+				return nil, fmt.Errorf("%w: %w", ErrRpcRequestNotSent, err)
+			}
+			return nil, err
+		}
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrRpcRequestNotSent, err)
 	}
 	request := tea.NewRequest()
 	request.Protocol = util.DefaultString(client.teaSdkConfig.Protocol, tea.String("HTTPS"))
@@ -3441,7 +3467,7 @@ func (client *AliyunClient) rpcRequestWithContextNumber(ctx context.Context, met
 	if err != nil {
 		return nil, sanitizeRpcError(err)
 	}
-	return result, sanitizeRpcError(formatError(redactLogValue(result, false).(map[string]interface{}), nil))
+	return result, sanitizeRpcError(formatContextRpcError(redactLogValue(result, false).(map[string]interface{})))
 }
 
 func (client *AliyunClient) signContextRPCV1(apiProductCode, endpoint, apiVersion, apiName string, request *tea.Request, query, body map[string]interface{}) error {
@@ -4013,6 +4039,51 @@ func applyLogClientSignVersion(c *sls.Client, signVersion *sync.Map, apiProductC
 	}
 }
 
+// formatContextRpcError normalizes numeric business codes only for the context
+// transport whose JSON decoder produces float64 values. Legacy RPC/ROA callers
+// retain their existing numeric-code behavior.
+func formatContextRpcError(response map[string]interface{}) error {
+	normalized := response
+	copied := false
+	for _, key := range []string{"Code", "code"} {
+		value, ok := response[key]
+		if !ok {
+			continue
+		}
+		code, ok := contextRpcNumericCode(value)
+		if !ok {
+			continue
+		}
+		if !copied {
+			normalized = make(map[string]interface{}, len(response))
+			for k, v := range response {
+				normalized[k] = v
+			}
+			copied = true
+		}
+		normalized[key] = code
+	}
+	return formatError(normalized, nil)
+}
+
+func contextRpcNumericCode(value interface{}) (string, bool) {
+	switch v := value.(type) {
+	case float64:
+		if math.IsNaN(v) || math.IsInf(v, 0) || v != math.Trunc(v) {
+			return "", false
+		}
+		return strconv.FormatFloat(v, 'f', -1, 64), true
+	case float32:
+		f := float64(v)
+		if math.IsNaN(f) || math.IsInf(f, 0) || f != math.Trunc(f) {
+			return "", false
+		}
+		return strconv.FormatFloat(f, 'f', -1, 32), true
+	default:
+		return "", false
+	}
+}
+
 func formatError(response map[string]interface{}, err error) error {
 	if err != nil {
 		return err
@@ -4075,12 +4146,24 @@ func formatErrorStatusCode(value interface{}) (int, bool) {
 	case int:
 		return typed, true
 	case int64:
+		if int64(int(typed)) != typed {
+			return 0, false
+		}
 		return int(typed), true
 	case float64:
+		if math.IsNaN(typed) || math.IsInf(typed, 0) || typed != math.Trunc(typed) || float64(int(typed)) != typed {
+			return 0, false
+		}
+		return int(typed), true
+	case float32:
+		converted := float64(typed)
+		if math.IsNaN(converted) || math.IsInf(converted, 0) || converted != math.Trunc(converted) || float64(int(typed)) != converted {
+			return 0, false
+		}
 		return int(typed), true
 	case json.Number:
 		parsed, err := typed.Int64()
-		if err != nil {
+		if err != nil || int64(int(parsed)) != parsed {
 			return 0, false
 		}
 		return int(parsed), true

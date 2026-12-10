@@ -73,13 +73,13 @@ The description must be 0 to 256 characters in length and cannot start with `htt
 
   - `false` (default): deletes the Internet Shared Bandwidth instance only when no EIPs are associated with the Internet Shared Bandwidth instance.
   - `true`: disassociates all EIPs from the Internet Shared Bandwidth instance and deletes the Internet Shared Bandwidth instance.
-* `internet_charge_type` - (Optional, ForceNew, String) Billing method of Internet Shared Bandwidth. Valid values:
+* `internet_charge_type` - (Optional, ForceNew, String) Billing method of Internet Shared Bandwidth. Valid values: `PayBy95`, `PayByBandwidth`, `PayByTraffic`, `PayByDominantTraffic`, `PayByOld95`.
 `PayByTraffic`: billed by primary traffic.
 
   - `PayByBandwidth` (default): Billing by bandwidth.
   - `PayBy95`: Billed as Enhanced 95.
   - `PayByDominantTraffic`: billed by primary traffic.
-* `isp` - (Optional, ForceNew, Computed, String, Available since v1.90.1) The line type. Valid values:
+* `isp` - (Optional, ForceNew, Computed, String, Available since v1.90.1) The line type. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`, `BGP_FinanceCloud`, `BGP_International`.
 
   - `BGP` (default) All regions support BGP (Multi-ISP).
   - `BGP_PRO` BGP (Multi-ISP) Pro lines are available in the China (Hong Kong), Singapore, Japan (Tokyo), Philippines (Manila), Malaysia (Kuala Lumpur), Indonesia (Jakarta), and Thailand (Bangkok) regions.

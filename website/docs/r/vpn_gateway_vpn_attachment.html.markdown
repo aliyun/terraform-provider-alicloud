@@ -289,7 +289,7 @@ The ike_config supports the following:
 * `ike_lifetime` - (Optional, Computed, Int) The SA lifetime as a result of Phase 1 negotiations. Unit: seconds. Valid values: `0` to `86400`. Default value: `86400`.
 * `ike_mode` - (Optional, Computed, String) IKE mode, the negotiation mode. Valid values: `main` and `aggressive`. Default value: `main`.
 * `ike_pfs` - (Optional, Computed, String) The Diffie-Hellman key exchange algorithm used in the first stage negotiation. Valid values: `group1`, `group2`, `group5`, or `group14`. Default value: `group2`.
-* `ike_version` - (Optional, Computed, String) The version of the IKE protocol. Value: ikev1 or ikev2. Default value: `ikev1`.
+* `ike_version` - (Optional, Computed, String) The version of the IKE protocol. Value: ikev1 or ikev2. Default value: `ikev1`. Valid values: `ikev1`, `ikev2`.
 * `local_id` - (Optional, Computed, String) The identifier on the Alibaba Cloud side of the IPsec connection. The length is limited to 100 characters. The default value is leftId-not-exist
 * `psk` - (Optional, Computed, String) A pre-shared key for authentication between the VPN gateway and the local data center. The key length is 1~100 characters.
   - If you do not specify a pre-shared key, the system randomly generates a 16-bit string as the pre-shared key.
@@ -305,7 +305,7 @@ The ipsec_config supports the following:
 * `ipsec_auth_alg` - (Optional, Computed, String) The authentication algorithm negotiated in the second stage. Valid values: `md5`, `sha1`, `sha256`, `sha384`, `sha512`. Default value: `MD5`.
 * `ipsec_enc_alg` - (Optional, Computed, String) The encryption algorithm negotiated in the second stage. Valid values: `aes`, `aes192`, `aes256`, `des`, or `3des`. Default value: `aes`.
 * `ipsec_lifetime` - (Optional, Computed, Int) The life cycle of SA negotiated in the second stage. Unit: seconds. Value range: 0~86400. Default value: `86400`.
-* `ipsec_pfs` - (Optional, Computed, String) Diffie-Hellman Key Exchange Algorithm Used in Second Stage Negotiation
+* `ipsec_pfs` - (Optional, Computed, String) Diffie-Hellman Key Exchange Algorithm Used in Second Stage Negotiation. Valid values: `group2`, `disabled`, `group1`, `group5`, `group14`.
 
 ---
 

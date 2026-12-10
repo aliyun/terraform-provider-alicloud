@@ -107,7 +107,7 @@ The description must be 1 to 256 characters in length, and cannot start with `ht
   - `false` (default): no.
   - `true`: yes. If you forcefully delete the VPC peering connection, the system deletes the routes that point to the VPC peering connection from the VPC route table.
 * `instance_id` - (Required, ForceNew, String) The ID of the VPC peering connection whose name or description you want to modify.
-* `link_type` - (Optional, Computed, String, Available since v1.240.0) Link Type
+* `link_type` - (Optional, Computed, String, Available since v1.240.0) Link Type. Valid values: `Platinum`, `Gold`, `Silver`.
 * `peer_connection_accepter_name` - (Optional, Computed, String, Available since v1.231.0) The new name of the VPC peering connection.
 The name must be 1 to 128 characters in length, and cannot start with `http://` or `https://`.
 * `resource_group_id` - (Optional, Computed, String) The ID of the new resource group.

@@ -112,7 +112,7 @@ The `detail` supports the following:
 * `destination_region_id` - (Optional, String) Only vaild when DoCopy is true. The destination region ID when replicating to another region.
 
   -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
-* `destination_retention` - (Optional, Int) Only vaild when DoCopy is true. The retention days of the destination backup. When not specified, the destination backup will be saved permanently.
+* `destination_retention` - (Optional, Int) Only vaild when DoCopy is true. The retention days of the destination backup. When not specified, the destination backup will be saved permanently. Default Value: `-1`.
 
   -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
 

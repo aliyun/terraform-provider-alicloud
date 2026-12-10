@@ -85,7 +85,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of Account IDs. Its element value is same as Account Name.
 * `name_regex` - (Optional, String) A regex string to filter results by Account name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, String) The status of the resource. Valid Status: `Creating`,`Available`,`Deleting`.
+* `status` - (Optional, String) The status of the resource. Valid Status: `Creating`,`Available`,`Deleting`. Valid values: `Creating`, `Available`, `Deleting`.
 
 ## Attributes Reference
 

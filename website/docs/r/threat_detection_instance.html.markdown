@@ -82,12 +82,12 @@ The following arguments are supported:
   -> **NOTE:**  This module can only be purchased when honeypot_switch = 1, starting with 20.
 
 * `honeypot_switch` - (Optional, Computed, String) Cloud honeypot. Value:
-  - 1: Yes.
-  - 2: No.
+  - `1`: Yes.
+  - `2`: No.
 * `modify_type` - (Optional, String) Change configuration type, value
-  - Upgrade: Upgrade.
-  - Downgrade: Downgrade.
-* `payment_type` - (Required, ForceNew, String) The payment type of the resource
+  - `Upgrade`: Upgrade.
+  - `Downgrade`: Downgrade.
+* `payment_type` - (Required, ForceNew, String) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
 * `period` - (Optional, Int) Prepaid cycle. The unit is Monthly, please enter an integer multiple of 12 for annual paid products.
 
   -> **NOTE:**  must be set when creating a prepaid instance.
@@ -125,14 +125,14 @@ The following arguments are supported:
   -> **NOTE:**  When `RenewalStatus` is set to `AutoRenewal`, it must be set.
 
 * `renewal_period_unit` - (Optional, Computed, String) Automatic renewal period unit, value:
-  - M: month.
-  - Y: years.
+  - `M`: month.
+  - `Y`: years.
 
   -> **NOTE:**  Must be set when RenewalStatus = AutoRenewal.
 
 * `renewal_status` - (Optional, Computed, String) Automatic renewal status, value:
-  - AutoRenewal: automatic renewal.
-  - ManualRenewal: manual renewal.
+  - `AutoRenewal`: automatic renewal.
+  - `ManualRenewal`: manual renewal.
 
 Default ManualRenewal.
 
@@ -145,8 +145,8 @@ Default ManualRenewal.
   -> **NOTE:**  You must have sas_cspm_switch = 1 to purchase this module. The step size is 55000, that is, only multiples of 55000 can be filled in.
 
 * `sas_cspm_switch` - (Optional, Computed, String, Available since v1.212.0) Cloud platform configuration check switch. Value:
-  - 0: No.
-  - 1: Yes.
+  - `0`: No.
+  - `1`: Yes.
 * `sas_sc` - (Optional, Bool) Security screen. Value:
   - true: Yes.
   - false: No.
@@ -154,20 +154,20 @@ Default ManualRenewal.
 
   -> **NOTE:**  This module can only be purchased when sas_sdk_switch = 1. The step size is 10, that is, only multiples of 10 can be filled in.
 
-* `sas_sdk_switch` - (Optional, Computed, String) Malicious file detection SDK.
+* `sas_sdk_switch` - (Optional, Computed, String) Malicious file detection SDK. Valid values: `0`, `1`.
 * `sas_sls_storage` - (Optional, String) Log analysis storage capacity. Unit: GB. Interval type, value interval:[0,600000].
 
   -> **NOTE:**  The step size is 10, that is, only multiples of 10 can be filled in.
 
 * `sas_webguard_boolean` - (Optional, Computed, String) Web tamper-proof switch. Value:
-  - 0: No.
-  - 1: Yes.
+  - `0`: No.
+  - `1`: Yes.
 * `sas_webguard_order_num` - (Optional, String) Tamper-proof authorization number. Value:
   - 0: No
 1: Yes.
 * `subscription_type` - (Optional, String, Available since v1.247.0) The subscription type. Value:
-  - Subscription: Prepaid.
-  - PayAsYouGo: Post-paid.
+  - `Subscription`: Prepaid.
+  - `PayAsYouGo`: Post-paid.
 * `threat_analysis` - (Optional, String) Threat Analysis log storage capacity. Interval type, value interval:[0,9999999999].
 
   -> **NOTE:**  This module can only be purchased when Threat_analysis_switch = 1. The step size is 10, that is, only multiples of 10 can be filled in.
@@ -181,25 +181,25 @@ Default ManualRenewal.
   -> **NOTE:**  The step size is 1000, that is, only multiples of 1000 can be filled in.
 
 * `threat_analysis_switch` - (Optional, Computed, String) Threat analysis. Value:
-  - 0: No.
-  - 1: Yes.
+  - `0`: No.
+  - `1`: Yes.
 * `threat_analysis_switch1` - (Optional, Computed, String, Available since v1.232.0) Threat analysis and response switch (new), values:
-  - 0: No
-  - 1: Yes
+  - `0`: No
+  - `1`: Yes
 * `v_core` - (Optional, String) Number of cores.
 * `version_code` - (Optional, String) Select the security center version. Value:
-  - level7: Antivirus Edition.
-  - level3: Premium version.
-  - level2: Enterprise Edition.
-  - level8: Ultimate.
-  - level10: Purchase value-added services only.
+  - `level7`: Antivirus Edition.
+  - `level3`: Premium version.
+  - `level2`: Enterprise Edition.
+  - `level8`: Ultimate.
+  - `level10`: Purchase value-added services only.
 * `vul_count` - (Optional, String, Available since v1.212.0) Vulnerability repair times, interval type, value range:[20,100000000].
 
   -> **NOTE:**  This module can only be purchased when vul_switch = 1. Only when the version_code value is level7 or level10. other versions do not need to be purchased separately.
 
 * `vul_switch` - (Optional, Computed, String) Vulnerability fix switch. Value:
-  - 0: No.
-  - 1: Yes.
+  - `0`: No.
+  - `1`: Yes.
 
   -> **NOTE:**  When the value of version_code is level7 or level10, the purchase is allowed. Other versions do not need to be purchased separately.
 

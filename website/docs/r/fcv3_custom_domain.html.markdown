@@ -266,7 +266,7 @@ The following arguments are supported:
 * `certificate_id` - (Optional, Computed, String, Available since v1.290.0) The ID of an SSL certificate managed by SSL Certificates Service (CAS). When set, the provider resolves the certificate and private key from the referenced SSL certificate and binds them as the HTTPS certificate for the custom domain, so that a certificate managed in SSL Certificates Service can be referenced without pasting the PEM material. It conflicts with `cert_config.0.certificate` and `cert_config.0.private_key`. The resolved private key is never persisted to state.
 * `cors_config` - (Optional, Set, Available since v1.270.0) Cross-Origin Resource Sharing (CORS) configuration, used to control which origins can access resources under the custom domain. See [`cors_config`](#cors_config) below.
 * `custom_domain_name` - (Optional, ForceNew, Computed, String) The name of the resource
-* `protocol` - (Optional, String) The protocol type supported by the domain name. HTTP: only HTTP protocol is supported. HTTPS: only HTTPS is supported. HTTP,HTTPS: Supports HTTP and HTTPS protocols.
+* `protocol` - (Optional, String) The protocol type supported by the domain name. HTTP: only HTTP protocol is supported. HTTPS: only HTTPS is supported. HTTP,HTTPS: Supports HTTP and HTTPS protocols. Valid values: `HTTP`, `HTTPS`, `HTTP,HTTPS`.
 * `route_config` - (Optional, Set) Route matching rule configuration See [`route_config`](#route_config) below.
 * `tls_config` - (Optional, Computed, Set) TLS configuration information See [`tls_config`](#tls_config) below.
 * `waf_config` - (Optional, Set) Web application firewall configuration information See [`waf_config`](#waf_config) below.
@@ -278,7 +278,7 @@ The following arguments are supported:
 The auth_config supports the following:
 
 * `auth_info` - (Optional, String) Authentication Information
-* `auth_type` - (Optional, String) Authentication type. anonymous, function, or jwt.
+* `auth_type` - (Optional, String) Authentication type. anonymous, function, or jwt. Valid values: `anonymous`, `function`, `jwt`.
 
 ---
 
@@ -367,8 +367,8 @@ The route_config-routes-rewrite_config-wildcard_rules supports the following:
 The tls_config supports the following:
 
 * `cipher_suites` - (Optional, List) List of TLS cipher suites
-* `max_version` - (Optional, String) The maximum version of TLS. Enumeration values: TLSv1.3, TLSv1.2, TLSv1.1, TLSv1.0
-* `min_version` - (Optional, String) TLS minimum version number. Enumeration values: TLSv1.3, TLSv1.2, TLSv1.1, TLSv1.0
+* `max_version` - (Optional, String) The maximum version of TLS. Enumeration values: TLSv1.3, TLSv1.2, TLSv1.1, TLSv1.0. Valid values: `TLSv1.3`, `TLSv1.2`, `TLSv1.1`, `TLSv1.0`.
+* `min_version` - (Optional, String) TLS minimum version number. Enumeration values: TLSv1.3, TLSv1.2, TLSv1.1, TLSv1.0. Valid values: `TLSv1.3`, `TLSv1.2`, `TLSv1.1`, `TLSv1.0`.
 
 ---
 

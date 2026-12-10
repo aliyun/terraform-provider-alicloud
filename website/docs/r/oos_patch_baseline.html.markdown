@@ -48,17 +48,17 @@ The following arguments are supported:
 * `approved_patches_enable_non_security` - (Optional, Bool, Available since v1.219.0) Specifies whether approved patches include updates other than security updates.
 * `description` - (Optional, String) Description of the patch baseline.
 * `operation_system` - (Required, ForceNew, String) Operating system type. Supported values:
-  - Windows
-  - Ubuntu
-  - CentOS
-  - Debian
-  - AliyunLinux
-  - RedhatEnterpriseLinux
-  - Anolis
-  - Fedora
-  - Suse
-  - RockyLinux
-  - AlmaLinux.
+  - `Windows`
+  - `Ubuntu`
+  - `CentOS`
+  - `Debian`
+  - `AliyunLinux`
+  - `RedhatEnterpriseLinux`
+  - `Anolis`
+  - `Fedora`
+  - `Suse`
+  - `RockyLinux`
+  - `AlmaLinux`.
 * `patch_baseline_name` - (Required, ForceNew, String) Patch baseline name.
 * `rejected_patches` - (Optional, List, Available since v1.210.0) List of rejected patches.
 * `rejected_patches_action` - (Optional, Computed, String, Available since v1.210.0) Rejected patches action. Valid values: `ALLOW_AS_DEPENDENCY`, `BLOCK`.

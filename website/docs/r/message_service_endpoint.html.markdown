@@ -49,7 +49,7 @@ The following arguments are supported:
   - `true`: Enable.
   - `false`: Disable.
 * `endpoint_type` - (Required, ForceNew, String) Access point type. Value:
-  - public: indicates a public access point. (Currently only public is supported)
+  - `public`: indicates a public access point. (Currently only public is supported)
 
 ## Attributes Reference
 

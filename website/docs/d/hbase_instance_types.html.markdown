@@ -38,12 +38,12 @@ resource "alicloud_hbase_instance" "hbase" {
 The following arguments are supported:
 
 * `instance_type` - (Optional, String) The hbase instance type of create hbase cluster instance.
-* `charge_type` - (Optional, String, Available in 1.115.0+) The charge type of create hbase cluster instance, `PrePaid` or `PostPaid`.
+* `charge_type` - (Optional, String, Available in 1.115.0+) The charge type of create hbase cluster instance, `PrePaid` or `PostPaid`. Default Value: `PostPaid`.
 * `region_id` - (Optional, String, Available in 1.115.0+) The dest region id, default client region.
 * `zone_id` - (Optional, String, Available in 1.115.0+) The zone id, belong to regionId.
-* `engine` - (Optional, String, Available in 1.115.0+) The engine name, `singlehbase`, `hbase`, `hbaseue`, `bds`.
+* `engine` - (Optional, String, Available in 1.115.0+) The engine name, `singlehbase`, `hbase`, `hbaseue`, `bds`. Valid values: `singlehbase`, `hbase`, `hbaseue`, `bds`.
 * `version` - (Optional, String, Available in 1.115.0+) The engine version, singlehbase/hbase=1.1/2.0, bds=1.0.
-* `disk_type` - (Optional, String, Available in 1.115.0+) The disk type, `cloud_ssd`, `cloud_essd_pl1`, `cloud_efficiency`, `local_hdd_pro`, `local_ssd_pro`.
+* `disk_type` - (Optional, String, Available in 1.115.0+) The disk type, `cloud_ssd`, `cloud_essd_pl1`, `cloud_efficiency`, `local_hdd_pro`, `local_ssd_pro`. Valid values: `cloud_ssd`, `cloud_essd_pl1`, `cloud_efficiency`, `local_hdd_pro`, `local_ssd_pro`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

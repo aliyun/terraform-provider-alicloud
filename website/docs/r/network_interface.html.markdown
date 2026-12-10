@@ -63,22 +63,22 @@ The following arguments are supported:
 * `vswitch_id` - (Required, ForceNew, String) The VSwitch to create the ENI in.
 * `network_interface_name` - (Optional, Computed, String) Name of the ENI.
 * `description` - (Optional, String) Description of the ENI. This description can have a string of 2 to 256 characters, It cannot begin with http:// or https://. Default value is null.
-* `primary_ip_address` - (Optional, ForceNew, Computed, String) The primary private IP of the ENI.
-* `private_ip` - (Optional, ForceNew, Deprecated, String) Deprecated, use `primary_ip_address` instead.
-* `private_ip_addresses` - (Optional, Computed, Set) List of secondary private IPs to assign to the ENI.
-* `private_ips` - (Optional, Deprecated, Set) Deprecated, use `private_ip_addresses` instead.
+* `primary_ip_address` - (Optional, ForceNew, Computed, String) The primary private IP of the ENI. This parameter conflicts with `private_ip`.
+* `private_ip` - (Optional, ForceNew, Deprecated, String) Deprecated, use `primary_ip_address` instead. This parameter conflicts with `primary_ip_address`.
+* `private_ip_addresses` - (Optional, Computed, Set) List of secondary private IPs to assign to the ENI. This parameter conflicts with `private_ips`, `secondary_private_ip_address_count`, `private_ips_count`, `ipv4_prefixes`, `ipv4_prefix_count`.
+* `private_ips` - (Optional, Deprecated, Set) Deprecated, use `private_ip_addresses` instead. This parameter conflicts with `private_ip_addresses`, `secondary_private_ip_address_count`, `private_ips_count`, `ipv4_prefixes`, `ipv4_prefix_count`.
 * `queue_number` - (Optional, Computed, Int) The queue number of the ENI.
 * `resource_group_id` - (Optional, ForceNew, String) The Id of resource group which the network interface belongs.
-* `secondary_private_ip_address_count` - (Optional, Computed, Int) Number of secondary private IPs to assign to the ENI.
-* `private_ips_count` - (Optional, Deprecated, Int) Deprecated, use `secondary_private_ip_address_count` instead.
-* `security_group_ids` - (Optional, Computed, Set) A list of security group ids to associate with.
-* `security_groups` - (Optional, Deprecated, Set) Deprecated, use `security_group_ids` instead.
+* `secondary_private_ip_address_count` - (Optional, Computed, Int) Number of secondary private IPs to assign to the ENI. This parameter conflicts with `private_ips_count`, `private_ip_addresses`, `private_ips`, `ipv4_prefixes`, `ipv4_prefix_count`.
+* `private_ips_count` - (Optional, Deprecated, Int) Deprecated, use `secondary_private_ip_address_count` instead. This parameter conflicts with `secondary_private_ip_address_count`, `private_ip_addresses`, `private_ips`, `ipv4_prefixes`, `ipv4_prefix_count`.
+* `security_group_ids` - (Optional, Computed, Set) A list of security group ids to associate with. This parameter conflicts with `security_groups`.
+* `security_groups` - (Optional, Deprecated, Set) Deprecated, use `security_group_ids` instead. This parameter conflicts with `security_group_ids`.
 * `name` - (Optional, Deprecated, String) Deprecated, use `network_interface_name` instead.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 * `ipv6_address_count` - (Optional, Computed, Int) The number of IPv6 addresses to assign to the ENI. It conflicts with `ipv6_addresses`.
 * `ipv6_addresses` - (Optional, Computed, Set) A list of IPv6 addresses to assign to the ENI. It conflicts with `ipv6_address_count`.
-* `ipv4_prefix_count` - (Optional, Computed, Int) The number of IPv4 prefixes to assign to the ENI.
-* `ipv4_prefixes` - (Optional, Computed, Set) A list of IPv4 prefixes to assign to the ENI.
+* `ipv4_prefix_count` - (Optional, Computed, Int) The number of IPv4 prefixes to assign to the ENI. This parameter conflicts with `ipv4_prefixes`, `private_ip_addresses`, `secondary_private_ip_address_count`, `private_ip_addresses`, `private_ips_count`.
+* `ipv4_prefixes` - (Optional, Computed, Set) A list of IPv4 prefixes to assign to the ENI. This parameter conflicts with `ipv4_prefix_count`, `private_ip_addresses`, `secondary_private_ip_address_count`, `private_ip_addresses`, `private_ips_count`.
 * `instance_type` - (Optional, ForceNew, Computed, String) The instance type of the ENI.
 * `network_interface_traffic_mode` - (Optional, ForceNew, Computed, String) The traffic mode of the ENI.
 * `source_dest_check` - (Optional, Bool) Whether to enable SourceDestCheck of the ENI.

@@ -66,7 +66,7 @@ The following arguments are supported:
 * `norm_type` - (Required, ForceNew, Int) Guide station specification type. Value:
   - 0: Broadcast single type.
   - 1: General purpose.
-* `payment_type` - (Required, ForceNew, String) The paymen type of the resource
+* `payment_type` - (Required, ForceNew, String) The paymen type of the resource. Valid values: `PayAsYouGo`.
 * `program_effect` - (Optional, Int) Carousel effective flag.
 
   0: Not in effect.

@@ -1,6 +1,7 @@
 package cloudfirewall
 
 import (
+	"context"
 	json "encoding/json"
 	"fmt"
 	"time"
@@ -462,4 +463,17 @@ func (s *Service) CloudFirewallInstanceStateRefreshFunc(id string, failStates []
 
 		return object, object["InstanceStatus"].(string), nil
 	}
+}
+
+// DescribeCloudFirewallExplicitProxyConfig reads one explicit proxy config by
+// its ConfigId. It is the shared verification entry for the ACC checks and the
+// sweeper, which live in the external test package.
+func (s *Service) DescribeCloudFirewallExplicitProxyConfig(ctx context.Context, configId string) (map[string]interface{}, error) {
+	return explicitProxyConfigDescribe(ctx, s.client, configId, explicitProxyConfigReadTimeout)
+}
+
+// ListCloudFirewallExplicitProxyConfigs lists every explicit proxy config of
+// the account. It backs the sweeper that removes leaked test configs.
+func (s *Service) ListCloudFirewallExplicitProxyConfigs(ctx context.Context) ([]map[string]interface{}, int64, error) {
+	return listExplicitProxyConfigs(ctx, s.client)
 }

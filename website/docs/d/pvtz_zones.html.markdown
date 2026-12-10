@@ -48,7 +48,7 @@ The following arguments are supported:
 * `search_mode` - (Optional, String, Available since v1.107.0) The search mode. The value of Keyword is the search scope. Default value: `LIKE`. Valid values:
   - `LIKE`: Fuzzy search.
   - `EXACT`: Exact search.
-* `lang` - (Optional, String, Available since v1.107.0) The language of the response. Default value: `en`. Valid values: `en`, `zh`.
+* `lang` - (Optional, String, Available since v1.107.0) The language of the response. Default value: `en`. Valid values: `en`, `zh`, `jp`.
 * `enable_details` -(Optional, Bool, Available since v1.107.0) Whether to query the detailed list of resource attributes. Default value: `false`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

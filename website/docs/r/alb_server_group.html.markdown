@@ -145,12 +145,12 @@ false (default): Send a normal request.
 
   * `HTTPS`: allows you to associate HTTPS listeners with backend servers.
 
-  * `gRPC`: allows you to associate an HTTPS or QUIC listener with the server group.
+  * `GRPC`: allows you to associate an HTTPS or QUIC listener with the server group.
 
   -> **NOTE:**   You do not need to specify a backend protocol if you set `ServerGroupType` to `Fc`.
 
 * `resource_group_id` - (Optional, Computed, String) Elegant interrupt configuration.
-* `scheduler` - (Optional, Computed, String) The scheduling algorithm. Valid values:
+* `scheduler` - (Optional, Computed, String) The scheduling algorithm. Valid values: `Wrr`, `Wlc`, `Sch`, `Uch`.
 
   * `Wrr` (default): The weighted round-robin algorithm is used. Backend servers that have higher weights receive more requests than those that have lower weights.
 
@@ -389,7 +389,7 @@ The sticky_session_config supports the following:
 
 The uch_config supports the following:
 
-* `type` - (Optional, String, Available since v1.242.0) The parameter type. Only QueryString can be filled.
+* `type` - (Optional, String, Available since v1.242.0) The parameter type. Only QueryString can be filled. Valid values: `QueryString`.
 * `value` - (Optional, String, Available since v1.242.0) Consistency hash parameter value
 
 ## Attributes Reference

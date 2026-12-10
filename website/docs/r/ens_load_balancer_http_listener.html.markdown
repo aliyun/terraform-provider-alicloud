@@ -89,7 +89,7 @@ The following arguments are supported:
 * `x_forwarded_for` - (Optional, String) Specifies whether to use the X-Forwarded-For header to retrieve the real IP address of the client. Valid values: `on`, `off` (default).
 * `listener_forward` - (Optional, ForceNew, String) Specifies whether to enable HTTP-to-HTTPS forwarding. Valid values: `on`, `off` (default).
 * `forward_port` - (Optional, ForceNew, Computed, Int) The port to which HTTP requests are forwarded for HTTPS.
-* `status` - (Optional, Computed, String) The status of the listener. Set it to `running` to start the listener or `stopped` to stop it. If not specified, the listener is created in the `stopped` state.
+* `status` - (Optional, Computed, String) The status of the listener. Set it to `running` to start the listener or `stopped` to stop it. If not specified, the listener is created in the `stopped` state. Valid values: `running`, `stopped`.
 
 ## Attributes Reference
 

@@ -64,8 +64,8 @@ The account name must be unique in the resource directory.
 * `folder_id` - (Optional, Computed, String) The ID of the parent folder
 * `payer_account_id` - (Optional, String) The settlement account ID. If it is left blank, the newly created member will be used for self-settlement.
 * `resell_account_type` - (Optional, String, Available since v1.249.0) The identity type of the member. Valid values:
-  - resell: The member is an account for a reseller. This is the default value. A relationship is automatically established between the member and the reseller. The management account of the resource directory must be used as the billing account of the member.
-  - non_resell: The member is not an account for a reseller. The member is an account that is not associated with a reseller. You can directly use the account to purchase Alibaba Cloud resources. The member is used as its own billing account.
+  - `resell`: The member is an account for a reseller. This is the default value. A relationship is automatically established between the member and the reseller. The management account of the resource directory must be used as the billing account of the member.
+  - `non_resell`: The member is not an account for a reseller. The member is an account that is not associated with a reseller. You can directly use the account to purchase Alibaba Cloud resources. The member is used as its own billing account.
 
   -> **NOTE:**  This parameter is available only for resellers at the international site (alibabacloud.com).
 

@@ -68,7 +68,7 @@ Terraform cannot destroy resource `alicloud_oss_bucket_object_worm_configuration
 The following arguments are supported:
 
 * `bucket_name` - (Required, ForceNew, String) Bucket name
-* `object_worm_enabled` - (Required, String) Specifies whether to enable the object-level compliance retention policy configuration.
+* `object_worm_enabled` - (Required, String) Specifies whether to enable the object-level compliance retention policy configuration. Valid values: `Enabled`.
 * `rule` - (Optional, Computed, Set) Container that stores the list of retention policies.   See [`rule`](#rule) below.
 
 ---
@@ -86,7 +86,7 @@ The rule supports the following:
 The rule-default_retention supports the following:
 
 * `days` - (Optional, Int) The number of days for compliant retention. This parameter is mutually exclusive with the Years parameter; only one of them can be specified.
-* `mode` - (Optional, String) Compliance retention mode.
+* `mode` - (Optional, String) Compliance retention mode. Valid values: `COMPLIANCE`.
 * `years` - (Optional, Int) Default retention period in years. Valid values: `1` to `100`. You can specify either Days or Years, but not both.
 
 ## Attributes Reference

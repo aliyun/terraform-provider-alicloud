@@ -832,7 +832,7 @@ The following arguments are supported:
   - `none`: Enables the existing default CPU affinity scheme.
 * `data_disks` - (Optional, List) Configure the data disk of the node in the node pool. See [`data_disks`](#data_disks) below.
 * `deployment_set_id` - (Optional, ForceNew, String) The deployment set of node pool. Specify the deploymentSet to ensure that the nodes in the node pool can be distributed on different physical machines.
-* `desired_size` - (Optional, String) Number of expected nodes in the node pool.
+* `desired_size` - (Optional, String) Number of expected nodes in the node pool. This parameter conflicts with `instances`, `node_count`.
 * `eflo_node_group` - (Optional, Set, Available since v1.252.0) Lingjun node pool configuration. See [`eflo_node_group`](#eflo_node_group) below.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
@@ -879,7 +879,7 @@ The following arguments are supported:
 * `labels` - (Optional, List) A List of Kubernetes labels to assign to the nodes . Only labels that are applied with the ACK API are managed by this argument. Detailed below. More information in [Labels](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/). See [`labels`](#labels) below.
 * `login_as_non_root` - (Optional, ForceNew, Bool) Whether the ECS instance is logged on as a ecs-user user. Valid value: `true` and `false`.
 * `management` - (Optional, Computed, Set) Managed node pool configuration. See [`management`](#management) below.
-* `multi_az_policy` - (Optional, Computed, String) The scaling policy for ECS instances in a multi-zone scaling group. Valid value: `PRIORITY`, `COST_OPTIMIZED` and `BALANCE`. `PRIORITY`: scales the capacity according to the virtual switches you define (VSwitchIds.N). When an ECS instance cannot be created in the zone where the higher-priority vSwitch is located, the next-priority vSwitch is automatically used to create an ECS instance. `COST_OPTIMIZED`: try to create by vCPU unit price from low to high. When the scaling configuration is configured with multiple instances of preemptible billing, preemptible instances are created first. You can continue to use the `CompensateWithOnDemand` parameter to specify whether to automatically try to create a preemptible instance by paying for it. It takes effect only when the scaling configuration has multi-instance specifications or preemptible instances. `BALANCE`: distributes ECS instances evenly among the multi-zone specified by the scaling group. If the zones become unbalanced due to insufficient inventory, you can use the API [RebalanceInstances](~~ 71516 ~~) to balance resources.
+* `multi_az_policy` - (Optional, Computed, String) The scaling policy for ECS instances in a multi-zone scaling group. Valid value: `PRIORITY`, `COST_OPTIMIZED` and `BALANCE`. `PRIORITY`: scales the capacity according to the virtual switches you define (VSwitchIds.N). When an ECS instance cannot be created in the zone where the higher-priority vSwitch is located, the next-priority vSwitch is automatically used to create an ECS instance. `COST_OPTIMIZED`: try to create by vCPU unit price from low to high. When the scaling configuration is configured with multiple instances of preemptible billing, preemptible instances are created first. You can continue to use the `CompensateWithOnDemand` parameter to specify whether to automatically try to create a preemptible instance by paying for it. It takes effect only when the scaling configuration has multi-instance specifications or preemptible instances. `BALANCE`: distributes ECS instances evenly among the multi-zone specified by the scaling group. If the zones become unbalanced due to insufficient inventory, you can use the API [RebalanceInstances](~~ 71516 ~~) to balance resources. Valid values: `PRIORITY`, `COST_OPTIMIZED`, `BALANCE`.
 * `node_name_mode` - (Optional, ForceNew, Computed, String) Each node name consists of a prefix, its private network IP, and a suffix, separated by commas. The input format is `customized,,ip,`.
   - The prefix and suffix can be composed of one or more parts separated by '.', each part can use lowercase letters, numbers and '-', and the beginning and end of the node name must be lowercase letters and numbers.
   - The node IP address is the complete private IP address of the node.
@@ -887,10 +887,10 @@ The following arguments are supported:
 * `node_pool_name` - (Optional, Computed, String) The name of node pool.
 * `on_demand_base_capacity` - (Optional, String) The minimum number of pay-as-you-go instances that must be kept in the scaling group. Valid values: `0` to `1000`. If the number of pay-as-you-go instances is less than the value of this parameter, Auto Scaling preferably creates pay-as-you-go instances.
 * `on_demand_percentage_above_base_capacity` - (Optional, String) The percentage of pay-as-you-go instances among the extra instances that exceed the number specified by `on_demand_base_capacity`. Valid values: `0` to `100`.
-* `password` - (Optional, Sensitive, String) The password of ssh login. You have to specify one of `password` and `key_name` fields. The password rule is 8 to 30 characters and contains at least three items (upper and lower case letters, numbers, and special symbols).
+* `password` - (Optional, Sensitive, String) The password of ssh login. You have to specify one of `password` and `key_name` fields. The password rule is 8 to 30 characters and contains at least three items (upper and lower case letters, numbers, and special symbols). This parameter conflicts with `key_name`, `kms_encrypted_password`.
 * `period` - (Optional, Int) Node payment period. Its valid value is one of {1, 2, 3, 6, 12}.
-* `period_unit` - (Optional, String) Node payment period unit, valid value: `Month`. Default is `Month`.
-* `platform` - (Optional, Computed, Deprecated since v1.145.0, String) Operating system release, using `image_type` instead.
+* `period_unit` - (Optional, String) Node payment period unit, valid value: `Month`. Default is `Month`. Valid values: `Month`.
+* `platform` - (Optional, Computed, Deprecated since v1.145.0, String) Operating system release, using `image_type` instead. Valid values: `CentOS`, `AliyunLinux`, `Windows`, `WindowsCore`.
 * `pre_user_data` - (Optional, String, Available since v1.232.0) Node pre custom data, base64-encoded, the script executed before the node is initialized.
 * `private_pool_options` - (Optional, Set) Private node pool configuration. See [`private_pool_options`](#private_pool_options) below.
 * `resource_pool_options` - (Optional, List, Available since v1.292.0) The resource pool and resource pool strategy used when launching instances. See [`resource_pool_options`](#resource_pool_options) below. It conflicts with `private_pool_options`.
@@ -910,7 +910,7 @@ The following arguments are supported:
 
 * `runtime_name` - (Optional, Computed, String) The runtime name of containers. If not set, the cluster runtime will be used as the node pool runtime. If you select another container runtime, see [Comparison of Docker, containerd, and Sandboxed-Container](https://www.alibabacloud.com/help/doc-detail/160313.htm).
 * `runtime_version` - (Optional, Computed, String) The runtime version of containers. If not set, the cluster runtime will be used as the node pool runtime.
-* `scaling_config` - (Optional, Computed, Set) Automatic scaling configuration. See [`scaling_config`](#scaling_config) below.
+* `scaling_config` - (Optional, Computed, Set) Automatic scaling configuration. See [`scaling_config`](#scaling_config) below. This parameter conflicts with `instances`, `node_count`.
 * `scaling_policy` - (Optional, Computed, String) Scaling group mode, default value: `release`. Valid values:
   - `release`: in the standard mode, scaling is performed by creating and releasing ECS instances based on the usage of the application resource value.
   - `recycle`: in the speed mode, scaling is performed through creation, shutdown, and startup to increase the speed of scaling again (computing resources are not charged during shutdown, only storage fees are charged, except for local disk models).
@@ -939,7 +939,7 @@ The following arguments are supported:
   - `cloud_essd`: ESSD.
   - `cloud_auto`: ESSD AutoPL disk.
   - `cloud_essd_entry`: ESSD Entry disk.
-* `system_disk_encrypt_algorithm` - (Optional, String) The encryption algorithm used by the system disk. Value range: aes-256.
+* `system_disk_encrypt_algorithm` - (Optional, String) The encryption algorithm used by the system disk. Value range: aes-256. Valid values: `aes-256`.
 * `system_disk_encrypted` - (Optional, Bool) Whether to encrypt the system disk. Value range: `true`: encryption. `false`: Do not encrypt.
 * `system_disk_kms_key` - (Optional, String) The ID of the KMS key used by the system disk.
 * `system_disk_performance_level` - (Optional, String) The system disk performance of the node takes effect only for the ESSD disk.
@@ -975,8 +975,8 @@ The following arguments are supported:
 * `kms_encrypted_password` - (Optional, Sensitive, String, Available since v1.177.0) An KMS encrypts password used to a cs kubernetes. You have to specify one of `password` `key_name` `kms_encrypted_password` fields.
 * `kms_encryption_context` - (Optional, Map, Available since v1.177.0) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating a cs kubernetes with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
 * `format_disk` - (Optional, Computed, Bool, Available since v1.127.0) After you select this check box, if data disks have been attached to the specified ECS instances and the file system of the last data disk is uninitialized, the system automatically formats the last data disk to ext4 and mounts the data disk to /var/lib/docker and /var/lib/kubelet. The original data on the disk will be cleared. Make sure that you back up data in advance. If no data disk is mounted on the ECS instance, no new data disk will be purchased. Default is `false`.
-* `instances` - (Optional, List, Available since v1.127.0) The instance list. Add existing nodes under the same cluster VPC to the node pool.
-* `node_count` - (Optional, Deprecated, Int) The worker node number of the node pool. From version 1.111.0, `node_count` is not required.
+* `instances` - (Optional, List, Available since v1.127.0) The instance list. Add existing nodes under the same cluster VPC to the node pool. This parameter conflicts with `node_count`, `scaling_config`, `desired_size`.
+* `node_count` - (Optional, Deprecated, Int) The worker node number of the node pool. From version 1.111.0, `node_count` is not required. This parameter conflicts with `instances`, `desired_size`.
 * `keep_instance_name` - (Optional, Computed, Bool, Available since v1.127.0) Add an existing instance to the node pool, whether to keep the original instance name. It is recommended to set to `true`.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
@@ -1199,7 +1199,7 @@ The management supports the following:
 * `auto_upgrade_policy` - (Optional, Computed, Set) The auto update policy. See [`auto_upgrade_policy`](#management-auto_upgrade_policy) below.
 * `auto_vul_fix` - (Optional, Computed, Bool) Specifies whether to automatically patch CVE vulnerabilities. Valid values: `true`, `false`.
 * `auto_vul_fix_policy` - (Optional, Computed, Set) The auto CVE patching policy. See [`auto_vul_fix_policy`](#management-auto_vul_fix_policy) below.
-* `enable` - (Optional, Bool) Specifies whether to enable the managed node pool feature. Valid values: `true`: enables the managed node pool feature. `false`: disables the managed node pool feature. Other parameters in this section take effect only when you specify enable=true.
+* `enable` - (Optional, Bool) Specifies whether to enable the managed node pool feature. Valid values: `true`: enables the managed node pool feature. `false`: disables the managed node pool feature. Other parameters in this section take effect only when you specify enable=true. Default Value: `true`.
 * `max_unavailable` - (Optional, Int) Maximum number of unavailable nodes. Default value: `1`. Value range:\[1,1000\].
 * `surge` - (Optional, Int, Deprecated since v1.219.0) Number of additional nodes. You have to specify one of surge, `surge_percentage`.
 * `surge_percentage` - (Optional, Int, Deprecated since v1.219.0) Proportion of additional nodes. You have to specify one of surge, `surge_percentage`.
@@ -1279,12 +1279,12 @@ The rolling_policy supports the following:
 
 The scaling_config supports the following:
 
-* `eip_bandwidth` - (Optional, Int) Peak EIP bandwidth. Its valid value range [1~500] in Mbps. It works if `is_bond_eip=true`. Default to `5`.
-* `eip_internet_charge_type` - (Optional, String) EIP billing type. `PayByBandwidth`: Charged at fixed bandwidth. `PayByTraffic`: Billed as used traffic. Default: `PayByBandwidth`. It works if `is_bond_eip=true`, conflict with `internet_charge_type`. EIP and public network IP can only choose one.
+* `eip_bandwidth` - (Optional, Int) Peak EIP bandwidth. Its valid value range [1~500] in Mbps. It works if `is_bond_eip=true`. Default to `5`. This parameter conflicts with `internet_charge_type`.
+* `eip_internet_charge_type` - (Optional, String) EIP billing type. `PayByBandwidth`: Charged at fixed bandwidth. `PayByTraffic`: Billed as used traffic. Default: `PayByBandwidth`. It works if `is_bond_eip=true`, conflict with `internet_charge_type`. EIP and public network IP can only choose one. Valid values: `PayByBandwidth`, `PayByTraffic`.
 * `enable` - (Optional, Bool) Whether to enable automatic scaling. Value:
   - `true`: enables the node pool auto-scaling function.
   - `false`: Auto scaling is not enabled. When the value is false, other `auto_scaling` configuration parameters do not take effect.
-* `is_bond_eip` - (Optional, Bool) Whether to bind EIP for an instance. Default: `false`.
+* `is_bond_eip` - (Optional, Bool) Whether to bind EIP for an instance. Default: `false`. This parameter conflicts with `internet_charge_type`.
 * `max_size` - (Optional, Int) Max number of instances in a auto scaling group, its valid value range [0~1000]. `max_size` has to be greater than `min_size`.
 * `min_size` - (Optional, Int) Min number of instances in a auto scaling group, its valid value range [0~1000].
 * `type` - (Optional, String) Instance classification, not required. Vaild value: `cpu`, `gpu`, `gpushare` and `spot`. Default: `cpu`. The actual instance type is determined by `instance_types`.

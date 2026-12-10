@@ -66,12 +66,11 @@ Specify the mobile phone number in the `-` format.
 After you specify a mobile phone number, you need to call [SendPhoneVerificationForMessageContact](https://www.alibabacloud.com/help/en/resource-management/resource-directory/developer-reference/api-resourcedirectorymaster-2022-04-19-sendphoneverificationformessagecontact) to send verification information to the mobile phone number. After the verification is passed, the mobile phone number takes effect.
 
 * `title` - (Required, String) The job title of the contact.Valid values:
-  - FinanceDirector
-  - TechnicalDirector
-  - MaintenanceDirector
-  - CEO
-  - ProjectDirector
-  - Other
+  - `TechnicalDirector`
+  - `MaintenanceDirector`
+  - `CEO`
+  - `ProjectDirector`
+  - `Other`
 
 ## Attributes Reference
 

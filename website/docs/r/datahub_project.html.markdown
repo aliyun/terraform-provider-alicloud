@@ -43,7 +43,7 @@ resource "alicloud_datahub_project" "example" {
 The following arguments are supported:
 
 * `name` - (Required, ForceNew, String) The name of the datahub project. Its length is limited to 3-32 and only characters such as letters, digits and '_' are allowed. It is case-insensitive.
-* `comment` - (Optional, String) Comment of the datahub project. It cannot be longer than 255 characters.
+* `comment` - (Optional, String) Comment of the datahub project. It cannot be longer than 255 characters. Default Value: `project added by terraform`.
 
 ## Attributes Reference
 

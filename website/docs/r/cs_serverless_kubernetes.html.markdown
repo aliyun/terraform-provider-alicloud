@@ -90,8 +90,8 @@ The following arguments are supported:
 * `vswitch_ids` - (Optional, ForceNew, Computed, List) The vswitches where new kubernetes cluster will be located. It conflicts with `zone_id`.
 * `new_nat_gateway` - (Optional, Bool) Whether to create a new nat gateway while creating kubernetes cluster. SNAT must be configured when a new VPC is automatically created. Default is `true`.
 * `endpoint_public_access_enabled` - (Optional, ForceNew, Bool) Whether to create internet eip for API Server. Default to `false`. Only works for **Create** Operation.
-* `service_discovery_types` - (Optional, List, Available since v1.123.1) Service discovery type. Only works for **Create** Operation. If the value is empty, it means that service discovery is not enabled. Valid values are `CoreDNS` and `PrivateZone`.
-* `deletion_protection` - (Optional, Bool) Whether enable the deletion protection or not.
+* `service_discovery_types` - (Optional, List, Available since v1.123.1) Service discovery type. Only works for **Create** Operation. If the value is empty, it means that service discovery is not enabled. Valid values are `CoreDNS` and `PrivateZone`. This parameter conflicts with `private_zone`.
+* `deletion_protection` - (Optional, Bool) Whether enable the deletion protection or not. Default Value: `false`.
   - `true`: Enable deletion protection.
   - `false`: Disable deletion protection.
 * `enable_rrsa` - (Optional, Bool, Available since v1.171.0) Whether to enable cluster to support RRSA for version 1.22.3+. Default to `false`. Once the RRSA function is turned on, it is not allowed to turn off. If your cluster has enabled this function, please manually modify your tf file and add the rrsa configuration to the file, learn more [RAM Roles for Service Accounts](https://www.alibabacloud.com/help/zh/container-service-for-kubernetes/latest/use-rrsa-to-enforce-access-control).
@@ -102,12 +102,12 @@ The following arguments are supported:
 * `cluster_ca_cert` - (Optional, Deprecated  from v1.248.0, String) From version 1.248.0, new DataSource `alicloud_cs_cluster_credential` is recommended to manage cluster's kubeconfig, you can also save the [`certificate_authority.cluster_cert`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/cs_cluster_credential#cluster_cert) attribute content of new DataSource `alicloud_cs_cluster_credential` to an appropriate path(like ~/.kube/cluster-ca-cert.pem) for replace it.
 * `security_group_id` - (Optional, ForceNew, Computed, String, Available since v1.91.0) The ID of the security group to which the ECS instances in the cluster belong. If it is not specified, a new Security group will be built.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.101.0) The ID of the resource group,by default these cloud resources are automatically assigned to the default resource group.
-* `load_balancer_spec` - (Optional, Deprecated since v1.229.1, String) The cluster api server load balance instance specification, default `slb.s2.small`. For more information on how to select a LB instance specification, see [SLB instance overview](https://help.aliyun.com/document_detail/85931.html). Only works for **Create** Operation.
+* `load_balancer_spec` - (Optional, Deprecated since v1.229.1, String) The cluster api server load balance instance specification, default `slb.s2.small`. For more information on how to select a LB instance specification, see [SLB instance overview](https://help.aliyun.com/document_detail/85931.html). Only works for **Create** Operation. Valid values: `slb.s1.small`, `slb.s2.small`, `slb.s2.medium`, `slb.s3.small`, `slb.s3.medium`, `slb.s3.large`.
 * `addons` - (Optional, Available since v1.91.0) You can specific network plugin, log component, ingress component and so on. See [`addons`](#addons) below. Only works for **Create** Operation, use [resource `cs_kubernetes_addon`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/cs_kubernetes_addon) to manage addons if cluster is created. **Note: The parameter is immutable after resource creation.**
 * `time_zone` - (Optional, Computed, String, Available since v1.123.1) The time zone of the cluster.
 * `zone_id` - (Optional, String, Available since v1.123.1) When creating a cluster using automatic VPC creation, you need to specify the zone where the VPC is located. Only works for **Create** Operation. It conflicts with `vpc_id` and `vswitch_ids`.
 * `service_cidr` - (Optional, ForceNew, String, Available since v1.123.1) CIDR block of the service network. The specified CIDR block cannot overlap with that of the VPC or those of the ACK clusters that are deployed in the VPC. The CIDR block cannot be modified after the cluster is created.
-* `logging_type` - (Optional, ForceNew, Deprecated since v1.229.1, String) Enable log service, Valid value `SLS`. Only works for **Create** Operation.
+* `logging_type` - (Optional, ForceNew, Deprecated since v1.229.1, String) Enable log service, Valid value `SLS`. Only works for **Create** Operation. Default Value: `SLS`.
 * `sls_project_name` - (Optional, ForceNew, Deprecated since v1.229.1, String) If you use an existing SLS project, you must specify `sls_project_name`. Only works for **Create** Operation.
 * `retain_resources` - (Optional, List, Available since v1.141.0) Resources that are automatically created during cluster creation, including NAT gateways, SNAT rules, SLB instances, and RAM Role, will be deleted. Resources that are manually created after you create the cluster, such as SLB instances for Services, will also be deleted. If you need to retain resources, please configure with `retain_resources`. There are several aspects to pay attention to when using `retain_resources` to retain resources. After configuring `retain_resources` into the terraform configuration manifest file, you first need to run `terraform apply`.Then execute `terraform destroy`.
 * `delete_options` - (Optional, Available since v1.229.1) Delete options, only work for deleting resource. Make sure you have run `terraform apply` to make the configuration applied. See [`delete_options`](#delete_options) below.
@@ -129,7 +129,7 @@ The following arguments are supported:
 
 The following arguments have been removed since v1.229.1: `vswitch_id`, `create_v2_cluster`, and `force_update`. Use `vswitch_ids` instead of `vswitch_id`.
 
-* `private_zone` - (Deprecated since v1.123.1, Bool) Has been deprecated from provider version 1.123.1. `PrivateZone` is used as the enumeration value of `service_discovery_types`.
+* `private_zone` - (Deprecated since v1.123.1, Bool) Has been deprecated from provider version 1.123.1. `PrivateZone` is used as the enumeration value of `service_discovery_types`. This parameter conflicts with `service_discovery_types`.
 
 ---
 

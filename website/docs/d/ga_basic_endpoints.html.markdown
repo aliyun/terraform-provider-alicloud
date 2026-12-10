@@ -47,7 +47,7 @@ The following arguments are supported:
 * `endpoint_id` - (Optional, String) The ID of the Basic Endpoint.
 * `endpoint_type` - (Optional, String) The type of the Basic Endpoint. Valid values: `ENI`, `SLB`, `ECS` and `NLB`.
 * `name` - (Optional, String) The name of the Basic Endpoint.
-* `status` - (Optional, String) The status of the Global Accelerator Basic Endpoint. Valid Value: `init`, `active`, `updating`, `binding`, `unbinding`, `deleting`, `bound`.
+* `status` - (Optional, String) The status of the Global Accelerator Basic Endpoint. Valid Value: `init`, `active`, `updating`, `binding`, `unbinding`, `deleting`, `bound`. Valid values: `init`, `active`, `updating`, `binding`, `unbinding`, `deleting`, `bound`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

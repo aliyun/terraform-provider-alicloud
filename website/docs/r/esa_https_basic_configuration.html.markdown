@@ -68,42 +68,42 @@ The following arguments are supported:
 
 * `ciphersuite` - (Optional, String) Custom cipher suite, indicating the specific encryption algorithm selected when CiphersuiteGroup is set to custom.
 * `ciphersuite_group` - (Optional, String) Cipher suite group. Default is all cipher suites. Possible values:
-  - all: All cipher suites.
-  - strict: Strong cipher suites.
-  - custom: Custom cipher suites.
+  - `all`: All cipher suites.
+  - `strict`: Strong cipher suites.
+  - `custom`: Custom cipher suites.
 * `http2` - (Optional, String) Indicates whether HTTP2 is enabled. Default is on. Possible values:
-  - on: Enabled.
-  - off: Disabled.
+  - `on`: Enabled.
+  - `off`: Disabled.
 * `http3` - (Optional, String) Whether to enable HTTP3, which is enabled by default. The value can be:
-  - on: Enabled.
-  - off: Disabled.
+  - `on`: Enabled.
+  - `off`: Disabled.
 * `https` - (Optional, String) Whether to enable HTTPS. Default is enabled. Possible values:
-  - on: Enable.
-  - off: Disable.
+  - `on`: Enable.
+  - `off`: Disable.
 * `ocsp_stapling` - (Optional, String) Indicates whether OCSP is enabled. Default is off. Possible values:
-  - on: Enabled.
-  - off: Disabled.
+  - `on`: Enabled.
+  - `off`: Disabled.
 * `rule` - (Optional, String) Rule content, using conditional expressions to match user requests. When adding global configuration, this parameter does not need to be set. There are two usage scenarios:
   - Match all incoming requests: value set to true
   - Match specified request: Set the value to a custom expression, for example: (http.host eq \"video.example.com\")
 * `rule_enable` - (Optional, String) Rule switch. When adding global configuration, this parameter does not need to be set. Value range:
-  - on: open.
-  - off: close.
+  - `on`: open.
+  - `off`: close.
 * `rule_name` - (Optional, String) Rule name. When adding global configuration, this parameter does not need to be set.
 * `sequence` - (Optional, Computed, Int, Available since v1.262.1) The rule execution order prioritizes lower numerical values. It is only applicable when setting or modifying the order of individual rule configurations.
 * `site_id` - (Required, ForceNew, String) Site ID, which can be obtained by calling the [ListSites](https://www.alibabacloud.com/help/en/edge-security-acceleration/esa/api-esa-2024-09-10-listsites) interface.
 * `tls10` - (Optional, String) Whether to enable TLS1.0. Default is disabled. Possible values:
-  - on: Enable.
-  - off: Disable.
+  - `on`: Enable.
+  - `off`: Disable.
 * `tls11` - (Optional, String) Whether to enable TLS1.1. Default is enabled. Possible values:
-  - on: Enable.
-  - off: Disable.
+  - `on`: Enable.
+  - `off`: Disable.
 * `tls12` - (Optional, String) Whether to enable TLS1.2. Default is enabled. Possible values:
-  - on: Enable.
-  - off: Disable.
+  - `on`: Enable.
+  - `off`: Disable.
 * `tls13` - (Optional, String) Whether to enable TLS1.3. Default is enabled. Possible values:
-  - on: Enable.
-  - off: Disable.
+  - `on`: Enable.
+  - `off`: Disable.
 
 ## Attributes Reference
 
