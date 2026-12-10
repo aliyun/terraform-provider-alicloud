@@ -676,7 +676,7 @@ func ResourceAliCloudKvstoreInstanceCreate(d *schema.ResourceData, meta interfac
 	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {
 		response, err = client.RpcPost("R-kvstore", "2015-01-01", action, nil, request, true)
 		if err != nil {
-			if errs.NoCodeRegexRetry(err) || errs.IsExpectedErrors(err, []string{"CanNotAcquireLock"}) {
+			if errs.NoCodeRegexRetry(err) || errs.IsExpectedErrors(err, []string{"CanNotAcquireLock", "SocketTimeout.Exception"}) {
 				wait()
 				return retry.RetryableError(err)
 			}
