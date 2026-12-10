@@ -170,6 +170,9 @@ func testAccDlfNextPermissionPrincipal(t *testing.T) string {
 }
 
 func TestAccAliCloudDlfNextPermission_basic(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("Set TF_ACC to run this acceptance test")
+	}
 	catalogId := testAccDlfNextPermissionCatalogFixture(t)
 	principal := testAccDlfNextPermissionPrincipal(t)
 	resourceId := "alicloud_dlf_next_permission.default"

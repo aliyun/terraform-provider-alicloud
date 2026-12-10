@@ -32,9 +32,33 @@ terraform {
   }
 }
 
-data "alicloud_dlf_next_permissions" "default" {
-  catalog_id    = "clg-paimon-xxxx"
+variable "name" {
+  default = "terraform-example"
+}
+
+provider "alicloud" {
+  region = "cn-shanghai"
+}
+
+data "alicloud_caller_identity" "current" {}
+
+resource "alicloud_dlf_next_catalog" "default" {
+  name = var.name
+  type = "PAIMON"
+}
+
+resource "alicloud_dlf_next_permission" "default" {
+  catalog_id    = alicloud_dlf_next_catalog.default.catalog_id
+  principal     = "acs:ram::${data.alicloud_caller_identity.current.account_id}:user/terraform_integration"
   resource_type = "CATALOG"
+  access        = "SELECT"
+}
+
+data "alicloud_dlf_next_permissions" "default" {
+  catalog_id    = alicloud_dlf_next_catalog.default.catalog_id
+  resource_type = "CATALOG"
+
+  depends_on = [alicloud_dlf_next_permission.default]
 }
 
 output "first_permission_id" {
@@ -44,12 +68,16 @@ output "first_permission_id" {
 
 Filter by principal
 
-```terraform
+The following fragment uses the Catalog, permission and caller identity from the basic example.
+
+```text
 data "alicloud_dlf_next_permissions" "grants" {
-  catalog_id    = "clg-paimon-xxxx"
-  resource_type = "TABLE"
-  principal     = "acs:ram::1234567890123456:user/tf-user"
-  database      = "analytics"
+  catalog_id    = alicloud_dlf_next_catalog.default.catalog_id
+  resource_type = "CATALOG"
+  principal     = alicloud_dlf_next_permission.default.principal
+  access        = "SELECT"
+
+  depends_on = [alicloud_dlf_next_permission.default]
 }
 ```
 

@@ -36,12 +36,24 @@ terraform {
   }
 }
 
-# The catalog is managed by alicloud_dlf_next_catalog; its id attribute
-# (clg-...) is the catalog_id used here. Replace the placeholder with a real
-# catalog id when the catalog is managed outside Terraform.
+variable "name" {
+  default = "terraform-example"
+}
+
+provider "alicloud" {
+  region = "cn-shanghai"
+}
+
+data "alicloud_caller_identity" "current" {}
+
+resource "alicloud_dlf_next_catalog" "default" {
+  name = var.name
+  type = "PAIMON"
+}
+
 resource "alicloud_dlf_next_permission" "default" {
-  catalog_id    = "clg-paimon-xxxx"
-  principal     = "acs:ram::1234567890123456:user/tf-user"
+  catalog_id    = alicloud_dlf_next_catalog.default.catalog_id
+  principal     = "acs:ram::${data.alicloud_caller_identity.current.account_id}:user/terraform_integration"
   resource_type = "CATALOG"
   access        = "SELECT"
 
@@ -58,10 +70,12 @@ resource "alicloud_dlf_next_permission" "default" {
 
 Table-level usage with column restrictions
 
-```terraform
+The following fragment uses the Catalog and caller identity from the basic example. It requires an existing `analytics.events` table.
+
+```text
 resource "alicloud_dlf_next_permission" "table" {
-  catalog_id    = "clg-paimon-xxxx"
-  principal     = "acs:ram::1234567890123456:user/tf-user"
+  catalog_id    = alicloud_dlf_next_catalog.default.catalog_id
+  principal     = "acs:ram::${data.alicloud_caller_identity.current.account_id}:user/terraform_integration"
   resource_type = "TABLE"
   database      = "analytics"
   table         = "events"

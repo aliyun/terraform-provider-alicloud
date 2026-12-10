@@ -2,6 +2,7 @@ package dlfnext_test
 
 import (
 	"fmt"
+	"os"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -9,6 +10,9 @@ import (
 )
 
 func TestAccAliCloudDlfNextPermissionsDataSource_basic(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("Set TF_ACC to run this acceptance test")
+	}
 	catalogId := testAccDlfNextPermissionCatalogFixture(t)
 	principal := testAccDlfNextPermissionPrincipal(t)
 	permissionId := fmt.Sprintf("%s|%s|CATALOG|||||SELECT", catalogId, principal)
