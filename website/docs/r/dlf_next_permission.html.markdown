@@ -113,8 +113,8 @@ resource "alicloud_dlf_next_permission" "table" {
   row_filter_expression = "region = 'cn-hangzhou'"
 
   column_masking {
-    column    = "phone"
-    transform = "MASK_SHOW_LAST_4"
+    column     = "phone"
+    expression = "CONCAT('***-**-****')"
   }
 }
 ```
