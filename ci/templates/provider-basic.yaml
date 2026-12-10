@@ -402,6 +402,7 @@ jobs:
     - PinChecker
     - CheckScope
     when: ${{ jobs.CheckScope.outputs.applicable == 'yes' }}
+    timeout: 3h
     steps:
     - name: Setup Go
       uses: setup-env

@@ -183,6 +183,12 @@ jobs:
   Compile:
     needs: CheckScope
     when: ${{ jobs.CheckScope.outputs.applicable == 'yes' }}
+    # A go.mod/go.sum change fans the changed unit tests out to every package
+    # that has _test.go files (scripts/ci/changed-unit-tests.go allPackages);
+    # the resulting serial per-package commands alone reported 2390s of test
+    # time before the platform's ~1h default job budget killed the run
+    # (pipeline 97237643, job 154989689). Keep the coverage, raise the budget.
+    timeout: 3h
     steps:
       - name: Setup Go
         uses: setup-env
