@@ -26,6 +26,10 @@ tflint:
 	@echo "Run tfproviderlint ..."
 	./scripts/run-tflint.sh
 
+test-providerlint:
+	go test ./scripts/internal/providerlint/... -timeout=30s
+	bash scripts/ci/run-tflint_test.sh
+
 goimports: tools
 	@echo "Fixing imports in all Go files..."
 	@find . -name '*.go' -print0 \

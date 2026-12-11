@@ -278,6 +278,15 @@ jobs:
             ${{ steps.go-cache.outputs.module }}
             ${{ steps.go-cache.outputs.build }}
           key: provider-go-download-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.go-version') }}-${{ hashFiles('go.mod', 'go.sum') }}
+      - name: Test internal analyzers
+        shell: bash
+        run: |
+          # Legacy PR heads may predate the internal analyzer package.
+          if [[ -d scripts/internal/providerlint ]]; then
+            go test ./scripts/internal/providerlint/... -timeout=120s
+          else
+            echo '::notice::internal providerlint package absent on this PR head; skipping analyzer unit tests.'
+          fi
       - name: Restore trusted tfproviderlint binary
         if: ${{ needs.route.outputs.classification == 'trusted' }}
         id: tfproviderlint-cache
