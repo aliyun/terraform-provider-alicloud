@@ -34,6 +34,10 @@ terraform {
   }
 }
 
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
 resource "alicloud_vpc" "default" {
   vpc_name   = "tf-dlf-vpc"
   cidr_block = "172.16.0.0/12"
