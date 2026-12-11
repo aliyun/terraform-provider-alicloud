@@ -28,7 +28,7 @@ The following arguments are supported:
 
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `enable_details` - (Deprecated from v1.154.0+, Bool) Default to `false` and only output `id` in the `zones` block. Set it to true can output more details.
-* `available_slb_address_type` - (Optional, String) Filter the results by a slb instance network type. Valid values: `vpc`, `classic_intranet`, `classic_internet`, `Vpc`.
+* `available_slb_address_type` - (Optional, String) Filter the results by a slb instance network type. Supported values:
   * `vpc`: an internal SLB instance that is deployed in a virtual private cloud (VPC).
   * `classic_internet`: a public-facing SLB instance.
   * `classic_intranet`: an internal SLB instance that is deployed in a classic network.

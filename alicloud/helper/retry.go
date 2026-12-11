@@ -512,6 +512,12 @@ func retryContextError(ctx context.Context, fallback error) error {
 	return fallback
 }
 
+// callJoinGrace bounds how long RetryRpcPost waits for a call that is still
+// in flight after the retry loop returned on cancellation. It matches the
+// SDK waiter's refreshGracePeriod, which the timeout branch already uses to
+// join an in-flight refresh.
+var callJoinGrace = 30 * time.Second
+
 // RetryWithPolicy executes call with per-class retry budgets and context-aware
 // exponential backoff bounded by timeout. Callers should disable SDK-layer
 // autoRetry (e.g. RpcPost(..., false) or RpcGetNoRetry) so RetryWithPolicy is the
@@ -636,26 +642,52 @@ func Retry(ctx context.Context, timeout time.Duration, policy RetryPolicy, call 
 // the final error with the action name. retryable decides which errors are transient. The call closure
 // keeps the client, endpoint and request in the calling package, so this shared wrapper does not
 // depend on connectivity and product packages keep one retrying write path instead of one each.
-// ctx is the lifecycle context: cancelling it aborts the backoff and prevents further calls.
+// ctx is the lifecycle context: cancelling it aborts the backoff and prevents further calls. A
+// cancellation that lands while a call is in flight is additionally joined within callJoinGrace,
+// and a success the last dispatched call recorded — joined, or already recorded when the loop
+// returned on the cancellation — is returned as success either way:
+// the call closures wrap ROA clients that carry no request-level context, so the dispatched request
+// keeps running and its result is the trackable outcome of the write — reporting it keeps the write
+// followable by the caller (an id can be persisted, a conflict adopted) instead of collapsing into
+// a bare cancellation whose server-side outcome is unknown.
 //
 // Deprecated: Use RetryWithPolicy with DefaultReadPolicy/DefaultWritePolicy/NonIdempotentWritePolicy instead.
 func RetryRpcPost(ctx context.Context, action string, call func() (map[string]interface{}, error), timeout time.Duration, retryable func(error) bool) (map[string]interface{}, error) {
 	var (
 		response map[string]interface{}
+		callErr  error
 		mu       sync.Mutex
+		// inFlight is closed once the dispatched call returned and its result
+		// was recorded, and holds nil while no call is executing: the retry
+		// loop's waiter returns on ctx.Done without joining an in-flight
+		// refresh, so the result of a request whose response has not arrived
+		// yet would be lost without this handshake.
+		inFlight chan struct{}
 	)
 	if timeout <= 0 {
 		return response, errs.WrapErrorf(context.DeadlineExceeded, "calling %s failed", action)
 	}
 	wait := incrementalWaitContext(ctx, time.Now().Add(timeout), 3*time.Second, 5*time.Second)
 	err := retry.RetryContext(ctx, timeout, func() *retry.RetryError {
+		done := make(chan struct{})
+		mu.Lock()
+		inFlight = done
+		mu.Unlock()
 		resp, e := call()
 		// RetryContext can return on cancellation while this callback is still
 		// running, so the shared response is guarded instead of being written
 		// and read without synchronisation.
 		mu.Lock()
 		response = resp
+		callErr = e
+		inFlight = nil
 		mu.Unlock()
+		// Signal the return of the dispatched call before handing its result
+		// back to the retry loop: the loop can already have exited on
+		// cancellation, and its goroutine would then be left blocked on a
+		// channel send nobody drains, so the join below must not wait for
+		// that send.
+		close(done)
 		if e != nil {
 			if retryable(e) {
 				if !wait() {
@@ -668,6 +700,49 @@ func RetryRpcPost(ctx context.Context, action string, call func() (map[string]in
 		return nil
 	})
 	if err != nil {
+		// The retry loop can have returned on cancellation while a call was
+		// still executing, or right after a call completed on its own and
+		// recorded its outcome; either way that call is the last one
+		// dispatched and nothing else runs after it. An executing call is
+		// joined within the bounded grace and its outcome reported instead of
+		// the cancellation; once the grace expires the outcome is unknown and
+		// the cancellation is reported as before. A call that already
+		// recorded a success is that write's authoritative result: reporting
+		// it as success keeps the caller persisting the id from the response,
+		// while wrapping the stale cancellation around it would fail a write
+		// the server did apply and leave the created object outside the state.
+		if ctx.Err() != nil {
+			mu.Lock()
+			done := inFlight
+			mu.Unlock()
+			if done != nil {
+				select {
+				case <-done:
+					mu.Lock()
+					resp, e := response, callErr
+					mu.Unlock()
+					if e != nil {
+						return resp, errs.WrapErrorf(e, "calling %s failed", action)
+					}
+					return resp, nil
+				case <-time.After(callJoinGrace):
+				}
+			} else {
+				// The last dispatched call completed and recorded its outcome
+				// on its own right after the loop returned on the
+				// cancellation, so there is nothing to join: a recorded
+				// success is returned as success (resp != nil keeps the
+				// never-dispatched case, where nothing was written, on the
+				// error path below); any other recorded outcome keeps
+				// reporting the loop's error as before.
+				mu.Lock()
+				resp, e := response, callErr
+				mu.Unlock()
+				if e == nil && resp != nil {
+					return resp, nil
+				}
+			}
+		}
 		mu.Lock()
 		defer mu.Unlock()
 		return response, errs.WrapErrorf(err, "calling %s failed", action)

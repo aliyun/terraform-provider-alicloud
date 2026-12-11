@@ -45,7 +45,7 @@ resource "alicloud_ddos_bgp_policy" "default" {
     layer4_rule_list {
       method  = "hex"
       match   = "1"
-      action  = "1"
+      action  = "block"
       limited = "0"
       condition_list {
         arg      = "3C"
@@ -119,7 +119,7 @@ The content-finger_print_rule_list supports the following:
 
 The content-layer4_rule_list supports the following:
 
-* `action` - (Required, String) 1 for observation 2 for blocking.
+* `action` - (Required, String) The action of the layer 4 rule. Valid values: `observe` and `block`.
 * `condition_list` - (Required) Matching Condition. See [`condition_list`](#content-layer4_rule_list-condition_list) below.
 * `limited` - (Required, Int) .
 * `match` - (Required, String) 0 indicates that the condition is not met 1 indicates that the condition is met.

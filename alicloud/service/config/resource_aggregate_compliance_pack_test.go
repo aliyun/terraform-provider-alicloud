@@ -1,11 +1,14 @@
 package config_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
-	"os"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -14,6 +17,7 @@ import (
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
+	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -619,13 +623,7 @@ func TestUnitAliCloudConfigAggregateCompliancePack(t *testing.T) {
 			log.Printf("[ERROR] the field %s setting error", key)
 		}
 	}
-	region := os.Getenv("ALICLOUD_REGION")
-	rawClient, err := sweep.SharedClientForRegion(region)
-	if err != nil {
-		t.Skipf("Skipping the test case with err: %s", err)
-		t.Skipped()
-	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient := newAggregateCompliancePackTestClient(t, "config.aliyuncs.com")
 	ReadMockResponse := map[string]interface{}{
 		// GetAggregateCompliancePack
 		"CompliancePack": map[string]interface{}{
@@ -672,17 +670,7 @@ func TestUnitAliCloudConfigAggregateCompliancePack(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewConfigClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
-		return nil, &tea.SDKError{
-			Code:       helper.String("loadEndpoint error"),
-			Data:       helper.String("loadEndpoint error"),
-			Message:    helper.String("loadEndpoint error"),
-			StatusCode: tea.Int(400),
-		}
-	})
-	err = config.ResourceAggregateCompliancePackCreate(dInit, rawClient)
-	patches.Reset()
-	assert.NotNil(t, err)
+	var err error
 	ReadMockResponseDiff := map[string]interface{}{
 		// GetAggregateCompliancePack Response
 		"CompliancePackId": "CreateAggregateCompliancePackValue",
@@ -725,17 +713,6 @@ func TestUnitAliCloudConfigAggregateCompliancePack(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewConfigClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
-		return nil, &tea.SDKError{
-			Code:       helper.String("loadEndpoint error"),
-			Data:       helper.String("loadEndpoint error"),
-			Message:    helper.String("loadEndpoint error"),
-			StatusCode: tea.Int(400),
-		}
-	})
-	err = config.ResourceAggregateCompliancePackUpdate(dExisted, rawClient)
-	patches.Reset()
-	assert.NotNil(t, err)
 	// UpdateAggregateCompliancePack
 	attributesDiff := map[string]interface{}{
 		"config_rules": []map[string]interface{}{
@@ -778,19 +755,24 @@ func TestUnitAliCloudConfigAggregateCompliancePack(t *testing.T) {
 			"CompliancePackName": "UpdateAggregateCompliancePackValue",
 		},
 	}
-	errorCodes = []string{"NonRetryableError", "Throttling", "nil"}
+	errorCodes = []string{"NonRetryableError", "Throttling", "CompliancePackAlreadyPending", "nil"}
 	for index, errorCode := range errorCodes {
 		retryIndex := index - 1
+		updateCalls := 0
 		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
 			if *action == "UpdateAggregateCompliancePack" {
+				updateCalls++
 				switch errorCode {
 				case "NonRetryableError":
+					t.Logf("Update request %d returns NonRetryableError", updateCalls)
 					return failedResponseMock(errorCode)
 				default:
 					retryIndex++
 					if retryIndex >= len(errorCodes)-1 {
+						t.Logf("Update request %d returns success", updateCalls)
 						return successResponseMock(ReadMockResponseDiff)
 					}
+					t.Logf("Update request %d returns %s", updateCalls, errorCodes[retryIndex])
 					return failedResponseMock(errorCodes[retryIndex])
 				}
 			}
@@ -801,8 +783,10 @@ func TestUnitAliCloudConfigAggregateCompliancePack(t *testing.T) {
 		switch errorCode {
 		case "NonRetryableError":
 			assert.NotNil(t, err)
+			assert.Equal(t, 1, updateCalls)
 		default:
 			assert.Nil(t, err)
+			assert.Equal(t, 3, updateCalls)
 			dCompare, _ := schema.InternalMap(p["alicloud_config_aggregate_compliance_pack"].Schema).Data(dExisted.State(), nil)
 			for key, value := range attributes {
 				_ = dCompare.Set(key, value)
@@ -911,17 +895,6 @@ func TestUnitAliCloudConfigAggregateCompliancePack(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewConfigClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
-		return nil, &tea.SDKError{
-			Code:       helper.String("loadEndpoint error"),
-			Data:       helper.String("loadEndpoint error"),
-			Message:    helper.String("loadEndpoint error"),
-			StatusCode: tea.Int(400),
-		}
-	})
-	err = config.ResourceAggregateCompliancePackDelete(dExisted, rawClient)
-	patches.Reset()
-	assert.NotNil(t, err)
 	attributesDiff = map[string]interface{}{}
 	diff, err = acctest.NewInstanceDiff("alicloud_config_aggregate_compliance_pack", attributes, attributesDiff, dInit.State())
 	if err != nil {
@@ -958,6 +931,257 @@ func TestUnitAliCloudConfigAggregateCompliancePack(t *testing.T) {
 	}
 }
 
+type aggregateCompliancePackTestRule struct {
+	ManagedRuleIdentifier string
+	ConfigRuleParameters  []struct {
+		ParameterName  string
+		ParameterValue string
+	}
+}
+
+type aggregateCompliancePackTestFixture struct {
+	mu             sync.Mutex
+	readRules      []aggregateCompliancePackTestRule
+	createPayloads []string
+	updatePayloads []string
+	getPayloads    []string
+}
+
+func (f *aggregateCompliancePackTestFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	var response map[string]interface{}
+	switch action := r.FormValue("Action"); action {
+	case "CreateAggregateCompliancePack":
+		f.createPayloads = append(f.createPayloads, r.FormValue("ConfigRules"))
+		response = map[string]interface{}{"CompliancePackId": "pack-test", "RequestId": "create-test"}
+	case "UpdateAggregateCompliancePack":
+		f.updatePayloads = append(f.updatePayloads, r.FormValue("ConfigRules"))
+		response = map[string]interface{}{"RequestId": "update-test"}
+	case "GetAggregateCompliancePack":
+		response = map[string]interface{}{
+			"CompliancePackId": "pack-test",
+			"RequestId":        fmt.Sprintf("get-test-%d", len(f.getPayloads)+1),
+			"CompliancePack": map[string]interface{}{
+				"AggregatorId":       "aggregator-test",
+				"CompliancePackId":   "pack-test",
+				"CompliancePackName": "pack-test",
+				"Description":        "pack-test",
+				"RiskLevel":          1,
+				"Status":             "ACTIVE",
+				"ConfigRules":        f.readRules,
+			},
+		}
+	default:
+		http.Error(w, "unexpected action "+action, http.StatusBadRequest)
+		return
+	}
+
+	payload, err := json.Marshal(response)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if r.FormValue("Action") == "GetAggregateCompliancePack" {
+		f.getPayloads = append(f.getPayloads, string(payload))
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(payload)
+}
+
+func (f *aggregateCompliancePackTestFixture) setReadRules(rules []aggregateCompliancePackTestRule) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.readRules = rules
+}
+
+func (f *aggregateCompliancePackTestFixture) requestPayloads(action string) []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var payloads []string
+	switch action {
+	case "CreateAggregateCompliancePack":
+		payloads = f.createPayloads
+	case "UpdateAggregateCompliancePack":
+		payloads = f.updatePayloads
+	}
+	return append([]string(nil), payloads...)
+}
+
+func (f *aggregateCompliancePackTestFixture) rawGetPayloads() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.getPayloads...)
+}
+
+func TestUnitAggregateCompliancePackConfigRuleParameters(t *testing.T) {
+	fixture := &aggregateCompliancePackTestFixture{}
+	fixture.setReadRules(aggregateCompliancePackTestRules("example-key", "example-value"))
+	server := httptest.NewServer(fixture)
+	t.Cleanup(server.Close)
+	rawClient := newAggregateCompliancePackTestClient(t, strings.TrimPrefix(server.URL, "http://"))
+
+	resourceSchema := config.ResourceAggregateCompliancePack().Schema
+	d, _ := schema.InternalMap(resourceSchema).Data(nil, nil)
+	d.MarkNewResource()
+	attributes := map[string]interface{}{
+		"aggregator_id":                  "aggregator-test",
+		"aggregate_compliance_pack_name": "pack-test",
+		"description":                    "pack-test",
+		"risk_level":                     1,
+		"config_rules": []map[string]interface{}{
+			{
+				"managed_rule_identifier": "contains-tag",
+				"config_rule_parameters": []map[string]interface{}{
+					{"parameter_name": "key", "parameter_value": "example-key"},
+					{"parameter_name": "value", "parameter_value": "example-value"},
+				},
+			},
+		},
+	}
+	if err := d.Set("aggregator_id", "aggregator-test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Set("aggregate_compliance_pack_name", "pack-test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Set("description", "pack-test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Set("risk_level", 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Set("config_rules", attributes["config_rules"]); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := config.ResourceAggregateCompliancePackCreate(d, rawClient); err != nil {
+		t.Fatalf("public Create failed: %v", err)
+	}
+	createPayloads := fixture.requestPayloads("CreateAggregateCompliancePack")
+	if len(createPayloads) != 1 {
+		t.Fatalf("expected one Create ConfigRules request, got %d", len(createPayloads))
+	}
+	createRules := decodeAggregateCompliancePackRequestRules(t, createPayloads[0])
+	assertAggregateCompliancePackTestRules(t, createRules, []string{"key=example-key", "value=example-value"})
+	t.Logf("CreateAggregateCompliancePack serialized ConfigRules request: %s", createPayloads[0])
+
+	fixture.setReadRules(aggregateCompliancePackTestRules("example-key", "updated-value"))
+	getOffset := len(fixture.rawGetPayloads())
+	diff, err := acctest.NewInstanceDiff("alicloud_config_aggregate_compliance_pack", attributes, map[string]interface{}{
+		"config_rules": []map[string]interface{}{
+			{
+				"managed_rule_identifier": "contains-tag",
+				"config_rule_parameters": []map[string]interface{}{
+					{"parameter_name": "key", "parameter_value": "example-key"},
+					{"parameter_name": "value", "parameter_value": "updated-value"},
+				},
+			},
+		},
+	}, d.State())
+	if err != nil {
+		t.Fatalf("build Update diff: %v", err)
+	}
+	updated, _ := schema.InternalMap(resourceSchema).Data(d.State(), diff)
+	if err := config.ResourceAggregateCompliancePackUpdate(updated, rawClient); err != nil {
+		t.Fatalf("public Update failed: %v", err)
+	}
+
+	updatePayloads := fixture.requestPayloads("UpdateAggregateCompliancePack")
+	if len(updatePayloads) != 1 {
+		t.Fatalf("expected one Update ConfigRules request, got %d", len(updatePayloads))
+	}
+	updateRules := decodeAggregateCompliancePackRequestRules(t, updatePayloads[0])
+	assertAggregateCompliancePackTestRules(t, updateRules, []string{"key=example-key", "value=updated-value"})
+	t.Logf("UpdateAggregateCompliancePack serialized ConfigRules request: %s", updatePayloads[0])
+
+	getPayloads := fixture.rawGetPayloads()
+	if len(getPayloads) <= getOffset {
+		t.Fatal("public Update did not issue an independent GetAggregateCompliancePack request")
+	}
+	rawGet := getPayloads[len(getPayloads)-1]
+	getRules := decodeAggregateCompliancePackGetRules(t, rawGet)
+	assertAggregateCompliancePackTestRules(t, getRules, []string{"key=example-key", "value=updated-value"})
+	t.Logf("GetAggregateCompliancePack isolated raw response after Update: %s", rawGet)
+}
+
+func newAggregateCompliancePackTestClient(t *testing.T, endpoint string) *connectivity.AliyunClient {
+	t.Helper()
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	if err != nil {
+		t.Fatalf("build test credential: %v", err)
+	}
+	endpoints := new(sync.Map)
+	endpoints.Store("Config", endpoint)
+	endpoints.Store("config", endpoint)
+	t.Setenv("NO_PROXY", endpoint)
+	rawClient, err := connectivity.NewClient(&connectivity.Config{
+		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "HTTP",
+		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+	})
+	if err != nil {
+		t.Fatalf("build test client: %v", err)
+	}
+	return rawClient
+}
+
+func aggregateCompliancePackTestRules(keyValue, valueValue string) []aggregateCompliancePackTestRule {
+	rules := make([]aggregateCompliancePackTestRule, 1)
+	rules[0].ManagedRuleIdentifier = "contains-tag"
+	rules[0].ConfigRuleParameters = make([]struct {
+		ParameterName  string
+		ParameterValue string
+	}, 2)
+	rules[0].ConfigRuleParameters[0].ParameterName = "key"
+	rules[0].ConfigRuleParameters[0].ParameterValue = keyValue
+	rules[0].ConfigRuleParameters[1].ParameterName = "value"
+	rules[0].ConfigRuleParameters[1].ParameterValue = valueValue
+	return rules
+}
+
+func decodeAggregateCompliancePackRequestRules(t *testing.T, payload string) []aggregateCompliancePackTestRule {
+	t.Helper()
+	var rules []aggregateCompliancePackTestRule
+	if err := json.Unmarshal([]byte(payload), &rules); err != nil {
+		t.Fatalf("decode ConfigRules request %q: %v", payload, err)
+	}
+	return rules
+}
+
+func decodeAggregateCompliancePackGetRules(t *testing.T, payload string) []aggregateCompliancePackTestRule {
+	t.Helper()
+	var response struct {
+		CompliancePack struct {
+			ConfigRules []aggregateCompliancePackTestRule
+		}
+	}
+	if err := json.Unmarshal([]byte(payload), &response); err != nil {
+		t.Fatalf("decode Get response %q: %v", payload, err)
+	}
+	return response.CompliancePack.ConfigRules
+}
+
+func assertAggregateCompliancePackTestRules(t *testing.T, rules []aggregateCompliancePackTestRule, expected []string) {
+	t.Helper()
+	if len(rules) != 1 {
+		t.Fatalf("expected one ConfigRules element, got %d", len(rules))
+	}
+	assert.Equal(t, "contains-tag", rules[0].ManagedRuleIdentifier)
+	actual := make([]string, 0, len(rules[0].ConfigRuleParameters))
+	for _, parameter := range rules[0].ConfigRuleParameters {
+		actual = append(actual, parameter.ParameterName+"="+parameter.ParameterValue)
+	}
+	assert.ElementsMatch(t, expected, actual)
+}
+
 // Representative ACC that does NOT create a new aggregator: it reads the
 // account's existing aggregator via the alicloud_config_aggregators data
 // source and creates a compliance pack against it. Avoids the
@@ -991,7 +1215,17 @@ func TestAccAliCloudConfigAggregateCompliancePack_basic_readonlyAggregator(t *te
 					"risk_level":                     "1",
 					"config_rules": []map[string]interface{}{
 						{
-							"managed_rule_identifier": "oss-bucket-public-read-prohibited",
+							"managed_rule_identifier": "contains-tag",
+							"config_rule_parameters": []map[string]interface{}{
+								{
+									"parameter_name":  "key",
+									"parameter_value": "example",
+								},
+								{
+									"parameter_name":  "value",
+									"parameter_value": "example",
+								},
+							},
 						},
 					},
 				}),
@@ -1002,6 +1236,46 @@ func TestAccAliCloudConfigAggregateCompliancePack_basic_readonlyAggregator(t *te
 						"description":                    name,
 						"risk_level":                     "1",
 						"config_rules.#":                 "1",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "config_rules.*.config_rule_parameters.*", map[string]string{
+						"parameter_name":  "key",
+						"parameter_value": "example",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "config_rules.*.config_rule_parameters.*", map[string]string{
+						"parameter_name":  "value",
+						"parameter_value": "example",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"config_rules": []map[string]interface{}{
+						{
+							"managed_rule_identifier": "contains-tag",
+							"config_rule_parameters": []map[string]interface{}{
+								{
+									"parameter_name":  "key",
+									"parameter_value": "example",
+								},
+								{
+									"parameter_name":  "value",
+									"parameter_value": "updated",
+								},
+							},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"config_rules.#": "1",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "config_rules.*.config_rule_parameters.*", map[string]string{
+						"parameter_name":  "key",
+						"parameter_value": "example",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "config_rules.*.config_rule_parameters.*", map[string]string{
+						"parameter_name":  "value",
+						"parameter_value": "updated",
 					}),
 				),
 			},

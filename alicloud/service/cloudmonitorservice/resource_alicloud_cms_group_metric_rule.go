@@ -509,6 +509,9 @@ func resourceAliCloudCmsGroupMetricRuleRead(d *schema.ResourceData, meta interfa
 	targetsList, err := cmsService.DescribeMetricRuleTargets(d.Id())
 	if err != nil {
 		if errs.NotFoundError(err) {
+			if err := d.Set("targets", []map[string]interface{}{}); err != nil {
+				return errs.WrapError(err)
+			}
 			return nil
 		}
 		return errs.WrapError(err)

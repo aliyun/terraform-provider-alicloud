@@ -254,6 +254,52 @@ test_package_target_selection() {
 
 }
 
+test_internal_providerlint() {
+	local temp_dir="$1"
+	local repository="$temp_dir/internal-providerlint"
+	git init -q -b master "$repository"
+	git -C "$repository" config core.hooksPath /dev/null
+	git -C "$repository" config user.name 'CI Lint Test'
+	git -C "$repository" config user.email 'ci-lint-test@example.invalid'
+	commit_file "$repository" alicloud/sdk.go 'package alicloud' base-sdk
+	local base_sha
+	base_sha="$(git -C "$repository" rev-parse HEAD)"
+	commit_file "$repository" alicloud/sdk.go $'package alicloud\n\nvar changed = true' changed-sdk
+	local head_sha
+	head_sha="$(git -C "$repository" rev-parse HEAD)"
+
+	run_lint "$repository" DIFF_BASE="$base_sha" DIFF_HEAD="$head_sha" \
+		MOCK_LINT_EXIT=0 MOCK_LINT_OUTPUT= MOCK_PROVIDERLINT_EXIT=0 MOCK_PROVIDERLINT_OUTPUT=
+	[[ "$RUN_STATUS" -eq 0 ]] || die "internal analyzers success must compose with upstream: $RUN_OUTPUT"
+	assert_not_contains "$(cat "$MOCK_ARGS_FILE")" '-S013' \
+		"upstream tfproviderlint S013 must be disabled"
+	assert_not_contains "$(cat "$MOCK_ARGS_FILE")" '-R001' \
+		"upstream tfproviderlint R001 must be disabled"
+	assert_contains "$(cat "$MOCK_PROVIDERLINT_ARGS_FILE")" './alicloud' \
+		"internal analyzers must receive package targets"
+	assert_not_contains "$(cat "$MOCK_PROVIDERLINT_ARGS_FILE")" '.go' \
+		"internal analyzers must not receive individual files"
+	[[ "$(cat "$MOCK_PROVIDERLINT_TOOLCHAIN_FILE")" == go1.26.10 ]] ||
+		die "internal analyzers must pin their package-loading toolchain"
+
+	run_lint "$repository" DIFF_BASE="$base_sha" DIFF_HEAD="$head_sha" \
+		MOCK_LINT_EXIT=0 MOCK_LINT_OUTPUT= \
+		MOCK_PROVIDERLINT_EXIT=3 MOCK_PROVIDERLINT_OUTPUT="$repository/alicloud/sdk.go:2:1: ALICLOUDS013: invalid schema"
+	[[ "$RUN_STATUS" -eq 3 ]] || die "internal analyzers diagnostics must be retained: $RUN_OUTPUT"
+	assert_contains "$RUN_OUTPUT" 'ALICLOUDS013: invalid schema' "internal analyzers diagnostic must be reported"
+
+	run_lint "$repository" DIFF_BASE="$base_sha" DIFF_HEAD="$head_sha" \
+		MOCK_LINT_EXIT=0 MOCK_LINT_OUTPUT= \
+		MOCK_PROVIDERLINT_EXIT=3 MOCK_PROVIDERLINT_OUTPUT="$repository/alicloud/unchanged.go:2:1: ALICLOUDS013: old issue"
+	[[ "$RUN_STATUS" -eq 0 ]] || die "unchanged internal analyzers diagnostics must be filtered: $RUN_OUTPUT"
+
+	run_lint "$repository" DIFF_BASE="$base_sha" DIFF_HEAD="$head_sha" \
+		MOCK_LINT_EXIT=0 MOCK_LINT_OUTPUT= MOCK_PROVIDERLINT_EXIT=1 MOCK_PROVIDERLINT_OUTPUT='package load failed'
+	[[ "$RUN_STATUS" -eq 1 ]] || die "internal analyzers loading errors must fail closed: $RUN_OUTPUT"
+	assert_contains "$RUN_OUTPUT" 'internal analyzers did not complete normally' \
+		"internal analyzers failure must explain the failed analyzer"
+}
+
 test_shallow_checkout_fails_closed() {
 	local temp_dir="$1"
 	local source_repo="$temp_dir/shallow-source"
@@ -294,6 +340,9 @@ main() {
 	MOCK_BIN="$temp_dir/mock-bin"
 	MOCK_ARGS_FILE="$temp_dir/tfproviderlint.args"
 	MOCK_TOOLCHAIN_FILE="$temp_dir/tfproviderlint.toolchain"
+	MOCK_PROVIDERLINT_ARGS_FILE="$temp_dir/providerlint.args"
+	MOCK_PROVIDERLINT_TOOLCHAIN_FILE="$temp_dir/providerlint.toolchain"
+	REAL_GO="$(command -v go)"
 	mkdir -p "$MOCK_BIN"
 	# The mock script must expand these variables when it runs, not while this
 	# test creates it.
@@ -306,10 +355,21 @@ main() {
 		'exit "${MOCK_LINT_EXIT:-0}"' \
 		>"$MOCK_BIN/tfproviderlint"
 	chmod +x "$MOCK_BIN/tfproviderlint"
-	export MOCK_BIN MOCK_ARGS_FILE MOCK_TOOLCHAIN_FILE
+	printf '%s\n' \
+		'#!/usr/bin/env bash' \
+		'if [[ "${1:-}" == "-C" && "${3:-}" == "build" && "${4:-}" == "-o" && "${6:-}" == "./scripts/providerlint" ]]; then' \
+		'  printf "%s\n" "#!/usr/bin/env bash" '\''printf "%s\\n" "$*" >"$MOCK_PROVIDERLINT_ARGS_FILE"'\'' '\''printf "%s\\n" "${GOTOOLCHAIN:-}" >"$MOCK_PROVIDERLINT_TOOLCHAIN_FILE"'\'' '\''printf "%s\\n" "${MOCK_PROVIDERLINT_OUTPUT:-}"'\'' '\''exit "${MOCK_PROVIDERLINT_EXIT:-0}"'\'' >"$5"' \
+		'  chmod +x "$5"' \
+		'  exit 0' \
+		'fi' \
+		'exec "$REAL_GO" "$@"' \
+		>"$MOCK_BIN/go"
+	chmod +x "$MOCK_BIN/go"
+	export MOCK_BIN MOCK_ARGS_FILE MOCK_TOOLCHAIN_FILE MOCK_PROVIDERLINT_ARGS_FILE MOCK_PROVIDERLINT_TOOLCHAIN_FILE REAL_GO
 
 	test_range_validation_and_literal_filtering "$temp_dir"
 	test_package_target_selection "$temp_dir"
+	test_internal_providerlint "$temp_dir"
 	test_shallow_checkout_fails_closed "$temp_dir"
 	echo "PASS: run-tflint regression tests"
 }

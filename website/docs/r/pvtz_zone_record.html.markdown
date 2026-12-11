@@ -78,8 +78,8 @@ The following arguments are supported:
 * `ttl` - (Optional, Int) The ttl of the Private Zone Record. Default to `60`.
 * `priority` - (Optional, Int) The priority of the Private Zone Record. At present, only can "MX" record support it. Valid values: `1-99`. Default to `1`.
 * `remark` - (Optional, String, Available since v1.103.2) The remark of the Private Zone Record.
-* `status` - (Optional, String, Available since v1.109.0) Resolve record status. Default Value: `ENABLE`. Value:
-  - ENABLE: enable resolution.
+* `status` - (Optional, String, Available since v1.109.0) Resolve record status. Default value: `ENABLE`. Supported values:
+  - `ENABLE`: enable resolution.
   - `DISABLE`: pause parsing.
 * `user_client_ip` - (Optional, String, Available since v1.109.0) The user client ip of the Private Zone Record.
 

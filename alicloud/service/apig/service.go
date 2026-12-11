@@ -1034,14 +1034,21 @@ func (s *Service) DescribeApigPolicy(id string) (object map[string]interface{}, 
 		return nil
 	})
 	logs.AddDebug(action, response, request)
-	if response == nil {
-		return object, errs.WrapErrorf(errs.NotFoundErr("Policy", id), errs.NotFoundMsg, response)
-	}
+	// Classify the error before the nil-response fallback: a transport or
+	// timeout failure also leaves the response nil, and treating that as
+	// absence makes Read drop a live policy from state — plan then proposes
+	// rebuilding it. Only a real absence — the documented RecordNotFound code
+	// or the generic SDK 404 detection, the same classification
+	// resource_apig_policy_attachment.go applies — returns NotFound; every
+	// other error returns as an error so the caller keeps its state.
 	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"DatabaseError.RecordNotFound"}) {
+		if errs.IsExpectedErrors(err, []string{"DatabaseError.RecordNotFound"}) || errs.NotFoundError(err) {
 			return object, errs.WrapErrorf(errs.NotFoundErr("Policy", id), errs.NotFoundMsg, response)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	if response == nil {
+		return object, errs.WrapErrorf(errs.NotFoundErr("Policy", id), errs.NotFoundMsg, response)
 	}
 	code, _ := jsonpath.Get("$.code", response)
 	if helper.InArray(fmt.Sprint(code), []string{"DatabaseError.RecordNotFound"}) {
