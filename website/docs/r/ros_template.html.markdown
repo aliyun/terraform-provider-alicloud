@@ -28,13 +28,30 @@ Basic Usage
 ```terraform
 resource "alicloud_ros_template" "example" {
   template_name = "example_value"
-  template_body = <<EOF
+  template_body = <<-EOF
     {
      "ROSTemplateFormatVersion": "2015-09-01"
     }
     EOF
 }
 
+```
+
+Rotate old template versions when the version limit is reached
+
+```terraform
+resource "alicloud_ros_template" "rotate" {
+  template_name = "tf-example-rotate"
+  template_body = <<-EOF
+    {
+     "ROSTemplateFormatVersion": "2015-09-01"
+    }
+    EOF
+  # deletes the oldest unshared versions so updates keep succeeding when the
+  # template already holds 100 versions; the default None fails with
+  # RequestLimitExceeded instead
+  rotate_strategy = "DeleteOldestNonSharedVersionWhenLimitExceeded"
+}
 ```
 
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_ros_template&spm=docs.r.ros_template.example&intl_lang=EN_US)
@@ -44,6 +61,11 @@ resource "alicloud_ros_template" "example" {
 The following arguments are supported:
 
 * `description` - (Optional, String) The description of the template. The description can be up to 256 characters in length.
+* `rotate_strategy` - (Optional, String, Available since v2.6.0) The rotation strategy of template versions. It takes effect only when the template is updated and the number of template versions reaches the upper limit. Defaults to `None`. Valid values:
+  - `None`: reports an error when the number of template versions reaches the upper limit.
+  - `DeleteOldestNonSharedVersionWhenLimitExceeded`: rotates and deletes the oldest unshared template versions when the number of template versions reaches the upper limit.
+
+  -> **NOTE:** If all template versions are shared, the rotation fails. The latest version is never rotated and deleted. This parameter is only sent in the UpdateTemplate request when you update the template and is not returned by the API and must be manually configured after import.
 * `template_body` - (Optional, String) The structure that contains the template body. The template body must be 1 to 524,288 bytes in length.  If the length of the template body is longer than required, we recommend that you add parameters to the HTTP POST request body to avoid request failures due to excessive length of URLs.  You must specify one of the TemplateBody and TemplateURL parameters, but you cannot specify both of them.
 * `template_name` - (Required, String) The name of the template. The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter.
 * `template_url` - (Optional, String) The template url.
