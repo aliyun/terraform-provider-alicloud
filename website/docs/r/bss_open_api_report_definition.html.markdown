@@ -10,7 +10,7 @@ description: |-
 
 Provides a Bss Open Api Report Definition resource, which is a bill subscription of the current account. A subscription delivers the bill files of one report type to an OSS bucket, a MaxCompute table, or by email, and the service keeps pushing the bill files every day until the subscription is removed.
 
-For information about Bss Open Api Report Definition and how to use it, see [What is ReportDefinition](https://www.alibabacloud.com/help/en/boa/latest/api-bssopenapi-2023-09-30-createreportdefinition).
+For information about Bss Open Api Report Definition and how to use it, see [What is ReportDefinition](https://www.alibabacloud.com/help/en/user-center/developer-reference/api-bssopenapi-2023-09-30-createreportdefinition).
 
 -> **NOTE:** Available since v2.5.0.
 
