@@ -10,7 +10,9 @@ import (
 // alicloud_esa_site_environment is a native Framework-style resource already
 // living in this package; it stays registered here alongside the migrated types.
 // alicloud_esa_error_pages_redirect_rule is a Framework-native resource registered
-// through Resources.
+// through Resources; alicloud_esa_error_pages_redirect_rules is its Framework-native
+// data source counterpart, registered through DataSources alongside
+// alicloud_esa_site_environments.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name: "ESA",
@@ -88,6 +90,10 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_esa_site_environments",
 				Factory:  NewSiteEnvironmentsDataSource,
+			},
+			{
+				TypeName: "alicloud_esa_error_pages_redirect_rules",
+				Factory:  NewErrorPagesRedirectRulesDataSource,
 			},
 		},
 	}
