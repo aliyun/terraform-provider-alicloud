@@ -497,14 +497,12 @@ func ResourceAliCloudRedisTairInstanceCreate(d *schema.ResourceData, meta interf
 	if v, ok := d.GetOk("connection_string_prefix"); ok {
 		request["ConnectionStringPrefix"] = v
 	}
-	wait := helper.IncrementalWait(180*time.Second, 180*time.Second)
-	internalErrRetryCount := 0
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("R-kvstore", "2015-01-01", action, query, request, true)
 		if err != nil {
-			if (helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"SocketTimeout.Exception", "InternalError"})) && internalErrRetryCount < 2 {
+			if errs.IsExpectedErrors(err, []string{"SocketTimeout.Exception", "InternalError"}) || helper.NeedRetry(err) {
 				wait()
-				internalErrRetryCount++
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
