@@ -11,6 +11,8 @@ description: |-
 
 Grants a RAM user or role access to an IMS application. The application must already be configured for on-demand assignment (`OnDemand`). See [CreateApplicationAssignment](https://www.alibabacloud.com/help/en/ram/developer-reference/api-ims-2019-08-15-createapplicationassignment) for the application prerequisite and required permissions.
 
+-> **NOTE:** Available since v2.7.0.
+
 ## Example Usage
 
 ```terraform
