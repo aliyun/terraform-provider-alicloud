@@ -108,7 +108,9 @@ data "alicloud_kvstore_zones" "default" {
   instance_charge_type = "PrePaid"
 }
 
-// PrePaid instance can not deleted and there suggests using an existing vpc and vswitch, like default vpc.
+// Terraform cannot destroy a PrePaid instance (see the NOTE at the top of this page), so payment_type and
+// period are commented out below to keep this example runnable. It suggests using an existing vpc and
+// vswitch, like default vpc.
 data "alicloud_vpcs" "default" {
   is_default = true
 }
@@ -127,9 +129,11 @@ resource "alicloud_kvstore_instance" "default" {
   instance_class    = "redis.master.large.default"
   instance_type     = "Redis"
   engine_version    = "5.0"
-  payment_type      = "PrePaid"
-  period            = "12"
-  security_ips      = ["10.23.12.24"]
+  # Uncomment the following two lines to launch a PrePaid instance. A PrePaid instance cannot be
+  # destroyed by Terraform; see the NOTE at the top of this page for how to handle it.
+  # payment_type = "PrePaid"
+  # period       = "12"
+  security_ips = ["10.23.12.24"]
   config = {
     appendonly             = "no"
     lazyfree-lazy-eviction = "no"
