@@ -24,6 +24,10 @@ const (
 	vpcConfigTypeName    = "alicloud_dlf_next_vpc_config"
 	vpcConfigTimeout     = 5 * time.Minute
 	vpcConfigReadTimeout = time.Minute
+	// vpcConfigPollInterval is the pause between the re-reads of the
+	// trusted-VPC set while waiting for a write or a removal to become
+	// visible.
+	vpcConfigPollInterval = 5 * time.Second
 )
 
 // vpcConfigVpcIdPattern matches the vpc-... identifier format the UpdateVpcConfig
@@ -79,6 +83,29 @@ func (r *vpcConfigResource) vpcConfigRemainingUntil(deadline time.Time) time.Dur
 		return 0
 	}
 	return remaining
+}
+
+// vpcConfigPollWait pauses one poll interval between the re-reads of a
+// verification loop, clamped to the remaining budget and cancelled by ctx
+// (review 266068863): a plain time.Sleep would ignore both and could sleep
+// past the deadline, turning an exhausted budget into a misleading failure
+// minutes later. A spent budget returns DeadlineExceeded instead of sleeping.
+func (r *vpcConfigResource) vpcConfigPollWait(ctx context.Context, deadline time.Time) error {
+	remaining := r.vpcConfigRemainingUntil(deadline)
+	if remaining <= 0 {
+		return context.DeadlineExceeded
+	}
+	if remaining > vpcConfigPollInterval {
+		remaining = vpcConfigPollInterval
+	}
+	timer := time.NewTimer(remaining)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
 }
 
 type vpcConfigResourceModel struct {
@@ -153,6 +180,14 @@ func (r *vpcConfigResource) Create(ctx context.Context, req resource.CreateReque
 	}
 	deadline := r.vpcConfigNow().Add(operationTimeout)
 
+	// F-01: a zero or already-exhausted budget must fail fast instead of
+	// issuing calls whose retry loops and verification windows then report
+	// the outer cancel as a business failure of the create.
+	if budgetErr := vpcConfigOperationBudgetError(ctx, r.vpcConfigRemainingUntil(deadline)); budgetErr != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s", vpcConfigTypeName), budgetErr.Error())
+		return
+	}
+
 	vpcId := vpcConfigModelString(plan.VpcId)
 	options, optionsErr := vpcConfigOptionsFromModel(ctx, plan.ExtendedOptions)
 	if optionsErr != nil {
@@ -178,11 +213,26 @@ func (r *vpcConfigResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 
+	// F-07 (formal review of review_6d4b7104bfbc3cb7b182e840ec17ac70): the
+	// pre-existence read above consumes budget, so the write needs its own
+	// guard — the same contract as the permission pre-grant guard (review
+	// 266068865). A budget spent by the read would make the service-layer
+	// guard answer DeadlineExceeded without the write ever being issued, and
+	// the fail-closed recovery below would then record plan-backed phantom
+	// state for an entry that was certainly never written.
+	if budgetErr := vpcConfigOperationBudgetError(ctx, r.vpcConfigRemainingUntil(deadline)); budgetErr != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s", vpcConfigTypeName), budgetErr.Error())
+		return
+	}
+
 	if err := r.updateVpcConfig(ctx, []interface{}{vpcConfigUpdateObject(vpcId, options)}, nil, r.vpcConfigRemainingUntil(deadline)); err != nil {
 		// The write may have taken effect even though the call reported an
 		// error (a lost response): keep the entry managed when a re-read still
 		// finds it, so a retry or refresh converges instead of orphaning it.
-		r.keepVpcConfigEntryManagedIfPresent(ctx, resp, plan, vpcId)
+		// Only a proven explicit client rejection may leave no state: every
+		// other failure keeps the write outcome unknown, and the entry stays
+		// managed (F-02).
+		r.keepVpcConfigEntryManagedOnWriteError(ctx, resp, plan, vpcId, err)
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s", vpcConfigTypeName),
 			errs.WrapErrorf(err, "trusting VPC %s", vpcId).Error(),
@@ -216,38 +266,47 @@ func (r *vpcConfigResource) Create(ctx context.Context, req resource.CreateReque
 // The entry stays managed (the next plan refreshes or updates it) instead of
 // being orphaned behind a failed create.
 func (r *vpcConfigResource) keepVpcConfigEntryManaged(ctx context.Context, resp *resource.CreateResponse, plan vpcConfigResourceModel, vpcId string) {
+	r.recordVpcConfigEntryManaged(ctx, resp, plan, vpcId)
+}
+
+// keepVpcConfigEntryManagedOnWriteError records the entry in the state when
+// the write call of a create reported an error, with the one extra rule that a
+// proven explicit client rejection is decided by a confirming re-read: the
+// server refused the request of this create, but the trusted-VPC set is
+// account/region level and shared, so the VPC may already hold an entry
+// another writer created — only a re-read that no longer sees the entry may
+// leave the create stateless (F-11, formal review of
+// review_6d4b7104bfbc3cb7b182e840ec17ac70). Every other failure (transport
+// loss, server error, throttling) leaves the outcome unknown, and an entry
+// that was committed but is not yet visible would otherwise be orphaned
+// behind the failed create (F-02: the next create is then rejected by the
+// pre-existence check with an import demand).
+func (r *vpcConfigResource) keepVpcConfigEntryManagedOnWriteError(ctx context.Context, resp *resource.CreateResponse, plan vpcConfigResourceModel, vpcId string, writeErr error) {
+	if vpcConfigExplicitClientError(writeErr) {
+		// A read failure here keeps the rejection's own error path: the read
+		// only ever adds management for an entry it can see, it never
+		// fabricates state for one it cannot.
+		if entry, err := r.findVpcConfigEntry(ctx, vpcId, vpcConfigReadTimeout); err == nil && entry != nil {
+			if model, modelErr := vpcConfigModelFromEntry(ctx, plan, vpcId, entry, plan.Timeouts); modelErr == nil {
+				resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+			}
+		}
+		return
+	}
+	r.recordVpcConfigEntryManaged(ctx, resp, plan, vpcId)
+}
+
+// recordVpcConfigEntryManaged is the shared recovery body of the two keep-*
+// helpers above (review 266068860): a re-read that still returns the entry
+// keeps it with the remote values; anything else falls back to the plan-backed
+// state, so a retry or refresh converges instead of orphaning the entry.
+func (r *vpcConfigResource) recordVpcConfigEntryManaged(ctx context.Context, resp *resource.CreateResponse, plan vpcConfigResourceModel, vpcId string) {
 	entry, err := r.findVpcConfigEntry(ctx, vpcId, vpcConfigReadTimeout)
 	if err == nil && entry != nil {
 		if model, modelErr := vpcConfigModelFromEntry(ctx, plan, vpcId, entry, plan.Timeouts); modelErr == nil {
 			resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
 			return
 		}
-	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, vpcConfigModelFromPlan(plan, vpcId))...)
-}
-
-// keepVpcConfigEntryManagedIfPresent records the entry in the state when the
-// write call of a create reported an error but a re-read still returns the
-// entry: the upsert was committed even though the client saw a failure, so the
-// entry stays managed instead of being orphaned behind the failed create. When
-// the re-read itself fails the write outcome is unknown — the entry may well be
-// committed — so the plan-backed state keeps it managed and a later refresh
-// removes it when it turns out the write never landed (Read drops the resource
-// when the entry is absent). Only a re-read that succeeds without the entry
-// writes no state, because claiming an entry the service confirms to be absent
-// would fabricate management.
-func (r *vpcConfigResource) keepVpcConfigEntryManagedIfPresent(ctx context.Context, resp *resource.CreateResponse, plan vpcConfigResourceModel, vpcId string) {
-	entry, err := r.findVpcConfigEntry(ctx, vpcId, vpcConfigReadTimeout)
-	if err != nil {
-		resp.Diagnostics.Append(resp.State.Set(ctx, vpcConfigModelFromPlan(plan, vpcId))...)
-		return
-	}
-	if entry == nil {
-		return
-	}
-	if model, modelErr := vpcConfigModelFromEntry(ctx, plan, vpcId, entry, plan.Timeouts); modelErr == nil {
-		resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
-		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, vpcConfigModelFromPlan(plan, vpcId))...)
 }
@@ -338,6 +397,39 @@ func (r *vpcConfigResource) Update(ctx context.Context, req resource.UpdateReque
 		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s", vpcConfigTypeName), optionsErr.Error())
 		return
 	}
+	stateOptions, stateOptionsErr := vpcConfigOptionsFromModel(ctx, state.ExtendedOptions)
+	if stateOptionsErr != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s", vpcConfigTypeName), stateOptionsErr.Error())
+		return
+	}
+
+	// F-03: UpdateVpcConfig replaces the entry wholesale and resets created_at
+	// on every write, so the call (and the reset) must be gated on the
+	// extended options actually changing. A timeouts-only update persists the
+	// planned timeouts locally without any remote interaction, keeping the
+	// entry — and its creation timestamp — untouched. An unknown planned map
+	// (review 266068861) must never take this fast path: it would persist an
+	// unknown value into the state and fail the post-apply consistency check.
+	// Optional non-computed attributes are defensive: they are known at apply
+	// time, so the guard only ever defers to the normal write+verify flow.
+	if !plan.ExtendedOptions.IsUnknown() && vpcConfigOptionsEqual(options, stateOptions) {
+		kept := &vpcConfigResourceModel{
+			Id:              types.StringValue(planVpcId),
+			VpcId:           plan.VpcId,
+			ExtendedOptions: plan.ExtendedOptions,
+			CreatedAt:       state.CreatedAt,
+			Timeouts:        plan.Timeouts,
+		}
+		resp.Diagnostics.Append(resp.State.Set(ctx, kept)...)
+		return
+	}
+
+	// F-01: the remaining budget must be positive before the write, same
+	// contract as the create.
+	if budgetErr := vpcConfigOperationBudgetError(ctx, r.vpcConfigRemainingUntil(deadline)); budgetErr != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s", vpcConfigTypeName), budgetErr.Error())
+		return
+	}
 
 	// UpdateVpcConfig replaces the entry's extendedOptions wholesale, so one
 	// call carries the complete desired map.
@@ -377,6 +469,14 @@ func (r *vpcConfigResource) Delete(ctx context.Context, req resource.DeleteReque
 	}
 	deadline := r.vpcConfigNow().Add(operationTimeout)
 
+	// F-01: a zero or already-exhausted budget must fail fast instead of
+	// issuing a removal whose retry loop then reads the outer cancel as a
+	// business failure of the delete.
+	if budgetErr := vpcConfigOperationBudgetError(ctx, r.vpcConfigRemainingUntil(deadline)); budgetErr != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Deleting %s", vpcConfigTypeName), budgetErr.Error())
+		return
+	}
+
 	vpcId := vpcConfigModelString(state.VpcId)
 	if vpcId == "" && !state.Id.IsNull() {
 		vpcId = state.Id.ValueString()
@@ -394,7 +494,17 @@ func (r *vpcConfigResource) Delete(ctx context.Context, req resource.DeleteReque
 		return
 	}
 
-	// Verify the entry is gone so a silent no-op delete does not read as success.
+	// Verify the entry is gone so a silent no-op delete does not read as
+	// success. F-01: the removal above already succeeded, so a budget that is
+	// spent by this point is reported as an explicit DeadlineExceeded instead
+	// of a zero-iteration loop reading as the false "still present" failure.
+	if !r.vpcConfigNow().Before(deadline) {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s", vpcConfigTypeName),
+			fmt.Errorf("verifying the removal of the trusted VPC entry of %s: %w", vpcId, context.DeadlineExceeded).Error(),
+		)
+		return
+	}
 	for r.vpcConfigNow().Before(deadline) {
 		entry, err := r.findVpcConfigEntry(ctx, vpcId, r.vpcConfigRemainingUntil(deadline))
 		if err != nil {
@@ -407,7 +517,16 @@ func (r *vpcConfigResource) Delete(ctx context.Context, req resource.DeleteReque
 		if entry == nil {
 			return
 		}
-		time.Sleep(5 * time.Second)
+		if waitErr := r.vpcConfigPollWait(ctx, deadline); waitErr != nil {
+			// The removal was accepted remotely and only the verification was
+			// interrupted: report that instead of the false "still present"
+			// verdict, so a re-run destroy reconciles (review 266068863).
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Deleting %s", vpcConfigTypeName),
+				fmt.Sprintf("verifying the removal of the trusted VPC entry of %s was interrupted before completion: %s; the removal may still be applied, retry the destroy to reconcile", vpcId, waitErr),
+			)
+			return
+		}
 	}
 	resp.Diagnostics.AddError(
 		fmt.Sprintf("Deleting %s", vpcConfigTypeName),
@@ -442,6 +561,12 @@ func (r *vpcConfigResource) findVpcConfigEntry(ctx context.Context, vpcId string
 // with exactly the desired options, so the exact wholesale-replacement state
 // is verified before state is written.
 func (r *vpcConfigResource) waitForVpcConfigEntry(ctx context.Context, vpcId string, options map[string]string, timeout time.Duration) (*vpcConfigEntry, error) {
+	// F-01: a non-positive budget is reported as an explicit DeadlineExceeded
+	// instead of running zero iterations and reading as "the write is not
+	// visible yet" — a false failure after a write that already succeeded.
+	if err := vpcConfigOperationBudgetError(ctx, timeout); err != nil {
+		return nil, fmt.Errorf("verifying the trusted VPC entry of %s: %w", vpcId, err)
+	}
 	deadline := r.vpcConfigNow().Add(timeout)
 	var last *vpcConfigEntry
 	for r.vpcConfigNow().Before(deadline) {
@@ -455,7 +580,9 @@ func (r *vpcConfigResource) waitForVpcConfigEntry(ctx context.Context, vpcId str
 			}
 			last = entry
 		}
-		time.Sleep(5 * time.Second)
+		if waitErr := r.vpcConfigPollWait(ctx, deadline); waitErr != nil {
+			return nil, fmt.Errorf("verifying the trusted VPC entry of %s was interrupted before completion: %w", vpcId, waitErr)
+		}
 	}
 	if last != nil {
 		return nil, fmt.Errorf("the trusted VPC entry of %s does not match the requested extended_options: requested %v, remote %v", vpcId, options, last.extendedOptions)
@@ -566,5 +693,56 @@ func (m vpcConfigCreatedAtResetsOnUpdate) PlanModifyString(ctx context.Context, 
 	if !req.Plan.Raw.IsNull() && !req.State.Raw.IsNull() && req.Plan.Raw.Equal(req.State.Raw) {
 		return
 	}
+	// F-03: the timestamp only resets when the extended options change, so a
+	// timeouts-only plan (options unchanged) must keep the stored value — the
+	// update path persists it locally without a remote write, and an unknown
+	// here would drift every subsequent plan. The comparison normalizes through
+	// vpcConfigOptionsFromModel/vpcConfigOptionsEqual (review 266068864): the
+	// raw types.Map.Equal treats null and {} as different, while the apply-side
+	// fast path treats them as unchanged — a mismatch here would plan an
+	// unknown created_at for a no-op update and fail the post-apply
+	// consistency check.
+	//
+	// F-01 of review_89e5540eb7cc3c3792fa62edc28987e4: the pin above may only
+	// fire when the planned extended_options are fully known.
+	// vpcConfigOptionsFromModel normalizes a wholly unknown map to nil, which
+	// would compare equal to an old null/{} and pin the stored timestamp — but
+	// apply may then resolve the map non-empty and UpdateVpcConfig resets
+	// createdAt on every write, so the promised-known plan value fails the
+	// post-apply consistency check ("was known, but now unknown"). A plan whose
+	// options are wholly or partially unknown cannot prove the options
+	// unchanged and keeps created_at unknown, mirroring the apply-side fast
+	// path's own IsUnknown guard.
+	var planOptions, stateOptions types.Map
+	optionsDiags := req.Plan.GetAttribute(ctx, path.Root("extended_options"), &planOptions)
+	optionsDiags.Append(req.State.GetAttribute(ctx, path.Root("extended_options"), &stateOptions)...)
+	planOptionsMap, planOptionsErr := vpcConfigOptionsFromModel(ctx, planOptions)
+	stateOptionsMap, stateOptionsErr := vpcConfigOptionsFromModel(ctx, stateOptions)
+	if !optionsDiags.HasError() && planOptionsErr == nil && stateOptionsErr == nil &&
+		vpcConfigOptionsFullyKnown(planOptions) && vpcConfigOptionsFullyKnown(stateOptions) &&
+		vpcConfigOptionsEqual(planOptionsMap, stateOptionsMap) {
+		resp.PlanValue = req.StateValue
+		return
+	}
 	resp.PlanValue = types.StringUnknown()
+}
+
+// vpcConfigOptionsFullyKnown reports whether an extended_options value is free
+// of unknowns: null and known maps qualify, a wholly unknown map and a map
+// with any unknown element do not (F-01 of
+// review_89e5540eb7cc3c3792fa62edc28987e4). Only a fully known plan can prove
+// the options unchanged, which is what pins the stored created_at.
+func vpcConfigOptionsFullyKnown(v types.Map) bool {
+	if v.IsNull() {
+		return true
+	}
+	if v.IsUnknown() {
+		return false
+	}
+	for _, element := range v.Elements() {
+		if element.IsUnknown() {
+			return false
+		}
+	}
+	return true
 }

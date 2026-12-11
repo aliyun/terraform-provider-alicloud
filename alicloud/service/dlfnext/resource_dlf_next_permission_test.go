@@ -2,10 +2,12 @@ package dlfnext_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -495,13 +497,45 @@ func testAccAlicloudDlfNextPermissionRemoteExpireTime(resourceId, want string) r
 		}
 		got := ""
 		if v, ok := object["expireTime"]; ok && v != nil {
-			got = fmt.Sprint(v)
+			switch value := v.(type) {
+			case string:
+				got = value
+			case float64:
+				// F-09 (formal review of review_b632a4f35a6e3296981cd831a761dfa8):
+				// the echo can arrive as a JSON number, which the plain
+				// fmt.Sprint would render in scientific notation.
+				got = strconv.FormatFloat(value, 'f', -1, 64)
+			case json.Number:
+				got = value.String()
+			default:
+				got = fmt.Sprint(v)
+			}
 		}
-		if got != want {
+		if !testAccDlfNextPermissionExpireTimeDenotes(got, want) {
 			return fmt.Errorf("remote expireTime = %q, want %q (real ListPermissions)", got, want)
 		}
 		return nil
 	}
+}
+
+// testAccDlfNextPermissionExpireTimeDenotes compares two expireTime
+// representations by the instant they denote: the same value reaches the
+// provider as an ISO 8601 string or as epoch milliseconds, and the acceptance
+// checks must not depend on which one the service echoed.
+func testAccDlfNextPermissionExpireTimeDenotes(got, want string) bool {
+	if got == want {
+		return true
+	}
+	gotTime, gotErr := time.Parse(time.RFC3339, got)
+	if gotErr != nil {
+		if ms, err := strconv.ParseInt(got, 10, 64); err == nil && len(got) == 13 {
+			gotTime = time.UnixMilli(ms).UTC()
+		} else {
+			return false
+		}
+	}
+	wantTime, wantErr := time.Parse(time.RFC3339, want)
+	return wantErr == nil && gotTime.Equal(wantTime)
 }
 
 func testAccCheckAlicloudDlfNextPermissionDestroy(s *terraform.State) error {
@@ -565,4 +599,128 @@ data "alicloud_dlf_next_permissions" "default" {
 %s
 }
 `, filterLines)
+}
+
+// TestAccAliCloudDlfNextPermission_clearContentSemantics empirically pins the
+// cloud-side semantics of clearing content fields (F-06 of formal review
+// review_b632a4f35a6e3296981cd831a761dfa8): a cleared field is expressed only
+// by omitting its key from the BatchGrant request, so whether the upsert
+// replaces the stored content or merges into it decides whether clearing ever
+// converges.
+//
+// The grant first carries expire_time, then the config drops it. expire_time
+// is the probed content field because it is the only one the cloud verifiably
+// stores on a CATALOG-level grant: an earlier probe round (ACC run on account
+// 1511928242963727) had BatchGrant reject a CATALOG grant carrying columns
+// with "columns is only stored on a 'COLUMN' permission", and the provider's
+// resource_type validator does not model COLUMN at all (OneOf "CATALOG",
+// "DATABASE", "TABLE", "FUNCTION", "VIEW"), so column-level content cannot be
+// granted through this schema and is not part of the clear contract to pin.
+//
+// Under replacement semantics (the full-object upsert the API contract
+// describes) the follow-up apply succeeds and the remote entry carries no
+// expireTime. Under merge semantics the update verification itself fails with
+// "the granted permission does not match the requested content" carrying the
+// retained remote values. Either outcome is the empirical evidence the fix is
+// decided on: replacement semantics keeps the omit-key expression, merge
+// semantics switches the request to an explicit clear. The content check below
+// additionally asserts the replacement contract against the real
+// ListPermissions answer, so the evidence lands in the run.log regardless of
+// which step surfaces it.
+func TestAccAliCloudDlfNextPermission_clearContentSemantics(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("Set TF_ACC to run this acceptance test")
+	}
+	catalogId := testAccDlfNextPermissionCatalogFixture(t)
+	principal := testAccDlfNextPermissionPrincipal(t)
+	resourceId := "alicloud_dlf_next_permission.default"
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckAlicloudDlfNextPermissionDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDlfNextPermissionConfigWithContent(catalogId, principal),
+				Check: resource.ComposeTestCheckFunc(
+					testAccAlicloudDlfNextPermissionExists(resourceId),
+					resource.TestCheckResourceAttr(resourceId, "expire_time", "2027-06-01T00:00:00Z"),
+					testAccAlicloudDlfNextPermissionRemoteContentCleared(resourceId, false),
+				),
+			},
+			{
+				// The cleared config omits every content field, so the request
+				// carries the identity only: this apply is the probe.
+				Config: testAccDlfNextPermissionConfig(catalogId, principal, ""),
+				Check: resource.ComposeTestCheckFunc(
+					testAccAlicloudDlfNextPermissionExists(resourceId),
+					testAccAlicloudDlfNextPermissionRemoteContentCleared(resourceId, true),
+				),
+			},
+		},
+	})
+}
+
+// testAccDlfNextPermissionConfigWithContent grants CATALOG-level access with
+// the expire_time the F-06 probe clears in the follow-up step.
+func testAccDlfNextPermissionConfigWithContent(catalogId, principal string) string {
+	return fmt.Sprintf(`
+resource "alicloud_dlf_next_permission" "default" {
+  catalog_id   = %q
+  principal    = %q
+  resource_type = "CATALOG"
+  access       = "SELECT"
+  expire_time  = "2027-06-01T00:00:00Z"
+}`, catalogId, principal)
+}
+
+// testAccAlicloudDlfNextPermissionRemoteContentCleared reads the remote entry
+// through the real ListPermissions API and reports its content state:
+// wantCleared=true asserts the F-06 replacement contract (no expireTime) that
+// decides whether the omit-key clear converges; a failure carries the retained
+// values, which is the merge-semantics evidence. The columns field is still
+// reported so the run.log shows what a CATALOG grant stores (nothing; the
+// cloud only stores columns on the provider-unmodeled COLUMN resource type).
+func testAccAlicloudDlfNextPermissionRemoteContentCleared(resourceId string, wantCleared bool) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("not found: %s", resourceId)
+		}
+		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		object, err := dlfnext.FindPermissionByIdentity(context.Background(), client,
+			rsField(rs.Primary.ID, 0), rsField(rs.Primary.ID, 1), rsField(rs.Primary.ID, 2), rsField(rs.Primary.ID, 3), rsField(rs.Primary.ID, 4), rsField(rs.Primary.ID, 5), rsField(rs.Primary.ID, 6), rsField(rs.Primary.ID, 7))
+		if err != nil {
+			return fmt.Errorf("listing permissions: %s", err)
+		}
+		if object == nil {
+			return fmt.Errorf("DlfNext Permission %s does not exist (real ListPermissions)", rs.Primary.ID)
+		}
+		expireTime := ""
+		if v, ok := object["expireTime"]; ok && v != nil {
+			switch value := v.(type) {
+			case string:
+				expireTime = value
+			case float64:
+				expireTime = strconv.FormatFloat(value, 'f', -1, 64)
+			case json.Number:
+				expireTime = value.String()
+			default:
+				expireTime = fmt.Sprint(v)
+			}
+		}
+		columnCount := 0
+		if columns, ok := object["columns"].(map[string]interface{}); ok {
+			if names, ok := columns["columnNames"].([]interface{}); ok {
+				columnCount = len(names)
+			}
+		}
+		cleared := expireTime == ""
+		if cleared != wantCleared {
+			return fmt.Errorf("remote content (real ListPermissions): expireTime = %q, columnNames count = %d; want cleared = %v — this is the F-06 clear/merge semantics evidence", expireTime, columnCount, wantCleared)
+		}
+		return nil
+	}
 }

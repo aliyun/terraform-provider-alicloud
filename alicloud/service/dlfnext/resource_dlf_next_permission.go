@@ -2,6 +2,7 @@ package dlfnext
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"sort"
@@ -43,6 +44,18 @@ func permissionPollWait(ctx context.Context, duration time.Duration) error {
 	case <-timer.C:
 		return nil
 	}
+}
+
+// permDeletePollWaitDuration clamps one delete-verification poll interval to
+// the remaining budget (review 266068866): the loop condition checks the
+// clock, but the wait itself must not sleep past the deadline, otherwise the
+// poll reads the expiry as a business "still present" failure.
+func (r *permissionResource) permDeletePollWaitDuration(deadline time.Time) time.Duration {
+	remaining := r.permRemainingUntil(deadline)
+	if remaining > permissionDeletePollInterval {
+		return permissionDeletePollInterval
+	}
+	return remaining
 }
 
 // permissionExpireTimePattern matches the expireTime forms the API contract
@@ -301,6 +314,15 @@ func (r *permissionResource) Create(ctx context.Context, req resource.CreateRequ
 	}
 	deadline := r.permissionNow().Add(operationTimeout)
 
+	// F-04 (formal review of review_b632a4f35a6e3296981cd831a761dfa8): a zero
+	// or already-exhausted budget must fail fast instead of issuing a
+	// pre-existence read and a grant whose retry loops then read the outer
+	// cancel as a business failure of the create.
+	if budgetErr := permissionOperationBudgetError(ctx, r.permRemainingUntil(deadline)); budgetErr != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s", permissionTypeName), budgetErr.Error())
+		return
+	}
+
 	// BatchGrant is an upsert keyed by the permission identity, so an existing
 	// identical entry must not be silently re-created; import manages it.
 	existing, findErr := r.findPermissionByIdentity(ctx, identity, deadline)
@@ -325,6 +347,17 @@ func (r *permissionResource) Create(ctx context.Context, req resource.CreateRequ
 		return
 	}
 	requestObject := permissionRequestObject(identity, content)
+
+	// Pre-grant budget self-check (review 266068865): the pre-existence read
+	// above may have consumed the whole remaining budget, in which case the
+	// service-layer guard would return DeadlineExceeded without the request
+	// ever being issued — and the fail-closed recovery below would then write
+	// phantom state for a grant that certainly did not happen. Failing here
+	// keeps the create stateless when the budget is spent.
+	if budgetErr := permissionOperationBudgetError(ctx, r.permRemainingUntil(deadline)); budgetErr != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s", permissionTypeName), budgetErr.Error())
+		return
+	}
 
 	response, err := r.grantPermissions(ctx, identity.catalogId, []interface{}{requestObject}, r.permRemainingUntil(deadline))
 	if err != nil {
@@ -549,6 +582,13 @@ func (r *permissionResource) Update(ctx context.Context, req resource.UpdateRequ
 	}
 	deadline := r.permissionNow().Add(operationTimeout)
 
+	// F-04: same fast-fail as the create — a spent budget must surface as an
+	// explicit DeadlineExceeded instead of an unbounded grant retry.
+	if budgetErr := permissionOperationBudgetError(ctx, r.permRemainingUntil(deadline)); budgetErr != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s", permissionTypeName), budgetErr.Error())
+		return
+	}
+
 	content, contentErr := permissionContentFromModel(ctx, plan)
 	if contentErr != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s", permissionTypeName), contentErr.Error())
@@ -617,6 +657,14 @@ func (r *permissionResource) Delete(ctx context.Context, req resource.DeleteRequ
 	}
 	deadline := r.permissionNow().Add(operationTimeout)
 
+	// F-04: a zero or already-exhausted budget must fail fast instead of
+	// issuing an existence read and a revoke whose retry loop then reads the
+	// outer cancel as a business failure of the delete.
+	if budgetErr := permissionOperationBudgetError(ctx, r.permRemainingUntil(deadline)); budgetErr != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Deleting %s", permissionTypeName), budgetErr.Error())
+		return
+	}
+
 	identity := permissionIdentityFromModel(state)
 	if identity.catalogId == "" && !state.Id.IsNull() {
 		parsed, parseErr := permissionIdentityFromObjectId(state.Id.ValueString())
@@ -647,6 +695,15 @@ func (r *permissionResource) Delete(ctx context.Context, req resource.DeleteRequ
 	// BatchRevoke matches entries by identity only; content fields are not
 	// part of the revoke body.
 	revokeObject := permissionRequestObject(identity, permissionContent{})
+	// Pre-revoke budget self-check (same class as the create-side guard of
+	// review 266068865): the existence read above may have spent the whole
+	// budget, and the service-layer guard would then report DeadlineExceeded
+	// without the revoke being issued. Failing here attributes the error to
+	// the caller's timeout instead of a misleading revoke failure.
+	if budgetErr := permissionOperationBudgetError(ctx, r.permRemainingUntil(deadline)); budgetErr != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Deleting %s", permissionTypeName), budgetErr.Error())
+		return
+	}
 	var revokeErr error
 	response, err := r.revokePermissions(ctx, identity.catalogId, []interface{}{revokeObject}, r.permRemainingUntil(deadline))
 	if err != nil {
@@ -665,6 +722,17 @@ func (r *permissionResource) Delete(ctx context.Context, req resource.DeleteRequ
 	// visibility delay the create path already waits out: revoking (or an
 	// external delete racing the revoke) is only complete once the entry is
 	// no longer listed.
+	// F-04: the revoke above already succeeded, so a budget that is spent by
+	// this point is reported as an explicit DeadlineExceeded instead of a
+	// zero-iteration loop reading as the false "still present" failure. A
+	// revoke that itself failed keeps its own error as the verdict.
+	if revokeErr == nil && !r.permissionNow().Before(deadline) {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s", permissionTypeName),
+			fmt.Errorf("verifying the revoke of %s: %w", identity.describe(), context.DeadlineExceeded).Error(),
+		)
+		return
+	}
 	for r.permissionNow().Before(deadline) {
 		found, findErr := r.findPermissionByIdentity(ctx, identity, deadline)
 		if findErr != nil {
@@ -680,7 +748,7 @@ func (r *permissionResource) Delete(ctx context.Context, req resource.DeleteRequ
 		if found == nil {
 			return
 		}
-		if err := permissionPollWait(ctx, permissionDeletePollInterval); err != nil {
+		if err := permissionPollWait(ctx, r.permDeletePollWaitDuration(deadline)); err != nil {
 			// The poll is bounded by the deadline, but a cancelled or timed-out
 			// apply must not keep sleeping: report the interruption so the
 			// destroy re-runs and reconciles rather than waiting out the
@@ -696,6 +764,19 @@ func (r *permissionResource) Delete(ctx context.Context, req resource.DeleteRequ
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Deleting %s", permissionTypeName),
 			errs.WrapErrorf(revokeErr, errs.DefaultErrorMsg, identity.objectId(), permissionAction(identity.catalogId, "batchrevoke"), errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+	// The loop above can exit because the budget ran out mid-verification
+	// (review 266068866): the clamp keeps the last wait within the deadline,
+	// and an expired budget must be reported as DeadlineExceeded — the revoke
+	// succeeded and only the verification was cut short — instead of the false
+	// "still present" verdict. The "still present" error below remains the
+	// defensive verdict for an entry that outlived a live verification window.
+	if !r.permissionNow().Before(deadline) {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s", permissionTypeName),
+			fmt.Errorf("verifying the revoke of %s: %w", identity.describe(), context.DeadlineExceeded).Error(),
 		)
 		return
 	}
@@ -974,7 +1055,7 @@ func permissionMaskingFromFramework(ctx context.Context, v types.Set) (map[strin
 
 func permissionContentFromObject(object map[string]interface{}) permissionContent {
 	content := permissionContent{
-		expireTime: permissionStringValue(object["expireTime"]),
+		expireTime: permissionExpireTimeValue(object["expireTime"]),
 	}
 	if columns, ok := object["columns"].(map[string]interface{}); ok {
 		content.columnNames = permissionStringSlice(columns["columnNames"])
@@ -997,6 +1078,34 @@ func permissionContentFromObject(object map[string]interface{}) permissionConten
 		content.columnMasking = m
 	}
 	return content
+}
+
+// permissionExpireTimeValue stringifies the remote expireTime echo. The API
+// contract declares expireTime a string, but the ROA client decodes the JSON
+// body with the standard library (no UseNumber), so a service that answers
+// the millisecond timestamp as a JSON number hands back a float64 — and
+// fmt.Sprint(1.762398431157e+12) produces scientific notation, a state string
+// that then fails the expire-time equality and the attribute validation.
+// F-09 (formal review of review_b632a4f35a6e3296981cd831a761dfa8): every
+// numeric representation is formatted as a fixed-point integer so both remote
+// representations normalize to the same state string.
+func permissionExpireTimeValue(v interface{}) string {
+	switch value := v.(type) {
+	case nil:
+		return ""
+	case string:
+		return value
+	case float64:
+		return strconv.FormatFloat(value, 'f', -1, 64)
+	case json.Number:
+		return value.String()
+	case int:
+		return strconv.Itoa(value)
+	case int64:
+		return strconv.FormatInt(value, 10)
+	default:
+		return permissionStringValue(v)
+	}
 }
 
 func permissionStringSlice(v interface{}) []string {
@@ -1238,6 +1347,14 @@ func permissionConfiguredString(configured types.String, value string) types.Str
 // list stays an empty list instead of flipping to null. A configured null
 // with a non-empty remote list is the import path, where the remote values
 // must reach the state instead of being dropped.
+//
+// F-02 (formal review of review_b632a4f35a6e3296981cd831a761dfa8): the
+// validation treats the list as a set (order-insensitive), but the state used
+// to mirror the remote echo in the service's own order — a re-ordered echo
+// then read as a permanent diff on every plan. The configured order is the
+// authoritative one: the values the configuration lists keep their order, and
+// values that only the remote carries (the import path, or a merge the next
+// plan will expose) are appended sorted for determinism.
 func frameworkPermissionConfiguredStringList(ctx context.Context, configured types.List, remote []string) (types.List, diag.Diagnostics) {
 	if configured.IsNull() || configured.IsUnknown() {
 		if len(remote) == 0 {
@@ -1245,10 +1362,37 @@ func frameworkPermissionConfiguredStringList(ctx context.Context, configured typ
 		}
 		return types.ListValueFrom(ctx, types.StringType, remote)
 	}
-	values := remote
-	if values == nil {
-		values = []string{}
+	var configuredValues []string
+	if diags := configured.ElementsAs(ctx, &configuredValues, false); diags.HasError() {
+		return types.ListNull(types.StringType), diags
 	}
+	// Multiset counting (review 266068867): a set intersection would collapse
+	// duplicated remote echoes, so a configured ["a","a"] against a remote
+	// echo ["a","a"] would produce ["a"] and fail the post-apply consistency
+	// check. Counting occurrences keeps each configured copy matched to one
+	// remote copy. F-09 (formal review of
+	// review_6d4b7104bfbc3cb7b182e840ec17ac70): the schema no longer rejects
+	// duplicate configurations, so this multiset path covers genuine
+	// duplicated plans as well as duplicated remote echoes.
+	remoteCounts := make(map[string]int, len(remote))
+	for _, value := range remote {
+		remoteCounts[value]++
+	}
+	values := make([]string, 0, len(configuredValues)+len(remote))
+	for _, value := range configuredValues {
+		if remoteCounts[value] > 0 {
+			values = append(values, value)
+			remoteCounts[value]--
+		}
+	}
+	extras := make([]string, 0)
+	for value, count := range remoteCounts {
+		for i := 0; i < count; i++ {
+			extras = append(extras, value)
+		}
+	}
+	sort.Strings(extras)
+	values = append(values, extras...)
 	return types.ListValueFrom(ctx, types.StringType, values)
 }
 

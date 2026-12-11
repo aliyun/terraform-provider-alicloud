@@ -38,6 +38,13 @@ type permissionPermissionLister func(resourceType, pageToken string, maxResults 
 // type. Server-side filters beyond the required resourceType are applied by
 // the caller (ListPermissions filtering is not relied upon for identity).
 func (s *permissionService) ListPermissionsWithTimeout(ctx context.Context, catalogId string, resourceType string, pageToken string, maxResults int, timeout time.Duration) (objects []interface{}, nextToken string, err error) {
+	// A non-positive budget must fail fast (R-ERR-03, formal review F-04 of
+	// review_b632a4f35a6e3296981cd831a761dfa8): RetryWithPolicy installs no
+	// deadline for timeout<=0, so the list would retry without bound and the
+	// caller would read the outer cancel as its own failure.
+	if err := permissionOperationBudgetError(ctx, timeout); err != nil {
+		return objects, nextToken, err
+	}
 	client := s.client
 	action := permissionAction(catalogId, "list")
 	request := make(map[string]interface{})
@@ -110,6 +117,11 @@ func (s *permissionService) BatchRevokePermissionsWithTimeout(ctx context.Contex
 }
 
 func (s *permissionService) postPermissionBatch(ctx context.Context, catalogId string, suffix string, permissions []interface{}, timeout time.Duration) (map[string]interface{}, error) {
+	// Same fast-fail as the list (F-04): a non-positive budget must surface as
+	// DeadlineExceeded instead of an unbounded write retry.
+	if err := permissionOperationBudgetError(ctx, timeout); err != nil {
+		return nil, err
+	}
 	client := s.client
 	action := permissionAction(catalogId, suffix)
 	request := map[string]interface{}{
@@ -176,23 +188,69 @@ var permissionCatalogAbsentSignatures = []string{
 	"has already been deleted",
 }
 
+// permissionOperationBudgetError guards an API call behind a timeout budget
+// (the same contract as catalogOperationBudgetError and
+// vpcConfigOperationBudgetError, formal review F-04 of
+// review_b632a4f35a6e3296981cd831a761dfa8): a budget that is already spent
+// returns DeadlineExceeded before any request, so an exhausted or zero
+// operation timeout cannot silently degrade into an unbounded retry (the
+// retry policy has unlimited throttling retries, which the installed deadline
+// is what bounds) or a zero-iteration verification that reads as a business
+// failure.
+func permissionOperationBudgetError(ctx context.Context, timeout time.Duration) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if timeout <= 0 {
+		return context.DeadlineExceeded
+	}
+	return nil
+}
+
+// permissionCatalogAbsentMessage reports whether the error text carries one of
+// the catalog-absent signatures.
+func permissionCatalogAbsentMessage(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	for _, signature := range permissionCatalogAbsentSignatures {
+		if strings.Contains(msg, signature) {
+			return true
+		}
+	}
+	return false
+}
+
 // isPermissionCatalogAbsentError matches the responses that prove the
 // permission's catalog no longer resolves for this account. DlfNext reports
 // these conditions as a plain 403 without a dedicated error code, so the
 // message match stays necessary, but it is anchored to the structured SDK
-// error (a typed not-found, or an HTTP 403/404 answer) so an unrelated
-// client error carrying similar text -- e.g. an account-level 403 without
-// DlfNext privilege -- cannot remove a live permission from the state.
+// error (an HTTP 403/404 answer) so an unrelated client error carrying
+// similar text -- e.g. an account-level 403 without DlfNext privilege --
+// cannot remove a live permission from the state.
+// The typed not-found check runs per layer while the ComplexError chain is
+// unwrapped manually (ComplexError does not implement Unwrap), and it is
+// signature-gated like the status branch: the DlfNext APIs never answer a
+// typed 404 for a catalog that no longer resolves (they answer the 403s the
+// signatures describe), so an unrelated typed 404 -- a wrong path, a gateway
+// answer, a 2xx body carrying the literal code "404" which IsTypedNotFound
+// also honors -- must not remove a live permission from the state (F-05,
+// formal review of review_6d4b7104bfbc3cb7b182e840ec17ac70). Only the
+// provider's own not-found path (IsProviderNotFound, a ComplexError built
+// with NotFoundMsg) is accepted without a message: it is itself the proof of
+// absence.
 func isPermissionCatalogAbsentError(err error) bool {
 	if err == nil {
 		return false
 	}
-	if errs.IsProviderNotFound(err) || errs.IsTypedNotFound(err) {
-		return true
-	}
-	// Walk the ComplexError chain down to the SDK error, mirroring the
-	// catalog batch's IsCatalogNotFoundError.
 	for err != nil {
+		if errs.IsProviderNotFound(err) {
+			return true
+		}
+		if errs.IsTypedNotFound(err) && permissionCatalogAbsentMessage(err) {
+			return true
+		}
 		if e, ok := err.(*errs.ComplexError); ok {
 			err = e.Cause
 			continue
@@ -200,11 +258,8 @@ func isPermissionCatalogAbsentError(err error) bool {
 		if e, ok := err.(*tea.SDKError); ok {
 			switch tea.IntValue(e.StatusCode) {
 			case 403, 404:
-				msg := strings.ToLower(err.Error())
-				for _, signature := range permissionCatalogAbsentSignatures {
-					if strings.Contains(msg, signature) {
-						return true
-					}
+				if permissionCatalogAbsentMessage(err) {
+					return true
 				}
 			}
 		}
