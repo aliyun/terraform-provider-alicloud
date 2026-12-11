@@ -247,6 +247,95 @@ test_write_path_retry_with_ctx_guard_or_read_path_is_accepted() {
 $guard_output"
 }
 
+test_legacy_retry_loop_is_rejected() {
+	local repository="$1/legacy-retry-retry"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/service.go \
+		$'package adb\n\nfunc existing() {}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	commit_file "$repository" alicloud/service/adb/resource_legacy.go \
+		$'package adb\n\nfunc create() {\n\terr := retry.Retry(time.Minute, func() *retry.RetryError {\n\t\t_, callErr := client.RpcPost("adb", "2021-12-01", "Create", nil, req, false)\n\t\tif callErr != nil {\n\t\t\treturn retry.RetryableError(callErr)\n\t\t}\n\t\treturn nil\n\t})\n\t_ = err\n}' "head"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	if run_guard "$repository" "$base" "$head"; then
+		die "new retry.Retry loop should be rejected
+$guard_output"
+	fi
+	assert_output_contains "resource_legacy.go:4: legacy retry loop: retry.Retry(...)"
+}
+
+test_untouched_legacy_retry_loop_is_accepted() {
+	local repository="$1/legacy-retry-untouched"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/service_legacy.go \
+		$'package adb\n\nfunc legacy() {\n\t_ = retry.Retry(time.Minute, func() *retry.RetryError {\n\t\treturn nil\n\t})\n}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	commit_file "$repository" alicloud/service/adb/service_legacy.go \
+		$'package adb\n\nfunc legacy() {\n\t_ = retry.Retry(time.Minute, func() *retry.RetryError {\n\t\treturn nil\n\t})\n}\n\nfunc fixed() error {\n\treturn helper.Retry(context.Background(), time.Minute, helper.DefaultWritePolicy(), func() error {\n\t\treturn nil\n\t})\n}' "head"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	run_guard "$repository" "$base" "$head" ||
+		die "untouched retry.Retry and new helper.Retry should be accepted
+$guard_output"
+}
+
+test_multiline_rpc_auto_retry_is_rejected() {
+	local repository="$1/multiline-rpc"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/service.go \
+		$'package adb\n\nfunc existing() {}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	commit_file "$repository" alicloud/service/adb/resource_multiline.go \
+		$'package adb\n\nfunc create() {\n\tresponse, err := client.RpcPost(\n\t\t"adb",\n\t\t"2021-12-01",\n\t\t"Create",\n\t\tnil,\n\t\trequest,\n\t\ttrue,\n\t)\n\t_, _ = response, err\n}' "head"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	if run_guard "$repository" "$base" "$head"; then
+		die "multi-line RpcPost(..., true) should be rejected
+$guard_output"
+	fi
+	assert_output_contains "resource_multiline.go:4: SDK double-retry enabled: RpcPost(..., true)"
+}
+
+test_multiline_rpc_no_retry_is_accepted() {
+	local repository="$1/multiline-rpc-ok"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/service.go \
+		$'package adb\n\nfunc existing() {}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	commit_file "$repository" alicloud/service/adb/resource_multiline_ok.go \
+		$'package adb\n\nfunc create() {\n\tresponse, err := client.RpcPost(\n\t\t"adb",\n\t\t"2021-12-01",\n\t\t"Create",\n\t\tnil,\n\t\trequest,\n\t\tfalse,\n\t)\n\t_, _ = response, err\n}' "head"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	run_guard "$repository" "$base" "$head" ||
+		die "multi-line RpcPost with autoRetry=false should be accepted
+$guard_output"
+}
+
+test_ignored_retry_loop_is_accepted() {
+	local repository="$1/legacy-retry-ignore"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/service.go \
+		$'package adb\n\nfunc existing() {}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	commit_file "$repository" alicloud/service/adb/resource_ignored.go \
+		$'package adb\n\nfunc create() {\n\t_ = retry.Retry(time.Minute, func() *retry.RetryError { // retry-guard:ignore mechanical move of a legacy state wait\n\t\treturn nil\n\t})\n}' "head"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	run_guard "$repository" "$base" "$head" ||
+		die "audited retry.Retry ignore should be accepted
+$guard_output"
+}
+
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 
@@ -259,5 +348,10 @@ test_permission_codes_in_notfound_checks_are_rejected "$tmp_dir"
 test_permission_codes_outside_notfound_and_ignored_are_accepted "$tmp_dir"
 test_write_path_retry_without_ctx_guard_is_rejected "$tmp_dir"
 test_write_path_retry_with_ctx_guard_or_read_path_is_accepted "$tmp_dir"
+test_legacy_retry_loop_is_rejected "$tmp_dir"
+test_untouched_legacy_retry_loop_is_accepted "$tmp_dir"
+test_multiline_rpc_auto_retry_is_rejected "$tmp_dir"
+test_multiline_rpc_no_retry_is_accepted "$tmp_dir"
+test_ignored_retry_loop_is_accepted "$tmp_dir"
 
 echo "retry-policy-guard tests: all passed"

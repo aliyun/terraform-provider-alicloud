@@ -1067,6 +1067,7 @@ func (s *Service) RefreshEndpointConfig(d *schema.ResourceData) error {
 }
 
 // lintignore: R001
+// lintignore: ALICLOUDR001
 func (s *Service) RefreshParameters(d *schema.ResourceData) error {
 	var param []map[string]interface{}
 	documented, ok := d.GetOk("parameters")

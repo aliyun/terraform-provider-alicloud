@@ -1,3 +1,50 @@
+## 2.6.0 (December 11, 2026)
+
+FEATURES:
+
+- **New Resource:** `alicloud_apig_consumer_group`
+- **New Resource:** `alicloud_apig_policy_attachment`
+- **New Resource:** `alicloud_cloud_firewall_asset`
+- **New Resource:** `alicloud_cloud_firewall_explicit_proxy_config`
+- **New Resource:** `alicloud_cms_contact_group`
+- **New Resource:** `alicloud_ecs_plan_maintenance_window`
+- **New Resource:** `alicloud_emr_serverless_spark_workspace`
+- **New Resource:** `alicloud_polardb_search`
+- **New Resource:** `alicloud_rds_db_instance_security_group_rule`
+- **New Resource:** `alicloud_rds_postgres_extensions`
+- **New Resource:** `alicloud_redis_tair_ai_gateway_instance`
+- **New Data Source:** `alicloud_apig_consumer_groups`
+- **New Data Source:** `alicloud_apig_policy_attachments`
+- **New Data Source:** `alicloud_bailian_models`
+- **New Data Source:** `alicloud_bailian_workspaces`
+- **New Data Source:** `alicloud_cloud_firewall_explicit_proxy_configs`
+- **New Data Source:** `alicloud_cms_contact_groups`
+- **New Data Source:** `alicloud_ecs_plan_maintenance_windows`
+- **New Data Source:** `alicloud_emr_serverless_spark_workspaces`
+- **New Data Source:** `alicloud_polardb_search`
+- **New Data Source:** `alicloud_rds_db_instance_security_group_rules`
+- **New Data Source:** `alicloud_rds_postgres_extensions`
+- **New Data Source:** `alicloud_realtime_compute_policies`
+- **New Data Source:** `alicloud_redis_tair_ai_gateway_instances`
+- **New List Resource:** `alicloud_cs_kubernetes_addon`
+- **New List Resource:** `alicloud_ecs_key_pair`
+
+ENHANCEMENTS:
+
+- Support the sa-east-1, eu-west-2 and eu-west-3 regions in provider region validation.
+- Honor configured endpoints for OTS OpenAPI and data requests.
+- Renew Container Registry Enterprise Edition subscriptions in place.
+- Allow clearing the password from AMQP static account state and accept UDP in Cloud Firewall control policy queries.
+
+BUG FIXES:
+
+- Shorten the initial wait and remove the two-retry cap for transient errors during Redis Tair instance creation. Retry KVStore instance operations on socket timeouts.
+- Retry RocketMQ whitelist update conflicts and Resource Manager resource group deletion conflicts.
+- Wait for the vSwitch to become available when binding or unbinding a route table.
+- Clear stale CMS metric rule targets and serialize multi-parameter Config rules in aggregate compliance packs correctly.
+- Preserve the default update policy on PolarDB cluster import and skip Elasticsearch admin password updates when no password source is configured.
+- Handle malformed modules.json entries during provider module address lookup.
+
 ## 2.5.0 (December 4, 2026)
 
 FEATURES:

@@ -8,14 +8,19 @@ YELLOW='\033[1;33m'
 NC='\033[0m'
 
 LINT_PATHSPEC=':(glob)alicloud/**/*.go'
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SOURCE_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+# Building with an older Go alone is not enough: tfproviderlint v0.31.0 cannot
+# load Go 1.27 types, so every Go invocation below must see the same pin.
+PINNED_TOOLCHAIN='go1.26.10'
 
 ANALYZERS=(
 	-AT001
 	-AT001.ignored-filename-prefixes data_source_alicloud_
 	-AT005 -AT006 -AT007
-	-R001 -R002 -R003 -R004 -R006
+	-R002 -R003 -R004 -R006
 	-S001 -S002 -S003 -S004 -S005 -S006 -S007 -S008 -S009 -S010
-	-S011 -S012 -S013 -S014 -S015 -S016 -S017 -S018 -S019 -S020
+	-S011 -S012 -S014 -S015 -S016 -S017 -S018 -S019 -S020
 	-S021 -S022 -S023 -S024 -S025 -S026 -S027 -S028 -S029 -S030
 	-S031 -S032 -S033
 )
@@ -121,36 +126,74 @@ fail_with_output() {
 }
 
 run_lint() {
-	echo -e "==> ${GREEN}Checking source code against tfproviderlint...${NC}"
+	echo -e "==> ${GREEN}Checking source code against tfproviderlint and internal analyzers...${NC}"
 
 	printf 'Lint target: %s\n' "${LINT_TARGETS[@]:1}"
 	local started=$SECONDS
-	local full_output=''
+	local repo_root
+	repo_root="$(git rev-parse --show-toplevel)"
+
+	local internal_binary
+	internal_binary="$(mktemp "${TMPDIR:-/tmp}/providerlint.XXXXXX")"
+	# Expand the path now: the local variable is out of scope when the EXIT
+	# trap runs, and CI timeouts can interrupt the script before the cleanup
+	# lines below are reached.
+	trap "rm -f '$internal_binary'" EXIT
+	local internal_output=''
+	local internal_exit=0
+	internal_output="$(GOTOOLCHAIN="$PINNED_TOOLCHAIN" go -C "$SOURCE_ROOT" build -o "$internal_binary" ./scripts/providerlint 2>&1)" ||
+		internal_exit=$?
+	if [[ "$internal_exit" -ne 0 ]]; then
+		fail_with_output \
+			"internal analyzers did not build normally (exit ${internal_exit}):" \
+			"$internal_output"
+		return "$internal_exit"
+	fi
+	internal_output="$(
+		cd "$repo_root"
+		GOTOOLCHAIN="$PINNED_TOOLCHAIN" "$internal_binary" "${LINT_TARGETS[@]:1}" 2>&1
+	)" || internal_exit=$?
+	printf 'internal analyzers finished (exit %s).\n' "$internal_exit"
+	if [[ "$internal_exit" -ne 0 && "$internal_exit" -ne 3 ]]; then
+		fail_with_output \
+			"internal analyzers did not complete normally (exit ${internal_exit}):" \
+			"$internal_output"
+		return "$internal_exit"
+	fi
+
+	local upstream_output=''
+	local upstream_exit=0
+	upstream_output="$(GOTOOLCHAIN="$PINNED_TOOLCHAIN" tfproviderlint "${ANALYZERS[@]}" "${LINT_TARGETS[@]:1}" 2>&1)" ||
+		upstream_exit=$?
+
+	printf 'tfproviderlint finished in %s seconds (exit %s).\n' "$((SECONDS - started))" "$upstream_exit"
+
+	# golang.org/x/tools/go/analysis uses exit 3 for completed analysis with
+	# diagnostics and exit 1 for package loading or analyzer failures. Only a
+	# completed diagnostics result is safe to scope to the files in this PR.
+	if [[ "$upstream_exit" -ne 0 && "$upstream_exit" -ne 3 ]]; then
+		fail_with_output \
+			"tfproviderlint did not complete normally (exit ${upstream_exit}):" \
+			"$upstream_output"
+		return "$upstream_exit"
+	fi
+
+	local full_output="$internal_output"
+	if [[ -n "$upstream_output" ]]; then
+		if [[ -n "$full_output" ]]; then
+			full_output+=$'\n'
+		fi
+		full_output+="$upstream_output"
+	fi
 	local lint_exit=0
-	# tfproviderlint v0.31.0 cannot load Go 1.27 types. Pin the loader's Go
-	# subprocesses too; building the binary with an older Go alone is not enough.
-	full_output="$(GOTOOLCHAIN=go1.26.10 tfproviderlint "${ANALYZERS[@]}" "${LINT_TARGETS[@]:1}" 2>&1)" ||
-		lint_exit=$?
-
-	printf 'tfproviderlint finished in %s seconds (exit %s).\n' "$((SECONDS - started))" "$lint_exit"
-
+	if [[ "$internal_exit" -eq 3 || "$upstream_exit" -eq 3 ]]; then
+		lint_exit=3
+	fi
 	if [[ "$lint_exit" -eq 0 ]]; then
 		echo -e "${GREEN}tfproviderlint: No issues found.${NC}"
 		return 0
 	fi
 
-	# golang.org/x/tools/go/analysis uses exit 3 for completed analysis with
-	# diagnostics and exit 1 for package loading or analyzer failures. Only a
-	# completed diagnostics result is safe to scope to the files in this PR.
-	if [[ "$lint_exit" -ne 3 ]]; then
-		fail_with_output \
-			"tfproviderlint did not complete normally (exit ${lint_exit}):" \
-			"$full_output"
-		return "$lint_exit"
-	fi
-
-	local repo_root
-	repo_root="$(git rev-parse --show-toplevel)"
 	local line diagnostic_path
 	local finding_count=0
 	local filtered_output=''
@@ -177,7 +220,7 @@ run_lint() {
 
 	if [[ "$finding_count" -eq 0 ]]; then
 		fail_with_output \
-			"tfproviderlint returned diagnostics status but no analyzable findings:" \
+			"lint returned diagnostics status but no analyzable findings:" \
 			"$full_output"
 		return "$lint_exit"
 	fi

@@ -3,9 +3,11 @@
 # Guard the retry-policy and error-classification boundary on master: newly
 # added production Go code under alicloud/ must use helper.RetryWithPolicy
 # with SDK autoRetry disabled instead of introducing legacy unbounded 5xx
-# retries or double-layer retries, must not mix 403/permission-denied codes
-# into NotFound checks, and must guard write-path RetryWithPolicy calls
-# against pre-cancelled contexts.
+# retries or double-layer retries, must not introduce retry.Retry loops,
+# must not mix 403/permission-denied codes into NotFound checks, and must
+# guard write-path RetryWithPolicy calls against pre-cancelled contexts.
+# autoRetry=true is detected on the full call expression, so a call split
+# across lines is judged by its final boolean argument.
 #
 # The check inspects only lines ADDED by the change range (matching
 # scripts/ci/test-framework-guard.sh), so untouched legacy code remains
@@ -123,22 +125,8 @@ check_file() {
 		fi
 
 		# R2: SDK autoRetry=true on RPC/ROA/Do calls causes double-layer retry amplification.
-		if grep -Eq '\.RpcPost[[:space:]]*\([^)]*,[[:space:]]*true[[:space:]]*\)' <<<"$code_text"; then
-			emit_violation "$file" "$lineno" \
-				"SDK double-retry enabled: RpcPost(..., true) -> pass autoRetry=false and wrap with helper.RetryWithPolicy"
-		fi
-		if grep -Eq '\.RpcPostWithEndpoint[[:space:]]*\([^)]*,[[:space:]]*true[[:space:]]*,' <<<"$code_text"; then
-			emit_violation "$file" "$lineno" \
-				"SDK double-retry enabled: RpcPostWithEndpoint(..., true, ...) -> pass autoRetry=false and wrap with helper.RetryWithPolicy"
-		fi
-		if grep -Eq '\.Roa(Post|Put|Delete|Patch)(WithApiName)?[[:space:]]*\([^)]*,[[:space:]]*true[[:space:]]*\)' <<<"$code_text"; then
-			emit_violation "$file" "$lineno" \
-				"SDK double-retry enabled: Roa*(..., true) -> pass autoRetry=false and wrap with helper.RetryWithPolicy"
-		fi
-		if grep -Eq '\.Do[[:space:]]*\([^)]*,[[:space:]]*true[[:space:]]*\)' <<<"$code_text"; then
-			emit_violation "$file" "$lineno" \
-				"SDK double-retry enabled: Do(..., true) -> pass autoRetry=false and wrap with helper.RetryWithPolicy"
-		fi
+		# Checked in the Python pass below, which resolves multi-line calls; a
+		# per-line regex misses `RpcPost(` ... `true` split across lines.
 
 		# R3: GET helpers that hardcode SDK autoRetry=true.
 		if grep -Eq '\.RpcGet[[:space:]]*\(' <<<"$code_text"; then
@@ -599,6 +587,53 @@ for lineno in sorted(added_linenos):
                 "check if err := ctx.Err(); err != nil before calling or inside the closure "
                 "(or use *WithContext) to prevent sending a write on a pre-cancelled context"
             )
+
+# --- R2: SDK autoRetry=true including calls split across lines ---
+RPC_TRUE_CALL_RE = re.compile(
+    r"\.(RpcPostWithEndpoint|RpcPost|RoaPostWithApiName|RoaPutWithApiName|RoaDeleteWithApiName|"
+    r"RoaPatchWithApiName|RoaPost|RoaPut|RoaDelete|RoaPatch|Do)\s*\("
+)
+RPC_TRUE_MESSAGES = {
+    "RpcPost": "SDK double-retry enabled: RpcPost(..., true) -> pass autoRetry=false and wrap with helper.RetryWithPolicy",
+    "RpcPostWithEndpoint": "SDK double-retry enabled: RpcPostWithEndpoint(..., true, ...) -> pass autoRetry=false and wrap with helper.RetryWithPolicy",
+    "Do": "SDK double-retry enabled: Do(..., true) -> pass autoRetry=false and wrap with helper.RetryWithPolicy",
+}
+RPC_TRUE_DEFAULT_MESSAGE = "SDK double-retry enabled: Roa*(..., true) -> pass autoRetry=false and wrap with helper.RetryWithPolicy"
+
+reported_true_calls = set()
+for match in RPC_TRUE_CALL_RE.finditer(struct_src):
+    open_paren = struct_src.find("(", match.start())
+    close_paren = find_matching(struct_src, open_paren, "(", ")")
+    if close_paren == -1:
+        continue
+    start_line = offset_to_line(match.start())
+    end_line = offset_to_line(close_paren)
+    if not any(lineno in added_linenos for lineno in range(start_line, end_line + 1)):
+        continue
+    if has_ignore(start_line):
+        continue
+    call_code = code_src[open_paren + 1 : close_paren]
+    call_struct = struct_src[open_paren + 1 : close_paren]
+    args = split_top_level_args(call_code, call_struct)
+    if not args:
+        continue
+    name = match.group(1)
+    auto_retry = args[-2].strip() if name == "RpcPostWithEndpoint" and len(args) >= 2 else args[-1].strip()
+    if auto_retry != "true" or start_line in reported_true_calls:
+        continue
+    reported_true_calls.add(start_line)
+    print(f"{start_line}\t{RPC_TRUE_MESSAGES.get(name, RPC_TRUE_DEFAULT_MESSAGE)}")
+
+# --- R6: new legacy retry.Retry loops (R5.8 unified executor) ---
+LEGACY_RETRY_RE = re.compile(r"(?<![A-Za-z0-9_.])retry\.Retry(?:Context)?\s*\(")
+for lineno in sorted(added_linenos):
+    if has_ignore(lineno) or lineno < 1 or lineno > len(code_lines):
+        continue
+    if LEGACY_RETRY_RE.search(code_lines[lineno - 1]):
+        print(
+            f"{lineno}\tlegacy retry loop: retry.Retry(...) -> use helper.RetryWithPolicy "
+            "(helper.Retry for no-value calls) or add // retry-guard:ignore <reason> for an audited exception"
+        )
 PY
 	if [[ -s "$py_out" ]]; then
 		while IFS=$'\t' read -r py_lineno py_msg; do

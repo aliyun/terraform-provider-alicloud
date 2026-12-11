@@ -166,6 +166,39 @@ func TestImportProviderReferenceRejectsUnrepresentableBindings(t *testing.T) {
 	}
 }
 
+// The default binding must not emit an import provider argument: Terraform
+// resolves it implicitly, and once -generate-config-out has written the
+// imported resource blocks the import blocks no longer generate
+// configuration, so the argument is rejected by the plan retry that runs
+// after import-patch (the documented-manual-import recovery).
+func TestDefaultBindingOmitsImportProviderArgument(t *testing.T) {
+	dir := t.TempDir()
+	state := `{"resources":[
+{"mode":"managed","type":"alicloud_test","name":"default","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"id":"root"}}]}
+]}`
+	if err := os.WriteFile(filepath.Join(dir, "terraform.tfstate"), []byte(state), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := generateImportConfigWithCapabilities(dir, dir, map[string]bool{"alicloud_test": true}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "import.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, diags := hclsyntax.ParseConfig(got, "import.tf", hcl.InitialPos)
+	if diags.HasErrors() {
+		t.Fatal(diags.Error())
+	}
+	blocks := parsed.Body.(*hclsyntax.Body).Blocks
+	if len(blocks) != 1 {
+		t.Fatalf("expected one import: %s", got)
+	}
+	if attr := blocks[0].Body.Attributes["provider"]; attr != nil {
+		t.Fatalf("default binding must not emit an import provider argument: %s", got)
+	}
+}
+
 func TestParseDocumentedManualImportFields(t *testing.T) {
 	md := `
 # alicloud_apig_gateway
@@ -339,9 +372,12 @@ func TestRealDocsDeclareApigGatewayAndPolicyOverrides(t *testing.T) {
 	if len(gw) != 1 || gw[0] != "zone_config" {
 		t.Fatalf("expected alicloud_apig_gateway override [zone_config], got %v", gw)
 	}
+	// alicloud_apig_policy declares the manual-import note on its attach
+	// fields, but those fields are Optional here, so only Required fields
+	// with the note are collected and policy resolves no overrides.
 	pol := documentedManualImportFields(docsDir, "alicloud_apig_policy")
-	if len(pol) != 2 || pol[0] != "attach_resource_ids" || pol[1] != "attach_resource_type" {
-		t.Fatalf("expected alicloud_apig_policy overrides [attach_resource_ids attach_resource_type], got %v", pol)
+	if len(pol) != 0 {
+		t.Fatalf("expected no alicloud_apig_policy overrides (attach fields are Optional), got %v", pol)
 	}
 }
 

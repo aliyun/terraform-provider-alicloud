@@ -1,6 +1,7 @@
 package config
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
@@ -108,6 +109,29 @@ func ResourceAggregateCompliancePack() *schema.Resource {
 	}
 }
 
+// buildConfigRuleParametersMaps builds one request map per configured parameter.
+// A map must be allocated per element: sharing one instance across the loop
+// made every ConfigRuleParameters entry alias the last parameter after
+// serialization.
+func buildConfigRuleParametersMaps(configRuleParameters *schema.Set) []map[string]interface{} {
+	configRuleParametersMaps := make([]map[string]interface{}, 0)
+	for _, configRuleParametersList := range configRuleParameters.List() {
+		configRuleParametersArg := configRuleParametersList.(map[string]interface{})
+		configRuleParametersMap := map[string]interface{}{}
+
+		if parameterName, ok := configRuleParametersArg["parameter_name"]; ok {
+			configRuleParametersMap["ParameterName"] = parameterName
+		}
+
+		if parameterValue, ok := configRuleParametersArg["parameter_value"]; ok {
+			configRuleParametersMap["ParameterValue"] = parameterValue
+		}
+
+		configRuleParametersMaps = append(configRuleParametersMaps, configRuleParametersMap)
+	}
+	return configRuleParametersMaps
+}
+
 func ResourceAggregateCompliancePackCreate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	configService := NewConfigService(client)
@@ -147,24 +171,7 @@ func ResourceAggregateCompliancePackCreate(d *schema.ResourceData, meta interfac
 				configRulesMap["ManagedRuleIdentifier"] = configRulesArg["managed_rule_identifier"]
 
 				if configRuleParameters, ok := configRulesArg["config_rule_parameters"]; ok {
-					configRuleParametersMaps := make([]map[string]interface{}, 0)
-					configRuleParametersMap := map[string]interface{}{}
-
-					for _, configRuleParametersList := range configRuleParameters.(*schema.Set).List() {
-						configRuleParametersArg := configRuleParametersList.(map[string]interface{})
-
-						if parameterName, ok := configRuleParametersArg["parameter_name"]; ok {
-							configRuleParametersMap["ParameterName"] = parameterName
-						}
-
-						if parameterValue, ok := configRuleParametersArg["parameter_value"]; ok {
-							configRuleParametersMap["ParameterValue"] = parameterValue
-						}
-
-						configRuleParametersMaps = append(configRuleParametersMaps, configRuleParametersMap)
-					}
-
-					configRulesMap["ConfigRuleParameters"] = configRuleParametersMaps
+					configRulesMap["ConfigRuleParameters"] = buildConfigRuleParametersMaps(configRuleParameters.(*schema.Set))
 				}
 
 				configRulesMaps = append(configRulesMaps, configRulesMap)
@@ -337,24 +344,7 @@ func ResourceAggregateCompliancePackUpdate(d *schema.ResourceData, meta interfac
 			configRulesMap["ManagedRuleIdentifier"] = configRulesArg["managed_rule_identifier"]
 
 			if configRuleParameters, ok := configRulesArg["config_rule_parameters"]; ok {
-				configRuleParametersMaps := make([]map[string]interface{}, 0)
-				configRuleParametersMap := map[string]interface{}{}
-
-				for _, configRuleParametersList := range configRuleParameters.(*schema.Set).List() {
-					configRuleParametersArg := configRuleParametersList.(map[string]interface{})
-
-					if parameterName, ok := configRuleParametersArg["parameter_name"]; ok {
-						configRuleParametersMap["ParameterName"] = parameterName
-					}
-
-					if parameterValue, ok := configRuleParametersArg["parameter_value"]; ok {
-						configRuleParametersMap["ParameterValue"] = parameterValue
-					}
-
-					configRuleParametersMaps = append(configRuleParametersMaps, configRuleParametersMap)
-				}
-
-				configRulesMap["ConfigRuleParameters"] = configRuleParametersMaps
+				configRulesMap["ConfigRuleParameters"] = buildConfigRuleParametersMaps(configRuleParameters.(*schema.Set))
 			}
 
 			configRulesMaps = append(configRulesMaps, configRulesMap)
@@ -370,17 +360,8 @@ func ResourceAggregateCompliancePackUpdate(d *schema.ResourceData, meta interfac
 
 	if update {
 		action := "UpdateAggregateCompliancePack"
-		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
-			response, err = client.RpcPost("Config", "2020-09-07", action, nil, request, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			return nil
+		response, err = helper.RetryWithPolicy(context.Background(), client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), helper.DefaultWritePolicy().WithExtraCodes("CompliancePackAlreadyPending"), func() (map[string]interface{}, error) {
+			return client.RpcPost("Config", "2020-09-07", action, nil, request, false)
 		})
 		logs.AddDebug(action, response, request)
 
