@@ -242,7 +242,10 @@ class Client:
                 reason = 'HTTP ' + str(error.code)
                 if error.code == 409 and path in ('/integration-checks/reusable', '/integration-checks/results'):
                     raise integration_receipts.ReceiptConflict('ACube HTTP 409') from None
-                if not safe or error.code not in (429, 502, 503, 504) or time.monotonic() >= deadline:
+                # A 500 on a read-only query is a transient server error on the same request, so it
+                # shares the bounded backoff window; POSTs keep the original 429/502/503/504-only set.
+                retryable = error.code in (429, 502, 503, 504) or (error.code == 500 and method == 'GET')
+                if not safe or not retryable or time.monotonic() >= deadline:
                     raise ValueError('ACube HTTP ' + str(error.code)) from None
             except (urllib.error.URLError, TimeoutError, socket.timeout, ConnectionError,
                     http.client.BadStatusLine, http.client.IncompleteRead) as error:

@@ -134,6 +134,50 @@ class UnavailableTest(unittest.TestCase):
                 self.assertEqual(message, str(result))
                 self.assertEqual((1, 0), (attempts, clock.now))
 
+    def test_read_only_get_500_recovers_by_retrying_the_same_request(self):
+        client, clock = m.Client('test-token-' + 'x' * 32), FakeClock()
+        responses = [unavailable(500), io.BytesIO(b'{"code":"SUCCESS","data":{"status":"running"}}')]
+        requests_seen = []
+        output = io.StringIO()
+        def open_(request, timeout=None):
+            requests_seen.append(id(request))
+            item = responses.pop(0)
+            if isinstance(item, Exception):
+                raise item
+            item.headers = {}
+            return item
+        with patch.object(client.opener, 'open', side_effect=open_), \
+                patch.object(m.time, 'monotonic', clock.monotonic), patch.object(m.time, 'sleep', clock.sleep), \
+                contextlib.redirect_stdout(output):
+            result = client.call('GET', '/42')
+        self.assertEqual({'status': 'running'}, result)
+        self.assertEqual(2, len(requests_seen))
+        self.assertEqual(requests_seen[0], requests_seen[1], 'the bounded retry replays the identical request object')
+        retries = [json.loads(line) for line in output.getvalue().splitlines()
+                   if line.startswith('{"acubeRetry"')]
+        self.assertEqual(1, len(retries))
+        self.assertEqual('HTTP 500', retries[0]['reason'])
+        self.assertEqual('GET', retries[0]['method'])
+        self.assertEqual('/42', retries[0]['path'])
+
+    def test_persistent_get_500_exhausts_the_bounded_window_and_fails(self):
+        def down(clock):
+            raise unavailable(500)
+        result, clock, attempts = self.call(down, 'GET', '/42')
+        self.assertEqual('ACube HTTP 500', str(result))
+        self.assertEqual(m.UNAVAILABLE_WINDOW_SECONDS, clock.now, 'gives up exactly when the window ends')
+        self.assertGreater(attempts, 10)
+
+    def test_http_500_never_replays_submissions(self):
+        def down(clock):
+            raise unavailable(500)
+        for label, body in [('unfenced submission', {'mode': 'acctest'}),
+                            ('server-fenced submission', {'mode': 'acctest', 'idempotencyKey': 'run-1'})]:
+            with self.subTest(label):
+                result, clock, attempts = self.call(down, 'POST', '', body)
+                self.assertEqual('ACube HTTP 500', str(result))
+                self.assertEqual((1, 0), (attempts, clock.now), 'fails at once instead of replaying the POST')
+
 
 class IntegrationTest(unittest.TestCase):
     def test_scope_errors_have_stable_self_service_guidance(self):
