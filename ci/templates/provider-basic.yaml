@@ -192,6 +192,9 @@ jobs:
         run_fixture scripts/ci/test_multi_commit_pr.py python3 -m unittest discover -s scripts/ci -p test_multi_commit_pr.py
         run_fixture scripts/ci/test_check_scope.py python3 -m unittest discover -s scripts/ci -p test_check_scope.py
         run_fixture scripts/ci/test_document_checks.py python3 -m unittest discover -s scripts/ci -p test_document_checks.py
+        run_fixture scripts/ci/retry-policy-guard_test.sh bash scripts/ci/retry-policy-guard_test.sh
+        run_fixture scripts/ci/retry-quick-gate_test.sh bash scripts/ci/retry-quick-gate_test.sh
+        run_fixture scripts/ci/worktree-snapshot_test.sh bash scripts/ci/worktree-snapshot_test.sh
         run_fixture scripts/example-check python3 -m unittest discover -s scripts/example-check -p 'test_*.py'
         run_fixture ./scripts/compatibility go test ./scripts/compatibility
         run_fixture ./scripts/title go test ./scripts/title
@@ -399,6 +402,7 @@ jobs:
     - PinChecker
     - CheckScope
     when: ${{ jobs.CheckScope.outputs.applicable == 'yes' }}
+    timeout: 3h
     steps:
     - name: Setup Go
       uses: setup-env

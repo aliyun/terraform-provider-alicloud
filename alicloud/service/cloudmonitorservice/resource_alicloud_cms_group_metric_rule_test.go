@@ -18,6 +18,7 @@ import (
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
+	"github.com/aliyun/alibaba-cloud-sdk-go/services/cms"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -29,6 +30,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -309,6 +311,35 @@ func TestAccAliCloudCmsGroupMetricRule_basic0(t *testing.T) {
 					testAccCheck(map[string]string{
 						"targets.#": "1",
 					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "targets.*", map[string]string{
+						"id":          "1",
+						"json_params": `{"a":"b"}`,
+						"level":       "Warn",
+						"arn":         "acs:openapi:" + os.Getenv("ALICLOUD_REGION") + ":" + os.Getenv("ALICLOUD_ACCOUNT_ID") + ":cms/DescribeMetricList/2019-01-01/testrole",
+					}),
+				),
+			},
+			{
+				// The rule still carries the target; delete it remotely and let the
+				// post-step refresh prove the stale state is cleared (non-empty plan
+				// because the configuration still asks for the target).
+				Config: testAccConfig(map[string]interface{}{}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"targets.#": "1",
+					}),
+					testAccCmsGroupMetricRuleDeleteTargets("1"),
+				),
+				ExpectNonEmptyPlan: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"targets": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"targets.#": "0",
+					}),
 				),
 			},
 			{
@@ -477,6 +508,12 @@ func TestAccAliCloudCmsGroupMetricRule_basic0_twin(t *testing.T) {
 						"targets.#":              "1",
 						"escalations.#":          "1",
 					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "targets.*", map[string]string{
+						"id":          "1",
+						"json_params": `{"a":"b"}`,
+						"level":       "Warn",
+						"arn":         "acs:openapi:" + os.Getenv("ALICLOUD_REGION") + ":" + os.Getenv("ALICLOUD_ACCOUNT_ID") + ":cms/DescribeMetricList/2019-01-01/testrole",
+					}),
 				),
 			},
 			{
@@ -545,6 +582,7 @@ func TestAccAliCloudCmsGroupMetricRule_interval_update(t *testing.T) {
 						"period":                 "180",
 						"silence_time":           "85800",
 						"escalations.#":          "1",
+						"targets.#":              "0",
 					}),
 				),
 			},
@@ -1199,4 +1237,30 @@ func TestUnitAliCloudCmsGroupMetricRule(t *testing.T) {
 			}
 		}
 	})
+}
+
+func testAccCmsGroupMetricRuleDeleteTargets(targetIds ...string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources["alicloud_cms_group_metric_rule.default"]
+		if !ok || rs.Primary.ID == "" {
+			return fmt.Errorf("alicloud_cms_group_metric_rule.default is not found in state")
+		}
+		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		req := cms.CreateDeleteMetricRuleTargetsRequest()
+		req.RuleId = rs.Primary.ID
+		req.TargetIds = &targetIds
+		_, err := client.WithCmsClient(func(cmsClient *cms.Client) (interface{}, error) {
+			return cmsClient.DeleteMetricRuleTargets(req)
+		})
+		if err != nil {
+			return fmt.Errorf("deleting targets of cms group metric rule %s: %s", rs.Primary.ID, err)
+		}
+		cmsService := cloudmonitorservice.NewCmsService(client)
+		if _, err := cmsService.DescribeMetricRuleTargets(rs.Primary.ID); err == nil {
+			return fmt.Errorf("cms group metric rule %s still has targets after remote deletion", rs.Primary.ID)
+		} else if !errs.NotFoundError(err) {
+			return fmt.Errorf("describing targets of cms group metric rule %s: %s", rs.Primary.ID, err)
+		}
+		return nil
+	}
 }

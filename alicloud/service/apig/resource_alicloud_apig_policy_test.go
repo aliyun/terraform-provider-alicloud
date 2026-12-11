@@ -3,13 +3,16 @@ package apig_test
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	apig "github.com/aliyun/terraform-provider-alicloud/alicloud/service/apig"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 // Test Apig Policy. >>> Resource test cases, automatically generated.
@@ -557,6 +560,246 @@ resource "alicloud_apig_route" "policy_route_2" {
 }
 
 `, name)
+}
+
+// Standalone policy coverage: the policy is created without the attach
+// fields (v2 CreatePolicy), mounted by alicloud_apig_policy_attachment
+// resources, updated in place through the v2 UpdatePolicy API, and imported
+// back with a plan-clean state. Dropping one attachment must leave the
+// policy and the other attachment untouched, and importing either resource
+// must not adopt the mounts the other one manages.
+func TestAccAliCloudApigPolicyStandalone(t *testing.T) {
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfaccapig%d", rand)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheck(t)
+		},
+		IDRefreshName:            "alicloud_apig_policy.default",
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckApigStandalonePolicyDestroy,
+		Steps: []resource.TestStep{
+			// A standalone policy cannot be created without a name: the v2
+			// CreatePolicy body requires name, so the plan must reject the
+			// configuration instead of letting apply send a request the
+			// service answers with 400.
+			{
+				Config: testAccApigStandalonePolicyNoNameConfig(),
+				ExpectError: regexp.MustCompile(
+					`'policy_name' is required when 'attach_resource_type' and 'attach_resource_ids' are omitted`),
+			},
+			{
+				Config: testAccApigStandalonePolicyConfig(name),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrSet("alicloud_apig_policy.default", "id"),
+					resource.TestCheckResourceAttr("alicloud_apig_policy.default", "policy_class_name", "RateLimit"),
+					resource.TestCheckResourceAttr("alicloud_apig_policy.default", "policy_name", name+"policy"),
+					resource.TestCheckResourceAttrSet("alicloud_apig_policy.default", "policy_class_id"),
+					resource.TestCheckResourceAttrSet("alicloud_apig_policy_attachment.first", "id"),
+					resource.TestCheckResourceAttrSet("alicloud_apig_policy_attachment.second", "id"),
+				),
+			},
+			// Update the policy in place through the v2 UpdatePolicy API while
+			// dropping the second attachment: the policy and the first
+			// attachment must survive untouched.
+			{
+				Config: testAccApigStandalonePolicyUpdateConfig(name),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("alicloud_apig_policy.default", "policy_name", name+"policy_update"),
+					resource.TestCheckResourceAttrSet("alicloud_apig_policy.default", "policy_class_id"),
+					resource.TestCheckResourceAttrSet("alicloud_apig_policy_attachment.first", "id"),
+					resource.TestCheckResourceAttrPair("alicloud_apig_policy_attachment.first", "policy_id", "alicloud_apig_policy.default", "id"),
+				),
+			},
+			// The name cannot be removed from an existing standalone policy
+			// either: the v2 UpdatePolicy body requires name, so removing it
+			// is rejected at plan time instead of sending an empty name.
+			{
+				Config: testAccApigStandalonePolicyUpdateNoNameConfig(name),
+				ExpectError: regexp.MustCompile(
+					`'policy_name' is required when 'attach_resource_type' and 'attach_resource_ids' are omitted`),
+			},
+			// Importing the policy must verify against the full config: the
+			// state carries only what GetPolicy returns, so the import never
+			// adopts the mounts the attachments manage.
+			{
+				ResourceName:      "alicloud_apig_policy.default",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:      "alicloud_apig_policy_attachment.first",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccCheckApigStandalonePolicyDestroy(s *terraform.State) error {
+	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	service := apig.NewService(client)
+
+	for _, rs := range s.RootModule().Resources {
+		if rs.Type != "alicloud_apig_policy" {
+			continue
+		}
+
+		if _, err := service.DescribeApigPolicy(rs.Primary.ID); err != nil {
+			if errs.NotFoundError(err) {
+				continue
+			}
+			return fmt.Errorf("CheckDestroy (DescribeApigPolicy %s): %s", rs.Primary.ID, err)
+		}
+		return fmt.Errorf("policy %s still exists", rs.Primary.ID)
+	}
+	return nil
+}
+
+// testAccApigStandalonePolicyChain builds the dependency chain without the
+// policy and its attachments: gateway (provides the environment) and two
+// HTTP APIs the policy gets mounted on.
+func testAccApigStandalonePolicyChain(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+data "alicloud_vpcs" "default" {
+  name_regex = "^default-NODELETING$"
+}
+
+data "alicloud_vswitches" "default" {
+  vpc_id = data.alicloud_vpcs.default.ids.0
+}
+
+resource "alicloud_apig_gateway" "default" {
+  network_access_config {
+    type = "Internet"
+  }
+  zone_config {
+    select_option = "Auto"
+  }
+  vpc {
+    vpc_id = data.alicloud_vpcs.default.ids.0
+  }
+  vswitch {
+    vswitch_id = data.alicloud_vswitches.default.ids.0
+  }
+  gateway_type = "API"
+  payment_type = "PayAsYouGo"
+  gateway_name = "${var.name}gw"
+  spec         = "apigw.small.x1"
+  log_config {
+    sls {
+      enable = true
+    }
+  }
+}
+
+resource "alicloud_apig_http_api" "default" {
+  http_api_name = "${var.name}api"
+  protocols     = ["HTTP"]
+  type          = "Rest"
+  description   = "standalone policy test http api"
+  base_path     = "/${var.name}"
+}
+
+resource "alicloud_apig_http_api" "second" {
+  http_api_name = "${var.name}api2"
+  protocols     = ["HTTP"]
+  type          = "Rest"
+  description   = "standalone policy test second http api"
+  base_path     = "/${var.name}2"
+}
+
+`, name)
+}
+
+// testAccApigStandalonePolicyConfig creates the policy without the attach
+// fields and mounts it on both HTTP APIs through two attachments.
+func testAccApigStandalonePolicyConfig(name string) string {
+	return fmt.Sprintf(`
+%s
+resource "alicloud_apig_policy" "default" {
+  policy_name       = "${var.name}policy"
+  policy_class_name = "RateLimit"
+  policy_config     = "{\"unit\":\"Second\",\"limit\":100,\"responseStatusCode\":429}"
+}
+
+resource "alicloud_apig_policy_attachment" "first" {
+  policy_id            = alicloud_apig_policy.default.id
+  gateway_id           = alicloud_apig_gateway.default.id
+  environment_id       = alicloud_apig_gateway.default.environments.0.environment_id
+  attach_resource_id   = alicloud_apig_http_api.default.id
+  attach_resource_type = "HttpApi"
+}
+
+resource "alicloud_apig_policy_attachment" "second" {
+  policy_id            = alicloud_apig_policy.default.id
+  gateway_id           = alicloud_apig_gateway.default.id
+  environment_id       = alicloud_apig_gateway.default.environments.0.environment_id
+  attach_resource_id   = alicloud_apig_http_api.second.id
+  attach_resource_type = "HttpApi"
+}
+`, testAccApigStandalonePolicyChain(name))
+}
+
+// testAccApigStandalonePolicyUpdateConfig updates the policy name and config
+// in place and keeps only the first attachment.
+func testAccApigStandalonePolicyUpdateConfig(name string) string {
+	return fmt.Sprintf(`
+%s
+resource "alicloud_apig_policy" "default" {
+  policy_name       = "${var.name}policy_update"
+  policy_class_name = "RateLimit"
+  policy_config     = "{\"unit\":\"Minute\",\"limit\":1000,\"responseStatusCode\":429}"
+}
+
+resource "alicloud_apig_policy_attachment" "first" {
+  policy_id            = alicloud_apig_policy.default.id
+  gateway_id           = alicloud_apig_gateway.default.id
+  environment_id       = alicloud_apig_gateway.default.environments.0.environment_id
+  attach_resource_id   = alicloud_apig_http_api.default.id
+  attach_resource_type = "HttpApi"
+}
+`, testAccApigStandalonePolicyChain(name))
+}
+
+// testAccApigStandalonePolicyNoNameConfig is a standalone policy without
+// policy_name: the plan must reject it, because the v2 CreatePolicy body
+// requires name and apply must not send a nameless request.
+func testAccApigStandalonePolicyNoNameConfig() string {
+	return `
+resource "alicloud_apig_policy" "default" {
+  policy_class_name = "RateLimit"
+  policy_config     = "{\"unit\":\"Second\",\"limit\":100,\"responseStatusCode\":429}"
+}
+`
+}
+
+// testAccApigStandalonePolicyUpdateNoNameConfig is the update config without
+// policy_name: the v2 UpdatePolicy body requires name, so removing the name
+// from an existing standalone policy must be rejected at plan time instead of
+// sending an empty name.
+func testAccApigStandalonePolicyUpdateNoNameConfig(name string) string {
+	return fmt.Sprintf(`
+%s
+resource "alicloud_apig_policy" "default" {
+  policy_class_name = "RateLimit"
+  policy_config     = "{\"unit\":\"Minute\",\"limit\":1000,\"responseStatusCode\":429}"
+}
+
+resource "alicloud_apig_policy_attachment" "first" {
+  policy_id            = alicloud_apig_policy.default.id
+  gateway_id           = alicloud_apig_gateway.default.id
+  environment_id       = alicloud_apig_gateway.default.environments.0.environment_id
+  attach_resource_id   = alicloud_apig_http_api.default.id
+  attach_resource_type = "HttpApi"
+}
+`, testAccApigStandalonePolicyChain(name))
 }
 
 // Test Apig Policy. <<< Resource test cases, automatically generated.

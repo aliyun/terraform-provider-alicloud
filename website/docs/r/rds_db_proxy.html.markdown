@@ -147,7 +147,7 @@ The following arguments are supported:
   - `Close`: disables SSL encryption.
   - `Open`: enables SSL encryption or modifies the endpoint that requires SSL encryption.
   - `Update`: updates the validity period of the SSL certificate.
-* `upgrade_time` - (Optional, String) The time when you want to upgrade the database proxy version of the instance. Valid values: `Immediate`, `MaintainTime`, `SpecifyTime`.
+* `upgrade_time` - (Optional, String) The time when you want to upgrade the database proxy version of the instance. Supported values:
   - `MaintainTime`: ApsaraDB RDS performs the upgrade during the maintenance window that you specified. This is the default value. For more information, see Modify the maintenance window.
   - `Immediate`: ApsaraDB RDS immediately performs the upgrade.
   - `SpecifyTime`: ApsaraDB RDS performs the upgrade at a specified point in time.

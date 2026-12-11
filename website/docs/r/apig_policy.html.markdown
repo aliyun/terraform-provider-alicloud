@@ -10,9 +10,17 @@ description: |-
 
 Provides a APIG Policy resource.
 
-For information about APIG Policy and how to use it, see [What is Policy](https://next.api.alibabacloud.com/document/APIG/2024-03-27/CreateAndAttachPolicy).
+For information about APIG Policy and how to use it, see [What is Policy](https://next.api.alibabacloud.com/document/APIG/2024-03-27/CreatePolicy).
 
 -> **NOTE:** Available since v1.292.0.
+
+-> **NOTE:** The resource supports two creation modes. Omitting `attach_resource_type` and `attach_resource_ids` creates a standalone policy, whose mount points are managed by [alicloud_apig_policy_attachment](https://www.alibabacloud.com/help/en/terraform/provider/resources/alicloud-apig-policy-attachment); setting both fields creates the policy and attaches it in one step through the CreateAndAttachPolicy API. The two fields must be set together or omitted together. The two resources manage disjoint bindings: the create-and-attach mode creates one attachment record covering every id in `attach_resource_ids` — a record that covers several resources is managed only here (or outside Terraform), while [alicloud_apig_policy_attachment](https://www.alibabacloud.com/help/en/terraform/provider/resources/alicloud-apig-policy-attachment) models a single binding and rejects such a record on create, import and refresh. Do not declare the same mount point in both resources.
+
+-> **NOTE:** A standalone policy requires `policy_name`: the CreatePolicy and UpdatePolicy APIs always send the name, so a configuration without it — creating a standalone policy, or removing the name of an existing one — is rejected at plan time. `policy_name` stays optional in the create-and-attach mode.
+
+-> **NOTE:** Importing reads back the policy itself, without the attach fields. Mount points of an imported policy are managed by [alicloud_apig_policy_attachment](https://www.alibabacloud.com/help/en/terraform/provider/resources/alicloud-apig-policy-attachment) resources.
+
+-> **NOTE:** Some attach points are environment-independent: a `ServiceTls` policy mounted on a `GatewayService` is reported with `environmentId` `"*"` covering every environment of the gateway, whatever environment the mount was declared with. Declare `environment_id = "*"` for such attach points in [alicloud_apig_policy_attachment](https://www.alibabacloud.com/help/en/terraform/provider/resources/alicloud-apig-policy-attachment); a concrete environment fails with an explicit error at creation time.
 
 ## Example Usage
 
@@ -25,6 +33,14 @@ Basic Usage
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "terraform-example"
 }
@@ -33,52 +49,55 @@ provider "alicloud" {
   region = "cn-hangzhou"
 }
 
-resource "alicloud_vpc" "default" {
-  vpc_name   = "${var.name}-vpc"
-  cidr_block = "192.168.0.0/16"
+data "alicloud_vpcs" "default" {
+  name_regex = "^default-NODELETING$"
 }
 
-resource "alicloud_vswitch" "default" {
-  vswitch_name = "${var.name}-vsw"
-  vpc_id       = alicloud_vpc.default.id
-  zone_id      = "cn-hangzhou-b"
-  cidr_block   = "192.168.15.0/24"
+data "alicloud_vswitches" "default" {
+  vpc_id = data.alicloud_vpcs.default.ids.0
 }
 
 resource "alicloud_apig_gateway" "default" {
-  gateway_name = "${var.name}-gw"
-  gateway_type = "API"
-  payment_type = "PayAsYouGo"
-  spec         = "apigw.small.x1"
   network_access_config {
-    type = "Intranet"
-  }
-  vpc {
-    vpc_id = alicloud_vpc.default.id
-  }
-  vswitch {
-    vswitch_id = alicloud_vswitch.default.id
+    type = "Internet"
   }
   zone_config {
     select_option = "Auto"
   }
+  vpc {
+    vpc_id = data.alicloud_vpcs.default.ids.0
+  }
+  vswitch {
+    vswitch_id = data.alicloud_vswitches.default.ids.0
+  }
+  gateway_type = "API"
+  payment_type = "PayAsYouGo"
+  gateway_name = "${var.name}gw"
+  spec         = "apigw.small.x1"
 }
 
 resource "alicloud_apig_service" "default" {
-  service_name = "${var.name}-svc"
+  service_name = "${var.name}svc"
   source_type  = "DNS"
   gateway_id   = alicloud_apig_gateway.default.id
   addresses    = ["httpbin.org:8080"]
 }
 
 resource "alicloud_apig_policy" "default" {
-  policy_name          = var.name
-  policy_class_name    = "ServiceTls"
-  policy_config        = "{\"mode\":\"SIMPLE\",\"sni\":\"aaaa\",\"enable\":true}"
+  policy_name       = "${var.name}policy"
+  policy_class_name = "ServiceTls"
+  policy_config     = "{\"enable\":true,\"mode\":\"SIMPLE\",\"sni\":\"aaaa\"}"
+}
+
+# A ServiceTls policy mounted on a GatewayService is environment-independent:
+# the service reports the attachment's environmentId as "*", covering every
+# environment of the gateway.
+resource "alicloud_apig_policy_attachment" "default" {
+  policy_id            = alicloud_apig_policy.default.id
   gateway_id           = alicloud_apig_gateway.default.id
-  environment_id       = alicloud_apig_gateway.default.environments.0.environment_id
+  environment_id       = "*"
+  attach_resource_id   = alicloud_apig_service.default.id
   attach_resource_type = "GatewayService"
-  attach_resource_ids  = [alicloud_apig_service.default.id]
 }
 ```
 
@@ -88,8 +107,8 @@ resource "alicloud_apig_policy" "default" {
 
 The following arguments are supported:
 
-* `attach_resource_ids` - (Required, ForceNew, List) The Mount point id list. **Note: The parameter is immutable after resource creation. This parameter is not returned by the API and must be manually configured after import.**
-* `attach_resource_type` - (Required, ForceNew, String) Policies support mount point types. **Note: The parameter is immutable after resource creation. This parameter is not returned by the API and must be manually configured after import.**
+* `attach_resource_ids` - (Optional, ForceNew, List) The Mount point id list. Required only in the create-and-attach mode, where the policy is created and attached in one step; omit it to create a standalone policy whose mounts are managed by [`alicloud_apig_policy_attachment`](https://www.alibabacloud.com/help/en/terraform/provider/resources/alicloud-apig-policy-attachment). Must be set together with `attach_resource_type`. **Note: The parameter is immutable after resource creation. This parameter is not returned by the API and must be manually configured after import.**
+* `attach_resource_type` - (Optional, ForceNew) Policies support mount point types. Required only in the create-and-attach mode and must be set together with `attach_resource_ids`. **Note: The parameter is immutable after resource creation. This parameter is not returned by the API and must be manually configured after import.**
   - HttpApi:HttpApi.
   - Operation: the Operation of the HttpApi.
   - GatewayRoute: Gateway route.
@@ -97,18 +116,20 @@ The following arguments are supported:
   - GatewayServicePort: The Gateway service port.
   - Domain: The Gateway Domain name.
   - Gateway: Gateway.
-* `environment_id` - (Optional, ForceNew, String) Environment id
-* `gateway_id` - (Optional, ForceNew, String) Gateway id
-* `policy_class_name` - (Required, ForceNew, String) policy class name
-* `policy_config` - (Required, String) Policy Configuration
-* `policy_name` - (Optional, String) Policy Name
+
+  These are the values documented for the create-and-attach API family (`CreateAndAttachPolicy`). Mounting through [alicloud_apig_policy_attachment](https://www.alibabacloud.com/help/en/terraform/provider/resources/alicloud-apig-policy-attachment) uses the `CreatePolicyAttachment` API instead, whose value set differs: it accepts `Route`, `Service`, `ServicePort` and `LLMApi` and does not accept `GatewayServicePort`.
+* `environment_id` - (Optional, ForceNew) Environment id. Only used when the policy is created and attached in one step, i.e. when `attach_resource_type` and `attach_resource_ids` are set; it is not sent to the API for a standalone policy. The ForceNew applies regardless: changing the value in the create-and-attach mode, or adding it to a standalone policy together with the attach fields, triggers a replacement of the policy — so omit it for standalone policies instead of relying on it being ignored.
+* `gateway_id` - (Optional, ForceNew) Gateway id. Only used when the policy is created and attached in one step, i.e. when `attach_resource_type` and `attach_resource_ids` are set; it is not sent to the API for a standalone policy. The ForceNew applies regardless: changing the value in the create-and-attach mode, or adding it to a standalone policy together with the attach fields, triggers a replacement of the policy — so omit it for standalone policies instead of relying on it being ignored.
+* `policy_class_name` - (Required, ForceNew) policy class name
+* `policy_config` - (Required) Policy Configuration
+* `policy_name` - (Optional) Policy Name. Required when `attach_resource_type` and `attach_resource_ids` are omitted (standalone mode): the CreatePolicy and UpdatePolicy APIs always carry the name, so a standalone policy must keep one on every write and removing it is rejected at plan time. Optional in the create-and-attach mode.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `policy_class_id` - (String) policy class id.
+* `policy_class_id` - policy class id.
 
 ## Timeouts
 

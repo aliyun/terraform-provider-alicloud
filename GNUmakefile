@@ -26,6 +26,10 @@ tflint:
 	@echo "Run tfproviderlint ..."
 	./scripts/run-tflint.sh
 
+test-providerlint:
+	go test ./scripts/internal/providerlint/... -timeout=30s
+	bash scripts/ci/run-tflint_test.sh
+
 goimports: tools
 	@echo "Fixing imports in all Go files..."
 	@find . -name '*.go' -print0 \
@@ -110,7 +114,12 @@ test-resource-debug:
 	echo ""; \
 	TEST_NUM=0; \
 	FAILED_TESTS=""; \
-	echo "$$SELECTED_TESTS" | while IFS= read -r TEST_NAME; do \
+	TEST_WORK_DIR=$$(mktemp -d "$${TMPDIR:-/tmp}/test-resource-debug.XXXXXX") || { echo "Error: cannot create a temporary work directory for test-resource-debug" >&2; exit 1; }; \
+	trap 'rm -rf "$$TEST_WORK_DIR"' 0; \
+	TEST_LIST_FILE="$${TEST_WORK_DIR}/selected-tests"; \
+	TEST_STATUS_FILE="$${TEST_WORK_DIR}/status"; \
+	printf '%s\n' "$$SELECTED_TESTS" > "$$TEST_LIST_FILE" || { echo "Error: cannot write the selected test list for test-resource-debug" >&2; exit 1; }; \
+	while IFS= read -r TEST_NAME; do \
 		TEST_NUM=$$((TEST_NUM + 1)); \
 		echo "=================================================="; \
 		echo "[$$TEST_NUM/$$TEST_COUNT] Running: $$TEST_NAME"; \
@@ -118,7 +127,11 @@ test-resource-debug:
 		if [ -n "$$LOGFILE_BASE" ]; then \
 			TEST_API_LOG="$${PROJECT_ROOT}/$${LOGFILE_BASE}-$${TEST_NAME}-api.log"; \
 			TEST_CONSOLE_LOG="$${PROJECT_ROOT}/$${LOGFILE_BASE}-$${TEST_NAME}-console.log"; \
-			if TF_LOG=$$LOGLEVEL TF_LOG_PATH=$$TEST_API_LOG TF_ACC=1 go test -v $$TEST_PKG -run="^$$TEST_NAME\$$" -timeout 360m 2>&1 | tee $$TEST_CONSOLE_LOG; then \
+			rm -f "$$TEST_STATUS_FILE"; \
+			{ TF_LOG=$$LOGLEVEL TF_LOG_PATH=$$TEST_API_LOG TF_ACC=1 go test -v $$TEST_PKG -run="^$$TEST_NAME\$$" -timeout 360m </dev/null 2>&1; echo "$$?" > "$$TEST_STATUS_FILE"; } | tee $$TEST_CONSOLE_LOG; \
+			TEST_TEE_STATUS=$$?; \
+			TEST_EXIT_STATUS=$$(cat "$$TEST_STATUS_FILE" 2>/dev/null || echo 1); \
+			if [ "$$TEST_EXIT_STATUS" -eq 0 ] && [ "$$TEST_TEE_STATUS" -eq 0 ]; then \
 				echo "✓ PASSED: $$TEST_NAME"; \
 				echo "  API logs: $$TEST_API_LOG"; \
 				echo "  Console logs: $$TEST_CONSOLE_LOG"; \
@@ -129,7 +142,7 @@ test-resource-debug:
 				FAILED_TESTS="$$FAILED_TESTS$$TEST_NAME\n"; \
 			fi; \
 		else \
-			if TF_LOG=$$LOGLEVEL TF_ACC=1 go test -v $$TEST_PKG -run="^$$TEST_NAME\$$" -timeout 360m; then \
+			if TF_LOG=$$LOGLEVEL TF_ACC=1 go test -v $$TEST_PKG -run="^$$TEST_NAME\$$" -timeout 360m </dev/null; then \
 				echo "✓ PASSED: $$TEST_NAME"; \
 			else \
 				echo "✗ FAILED: $$TEST_NAME"; \
@@ -137,11 +150,15 @@ test-resource-debug:
 			fi; \
 		fi; \
 		echo ""; \
-	done; \
+	done < "$$TEST_LIST_FILE"; \
+	if [ "$$TEST_NUM" -ne "$$TEST_COUNT" ]; then \
+		echo "Error: selected test list was not fully read (ran $$TEST_NUM of $$TEST_COUNT)" >&2; \
+		exit 1; \
+	fi; \
 	if [ -n "$$FAILED_TESTS" ]; then \
 		echo "=================================================="; \
 		echo "Failed tests:"; \
-		echo "$$FAILED_TESTS" | sed 's/^/  - /'; \
+		printf '%b' "$$FAILED_TESTS" | sed 's/^/  - /'; \
 		exit 1; \
 	fi
 

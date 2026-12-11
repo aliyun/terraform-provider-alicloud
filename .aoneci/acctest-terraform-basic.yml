@@ -95,6 +95,9 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p test_multi_commit_pr.py
           python3 -m unittest discover -s scripts/ci -p test_check_scope.py
           python3 -m unittest discover -s scripts/ci -p test_document_checks.py
+          bash scripts/ci/retry-policy-guard_test.sh
+          bash scripts/ci/retry-quick-gate_test.sh
+          bash scripts/ci/worktree-snapshot_test.sh
           python3 -m unittest discover -s scripts/example-check -p 'test_*.py'
           go test ./scripts/compatibility ./scripts/title
       - name: Provider template freshness
@@ -180,6 +183,12 @@ jobs:
   Compile:
     needs: CheckScope
     when: ${{ jobs.CheckScope.outputs.applicable == 'yes' }}
+    # A go.mod/go.sum change fans the changed unit tests out to every package
+    # that has _test.go files (scripts/ci/changed-unit-tests.go allPackages);
+    # the resulting serial per-package commands alone reported 2390s of test
+    # time before the platform's ~1h default job budget killed the run
+    # (pipeline 97237643, job 154989689). Keep the coverage, raise the budget.
+    timeout: 3h
     steps:
       - name: Setup Go
         uses: setup-env

@@ -10,10 +10,12 @@ func ServicePackage() conns.ServicePackage {
 		Resources: []conns.Resource{
 			{TypeName: "alicloud_dlf_next_catalog", Factory: NewCatalogResource},
 			{TypeName: "alicloud_dlf_next_permission", Factory: NewPermissionResource},
+			{TypeName: "alicloud_dlf_next_vpc_config", Factory: NewVpcConfigResource},
 		},
 		DataSources: []conns.DataSource{
 			{TypeName: "alicloud_dlf_next_catalogs", Factory: NewCatalogsDataSource},
 			{TypeName: "alicloud_dlf_next_permissions", Factory: NewPermissionsDataSource},
+			{TypeName: "alicloud_dlf_next_vpc_configs", Factory: NewVpcConfigsDataSource},
 		},
 	}
 }

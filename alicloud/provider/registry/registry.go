@@ -85,6 +85,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/eipanycast"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/elasticsearch"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/emr"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/emrserverlessspark"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ens"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/esa"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ess"
@@ -275,6 +276,7 @@ var servicePackages = []conns.ServicePackage{
 	eipanycast.ServicePackage(),
 	elasticsearch.ServicePackage(),
 	emr.ServicePackage(),
+	emrserverlessspark.ServicePackage(),
 	ens.ServicePackage(),
 	esa.ServicePackage(),
 	ess.ServicePackage(),

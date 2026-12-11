@@ -3,9 +3,9 @@ package resourcemanager_test
 import (
 	"fmt"
 	"log"
-	"os"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -14,6 +14,7 @@ import (
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
+	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -451,13 +452,32 @@ func TestUnitAliCloudResourceManagerResourceGroup(t *testing.T) {
 			log.Printf("[ERROR] the field %s setting error", key)
 		}
 	}
-	region := os.Getenv("ALICLOUD_REGION")
-	rawClient, err := sweep.SharedClientForRegion(region)
+	// ResourceManager requests go through the DoRequest mock below. Seed the
+	// product endpoint so client construction does not call the Location
+	// service, and use a placeholder credential so this unit test does not
+	// depend on ACC credentials in the runner (the previous env-based client
+	// skipped the whole case when the runner exported none).
+	credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").SetAccessKeyId("mock-access-key").SetAccessKeySecret("mock-secret-key"))
 	if err != nil {
-		t.Skipf("Skipping the test case with err: %s", err)
-		t.Skipped()
+		t.Fatalf("build mock credential: %v", err)
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	endpoints := new(sync.Map)
+	endpoints.Store("resourcemanager", "resourcemanager.aliyuncs.com")
+	rawClient, err := connectivity.NewClient(&connectivity.Config{
+		AccessKey:            "mock-access-key",
+		SecretKey:            "mock-secret-key",
+		Credential:           credential,
+		Region:               connectivity.Region("cn-hangzhou"),
+		RegionId:             "cn-hangzhou",
+		AccountType:          "test",
+		Protocol:             "https",
+		Endpoints:            endpoints,
+		SignVersion:          new(sync.Map),
+		SkipRegionValidation: true,
+	})
+	if err != nil {
+		t.Fatalf("build mock client: %v", err)
+	}
 	ReadMockResponse := map[string]interface{}{
 		// GetResourceGroup
 		"ResourceGroup": map[string]interface{}{
@@ -475,6 +495,8 @@ func TestUnitAliCloudResourceManagerResourceGroup(t *testing.T) {
 			"Name":   "CreateResourceGroupValue",
 			"Status": "OK",
 		},
+		// ListTagResources
+		"TagResources": []interface{}{},
 	}
 	CreateMockResponse := map[string]interface{}{
 		// CreateResourceGroup
@@ -501,7 +523,7 @@ func TestUnitAliCloudResourceManagerResourceGroup(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewResourcemanagerClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -556,7 +578,7 @@ func TestUnitAliCloudResourceManagerResourceGroup(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewResourcemanagerClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -650,7 +672,7 @@ func TestUnitAliCloudResourceManagerResourceGroup(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewResourcemanagerClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -689,5 +711,79 @@ func TestUnitAliCloudResourceManagerResourceGroup(t *testing.T) {
 			assert.Nil(t, err)
 		}
 	}
+
+	// Delete retries ResourceCenter index lag conflicts before succeeding.
+	resourceCenterAttempts := 0
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+		if *action == "DeleteResourceGroup" {
+			resourceCenterAttempts++
+			if resourceCenterAttempts < 3 {
+				return failedResponseMock("DeleteConflict.ResourceGroup.ResourceCenterResource")
+			}
+			return map[string]interface{}{}, nil
+		}
+		return ReadMockResponse, nil
+	})
+	err = resourcemanager.ResourceResourceGroupDelete(dExisted, rawClient)
+	patches.Reset()
+	assert.Nil(t, err)
+	assert.Equal(t, 3, resourceCenterAttempts)
+
+	// The existing child-resource conflict code keeps its retry behaviour.
+	childResourceAttempts := 0
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+		if *action == "DeleteResourceGroup" {
+			childResourceAttempts++
+			if childResourceAttempts < 2 {
+				return failedResponseMock("DeleteConflict.ResourceGroup.Resource")
+			}
+			return map[string]interface{}{}, nil
+		}
+		return ReadMockResponse, nil
+	})
+	err = resourcemanager.ResourceResourceGroupDelete(dExisted, rawClient)
+	patches.Reset()
+	assert.Nil(t, err)
+	assert.Equal(t, 2, childResourceAttempts)
+
+	// Unexpected errors fail on the first attempt instead of entering retry.
+	noPermissionAttempts := 0
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+		if *action == "DeleteResourceGroup" {
+			noPermissionAttempts++
+			return failedResponseMock("NoPermission")
+		}
+		return ReadMockResponse, nil
+	})
+	err = resourcemanager.ResourceResourceGroupDelete(dExisted, rawClient)
+	patches.Reset()
+	assert.NotNil(t, err)
+	assert.Equal(t, 1, noPermissionAttempts)
+
+	// The delete timeout bounds the conflict retry loop: the first attempt is
+	// immediate, the call then waits out its backoff until the timeout ends
+	// and returns the last conflict error. Immediate return would mean the
+	// conflict was no longer retried; a much longer run would mean the
+	// timeout stopped bounding the loop.
+	timeoutAttempts := 0
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "GetRetryTimeout", func(_ *connectivity.AliyunClient, _ time.Duration) time.Duration {
+		return 300 * time.Millisecond
+	})
+	patches.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+		if *action == "DeleteResourceGroup" {
+			timeoutAttempts++
+			return failedResponseMock("DeleteConflict.ResourceGroup.ResourceCenterResource")
+		}
+		return ReadMockResponse, nil
+	})
+	started := time.Now()
+	err = resourcemanager.ResourceResourceGroupDelete(dExisted, rawClient)
+	elapsed := time.Since(started)
+	patches.Reset()
+	assert.NotNil(t, err)
+	assert.Contains(t, err.Error(), "DeleteConflict.ResourceGroup.ResourceCenterResource")
+	assert.GreaterOrEqual(t, timeoutAttempts, 1)
+	assert.GreaterOrEqual(t, elapsed, 250*time.Millisecond)
+	assert.Less(t, elapsed, 2*time.Second)
 
 }
