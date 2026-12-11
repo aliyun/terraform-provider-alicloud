@@ -76,7 +76,7 @@ output "permission_id" {
 
 Table-level usage with column restrictions
 
-This example requires the first `RUNNING` catalog returned by `alicloud_dlf_next_catalogs` to contain an `analytics.events` table with `user_id`, `event`, `phone`, and `region` columns.
+This example requires an existing `analytics.events` table with `user_id`, `event`, `phone`, and `region` columns in the first `RUNNING` catalog returned by `alicloud_dlf_next_catalogs`. Create the catalog, its database and its table before applying the configuration.
 
 ```terraform
 terraform {
@@ -111,11 +111,6 @@ resource "alicloud_dlf_next_permission" "table" {
   excluded_column_names = ["phone"]
 
   row_filter_expression = "region = 'cn-hangzhou'"
-
-  column_masking {
-    column     = "phone"
-    expression = "CONCAT('***-**-****')"
-  }
 }
 ```
 
