@@ -66,7 +66,7 @@ The following arguments are supported:
 * `project_name` - (Required, ForceNew, String) The Project that stores the flowlog.
 * `status` - (Optional, Computed, String) The status of the flow log. Valid values:
   - `Active`: started.
-  - `InActive`: not started.
+  - `Inactive`: not started.
 * `tags` - (Optional, Map, Available since v1.235.0) The tag of the resource
 * `transit_router_attachment_id` - (Optional, ForceNew, String, Available since v1.235.0) Cross-region Connection ID or VBR connection ID.
 
