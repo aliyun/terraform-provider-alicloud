@@ -38,7 +38,7 @@ ENHANCEMENTS:
 
 BUG FIXES:
 
-- Retry Redis Tair and KVStore instance operations on additional transient errors.
+- Shorten the initial wait and remove the two-retry cap for transient errors during Redis Tair instance creation. Retry KVStore instance operations on socket timeouts.
 - Retry RocketMQ whitelist update conflicts and Resource Manager resource group deletion conflicts.
 - Wait for the vSwitch to become available when binding or unbinding a route table.
 - Clear stale CMS metric rule targets and serialize multi-parameter Config rules in aggregate compliance packs correctly.
