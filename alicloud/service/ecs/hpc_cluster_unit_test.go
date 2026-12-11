@@ -17,7 +17,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// lintignore: R001
 func TestUnitAlicloudECSHpcCluster(t *testing.T) {
 	p := unitTestProviderResources()
 	d, _ := schema.InternalMap(p["alicloud_ecs_hpc_cluster"].Schema).Data(nil, nil)

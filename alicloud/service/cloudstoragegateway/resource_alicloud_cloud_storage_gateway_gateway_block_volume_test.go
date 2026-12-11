@@ -168,5 +168,3 @@ resource "alicloud_oss_bucket" "default" {
 }
 `, name)
 }
-
-// lintignore: R001

@@ -1074,7 +1074,6 @@ variable "name" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudEIPAddress(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_eip_address"].Schema).Data(nil, nil)

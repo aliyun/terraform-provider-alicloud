@@ -17,7 +17,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// lintignore: R001
 func TestUnitAlicloudECSSnapshotGroup(t *testing.T) {
 	p := unitTestProviderResources()
 	d, _ := schema.InternalMap(p["alicloud_ecs_snapshot_group"].Schema).Data(nil, nil)

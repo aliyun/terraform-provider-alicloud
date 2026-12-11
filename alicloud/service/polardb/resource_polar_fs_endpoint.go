@@ -110,7 +110,6 @@ func resourcePolarFsEndpointCreate(d *schema.ResourceData, meta interface{}) err
 	return resourcePolarFsEndpointRead(d, meta)
 }
 
-// lintignore: R001
 func resourcePolarFsEndpointRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)

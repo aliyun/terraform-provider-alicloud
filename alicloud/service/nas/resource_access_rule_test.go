@@ -124,7 +124,6 @@ resource "alicloud_nas_access_group" "example" {
 `, name)
 }
 
-// lintignore: R001
 func TestAccAliCloudNasAccessRule_basic5737(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_nas_access_rule.default"

@@ -277,7 +277,6 @@ resource "alicloud_mhub_product" "default"{
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudMHUBApp(t *testing.T) {
 	acctest.CheckoutSupportedRegions(t, true, connectivity.MHUBSupportRegions)
 	resourceSchema := mhub.ResourceApp()

@@ -25,7 +25,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// lintignore: R001
 func TestUnitAliCloudEcsSessionManagerStatus(t *testing.T) {
 	p := unitTestProviderResources()
 	d, _ := schema.InternalMap(p["alicloud_ecs_session_manager_status"].Schema).Data(nil, nil)

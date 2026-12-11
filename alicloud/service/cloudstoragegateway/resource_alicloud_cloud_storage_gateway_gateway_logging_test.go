@@ -145,5 +145,3 @@ resource "alicloud_log_store" "default" {
 }
 `, name)
 }
-
-// lintignore: R001

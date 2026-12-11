@@ -32,7 +32,6 @@ import (
 
 // collection-order: bypass vswitch_ids -- pre-existing list unchanged by this PR; only invalid unit-test fixture fields are removed
 
-// lintignore: R001
 func TestUnitAliCloudAmqpInstance(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_amqp_instance"].Schema).Data(nil, nil)

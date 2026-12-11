@@ -324,7 +324,6 @@ resource "alicloud_nat_gateway" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudVPCNatIpCidr(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_vpc_nat_ip_cidr"].Schema).Data(nil, nil)

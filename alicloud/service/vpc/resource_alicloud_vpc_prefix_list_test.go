@@ -324,7 +324,6 @@ variable "name" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAccAlicloudVpcPrefixList(t *testing.T) {
 	p := Provider().ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_vpc_prefix_list"].Schema).Data(nil, nil)

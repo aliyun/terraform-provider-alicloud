@@ -487,8 +487,6 @@ func TestAccAliCloudNlbServerGroup_basic1(t *testing.T) {
 	})
 }
 
-// lintignore: R001
-
 func TestAccAliCloudNlbServerGroup_basic3734(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_nlb_server_group.default"

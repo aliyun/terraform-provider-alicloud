@@ -433,7 +433,6 @@ func AliCloudResourceManagerResourceGroupBasicDependence0(name string) string {
 	return ""
 }
 
-// lintignore: R001
 func TestUnitAliCloudResourceManagerResourceGroup(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_resource_manager_resource_group"].Schema).Data(nil, nil)

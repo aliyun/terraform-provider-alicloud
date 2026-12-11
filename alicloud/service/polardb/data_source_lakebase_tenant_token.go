@@ -23,7 +23,6 @@ func DataSourceLakebaseTenantToken() *schema.Resource {
 	}
 }
 
-// lintignore: R001
 func dataSourceLakebaseTenantTokenRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	request := map[string]interface{}{

@@ -233,7 +233,6 @@ variable "name" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudRDCOrganization(t *testing.T) {
 	resourceSchema := devopsrdc.ResourceRdcOrganization()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

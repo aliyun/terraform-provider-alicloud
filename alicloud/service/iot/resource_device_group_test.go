@@ -177,7 +177,6 @@ func unitTestProviderResources() map[string]*schema.Resource {
 	}
 }
 
-// lintignore: R001
 func TestUnitAlicloudIotDeviceGroup(t *testing.T) {
 	p := unitTestProviderResources()
 	resourceSchema := p["alicloud_iot_device_group"]

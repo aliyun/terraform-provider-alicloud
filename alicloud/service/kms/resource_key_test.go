@@ -1171,5 +1171,4 @@ func AliCloudKmsKeyBasicDependence8856(name string) string {
 `, name)
 }
 
-// lintignore: R001
 // Test Ecs SecurityGroup. <<< Resource test cases, automatically generated.

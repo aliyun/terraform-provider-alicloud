@@ -996,7 +996,6 @@ func saeLoadBalancerNlbUnitNLB(zoneCount int) map[string]interface{} {
 	return map[string]interface{}{"AddressType": "Intranet", "ZoneMappings": zones[:zoneCount]}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbListenersSchemaValidation(t *testing.T) {
 	r := sae.NewLoadBalancerNlbResource()
 	var schemaResp fwresource.SchemaResponse
@@ -1161,7 +1160,6 @@ func saeLoadBalancerNlbUnitDynamic(t *testing.T, objectType tftypes.Object, valu
 	return &dynamic
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbProtocolValidationBeforeUpdate(t *testing.T) {
 	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
 		return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance(float64(8080))})
@@ -1293,7 +1291,6 @@ func TestUnitSaeLoadBalancerNlbProtocolValidationBeforeUpdate(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbUpdateUnbindsRemovedListener(t *testing.T) {
 	deleted := false
 	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
@@ -1349,7 +1346,6 @@ func TestUnitSaeLoadBalancerNlbUpdateUnbindsRemovedListener(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbUpdateWaitsForEntryUnbindingRemovedListeners(t *testing.T) {
 	describeCalls := 0
 	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
@@ -1400,7 +1396,6 @@ func TestUnitSaeLoadBalancerNlbUpdateWaitsForEntryUnbindingRemovedListeners(t *t
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbProtocolUpdatePreservesLegacyIdentity(t *testing.T) {
 	deleted := false
 	client, _ := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
@@ -1458,7 +1453,6 @@ func TestUnitSaeLoadBalancerNlbProtocolUpdatePreservesLegacyIdentity(t *testing.
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbRejectsEmptyZoneMappings(t *testing.T) {
 	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
 		return http.StatusOK, map[string]interface{}{"Success": true}
@@ -1494,7 +1488,6 @@ func TestUnitSaeLoadBalancerNlbRejectsEmptyZoneMappings(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbUpdateRestoresAfterBindFailure(t *testing.T) {
 	for _, test := range []struct {
 		name              string
@@ -1563,7 +1556,6 @@ func TestUnitSaeLoadBalancerNlbUpdateRestoresAfterBindFailure(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbCreateRejectsUnresolvedCertIds(t *testing.T) {
 	for _, test := range []struct {
 		name    string
@@ -1592,7 +1584,6 @@ func TestUnitSaeLoadBalancerNlbCreateRejectsUnresolvedCertIds(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbNetworkPlanModifiers(t *testing.T) {
 	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
 		return http.StatusInternalServerError, map[string]interface{}{"Code": "UnexpectedPlanRequest"}
@@ -1700,7 +1691,6 @@ func TestUnitSaeLoadBalancerNlbNetworkPlanModifiers(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbCreateRejectsUnresolvedValuesBeforeRequests(t *testing.T) {
 	listenerTests := []struct {
 		name   string
@@ -1768,7 +1758,6 @@ func TestUnitSaeLoadBalancerNlbCreateRejectsUnresolvedValuesBeforeRequests(t *te
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbUpdateRejectsUnresolvedValuesBeforeRequests(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -1827,7 +1816,6 @@ func TestUnitSaeLoadBalancerNlbUpdateRejectsUnresolvedValuesBeforeRequests(t *te
 	})
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbCreateBindErrorRecoversIdentity(t *testing.T) {
 	for _, test := range []struct {
 		name           string
@@ -1874,7 +1862,6 @@ func TestUnitSaeLoadBalancerNlbCreateBindErrorRecoversIdentity(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbCreatePreBindFailureLeavesEmptyState(t *testing.T) {
 	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
 		return http.StatusBadRequest, map[string]interface{}{"Code": "InvalidLoadBalancerId.NotFound", "Message": "forced lookup failure"}
@@ -1898,7 +1885,6 @@ func TestUnitSaeLoadBalancerNlbCreatePreBindFailureLeavesEmptyState(t *testing.T
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbCreateRetriesProvisioningNLB(t *testing.T) {
 	nlbCalls := 0
 	var tokens []string
@@ -1946,7 +1932,6 @@ func TestUnitSaeLoadBalancerNlbCreateRetriesProvisioningNLB(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbCreateSendsKnownZeroPorts(t *testing.T) {
 	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
 		if method == http.MethodPost {
@@ -1974,7 +1959,6 @@ func TestUnitSaeLoadBalancerNlbCreateSendsKnownZeroPorts(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbCreateValidatesConditionalZoneCount(t *testing.T) {
 	for _, test := range []struct {
 		name          string
@@ -2022,7 +2006,6 @@ func TestUnitSaeLoadBalancerNlbCreateValidatesConditionalZoneCount(t *testing.T)
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbCreateHonorsContextCancellation(t *testing.T) {
 	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
 		return http.StatusOK, map[string]interface{}{"Success": true}
@@ -2045,7 +2028,6 @@ func TestUnitSaeLoadBalancerNlbCreateHonorsContextCancellation(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbReadToleratesUnbindingMissingTargetPort(t *testing.T) {
 	instance := saeLoadBalancerNlbUnitInstance(nil)
 	listener := instance["Listeners"].(map[string]interface{})["TCP:80"].(map[string]interface{})
@@ -2067,7 +2049,6 @@ func TestUnitSaeLoadBalancerNlbReadToleratesUnbindingMissingTargetPort(t *testin
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbRejectsMalformedData(t *testing.T) {
 	handler := func(method, path string, form url.Values) (int, interface{}) {
 		if method == http.MethodPost && path == "/pop/v1/sam/app/nlb" {
@@ -2118,7 +2099,6 @@ func TestUnitSaeLoadBalancerNlbRejectsMalformedData(t *testing.T) {
 	})
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbDeleteRecoversIdentity(t *testing.T) {
 	newPartialState := func(t *testing.T, client *connectivity.AliyunClient) (fwresource.Resource, tfsdk.State) {
 		r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
@@ -2197,7 +2177,6 @@ func TestUnitSaeLoadBalancerNlbDeleteRecoversIdentity(t *testing.T) {
 	})
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbDeleteWaitsForTransitionalListener(t *testing.T) {
 	describeCalls := 0
 	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
@@ -2232,7 +2211,6 @@ func TestUnitSaeLoadBalancerNlbDeleteWaitsForTransitionalListener(t *testing.T) 
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbDeleteWaitsForEntryUnbindingWithoutDelete(t *testing.T) {
 	describeCalls := 0
 	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
@@ -2264,7 +2242,6 @@ func TestUnitSaeLoadBalancerNlbDeleteWaitsForEntryUnbindingWithoutDelete(t *test
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbDeleteRetainsErrorWhenVerificationSeesUnbinding(t *testing.T) {
 	describeCalls := 0
 	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
@@ -2297,7 +2274,6 @@ func TestUnitSaeLoadBalancerNlbDeleteRetainsErrorWhenVerificationSeesUnbinding(t
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbDeleteVerifiesFailedUnbind(t *testing.T) {
 	tests := []struct {
 		name          string
@@ -2379,7 +2355,6 @@ func TestUnitSaeLoadBalancerNlbDeleteVerifiesFailedUnbind(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbDeleteRetriesTransientFailedUnbind(t *testing.T) {
 	describeCalls := 0
 	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
@@ -2414,7 +2389,6 @@ func TestUnitSaeLoadBalancerNlbDeleteRetriesTransientFailedUnbind(t *testing.T) 
 	}
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbPortResponseValidation(t *testing.T) {
 	for _, test := range []struct {
 		name       string
@@ -2482,7 +2456,6 @@ func TestUnitSaeLoadBalancerNlbPortResponseValidation(t *testing.T) {
 	})
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbRejectsInvalidZoneMappings(t *testing.T) {
 	tests := []struct {
 		name     string

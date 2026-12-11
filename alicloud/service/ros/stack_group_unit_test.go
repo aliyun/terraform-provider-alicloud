@@ -18,7 +18,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// lintignore: R001
 func TestUnitAlicloudRosStackGroup(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_ros_stack_group"].Schema).Data(nil, nil)

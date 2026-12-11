@@ -23,7 +23,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// lintignore: R001
 func TestUnitAliCloudDFSMountPoint(t *testing.T) {
 	resourceSchema := dfs.ResourceMountPoint()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

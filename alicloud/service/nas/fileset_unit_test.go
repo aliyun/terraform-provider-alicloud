@@ -19,8 +19,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// lintignore: R001
-
 func TestUnitAlicloudNASFileset(t *testing.T) {
 	p := unitTestProviderResources
 	d, _ := schema.InternalMap(p["alicloud_nas_fileset"].Schema).Data(nil, nil)

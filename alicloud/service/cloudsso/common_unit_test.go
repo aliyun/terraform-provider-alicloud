@@ -27,7 +27,6 @@ func unitTestProviderResources() map[string]*schema.Resource {
 // Migrated to alicloud/acctest.NewInstanceDiff (root package cannot import
 // acctest because of the import cycle through the provider registry; the
 // external cloudsso_test package uses acctest.NewInstanceDiff directly).
-// lintignore: R001
 func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]interface{}, state *terraform.InstanceState) (*terraform.InstanceDiff, error) {
 	p := unitTestProviderResources()
 	dOld, _ := schema.InternalMap(p[resourceName].Schema).Data(state, nil)

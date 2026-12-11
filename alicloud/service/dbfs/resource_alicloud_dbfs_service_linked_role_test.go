@@ -66,7 +66,6 @@ func testAccCheckAlicloudDbfsServiceLinkedRoleDependence(name string) string {
 	return ""
 }
 
-// lintignore: R001
 func TestUnitAlicloudDBFSServiceLinkedRole(t *testing.T) {
 	resourceSchema := dbfs.ResourceServiceLinkedRole()
 	d, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

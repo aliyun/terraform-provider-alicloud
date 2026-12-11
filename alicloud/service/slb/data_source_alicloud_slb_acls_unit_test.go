@@ -36,7 +36,6 @@ import (
 // mock-only AliyunClient from unit_test_helpers_test.go supplies credentials
 // and the pre-populated SLB endpoint, so no real RPC leaves the process.
 
-// lintignore: R001
 func TestUnitAlicloudSlbAclsDataSourceTagQueryError(t *testing.T) {
 	p := DataSourceAcls()
 

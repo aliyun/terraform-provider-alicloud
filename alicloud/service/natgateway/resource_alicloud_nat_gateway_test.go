@@ -1361,7 +1361,6 @@ func AliCloudNatGatewayBasicDependence1(name string) string {
 // ClientToken must stay stable across attempts so a retried create replays
 // the same logical request. All responses come from a mocked DoRequest, so
 // no real network call is made.
-// lintignore: R001
 func TestUnitAliCloudNatGatewayCreateTagsAndRetry(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	resourceSchema := schema.InternalMap(p["alicloud_nat_gateway"].Schema)

@@ -23,7 +23,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// lintignore: R001
 func TestUnitAccAliCloudResourceManagerDelegatedAdministrator(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_resource_manager_delegated_administrator"].Schema).Data(nil, nil)

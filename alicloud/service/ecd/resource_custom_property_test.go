@@ -245,7 +245,6 @@ variable "name" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudECDCustomProperty(t *testing.T) {
 	p := ecd.ResourceCustomProperty()
 	dInit, _ := schema.InternalMap(p.Schema).Data(nil, nil)

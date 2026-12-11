@@ -28,7 +28,6 @@ import (
 // acctest -> alicloud -> provider/registry -> service/polardb import cycle;
 // the production aliases String / GetNotFoundMessage / mapMerge (common.go) are
 // referenced unqualified from the same package. Behavior is unchanged.
-// lintignore: R001
 func TestUnitAlicloudPolarDBGlobalDatabaseNetwork(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_polardb_global_database_network"].Schema).Data(nil, nil)

@@ -172,7 +172,6 @@ variable "name" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudDirectMailReceivers(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	acctest.CheckoutSupportedRegions(t, true, connectivity.DmSupportRegions)

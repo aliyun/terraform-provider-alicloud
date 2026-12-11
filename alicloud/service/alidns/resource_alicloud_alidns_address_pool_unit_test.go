@@ -25,7 +25,6 @@ func unitTestProviderResources() map[string]*schema.Resource {
 	}
 }
 
-// lintignore: R001
 func TestUnitAlicloudAlidnsAddressPool(t *testing.T) {
 	p := unitTestProviderResources()
 	d, _ := schema.InternalMap(p["alicloud_alidns_address_pool"].Schema).Data(nil, nil)

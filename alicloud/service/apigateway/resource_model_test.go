@@ -92,5 +92,3 @@ func ResourceModelBasicDependence(name string) string {
 	}
 `, name)
 }
-
-// lintignore: R001

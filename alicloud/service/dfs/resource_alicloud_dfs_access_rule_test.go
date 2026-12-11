@@ -131,7 +131,6 @@ resource "alicloud_dfs_access_group" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudDFSAccessRule(t *testing.T) {
 	resourceSchema := dfs.ResourceAccessRule()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

@@ -194,7 +194,6 @@ resource "alicloud_dts_subscription_job" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudDTSConsumerChannel(t *testing.T) {
 	resourceSchema := dts.ResourceConsumerChannel()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

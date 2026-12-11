@@ -489,7 +489,6 @@ func AliCloudConfigCompliancePackBasicDependence1(name string) string {
 `, name, acctest.DefaultRegionToTest)
 }
 
-// lintignore: R001
 func TestUnitAliCloudConfigCompliancePack(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_config_compliance_pack"].Schema).Data(nil, nil)

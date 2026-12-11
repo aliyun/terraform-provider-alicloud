@@ -96,7 +96,6 @@ func unitTestSharedClientForRegion(region string) (interface{}, error) {
 // newInstanceDiff mirrors alicloud/acctest.NewInstanceDiff but resolves the
 // resource schema from unitTestProviderResources() so the internal unit test
 // package does not need to import alicloud/acctest.
-// lintignore: R001
 func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]interface{}, state *terraform.InstanceState) (*terraform.InstanceDiff, error) {
 	p := unitTestProviderResources()
 	dOld, _ := schema.InternalMap(p[resourceName].Schema).Data(state, nil)

@@ -22,7 +22,6 @@ import (
 // listener map key m1["Protocol"] is a production response field and must
 // not be rewritten to a package-qualified token such as m1["helper.Protocol"].
 
-// lintignore: R001
 func TestUnitAlicloudSLBTlsCipherPoliciesDataSource(t *testing.T) {
 	p := DataSourceTlsCipherPolicies()
 	d, _ := schema.InternalMap(p.Schema).Data(nil, nil)

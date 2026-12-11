@@ -32,7 +32,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// lintignore: R001
 func TestUnitAliCloudResourceManagerSharedTarget(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_resource_manager_shared_target"].Schema).Data(nil, nil)
@@ -420,7 +419,6 @@ func testSharedTargetUnitClient(t *testing.T) *connectivity.AliyunClient {
 // wait_for_association = false must return from the create as soon as the
 // invitation is generated, without waiting for the Associated status.
 
-// lintignore: R001
 func TestUnitAliCloudResourceManagerSharedTargetNoWait(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_resource_manager_shared_target"].Schema).Data(nil, nil)
@@ -477,7 +475,6 @@ func TestUnitAliCloudResourceManagerSharedTargetNoWait(t *testing.T) {
 // create must still fail on a Failed status read back after the create call
 // instead of succeeding with the failure silently recorded in the state.
 
-// lintignore: R001
 func TestUnitAliCloudResourceManagerSharedTargetNoWaitFailedStatus(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_resource_manager_shared_target"].Schema).Data(nil, nil)

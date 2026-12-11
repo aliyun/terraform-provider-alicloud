@@ -63,7 +63,6 @@ func maximalSDKv2Resource(log *hookLog) *schema.Resource {
 			Version: 1,
 			SchemaFunc: func() map[string]*schema.Schema {
 				return map[string]*schema.Schema{
-					// lintignore: S013
 					"name": {Type: schema.TypeString, RequiredForImport: true},
 				}
 			},

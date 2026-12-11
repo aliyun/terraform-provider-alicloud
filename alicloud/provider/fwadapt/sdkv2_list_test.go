@@ -45,7 +45,6 @@ func sdkv2ListTestResource(withIdentity bool) *sdkschema.Resource {
 		res.Identity = &sdkschema.ResourceIdentity{
 			SchemaFunc: func() map[string]*sdkschema.Schema {
 				return map[string]*sdkschema.Schema{
-					// lintignore: S013
 					"key_pair_name": {Type: sdkschema.TypeString, RequiredForImport: true},
 				}
 			},

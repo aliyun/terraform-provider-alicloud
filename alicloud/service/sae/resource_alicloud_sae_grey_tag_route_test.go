@@ -323,7 +323,6 @@ func AliCloudSAEGreyTagRouteBasicDependence0(name string) string {
 `, name, acctest.DefaultRegionToTest)
 }
 
-// lintignore: R001
 func TestUnitAliCloudSAEGreyTagRoute(t *testing.T) {
 	resourceSchema := sae.ResourceAliCloudSaeGreyTagRoute()
 	d, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

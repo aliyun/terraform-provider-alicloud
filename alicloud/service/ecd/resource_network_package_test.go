@@ -92,7 +92,6 @@ resource "alicloud_ecd_simple_office_site" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudECDNetworkPackage(t *testing.T) {
 	p := ecd.ResourceNetworkPackage()
 	d, _ := schema.InternalMap(p.Schema).Data(nil, nil)

@@ -400,7 +400,6 @@ data "alicloud_vswitches" "default" {
 }`, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudGraphDatabaseDbInstance(t *testing.T) {
 	resourceSchema := gdb.ResourceGraphDatabaseDbInstance()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

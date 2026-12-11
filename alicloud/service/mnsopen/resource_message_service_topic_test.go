@@ -616,7 +616,6 @@ resource "alicloud_kms_key" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudMessageServiceTopic(t *testing.T) {
 	p := sdkv2.Provider().ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_message_service_topic"].Schema).Data(nil, nil)

@@ -24,7 +24,6 @@ import (
 // The bare root helper String is qualified to helper.String; the provider
 // resource map and shared client come from the local unit-test helpers.
 
-// lintignore: R001
 func TestUnitAlicloudSlbAcl(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_slb_acl"].Schema).Data(nil, nil)

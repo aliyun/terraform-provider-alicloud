@@ -70,5 +70,3 @@ func resourceAlidnsInstanceConfigDependence(name string) string {
 }
 
 var AlidnsInstanceBasicMap = map[string]string{}
-
-// lintignore: R001

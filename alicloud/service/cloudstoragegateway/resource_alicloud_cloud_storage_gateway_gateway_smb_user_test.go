@@ -89,5 +89,3 @@ resource "alicloud_cloud_storage_gateway_gateway" "default" {
 }
 `, name)
 }
-
-// lintignore: R001

@@ -194,7 +194,6 @@ func AliCloudBastionhostHostBasicDependence0(name string) string {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudBastionhostHost(t *testing.T) {
 	resourceSchema := bastionhost.ResourceHost()
 	d, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

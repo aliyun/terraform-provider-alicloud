@@ -460,7 +460,6 @@ func AliCloudExpressConnectPhysicalConnectionBasicDependence0(name string) strin
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudExpressConnectPhysicalConnection(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_express_connect_physical_connection"].Schema).Data(nil, nil)

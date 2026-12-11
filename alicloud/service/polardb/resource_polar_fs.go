@@ -127,7 +127,6 @@ func buildPolarDBPolarFsCreateRequest(d *schema.ResourceData, regionId string) m
 	return request
 }
 
-// lintignore: R001
 func resourcePolarFsRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	object, err := DescribePolarDBPolarFsAttribute(client, d.Id(), d.Get("db_cluster_id").(string))
@@ -142,7 +141,6 @@ func resourcePolarFsRead(d *schema.ResourceData, meta interface{}) error {
 	return flattenPolarDBPolarFsAttribute(d, object)
 }
 
-// lintignore: R001
 func flattenPolarDBPolarFsAttribute(d *schema.ResourceData, object map[string]interface{}) error {
 	values := map[string]string{
 		"region_id": "RegionId", "storage_type": "StorageType", "db_type": "DBType", "vpc_id": "VPCId",

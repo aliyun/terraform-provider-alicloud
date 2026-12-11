@@ -170,7 +170,6 @@ data "alicloud_account" "default" {}
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudECDSimpleOfficeSite(t *testing.T) {
 	p := ecd.ResourceSimpleOfficeSite()
 	d, _ := schema.InternalMap(p.Schema).Data(nil, nil)

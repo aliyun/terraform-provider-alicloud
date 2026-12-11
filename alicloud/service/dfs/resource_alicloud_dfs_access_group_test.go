@@ -192,7 +192,6 @@ variable "name" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudDFSAccessGroup(t *testing.T) {
 	resourceSchema := dfs.ResourceAccessGroup()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

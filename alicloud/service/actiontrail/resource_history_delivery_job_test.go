@@ -226,7 +226,6 @@ resource "alicloud_actiontrail_trail" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudActiontrailHistoryDeliveryJob(t *testing.T) {
 	resourceSchema := actiontrail.ResourceHistoryDeliveryJob()
 	d, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

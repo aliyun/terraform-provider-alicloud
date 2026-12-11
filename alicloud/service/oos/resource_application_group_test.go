@@ -142,7 +142,6 @@ resource "alicloud_oos_application" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudOOSApplicationGroup(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_oos_application_group"].Schema).Data(nil, nil)

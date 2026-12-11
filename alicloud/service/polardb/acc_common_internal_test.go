@@ -26,8 +26,6 @@ func unitTestProviderResources() map[string]*schema.Resource {
 // migrated resources, using unitTestProviderResources instead of the
 // cycle-inducing root Provider().ResourcesMap. Verbatim copy of the
 // service/ecs disk_unit_test.go re-home.
-//
-// lintignore: R001
 func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]interface{}, state *terraform.InstanceState) (*terraform.InstanceDiff, error) {
 	p := unitTestProviderResources()
 	dOld, _ := schema.InternalMap(p[resourceName].Schema).Data(state, nil)

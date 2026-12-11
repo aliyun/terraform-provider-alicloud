@@ -538,7 +538,6 @@ data "alicloud_ddoscoo_instances" "default" {
 `)
 }
 
-// lintignore: R001
 func TestUnitAliCloudDdoscooDomainResource(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	acctest.CheckoutSupportedRegions(t, true, connectivity.DdoscooSupportedRegions)

@@ -732,7 +732,6 @@ func testAccCheckVPCPeerConnectionExistsWithProviders(n string, res map[string]i
 	}
 }
 
-// lintignore: R001
 func TestUnitAccAliCloudVpcPeerConnection(t *testing.T) {
 	resourceSchema := vpcpeer.ResourcePeerConnection()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

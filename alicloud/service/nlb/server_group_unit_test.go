@@ -110,7 +110,6 @@ func testSweepNlbServerGroup(region string) error {
 	return nil
 }
 
-// lintignore: R001
 func TestUnitAccAliCloudNlbServerGroup(t *testing.T) {
 	dInit, _ := schema.InternalMap(ResourceServerGroup().Schema).Data(nil, nil)
 	dExisted, _ := schema.InternalMap(ResourceServerGroup().Schema).Data(nil, nil)

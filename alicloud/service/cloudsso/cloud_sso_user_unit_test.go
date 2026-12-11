@@ -36,9 +36,9 @@ func TestUnitAliCloudCloudSSOUser(t *testing.T) {
 		"user_name":    "CreateUserValue",
 	}
 	for key, value := range attributes {
-		err := dInit.Set(key, value) // lintignore: R001
+		err := dInit.Set(key, value)
 		assert.Nil(t, err)
-		err = dExisted.Set(key, value) // lintignore: R001
+		err = dExisted.Set(key, value)
 		assert.Nil(t, err)
 		if err != nil {
 			log.Printf("[ERROR] the field %s setting error", key)
@@ -137,7 +137,7 @@ func TestUnitAliCloudCloudSSOUser(t *testing.T) {
 				assert.Nil(t, err)
 				dCompare, _ := schema.InternalMap(p["alicloud_cloud_sso_user"].Schema).Data(dInit.State(), nil)
 				for key, value := range attributes {
-					_ = dCompare.Set(key, value) // lintignore: R001
+					_ = dCompare.Set(key, value)
 				}
 				assert.Equal(t, dCompare.State().Attributes, dInit.State().Attributes)
 			}
@@ -202,7 +202,7 @@ func TestUnitAliCloudCloudSSOUser(t *testing.T) {
 				assert.Nil(t, err)
 				dCompare, _ := schema.InternalMap(p["alicloud_cloud_sso_user"].Schema).Data(dExisted.State(), nil)
 				for key, value := range attributes {
-					_ = dCompare.Set(key, value) // lintignore: R001
+					_ = dCompare.Set(key, value)
 				}
 				assert.Equal(t, dCompare.State().Attributes, dExisted.State().Attributes)
 			}
@@ -261,7 +261,7 @@ func TestUnitAliCloudCloudSSOUser(t *testing.T) {
 				assert.Nil(t, err)
 				dCompare, _ := schema.InternalMap(p["alicloud_cloud_sso_user"].Schema).Data(dExisted.State(), nil)
 				for key, value := range attributes {
-					_ = dCompare.Set(key, value) // lintignore: R001
+					_ = dCompare.Set(key, value)
 				}
 				assert.Equal(t, dCompare.State().Attributes, dExisted.State().Attributes)
 			}

@@ -384,7 +384,6 @@ data "alicloud_resource_manager_resource_groups" "default" {}
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudOOSSecretParameter(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_oos_secret_parameter"].Schema).Data(nil, nil)

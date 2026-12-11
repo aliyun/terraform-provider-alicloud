@@ -718,7 +718,6 @@ func AliCloudNasFileSystemBasicDependence1(name string) string {
 `, name)
 }
 
-// lintignore: R001
 func TestAccAliCloudNasFileSystem_basic12182(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_nas_file_system.default"

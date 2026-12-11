@@ -498,8 +498,6 @@ locals {
 }
 `
 
-// lintignore: R001
-
 func TestUnitVpnPbrRouteEntryDescriptionValidationAndCreateRequest(t *testing.T) {
 	for _, tc := range []struct {
 		name            string

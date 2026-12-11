@@ -154,7 +154,6 @@ func ResourceManagerHandshakeBasicdependence(name string) string {
 	return resourceManagerHandshakeManagementProviderDependence(name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudResourceManagerHandshake(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_resource_manager_handshake"].Schema).Data(nil, nil)

@@ -158,7 +158,6 @@ func AliCloudBrainIndustrialPidLoopBasicDependence(name string) string {
 	}`, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudBrainIndustrialPidLoop(t *testing.T) {
 	resourceSchema := brainindustrial.ResourcePidLoop()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

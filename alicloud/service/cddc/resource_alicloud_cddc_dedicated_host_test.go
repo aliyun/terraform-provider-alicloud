@@ -215,5 +215,3 @@ data "alicloud_cddc_dedicated_host_groups" "default" {
 
 `, name)
 }
-
-// lintignore: R001

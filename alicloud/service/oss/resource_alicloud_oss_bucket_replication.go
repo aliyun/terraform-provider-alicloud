@@ -344,7 +344,6 @@ func expandReplicationRule(d *schema.ResourceData) ReplicationRule {
 	return rule
 }
 
-// lintignore: R001
 func flattenReplicationRule(d *schema.ResourceData, rc *ReplicationConfiguration, rp map[string]interface{}, ruleId string) error {
 	rule := make(map[string]interface{})
 	for _, r := range rc.Rules {

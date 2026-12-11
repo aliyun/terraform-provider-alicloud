@@ -134,7 +134,6 @@ func testSweepNlbLoadBalancer(region string) error {
 	return nil
 }
 
-// lintignore: R001
 func TestUnitAlicloudNlbLoadBalancer(t *testing.T) {
 	dInit, _ := schema.InternalMap(ResourceLoadBalancer().Schema).Data(nil, nil)
 	dExisted, _ := schema.InternalMap(ResourceLoadBalancer().Schema).Data(nil, nil)

@@ -183,7 +183,6 @@ variable "name" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAccAlicloudVodEditingProject(t *testing.T) {
 	resourceSchema := vod.ResourceEditingProject()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

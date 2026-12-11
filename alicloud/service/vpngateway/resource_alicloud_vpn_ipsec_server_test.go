@@ -359,5 +359,3 @@ locals {
 }
 `, name)
 }
-
-// lintignore: R001

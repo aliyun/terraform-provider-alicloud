@@ -116,7 +116,6 @@ resource "alicloud_ecd_desktop" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudECDCommand(t *testing.T) {
 	p := ecd.ResourceCommand()
 	d, _ := schema.InternalMap(p.Schema).Data(nil, nil)

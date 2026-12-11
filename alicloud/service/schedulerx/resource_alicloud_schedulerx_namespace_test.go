@@ -107,7 +107,6 @@ variable "name" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAccAlicloudSchedulerxNamespace(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_schedulerx_namespace"].Schema).Data(nil, nil)

@@ -487,7 +487,6 @@ func TestAccAliCloudCENTransitRouterVpnAttachment_basic1(t *testing.T) {
 	})
 }
 
-// lintignore: R001
 func TestUnitAccAlicloudCenTransitRouterVpnAttachment(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_cen_transit_router_vpn_attachment"].Schema).Data(nil, nil)

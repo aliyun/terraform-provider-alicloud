@@ -174,5 +174,3 @@ resource "alicloud_pvtz_endpoint" "default" {
 
 `, name, acctest.DefaultRegionToTest)
 }
-
-// lintignore: R001

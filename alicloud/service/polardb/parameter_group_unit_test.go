@@ -24,8 +24,6 @@ import (
 // schema is supplied by unitTestProviderResources (mirrors service/ecs
 // disk_unit_test.go) instead of the cycle-inducing root acctest.Provider.
 // Behavior is unchanged.
-//
-// lintignore: R001
 func TestUnitAlicloudPolarDBParameterGroup(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_polardb_parameter_group"].Schema).Data(nil, nil)

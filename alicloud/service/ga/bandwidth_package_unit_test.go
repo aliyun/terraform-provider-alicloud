@@ -24,7 +24,6 @@ import (
 // unit_test_helpers_test.go; see that file for why acctest cannot be
 // imported here.
 
-// lintignore: R001
 func TestUnitAliCloudGaBandwidthPackage(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_ga_bandwidth_package"].Schema).Data(nil, nil)

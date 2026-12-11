@@ -534,7 +534,6 @@ resource "alicloud_db_database" "default" {
 `, name, subnetIndex)
 }
 
-// lintignore: R001
 func TestUnitAlicloudRdsBackup(t *testing.T) {
 	p := Provider().ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_rds_backup"].Schema).Data(nil, nil)

@@ -790,7 +790,6 @@ func AliCloudCenTransitRouterVbrAttachmentBasicDependence0(name string) string {
 `, name, tfacctest.RandIntRange(1, 2999))
 }
 
-// lintignore: R001
 func TestUnitAliCloudCenTransitRouterVbrAttachment(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_cen_transit_router_vbr_attachment"].Schema).Data(nil, nil)

@@ -153,7 +153,6 @@ data "alicloud_ecd_bundles" "default"{
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudECDImage(t *testing.T) {
 	p := ecd.ResourceImage()
 	d, _ := schema.InternalMap(p.Schema).Data(nil, nil)

@@ -338,7 +338,6 @@ resource "alicloud_waf_domain" "domain" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudWAFCertificate(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	resourceSchema := p["alicloud_waf_certificate"]

@@ -25,7 +25,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// lintignore: R001
 func TestUnitAlicloudECSNetworkInterfacePermission(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_ecs_network_interface_permission"].Schema).Data(nil, nil)

@@ -107,7 +107,6 @@ func testSweepDFSFileSystem(region string) error {
 	return nil
 }
 
-// lintignore: R001
 func TestUnitAliCloudDFSFileSystem(t *testing.T) {
 	resourceSchema := dfs.ResourceFileSystem()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

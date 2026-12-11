@@ -301,10 +301,8 @@ func TestUnitAlicloudRdsInstanceCrossBackupPolicy(t *testing.T) {
 		"instance_id":         "pgm-test123456",
 		"cross_backup_region": "eu-west-1",
 	} {
-		// lintignore:R001
 		err := dCreate.Set(key, value)
 		assert.Nil(t, err)
-		// lintignore:R001
 		err = dDelete.Set(key, value)
 		assert.Nil(t, err)
 	}

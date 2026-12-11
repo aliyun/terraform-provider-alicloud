@@ -108,7 +108,6 @@ func unitTestSharedClientForRegion(region string) (interface{}, error) {
 // resources. Provider() is replaced with unitTestProviderResources, WrapErrorf
 // with errs.WrapErrorf and mapSort with helper.MapSort — the root aliases these
 // respectively.
-// lintignore: R001
 func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]interface{}, state *terraform.InstanceState) (*terraform.InstanceDiff, error) {
 	p := unitTestProviderResources()
 	dOld, _ := schema.InternalMap(p[resourceName].Schema).Data(state, nil)

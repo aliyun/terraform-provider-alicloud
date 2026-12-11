@@ -242,7 +242,6 @@ func testSweepDbfsSnapshot(region string) error {
 	return nil
 }
 
-// lintignore: R001
 func TestUnitAliCloudDbfsSnapshot(t *testing.T) {
 	resourceSchema := dbfs.ResourceSnapshot()
 	d, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

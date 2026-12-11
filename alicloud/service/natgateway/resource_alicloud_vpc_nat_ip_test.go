@@ -742,7 +742,6 @@ func TestUnitAliCloudNatGatewayNatIpCreateIdentitySelection(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitAliCloudNatGatewayNatIp(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_vpc_nat_ip"].Schema).Data(nil, nil)

@@ -169,5 +169,3 @@ resource "alicloud_kms_key" "default1" {
 var kmsAliasBasicMap = map[string]string{
 	"key_id": acctest.CHECKSET,
 }
-
-// lintignore: R001

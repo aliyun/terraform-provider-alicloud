@@ -200,5 +200,3 @@ func TestUnitWaitForVpnGatewayVcoRouteDeleted(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, len(exists), refreshCalls, "delete must require three consecutive not-found responses")
 }
-
-// lintignore: R001

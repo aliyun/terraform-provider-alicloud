@@ -34,7 +34,6 @@ func unitTestProviderResources() map[string]*schema.Resource {
 // newInstanceDiff is copied from the root alicloud/common.go helper so the
 // internal TestUnit tests can compute a terraform InstanceDiff without crossing
 // the package boundary. Qualifies root-local aliases to leaf-package exports.
-// lintignore: R001
 func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]interface{}, state *terraform.InstanceState) (*terraform.InstanceDiff, error) {
 	p := unitTestProviderResources()
 	dOld, _ := schema.InternalMap(p[resourceName].Schema).Data(state, nil)
@@ -102,7 +101,6 @@ func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]
 	return diff, nil
 }
 
-// lintignore: R001
 func TestUnitAlicloudEventBridgeEventBus(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_event_bridge_event_bus"].Schema).Data(nil, nil)

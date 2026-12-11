@@ -319,7 +319,6 @@ func testAccCheckCrLoopbackAclEntryCount(t *testing.T, resourceId string) resour
 	}
 }
 
-// lintignore: R001
 func TestUnitAlicloudCrEndpointTypeConvert(t *testing.T) {
 	for input, want := range map[string]string{
 		"internet": "Internet",

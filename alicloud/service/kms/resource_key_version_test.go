@@ -95,5 +95,3 @@ var KmsKeyVersionMap = map[string]string{
 func resourceKMSKeyVersionConfigDependence(name string) string {
 	return ""
 }
-
-// lintignore: R001

@@ -393,7 +393,6 @@ func TestAccAliCloudVPNGatewayVpnAttachment_basic1(t *testing.T) {
 	})
 }
 
-// lintignore: R001
 func TestUnitAccAlicloudVpnGatewayVpnAttachment(t *testing.T) {
 	p := sdkv2.Provider().ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_vpn_gateway_vpn_attachment"].Schema).Data(nil, nil)

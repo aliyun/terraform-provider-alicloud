@@ -161,7 +161,6 @@ resource "alicloud_cen_transit_router_route_table" "default" {
 `, name, tfacctest.RandIntRange(1, 2999))
 }
 
-// lintignore: R001
 func TestUnitAlicloudCenTransitRouterRouteTablePropagation(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_cen_transit_router_route_table_propagation"].Schema).Data(nil, nil)

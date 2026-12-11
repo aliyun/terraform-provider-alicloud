@@ -93,7 +93,6 @@ func unitTestSharedClientForRegion(region string) (interface{}, error) {
 }
 
 // newInstanceDiff mirrors the root helper for the migrated resource.
-// lintignore: R001
 func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]interface{}, state *terraform.InstanceState) (*terraform.InstanceDiff, error) {
 	p := unitTestProviderResources()
 	dOld, _ := schema.InternalMap(p[resourceName].Schema).Data(state, nil)
@@ -161,7 +160,6 @@ func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]
 	return diff, nil
 }
 
-// lintignore: R001
 func TestUnitAlicloudCdnFcTrigger(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_cdn_fc_trigger"].Schema).Data(nil, nil)
@@ -421,7 +419,6 @@ func TestUnitAlicloudCdnFcTrigger(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitAlicloudCDNRealTimeLogDelivery(t *testing.T) {
 	p := unitTestProviderResources()
 	d, _ := schema.InternalMap(p["alicloud_cdn_real_time_log_delivery"].Schema).Data(nil, nil)

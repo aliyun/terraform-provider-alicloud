@@ -216,7 +216,6 @@ data "alicloud_resource_manager_folders" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudResourceManagerAccount(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_resource_manager_account"].Schema).Data(nil, nil)

@@ -728,5 +728,3 @@ func AliCloudKmsSecretBasicDependence1(name string) string {
 	}
 `, name)
 }
-
-// lintignore: R001

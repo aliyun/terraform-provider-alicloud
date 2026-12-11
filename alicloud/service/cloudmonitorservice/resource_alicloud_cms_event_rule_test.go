@@ -593,7 +593,6 @@ func resourceAliCloudCloudMonitorServiceEventRuleBasicDependence(name string) st
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudCloudMonitorServiceEventRule(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_cms_event_rule"].Schema).Data(nil, nil)

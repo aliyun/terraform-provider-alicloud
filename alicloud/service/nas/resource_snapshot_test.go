@@ -83,5 +83,3 @@ resource "alicloud_nas_file_system" "default" {
 }
 `, name)
 }
-
-// lintignore: R001

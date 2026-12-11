@@ -128,5 +128,3 @@ func AlicloudGaAccessLogBasicDependence0(name string) string {
 }
 `, name, acctest.DefaultRegionToTest)
 }
-
-// lintignore: R001
