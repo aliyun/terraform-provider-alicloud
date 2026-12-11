@@ -182,7 +182,7 @@ func (r *applicationAssignmentResource) callApplicationAssignment(ctx context.Co
 		return r.Meta().RpcPostWithContext(ctx, "Ims", "2019-08-15", action, nil, request)
 	}
 	if action == "ListApplicationAssignments" {
-		return helper.RetryRpcPost(ctx, action, call, time.Minute, helper.NeedRetry)
+		return helper.RetryWithPolicy(ctx, time.Minute, helper.DefaultReadPolicy(), call)
 	}
 	return call()
 }
