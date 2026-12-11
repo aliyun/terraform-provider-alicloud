@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/slb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -70,6 +71,15 @@ func TestAccAlicloudSLBZonesDataSource_basic(t *testing.T) {
 	}
 
 	slbZonesCheckInfo.DataSourceTestCheck(t, rand, addressTypeConfig, ipVersionConfig, masterZoneIdConfig, slaveZoneIdConfig, allConfig)
+}
+
+func TestUnitAlicloudSLBZonesAddressType(t *testing.T) {
+	addressTypeSchema := slb.DataSourceZones().Schema["available_slb_address_type"]
+	for _, value := range []string{"vpc", "classic_intranet", "classic_internet", "Vpc"} {
+		if _, errs := addressTypeSchema.ValidateFunc(value, "available_slb_address_type"); len(errs) > 0 {
+			t.Fatalf("ValidateFunc(%q) returned unexpected errors: %v", value, errs)
+		}
+	}
 }
 
 func dataSourceslbZonesConfigDependence(name string) string {

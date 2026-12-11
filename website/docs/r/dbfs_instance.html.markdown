@@ -61,8 +61,6 @@ The following arguments are supported:
   - `dbfs.small`
   - `dbfs.medium`
   - `dbfs.large` (default)
-
-  -> **NOTE:** The current Provider schema entry for `dbfs.large` contains a trailing space. The normal value `dbfs.large` is rejected by client-side validation. Do not append a space to work around this limitation.
 * `kms_key_id` - (Optional, ForceNew, String) The ID of the KMS key used by DBFS.
 * `performance_level` - (Optional, Computed, String) When you create a DBFS instance, set the performance level of the DBFS instance. Value range:
   - `PL0`: single disk maximum random read-write IOPS 10000
@@ -77,8 +75,6 @@ The following arguments are supported:
   - `PostgreSQL`
   - `MongoDB`.
   - `DataCube`
-
-  -> **NOTE:** The current Provider schema entry for `PostgreSQL` contains a trailing space. The normal value `PostgreSQL` is rejected by client-side validation. Do not append a space to work around this limitation.
 * `zone_id` - (Required, ForceNew, String) The ID of the zone to which the database file system belongs.
 * `ecs_list` - (Optional, Deprecated from v1.156.0) The collection of ECS instances mounted to the Database file system. See [`ecs_list`](#ecs_list) below.
 

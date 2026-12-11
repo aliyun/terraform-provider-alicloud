@@ -71,7 +71,7 @@ func ResourceInstance() *schema.Resource {
 			"instance_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: validators.StringInSlice([]string{"dbfs.small", "dbfs.medium", "dbfs.large "}, false),
+				ValidateFunc: validators.StringInSlice([]string{"dbfs.small", "dbfs.medium", "dbfs.large"}, false),
 			},
 			"kms_key_id": {
 				Type:     schema.TypeString,
@@ -108,7 +108,7 @@ func ResourceInstance() *schema.Resource {
 			"used_scene": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: validators.StringInSlice([]string{"MySQL 5.7", "PostgreSQL ", "MongoDB", "DataCube"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"MySQL 5.7", "PostgreSQL", "MongoDB", "DataCube"}, false),
 			},
 			"tags": tags.TagsSchema(),
 			"ecs_list": {
