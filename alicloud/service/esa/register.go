@@ -28,7 +28,32 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_esa_edge_container_app_image_secret",
 				Factory:  NewEdgeContainerAppImageSecretResource,
 			},
-			{TypeName: "alicloud_esa_user_waf_ruleset", Factory: NewUserWafRulesetResource},
+			{
+				TypeName: "alicloud_esa_user_waf_ruleset",
+				Factory:  NewUserWafRulesetResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_esa_site_environments",
+				Factory:  NewSiteEnvironmentsDataSource,
+			},
+			{
+				TypeName: "alicloud_esa_routine_environment_variables",
+				Factory:  NewRoutineEnvironmentVariablesDataSource,
+			},
+			{
+				TypeName: "alicloud_esa_user_waf_rulesets",
+				Factory:  NewUserWafRulesetsDataSource,
+			},
+			{
+				TypeName: "alicloud_esa_waiting_room_preview_page",
+				Factory:  NewWaitingRoomPreviewPageDataSource,
+			},
+			{
+				TypeName: "alicloud_esa_error_pages_redirect_rules",
+				Factory:  NewErrorPagesRedirectRulesDataSource,
+			},
 		},
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_esa_site_environment", Factory: ResourceSiteEnvironment},
@@ -93,19 +118,6 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_esa_routine_code_versions", Factory: dataSourceAliCloudEsaRoutineCodeVersions},
 			{TypeName: "alicloud_esa_sites", Factory: dataSourceAliCloudEsaSites},
 			{TypeName: "alicloud_esa_waf_rulesets", Factory: dataSourceAliCloudEsaWafRuleSets},
-		},
-		// Framework data sources (terraform-plugin-framework).
-		DataSources: []conns.DataSource{
-			{
-				TypeName: "alicloud_esa_site_environments",
-				Factory:  NewSiteEnvironmentsDataSource,
-			},
-			{
-				TypeName: "alicloud_esa_routine_environment_variables",
-				Factory:  NewRoutineEnvironmentVariablesDataSource,
-			},
-			{TypeName: "alicloud_esa_user_waf_rulesets", Factory: NewUserWafRulesetsDataSource},
-			{TypeName: "alicloud_esa_waiting_room_preview_page", Factory: NewWaitingRoomPreviewPageDataSource},
 		},
 	}
 }
