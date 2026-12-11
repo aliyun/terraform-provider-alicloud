@@ -154,6 +154,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rocketmq"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ros"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sae"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sandbox"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sas"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/scdn"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/schedulerx"
@@ -342,6 +343,7 @@ var servicePackages = []conns.ServicePackage{
 	rocketmq.ServicePackage(),
 	ros.ServicePackage(),
 	sae.ServicePackage(),
+	sandbox.ServicePackage(),
 	sas.ServicePackage(),
 	scdn.ServicePackage(),
 	schedulerx.ServicePackage(),
