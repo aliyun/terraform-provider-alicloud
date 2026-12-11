@@ -132,7 +132,11 @@ The HTTP Listener supports the following:
   -> **NOTE:** Currently, this `bandwidth` is available on `Domestic Site Account`.
 * `scheduler` - (Optional, String) The scheduling algorithm. Default value: `wrr`. Valid values:
   - `wrr`: Backend servers with higher weights receive more requests than those with lower weights.
+  - `wlc`: Requests are distributed based on the weights and the actual load (number of connections) of each backend server.
   - `rr`: Requests are distributed to backend servers in sequence.
+  - `sch`: Specifies consistent hashing that is based on source IP addresses. Requests from the same source IP address are distributed to the same backend server.
+  - `tch`: Specifies consistent hashing that is based on four factors: source IP address, destination IP address, source port, and destination port. Requests that contain the same information based on the four factors are distributed to the same backend server.
+  - `qch`: Specifies consistent hashing that is based on QUIC connection IDs. Requests that contain the same QUIC connection ID are distributed to the same backend server.
 * `server_group_id` - (Optional, String) The ID of the vServer group. It's the ID of resource `alicloud_slb_server_group`.
 * `acl_status` - (Optional, String) Specifies whether to enable access control. Default value: `off`. Valid values: `on`, `off`.
 * `acl_type` - (Optional, String) The type of the network ACL. Valid values: `black`, `white`.
@@ -212,7 +216,11 @@ The HTTPS Listener supports the following:
   -> **NOTE:** If `server_group_id` is not set, `backend_port` is required.
 * `scheduler` - (Optional, String) The scheduling algorithm. Default value: `wrr`. Valid values:
   - `wrr`: Backend servers with higher weights receive more requests than those with lower weights.
+  - `wlc`: Requests are distributed based on the weights and the actual load (number of connections) of each backend server.
   - `rr`: Requests are distributed to backend servers in sequence.
+  - `sch`: Specifies consistent hashing that is based on source IP addresses. Requests from the same source IP address are distributed to the same backend server.
+  - `tch`: Specifies consistent hashing that is based on four factors: source IP address, destination IP address, source port, and destination port. Requests that contain the same information based on the four factors are distributed to the same backend server.
+  - `qch`: Specifies consistent hashing that is based on QUIC connection IDs. Requests that contain the same QUIC connection ID are distributed to the same backend server.
 * `server_group_id` - (Optional, String) The ID of the vServer group. It's the ID of resource `alicloud_slb_server_group`.
 * `acl_status` - (Optional, String) Specifies whether to enable access control. Default value: `off`. Valid values: `on`, `off`.
 * `acl_type` - (Optional, String) The type of the network ACL. Valid values: `black`, `white`.
@@ -301,11 +309,13 @@ The TCP Listener supports the following:
   -> **NOTE:** If `server_group_id` is not set, `backend_port` is required.
 * `scheduler` - (Optional, String) The scheduling algorithm. Default value: `wrr`. Valid values:
   - `wrr`: Backend servers with higher weights receive more requests than those with lower weights.
+  - `wlc`: Requests are distributed based on the weights and the actual load (number of connections) of each backend server.
   - `rr`: Requests are distributed to backend servers in sequence.
   - `sch`: Specifies consistent hashing that is based on source IP addresses. Requests from the same source IP address are distributed to the same backend server.
   - `tch`: Specifies consistent hashing that is based on four factors: source IP address, destination IP address, source port, and destination port. Requests that contain the same information based on the four factors are distributed to the same backend server.
+  - `qch`: Specifies consistent hashing that is based on QUIC connection IDs. Requests that contain the same QUIC connection ID are distributed to the same backend server.
 
-  -> **NOTE:** Only high-performance CLB instances support the `sch` and `tch` consistent hashing algorithms.
+  -> **NOTE:** Only high-performance CLB instances support the `sch`, `tch`, and `qch` consistent hashing algorithms.
 * `server_group_id` - (Optional, String) The ID of the vServer group. It's the ID of resource `alicloud_slb_server_group`.
 * `master_slave_server_group_id` - (Optional, String) The ID of the primary/secondary server group.
 
@@ -361,6 +371,7 @@ The UDP Listener supports the following:
   -> **NOTE:** If `server_group_id` is not set, `backend_port` is required.
 * `scheduler` - (Optional, String) The scheduling algorithm. Default value: `wrr`. Valid values:
   - `wrr`: Backend servers with higher weights receive more requests than those with lower weights.
+  - `wlc`: Requests are distributed based on the weights and the actual load (number of connections) of each backend server.
   - `rr`: Requests are distributed to backend servers in sequence.
   - `sch`: Specifies consistent hashing that is based on source IP addresses. Requests from the same source IP address are distributed to the same backend server.
   - `tch`: Specifies consistent hashing that is based on four factors: source IP address, destination IP address, source port, and destination port. Requests that contain the same information based on the four factors are distributed to the same backend server.
