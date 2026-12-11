@@ -483,6 +483,7 @@ func (s *RdsService) SetTimeZone(d *schema.ResourceData) error {
 }
 
 // lintignore: R001
+// lintignore: ALICLOUDR001
 func (s *RdsService) RefreshParameters(d *schema.ResourceData, attribute string) error {
 	var param []map[string]interface{}
 	documented, ok := d.GetOk(attribute)
@@ -536,6 +537,7 @@ func (s *RdsService) RefreshParameters(d *schema.ResourceData, attribute string)
 }
 
 // lintignore: R001
+// lintignore: ALICLOUDR001
 func (s *RdsService) RefreshPgHbaConf(d *schema.ResourceData, attribute string) error {
 	response, err := s.DescribePGHbaConfig(d.Id())
 	if err != nil {
