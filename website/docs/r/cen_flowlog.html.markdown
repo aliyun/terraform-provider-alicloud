@@ -25,17 +25,20 @@ Basic Usage
 </div></div>
 
 ```terraform
-# Create a cen flowlog resource and use it to publish a route entry pointing to an ECS.
+# Create a flow log for a CEN Enterprise Edition transit router and store its logs in an SLS project and Logstore.
 resource "alicloud_cen_instance" "default" {
-  name = "my-cen"
+  cen_instance_name = "my-cen"
+}
+resource "alicloud_cen_transit_router" "default" {
+  cen_id = alicloud_cen_instance.default.id
 }
 resource "alicloud_log_project" "default" {
-  name        = "sls-for-flowlog"
-  description = "create by terraform"
+  project_name = "sls-for-flowlog"
+  description  = "create by terraform"
 }
 resource "alicloud_log_store" "default" {
-  project               = alicloud_log_project.default.name
-  name                  = "sls-for-flowlog"
+  project_name          = alicloud_log_project.default.project_name
+  logstore_name         = "sls-for-flowlog"
   retention_period      = 3650
   shard_count           = 3
   auto_split            = true
@@ -44,12 +47,17 @@ resource "alicloud_log_store" "default" {
 }
 
 resource "alicloud_cen_flowlog" "default" {
-  flow_log_name  = "my-flowlog"
-  cen_id         = alicloud_cen_instance.default.id
-  project_name   = alicloud_log_project.default.name
-  log_store_name = alicloud_log_store.default.name
+  flow_log_name     = "my-flowlog"
+  cen_id            = alicloud_cen_instance.default.id
+  transit_router_id = alicloud_cen_transit_router.default.transit_router_id
+  project_name      = alicloud_log_project.default.project_name
+  log_store_name    = alicloud_log_store.default.logstore_name
+  interval          = 600
+  log_format_string = "$${srcaddr}$${dstaddr}$${bytes}"
 }
 ```
+
+The example sets `log_format_string` to record only the `srcaddr`, `dstaddr` and `bytes` fields. If you set this argument, the value must start with `${srcaddr}${dstaddr}${bytes}`, and you can append more fields after this prefix. If you omit the argument, the flow log records all default fields, but the provider reads the server-side value back into state; because the argument is ForceNew, the resulting difference on a later plan would replace the flow log. Set the argument explicitly, as the example does, to avoid that. Each placeholder in this value must be written as `$${...}`.
 
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_cen_flowlog&spm=docs.r.cen_flowlog.example&intl_lang=EN_US)
 
