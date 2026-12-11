@@ -242,6 +242,11 @@ Each case requires a unique id, 1-based HCL blocks, originalSha256, ready=true
 and nonempty assertions. Each native assertion is {"id": "...", "check": "..."},
 where check is lifecycle, import or cleanup. Other API/business assertions
 remain blocked for QA rather than being inferred from native task success.
+A case may instead declare a nonempty `documentationOnly` reason when its inputs
+cannot be created by the provider (a pre-existing table, a provisioned account,
+...). Such a fence stays syntax-checked and appears in the review report, but it
+never becomes a lifecycle task, and the case must not declare mainTf, sourceFiles,
+fixtures or assertions.
 
 Example contract for a page whose first fence contains the complete scene:
 

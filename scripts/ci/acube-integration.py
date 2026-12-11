@@ -167,6 +167,7 @@ def plan(base, head, include_examples=True):
     document_plan = doc_examples.plan(base, head, docs, git, source_file) if include_examples else {}
     return {'version': 1, 'repository': REPOSITORY, 'base': base, 'head': head,
             'packages': scope['packages'], 'examples': document_plan.get('examples', []),
+            'documentationOnly': document_plan.get('documentationOnly', []),
             'documents': document_plan, 'scope': scope}
 
 
@@ -403,7 +404,8 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
             print('AccTest coverage unverified: ' + gap, flush=True)
     if kind == 'examples':
         blockers.extend(frozen.get('documents', {}).get('blocked', []))
-        inventory = {key:frozen.get('documents', {}).get(key, []) for key in ('proseReview', 'notApplicable', 'unverified')}
+        inventory = {key:frozen.get('documents', {}).get(key, []) for key in (
+            'proseReview', 'notApplicable', 'documentationOnly', 'unverified')}
         (output / 'diagnostics' / 'document-review.json').write_text(json.dumps(inventory, indent=2))
         print('Document review: ' + json.dumps(inventory), flush=True)
     if blockers:
