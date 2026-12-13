@@ -263,7 +263,7 @@ func resourceServiceCreate(d *schema.ResourceData, meta interface{}) error {
 	if v, ok := d.GetOk("service_name"); ok {
 		serviceConfigsDataList["name"] = v
 	}
-	if v, ok := apigServiceUseSocks5ProxyConfigured(d.GetRawConfig()); ok {
+	if v, ok := apigServiceUseSocks5ProxyConfigured(d.GetRawConfig(), d.Get("use_socks5_proxy").(bool)); ok {
 		serviceConfigsDataList["useSocks5Proxy"] = v
 	}
 
@@ -334,9 +334,7 @@ func resourceServiceRead(d *schema.ResourceData, meta interface{}) error {
 	d.Set("update_timestamp", objectRaw["updateTimestamp"])
 	d.Set("protocol", objectRaw["protocol"])
 	if v, ok := objectRaw["useSocks5Proxy"]; ok && v != nil {
-		if err := d.Set("use_socks5_proxy", v); err != nil {
-			return err
-		}
+		d.Set("use_socks5_proxy", v)
 	}
 
 	addressesRaw := make([]interface{}, 0)
@@ -546,13 +544,13 @@ func resourceServiceUpdate(d *schema.ResourceData, meta interface{}) error {
 	if v, ok := d.GetOk("healthy_panic_threshold"); ok || d.HasChange("healthy_panic_threshold") {
 		request["healthyPanicThreshold"] = v
 	}
-	if !d.IsNewResource() && d.HasChange("use_socks5_proxy") {
-		update = true
-	}
-	if v, ok := apigServiceUseSocks5ProxyConfigured(d.GetRawConfig()); ok {
-		request["useSocks5Proxy"] = v
-	} else if !d.IsNewResource() && d.HasChange("use_socks5_proxy") {
-		request["useSocks5Proxy"] = d.Get("use_socks5_proxy")
+	if !d.IsNewResource() {
+		if d.HasChange("use_socks5_proxy") {
+			update = true
+		}
+		if v, ok := apigServiceUseSocks5ProxyConfigured(d.GetRawConfig(), d.Get("use_socks5_proxy").(bool)); ok {
+			request["useSocks5Proxy"] = v
+		}
 	}
 	body = request
 	if update {
@@ -652,18 +650,21 @@ func resourceServiceDelete(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 
-// apigServiceUseSocks5ProxyConfigured distinguishes an omitted `use_socks5_proxy`
-// from an explicit `false` or `true` in the raw configuration. Omitting it
-// lets CreateService apply the server-side default for the service type and
-// lets UpdateService preserve the existing setting without overriding legacy
-// services whose GetService response omits `useSocks5Proxy`.
-func apigServiceUseSocks5ProxyConfigured(raw cty.Value) (bool, bool) {
-	if raw == cty.NilVal || raw.IsNull() || !raw.IsKnown() {
+// apigServiceUseSocks5ProxyConfigured reports whether `use_socks5_proxy` is
+// explicitly set in the raw configuration and, if so, returns the planned
+// `applied` value (from `d.Get("use_socks5_proxy").(bool)`). Deciding on the
+// raw configuration distinguishes an omitted attribute from an explicit
+// `false`, while sending `applied` preserves `lifecycle.ignore_changes` and
+// omitting it lets CreateService apply the server-side default and
+// UpdateService preserve the existing setting on legacy services whose
+// GetService response omits `useSocks5Proxy`.
+func apigServiceUseSocks5ProxyConfigured(raw cty.Value, applied bool) (bool, bool) {
+	if raw == cty.NilVal || raw.IsNull() || !raw.IsKnown() || !raw.Type().IsObjectType() || !raw.Type().HasAttribute("use_socks5_proxy") {
 		return false, false
 	}
 	v := raw.GetAttr("use_socks5_proxy")
 	if v.IsNull() || !v.IsKnown() {
 		return false, false
 	}
-	return v.True(), true
+	return applied, true
 }
