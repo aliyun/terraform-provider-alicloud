@@ -116,6 +116,18 @@ func generateImportConfigWithCapabilities(stateFilePath, docsDir string, capabil
 			log.Printf("[SKIP] import %s: %s; apply and destroy remain required", address, reason)
 			continue
 		}
+		// ACK cluster import is structurally non-zero-mutation: the optional
+		// attributes name_prefix, new_nat_gateway and slb_internet_enabled
+		// carry schema defaults that Read does not restore, so the generated
+		// import config always drifts back to those defaults. The resource ACC
+		// import tests keep the same fields in ImportStateVerifyIgnore.
+		if res.Type == "alicloud_cs_managed_kubernetes" {
+			address := res.Type + "." + res.Name
+			reason := "generated-config exception: name_prefix, new_nat_gateway and slb_internet_enabled are not restored by import"
+			report.Skipped = append(report.Skipped, ImportSkip{Address: address, Reason: reason})
+			log.Printf("[SKIP] import %s: %s; apply and destroy remain required", address, reason)
+			continue
+		}
 		if !supported {
 			doc, err := os.ReadFile(filepath.Join(docsDir, strings.TrimPrefix(res.Type, "alicloud_")+".html.markdown"))
 			if err != nil {

@@ -79,6 +79,13 @@ only for its OSS object while still importing the function and OSS bucket.
 The existing MaxCompute project generated-config exception remains explicit and
 reasoned in the report: its product_type and is_logical fields are not restored
 by import. This exception is separate from whether an Importer exists.
+The ACK managed cluster (`alicloud_cs_managed_kubernetes`) carries the same
+kind of exception: its optional `name_prefix`, `new_nat_gateway` and
+`slb_internet_enabled` attributes keep schema defaults that Read never
+restores, so a generated import config always drifts back to those defaults and
+the zero-mutation plan cannot hold. The resource ACC import tests list the same
+fields in `ImportStateVerifyIgnore`; examples embedding a cluster still verify
+the import of their remaining supported resources.
 Run `go test ./scripts/import` to check this selection against actual registration
 and verify that missing/documented import capabilities cannot silently pass.
 
