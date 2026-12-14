@@ -598,3 +598,34 @@ class AiReviewOnDemandTest(unittest.TestCase):
                 self.assertEqual(1, code)
                 self.assertTrue(lines[-1].startswith('HIGHLIGHT__[ERROR] ACUBE_REVIEW_RESULT kind=SERVICE_ERROR'), lines[-1])
                 self.assertNotIn('ACUBE_REVIEW_RESULT kind=SKIPPED', lines)
+
+    def test_acube_report_links_use_sso_safe_path_and_include_task_id(self):
+        for kind in ('formal', 'ai'):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as tmp:
+                summary_md = Path(tmp) / 'summary.md'
+                summary_kv = Path(tmp) / 'summary.kv'
+                env = {'ACUBE_REVIEW_KIND': kind, 'ACUBE_MR': '31838384', 'ACUBE_HEAD': self.HEAD,
+                       'ACUBE_CI_RUN': '101772825', 'ACUBE_PROVIDER_RUN_TOKEN': 'x' * 32,
+                       'AONE_CI_SUMMARY_MD': str(summary_md), 'AONE_CI_SUMMARY': str(summary_kv)}
+                reused = {'reused': True, 'status': 'completed', 'conclusion': 'success', 'mr': 31838384,
+                          'ciHeadSha': self.HEAD, 'headSha': self.HEAD, 'taskId': self.TID,
+                          'reusePolicy': 'review-content-v1',
+                          'findings': [{'findingId': 'F-01', 'severity': 'p2', 'title': 'note'}]}
+                orig_cwd = ci.os.getcwd()
+                try:
+                    ci.os.chdir(tmp)
+                    with patch.dict(ci.os.environ, env), patch.object(ci, 'request', return_value=reused), \
+                            redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                        code = ci.main()
+                finally:
+                    ci.os.chdir(orig_cwd)
+                self.assertEqual(0, code)
+                expected = f'{ci.ORIGIN}/buc/terraform/resource-review?mr=31838384&view={kind}&taskId={self.TID}'
+                kv = summary_kv.read_text(encoding='utf-8').strip()
+                self.assertTrue(kv.startswith('CUSTOM='))
+                self.assertEqual(expected, json.loads(kv[len('CUSTOM='):])['url'])
+                md = summary_md.read_text(encoding='utf-8')
+                self.assertIn(f'href="{expected.replace("&", "&amp;")}"', md)
+                self.assertIn(f'href="{(expected + "&finding=F-01").replace("&", "&amp;")}"', md)
+                self.assertNotIn('/buc/#/terraform/resource-review', md)
+
