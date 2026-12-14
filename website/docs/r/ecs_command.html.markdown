@@ -42,7 +42,7 @@ resource "alicloud_ecs_command" "example" {
 
 The following arguments are supported:
 
-* `command_content` - (Required, ForceNew, String) The Base64-encoded content of the command.
+* `command_content` - (Required, ForceNew, String) The content of the command, which is a script of the type specified by `type` and must be Base64-encoded. The size cannot exceed 24 KB after Base64 encoding. When `enable_parameter` is set to `true`, you can reference custom parameters in the script as `{{name}}`. For example, `bHMK` is the Base64-encoded content of the `ls` command.
 * `description` - (Optional, ForceNew, String) The description of command.
 * `enable_parameter` - (Optional, ForceNew, Bool) Specifies whether to use custom parameters in the command to be created. Default value: `false`.
 * `name` - (Required, ForceNew, String) The name of the command, which supports all character sets. It can be up to 128 characters in length.

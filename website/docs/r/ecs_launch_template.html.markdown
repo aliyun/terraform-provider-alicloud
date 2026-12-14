@@ -164,7 +164,7 @@ The following arguments are supported:
 * `spot_strategy` - (Optional, String) The spot strategy for a Pay-As-You-Go instance. This parameter is valid and required only when InstanceChargeType is set to PostPaid. Valid values: `NoSpot`, `SpotAsPriceGo`, `SpotWithPriceLimit`.
 * `system_disk` - (Optional, Computed) The System Disk. See [`system_disk`](#system_disk) below.
 * `template_resource_group_id` - (Optional, ForceNew, String) The template resource group id.
-* `user_data` - (Optional, Computed, String) The User Data. This parameter conflicts with `userdata`.
+* `user_data` - (Optional, Computed, String) The custom data of the instance, which is a script that runs when the instance starts. The value must be Base64-encoded, and the provider does not encode it. The raw data can be up to 32 KB. This parameter conflicts with `userdata`, which has been deprecated from version 1.120.0; use `user_data` instead. For example, `ZWNobyBoZWxsbyBlY3Mh` is the Base64-encoded content of `echo hello ecs!`.
 * `version_description` - (Optional, String) The description of the launch template version. The description must be 2 to 256 characters in length and cannot start with http:// or https://.
 * `vpc_id` - (Optional, Computed, String) The ID of the VPC.
 * `vswitch_id` - (Optional, String) When creating a VPC-Connected instance, you must specify its VSwitch ID.

@@ -969,7 +969,7 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter only applies during resource update.
 
-* `user_data` - (Optional, String) Node custom data, base64-encoded.
+* `user_data` - (Optional, String) The custom data of the node, which is a script in cloud-init format and runs after the node joins the cluster. The value can be the script itself or its Base64-encoded form, and the provider encodes the value automatically when it is not valid Base64. The size is subject to the UserData length limit of the node pool. For example, `IyEvYmluL2Jhc2gKCmVjaG8gInRoaXMgaXMgYW4gZXhhbXBsZSI=` is a Base64-encoded shell script.
 * `vswitch_ids` - (Optional, List) The vswitches used by node pool workers.
 
 * `kms_encrypted_password` - (Optional, Sensitive, String, Available since v1.177.0) An KMS encrypts password used to a cs kubernetes. You have to specify one of `password` `key_name` `kms_encrypted_password` fields.

@@ -55,7 +55,7 @@ This parameter is required only if the PermissionModel is SERVICE_MANAGED. See [
 * `resource_group_id` - (Optional, Computed, String, Available since v1.257.0) The ID of the resource group.
 * `stack_group_name` - (Required, ForceNew, String) StackGroupName
 * `tags` - (Optional, Map, Available since v1.257.0) The label of the resource stack group.
-* `template_body` - (Optional, Computed, String) The template body.
+* `template_body` - (Optional, Computed, String) The body of the ROS template, in JSON format. The template has a top-level `ROSTemplateFormatVersion` key, for example `{"ROSTemplateFormatVersion":"2015-09-01"}`. The body must be 1 to 524,288 bytes in length. You must and can specify only one of `template_body`, `template_url` and `template_id`.
 * `template_id` - (Optional, String, Available since v1.257.0) The ID of the template.
 * `template_url` - (Optional, String) The location of the file that contains the template body. The URL must point to the template (1 to 524,288 bytes) located in the HTTP Web server (HTTP or HTTPS) or Alibaba Cloud OSS bucket. The URL of the OSS bucket, such as oss:// ros/template/demo or oss:// ros/template/demo? RegionId = cn-hangzhou. If the OSS region is not specified, the RegionId of the interface is the same by default.
 

@@ -145,7 +145,20 @@ The following arguments are supported:
   - `Disable`: Disabled and will not be triggered.
 * `success_notice_enable` - (Optional, Bool) Success Notification Switch
 * `task_dispatch_mode` - (Optional, String) Advanced configuration of parallel grid tasks, push model or pull model
-* `template` - (Optional, String) K8s task type custom task template
+* `template` - (Optional, String) The custom task template for Kubernetes task types, in YAML format and with the structure of a Kubernetes Pod definition. Before the job runs, the `{JOB_ID}` and `{NAMESPACE}` placeholders in the template are replaced with the actual job ID and namespace. For example:
+
+  ```yaml
+  apiVersion: v1
+  kind: Pod
+  metadata:
+    name: example-{JOB_ID}
+    namespace: {NAMESPACE}
+  spec:
+    containers:
+    - name: example
+      image: python
+  ```
+
 * `time_config` - (Required, List) Time configuration information See [`time_config`](#time_config) below.
 * `timezone` - (Optional, String) Time Zone
 * `x_attrs` - (Optional, Computed, String) Task Extension Field
