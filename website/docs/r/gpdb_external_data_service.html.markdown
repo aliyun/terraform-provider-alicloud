@@ -86,7 +86,7 @@ The following arguments are supported:
 * `db_instance_id` - (Required, ForceNew, String) Instance ID
 * `service_description` - (Optional, String) Service Description
 * `service_name` - (Required, ForceNew, String) Service Name
-* `service_spec` - (Required, String) Service Specifications
+* `service_spec` - (Required, String) The service specification in CU (compute units). The supported value is `8`.
 
 ## Attributes Reference
 

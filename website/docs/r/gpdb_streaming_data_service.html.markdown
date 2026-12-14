@@ -84,7 +84,7 @@ The following arguments are supported:
 * `db_instance_id` - (Required, ForceNew, String) The ID of the associated instance.
 * `service_description` - (Optional, String) The description of the service.
 * `service_name` - (Required, ForceNew, String) Service Name
-* `service_spec` - (Required, String) Resource Specifications
+* `service_spec` - (Required, String) The resource specification in CU (compute units). Valid values are `2`, `4`, `8` and `16`.
 
 ## Attributes Reference
 

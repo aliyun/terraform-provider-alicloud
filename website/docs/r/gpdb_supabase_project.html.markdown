@@ -66,7 +66,7 @@ The following arguments are supported:
   - 1~128 characters in length.
   - Can only contain English letters, numbers, dashes (-) and underscores (_).
   - Must begin with an English letter or an underscore (_).
-* `project_spec` - (Required, ForceNew, String) The performance level of the Supabase instance.
+* `project_spec` - (Required, ForceNew, String) The performance level of the Supabase instance, for example `1C2G` (1 core, 2 GB).
 * `security_ip_list` - (Required, Set) The IP address whitelist.
 * `storage_size` - (Optional, ForceNew, Computed, Int) The storage capacity of the instance. Unit: GB.
 * `vswitch_id` - (Required, ForceNew, String) The vSwitch ID.

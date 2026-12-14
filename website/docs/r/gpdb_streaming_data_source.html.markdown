@@ -118,7 +118,7 @@ The following arguments are supported:
 
   -> **NOTE:**   You can call the [DescribeDBInstances](https://www.alibabacloud.com/help/en/doc-detail/196830.html) operation to query the information about all AnalyticDB for PostgreSQL instances within a region, including instance IDs.
 
-* `data_source_config` - (Required, String) The configurations of the data source.
+* `data_source_config` - (Required, String) The data source configuration as a required JSON object with Kafka connection fields: `brokers` (string, comma-separated Kafka broker endpoints, for example `kafka-1:9092,kafka-2:9092`) and `topic` (string, the source topic name) identify and locate the source; the additional parsing controls are `format` (string, for example `delimited`) and `delimiter` (string, the field delimiter used with `delimited`). For example `{"brokers":"kafka-1:9092,kafka-2:9092","delimiter":"|","format":"delimited","topic":"example-topic"}`.
 * `data_source_description` - (Optional, String) The description of the data source.
 * `data_source_name` - (Required, ForceNew, String) Data Source Name
 * `data_source_type` - (Required, ForceNew, String) Data Source Type
