@@ -62,7 +62,10 @@ The following arguments are supported:
 * `description_regex` - (Optional, String) A regex string to filter results by cluster description.
 * `ids` - (Optional, Computed, List) A list of PolarDB cluster IDs.
 * `status` - (Optional, String) status of the cluster.
-* `db_type` - (Optional, String) Database type. Options are `MySQL`, `Oracle` and `PostgreSQL`. If no value is specified, all types are returned.
+* `db_type` - (Optional, String) Database type. If no value is specified, all types are returned. Supported values:
+  - `MySQL`: PolarDB for MySQL.
+  - `PostgreSQL`: PolarDB for PostgreSQL.
+  - `Oracle`: PolarDB for Oracle.
 * `tags` - (Optional, Map, Available in v1.68.0+) A mapping of tags to assign to the resource.
       - Key: It can be up to 64 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It cannot be a null string.
       - Value: It can be up to 128 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It can be a null string.
@@ -93,7 +96,10 @@ The clusters supports the following attributes:
 * `expired` - (String) The expired of the PolarDB cluster.
 * `status` - (String) Status of the cluster.
 * `engine` - (String) The database engine of the cluster, example: POLARDB.
-* `db_type` - (String) Database type. Value options: MySQL, PostgreSQL and Oracle.
+* `db_type` - (String) Database type. Supported values:
+  - `MySQL`: PolarDB for MySQL.
+  - `PostgreSQL`: PolarDB for PostgreSQL.
+  - `Oracle`: PolarDB for Oracle.
 * `db_version` - (String) The DBVersion of the PolarDB cluster.
 * `lock_mode` - (String) The LockMode of the PolarDB cluster.
 * `delete_lock` - (Int) The DeleteLock of the PolarDB cluster.

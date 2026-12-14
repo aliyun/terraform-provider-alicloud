@@ -51,11 +51,12 @@ resource "alicloud_polardb_parameter_group" "example" {
 
 The following arguments are supported:
 
-* `db_type` - (Required, ForceNew, String) The type of the database engine. Only `MySQL` is supported.
-* `db_version` - (Required, ForceNew, String) The version of the database engine. Valid values:
-  - **5.6**
-  - **5.7**
-  - **8.0**
+* `db_type` - (Required, ForceNew, String) The type of the database engine. Supported values:
+  - `MySQL`: PolarDB for MySQL.
+* `db_version` - (Required, ForceNew, String) The version of the database engine. Supported values:
+  - `5.6`: Version 5.6.
+  - `5.7`: Version 5.7.
+  - `8.0`: Version 8.0.
 * `description` - (Optional, ForceNew, String) The description of the parameter template.
 * `parameter_group_name` - (Optional, ForceNew, Computed, String, Available since v1.263.0) The name of the parameter template. The name must meet the following requirements:
 

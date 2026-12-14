@@ -49,12 +49,14 @@ The following arguments are supported:
 
 * `region_id` - (Required, ForceNew, String) The region ID of the AI cluster.
 * `zone_id` - (Optional, ForceNew, String) The zone ID of the AI cluster.
-* `db_node_class` - (Required, ForceNew, String) The DB node class of the AI cluster.
+* `db_node_class` - (Required, ForceNew, String) The DB node class of the AI cluster. The specification must be available in the target region and compatible with `model_name` and the GPU card type; otherwise, the request fails with `P_ILLEGAL_CUSTOM_SPEC`. For custom models, refer to `DescribeAvailableModels` and its `Items[].DBInstanceClass` field for the deployment specifications registered for the model.
 * `db_cluster_description` - (Optional, ForceNew, String) The description of the AI DB cluster.
 * `pay_type` - (Required, ForceNew, String) The billing method. Valid values: `Postpaid`, `Prepaid`.
 * `auto_renew` - (Optional, ForceNew, String) Whether to enable auto-renewal.
-* `period` - (Optional, ForceNew, String) The subscription period.
-* `used_time` - (Optional, ForceNew, String) The subscription duration.
+* `period` - (Optional, ForceNew, String) The subscription period type. It is required when `pay_type` is `Prepaid`. Supported values:
+  - `Year`: Yearly subscription; `used_time` is the number of years.
+  - `Month`: Monthly subscription; `used_time` is the number of months.
+* `used_time` - (Optional, ForceNew, String) The subscription duration, in units of `period`. It is required when `pay_type` is `Prepaid`. The value must be an integer from `1` to `9` when `period` is `Month`, or from `1` to `3` when `period` is `Year`.
 * `vpc_id` - (Required, ForceNew, String) The VPC ID.
 * `vswitch_id` - (Required, ForceNew, String) The vSwitch ID.
 * `security_group_id` - (Optional, ForceNew, String) The security group ID.

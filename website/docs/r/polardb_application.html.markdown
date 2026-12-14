@@ -85,8 +85,12 @@ The `alicloud_polardb_application` resource allows you to manage your PolarDB ap
 
 The following arguments are supported:
 
-* `application_type` - (Required, ForceNew, String) The type of the application. Valid value `polarclaw`.
-* `architecture` - (Required, ForceNew, String) The architecture of the application. Valid value `x86`.
+* `application_type` - (Required, ForceNew, String) The type of the application. Supported values:
+  - `supabase`: Creates a managed Supabase application.
+  - `raycluster`: Creates a managed Ray Cluster application.
+  - `polarclaw`: Creates a managed PolarClaw application.
+* `architecture` - (Required, ForceNew, String) The CPU architecture of the application. Supported values:
+  - `x86`: x86 architecture.
 * `description` - (Optional, ForceNew, String) The description of the application. It must be 2 to 256 characters in length.
 * `db_cluster_id` - (Optional, ForceNew, String) The ID of the associated PolarDB cluster.
 * `region_id` - (Required, ForceNew, String) The region ID of the application.
@@ -111,7 +115,10 @@ The following arguments are supported:
 * `component_id` - (Optional, String) The ID of the component.
 * `security_ip_list` - (Optional, Type: list, List) The list of IP addresses allowed to access the application.
 * `security_ip_array_name` - (Optional, String) The name of the IP whitelist group.
-* `modify_mode` - (Optional, String) The method for modifying the IP whitelist. Valid values are `Cover`, `Append`, `Delete`.
+* `modify_mode` - (Optional, String) The method for modifying the IP whitelist. Supported values:
+  - `Cover`: Overwrites the original IP whitelist (default).
+  - `Append`: Appends IP addresses.
+  - `Delete`: Deletes IP addresses.
 
 ---
 

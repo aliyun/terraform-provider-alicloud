@@ -191,7 +191,10 @@ The alicloud_polardb_cluster resource allows you to manage your polardb cluster,
 
 The following arguments are supported:
 
-* `db_type` - (Required, ForceNew, String) Database type. Value options: MySQL, Oracle, PostgreSQL.
+* `db_type` - (Required, ForceNew, String) Database type. Supported values:
+  - `MySQL`: PolarDB for MySQL.
+  - `PostgreSQL`: PolarDB for PostgreSQL.
+  - `Oracle`: PolarDB for Oracle.
 * `db_version` - (Required, ForceNew, String) Database version. Value options can refer to the latest docs [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1) `DBVersion`.
 * `db_minor_version` - (Optional, ForceNew, Computed, String, Available since 1.247.0) Database minor version. Value options can refer to the latest docs [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1) `DBMinorVersion`. This parameter takes effect only when `db_type` is MySQL and `db_version` is 8.0.
 * `target_minor_version` - (Optional, ForceNew, String, Available since 1.285.0) The target minor version of the cluster. Used during creation.
@@ -362,7 +365,10 @@ The db_cluster_ip_array supports the following:
 * `db_cluster_ip_array_name` - (Optional, String) The name of the IP whitelist group. The group name must be 2 to 120 characters in length and consists of lowercase letters and digits. It must start with a letter, and end with a letter or a digit.
 
   -> **NOTE:** If the specified whitelist group name does not exist, the whitelist group is created. If the specified whitelist group name exists, the whitelist group is modified. If you do not specify this parameter, the default group is modified. You can create a maximum of 50 IP whitelist groups for a cluster.
-* `modify_mode` - (Optional, String) The method for modifying the IP whitelist. Valid values are `Cover`, `Append`, `Delete`.
+* `modify_mode` - (Optional, String) The method for modifying the IP whitelist. Supported values:
+  - `Cover`: Overwrites the original IP whitelist (default).
+  - `Append`: Appends IP addresses.
+  - `Delete`: Deletes IP addresses.
 
   -> **NOTE:** There does not recommend setting modify_mode to `Append` or `Delete` and it will bring a potential diff error.
 
