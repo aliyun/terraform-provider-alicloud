@@ -41,6 +41,12 @@ func resourceAliCloudCmsMetricRuleTemplate() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"append_mode": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				RequiredWith: []string{"group_id"},
+				ValidateFunc: validators.StringInSlice([]string{"all", "append"}, false),
+			},
 			"notify_level": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -640,6 +646,13 @@ func resourceAliCloudCmsMetricRuleTemplateUpdate(d *schema.ResourceData, meta in
 		applyMetricRuleTemplateReq["ApplyMode"] = v
 	}
 
+	if d.HasChange("append_mode") {
+		update = true
+	}
+	if v, ok := d.GetOk("append_mode"); ok {
+		applyMetricRuleTemplateReq["AppendMode"] = v
+	}
+
 	if d.HasChange("notify_level") {
 		update = true
 	}
@@ -676,6 +689,12 @@ func resourceAliCloudCmsMetricRuleTemplateUpdate(d *schema.ResourceData, meta in
 	}
 
 	if update {
+		// GroupId is a required parameter of ApplyMetricRuleTemplate; changing
+		// any apply-only argument without a configured group_id must fail
+		// explicitly instead of sending a request the server always rejects.
+		if _, ok := d.GetOk("group_id"); !ok {
+			return fmt.Errorf("group_id is required when applying the template: the ApplyMetricRuleTemplate API rejects requests without GroupId")
+		}
 		action := "ApplyMetricRuleTemplate"
 		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {

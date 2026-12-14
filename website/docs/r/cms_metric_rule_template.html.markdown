@@ -61,6 +61,11 @@ The following arguments are supported:
 * `apply_mode` - (Optional, String) The mode in which the alert template is applied. Valid values:
   - `GROUP_INSTANCE_FIRST`: The metrics in the application group take precedence.
   - `ALARM_TEMPLATE_FIRST`: The metrics specified in the alert template take precedence.
+* `append_mode` - (Optional, String) The mode in which existing alert rules are handled when the alert template is applied to the application group. Valid values:
+  - `all`: deletes all alert rules on the application group that were created from alert templates, including the rules created from other alert templates, and then generates alert rules based on the current template. This is the default value.
+  - `append`: deletes only the alert rules on the application group that were created from this alert template and then generates alert rules based on the current template. Alert rules created from other alert templates are retained.
+
+  -> **NOTE:** Available since v2.7.0. This argument must be configured together with `group_id`. If you leave this argument empty or remove it from the configuration while `group_id` is retained, the template is re-applied in the default `all` mode, which deletes all alert rules on the application group that were created from alert templates, including the rules created from other alert templates. Exercise caution when you change the value from `append` to `all` or remove this argument.
 * `notify_level` - (Optional, String) The alert notification method. Valid values:
   - `2`: Alert notifications are sent by using Phone, SMS, Email, TradeManager and DingTalk chatbots.
   - `3`: Alert notifications are sent by using SMS, Email, TradeManager and DingTalk chatbots.
