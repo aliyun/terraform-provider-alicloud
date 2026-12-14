@@ -1,6 +1,7 @@
 package rkvstore
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log"
@@ -26,12 +27,30 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
+// redisTairInstanceBackupPolicyReadyTimeout bounds how long a spec change waits for
+// the re-initialized backup policy to answer DescribeBackupPolicy again. It is
+// deliberately far below the update timeout: the first poll costs nothing once
+// the policy is ready, and only instance shapes that never get a policy pay the
+// full budget.
+const redisTairInstanceBackupPolicyReadyTimeout = 2 * time.Minute
+
+// The poll delays of the create, spec-change and backup state refreshers are
+// package variables only so the unit tests can shorten the production pacing
+// (see ShortenRedisTairInstancePollDelaysForTest in the test sources); the
+// values below are the production defaults and never change at runtime.
+var (
+	redisTairInstanceCreateStatusPollDelay = 5 * time.Minute
+	redisTairInstanceSpecOrderPollDelay    = 30 * time.Second
+	redisTairInstanceBackupStatusPollDelay = 2 * time.Minute
+)
+
 func ResourceAliCloudRedisTairInstance() *schema.Resource {
 	return &schema.Resource{
-		Create: ResourceAliCloudRedisTairInstanceCreate,
-		Read:   ResourceAliCloudRedisTairInstanceRead,
-		Update: ResourceAliCloudRedisTairInstanceUpdate,
-		Delete: ResourceAliCloudRedisTairInstanceDelete,
+		Create:        ResourceAliCloudRedisTairInstanceCreate,
+		Read:          ResourceAliCloudRedisTairInstanceRead,
+		Update:        ResourceAliCloudRedisTairInstanceUpdate,
+		Delete:        ResourceAliCloudRedisTairInstanceDelete,
+		CustomizeDiff: redisTairInstanceCustomizeDiff,
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
@@ -78,6 +97,21 @@ func ResourceAliCloudRedisTairInstance() *schema.Resource {
 			"backup_id": {
 				Type:     schema.TypeString,
 				Optional: true,
+			},
+			"backup_period": {
+				Type:         schema.TypeSet,
+				Optional:     true,
+				Computed:     true,
+				RequiredWith: []string{"backup_time"},
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
+			},
+			"backup_time": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				RequiredWith: []string{"backup_period"},
 			},
 			"bandwidth_burst": {
 				Type:     schema.TypeBool,
@@ -518,7 +552,7 @@ func ResourceAliCloudRedisTairInstanceCreate(d *schema.ResourceData, meta interf
 	d.SetId(fmt.Sprint(response["InstanceId"]))
 
 	redisServiceV2 := RedisServiceV2{client}
-	stateConf := helper.BuildStateConf([]string{}, []string{"Normal"}, d.Timeout(schema.TimeoutCreate), 5*time.Minute, redisServiceV2.RedisTairInstanceStateRefreshFunc(d.Id(), "InstanceStatus", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Normal"}, d.Timeout(schema.TimeoutCreate), redisTairInstanceCreateStatusPollDelay, redisServiceV2.RedisTairInstanceStateRefreshFunc(d.Id(), "InstanceStatus", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
@@ -653,6 +687,32 @@ func ResourceAliCloudRedisTairInstanceRead(d *schema.ResourceData, meta interfac
 		log.Printf("[WARN] Keeping the previous additional_bandwidth of %s: %s", d.Id(), err)
 	} else if !refreshAdditionalBandwidthState(d, dataNodes) {
 		log.Printf("[WARN] Keeping the previous additional_bandwidth of %s: the DescribeRoleZoneInfo listing has no row for a configured data shard", d.Id())
+	}
+
+	objectRaw, err = redisServiceV2.DescribeBackupPolicy(d.Id())
+	if err != nil && !errs.NotFoundError(err) {
+		return errs.WrapError(err)
+	}
+	if err != nil {
+		// NotFound on the read path is expected for instance shapes without a backup
+		// policy, and for the readiness window right after a spec change (see
+		// WaitForBackupPolicyReady). It leaves the previous state untouched; log it
+		// so the timing stays observable instead of silently diverging from the
+		// remote state.
+		log.Printf("[WARN] Keeping the previous backup policy of %s: %s", d.Id(), err)
+	}
+	if v, ok := objectRaw["PreferredBackupPeriod"]; ok && fmt.Sprint(v) != "" {
+		d.Set("backup_period", strings.Split(fmt.Sprint(v), ","))
+	} else if err == nil {
+		// An HTTP success whose body carries no PreferredBackupPeriod is the
+		// same re-initialization gap as the NotFound above (ACC 46283: the
+		// trailing Read landed in that gap and silently kept the empty
+		// apply-side state while the import Read saw the re-initialized
+		// policy). Log it so the divergence stays observable.
+		log.Printf("[INFO] The backup policy of %s is not populated in the DescribeBackupPolicy response; keeping the previous backup policy", d.Id())
+	}
+	if v, ok := objectRaw["PreferredBackupTime"]; ok && fmt.Sprint(v) != "" {
+		d.Set("backup_time", fmt.Sprint(v))
 	}
 
 	objectRaw, err = redisServiceV2.DescribeTairInstanceDescribeInstanceConfig(d.Id())
@@ -880,9 +940,18 @@ func ResourceAliCloudRedisTairInstanceUpdate(d *schema.ResourceData, meta interf
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 		redisServiceV2 := RedisServiceV2{client}
-		stateConf := helper.BuildStateConf([]string{}, []string{"true"}, d.Timeout(schema.TimeoutUpdate), 30*time.Second, redisServiceV2.RedisTairInstanceStateRefreshFunc(d.Id(), "$.IsOrderCompleted", []string{}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"true"}, d.Timeout(schema.TimeoutUpdate), redisTairInstanceSpecOrderPollDelay, redisServiceV2.RedisTairInstanceStateRefreshFunc(d.Id(), "$.IsOrderCompleted", []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+		}
+		// A spec change re-initializes the instance's backup policy: until it lands,
+		// DescribeBackupPolicy answers NotFound and the trailing read would silently
+		// leave backup_period/backup_time out of the state, which the import
+		// verification of the acceptance tests then flags as an apply/import
+		// mismatch. Converge on the policy within a small bounded budget; shapes
+		// that never get a policy keep answering NotFound and surface no error.
+		if _, err := redisServiceV2.WaitForBackupPolicyReady(d.Id(), redisTairInstanceBackupPolicyReadyTimeout); err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "DescribeBackupPolicy", errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 	update = false
@@ -1404,6 +1473,55 @@ func ResourceAliCloudRedisTairInstanceUpdate(d *schema.ResourceData, meta interf
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
+	if d.HasChange("backup_period") || d.HasChange("backup_time") {
+		backupTime := d.Get("backup_time").(string)
+		backupPeriod := convert.ConvertListToCommaSeparate(d.Get("backup_period").(*schema.Set).List())
+		if backupTime == "" && backupPeriod == "" && (d.IsNewResource() || !redisTairInstanceBackupPairManaged(d.GetRawConfig())) {
+			// The pair is computed, not configured: there is no policy to send, and
+			// the call must not fail the surrounding create or spec change. This
+			// happens when the create-tail Update runs against a freshly created
+			// instance whose policy has not been read yet (IsNewResource), and when
+			// the CustomizeDiff re-marks backup_period as computed for a spec change
+			// (HasChange is then driven by the plan, not by the configuration).
+			// An explicitly configured empty half does not land here because only
+			// one half would be empty, which is rejected below; an explicitly
+			// configured empty pair is managed, so update still fails below.
+		} else if backupTime == "" || backupPeriod == "" {
+			// ModifyBackupPolicy is a full-policy call: the API rejects a request that
+			// misses either PreferredBackupTime or PreferredBackupPeriod. The previous
+			// GetOk-based guard silently dropped a half explicitly configured as ""/[]
+			// (GetOk reports zero values as not-ok), skipped the call and still reported
+			// apply success (F-12). Fail loudly instead: RequiredWith keeps the keys
+			// paired when both are present in the configuration, so reaching this
+			// branch with an empty half can only mean an explicit empty value.
+			return fmt.Errorf("backup_time and backup_period must be set together: got backup_time %q and backup_period %q. Configure both halves of the backup policy, or remove both from the configuration", backupTime, backupPeriod)
+		} else {
+			action = "ModifyBackupPolicy"
+			request = make(map[string]interface{})
+			query = make(map[string]interface{})
+			request["InstanceId"] = d.Id()
+			request["RegionId"] = client.RegionId
+			request["PreferredBackupTime"] = backupTime
+			request["PreferredBackupPeriod"] = backupPeriod
+			// CanNotAcquireLock and Task.Conflict are the transient codes the R-kvstore
+			// write path answers while a sibling per-account operation still holds the
+			// lock; retry them within the update timeout like the other write branches
+			// in this package.
+			policy := helper.DefaultWritePolicy().WithExtraCodes("IncorrectDBInstanceState", "CanNotAcquireLock", "Task.Conflict")
+			response, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutUpdate), policy, func() (map[string]interface{}, error) {
+				return client.RpcPost("R-kvstore", "2015-01-01", action, query, request, false)
+			})
+			logs.AddDebug(action, response, request)
+			if err != nil {
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			}
+			redisServiceV2 := RedisServiceV2{client}
+			stateConf := helper.BuildStateConf([]string{}, []string{"Normal"}, d.Timeout(schema.TimeoutUpdate), redisTairInstanceBackupStatusPollDelay, redisServiceV2.RedisTairInstanceStateRefreshFunc(d.Id(), "InstanceStatus", []string{}))
+			if _, err := stateConf.WaitForState(); err != nil {
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+			}
+		}
+	}
 	if d.HasChanges("bandwidth_burst", "additional_bandwidth") {
 		request = make(map[string]interface{})
 		query = make(map[string]interface{})
@@ -1645,6 +1763,60 @@ func configuredTopLevelKeys(rawConfig cty.Value) map[string]struct{} {
 
 func configuredTopLevelKeysFromRawConfig(d *schema.ResourceData) map[string]struct{} {
 	return configuredTopLevelKeys(d.GetRawConfig())
+}
+
+// redisTairInstanceCustomizeDiff keeps the computed backup_period consistent
+// across a spec change. backup_period is Optional+Computed, so an unconfigured
+// create materializes an empty set into the state. On a spec change the plan
+// then carries that known empty set instead of an unknown value, and the SDK
+// apply shim (normalizeNullValues) trusts the planned set over the values the
+// trailing Read just fetched from DescribeBackupPolicy: the plan-side empty
+// set survives and the imported/exported state diverges from the applied one
+// (acceptance case TestAccAliCloudRedisTairInstance_basic6639_raw). Re-marking
+// the attribute as computed for that one transition makes the plan carry an
+// unknown set, which the shim fills from the provider result, restoring the
+// create-time behavior.
+//
+// The trigger is deliberately narrow: only a spec change (the ModifyInstanceSpec
+// branch of Update, mirrored below by redisTairInstanceSpecChanged) reaching an
+// instance whose state still carries the materialized empty set and whose
+// configuration does not manage the pair at all. Marking on every empty-set
+// plan would keep instances without a backup policy permanently drifting
+// toward (known after apply); once the state converges to the real policy the
+// set is non-empty and the marker no longer fires.
+func redisTairInstanceCustomizeDiff(_ context.Context, diff *schema.ResourceDiff, _ interface{}) error {
+	if diff.Id() == "" {
+		return nil
+	}
+	if redisTairInstanceSpecChanged(diff) &&
+		len(diff.Get("backup_period").(*schema.Set).List()) == 0 &&
+		!redisTairInstanceBackupPairManaged(diff.GetRawConfig()) {
+		if err := diff.SetNewComputed("backup_period"); err != nil {
+			return fmt.Errorf("marking backup_period as computed for a spec change: %w", err)
+		}
+	}
+	return nil
+}
+
+// redisTairInstanceSpecChanged mirrors the condition under which Update takes
+// the ModifyInstanceSpec branch: any of the four shape fields changing.
+func redisTairInstanceSpecChanged(diff *schema.ResourceDiff) bool {
+	for _, field := range []string{"instance_class", "node_type", "replica_count", "slave_replica_count"} {
+		if diff.HasChange(field) {
+			return true
+		}
+	}
+	return false
+}
+
+// redisTairInstanceBackupPairManaged reports whether the configuration manages
+// the backup pair at all: with Optional+Computed halves the raw configuration
+// is the only source that distinguishes "user set it" from "provider filled it".
+func redisTairInstanceBackupPairManaged(rawConfig cty.Value) bool {
+	configuredKeys := configuredTopLevelKeys(rawConfig)
+	_, periodConfigured := configuredKeys["backup_period"]
+	_, timeConfigured := configuredKeys["backup_time"]
+	return periodConfigured || timeConfigured
 }
 
 func replicaCountsCreateRequest(request map[string]interface{}, d *schema.ResourceData, configuredKeys map[string]struct{}) {

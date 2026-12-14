@@ -51,32 +51,29 @@ data "alicloud_kvstore_zones" "default" {
   product_type = "Tair_rdb"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "default-NODELETING"
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/16"
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_kvstore_zones.default.zones.0.id
-}
-
-locals {
-  vswitch_id = data.alicloud_vswitches.default.ids.0
-  zone_id    = data.alicloud_kvstore_zones.default.zones.0.id
-}
-
-data "alicloud_resource_manager_resource_groups" "default" {
+resource "alicloud_vswitch" "default" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "172.16.0.0/24"
+  zone_id      = data.alicloud_kvstore_zones.default.zones.0.id
+  vswitch_name = var.name
 }
 
 resource "alicloud_redis_tair_instance" "default" {
   payment_type       = "PayAsYouGo"
   instance_type      = "tair_rdb"
-  zone_id            = local.zone_id
+  zone_id            = data.alicloud_kvstore_zones.default.zones.0.id
   instance_class     = "tair.rdb.2g"
   shard_count        = "2"
-  vswitch_id         = local.vswitch_id
-  vpc_id             = data.alicloud_vpcs.default.ids.0
+  vswitch_id         = alicloud_vswitch.default.id
+  vpc_id             = alicloud_vpc.default.id
   tair_instance_name = var.name
+  backup_time        = "02:00Z-03:00Z"
+  backup_period      = ["Monday", "Tuesday"]
 }
 ```
 
@@ -97,6 +94,8 @@ The following arguments are supported:
 * `backup_id` - (Optional, String, Available since v1.233.1) You can set the BackupId parameter to the backup set ID of the source instance. The system uses the data stored in the backup set to create an instance. You can call the DescribeBackups operation to query backup set IDs. If the source instance is a cluster instance, set the BackupId parameter to the backup set IDs of all shards of the source instance, separated by commas (,).
 
   If your instance is a cloud-native cluster instance, we recommend that you use DescribeClusterBackupList to query the backup set ID of the cluster instance. Then, set the ClusterBackupId request parameter to the backup set ID to clone the cluster instance. This eliminates the need to specify the backup set ID of each shard.
+* `backup_period` - (Optional, Computed, Set, Available since v2.7.0) Backup period. Valid values: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`. This parameter must be specified together with `backup_time`.
+* `backup_time` - (Optional, Computed, String, Available since v2.7.0) Backup time. The format is `HH:mmZ-HH:mmZ` (UTC), such as `07:00Z-08:00Z`. The start and end times must be on the hour, and the interval between them must be 1 hour. This parameter must be specified together with `backup_period`.
 * `cluster_backup_id` - (Optional, String, Available since v1.224.0) This parameter is supported for specific new cluster instances. You can query the backup set ID by calling the DescribeClusterBackupList operation. If this parameter is supported, you can specify the backup set ID. In this case, you do not need to specify the BackupId parameter. If this parameter is not supported, set the BackupId parameter to the IDs of backup sets in all shards of the source instance, separated by commas (,).
 * `config` - (Optional, Computed, MapString) The configuration of the Tair (Redis OSS-Compatible) instance. It is a map of Redis configuration parameters, such as `maxmemory-policy` and `appendonly`. Available parameters can refer to the latest docs [Instance configurations table](https://www.alibabacloud.com/help/en/redis/user-guide/supported-parameters). This attribute is applied via the `ModifyInstanceConfig` API and only takes effect when the instance is in the running state, so it is recommended to set or update it after the instance is created.
 * `connection_string_prefix` - (Optional, String, Available since v1.235.0) The prefix of the endpoint the instance, which must consist of lowercase letters and numbers and start with a lowercase letter.

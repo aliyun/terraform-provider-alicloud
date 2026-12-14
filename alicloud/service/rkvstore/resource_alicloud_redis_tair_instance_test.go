@@ -27,6 +27,7 @@ import (
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
+	schema "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -4213,12 +4214,13 @@ func replicaPublicState(slaveReplicaCount, replicaCount int) *sdktf.InstanceStat
 }
 
 type replicaPublicCapture struct {
-	create            url.Values
-	modify            url.Values
-	modifyCalls       int
-	failCreate        bool
-	replicaCount      int
-	slaveReplicaCount int
+	create                    url.Values
+	modify                    url.Values
+	modifyCalls               int
+	failCreate                bool
+	replicaCount              int
+	slaveReplicaCount         int
+	describeBackupPolicyCalls int
 }
 
 func (c *replicaPublicCapture) describeCounts() (int, int) {
@@ -4264,6 +4266,24 @@ func (c *replicaPublicCapture) client(t *testing.T) *connectivity.AliyunClient {
 						},
 					},
 				},
+			})
+		case "DescribeBackupPolicy":
+			// A Normal instance with replica counts carries a backup policy, so
+			// DescribeBackupPolicy answers with a populated body. The very
+			// first call answers NotFound instead, modeling the policy
+			// re-initialization a spec change opens: without that gap the
+			// post-spec-change readiness wait would burn its whole reset
+			// observation window on a policy that was never going to
+			// disappear, and every update-path test below would pay for it.
+			c.describeBackupPolicyCalls++
+			if c.describeBackupPolicyCalls == 1 {
+				replicaPublicError(w, 400, "InvalidInstanceId.NotFound", "The InstanceId does not exist. The backup policy of the new instance shape may still be re-initializing.")
+				return
+			}
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+				"RequestId":             "mock",
+				"PreferredBackupPeriod": "Tuesday",
+				"PreferredBackupTime":   "02:00Z-03:00Z",
 			})
 		default:
 			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"InstanceStatus": "Normal", "IsOrderCompleted": true})
@@ -4395,6 +4415,7 @@ func TestUnitRedisTairInstanceCreateReplicaCountWire(t *testing.T) {
 // from 1/1 to 2/2 and asserts ModifyInstanceSpec carries both counts and the
 // follow-up read keeps the updated values.
 func TestUnitRedisTairInstanceModifyReplicaCountWire(t *testing.T) {
+	rkvstore.ShortenRedisTairInstancePollDelaysForTest(t)
 	capture := &replicaPublicCapture{replicaCount: 2, slaveReplicaCount: 2}
 	client := capture.client(t)
 	state := replicaPublicState(1, 1)
@@ -4460,6 +4481,7 @@ func TestUnitRedisTairInstanceDescribeReplicaCounts(t *testing.T) {
 // create entry with no replica count configuration: the create request must omit
 // both counts entirely and the trailing update must not resend them.
 func TestUnitRedisTairInstanceCreateEntryOmitsUnconfiguredCounts(t *testing.T) {
+	rkvstore.ShortenRedisTairInstancePollDelaysForTest(t)
 	capture := &replicaPublicCapture{}
 	client := capture.client(t)
 	raw, config := replicaPublicConfig(t, nil)
@@ -4673,5 +4695,889 @@ func TestUnitRedisTairInstanceImportReadback(t *testing.T) {
 	}
 	if state.Attributes["replica_count"] != "2" || state.Attributes["slave_replica_count"] != "2" {
 		t.Fatalf("import must read back both counts, got %#v", state.Attributes)
+	}
+}
+
+var AlicloudRedisTairInstanceMapBackupPolicy = map[string]string{
+	"port":           acctest.CHECKSET,
+	"status":         acctest.CHECKSET,
+	"engine_version": acctest.CHECKSET,
+	"payment_type":   "PayAsYouGo",
+	"backup_time":    acctest.CHECKSET,
+}
+
+// TestAccAliCloudRedisTairInstance_backupPolicy covers the update path of
+// backup_time/backup_period: an instance created without a backup policy is
+// left untouched by Create (the pair is incomplete, so ModifyBackupPolicy must
+// not be called and no 400 may surface), then both values are applied and
+// changed together and the result is read back from DescribeBackupPolicy.
+func TestAccAliCloudRedisTairInstance_backupPolicy(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_redis_tair_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMapBackupPolicy)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeRedisTairInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sredistairbackuppolicy%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRedisTairInstanceBasicDependenceTdeUnsupported)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		// IDRefreshIgnore covers the stock tags asymmetry: tags is Optional
+		// (not Computed) and only Read sets it, so refresh gains tags.% = 0
+		// that apply never persists. The backup pair stays in the check.
+		IDRefreshName:     resourceId,
+		IDRefreshIgnore:   []string{"tags"},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type":       "PayAsYouGo",
+					"instance_type":      "tair_rdb",
+					"zone_id":            "${alicloud_vswitch.defaultVSwitch.zone_id}",
+					"instance_class":     "tair.rdb.1g",
+					"tair_instance_name": name,
+					"vswitch_id":         "${alicloud_vswitch.defaultVSwitch.id}",
+					"vpc_id":             "${alicloud_vpc.defaultVpc.id}",
+					"password":           "123456Tf",
+					"engine_version":     "5.0",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"backup_time": acctest.CHECKSET,
+					}),
+					resource.TestCheckResourceAttrSet(resourceId, "backup_period.#"),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"backup_period": []string{"Monday", "Tuesday"},
+					"backup_time":   "02:00Z-03:00Z",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"backup_period.#": "2",
+						"backup_time":     "02:00Z-03:00Z",
+					}),
+					resource.TestCheckTypeSetElemAttr(resourceId, "backup_period.*", "Monday"),
+					resource.TestCheckTypeSetElemAttr(resourceId, "backup_period.*", "Tuesday"),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"backup_period": []string{"Wednesday"},
+					"backup_time":   "04:00Z-05:00Z",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"backup_period.#": "1",
+						"backup_time":     "04:00Z-05:00Z",
+					}),
+					resource.TestCheckTypeSetElemAttr(resourceId, "backup_period.*", "Wednesday"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "backup_id", "cluster_backup_id", "effective_time", "force_upgrade", "global_instance_id", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id"},
+			},
+		},
+	})
+}
+
+// TestAccAliCloudRedisTairInstance_backupPolicyOnCreate verifies that a pair
+// configured at create time is applied by the tail Update call (matching
+// alicloud_kvstore_instance), survives a no-op re-plan and is readable on
+// import.
+func TestAccAliCloudRedisTairInstance_backupPolicyOnCreate(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_redis_tair_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMapBackupPolicy)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeRedisTairInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sredistairbackupcreate%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRedisTairInstanceBasicDependenceTdeUnsupported)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		// IDRefreshIgnore covers the stock tags asymmetry: tags is Optional
+		// (not Computed) and only Read sets it, so refresh gains tags.% = 0
+		// that apply never persists. The backup pair stays in the check.
+		IDRefreshName:     resourceId,
+		IDRefreshIgnore:   []string{"tags"},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type":       "PayAsYouGo",
+					"instance_type":      "tair_rdb",
+					"zone_id":            "${alicloud_vswitch.defaultVSwitch.zone_id}",
+					"instance_class":     "tair.rdb.1g",
+					"tair_instance_name": name,
+					"vswitch_id":         "${alicloud_vswitch.defaultVSwitch.id}",
+					"vpc_id":             "${alicloud_vpc.defaultVpc.id}",
+					"password":           "123456Tf",
+					"engine_version":     "5.0",
+					"backup_period":      []string{"Monday", "Thursday"},
+					"backup_time":        "01:00Z-02:00Z",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"backup_period.#": "2",
+						"backup_time":     "01:00Z-02:00Z",
+					}),
+					resource.TestCheckTypeSetElemAttr(resourceId, "backup_period.*", "Monday"),
+					resource.TestCheckTypeSetElemAttr(resourceId, "backup_period.*", "Thursday"),
+				),
+			},
+			{
+				Config:             testAccConfig(map[string]interface{}{}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "backup_id", "cluster_backup_id", "effective_time", "force_upgrade", "global_instance_id", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id"},
+			},
+		},
+	})
+}
+
+// TestAccAliCloudRedisTairInstance_backupPolicyRequiresPair verifies that a
+// configuration carrying only one half of the backup policy pair is rejected at
+// plan time, so ModifyBackupPolicy is never called with incomplete parameters.
+func TestAccAliCloudRedisTairInstance_backupPolicyRequiresPair(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_redis_tair_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMapBackupPolicy)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeRedisTairInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sredistairbackuppair%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRedisTairInstanceBasicDependenceTdeUnsupported)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type":       "PayAsYouGo",
+					"instance_type":      "tair_rdb",
+					"zone_id":            "${alicloud_vswitch.defaultVSwitch.zone_id}",
+					"instance_class":     "tair.rdb.1g",
+					"tair_instance_name": name,
+					"vswitch_id":         "${alicloud_vswitch.defaultVSwitch.id}",
+					"vpc_id":             "${alicloud_vpc.defaultVpc.id}",
+					"password":           "123456Tf",
+					"engine_version":     "5.0",
+					"backup_time":        "02:00Z-03:00Z",
+				}),
+				ExpectError: regexp.MustCompile("all of `backup_period,backup_time` must be specified"),
+			},
+		},
+	})
+}
+
+// backupPolicyCapture records every request the resource issues and owns the
+// mock backup policy: ModifyBackupPolicy flips the policy the way the product
+// would, so the trailing Read of an accepted update reads the new values back.
+// describeThrottledTimes answers the first N DescribeBackupPolicy calls with
+// 400 Throttling, the transient API blip the readiness probe must retry now
+// that a spec change has already been submitted (F-03: the probe used to
+// propagate the blip and fail the whole update with an unreferenced state).
+// describeStaleTimes answers the next N calls with the populated stale policy
+// that stays readable for a few seconds after a spec change completes, before
+// the product re-initializes it (ACC 46211: the readiness wait's first probe
+// landed on that stale policy and returned, the post-apply Read landed inside
+// the re-initialization gap, and the import Read saw the re-initialized
+// policy — apply/import diverged).
+// describeNotFoundTimes answers the next N calls with
+// InvalidInstanceId.NotFound, reproducing the re-initialization window a spec
+// change opens on the real product. describeEmptyTimes answers the next N
+// calls with an HTTP success whose body still carries an empty policy, the
+// other face of the same window observed on the real product (ACC 46115).
+// describeResponseDelay paces every DescribeBackupPolicy answer with an
+// artificial latency. The late-reset regression (ACC 46283) uses it to push
+// the mock's flip past the twelve-second observation window the earlier
+// revision was calibrated on: in that run the reset gap only opened 12-19s
+// after the change order completed, later than any call-count sequence can
+// place it, so the flip has to land late in wall-clock time.
+// Calls past all five windows return the current policy
+// (c.backupPeriod/c.backupTime).
+type backupPolicyCapture struct {
+	total                  int
+	actions                []string
+	modify                 url.Values
+	modifyCalls            int
+	backupTime             string
+	backupPeriod           string
+	describeThrottledTimes int
+	describeStaleTimes     int
+	describeNotFoundTimes  int
+	describeEmptyTimes     int
+	describeResponseDelay  time.Duration
+	describeCalls          int
+}
+
+func (c *backupPolicyCapture) client(t *testing.T) *connectivity.AliyunClient {
+	return redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		c.total++
+		c.actions = append(c.actions, r.Form.Get("Action"))
+		switch r.Form.Get("Action") {
+		case "ModifyBackupPolicy":
+			c.modifyCalls++
+			c.modify = r.Form
+			c.backupTime = r.Form.Get("PreferredBackupTime")
+			c.backupPeriod = r.Form.Get("PreferredBackupPeriod")
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"RequestId": "mock"})
+		case "DescribeInstanceAttribute":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+				"Instances": map[string]interface{}{
+					"DBInstanceAttribute": []interface{}{
+						map[string]interface{}{
+							"InstanceId":       "r-test",
+							"InstanceStatus":   "Normal",
+							"IsOrderCompleted": true,
+						},
+					},
+				},
+			})
+		case "DescribeBackupPolicy":
+			c.describeCalls++
+			if c.describeResponseDelay > 0 {
+				time.Sleep(c.describeResponseDelay)
+			}
+			if c.describeCalls <= c.describeThrottledTimes {
+				replicaPublicError(w, 400, "Throttling", "Request too frequently.")
+				return
+			}
+			if c.describeCalls <= c.describeThrottledTimes+c.describeStaleTimes {
+				writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+					"RequestId":             "mock",
+					"PreferredBackupPeriod": "Tuesday",
+					"PreferredBackupTime":   "02:00Z-03:00Z",
+				})
+				return
+			}
+			if c.describeCalls <= c.describeThrottledTimes+c.describeStaleTimes+c.describeNotFoundTimes {
+				replicaPublicError(w, 400, "InvalidInstanceId.NotFound", "The InstanceId does not exist. The backup policy of the new instance shape may still be re-initializing.")
+				return
+			}
+			if c.describeCalls <= c.describeThrottledTimes+c.describeStaleTimes+c.describeNotFoundTimes+c.describeEmptyTimes {
+				writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+					"RequestId":             "mock",
+					"PreferredBackupPeriod": "",
+					"PreferredBackupTime":   "",
+				})
+				return
+			}
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+				"RequestId":             "mock",
+				"PreferredBackupPeriod": c.backupPeriod,
+				"PreferredBackupTime":   c.backupTime,
+			})
+		default:
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"InstanceStatus": "Normal", "IsOrderCompleted": true})
+		}
+	})
+}
+
+// backupPolicyPublicState builds the prior state the way the SDK serializes
+// it, so the set hash encoding of backup_period matches what Diff reads back.
+func backupPolicyPublicState(t *testing.T) *sdktf.InstanceState {
+	t.Helper()
+	schemaResource := rkvstore.ResourceAliCloudRedisTairInstance()
+	d := schema.TestResourceDataRaw(t, schemaResource.Schema, map[string]interface{}{
+		"instance_class": "tair.rdb.1g",
+		"instance_type":  "tair_rdb",
+		"vswitch_id":     "vsw-test",
+		"vpc_id":         "vpc-test",
+		"zone_id":        "cn-hangzhou-h",
+		"backup_time":    "02:00Z-03:00Z",
+		"backup_period":  []interface{}{"Tuesday"},
+	})
+	d.SetId("r-test")
+	return d.State()
+}
+
+// backupPeriodStateValue reports the flatmap value of the set member, so the
+// assertion does not depend on the hash key the SDK picks for the element.
+func backupPeriodStateValue(t *testing.T, state *sdktf.InstanceState, want string) {
+	t.Helper()
+	if state == nil {
+		t.Fatal("the state must survive")
+	}
+	if got := state.Attributes["backup_period.#"]; got != "1" {
+		t.Fatalf("backup_period must keep exactly one member, got count %q", got)
+	}
+	for key, value := range state.Attributes {
+		if strings.HasPrefix(key, "backup_period.") && key != "backup_period.#" && value == want {
+			return
+		}
+	}
+	t.Fatalf("backup_period must contain %q, got %#v", want, state.Attributes)
+}
+
+// TestUnitRedisTairInstanceBackupPolicyEmptyStringHalfKeepsPriorTime drives
+// the public update entry with backup_time explicitly configured as the empty
+// string while backup_period changes. The SDK diff layer normalizes an empty
+// string on an Optional+Computed attribute with a non-empty prior value to
+// "unset" ("Interpreting the empty string as 'unset' to align with legacy
+// behavior"), so the empty string never reaches the update guard as an empty
+// value: the pair completes from the prior state and ModifyBackupPolicy is
+// still called exactly once with the retained prior time and the new period.
+// This pins the empirical behavior of the F-12 investigation: an explicitly
+// empty string half cannot silently skip the modification.
+func TestUnitRedisTairInstanceBackupPolicyEmptyStringHalfKeepsPriorTime(t *testing.T) {
+	rkvstore.ShortenRedisTairInstancePollDelaysForTest(t)
+	capture := &backupPolicyCapture{backupTime: "02:00Z-03:00Z", backupPeriod: "Tuesday"}
+	client := capture.client(t)
+	state := backupPolicyPublicState(t)
+	raw, config := replicaPublicConfig(t, map[string]cty.Value{
+		"backup_time":   cty.StringVal(""),
+		"backup_period": cty.SetVal([]cty.Value{cty.StringVal("Wednesday")}),
+	})
+	schemaResource := rkvstore.ResourceAliCloudRedisTairInstance()
+	diff, err := schemaResource.Diff(context.Background(), state, config, nil)
+	if err != nil || diff == nil {
+		t.Fatalf("diff through the public entry failed: %v", err)
+	}
+	if attr, ok := diff.GetAttribute("backup_time"); ok {
+		t.Fatalf("the SDK diff must normalize an explicit empty backup_time to unset, got %#v", attr)
+	}
+	diff.RawConfig = raw
+	updated, diags := schemaResource.Apply(context.Background(), state, diff, client)
+	if diags.HasError() {
+		t.Fatalf("an unset string half must complete the pair from the prior state, got %q", replicaDiagsText(diags))
+	}
+	if capture.modifyCalls != 1 {
+		t.Fatalf("the pair must complete from the prior state and call ModifyBackupPolicy once, got %d calls", capture.modifyCalls)
+	}
+	if capture.modify == nil {
+		t.Fatal("the ModifyBackupPolicy request was not captured")
+	}
+	if got := capture.modify.Get("PreferredBackupTime"); got != "02:00Z-03:00Z" {
+		t.Fatalf("the retained prior backup_time must be sent, got %q", got)
+	}
+	if got := capture.modify.Get("PreferredBackupPeriod"); got != "Wednesday" {
+		t.Fatalf("the new backup_period must be sent, got %q", got)
+	}
+	if updated == nil || updated.Attributes["backup_time"] != "02:00Z-03:00Z" {
+		t.Fatalf("the trailing Read must keep the prior backup_time, got %#v", updated)
+	}
+	backupPeriodStateValue(t, updated, "Wednesday")
+}
+
+// TestUnitRedisTairInstanceBackupPolicyEmptySetHalfRejected drives the public
+// update entry with backup_period explicitly configured as an empty set while
+// backup_time changes. An empty set plans a count change, so the empty half
+// reaches the update guard and the guard must reject the apply loudly without
+// calling ModifyBackupPolicy (F-12: the previous GetOk guard reported zero
+// values as not-ok, silently skipped ModifyBackupPolicy and still reported
+// apply success). The test drives Diff and Apply directly, so plan-time
+// RequiredWith validation is bypassed and baseline update-flow requests may
+// run before the guard rejects; the F-12 criterion is that no ModifyBackupPolicy
+// leaves the provider, and the issued actions are logged as evidence.
+func TestUnitRedisTairInstanceBackupPolicyEmptySetHalfRejected(t *testing.T) {
+	capture := &backupPolicyCapture{backupTime: "02:00Z-03:00Z", backupPeriod: "Tuesday"}
+	client := capture.client(t)
+	state := backupPolicyPublicState(t)
+	raw, config := replicaPublicConfig(t, map[string]cty.Value{
+		"backup_time":   cty.StringVal("07:00Z-08:00Z"),
+		"backup_period": cty.SetValEmpty(cty.String),
+	})
+	schemaResource := rkvstore.ResourceAliCloudRedisTairInstance()
+	diff, err := schemaResource.Diff(context.Background(), state, config, nil)
+	if err != nil || diff == nil {
+		t.Fatalf("diff through the public entry failed: %v", err)
+	}
+	if attr, ok := diff.GetAttribute("backup_period.#"); !ok || attr.New != "0" || attr.Old != "1" {
+		t.Fatalf("an explicitly empty set must plan a count change, got %#v", attr)
+	}
+	diff.RawConfig = raw
+	_, diags := schemaResource.Apply(context.Background(), state, diff, client)
+	if !diags.HasError() {
+		t.Fatal("an explicitly configured empty half must fail the apply")
+	}
+	if text := replicaDiagsText(diags); !strings.Contains(text, "backup_time and backup_period must be set together") {
+		t.Fatalf("the error must explain the pairing rule, got %q", text)
+	}
+	if capture.modifyCalls != 0 {
+		t.Fatalf("a rejected half-pair must not call ModifyBackupPolicy, got %d calls", capture.modifyCalls)
+	}
+	t.Logf("requests issued before the rejection: %d %v", capture.total, capture.actions)
+}
+
+// TestUnitRedisTairInstanceBackupPolicyCompletePairApplied drives the public
+// update entry with both halves changed and asserts ModifyBackupPolicy is
+// called exactly once with both PreferredBackupTime and PreferredBackupPeriod,
+// then the trailing Read reads the accepted policy back into the state. The
+// post-modify state refresher paces on a two-minute production delay; the
+// test shortens it (ShortenRedisTairInstancePollDelaysForTest) so the mock's
+// immediate answer lands on the first poll.
+func TestUnitRedisTairInstanceBackupPolicyCompletePairApplied(t *testing.T) {
+	rkvstore.ShortenRedisTairInstancePollDelaysForTest(t)
+	capture := &backupPolicyCapture{backupTime: "02:00Z-03:00Z", backupPeriod: "Tuesday"}
+	client := capture.client(t)
+	state := backupPolicyPublicState(t)
+	raw, config := replicaPublicConfig(t, map[string]cty.Value{
+		"backup_time":   cty.StringVal("07:00Z-08:00Z"),
+		"backup_period": cty.SetVal([]cty.Value{cty.StringVal("Wednesday")}),
+	})
+	schemaResource := rkvstore.ResourceAliCloudRedisTairInstance()
+	diff, err := schemaResource.Diff(context.Background(), state, config, nil)
+	if err != nil || diff == nil {
+		t.Fatalf("diff through the public entry failed: %v", err)
+	}
+	diff.RawConfig = raw
+	updated, diags := schemaResource.Apply(context.Background(), state, diff, client)
+	if diags.HasError() {
+		t.Fatalf("update through the public entry failed: %s", replicaDiagsText(diags))
+	}
+	if capture.modifyCalls != 1 {
+		t.Fatalf("update must call ModifyBackupPolicy once, got %d calls", capture.modifyCalls)
+	}
+	if capture.modify == nil {
+		t.Fatal("the ModifyBackupPolicy request was not captured")
+	}
+	for _, key := range []string{"PreferredBackupTime", "PreferredBackupPeriod"} {
+		values, sent := capture.modify[key]
+		want := "Wednesday"
+		if key == "PreferredBackupTime" {
+			want = "07:00Z-08:00Z"
+		}
+		if !sent || len(values) != 1 || values[0] != want {
+			t.Fatalf("%s must be sent once as %q, got %v", key, want, values)
+		}
+	}
+	if capture.modify.Get("InstanceId") != "r-test" {
+		t.Fatalf("ModifyBackupPolicy must target the instance, got %q", capture.modify.Get("InstanceId"))
+	}
+	if updated == nil || updated.Attributes["backup_time"] != "07:00Z-08:00Z" {
+		t.Fatalf("the trailing Read must keep the accepted backup_time, got %#v", updated)
+	}
+	backupPeriodStateValue(t, updated, "Wednesday")
+}
+
+// TestUnitRedisTairInstanceBackupPolicyOmittedKeepsRemote drives the public
+// Read entry (RefreshWithoutUpgrade) with a configuration that omits both
+// halves: backup_time and backup_period are Optional plus Computed, so the
+// omission must not plan any change and the refresh must keep the remote
+// policy without issuing ModifyBackupPolicy.
+func TestUnitRedisTairInstanceBackupPolicyOmittedKeepsRemote(t *testing.T) {
+	capture := &backupPolicyCapture{backupTime: "02:00Z-03:00Z", backupPeriod: "Tuesday"}
+	client := capture.client(t)
+	state := backupPolicyPublicState(t)
+	_, config := replicaPublicConfig(t, nil)
+	schemaResource := rkvstore.ResourceAliCloudRedisTairInstance()
+	diff, err := schemaResource.Diff(context.Background(), state, config, nil)
+	if err != nil || diff == nil {
+		t.Fatalf("diff through the public entry failed: %v", err)
+	}
+	if attr, ok := diff.GetAttribute("backup_time"); ok {
+		t.Fatalf("an omitted Optional+Computed pair must not plan a backup_time change, got %#v", attr)
+	}
+	if attr, ok := diff.GetAttribute("backup_period.#"); ok {
+		t.Fatalf("an omitted Optional+Computed pair must not plan a backup_period change, got %#v", attr)
+	}
+	refreshed, diags := schemaResource.RefreshWithoutUpgrade(context.Background(), state, client)
+	if diags.HasError() {
+		t.Fatalf("read through the public entry failed: %s", replicaDiagsText(diags))
+	}
+	if refreshed == nil || refreshed.ID != "r-test" {
+		t.Fatalf("the refresh must keep the resource, got %#v", refreshed)
+	}
+	if refreshed.Attributes["backup_time"] != "02:00Z-03:00Z" {
+		t.Fatalf("the refresh must keep the remote backup_time, got %#v", refreshed.Attributes["backup_time"])
+	}
+	backupPeriodStateValue(t, refreshed, "Tuesday")
+	if capture.modifyCalls != 0 {
+		t.Fatalf("a refresh-only path must not call ModifyBackupPolicy, got %d calls", capture.modifyCalls)
+	}
+}
+
+// TestUnitRedisTairInstanceBackupPolicySpecChangeRecomputesPeriod pins the
+// regression behind TestAccAliCloudRedisTairInstance_basic6639_raw (ACC 46332,
+// the fifth run): backup_period is Optional+Computed, an unconfigured create
+// materializes an empty set into the state, and the plan of a later spec
+// change then carries that known empty set instead of an unknown value. The
+// SDK apply shim (normalizeNullValues) trusts the planned set over the values
+// the trailing Read just fetched from DescribeBackupPolicy, so the applied
+// state keeps the empty set while the import read sees the re-initialized
+// five-day policy and ImportStateVerify diverges. The CustomizeDiff must
+// re-mark backup_period as computed for exactly that transition, and the
+// update guard must treat the re-marked, still-unconfigured pair as a
+// computed no-op instead of failing with "must be set together". The plan-level
+// pin here composes with the real-cloud acceptance: the mock layer does not
+// run the grpc apply shim, so the normalizeNullValues interaction itself stays
+// pinned by 6639_raw on the real cloud.
+func TestUnitRedisTairInstanceBackupPolicySpecChangeRecomputesPeriod(t *testing.T) {
+	rkvstore.ShortenRedisTairInstancePollDelaysForTest(t)
+	// describeNotFoundTimes models the re-initialization window the spec change
+	// opens: the readiness wait must poll past it before the trailing Read.
+	capture := &backupPolicyCapture{
+		backupTime:            "02:00Z-03:00Z",
+		backupPeriod:          "Monday,Tuesday,Wednesday,Thursday,Friday",
+		describeNotFoundTimes: 2,
+	}
+	client := capture.client(t)
+	schemaResource := rkvstore.ResourceAliCloudRedisTairInstance()
+	// The prior state carries the materialized empty pair an unconfigured
+	// create leaves behind: backup_time "" and the empty set.
+	d := schema.TestResourceDataRaw(t, schemaResource.Schema, map[string]interface{}{
+		"instance_class": "tair.rdb.1g",
+		"instance_type":  "tair_rdb",
+		"vswitch_id":     "vsw-test",
+		"vpc_id":         "vpc-test",
+		"zone_id":        "cn-hangzhou-h",
+		"backup_time":    "",
+		"backup_period":  []interface{}{},
+	})
+	d.SetId("r-test")
+	state := d.State()
+	raw, config := replicaPublicConfig(t, map[string]cty.Value{
+		"instance_class": cty.StringVal("tair.rdb.2g"),
+	})
+	diff, err := schemaResource.Diff(context.Background(), state, config, nil)
+	if err != nil || diff == nil {
+		t.Fatalf("diff through the public entry failed: %v", err)
+	}
+	if attr, ok := diff.GetAttribute("backup_period.#"); !ok || !attr.NewComputed {
+		t.Fatalf("a spec change onto a materialized empty set must re-mark backup_period as computed, got %#v", attr)
+	}
+	diff.RawConfig = raw
+	updated, diags := schemaResource.Apply(context.Background(), state, diff, client)
+	if diags.HasError() {
+		t.Fatalf("the re-marked pair must stay a computed no-op, not a guard failure: %s", replicaDiagsText(diags))
+	}
+	if capture.modifyCalls != 0 {
+		t.Fatalf("a computed pair must not call ModifyBackupPolicy, got %d calls", capture.modifyCalls)
+	}
+	if got := updated.Attributes["backup_period.#"]; got != "5" {
+		t.Fatalf("the trailing Read must fill the re-initialized policy, got count %q", got)
+	}
+	for _, want := range []string{"Monday", "Friday"} {
+		found := false
+		for key, value := range updated.Attributes {
+			if strings.HasPrefix(key, "backup_period.") && key != "backup_period.#" && value == want {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("backup_period must contain %q, got %#v", want, updated.Attributes)
+		}
+	}
+	if got := updated.Attributes["backup_time"]; got != "02:00Z-03:00Z" {
+		t.Fatalf("the trailing Read must fill the backup window, got %q", got)
+	}
+	for _, want := range []string{"ModifyInstanceSpec", "DescribeBackupPolicy"} {
+		found := false
+		for _, action := range capture.actions {
+			if action == want {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("the update must drive %s, got %v", want, capture.actions)
+		}
+	}
+	// The converged state must plan clean: the marker only fires on the empty
+	// set, so a populated state must not keep re-marking (known after apply).
+	followUp, err := schemaResource.Diff(context.Background(), updated, config, nil)
+	if err != nil {
+		t.Fatalf("diff after the convergence failed: %v", err)
+	}
+	if followUp != nil {
+		if attr, ok := followUp.GetAttribute("backup_period.#"); ok {
+			t.Fatalf("the converged state must not keep re-marking backup_period, got %#v", attr)
+		}
+	}
+}
+
+// TestUnitRedisTairInstanceBackupPolicyReadyConvergesAfterTransientNotFound
+// reproduces the request-level half of the 6639 acceptance scenario: a
+// STAND_ALONE -> MASTER_SLAVE spec change re-initializes the instance's
+// backup policy, so DescribeBackupPolicy answers InvalidInstanceId.NotFound
+// for a while before the default policy of the new shape shows up. The wait
+// must poll past the NotFound window inside its bounded budget and surface
+// the converged policy. The end-to-end update wiring that invokes this wait
+// after a spec change is validated by SpecChangeRecomputesPeriod at the unit
+// level (poll delays shortened) and by
+// TestAccAliCloudRedisTairInstance_basic6639_raw on the real cloud; this
+// request-level case keeps a direct window on the service entry alone.
+func TestUnitRedisTairInstanceBackupPolicyReadyConvergesAfterTransientNotFound(t *testing.T) {
+	capture := &backupPolicyCapture{
+		backupTime:            "02:00Z-03:00Z",
+		backupPeriod:          "Monday,Tuesday,Wednesday,Thursday,Friday",
+		describeNotFoundTimes: 2,
+	}
+	client := capture.client(t)
+	service := rkvstore.NewRedisServiceV2(client)
+	// 2 * time.Minute mirrors the production budget constant
+	// redisTairInstanceBackupPolicyReadyTimeout of the update path.
+	object, err := service.WaitForBackupPolicyReady("r-test", 2*time.Minute)
+	if err != nil {
+		t.Fatalf("a transient NotFound must converge on the policy, not fail: %v", err)
+	}
+	if object == nil {
+		t.Fatal("the converged policy must be surfaced, got none")
+	}
+	if object["PreferredBackupTime"] != "02:00Z-03:00Z" {
+		t.Fatalf("the converged policy must keep the backup window, got %#v", object["PreferredBackupTime"])
+	}
+	if object["PreferredBackupPeriod"] != "Monday,Tuesday,Wednesday,Thursday,Friday" {
+		t.Fatalf("the converged policy must keep the backup days, got %#v", object["PreferredBackupPeriod"])
+	}
+	if capture.describeCalls != 3 {
+		t.Fatalf("the wait must poll twice into the NotFound window then succeed, got %d DescribeBackupPolicy calls", capture.describeCalls)
+	}
+}
+
+// TestUnitRedisTairInstanceBackupPolicyReadyRetriesTransientThrottling pins
+// the F-03 fix: the readiness probe runs right after ModifyInstanceSpec has
+// been submitted, so a transient DescribeBackupPolicy error (here 400
+// Throttling, the blip the formal review reproduced) must not fail the whole
+// update with an unreferenced state. The probe retries the blip with the read
+// path's DefaultReadPolicy and converges on the policy. Without the retry the
+// wait surfaced the wrapped Throttling error after the very first call. The
+// one-second timeout clamps the observation window the way the stable-policy
+// test does, so only the probe's own backoff (~3s worst case) is slept
+// through. Persistent throttling that survives the probe's one-minute retry
+// budget still surfaces an error, mirroring the read path; that budget
+// behavior is owned and tested by helper.RetryWithPolicy.
+func TestUnitRedisTairInstanceBackupPolicyReadyRetriesTransientThrottling(t *testing.T) {
+	capture := &backupPolicyCapture{
+		backupTime:             "02:00Z-03:00Z",
+		backupPeriod:           "Tuesday",
+		describeThrottledTimes: 1,
+	}
+	client := capture.client(t)
+	service := rkvstore.NewRedisServiceV2(client)
+	object, err := service.WaitForBackupPolicyReady("r-test", 1*time.Second)
+	if err != nil {
+		t.Fatalf("a transient Throttling blip must be retried and converge, not fail the wait: %v", err)
+	}
+	if object == nil {
+		t.Fatal("the converged policy must be surfaced, got none")
+	}
+	if object["PreferredBackupPeriod"] != "Tuesday" {
+		t.Fatalf("the converged policy must be the one the product answers, got %#v", object["PreferredBackupPeriod"])
+	}
+	if capture.describeCalls < 2 {
+		t.Fatalf("the probe must have retried past the throttled call, got %d DescribeBackupPolicy calls", capture.describeCalls)
+	}
+}
+
+// TestUnitRedisTairInstanceBackupPolicyReadyPersistentNotFoundKeepsNoPolicy
+// drives the wait directly with a DescribeBackupPolicy that never stops
+// answering InvalidInstanceId.NotFound. A shape without a backup policy
+// legitimately reports NotFound forever, so the exhausted budget must surface
+// no error and no policy: the update path keeps succeeding and the state
+// keeps the no-policy semantics instead of failing the mutation.
+func TestUnitRedisTairInstanceBackupPolicyReadyPersistentNotFoundKeepsNoPolicy(t *testing.T) {
+	capture := &backupPolicyCapture{
+		backupTime:            "02:00Z-03:00Z",
+		backupPeriod:          "Tuesday",
+		describeNotFoundTimes: 100,
+	}
+	client := capture.client(t)
+	service := rkvstore.NewRedisServiceV2(client)
+	object, err := service.WaitForBackupPolicyReady("r-test", 10*time.Millisecond)
+	if err != nil {
+		t.Fatalf("a persistent NotFound must keep the no-policy semantics, not fail: %v", err)
+	}
+	if object != nil {
+		t.Fatalf("a persistent NotFound must surface no policy, got %#v", object)
+	}
+	if capture.describeCalls < 2 {
+		t.Fatalf("the wait must have polled the policy at least twice before giving up, got %d calls", capture.describeCalls)
+	}
+}
+
+// TestUnitRedisTairInstanceBackupPolicyReadyConvergesAfterSuccessEmptyBody
+// reproduces the request-level root cause of the ACC 46115 failure: right
+// after a spec change, DescribeBackupPolicy can answer HTTP 200 while the
+// response body still carries an empty PreferredBackupPeriod. A wait whose
+// readiness condition is merely "the call succeeded" returns that hollow
+// success immediately, the trailing Read then records no policy, and the
+// import verification of basic6639_raw flags the apply/import mismatch. The
+// wait must treat the empty-body success exactly like the transient NotFound
+// and keep polling inside its bounded budget until the policy is populated.
+func TestUnitRedisTairInstanceBackupPolicyReadyConvergesAfterSuccessEmptyBody(t *testing.T) {
+	capture := &backupPolicyCapture{
+		backupTime:            "02:00Z-03:00Z",
+		backupPeriod:          "Monday,Tuesday,Wednesday,Thursday,Friday",
+		describeNotFoundTimes: 1,
+		describeEmptyTimes:    1,
+	}
+	client := capture.client(t)
+	service := rkvstore.NewRedisServiceV2(client)
+	// 2 * time.Minute mirrors the production budget constant
+	// redisTairInstanceBackupPolicyReadyTimeout of the update path.
+	object, err := service.WaitForBackupPolicyReady("r-test", 2*time.Minute)
+	if err != nil {
+		t.Fatalf("an empty-body success must converge on the policy, not fail: %v", err)
+	}
+	if object == nil {
+		t.Fatal("the converged policy must be surfaced, got none")
+	}
+	if object["PreferredBackupPeriod"] != "Monday,Tuesday,Wednesday,Thursday,Friday" {
+		t.Fatalf("the converged policy must keep the backup days, got %#v", object["PreferredBackupPeriod"])
+	}
+	if capture.describeCalls != 3 {
+		t.Fatalf("the wait must poll past the NotFound and empty-body responses, got %d DescribeBackupPolicy calls", capture.describeCalls)
+	}
+}
+
+// TestUnitRedisTairInstanceBackupPolicyReadyPersistentEmptyBodyKeepsNoPolicy
+// drives the wait directly with a DescribeBackupPolicy that keeps answering
+// HTTP 200 with an empty body. A shape whose policy never populates must
+// exhaust the budget the same way a persistent NotFound does: no error and no
+// policy, so the update path keeps succeeding and the state keeps the
+// no-policy semantics instead of failing the mutation.
+func TestUnitRedisTairInstanceBackupPolicyReadyPersistentEmptyBodyKeepsNoPolicy(t *testing.T) {
+	capture := &backupPolicyCapture{
+		backupTime:         "02:00Z-03:00Z",
+		backupPeriod:       "Tuesday",
+		describeEmptyTimes: 100,
+	}
+	client := capture.client(t)
+	service := rkvstore.NewRedisServiceV2(client)
+	object, err := service.WaitForBackupPolicyReady("r-test", 10*time.Millisecond)
+	if err != nil {
+		t.Fatalf("a persistent empty-body success must keep the no-policy semantics, not fail: %v", err)
+	}
+	if object != nil {
+		t.Fatalf("a persistent empty-body success must surface no policy, got %#v", object)
+	}
+	if capture.describeCalls < 2 {
+		t.Fatalf("the wait must have polled the policy at least twice before giving up, got %d calls", capture.describeCalls)
+	}
+}
+
+// TestUnitRedisTairInstanceBackupPolicyReadyWaitsThroughPolicyReset
+// reproduces the request-level root cause of the ACC 46211 failure: for a few
+// seconds after a STAND_ALONE -> MASTER_SLAVE spec change completes, the old
+// policy is still readable, so a wait whose readiness condition is merely
+// "populated" converges on that stale policy and returns; the trailing Read
+// then lands inside the re-initialization gap while the import Read sees the
+// re-initialized policy, and the apply/import verification of basic6639_raw
+// flags the mismatch. The wait must distrust a populated response inside the
+// reset observation window, take the disappearance that follows as the reset
+// signal, and only converge once the re-initialized policy comes back.
+func TestUnitRedisTairInstanceBackupPolicyReadyWaitsThroughPolicyReset(t *testing.T) {
+	capture := &backupPolicyCapture{
+		backupTime:         "02:00Z-03:00Z",
+		backupPeriod:       "Monday,Tuesday,Wednesday,Thursday,Friday",
+		describeStaleTimes: 1,
+		describeEmptyTimes: 2,
+	}
+	client := capture.client(t)
+	service := rkvstore.NewRedisServiceV2(client)
+	// 2 * time.Minute mirrors the production budget constant
+	// redisTairInstanceBackupPolicyReadyTimeout of the update path.
+	object, err := service.WaitForBackupPolicyReady("r-test", 2*time.Minute)
+	if err != nil {
+		t.Fatalf("a policy reset must converge on the re-initialized policy, not fail: %v", err)
+	}
+	if object == nil {
+		t.Fatal("the re-initialized policy must be surfaced, got none")
+	}
+	if object["PreferredBackupPeriod"] != "Monday,Tuesday,Wednesday,Thursday,Friday" {
+		t.Fatalf("the wait must not converge on the stale Tuesday policy, got %#v", object["PreferredBackupPeriod"])
+	}
+	if capture.describeCalls != 4 {
+		t.Fatalf("the wait must poll through the stale policy, the reset gap, and the re-initialized policy, got %d DescribeBackupPolicy calls", capture.describeCalls)
+	}
+}
+
+// TestUnitRedisTairInstanceBackupPolicyReadyStablePolicyReturnsPromptly
+// covers the other side of the reset observation window: a
+// DescribeBackupPolicy that stays populated without any disappearance. The
+// wait must return that policy once the observation window elapses instead of
+// polling for a disappearance that never comes, so a spec change that does not
+// re-initialize the policy does not pay the full readiness budget. The
+// one-second timeout below clamps the observation window, so the test returns
+// after one probe interval instead of the production sixty seconds.
+func TestUnitRedisTairInstanceBackupPolicyReadyStablePolicyReturnsPromptly(t *testing.T) {
+	capture := &backupPolicyCapture{
+		backupTime:   "02:00Z-03:00Z",
+		backupPeriod: "Tuesday",
+	}
+	client := capture.client(t)
+	service := rkvstore.NewRedisServiceV2(client)
+	object, err := service.WaitForBackupPolicyReady("r-test", 1*time.Second)
+	if err != nil {
+		t.Fatalf("a stable policy must converge without an error: %v", err)
+	}
+	if object == nil {
+		t.Fatal("the stable policy must be surfaced, got none")
+	}
+	if object["PreferredBackupPeriod"] != "Tuesday" {
+		t.Fatalf("the stable policy must be the one the product answers, got %#v", object["PreferredBackupPeriod"])
+	}
+	if capture.describeCalls < 2 {
+		t.Fatalf("the wait must have distrusted the first populated probe before trusting the window, got %d calls", capture.describeCalls)
+	}
+}
+
+// TestUnitRedisTairInstanceBackupPolicyReadyWaitsThroughLatePolicyReset
+// reproduces the request-level root cause of the ACC 46283 failure: the reset
+// gap does not always open right after the change order completes. In that run
+// the stale policy stayed readable for 12-19s past the order, longer than the
+// twelve-second observation window calibrated on ACC 46211, so the window's
+// elapse exit trusted the stale policy and the trailing Read landed inside
+// the re-initialization gap the wait was supposed to cover. The mock paces
+// each DescribeBackupPolicy answer with a six-second delay and only flips to
+// the empty-body gap on the fourth call, which lands well past the twelve
+// second mark no matter how the backoff jitter falls. The wait must keep
+// distrusting the populated answers through that late flip and surface the
+// re-initialized policy. The pacing makes this test take about half a minute
+// by design.
+func TestUnitRedisTairInstanceBackupPolicyReadyWaitsThroughLatePolicyReset(t *testing.T) {
+	capture := &backupPolicyCapture{
+		backupTime:            "02:00Z-03:00Z",
+		backupPeriod:          "Monday,Tuesday,Wednesday,Thursday,Friday",
+		describeResponseDelay: 6 * time.Second,
+		describeStaleTimes:    3,
+		describeEmptyTimes:    1,
+	}
+	client := capture.client(t)
+	service := rkvstore.NewRedisServiceV2(client)
+	// 2 * time.Minute mirrors the production budget constant
+	// redisTairInstanceBackupPolicyReadyTimeout of the update path.
+	object, err := service.WaitForBackupPolicyReady("r-test", 2*time.Minute)
+	if err != nil {
+		t.Fatalf("a late policy reset must converge on the re-initialized policy, not fail: %v", err)
+	}
+	if object == nil {
+		t.Fatal("the re-initialized policy must be surfaced, got none")
+	}
+	if object["PreferredBackupPeriod"] != "Monday,Tuesday,Wednesday,Thursday,Friday" {
+		t.Fatalf("the wait must not converge on the stale Tuesday policy, got %#v", object["PreferredBackupPeriod"])
+	}
+	if capture.describeCalls != 5 {
+		t.Fatalf("the wait must poll through the stale policy, the late reset gap, and the re-initialized policy, got %d DescribeBackupPolicy calls", capture.describeCalls)
 	}
 }
