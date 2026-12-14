@@ -98,6 +98,14 @@ func dataSourceAlicloudNasMountTargets() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"ip_version": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"dual_stack_mount_target_domain": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 					},
 				},
 			},
@@ -179,14 +187,16 @@ func dataSourceAlicloudNasMountTargetsRead(d *schema.ResourceData, meta interfac
 	s := make([]map[string]interface{}, 0)
 	for _, object := range objects {
 		mapping := map[string]interface{}{
-			"access_group_name":   object["AccessGroup"],
-			"id":                  fmt.Sprint(object["MountTargetDomain"]),
-			"mount_target_domain": fmt.Sprint(object["MountTargetDomain"]),
-			"network_type":        object["NetworkType"],
-			"type":                object["NetworkType"],
-			"status":              object["Status"],
-			"vpc_id":              object["VpcId"],
-			"vswitch_id":          object["VswId"],
+			"access_group_name":              object["AccessGroup"],
+			"id":                             fmt.Sprint(object["MountTargetDomain"]),
+			"mount_target_domain":            fmt.Sprint(object["MountTargetDomain"]),
+			"network_type":                   object["NetworkType"],
+			"type":                           object["NetworkType"],
+			"status":                         object["Status"],
+			"vpc_id":                         object["VpcId"],
+			"vswitch_id":                     object["VswId"],
+			"ip_version":                     object["IPVersion"],
+			"dual_stack_mount_target_domain": object["DualStackMountTargetDomain"],
 		}
 		ids = append(ids, fmt.Sprint(object["MountTargetDomain"]))
 		s = append(s, mapping)
