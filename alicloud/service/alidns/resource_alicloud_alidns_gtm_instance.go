@@ -10,6 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -114,7 +115,7 @@ func resourceAlicloudAlidnsGtmInstance() *schema.Resource {
 			},
 			"sms_notification_count": {
 				Type:         schema.TypeInt,
-				Required:     true,
+				Optional:     true,
 				ForceNew:     true,
 				ValidateFunc: validation.IntBetween(0, 100000),
 			},
@@ -195,10 +196,18 @@ func resourceAlicloudAlidnsGtmInstanceCreate(d *schema.ResourceData, meta interf
 			"Code":  "HealthcheckTaskCount",
 			"Value": fmt.Sprint(d.Get("health_check_task_count")),
 		},
-		{
-			"Code":  "SmsNotificationCount",
-			"Value": fmt.Sprint(d.Get("sms_notification_count")),
-		},
+	}
+	// International-site orders (NewOrderShow=false) reject the
+	// SmsNotificationCount parameter, so the entry is only sent when the field
+	// is configured. An explicit 0 is a legal quota, so presence is read from
+	// the raw configuration instead of a zero-suppressing GetOk.
+	if rawConfig := d.GetRawConfig(); rawConfig != cty.NilVal && !rawConfig.IsNull() {
+		if v, ok := rawConfig.AsValueMap()["sms_notification_count"]; ok && !v.IsNull() && v.IsKnown() {
+			parameters = append(parameters, map[string]string{
+				"Code":  "SmsNotificationCount",
+				"Value": fmt.Sprint(d.Get("sms_notification_count")),
+			})
+		}
 	}
 
 	request["Parameter"] = parameters
