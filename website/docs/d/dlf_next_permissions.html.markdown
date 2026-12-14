@@ -116,7 +116,7 @@ output "filtered_permission_ids" {
 The following arguments are supported:
 
 * `catalog_id` - (Required, String) The ID of the catalog (`clg-...`) whose permissions are listed. Must be non-empty.
-* `resource_type` - (Required, String) The resource type to list. Valid values: `CATALOG`, `DATABASE`, `TABLE`, `FUNCTION`, `VIEW`.
+* `resource_type` - (Required, String) The resource type to list. Valid values: `CATALOG`, `DATABASE`, `TABLE`, `FUNCTION`, `VIEW`, `COLUMN_MASKING`.
 * `principal` - (Optional, String) Filter the results by exact principal match, e.g. `acs:ram::<account-id>:user/<user-name>`. An empty value does not filter on this field.
 * `access` - (Optional, String) Filter the results by exact access match, e.g. `SELECT`. An empty value does not filter on this field.
 * `database` - (Optional, String) Filter the results by exact database match. An empty value does not filter on this field.
@@ -135,18 +135,18 @@ The following attributes are exported in addition to the arguments above:
   * `id` - The permission id: `catalog_id|principal|resource_type|database|table|function|view|access`, with empty segments for the qualifiers that do not apply.
   * `catalog_id` - The ID of the catalog the permission belongs to.
   * `principal` - The principal the permission is granted to.
-  * `resource_type` - The type of the resource: `CATALOG`, `DATABASE`, `TABLE`, `FUNCTION` or `VIEW`.
+  * `resource_type` - The type of the resource: `CATALOG`, `DATABASE`, `TABLE`, `FUNCTION`, `VIEW` or `COLUMN_MASKING`.
   * `access` - The access granted.
-  * `database` - The database of a `DATABASE`/`TABLE`/`FUNCTION`/`VIEW` permission, empty for `CATALOG`.
-  * `table` - The table of a `TABLE` permission.
+  * `database` - The database of a `DATABASE`/`TABLE`/`FUNCTION`/`VIEW`/`COLUMN_MASKING` permission, empty for `CATALOG`.
+  * `table` - The table of a `TABLE`/`COLUMN_MASKING` permission.
   * `function` - The function of a `FUNCTION` permission.
   * `view` - The view of a `VIEW` permission.
   * `expire_time` - The expiry time as returned by the API, empty when the permission does not expire.
-  * `column_names` - The columns a `TABLE` permission is restricted to, empty for all columns.
-  * `excluded_column_names` - The columns excluded from a `TABLE` permission.
+  * `column_names` - The columns a `COLUMN` permission applies to; this resource does not model that type, so the field is empty on the permissions it manages.
+  * `excluded_column_names` - The columns excluded from a `COLUMN` permission.
   * `row_filter_expression` - The row filter expression.
   * `row_filter_predicate` - The row filter predicate.
-  * `column_masking` - The column masking rules, a set of rule objects with `column`, `expression` and `transform`; a field the remote rule does not set is null, and one of `expression` or `transform` identifies the masking algorithm. The `output_file` JSON keeps the API shape, i.e. an object keyed by column name.
+  * `column_masking` - The column masking rules, a set of rule objects with `column`, `expression` and `transform`; the API requires a non-empty `expression`, and `transform` carries the structured form of a built-in transform when present. The `output_file` JSON keeps the API shape, i.e. an object keyed by column name.
 
 ## RAM Permissions
 

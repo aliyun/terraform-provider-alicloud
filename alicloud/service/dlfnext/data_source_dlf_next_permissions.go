@@ -111,9 +111,9 @@ func (d *permissionsDataSource) Schema(ctx context.Context, req datasource.Schem
 			"resource_type": schema.StringAttribute{
 				Required: true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("CATALOG", "DATABASE", "TABLE", "FUNCTION", "VIEW"),
+					stringvalidator.OneOf(permissionResourceTypes...),
 				},
-				Description: "The resource type to list. ListPermissions requires this filter server-side. Valid values: `CATALOG`, `DATABASE`, `TABLE`, `FUNCTION`, `VIEW`.",
+				Description: "The resource type to list. ListPermissions requires this filter server-side. Valid values: `CATALOG`, `DATABASE`, `TABLE`, `FUNCTION`, `VIEW`, `COLUMN_MASKING`.",
 			},
 			"principal": schema.StringAttribute{
 				Optional:    true,

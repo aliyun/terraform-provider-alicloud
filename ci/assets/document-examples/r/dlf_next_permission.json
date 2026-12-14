@@ -15,8 +15,14 @@
     {
       "id": "table-level",
       "blocks": [2],
-      "originalSha256": "80c7e464d3f6c06975711990502264bfc16144f532b55a91eec415655190801c",
-      "documentationOnly": "Grants access on a pre-existing analytics.events table that Terraform cannot create."
+      "originalSha256": "856e8dbb5d8545ccdc4f83fc2ee3c31c6085bbb3f62e0674b79eaddc6364986c",
+      "documentationOnly": "Grants a row-filtered table permission on a pre-existing analytics.events table that Terraform cannot create."
+    },
+    {
+      "id": "column-masking",
+      "blocks": [3],
+      "originalSha256": "7b888b4df4be9e3df1370846f19e39dcce003b7da965838444ab2f6d018a2447",
+      "documentationOnly": "Grants column masking on a pre-existing analytics.events table that Terraform cannot create."
     }
   ]
 }

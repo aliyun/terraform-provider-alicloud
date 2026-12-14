@@ -19,7 +19,7 @@ For information about DLF Next and how to use it, see [What is DLF Next](https:/
 
 -> **NOTE:** The DLF batch grant/revoke API keys permissions by identity: `principal`, `resource_type`, the resource qualifier (`database`/`table`/`function`/`view`) and `access`. Granting a different `access` to the same principal and resource creates a separate entry rather than replacing the old one; changing an identity field forces the resource to be recreated.
 
--> **NOTE:** The grant API reports per-permission failures in the response body with HTTP 200. The Provider inspects the body and fails the Terraform operation when the granted permission is reported as failed. Table-level grants require the table to exist, because the API validates the table schema; column-level fields are therefore only usable on existing tables.
+-> **NOTE:** The grant API reports per-permission failures in the response body with HTTP 200. The Provider inspects the body and fails the Terraform operation when the granted permission is reported as failed. Table and column-level grants require the table to exist, because the API validates the table schema. The API stores `column_names` only on a `COLUMN` permission, which this resource does not model, and `column_masking` only on a `COLUMN_MASKING` permission: a `TABLE` grant carrying either is rejected, and a `COLUMN_MASKING` grant must set both `resource_type` and `access` to `COLUMN_MASKING` and must not set `column_names`.
 
 -> **NOTE:** `expire_time` accepts either the `yyyy-MM-dd'T'HH:mm:ss'Z'` format (e.g. `2027-01-01T00:00:00Z`) or a millisecond Unix timestamp (e.g. `1762398431157`), the two forms the API contract leaves open. Omitting `expire_time` means the permission does not expire.
 
@@ -74,9 +74,9 @@ output "permission_id" {
 }
 ```
 
-Table-level usage with column restrictions
+Table-level usage with a row filter
 
-This example requires an existing `analytics.events` table with `user_id`, `event`, `phone`, and `region` columns in the first `RUNNING` catalog returned by `alicloud_dlf_next_catalogs`. Create the catalog, its database and its table before applying the configuration.
+This example requires an existing `analytics.events` table with a `region` column in the first `RUNNING` catalog returned by `alicloud_dlf_next_catalogs`. Create the catalog, its database and its table before applying the configuration. A `TABLE` grant carries the row filter only: the API rejects `column_names` and `column_masking` on it.
 
 ```terraform
 terraform {
@@ -100,17 +100,53 @@ locals {
 }
 
 resource "alicloud_dlf_next_permission" "table" {
+  catalog_id            = local.running_catalogs[0].catalog_id
+  principal             = data.alicloud_caller_identity.current.arn
+  resource_type         = "TABLE"
+  database              = "analytics"
+  table                 = "events"
+  access                = "SELECT"
+  row_filter_expression = "region IS NOT NULL"
+}
+```
+
+Column-level masking
+
+This example requires an existing `analytics.events` table with a `phone` column in the first `RUNNING` catalog returned by `alicloud_dlf_next_catalogs`. Create the catalog, its database and its table before applying the configuration. Column masking is a column-level grant: `resource_type` and `access` must both be `COLUMN_MASKING`. The API refuses a column mask for a principal (or one sharing its identity) that already has write access to the table, so grant the mask to a principal without write access.
+
+```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
+data "alicloud_caller_identity" "current" {}
+
+data "alicloud_dlf_next_catalogs" "default" {}
+
+locals {
+  running_catalogs = [for catalog in data.alicloud_dlf_next_catalogs.default.catalogs : catalog if catalog.status == "RUNNING"]
+}
+
+resource "alicloud_dlf_next_permission" "masking" {
   catalog_id    = local.running_catalogs[0].catalog_id
   principal     = data.alicloud_caller_identity.current.arn
-  resource_type = "TABLE"
+  resource_type = "COLUMN_MASKING"
   database      = "analytics"
   table         = "events"
-  access        = "SELECT"
+  access        = "COLUMN_MASKING"
 
-  column_names          = ["user_id", "event"]
-  excluded_column_names = ["phone"]
-
-  row_filter_expression = "region = 'cn-hangzhou'"
+  column_masking {
+    column     = "phone"
+    expression = "CONCAT('***-**-****')"
+  }
 }
 ```
 
@@ -120,18 +156,18 @@ The following arguments are supported:
 
 * `catalog_id` - (Required, String, ForceNew) The ID of the catalog (`clg-...`) the permission is granted on. The catalog must exist and be in the `RUNNING` status.
 * `principal` - (Required, String, ForceNew) The principal the permission is granted to, e.g. `acs:ram::<account-id>:user/<user-name>` or `acs:ram::<account-id>:role/<role-name>`.
-* `resource_type` - (Required, String, ForceNew) The type of the resource the permission applies to. Valid values: `CATALOG`, `DATABASE`, `TABLE`, `FUNCTION`, `VIEW`.
-* `access` - (Required, String, ForceNew) The access level granted, e.g. `ALL`, `SELECT`, `ALTER`, `CREATE`, `DROP`. The access is part of the permission identity: granting a different access to the same principal and resource creates a separate remote entry.
-* `database` - (Optional, String, ForceNew) The database the permission applies to. Required for the `DATABASE`, `TABLE`, `FUNCTION` and `VIEW` resource types; must be empty for `CATALOG`.
-* `table` - (Optional, String, ForceNew) The table the permission applies to. Required for (and only valid with) `resource_type = "TABLE"`. The API validates that the table exists.
+* `resource_type` - (Required, String, ForceNew) The type of the resource the permission applies to. Valid values: `CATALOG`, `DATABASE`, `TABLE`, `FUNCTION`, `VIEW`, `COLUMN_MASKING`.
+* `access` - (Required, String, ForceNew) The access level granted, e.g. `ALL`, `SELECT`, `ALTER`, `CREATE`, `DROP`. A column masking grant uses `access = "COLUMN_MASKING"`: when `resource_type = "COLUMN_MASKING"` the access must carry that value too. The access is part of the permission identity: granting a different access to the same principal and resource creates a separate remote entry.
+* `database` - (Optional, String, ForceNew) The database the permission applies to. Required for the `DATABASE`, `TABLE`, `FUNCTION`, `VIEW` and `COLUMN_MASKING` resource types; must be empty for `CATALOG`.
+* `table` - (Optional, String, ForceNew) The table the permission applies to. Required for (and only valid with) `resource_type = "TABLE"` and `resource_type = "COLUMN_MASKING"`. The API validates that the table exists.
 * `function` - (Optional, String, ForceNew) The function the permission applies to. Required for (and only valid with) `resource_type = "FUNCTION"`.
 * `view` - (Optional, String, ForceNew) The view the permission applies to. Required for (and only valid with) `resource_type = "VIEW"`.
 * `expire_time` - (Optional, String) The time the permission expires, either in the `yyyy-MM-dd'T'HH:mm:ss'Z'` format (e.g. `2027-01-01T00:00:00Z`) or as a millisecond Unix timestamp (e.g. `1762398431157`). Omitting it means the permission does not expire. Updating this field re-grants the permission (an upsert) and refreshes the expiry of the existing entry.
-* `column_names` - (Optional, List) The columns the table-level permission applies to. Empty or omitted means all columns.
-* `excluded_column_names` - (Optional, List) The columns excluded from the table-level permission.
+* `column_names` - (Optional, List) The columns the permission applies to. The API stores columns only on a `COLUMN` permission, which this resource does not model; a `TABLE` or `COLUMN_MASKING` grant carrying `column_names` is rejected.
+* `excluded_column_names` - (Optional, List) The columns excluded from a `COLUMN` permission, which this resource does not model; a `TABLE` or `COLUMN_MASKING` grant carrying excluded columns is rejected.
 * `row_filter_expression` - (Optional, String) The row filter expression for table-level permissions.
 * `row_filter_predicate` - (Optional, String) The row filter predicate for table-level permissions.
-* `column_masking` - (Set) Column masking rules for table-level permissions. Each rule is a block with the fields below. See [`column_masking`](#column_masking) below.
+* `column_masking` - (Set) Column masking rules for `COLUMN_MASKING` permissions. Each rule is a block with the fields below. See [`column_masking`](#column_masking) below.
 
 ---
 
@@ -140,10 +176,10 @@ The following arguments are supported:
 The column_masking supports the following:
 
 * `column` - (Required, String) The column the masking rule applies to. Each column may appear in at most one rule.
-* `expression` - (Optional, String) The masking expression of the column rule, e.g. a UDF name with arguments.
-* `transform` - (Optional, String) The built-in masking transform of the column rule, e.g. `MASK_ALL` or `MASK_SHOW_LAST_4`.
+* `expression` - (Optional, String) The masking expression of the column rule, e.g. `CONCAT('***-**-****')`. The API rejects a rule whose expression is empty, so every rule must set it.
+* `transform` - (Optional, String) The structured transform of the column rule. The API echoes this form when the mask is a built-in transform; it is optional on input.
 
-Either `expression` or `transform` identifies the masking algorithm, so a rule with a single field is valid.
+The API requires a non-empty `expression` for every rule; `transform` only carries the structured form of a built-in transform. A rule that sets only `transform` is rejected at plan time (the API answers `Mask expression is empty` for it), so add the `expression` to any rule that previously carried the transform alone.
 
 ## Attributes Reference
 

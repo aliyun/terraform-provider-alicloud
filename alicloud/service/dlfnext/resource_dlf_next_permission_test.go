@@ -53,45 +53,62 @@ func testAccDlfNextPermissionClient(t *testing.T) *connectivity.AliyunClient {
 func testAccDlfNextPermissionCatalogFixture(t *testing.T) string {
 	t.Helper()
 	client := testAccDlfNextPermissionClient(t)
-	catalogName := fmt.Sprintf("tf-testAccDlfPermCat%d", tfacctest.RandIntRange(1000, 9999))
+	// The DlfNext backend intermittently leaves a fresh catalog in
+	// INITIALIZE_FAILED, so a failed catalog is dropped and the fixture tries
+	// another one; only a bounded number of attempts is made and the last
+	// observed status is reported when they are exhausted.
+	var lastStatus string
+	for attempt := 1; attempt <= 3; attempt++ {
+		catalogName := fmt.Sprintf("tf-testAccDlfPermCat%d", tfacctest.RandIntRange(1000, 9999))
 
-	// Registered first, so it runs last: the catalog is dropped even when the
-	// fixture never reaches RUNNING.
-	t.Cleanup(func() { testAccDlfNextPermissionDropCatalog(t, client, catalogName) })
+		body := map[string]interface{}{"name": catalogName, "type": "PAIMON"}
+		if _, err := client.RoaPost("DlfNext", "2025-03-10", "/dlf/v1/catalogs", map[string]*string{}, nil, body, false); err != nil {
+			t.Fatalf("creating the catalog fixture %s: %s", catalogName, err)
+		}
 
-	body := map[string]interface{}{"name": catalogName, "type": "PAIMON"}
-	if _, err := client.RoaPost("DlfNext", "2025-03-10", "/dlf/v1/catalogs", map[string]*string{}, nil, body, false); err != nil {
-		t.Fatalf("creating the catalog fixture %s: %s", catalogName, err)
-	}
-
-	deadline := time.Now().Add(10 * time.Minute)
-	var object map[string]interface{}
-	for {
-		var err error
-		object, err = client.RoaGet("DlfNext", "2025-03-10", "/dlf/v1/catalogs/"+url.PathEscape(catalogName), map[string]*string{}, nil, nil)
-		if err == nil {
-			switch status := fmt.Sprint(object["status"]); status {
-			case "RUNNING":
-				catalogId := fmt.Sprint(object["id"])
-				if catalogId == "" {
-					t.Fatalf("catalog fixture %s is RUNNING but GetCatalog returned no id", catalogName)
+		deadline := time.Now().Add(10 * time.Minute)
+		var object map[string]interface{}
+		status := ""
+		for {
+			var err error
+			object, err = client.RoaGet("DlfNext", "2025-03-10", "/dlf/v1/catalogs/"+url.PathEscape(catalogName), map[string]*string{}, nil, nil)
+			if err == nil {
+				status = fmt.Sprint(object["status"])
+				if status == "RUNNING" {
+					break
 				}
-				// Registered second, so it runs first: permissions are revoked
-				// while the catalog still exists.
-				t.Cleanup(func() { testAccDlfNextPermissionRevokeAll(t, client, catalogId) })
-				t.Logf("catalog fixture %s -> %s", catalogName, catalogId)
-				return catalogId
-			case "INITIALIZE_FAILED":
-				t.Fatalf("catalog fixture %s reached INITIALIZE_FAILED: the DlfNext backend currently cannot initialize new catalogs, so permission ACC cannot proceed; the failed catalog is cleaned up by this test", catalogName)
+				if status == "INITIALIZE_FAILED" {
+					break
+				}
+			} else if !errs.NotFoundError(err) && !helper.NeedRetry(err) && !strings.Contains(err.Error(), "is being created") {
+				t.Fatalf("reading the catalog fixture %s: %s", catalogName, err)
 			}
-		} else if !errs.NotFoundError(err) && !helper.NeedRetry(err) && !strings.Contains(err.Error(), "is being created") {
-			t.Fatalf("reading the catalog fixture %s: %s", catalogName, err)
+			if time.Now().After(deadline) {
+				t.Fatalf("catalog fixture %s did not reach RUNNING within 10m (last status: %v)", catalogName, object)
+			}
+			time.Sleep(10 * time.Second)
 		}
-		if time.Now().After(deadline) {
-			t.Fatalf("catalog fixture %s did not reach RUNNING within 10m (last status: %v)", catalogName, object)
+
+		if status == "INITIALIZE_FAILED" {
+			t.Logf("catalog fixture %s reached INITIALIZE_FAILED (attempt %d/3); dropping it and retrying", catalogName, attempt)
+			testAccDlfNextPermissionDropCatalog(t, client, catalogName)
+			lastStatus = status
+			continue
 		}
-		time.Sleep(10 * time.Second)
+
+		catalogId := fmt.Sprint(object["id"])
+		if catalogId == "" {
+			t.Fatalf("catalog fixture %s is RUNNING but GetCatalog returned no id", catalogName)
+		}
+		// Registered first, so it runs last: the catalog is dropped after the
+		// permissions are revoked.
+		t.Cleanup(func() { testAccDlfNextPermissionDropCatalog(t, client, catalogName) })
+		t.Cleanup(func() { testAccDlfNextPermissionRevokeAll(t, client, catalogId) })
+		t.Logf("catalog fixture %s -> %s", catalogName, catalogId)
+		return catalogId
 	}
+	t.Fatalf("the DlfNext backend failed to initialize a new catalog in 3 attempts (last status: %s); permission ACC cannot proceed until the product side restores catalog initialization", lastStatus)
+	return ""
 }
 
 // testAccDlfNextPermissionRevokeAll revokes every permission of the
@@ -103,7 +120,7 @@ func testAccDlfNextPermissionRevokeAll(t *testing.T, client *connectivity.Aliyun
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
-	for _, resourceType := range []string{"CATALOG", "DATABASE", "TABLE", "FUNCTION", "VIEW"} {
+	for _, resourceType := range []string{"CATALOG", "DATABASE", "TABLE", "FUNCTION", "VIEW", "COLUMN_MASKING"} {
 		objects, err := dlfnext.FindPermissionByIdentityPage(ctx, client, catalogId, resourceType)
 		if err != nil {
 			t.Logf("cleanup: ListPermissions(%s, %s) failed: %s", catalogId, resourceType, err)
@@ -159,16 +176,145 @@ func testAccDlfNextPermissionDropCatalog(t *testing.T, client *connectivity.Aliy
 	}
 }
 
-// testAccDlfNextPermissionPrincipal grants to the integration user of the
-// account running the tests; the probe history confirmed the API accepts it.
-func testAccDlfNextPermissionPrincipal(t *testing.T) string {
+// testAccDlfNextPermissionTableFixture creates a database and a table inside
+// the fixture catalog, because column-level grants validate both the table and
+// its columns. It returns the database and table names. Its cleanup is
+// registered after the catalog fixture's, so it runs first: permissions are
+// revoked, then the table and the database are dropped, and the catalog drop
+// follows.
+func testAccDlfNextPermissionTableFixture(t *testing.T, catalogId string) (string, string) {
+	t.Helper()
+	client := testAccDlfNextPermissionClient(t)
+	databaseName := fmt.Sprintf("tf_test_db_%d", tfacctest.RandIntRange(1000, 9999))
+	tableName := "tf_test_events"
+
+	t.Cleanup(func() {
+		testAccDlfNextPermissionCleanupTableFixture(t, client, catalogId, databaseName, tableName)
+	})
+
+	databaseAction := "/dlf/v1/" + url.PathEscape(catalogId) + "/databases"
+	if _, err := client.RoaPost("DlfNext", "2025-03-10", databaseAction, map[string]*string{}, nil,
+		map[string]interface{}{"name": databaseName, "options": map[string]interface{}{"comment": "dlf_next_permission column masking test"}}, false); err != nil {
+		t.Fatalf("creating the database fixture %s: %s", databaseName, err)
+	}
+
+	tableAction := databaseAction + "/" + url.PathEscape(databaseName) + "/tables"
+	body := map[string]interface{}{
+		"identifier": map[string]interface{}{"database": databaseName, "object": tableName},
+		"schema": map[string]interface{}{
+			"fields": []interface{}{
+				map[string]interface{}{"id": 1, "name": "phone", "type": map[string]interface{}{"type": "STRING"}},
+				map[string]interface{}{"id": 2, "name": "note", "type": map[string]interface{}{"type": "STRING"}},
+				map[string]interface{}{"id": 3, "name": "user_id", "type": map[string]interface{}{"type": "STRING"}},
+			},
+		},
+	}
+	if _, err := client.RoaPost("DlfNext", "2025-03-10", tableAction, map[string]*string{}, nil, body, false); err != nil {
+		t.Fatalf("creating the table fixture %s.%s: %s", databaseName, tableName, err)
+	}
+
+	// The table becomes visible asynchronously; the grant validates it.
+	tableGetAction := tableAction + "/" + url.PathEscape(tableName)
+	deadline := time.Now().Add(5 * time.Minute)
+	for {
+		_, err := client.RoaGet("DlfNext", "2025-03-10", tableGetAction, map[string]*string{}, nil, nil)
+		if err == nil {
+			break
+		}
+		if !errs.NotFoundError(err) && !helper.NeedRetry(err) {
+			t.Fatalf("reading the table fixture %s.%s: %s", databaseName, tableName, err)
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("table fixture %s.%s did not become visible within 5m: %s", databaseName, tableName, err)
+		}
+		time.Sleep(5 * time.Second)
+	}
+	t.Logf("table fixture %s.%s -> %s", databaseName, tableName, catalogId)
+	return databaseName, tableName
+}
+
+// testAccDlfNextPermissionCleanupTableFixture revokes the remaining
+// permissions of the test-owned catalog first, so no grant references the
+// table any more, then drops the table and the database. Failures are logged;
+// the catalog cleanup reports the catalog drop outcome.
+func testAccDlfNextPermissionCleanupTableFixture(t *testing.T, client *connectivity.AliyunClient, catalogId, databaseName, tableName string) {
+	if acctest.Provider.Meta() == nil {
+		return
+	}
+	testAccDlfNextPermissionRevokeAll(t, client, catalogId)
+	drop := func(action, what string) {
+		deadline := time.Now().Add(2 * time.Minute)
+		for time.Now().Before(deadline) {
+			_, err := client.RoaDelete("DlfNext", "2025-03-10", action, map[string]*string{}, nil, nil, false)
+			if err == nil || errs.NotFoundError(err) {
+				return
+			}
+			if helper.NeedRetry(err) {
+				time.Sleep(3 * time.Second)
+				continue
+			}
+			t.Logf("cleanup: dropping %s failed: %s", what, err)
+			return
+		}
+		t.Logf("cleanup: dropping %s did not finish within 2m", what)
+	}
+	drop("/dlf/v1/"+url.PathEscape(catalogId)+"/databases/"+url.PathEscape(databaseName)+"/tables/"+url.PathEscape(tableName), "table "+databaseName+"."+tableName)
+	drop("/dlf/v1/"+url.PathEscape(catalogId)+"/databases/"+url.PathEscape(databaseName), "database "+databaseName)
+}
+
+// testAccDlfNextPermissionMaskPrincipal creates a DLF role and returns its
+// role principal as the column mask target. The table owner (the caller)
+// cannot receive a column mask, and DLF only recognizes principals of its own
+// directories (arbitrary RAM users answer "does not exist"), so a fresh
+// catalog-scoped role without write access is the mask target.
+func testAccDlfNextPermissionMaskPrincipal(t *testing.T, catalogId string) string {
 	t.Helper()
 	client := testAccDlfNextPermissionClient(t)
 	accountId, err := client.AccountId()
 	if err != nil {
-		t.Fatalf("reading the account id for the test principal: %s", err)
+		t.Fatalf("reading the account id for the masking principal: %s", err)
 	}
-	return fmt.Sprintf("acs:ram::%s:user/terraform_integration", accountId)
+	roleName := fmt.Sprintf("tf-dlf-mask-%d", tfacctest.RandIntRange(100000, 999999))
+	body := map[string]interface{}{
+		"roleName":    roleName,
+		"displayName": roleName,
+		"description": "dlf_next_permission column masking test role",
+	}
+	if _, err := client.RoaPost("DlfNext", "2025-03-10", "/dlf/v1/auth/roles", map[string]*string{}, nil, body, false); err != nil {
+		t.Fatalf("creating the DLF masking role %s: %s", roleName, err)
+	}
+	rolePrincipal := fmt.Sprintf("acs:dlf::%s:role/%s", accountId, roleName)
+	t.Cleanup(func() {
+		if acctest.Provider.Meta() == nil {
+			return
+		}
+		// A permission referencing the role must be revoked before the role
+		// can be deleted.
+		testAccDlfNextPermissionRevokeAll(t, client, catalogId)
+		rolePrincipalValue := rolePrincipal
+		query := map[string]*string{"rolePrincipal": &rolePrincipalValue}
+		if _, err := client.RoaDelete("DlfNext", "2025-03-10", "/dlf/v1/auth/roles", query, nil, nil, false); err != nil {
+			t.Logf("cleanup: deleting the DLF masking role %s failed: %s", roleName, err)
+		}
+	})
+	t.Logf("masking principal: DLF role %s", rolePrincipal)
+	return rolePrincipal
+}
+
+// testAccDlfNextPermissionPrincipal grants to the caller of the test run: the
+// account pool slots may not carry the historical terraform_integration RAM
+// user, so the grant targets the identity that actually signs the request.
+func testAccDlfNextPermissionPrincipal(t *testing.T) string {
+	t.Helper()
+	client := testAccDlfNextPermissionClient(t)
+	identity, err := client.GetCallerIdentity()
+	if err != nil {
+		t.Fatalf("reading the caller identity for the test principal: %s", err)
+	}
+	if identity == nil || identity.Arn == "" {
+		t.Fatalf("the caller identity for the test principal carries no Arn")
+	}
+	return identity.Arn
 }
 
 func TestAccAliCloudDlfNextPermission_basic(t *testing.T) {
@@ -308,11 +454,14 @@ resource "alicloud_dlf_next_permission" "default" {
 	})
 }
 
-// TestAccAliCloudDlfNextPermission_singleFieldMaskingRule keeps the doc
-// example honest: a masking rule carrying only one of expression/transform
-// must pass plan-time validation and reach the create logic, not be rejected
-// by the schema. The catalog does not exist, so the apply fails after the
-// schema check with the resource's own create error prefix.
+// TestAccAliCloudDlfNextPermission_singleFieldMaskingRule keeps the rule
+// shape honest: a masking rule carrying a single field (the expression) must
+// pass plan-time validation and reach the create logic, not be rejected by
+// the schema. The catalog does not exist, so the apply fails after the schema
+// check with the resource's own create error prefix. The second step pins the
+// requirement the API enforces: a transform-only rule is rejected at plan
+// time, because the API answers `Mask expression is empty` for it (Sonus F-01
+// of review_bd74070ef0163b71bb287c2b23ea4f48).
 func TestAccAliCloudDlfNextPermission_singleFieldMaskingRule(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -330,13 +479,189 @@ resource "alicloud_dlf_next_permission" "default" {
   table         = "some_table"
   access        = "SELECT"
   column_masking {
-    column     = "phone"
-    transform  = "MASK_SHOW_LAST_4"
-  }
-  column_masking {
     column     = "note"
     expression = "mask_udf('note')"
   }
+}`,
+				ExpectError: regexp.MustCompile(`Creating alicloud_dlf_next_permission`),
+			},
+			{
+				Config: `
+resource "alicloud_dlf_next_permission" "default" {
+  catalog_id    = "clg-nonexistent"
+  principal     = "acs:ram::000000000000000:user/nobody"
+  resource_type = "TABLE"
+  database      = "some_database"
+  table         = "some_table"
+  access        = "SELECT"
+  column_masking {
+    column    = "phone"
+    transform = "MASK_SHOW_LAST_4"
+  }
+}`,
+				ExpectError: regexp.MustCompile(`Invalid column_masking rule`),
+			},
+		},
+	})
+}
+
+// TestAccAliCloudDlfNextPermission_columnMasking drives the column masking
+// grant end to end on a real table: both schema fields pair as
+// COLUMN_MASKING, the apply succeeds, the masking rules round-trip through the
+// remote ListPermissions answer, and import and destroy stay consistent. The
+// rule shape (required expression, optional transform) is covered by
+// TestUnitDlfNextPermissionMaskingRuleShape.
+func TestAccAliCloudDlfNextPermission_columnMasking(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("Set TF_ACC to run this acceptance test")
+	}
+	catalogId := testAccDlfNextPermissionCatalogFixture(t)
+	databaseName, tableName := testAccDlfNextPermissionTableFixture(t, catalogId)
+	principal := testAccDlfNextPermissionMaskPrincipal(t, catalogId)
+	resourceId := "alicloud_dlf_next_permission.default"
+	permissionId := fmt.Sprintf("%s|%s|COLUMN_MASKING|%s|%s|||COLUMN_MASKING", catalogId, principal, databaseName, tableName)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckAlicloudDlfNextPermissionDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDlfNextPermissionColumnMaskingConfig(catalogId, principal, databaseName, tableName),
+				Check: resource.ComposeTestCheckFunc(
+					testAccAlicloudDlfNextPermissionExists(resourceId),
+					resource.TestCheckResourceAttr(resourceId, "id", permissionId),
+					resource.TestCheckResourceAttr(resourceId, "resource_type", "COLUMN_MASKING"),
+					resource.TestCheckResourceAttr(resourceId, "access", "COLUMN_MASKING"),
+					resource.TestCheckResourceAttr(resourceId, "column_masking.#", "2"),
+					testAccAlicloudDlfNextPermissionRemoteMasking(resourceId),
+				),
+			},
+			{
+				// The API derives the structured transform from the
+				// expression, so an imported rule carries a transform the
+				// applied state only holds as null; the remote content is
+				// asserted by testAccAlicloudDlfNextPermissionRemoteMasking
+				// instead of the state-shape comparison.
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"timeouts", "column_names", "excluded_column_names", "column_masking"},
+			},
+		},
+	})
+}
+
+// TestAccAliCloudDlfNextPermission_columnMaskingRejectedOnTable pins the
+// server semantics the F-09 probe confirmed: columnMasking is only stored on a
+// COLUMN_MASKING permission, so the API rejects a TABLE grant that carries it.
+func TestAccAliCloudDlfNextPermission_columnMaskingRejectedOnTable(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("Set TF_ACC to run this acceptance test")
+	}
+	catalogId := testAccDlfNextPermissionCatalogFixture(t)
+	databaseName, tableName := testAccDlfNextPermissionTableFixture(t, catalogId)
+	principal := testAccDlfNextPermissionPrincipal(t)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: fmt.Sprintf(`
+resource "alicloud_dlf_next_permission" "default" {
+  catalog_id    = %q
+  principal     = %q
+  resource_type = "TABLE"
+  database      = %q
+  table         = %q
+  access        = "SELECT"
+
+  column_masking {
+    column     = "phone"
+    expression = "CONCAT('***-**-****')"
+  }
+}`, catalogId, principal, databaseName, tableName),
+				ExpectError: regexp.MustCompile(`columnMasking is only stored on a .COLUMN_MASKING. permission`),
+			},
+		},
+	})
+}
+
+// TestAccAliCloudDlfNextPermission_tableColumnsRejected pins the F-09 probe
+// semantics for columns: the API stores them only on a column-level
+// permission, so a TABLE grant carrying column_names is rejected instead of
+// silently dropping them.
+func TestAccAliCloudDlfNextPermission_tableColumnsRejected(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("Set TF_ACC to run this acceptance test")
+	}
+	catalogId := testAccDlfNextPermissionCatalogFixture(t)
+	databaseName, tableName := testAccDlfNextPermissionTableFixture(t, catalogId)
+	principal := testAccDlfNextPermissionPrincipal(t)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: fmt.Sprintf(`
+resource "alicloud_dlf_next_permission" "default" {
+  catalog_id    = %q
+  principal     = %q
+  resource_type = "TABLE"
+  database      = %q
+  table         = %q
+  access        = "SELECT"
+
+  column_names = ["phone"]
+}`, catalogId, principal, databaseName, tableName),
+				ExpectError: regexp.MustCompile(`columns is only stored on a .COLUMN. permission`),
+			},
+		},
+	})
+}
+
+// TestAccAliCloudDlfNextPermission_accessPairingRejected asserts the plan-time
+// pairing of resource_type and access: a COLUMN_MASKING resource type must
+// carry the COLUMN_MASKING access, so that mismatch fails before any API
+// call. The reverse combination is not rejected locally: the API accepts e.g.
+// a TABLE grant whose access is COLUMN_MASKING (Sonus F-08 probes), so the
+// second step only proves the plan no longer blocks it and the create runs.
+func TestAccAliCloudDlfNextPermission_accessPairingRejected(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: `
+resource "alicloud_dlf_next_permission" "default" {
+  catalog_id    = "clg-nonexistent"
+  principal     = "acs:ram::000000000000000:user/nobody"
+  resource_type = "COLUMN_MASKING"
+  database      = "some_database"
+  table         = "some_table"
+  access        = "SELECT"
+}`,
+				ExpectError: regexp.MustCompile(`access must be .COLUMN_MASKING. when resource_type is .COLUMN_MASKING.`),
+			},
+			{
+				Config: `
+resource "alicloud_dlf_next_permission" "default" {
+  catalog_id    = "clg-nonexistent"
+  principal     = "acs:ram::000000000000000:user/nobody"
+  resource_type = "TABLE"
+  database      = "some_database"
+  table         = "some_table"
+  access        = "COLUMN_MASKING"
 }`,
 				ExpectError: regexp.MustCompile(`Creating alicloud_dlf_next_permission`),
 			},
@@ -344,12 +669,71 @@ resource "alicloud_dlf_next_permission" "default" {
 	})
 }
 
-// TestUnitDlfNextPermissionMaskingRulesAreIndividuallyOptional pins the shape
-// F-04 fixed: column_masking is a nested block whose rule fields are
-// individually optional (protocol 5 mux cannot express nested attributes, see
-// alicloud_pvtz_inbound_endpoint), so a single-field rule is a valid
-// configuration.
-func TestUnitDlfNextPermissionMaskingRulesAreIndividuallyOptional(t *testing.T) {
+func testAccDlfNextPermissionColumnMaskingConfig(catalogId, principal, databaseName, tableName string) string {
+	return fmt.Sprintf(`
+resource "alicloud_dlf_next_permission" "default" {
+  catalog_id    = %q
+  principal     = %q
+  resource_type = "COLUMN_MASKING"
+  access        = "COLUMN_MASKING"
+  database      = %q
+  table         = %q
+
+  column_masking {
+    column     = "phone"
+    expression = "CONCAT('***-**-****')"
+  }
+  column_masking {
+    column     = "note"
+    expression = "CONCAT('***')"
+  }
+}`, catalogId, principal, databaseName, tableName)
+}
+
+// testAccAlicloudDlfNextPermissionRemoteMasking re-reads the permission
+// through the real ListPermissions API and asserts the masking rules the
+// grant carried, so the round-trip is verified against the cloud echo rather
+// than the local state.
+func testAccAlicloudDlfNextPermissionRemoteMasking(resourceId string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("not found: %s", resourceId)
+		}
+		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		object, err := dlfnext.FindPermissionByIdentity(context.Background(), client,
+			rsField(rs.Primary.ID, 0), rsField(rs.Primary.ID, 1), rsField(rs.Primary.ID, 2), rsField(rs.Primary.ID, 3), rsField(rs.Primary.ID, 4), rsField(rs.Primary.ID, 5), rsField(rs.Primary.ID, 6), rsField(rs.Primary.ID, 7))
+		if err != nil {
+			return fmt.Errorf("listing permissions: %s", err)
+		}
+		if object == nil {
+			return fmt.Errorf("DlfNext Permission %s does not exist (real ListPermissions)", rs.Primary.ID)
+		}
+		masking, ok := object["columnMasking"].(map[string]interface{})
+		if !ok || len(masking) != 2 {
+			return fmt.Errorf("remote columnMasking = %v, want rules for phone and note (real ListPermissions)", object["columnMasking"])
+		}
+		for column, want := range map[string]string{"phone": "CONCAT('***-**-****')", "note": "CONCAT('***')"} {
+			entry, ok := masking[column].(map[string]interface{})
+			if !ok {
+				return fmt.Errorf("remote columnMasking has no rule for %q: %v (real ListPermissions)", column, masking)
+			}
+			if got := fmt.Sprint(entry["expression"]); got != want {
+				return fmt.Errorf("remote columnMasking[%q].expression = %q, want %q (real ListPermissions)", column, got, want)
+			}
+		}
+		return nil
+	}
+}
+
+// TestUnitDlfNextPermissionMaskingRuleShape pins the shape of the
+// column_masking rule blocks (protocol 5 mux cannot express nested
+// attributes, see alicloud_pvtz_inbound_endpoint): `column` is required and
+// the two rule fields stay optional at the schema level, because changing
+// them to required is a breaking change. The API requirement that every rule
+// carries a non-empty expression is enforced by ValidateConfig instead (see
+// TestUnitDlfNextPermissionMaskingExpressionValidation).
+func TestUnitDlfNextPermissionMaskingRuleShape(t *testing.T) {
 	resourceSchemaResp := fwresource.SchemaResponse{}
 	dlfnext.NewPermissionResource().Schema(context.Background(), fwresource.SchemaRequest{}, &resourceSchemaResp)
 	block, ok := resourceSchemaResp.Schema.Blocks["column_masking"].(schema.SetNestedBlock)
@@ -369,7 +753,7 @@ func TestUnitDlfNextPermissionMaskingRulesAreIndividuallyOptional(t *testing.T) 
 			t.Fatalf("column_masking rule attribute %q must be a string attribute", name)
 		}
 		if nested.Required {
-			t.Fatalf("column_masking rule attribute %q must not be required: a single-field masking rule must validate", name)
+			t.Fatalf("column_masking rule attribute %q must stay optional: requiring it is a breaking change", name)
 		}
 		if !nested.Optional {
 			t.Fatalf("column_masking rule attribute %q must be optional", name)
@@ -612,10 +996,10 @@ data "alicloud_dlf_next_permissions" "default" {
 // is the probed content field because it is the only one the cloud verifiably
 // stores on a CATALOG-level grant: an earlier probe round (ACC run on account
 // 1511928242963727) had BatchGrant reject a CATALOG grant carrying columns
-// with "columns is only stored on a 'COLUMN' permission", and the provider's
-// resource_type validator does not model COLUMN at all (OneOf "CATALOG",
-// "DATABASE", "TABLE", "FUNCTION", "VIEW"), so column-level content cannot be
-// granted through this schema and is not part of the clear contract to pin.
+// with "columns is only stored on a 'COLUMN' permission". Column-level content
+// is granted through the COLUMN_MASKING type (covered by
+// TestAccAliCloudDlfNextPermission_columnMasking), so it is not part of this
+// CATALOG clear contract.
 //
 // Under replacement semantics (the full-object upsert the API contract
 // describes) the follow-up apply succeeds and the remote entry carries no
@@ -682,7 +1066,7 @@ resource "alicloud_dlf_next_permission" "default" {
 // decides whether the omit-key clear converges; a failure carries the retained
 // values, which is the merge-semantics evidence. The columns field is still
 // reported so the run.log shows what a CATALOG grant stores (nothing; the
-// cloud only stores columns on the provider-unmodeled COLUMN resource type).
+// cloud only stores columns on column-level permissions).
 func testAccAlicloudDlfNextPermissionRemoteContentCleared(resourceId string, wantCleared bool) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		rs, ok := s.RootModule().Resources[resourceId]

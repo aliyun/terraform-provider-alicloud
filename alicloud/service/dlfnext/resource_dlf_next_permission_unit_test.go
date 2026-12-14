@@ -12,7 +12,13 @@ import (
 
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	datasourceschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
@@ -1345,5 +1351,190 @@ func TestUnitDlfNextPermissionDeleteReportsDeadlineWhenVerificationTimesOut(t *t
 	}
 	if listCalls < 1 || listCalls > 2 {
 		t.Fatalf("the existence read plus at most one verification read, got %d", listCalls)
+	}
+}
+
+// TestUnitDlfNextPermissionAccessResourceTypePairing pins the plan-time
+// pairing: a column masking grant must carry COLUMN_MASKING in both the
+// resource type and the access. The reverse combination is intentionally not
+// rejected, because the API accepts a non-masking resource type whose access
+// is COLUMN_MASKING (Sonus F-08 of review_bd74070ef0163b71bb287c2b23ea4f48).
+func TestUnitDlfNextPermissionAccessResourceTypePairing(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		resourceType string
+		access       string
+		wantError    bool
+	}{
+		{name: "column masking pairs with the masking access", resourceType: "COLUMN_MASKING", access: "COLUMN_MASKING"},
+		{name: "table keeps its ordinary access", resourceType: "TABLE", access: "SELECT"},
+		{name: "catalog keeps its ordinary access", resourceType: "CATALOG", access: "ALL"},
+		{name: "the masking resource type requires the masking access", resourceType: "COLUMN_MASKING", access: "SELECT", wantError: true},
+		{name: "the masking access on another resource type is passed through", resourceType: "TABLE", access: "COLUMN_MASKING"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := permissionAccessPairingError(tc.resourceType, tc.access)
+			if (err != nil) != tc.wantError {
+				t.Fatalf("permissionAccessPairingError(%q, %q) = %v, want error = %v", tc.resourceType, tc.access, err, tc.wantError)
+			}
+		})
+	}
+}
+
+// TestUnitDlfNextPermissionQualifierIncludesColumnMasking pins the qualifier
+// set of the new type: a column masking permission targets a table, like a
+// TABLE grant.
+func TestUnitDlfNextPermissionQualifierIncludesColumnMasking(t *testing.T) {
+	valid := permissionIdentity{catalogId: "clg-test123", principal: "p", resourceType: "COLUMN_MASKING", database: "db1", table: "tbl1", access: "COLUMN_MASKING"}
+	if err := permissionQualifierError(valid); err != nil {
+		t.Fatalf("permissionQualifierError(%+v) = %v, want no error", valid, err)
+	}
+	for name, identity := range map[string]permissionIdentity{
+		"missing table":    {catalogId: "clg-test123", principal: "p", resourceType: "COLUMN_MASKING", database: "db1", access: "COLUMN_MASKING"},
+		"missing database": {catalogId: "clg-test123", principal: "p", resourceType: "COLUMN_MASKING", table: "tbl1", access: "COLUMN_MASKING"},
+		"carries a view":   {catalogId: "clg-test123", principal: "p", resourceType: "COLUMN_MASKING", database: "db1", table: "tbl1", view: "v1", access: "COLUMN_MASKING"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := permissionQualifierError(identity); err == nil {
+				t.Fatalf("permissionQualifierError(%+v) = nil, want an error", identity)
+			}
+		})
+	}
+	err := permissionQualifierError(permissionIdentity{catalogId: "clg-test123", principal: "p", resourceType: "COLUMN", access: "COLUMN_MASKING"})
+	if err == nil || !strings.Contains(err.Error(), "COLUMN_MASKING") {
+		t.Fatalf("the unmodeled type message must list COLUMN_MASKING, got %v", err)
+	}
+}
+
+// TestUnitDlfNextPermissionValidateConfigPairing drives the framework hook
+// itself, so a mismatched resource_type/access pair is rejected at plan time
+// and a matching pair (or an unknown value) is not.
+func TestUnitDlfNextPermissionValidateConfigPairing(t *testing.T) {
+	ctx := context.Background()
+	r := &permissionResource{}
+	schemaResp := fwresource.SchemaResponse{}
+	r.Schema(ctx, fwresource.SchemaRequest{}, &schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building schema: %v", schemaResp.Diagnostics)
+	}
+	objType, ok := schemaResp.Schema.Type().TerraformType(ctx).(tftypes.Object)
+	if !ok {
+		t.Fatalf("schema type is %T, want tftypes.Object", schemaResp.Schema.Type().TerraformType(ctx))
+	}
+	build := func(resourceType, access tftypes.Value) tftypes.Value {
+		values := map[string]tftypes.Value{}
+		for name := range objType.AttributeTypes {
+			values[name] = tftypes.NewValue(objType.AttributeTypes[name], nil)
+		}
+		values["catalog_id"] = tftypes.NewValue(tftypes.String, "clg-test123")
+		values["principal"] = tftypes.NewValue(tftypes.String, "acs:ram::1234567890123456:user/tf-user")
+		values["resource_type"] = resourceType
+		values["access"] = access
+		return tftypes.NewValue(objType, values)
+	}
+	for _, tc := range []struct {
+		name         string
+		resourceType tftypes.Value
+		access       tftypes.Value
+		wantError    bool
+	}{
+		{name: "matching masking pair", resourceType: tftypes.NewValue(tftypes.String, "COLUMN_MASKING"), access: tftypes.NewValue(tftypes.String, "COLUMN_MASKING")},
+		{name: "ordinary table pair", resourceType: tftypes.NewValue(tftypes.String, "TABLE"), access: tftypes.NewValue(tftypes.String, "SELECT")},
+		{name: "mismatched masking access", resourceType: tftypes.NewValue(tftypes.String, "COLUMN_MASKING"), access: tftypes.NewValue(tftypes.String, "SELECT"), wantError: true},
+		{name: "masking access on another resource type is passed through", resourceType: tftypes.NewValue(tftypes.String, "TABLE"), access: tftypes.NewValue(tftypes.String, "COLUMN_MASKING")},
+		{name: "unknown resource type is deferred", resourceType: tftypes.NewValue(tftypes.String, tftypes.UnknownValue), access: tftypes.NewValue(tftypes.String, "COLUMN_MASKING")},
+		{name: "unknown access is deferred", resourceType: tftypes.NewValue(tftypes.String, "COLUMN_MASKING"), access: tftypes.NewValue(tftypes.String, tftypes.UnknownValue)},
+		{name: "null access is deferred to core", resourceType: tftypes.NewValue(tftypes.String, "COLUMN_MASKING"), access: tftypes.NewValue(tftypes.String, nil)},
+		{name: "null resource type is deferred to core", resourceType: tftypes.NewValue(tftypes.String, nil), access: tftypes.NewValue(tftypes.String, "COLUMN_MASKING")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			resp := &fwresource.ValidateConfigResponse{}
+			r.ValidateConfig(ctx, fwresource.ValidateConfigRequest{Config: tfsdk.Config{Schema: schemaResp.Schema, Raw: build(tc.resourceType, tc.access)}}, resp)
+			if resp.Diagnostics.HasError() != tc.wantError {
+				t.Fatalf("ValidateConfig diagnostics error = %v, want %v (%v)", resp.Diagnostics.HasError(), tc.wantError, resp.Diagnostics)
+			}
+		})
+	}
+}
+
+// TestUnitDlfNextPermissionResourceTypeAcceptsColumnMasking pins the schema
+// enumerations: the resource and its data source both accept COLUMN_MASKING
+// and still reject the unmodeled COLUMN type.
+func TestUnitDlfNextPermissionResourceTypeAcceptsColumnMasking(t *testing.T) {
+	ctx := context.Background()
+	check := func(t *testing.T, validators []validator.String, value string, wantError bool) {
+		t.Helper()
+		hasError := false
+		for _, attributeValidator := range validators {
+			resp := validator.StringResponse{}
+			attributeValidator.ValidateString(ctx, validator.StringRequest{Path: path.Root("resource_type"), ConfigValue: types.StringValue(value)}, &resp)
+			hasError = hasError || resp.Diagnostics.HasError()
+		}
+		if hasError != wantError {
+			t.Fatalf("resource_type %q validation error = %v, want %v", value, hasError, wantError)
+		}
+	}
+
+	resourceSchemaResp := fwresource.SchemaResponse{}
+	(&permissionResource{}).Schema(ctx, fwresource.SchemaRequest{}, &resourceSchemaResp)
+	resourceAttribute, ok := resourceSchemaResp.Schema.Attributes["resource_type"].(schema.StringAttribute)
+	if !ok {
+		t.Fatal("resource_type must be a string attribute")
+	}
+	check(t, resourceAttribute.Validators, "COLUMN_MASKING", false)
+	check(t, resourceAttribute.Validators, "COLUMN", true)
+
+	dataSchemaResp := datasource.SchemaResponse{}
+	NewPermissionsDataSource().Schema(ctx, datasource.SchemaRequest{}, &dataSchemaResp)
+	dataAttribute, ok := dataSchemaResp.Schema.Attributes["resource_type"].(datasourceschema.StringAttribute)
+	if !ok {
+		t.Fatal("the data source resource_type must be a string attribute")
+	}
+	check(t, dataAttribute.Validators, "COLUMN_MASKING", false)
+	check(t, dataAttribute.Validators, "COLUMN", true)
+}
+
+// TestUnitDlfNextPermissionMaskingExpressionValidation pins the plan-time
+// requirement the API enforces: every configured masking rule must carry a
+// non-empty expression, while unknown expressions are deferred to apply.
+func TestUnitDlfNextPermissionMaskingExpressionValidation(t *testing.T) {
+	ruleType := permissionMaskingRuleObjectType()
+	rule := func(column string, expression attr.Value) attr.Value {
+		t.Helper()
+		object, diags := types.ObjectValue(ruleType.AttrTypes, map[string]attr.Value{
+			"column":     types.StringValue(column),
+			"expression": expression,
+			"transform":  types.StringNull(),
+		})
+		if diags.HasError() {
+			t.Fatalf("building the masking rule: %v", diags)
+		}
+		return object
+	}
+	set := func(elements ...attr.Value) types.Set {
+		t.Helper()
+		value, diags := types.SetValue(ruleType, elements)
+		if diags.HasError() {
+			t.Fatalf("building the masking set: %v", diags)
+		}
+		return value
+	}
+	for _, tc := range []struct {
+		name      string
+		rules     types.Set
+		wantError bool
+	}{
+		{name: "omitted block", rules: types.SetNull(ruleType)},
+		{name: "expression set", rules: set(rule("phone", types.StringValue("CONCAT('***-**-****')")))},
+		{name: "expression unknown is deferred", rules: set(rule("phone", types.StringUnknown()))},
+		{name: "expression null is rejected", rules: set(rule("phone", types.StringNull())), wantError: true},
+		{name: "expression empty is rejected", rules: set(rule("phone", types.StringValue(""))), wantError: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := permissionMaskingExpressionError(tc.rules)
+			if (err != nil) != tc.wantError {
+				t.Fatalf("permissionMaskingExpressionError() = %v, want error = %v", err, tc.wantError)
+			}
+		})
 	}
 }

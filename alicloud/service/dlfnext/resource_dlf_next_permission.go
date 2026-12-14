@@ -32,6 +32,22 @@ const (
 	permissionDeletePollInterval = 5 * time.Second
 )
 
+// permissionResourceTypes is the single source of the accepted resource_type
+// values: the resource schema, the data source schema and the qualifier error
+// message all read it, so a new type cannot be added to one place only.
+var permissionResourceTypes = []string{"CATALOG", "DATABASE", "TABLE", "FUNCTION", "VIEW", "COLUMN_MASKING"}
+
+// permissionResourceQualifiers maps each resource_type to the identity fields
+// it requires and admits; every other qualifier must be empty.
+var permissionResourceQualifiers = map[string][]string{
+	"CATALOG":        {},
+	"DATABASE":       {"database"},
+	"TABLE":          {"database", "table"},
+	"FUNCTION":       {"database", "function"},
+	"VIEW":           {"database", "view"},
+	"COLUMN_MASKING": {"database", "table"},
+}
+
 // permissionPollWait pauses the delete-verification poll for the interval or
 // until ctx is done, so a cancelled apply stops polling instead of sleeping
 // through the cancellation.
@@ -66,8 +82,9 @@ func (r *permissionResource) permDeletePollWaitDuration(deadline time.Time) time
 var permissionExpireTimePattern = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$|^\d{13}$`)
 
 var (
-	_ resource.Resource                = &permissionResource{}
-	_ resource.ResourceWithImportState = &permissionResource{}
+	_ resource.Resource                   = &permissionResource{}
+	_ resource.ResourceWithImportState    = &permissionResource{}
+	_ resource.ResourceWithValidateConfig = &permissionResource{}
 )
 
 func NewPermissionResource() resource.Resource {
@@ -152,6 +169,70 @@ func (r *permissionResource) Metadata(ctx context.Context, req resource.Metadata
 	resp.TypeName = permissionTypeName
 }
 
+// permissionAccessPairingError enforces the only pairing the API requires: a
+// `COLUMN_MASKING` resource type must carry the `COLUMN_MASKING` access,
+// because the API stores columnMasking only on such a permission. The reverse
+// combination is accepted by the API (BatchGrant stores e.g. a TABLE grant
+// whose access is `COLUMN_MASKING`), so it is not rejected locally (Sonus F-08
+// of review_bd74070ef0163b71bb287c2b23ea4f48).
+func permissionAccessPairingError(resourceType, access string) error {
+	if resourceType == "COLUMN_MASKING" && access != "COLUMN_MASKING" {
+		return fmt.Errorf("access must be `COLUMN_MASKING` when resource_type is `COLUMN_MASKING`, got %q", access)
+	}
+	return nil
+}
+
+func (r *permissionResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var config permissionResourceModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// Unknown values cannot be judged yet, and a null value is a missing
+	// required argument that Terraform core already reports: judging it here
+	// would add a second, misleading diagnostic about an access the user never
+	// set (AI review 266247999). Create applies the same pairing to the final
+	// identity.
+	if config.ResourceType.IsNull() || config.ResourceType.IsUnknown() || config.Access.IsNull() || config.Access.IsUnknown() {
+		return
+	}
+	if err := permissionAccessPairingError(permissionModelString(config.ResourceType), permissionModelString(config.Access)); err != nil {
+		resp.Diagnostics.AddAttributeError(path.Root("access"), "Invalid access for resource_type", err.Error())
+	}
+	// The API rejects a masking rule whose expression is empty; the attribute
+	// stays optional for the breaking-change gate, so the requirement is
+	// enforced here at plan time instead of through the schema.
+	if err := permissionMaskingExpressionError(config.ColumnMasking); err != nil {
+		resp.Diagnostics.AddAttributeError(path.Root("column_masking"), "Invalid column_masking rule", err.Error())
+	}
+}
+
+// permissionMaskingExpressionError requires every configured masking rule to
+// carry a non-empty expression; unknown expressions are deferred to apply.
+func permissionMaskingExpressionError(rules types.Set) error {
+	if rules.IsNull() || rules.IsUnknown() {
+		return nil
+	}
+	for _, raw := range rules.Elements() {
+		object, ok := raw.(types.Object)
+		if !ok {
+			continue
+		}
+		column := ""
+		if value, ok := object.Attributes()["column"].(types.String); ok && !value.IsNull() && !value.IsUnknown() {
+			column = value.ValueString()
+		}
+		expression, ok := object.Attributes()["expression"].(types.String)
+		if !ok || expression.IsUnknown() {
+			continue
+		}
+		if expression.IsNull() || expression.ValueString() == "" {
+			return fmt.Errorf("the rule for column %q must set a non-empty expression: the API rejects an empty mask expression", column)
+		}
+	}
+	return nil
+}
+
 func (r *permissionResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = resourceSchema.Schema{
 		Description: "Provides a DLF Next Permission (catalog-level authorization entry) resource.",
@@ -178,15 +259,15 @@ func (r *permissionResource) Schema(ctx context.Context, req resource.SchemaRequ
 						},
 						"expression": resourceSchema.StringAttribute{
 							Optional:    true,
-							Description: "The masking expression of the column rule, e.g. a UDF name with arguments. Either `expression` or `transform` identifies the masking algorithm.",
+							Description: "The masking expression of the column rule, e.g. `CONCAT('***-**-****')`. The API rejects a rule whose expression is empty, so every rule must set it even though the attribute is optional here.",
 						},
 						"transform": resourceSchema.StringAttribute{
 							Optional:    true,
-							Description: "The built-in masking transform of the column rule, e.g. `MASK_ALL` or `MASK_SHOW_LAST_4`. Either `expression` or `transform` identifies the masking algorithm.",
+							Description: "The structured transform of the column rule. The API echoes this form when the mask is a built-in transform; it is optional on input.",
 						},
 					},
 				},
-				Description: "Column masking rules for TABLE-level permissions. Each rule is a block keyed by its `column`; one of `expression` or `transform` identifies the masking algorithm, so a single-field rule is valid.",
+				Description: "Column masking rules for `COLUMN_MASKING` permissions. Each rule is a block keyed by its `column`; `expression` carries the mask expression the API requires and `transform` optionally carries the structured form.",
 			},
 		},
 		Attributes: map[string]resourceSchema.Attribute{
@@ -223,9 +304,9 @@ func (r *permissionResource) Schema(ctx context.Context, req resource.SchemaRequ
 					stringplanmodifier.RequiresReplace(),
 				},
 				Validators: []validator.String{
-					stringvalidator.OneOf("CATALOG", "DATABASE", "TABLE", "FUNCTION", "VIEW"),
+					stringvalidator.OneOf(permissionResourceTypes...),
 				},
-				Description: "The type of the resource the permission applies to. Valid values: `CATALOG`, `DATABASE`, `TABLE`, `FUNCTION`, `VIEW`.",
+				Description: "The type of the resource the permission applies to. Valid values: `CATALOG`, `DATABASE`, `TABLE`, `FUNCTION`, `VIEW`, `COLUMN_MASKING`.",
 			},
 			"access": resourceSchema.StringAttribute{
 				Required: true,
@@ -235,21 +316,21 @@ func (r *permissionResource) Schema(ctx context.Context, req resource.SchemaRequ
 				Validators: []validator.String{
 					stringvalidator.LengthAtLeast(1),
 				},
-				Description: "The access level granted, e.g. `ALL`, `SELECT`, `ALTER`, `CREATE`, `DROP`. The access is part of the permission identity: granting a different access to the same principal and resource creates a separate entry.",
+				Description: "The access level granted, e.g. `ALL`, `SELECT`, `ALTER`, `CREATE`, `DROP`. A column masking grant uses `access = \"COLUMN_MASKING\"`: when `resource_type = \"COLUMN_MASKING\"` the access must carry that value too. The access is part of the permission identity: granting a different access to the same principal and resource creates a separate entry.",
 			},
 			"database": resourceSchema.StringAttribute{
 				Optional: true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
-				Description: "The database the permission applies to. Required for `DATABASE`, `TABLE`, `FUNCTION` and `VIEW` resource types; must be empty for `CATALOG`.",
+				Description: "The database the permission applies to. Required for `DATABASE`, `TABLE`, `FUNCTION`, `VIEW` and `COLUMN_MASKING` resource types; must be empty for `CATALOG`.",
 			},
 			"table": resourceSchema.StringAttribute{
 				Optional: true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
-				Description: "The table the permission applies to. Required for (and only valid with) `resource_type = \"TABLE\"`. Table-level grants require the table to exist.",
+				Description: "The table the permission applies to. Required for (and only valid with) `resource_type = \"TABLE\"` and `resource_type = \"COLUMN_MASKING\"`. Table grants require the table to exist.",
 			},
 			"function": resourceSchema.StringAttribute{
 				Optional: true,
@@ -275,12 +356,12 @@ func (r *permissionResource) Schema(ctx context.Context, req resource.SchemaRequ
 			"column_names": resourceSchema.ListAttribute{
 				Optional:    true,
 				ElementType: types.StringType,
-				Description: "The columns the TABLE-level permission applies to. Empty or omitted means all columns.",
+				Description: "The columns the permission applies to. The API stores columns only on a `COLUMN` permission, which this resource does not model: a `TABLE` or `COLUMN_MASKING` grant carrying `column_names` is rejected.",
 			},
 			"excluded_column_names": resourceSchema.ListAttribute{
 				Optional:    true,
 				ElementType: types.StringType,
-				Description: "The columns excluded from the TABLE-level permission.",
+				Description: "The columns excluded from a `COLUMN` permission, which this resource does not model: a `TABLE` or `COLUMN_MASKING` grant carrying excluded columns is rejected.",
 			},
 			"row_filter_expression": resourceSchema.StringAttribute{
 				Optional:    true,
@@ -310,6 +391,10 @@ func (r *permissionResource) Create(ctx context.Context, req resource.CreateRequ
 	identity := permissionIdentityFromModel(plan)
 	if qualifierErr := permissionQualifierError(identity); qualifierErr != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s", permissionTypeName), qualifierErr.Error())
+		return
+	}
+	if pairingErr := permissionAccessPairingError(identity.resourceType, identity.access); pairingErr != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s", permissionTypeName), pairingErr.Error())
 		return
 	}
 	deadline := r.permissionNow().Add(operationTimeout)
@@ -578,6 +663,10 @@ func (r *permissionResource) Update(ctx context.Context, req resource.UpdateRequ
 	identity := planIdentity
 	if qualifierErr := permissionQualifierError(identity); qualifierErr != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s", permissionTypeName), qualifierErr.Error())
+		return
+	}
+	if pairingErr := permissionAccessPairingError(identity.resourceType, identity.access); pairingErr != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s", permissionTypeName), pairingErr.Error())
 		return
 	}
 	deadline := r.permissionNow().Add(operationTimeout)
@@ -909,7 +998,7 @@ func (i permissionIdentity) describe() string {
 	switch i.resourceType {
 	case "DATABASE":
 		resource += "/" + i.database
-	case "TABLE":
+	case "TABLE", "COLUMN_MASKING":
 		resource += "/" + i.database + "/" + i.table
 	case "FUNCTION":
 		resource += "/" + i.database + "/" + i.function
@@ -928,15 +1017,9 @@ func permissionQualifierError(identity permissionIdentity) error {
 		"function": identity.function,
 		"view":     identity.view,
 	}
-	require := map[string][]string{
-		"CATALOG":  {},
-		"DATABASE": {"database"},
-		"TABLE":    {"database", "table"},
-		"FUNCTION": {"database", "function"},
-		"VIEW":     {"database", "view"},
-	}[identity.resourceType]
+	require := permissionResourceQualifiers[identity.resourceType]
 	if require == nil {
-		return fmt.Errorf("resource_type must be one of CATALOG, DATABASE, TABLE, FUNCTION, VIEW, got %q", identity.resourceType)
+		return fmt.Errorf("resource_type must be one of %s, got %q", strings.Join(permissionResourceTypes, ", "), identity.resourceType)
 	}
 	for field, value := range qualifiers {
 		needed := false
@@ -1042,8 +1125,8 @@ func permissionMaskingFromFramework(ctx context.Context, v types.Set) (map[strin
 		if transform, ok := attributes["transform"].(types.String); ok && !transform.IsNull() && !transform.IsUnknown() {
 			rule.transform = transform.ValueString()
 		}
-		if rule.expression == "" && rule.transform == "" {
-			return nil, fmt.Errorf("column_masking rule for column %q must set either expression or transform", column)
+		if rule.expression == "" {
+			return nil, fmt.Errorf("column_masking rule for column %q must set a non-empty expression", column)
 		}
 		if _, exists := out[column]; exists {
 			return nil, fmt.Errorf("column_masking declares column %q more than once", column)
@@ -1207,7 +1290,17 @@ func permissionContentEqual(want, remote permissionContent) bool {
 	}
 	for column, rule := range want.columnMasking {
 		remoteRule, exists := remote.columnMasking[column]
-		if !exists || rule != remoteRule {
+		if !exists {
+			return false
+		}
+		// transform is optional input that the API derives from the
+		// expression; it only takes part in the comparison when the
+		// configuration sets it, so an echoed transform does not read as a
+		// mismatch of a rule that only configured the expression.
+		if rule.expression != "" && rule.expression != remoteRule.expression {
+			return false
+		}
+		if rule.transform != "" && rule.transform != remoteRule.transform {
 			return false
 		}
 	}
