@@ -11,7 +11,7 @@ description: |-
 
 Provides an AliKafka instance resource.
 
-For information about Kafka instance and how to use it, see [What is alikafka instance](https://www.alibabacloud.com/help/en/message-queue-for-apache-kafka/latest/api-alikafka-2019-09-16-startinstance).
+For information about Kafka instance and how to use it, see [CreatePostPayOrder](https://www.alibabacloud.com/help/en/apsaramq-for-kafka/cloud-message-queue-for-kafka/developer-reference/api-alikafka-2019-09-16-createpostpayorder).
 
 -> **NOTE:** Available since v1.59.0.
 
@@ -125,6 +125,8 @@ The following arguments are supported:
   -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
 * `name` - (Optional, Computed, String) Name of your Kafka instance. The length should between 3 and 64 characters. If not set, will use instance id as instance name.
 * `paid_type` - (Optional, String) The billing method of the instance. Default value: `PostPaid`. Valid values: `PostPaid`, `PrePaid`. When modify this value, it only support adjust from `PostPaid` to `PrePaid`.
+
+  -> **NOTE:** When you create an instance, the provider maps `paid_type` and `instance_type` to the `PaidType` parameter of the corresponding order API. `PostPaid` instances are created by calling the `CreatePostPayOrder` API, with `PaidType` set to `1` when `instance_type` is `alikafka` or `alikafka_confluent` and `3` when `instance_type` is `alikafka_serverless`. `PrePaid` instances are created by calling the `CreatePrePayOrder` API, with `PaidType` set to `0` when `instance_type` is `alikafka` or `alikafka_serverless` and `4` when `instance_type` is `alikafka_confluent`. After creation, adjusting the billing method from `PostPaid` to `PrePaid` is performed by calling the `ConvertPostPayOrder` API.
 * `spec_type` - (Optional, String) The instance edition. Default value: `normal`. Valid values:
   - If `instance_type` is set to `alikafka`. Valid values: `normal`, `professional`, `professionalForHighRead`.
   - If `instance_type` is set to `alikafka_serverless`. Valid values: `basic`, `normal`, `professional`.
