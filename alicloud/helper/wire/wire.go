@@ -921,3 +921,87 @@ func ValuesEqual(a, b interface{}) bool {
 	bb, errB := json.Marshal(b)
 	return errA == nil && errB == nil && string(aa) == string(bb)
 }
+
+// attrValue is the attribute shape the Configured helpers accept.
+type attrValue interface {
+	IsNull() bool
+	IsUnknown() bool
+}
+
+// Configured reports whether the configuration sets an attribute and returns the planned value to
+// send when it does. config is req.Config and plan is req.Plan.
+//
+// The plan alone cannot tell "omitted" from "kept" for an Optional+Computed attribute whose plan
+// modifier preserves the prior state (UseStateForUnknown): the plan is known in both cases, while
+// the configuration stays null when the user wrote nothing. Plain Optional attributes already carry
+// Unknown in the plan when omitted and need no such check.
+func Configured[T attrValue](config, plan T) (T, bool) {
+	if config.IsNull() || config.IsUnknown() {
+		var zero T
+		return zero, false
+	}
+	return plan, true
+}
+
+// ConfiguredBool is Configured for a boolean attribute, returning the planned value.
+func ConfiguredBool(config, plan types.Bool) (bool, bool) {
+	if _, ok := Configured(config, plan); !ok {
+		return false, false
+	}
+	return plan.ValueBool(), true
+}
+
+// ConfiguredString is Configured for a string attribute, returning the planned value.
+func ConfiguredString(config, plan types.String) (string, bool) {
+	if _, ok := Configured(config, plan); !ok {
+		return "", false
+	}
+	return plan.ValueString(), true
+}
+
+// ConfiguredInt64 is Configured for an integer attribute, returning the planned value.
+func ConfiguredInt64(config, plan types.Int64) (int64, bool) {
+	if _, ok := Configured(config, plan); !ok {
+		return 0, false
+	}
+	return plan.ValueInt64(), true
+}
+
+// Planned reports whether the planned attribute carries a value to send and returns it when it
+// does. It is the gate for request assembly where the plan already holds what Terraform will
+// apply: an Optional attribute that the configuration omits is Unknown in the plan, so null and
+// unknown both mean "do not send".
+//
+// Use Configured instead when an Optional+Computed attribute may be filled in from the prior state,
+// because a known plan value then no longer means the configuration set it.
+func Planned[T attrValue](plan T) (T, bool) {
+	if plan.IsNull() || plan.IsUnknown() {
+		var zero T
+		return zero, false
+	}
+	return plan, true
+}
+
+// PlannedBool is Planned for a boolean attribute.
+func PlannedBool(plan types.Bool) (bool, bool) {
+	if _, ok := Planned(plan); !ok {
+		return false, false
+	}
+	return plan.ValueBool(), true
+}
+
+// PlannedString is Planned for a string attribute.
+func PlannedString(plan types.String) (string, bool) {
+	if _, ok := Planned(plan); !ok {
+		return "", false
+	}
+	return plan.ValueString(), true
+}
+
+// PlannedInt64 is Planned for an integer attribute.
+func PlannedInt64(plan types.Int64) (int64, bool) {
+	if _, ok := Planned(plan); !ok {
+		return 0, false
+	}
+	return plan.ValueInt64(), true
+}
