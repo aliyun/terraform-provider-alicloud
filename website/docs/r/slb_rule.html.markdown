@@ -9,13 +9,13 @@ description: |-
 
 # alicloud_slb_rule
 
-Provides a Lindorm Instance resource.
+Provides a Classic Load Balancer (SLB) Forwarding Rule resource.
 
 For information about Load Balancer Forwarding Rule and how to use it, see [What is Rule](https://www.alibabacloud.com/help/en/slb/classic-load-balancer/developer-reference/api-slb-2014-05-15-dir-forwarding-rules).
 
 -> **NOTE:** Available since v1.6.0.
 
-A forwarding rule is configured in `HTTP`/`HTTPS` listener and it used to listen a list of backend servers which in one specified virtual backend server group.
+A forwarding rule can only be configured on an `HTTP` or `HTTPS` listener and is used to forward requests to the backend servers in a specified virtual backend server group.
 You can add forwarding rules to a listener to forward requests based on the domain names or the URL in the request.
 
 -> **NOTE:** One virtual backend server group can be attached in multiple forwarding rules.
@@ -23,8 +23,6 @@ You can add forwarding rules to a listener to forward requests based on the doma
 -> **NOTE:** At least one "Domain" or "Url" must be specified when creating a new rule.
 
 -> **NOTE:** Having the same `Domain` and `Url` rule can not be created repeatedly in the one listener.
-
--> **NOTE:** Rule only be created in the `HTTP` or `HTTPS` listener.
 
 -> **NOTE:** Only rule's virtual server group can be modified.
 
