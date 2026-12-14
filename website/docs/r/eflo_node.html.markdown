@@ -188,7 +188,7 @@ The default ManualRenewal.
 
 * `status` - (Optional, Computed, String) The status of the resource. Valid values: `Unused`, `Using`.
 * `tags` - (Optional, Map) The tag of the resource
-* `user_data` - (Optional, Computed, String, Available since v1.265.0) Custom Data
+* `user_data` - (Optional, Computed, String, Available since v1.265.0) The custom executable shell script of the node. It must be Base64-encoded, and the original data cannot exceed 16 KB. For example, `ZWNobyBoZWxsbyBlY3Mh` is the Base64 encoding of `echo hello ecs!`.
 * `vswitch_id` - (Optional, Computed, String, Available since v1.265.0) Switch ID
 * `vpc_id` - (Optional, Computed, String, Available since v1.265.0) VPC ID
 * `zone` - (Optional, ForceNew, String) Availability Zone

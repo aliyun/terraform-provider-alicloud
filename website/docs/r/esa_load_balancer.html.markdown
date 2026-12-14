@@ -104,7 +104,10 @@ The following arguments are supported:
   - `ip`: Session persistence by IP.
   - `cookie`: Session persistence by Cookie.
 * `site_id` - (Required, ForceNew, String) The site ID.
-* `steering_policy` - (Required, String) Load balancing policy.
+* `steering_policy` - (Required, String) The load balancing policy. Supported values:
+  - `geo`: Routes traffic by geographic location.
+  - `random`: Distributes traffic by weighted round-robin.
+  - `order`: Routes traffic in active-standby order.
 * `sub_region_pools` - (Optional, String) Address pools corresponding to secondary regions. When multiple secondary regions share a set of address pools, the keys can be concatenated with commas.
 * `ttl` - (Optional, Computed, Int) TTL value, the time-to-live for DNS records. The default value is 30. The value range is 10-600.
 

@@ -49,7 +49,7 @@ The following arguments are supported:
 
 * `site_id` - (Required, ForceNew, String) The site ID.
 * `environment_name` - (Required, ForceNew, String) The name of the environment.
-* `rule` - (Required, String) The environment rule.
+* `rule` - (Required, String) The environment rule, written as a conditional expression that matches the requests served by this environment. For example, `(ip.src in {1.1.1.1})` matches requests from `1.1.1.1`.
 * `next_environment_name` - (Required, ForceNew, String) The name of the environment with the next priority.
 * `read_only` - (Optional, Bool) Specifies whether the environment is read-only. Valid values: `true`, `false`.
 

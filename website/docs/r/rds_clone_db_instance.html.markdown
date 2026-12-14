@@ -178,7 +178,12 @@ The following arguments are supported:
   -> **NOTE:** This parameter is available only when the instance runs SQL Server 2019 SE or an Enterprise Edition of SQL Server.
 * `port` - (Optional, Computed, String) The port.
 * `private_key` - (Optional, String) The file that contains the private key used for TDE.
-* `released_keep_policy` - (Optional, String) The released keep policy.
+* `released_keep_policy` - (Optional, String) The retention policy for archived backups after the instance is released. Supported values:
+  - `None`: Does not retain any archived backup.
+  - `Lastest`: Retains the last archived backup.
+  - `All`: Retains all archived backups.
+
+  Only RDS MySQL instances that use high-performance local disks support this parameter.
 * `replication_acl` - (Optional, Computed, String) This parameter is only supported by the RDS PostgreSQL cloud disk version, indicating the authentication method of the replication permission. It is only allowed when the public key of the client certificate authority is enabled. Valid values: `cert`, `perfer`, `verify-ca`, `verify-full`.
 * `resource_group_id` - (Optional, String) The resource group id.
 * `role_arn` - (Optional, String) The Alibaba Cloud Resource Name (ARN) of a RAM role. A RAM role is a virtual RAM identity that you can create within your Alibaba Cloud account.

@@ -213,7 +213,7 @@ The following arguments are supported:
 * `node_group_name` - (Required, String) The name of the resource
 * `nodes` - (Optional, Set) Node List See [`nodes`](#nodes) below.
 * `system_disk` - (Optional, List, Available since v2.4.0) System disk configuration. See [`system_disk`](#system_disk) below.
-* `user_data` - (Optional, String) Custom Data
+* `user_data` - (Optional, String) The custom executable shell script of the node group. It must be Base64-encoded, and the original data cannot exceed 16 KB. For example, `ZWNobyBoZWxsbyBlY3Mh` is the Base64 encoding of `echo hello ecs!`.
 * `vswitch_zone_id` - (Optional, String) Zone ID of the switch
 * `vpd_subnets` - (Optional, List) Cluster subnet list
 * `zone_id` - (Optional, String) Zone ID

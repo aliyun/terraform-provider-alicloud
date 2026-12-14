@@ -59,7 +59,7 @@ The following arguments are supported:
 * `login_password` - (Optional, String) Node login password
 * `node_group_id` - (Optional, ForceNew, Computed, String) Node group ID
 * `node_id` - (Optional, ForceNew, Computed, String) Node ID
-* `user_data` - (Optional, String) User-defined data
+* `user_data` - (Optional, String) The custom executable shell script of the attached node. It must be Base64-encoded, and the original data cannot exceed 16 KB. For example, `ZWNobyBoZWxsbyBlY3Mh` is the Base64 encoding of `echo hello ecs!`.
 * `vswitch_id` - (Required, ForceNew, String) vswitch id
 * `vpc_id` - (Required, ForceNew, String) Vpc id
 
