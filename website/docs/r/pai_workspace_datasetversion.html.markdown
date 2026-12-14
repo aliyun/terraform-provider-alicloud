@@ -87,9 +87,7 @@ The following arguments are supported:
 * `dataset_id` - (Required, ForceNew, String) The first ID of the resource
 * `description` - (Optional, String) Description of dataset version.
 * `labels` - (Optional, ForceNew, List) The tag of the resource See [`labels`](#labels) below.
-* `options` - (Optional, String) The extended field, which is of the JsonString type.
-
-  When DLC uses a dataset, you can specify the default Mount path for the dataset by configuring the mountPath field.
+* `options` - (Optional, String) The extended fields, as a JSON string. To set the default mount path used when DLC mounts the dataset version, set the `mountPath` key, for example `{"mountPath":"/mnt/data/version/"}`.
 * `property` - (Required, ForceNew, String) The properties of the dataset. The following values are supported:
   - `FILE`: FILE.
   - `DIRECTORY`: folder.

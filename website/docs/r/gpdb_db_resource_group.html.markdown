@@ -81,7 +81,7 @@ resource "alicloud_gpdb_db_resource_group" "default" {
 The following arguments are supported:
 
 * `db_instance_id` - (Required, ForceNew, String) The instance ID.> You can call the [DescribeDBInstances](~~ 86911 ~~) operation to view the instance IDs of all AnalyticDB PostgreSQL instances in the target region.
-* `resource_group_config` - (Required, String) The resource group configuration as a required JSON object. Each key is a number: `CpuRateLimit` (CPU limit, unit `%`), `MemoryLimit` (memory limit, unit `%`), `MemorySharedQuota` (shared memory quota, unit `%`, default `80`), `MemorySpillRatio` (memory spill threshold, unit `%`, default `0`) and `Concurrency` (maximum concurrency, default `20`). The API does not declare per-key required flags; the reference example provides all five keys, for example `{"CpuRateLimit":10,"MemoryLimit":10,"MemorySharedQuota":80,"MemorySpillRatio":0,"Concurrency":10}`.
+* `resource_group_config` - (Required, String) The resource group configuration as a required JSON object. Each key is a number: `CpuRateLimit` (CPU limit, unit `%`), `MemoryLimit` (memory limit, unit `%`), `MemorySharedQuota` (shared memory quota, unit `%`, default `80`), `MemorySpillRatio` (memory spill threshold, unit `%`, default `0`) and `Concurrency` (maximum concurrency, default `20`). Provide all five keys in one object, for example `{"CpuRateLimit":10,"MemoryLimit":10,"MemorySharedQuota":80,"MemorySpillRatio":0,"Concurrency":10}`.
 * `resource_group_name` - (Required, ForceNew, String) Resource group name.
 * `role_list` - (Optional, Set, Available since v1.230.0) Role List
 

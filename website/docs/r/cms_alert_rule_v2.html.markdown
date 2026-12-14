@@ -132,7 +132,7 @@ The following arguments are supported:
 * `annotations` - (Optional, Computed, Map) Annotations.
 * `arms_integration_config` - (Optional, Computed, Set) ARMS integration configuration. See [`arms_integration_config`](#arms_integration_config) below.
 * `condition_config` - (Optional, Computed, Set) Unified alert condition configuration. See [`condition_config`](#condition_config) below.
-* `content_template` - (Optional, Computed, String) The alert content template.
+* `content_template` - (Optional, Computed, String) The alert content template. The template is plain text that may reference alert fields through `${...}` placeholders resolved when the alert fires, for example `umodel test alert on ${metric}`.
 * `datasource_config` - (Optional, ForceNew, Computed, Set) Unified data source configuration. See [`datasource_config`](#datasource_config) below.
 * `display_name` - (Optional, Computed, String) The display name of the alert rule.
 * `enabled` - (Optional, Computed, Bool) Specifies whether the alert rule is enabled.

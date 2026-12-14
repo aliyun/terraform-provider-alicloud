@@ -54,7 +54,7 @@ The following arguments are supported:
 
 * `dataset_name` - (Required, ForceNew, String) The name of the resource.
 * `description` - (Optional, String) The description of the dataset.
-* `schema` - (Required, ForceNew, String) The schema definition of the dataset, in JSON format.
+* `schema` - (Required, ForceNew, String) The schema definition of the dataset, in JSON format. Each key is a field name and its value is an object that declares the field `type`, for example `{"metric":{"type":"text"}}`.
 * `workspace` - (Required, ForceNew, String) The name of the workspace to which the dataset belongs.
 
 ## Attributes Reference
