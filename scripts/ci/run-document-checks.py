@@ -21,6 +21,11 @@ GROUPS = {
     # this group so an added description line without backticks fails before
     # push with the same rule the formal Provider Docs Checks apply.
     "inline-code": ("inline-code",),
+    # Incremental value-domain rule alone. The local pre-PR quick check runs
+    # this group so an added value-domain or structured attribute without a
+    # documented value fails before push with the same rule the formal
+    # Provider Docs Checks apply.
+    "doc-value": ("doc-value",),
 }
 
 AVAILABLE_SINCE_CMD = (
@@ -80,6 +85,13 @@ COMMANDS = {'markdown-lint': 'git diff --check "$DIFF_BASE" "$DIFF_HEAD" -- webs
  'inline-code': 'docs_diff="${RUNNER_TEMP:-/tmp}/inline-code.diff"\n'
                 'git diff "$DIFF_BASE" "$DIFF_HEAD" -- website/docs > "$docs_diff"\n'
                 'go run scripts/document/inlinecode/inline_code_check.go -diff "$docs_diff"\n',
+ # A newly documented value-domain or structured attribute owes the accepted
+ # values, a default, an example, or an authoritative reference. Same rule and
+ # source as the Content job's Value documentation step.
+ 'doc-value': 'docs_diff="${RUNNER_TEMP:-/tmp}/doc-value.diff"\n'
+              'python3 -m unittest discover -s scripts/ci -p test_doc_value_gate.py\n'
+              'git diff "$DIFF_BASE" "$DIFF_HEAD" -- website/docs > "$docs_diff"\n'
+              'python3 scripts/ci/doc_value_gate.py --diff "$docs_diff"\n',
  'available-since': AVAILABLE_SINCE_CMD}
 
 

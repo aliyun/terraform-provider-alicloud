@@ -32,6 +32,7 @@ The following arguments are supported:
   * `vpc`: an internal SLB instance that is deployed in a virtual private cloud (VPC).
   * `classic_internet`: a public-facing SLB instance.
   * `classic_intranet`: an internal SLB instance that is deployed in a classic network.
+  * `Vpc`: a compatibility alias of `vpc`; the value is lower-cased before the request is sent.
 
 * `available_slb_address_ip_version` - (Optional, String) Filter the results by a slb instance address version. Can be either `ipv4`, or `ipv6`. Valid values: `ipv4`, `ipv6`.
 * `master_zone_id` - (Optional, String, Available in 1.157.0+) The primary zone.

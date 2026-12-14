@@ -703,6 +703,59 @@ else
   echo
 fi
 
+# 2.6.2 Documentation value-domain check
+# The internal Code CI runs doc_value_gate.py over the attribute bullets a
+# change adds (the Content job's "Value documentation on added attributes"
+# step). Run the same gate through the dedicated doc-value group so a new
+# value-domain or structured attribute without a value, default, example or
+# authoritative reference fails before push. A dirty tree is judged through a
+# worktree snapshot, mirroring the inline-code gate above.
+if echo "$GATE_FILES" | grep -q "website/docs"; then
+  echo -e "${BLUE}▶ Running documentation value-domain check...${NC}"
+  doc_value_failed=false
+  if [ -n "$CI_COMPARE_BASE" ] && [ -z "$(git status --porcelain --untracked-files=normal)" ]; then
+    if ! CODE_CI_SHALLOW_RANGE=1 DIFF_BASE="$CI_COMPARE_BASE" DIFF_HEAD="$(git rev-parse --verify 'HEAD^{commit}')" \
+      python3 "$SCRIPT_DIR/ci/run-document-checks.py" --group doc-value; then
+      doc_value_failed=true
+    fi
+  else
+    DOC_VALUE_BASE="${CI_CHECK_BASE:-$CI_COMPARE_BASE}"
+    [ -n "$DOC_VALUE_BASE" ] || DOC_VALUE_BASE=HEAD
+    DOC_VALUE_BASE=$(git rev-parse --verify "${DOC_VALUE_BASE}^{commit}" 2>/dev/null || true)
+    if [ -z "$DOC_VALUE_BASE" ]; then
+      echo -e "${RED}✗ Documentation value-domain check: cannot resolve the comparison base${NC}"
+      doc_value_failed=true
+    elif ! DOC_VALUE_HEAD=$(bash "$SCRIPT_DIR/ci/worktree-snapshot.sh" 2>/dev/null) || [ -z "$DOC_VALUE_HEAD" ]; then
+      # Fail closed: an unsnapshottable dirty tree must not be judged as clean.
+      echo -e "${RED}✗ Documentation value-domain check: unable to snapshot the dirty worktree${NC}"
+      doc_value_failed=true
+    else
+      DOC_VALUE_DIFF=$(mktemp)
+      if ! python3 -m unittest discover -s "$SCRIPT_DIR/ci" -p test_doc_value_gate.py; then
+        doc_value_failed=true
+      fi
+      git diff "$DOC_VALUE_BASE" "$DOC_VALUE_HEAD" -- website/docs > "$DOC_VALUE_DIFF"
+      if [ "$doc_value_failed" = false ] && [ -s "$DOC_VALUE_DIFF" ]; then
+        if ! python3 "$SCRIPT_DIR/ci/doc_value_gate.py" --diff "$DOC_VALUE_DIFF"; then
+          doc_value_failed=true
+        fi
+      fi
+      rm -f "$DOC_VALUE_DIFF"
+    fi
+  fi
+  if [ "$doc_value_failed" = false ]; then
+    echo -e "${GREEN}✓ PASSED: Documentation value-domain check${NC}"
+    PASSED_CHECKS+=("Documentation value-domain check")
+  else
+    echo -e "${RED}✗ FAILED: Documentation value-domain check${NC}"
+    FAILED_CHECKS+=("Documentation value-domain check")
+  fi
+  echo
+else
+  echo -e "${BLUE}▶ Documentation value-domain check: no changed documentation${NC}"
+  echo
+fi
+
 # 2.3 Misspell check
 # Same rule as the formal document CI (scripts/ci/run-document-checks.py and
 # .aoneci/.github document-check workflows): misspell v0.3.4 with the shared

@@ -29,7 +29,7 @@ data "alicloud_zones" "zones_ds" {
 
 The following arguments are supported:
 
-* `available_instance_type` - (Optional, String) Filter the results by a specific instance type.
+* `available_instance_type` - (Optional, String) Filter the results by a specific instance type. The value must start with `ecs.`, for example `ecs.g6.large`.
 * `available_resource_creation` - (Optional, String) Filter the results by a specific resource type.
 Valid values: `Instance`, `Disk`, `VSwitch`, `Rds`, `KVStore`, `FunctionCompute`, `Elasticsearch`, `Slb`.
 
