@@ -619,9 +619,15 @@ func resourceAliCloudVpcVpcUpdate(d *schema.ResourceData, meta interface{}) erro
 		request["RouteTableName"] = d.Get("system_route_table_name")
 	}
 
-	if v, ok := d.GetOkExists("system_route_table_route_propagation_enable"); (d.IsNewResource() && ok && !v.(bool)) || (!d.IsNewResource() && d.HasChange("system_route_table_route_propagation_enable")) {
-		update = true
-		request["RoutePropagationEnable"] = d.Get("system_route_table_route_propagation_enable")
+	if _, ok := d.GetOkExists("system_route_table_route_propagation_enable"); (d.IsNewResource() && ok) || (!d.IsNewResource() && d.HasChange("system_route_table_route_propagation_enable")) {
+		// ModifyRouteTableAttributes does not accept idempotent requests, so only
+		// send RoutePropagationEnable when the target value differs from the live
+		// value returned by DescribeRouteTableList, in both enable and disable directions.
+		target := d.Get("system_route_table_route_propagation_enable").(bool)
+		if current, isBool := objectRaw["RoutePropagationEnable"].(bool); !isBool || current != target {
+			update = true
+			request["RoutePropagationEnable"] = target
+		}
 	}
 
 	if update {
