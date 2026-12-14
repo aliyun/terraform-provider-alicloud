@@ -48,7 +48,9 @@ The following arguments are supported:
 * `vpc_firewall_name` - (Required, String) The name of the VPC firewall instance.
 * `cen_id` - (Required, ForceNew, String) The ID of the CEN instance.
 * `vpc_region` - (Required, ForceNew, String) The ID of the region to which the VPC is created.
-* `status` - (Required, String) Firewall switch status.
+* `status` - (Required, String) The switch status of the VPC firewall. Supported values:
+  - `open`: Enables the VPC firewall.
+  - `close`: Disables the VPC firewall.
 * `member_uid` - (Optional, ForceNew, String) The UID of the member account (other Alibaba Cloud account) of the current Alibaba cloud account.
 * `lang` - (Optional, ForceNew, String) The language type of the requested and received messages. Valid values:
   - `zh`: Chinese.

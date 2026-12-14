@@ -68,13 +68,13 @@ The following arguments are supported:
 * `patch_rules` - (Optional, Int) Virtual patch switch. Value:
   - 1: Open.
   - 0: Closed (Default).
-* `rule_class` - (Optional, Int) The IPS rule Group. Value:
-  - 1: loose rule Group.
-  - 2: Medium rule Group.
-  - 3: Strict rule groups.
-* `run_mode` - (Optional, Int) IPS defense mode. Value:
-  - 1: Intercept mode.
-  - 0: Observation mode (Default).
+* `rule_class` - (Optional, Int) The IPS rule group. Supported values:
+  - `1`: Loose rule group.
+  - `2`: Medium rule group.
+  - `3`: Strict rule group.
+* `run_mode` - (Optional, Int) The IPS defense mode. Supported values:
+  - `1`: Intercept mode.
+  - `0`: Observation mode (default).
 
 ## Attributes Reference
 

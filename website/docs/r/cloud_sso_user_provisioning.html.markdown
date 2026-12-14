@@ -87,11 +87,13 @@ The following arguments are supported:
 * `deletion_strategy` - (Required, String) The processing policy for users who have been synchronized when deleting synchronization
 * `description` - (Optional, String) Description of User Synchronization
 * `directory_id` - (Required, ForceNew, String) The ID of the directory to which the synchronization belongs
-* `duplication_strategy` - (Required, String) Processing Policy for Synchronization Conflicts
+* `duplication_strategy` - (Required, String) The conflict handling policy when a RAM user with the same name already exists. Supported values:
+  - `KeepBoth`: Retains both users. Adds the `_sso` suffix to the CloudSSO user name before creating the RAM user.
+  - `TakeOver`: Replaces the existing RAM user with the synchronized CloudSSO user.
 * `principal_id` - (Required, ForceNew, String) The ID of the CloudSSO user/group associated with the synchronization.
 * `principal_type` - (Required, ForceNew, String) The ID of the CloudSSO user/group associated with the synchronization.
 * `target_id` - (Required, ForceNew, String) The ID of the destination associated with the synchronization.
-* `target_type` - (Required, ForceNew, String) The target type associated with the synchronization
+* `target_type` - (Required, ForceNew, String) The target type associated with the synchronization. Valid values: `RD-Account`.
 
 ## Attributes Reference
 

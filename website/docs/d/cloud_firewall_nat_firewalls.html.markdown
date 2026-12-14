@@ -112,7 +112,14 @@ The following arguments are supported:
 * `proxy_id` - (Optional, String) NAT firewall ID
 * `proxy_name` - (Optional, String) NAT firewall name
 * `region_no` - (Optional, String) Region
-* `status` - (Optional, String) The status of the resource
+* `status` - (Optional, String) The status of the NAT firewall. Supported values:
+  - `configuring`: The NAT firewall is being created.
+  - `deleting`: The NAT firewall is being deleted.
+  - `normal`: The NAT firewall is running normally.
+  - `abnormal`: The NAT firewall is abnormal.
+  - `opening`: The NAT firewall is being enabled.
+  - `closing`: The NAT firewall is being disabled.
+  - `closed`: The NAT firewall is disabled.
 * `vpc_id` - (Optional, String) The ID of the VPC instance.
 * `ids` - (Optional, Computed, List) A list of Nat Firewall IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
