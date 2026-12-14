@@ -36,7 +36,11 @@ resource "alicloud_brain_industrial_pid_loop" "example" {
 ## Argument Reference
 
 The following arguments are supported:
-* `pid_loop_configuration` - (Required, String) The Pid Loop Configuration.
+* `pid_loop_configuration` - (Required, String) The configuration of the PID loop, in JSON format. The object contains the following keys:
+  - `baseParam` - (Object) The basic controller parameters. The object includes fields such as `op`, `pv`, `sp`, `sampleTime`, `openLoopTime`, `suitCtrlTime`, `forwardController`, `integral`, `splitRangeControl`, `kp`, `kd`, `ti`, `td`, `opParam`, `pvRange` and `spOperate`.
+  - `identParam` - (Object) The model identification parameters, including `delay` and `modelType`.
+  - `resetParam` - (Object) The reset parameters, including `ctrlMode` and `ctrlStuc`.
+  For example, `{"baseParam":{"op":"PIDBenchmark.FOPDT_OP","pv":"PIDBenchmark.FOPDT_PV","sp":"PIDBenchmark.FOPDT_SP","sampleTime":5,"openLoopTime":150,"suitCtrlTime":100,"forwardController":false,"integral":false,"splitRangeControl":false,"kp":{},"kd":{"tagValue":"20"},"ti":{},"td":{}},"identParam":{"delay":10,"modelType":3},"resetParam":{"ctrlMode":0,"ctrlStuc":1}}`.
 * `pid_loop_dcs_type` - (Required, ForceNew, String) The dcs type of Pid Loop. Valid values: `standard`.
 * `pid_loop_desc` - (Optional, String) The desc of Pid Loop.
 * `pid_loop_is_crucial` - (Required, Bool) Whether is crucial Pid Loop.

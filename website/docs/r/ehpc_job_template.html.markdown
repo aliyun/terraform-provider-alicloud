@@ -55,7 +55,7 @@ The following arguments are supported:
 * `stdout_redirect_path` - (Optional, String) Standard Output Path and.
 * `task` - (Optional, Int) A Single Compute Node Required Number of Tasks. Possible Values: 1~20000 .
 * `thread` - (Optional, Int) A Single Task and the Number of Required Threads.
-* `variables` - (Optional, String) The Job of the Environment Variable.
+* `variables` - (Optional, String) The environment variables of the job, in JSON array format. The variables can be accessed in the job execution file. Each element is an object with the keys `Name` and `Value`. For example, `[{"Name":"ENV_NAME","Value":"ENV_VALUE"}]`.
 
 ## Attributes Reference
 

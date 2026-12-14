@@ -100,7 +100,14 @@ The following arguments are supported:
   - Standard Edition: The configuration is different according to the 2.5 version and 2.6 version.
 2.5: proxy ,mix_coordinator,data,query,index
 2.6 need to configure: proxy,mix_coordinator,data,query,streaming See [`components`](#components) below.
-* `configuration` - (Optional, String) User-defined configuration
+* `configuration` - (Optional, String) The user-defined configuration of the instance, in YAML format. For example:
+
+  ```yaml
+  rootCoord:
+      maxDatabaseNum: 64 # Maximum number of database
+      maxPartitionNum: 4096
+  ```
+
 * `db_admin_password` - (Optional, Sensitive, String) DB administrator password, which can be used to log in to attu.
 * `db_version` - (Required, ForceNew, String) Milvus kernel version. Supported versions: 2.4, 2.5, 2.6.
 * `encrypted` - (Optional, ForceNew, Bool) Whether to use kms encryption. After enabling, you need to configure KmsKeyId. The default is false.

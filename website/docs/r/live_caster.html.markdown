@@ -88,9 +88,7 @@ The following arguments are supported:
   - `Anchor mode`: hostResourceId: the video source of the anchor in Anchor mode.
   - `Conference mode`: no hostRsoureId field, only the resource ids in the resourceIds to be provided.
 * `tags` - (Optional, Map) The tag of the resource
-* `transcode_config` - (Optional, String) Transcoding configuration.
-
-  JSON format string, Please capitalize the first letter of the internal field of the structure, hump format input. If this parameter is set to null, the transcoding configuration is cleared by default. If the transcoding template is null, an error is reported when the director starts.
+* `transcode_config` - (Optional, String) The transcoding configuration, in JSON format. The object contains the `casterTemplate` key, which specifies the transcoding template, for example `{"casterTemplate":"lp_ld"}`. If this parameter is set to null, the transcoding configuration is cleared by default. If the transcoding template is null, an error is reported when the director starts.
 * `urgent_image_id` - (Optional, String) The ID of the picture material of the media library.
 * `urgent_image_url` - (Optional, String) Prepare the URL of the picture material.
 * `urgent_live_stream_url` - (Optional, String) The prepared live stream URL.

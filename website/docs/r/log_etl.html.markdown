@@ -125,7 +125,7 @@ The following arguments are supported:
 
   -> **NOTE:** `from_time` and `to_time` no modification allowed after successful creation.
 
-* `script` - (Required, String) Processing operation grammar.
+* `script` - (Required, String) The content of the data processing script. The script syntax is specified by `lang`, for example the SPL expression `* | extend key='value'` or `e_set('new','test')`.
 * `version` - (Optional, Int) Log etl job version. the default value is `2`.
 * `logstore` - (Required, String) The source logstore of the processing job.
 * `parameters` - (Optional, Map) Advanced parameter configuration of processing operations.

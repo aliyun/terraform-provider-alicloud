@@ -122,7 +122,8 @@ For more information about how to obtain the rule ID, see [ListAggregateConfigRu
   - `value` - (String) The value of the parameter. For `Json`, the value is a JSON string, for example `"{\"k1\":\"v1\"}"`; for `ARRAY`, a JSON array string, for example `"[\"{resourceId}\"]"`.
   - `allowedValues` - (List) The values accepted by the parameter. An empty array means that the parameter is not restricted.
   - `description` - (String) The description of the parameter.
-For example, `{"properties":[{"name":"regionId","type":"String","value":"{regionId}","allowedValues":[],"description":"region ID"}]}`.
+
+  For example, `{"properties":[{"name":"regionId","type":"String","value":"{regionId}","allowedValues":[],"description":"region ID"}]}`.
 For more information about how to obtain the parameters of remediation settings, see the `Template definition` parameter in [ListRemediationTemplates](~~ 416781 ~~).
 * `remediation_source_type` - (Optional, ForceNew, String) The source of the template to perform the correction. Value:
   - ALIYUN (default): Official website template.
