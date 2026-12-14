@@ -88,7 +88,8 @@ The following arguments are supported:
   - `resourceIds` - (String) The resource ID, for example `{resourceId}`.
 
   For example, `{"regionId":"{regionId}","tags":"{\"k1\":\"v1\"}","resourceType":"{resourceType}","resourceIds":"{resourceId}"}`.
-For more information about the parameters of each template, see the `TemplateDefinition` parameter returned by `ListRemediationTemplates`.
+
+  For more information about the parameters of each template, see the `TemplateDefinition` parameter returned by `ListRemediationTemplates`.
 * `remediation_source_type` - (Optional, ForceNew, Computed, String) Remediation resource type, valid values: `ALIYUN`, `CUSTOM`.
 * `remediation_template_id` - (Required, String) Remediation template ID.
 * `remediation_type` - (Required, ForceNew, String) Remediation type, valid values: `OOS`, `FC`.

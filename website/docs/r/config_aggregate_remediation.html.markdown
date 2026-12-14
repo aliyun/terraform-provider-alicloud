@@ -124,7 +124,8 @@ For more information about how to obtain the rule ID, see [ListAggregateConfigRu
   - `description` - (String) The description of the parameter.
 
   For example, `{"properties":[{"name":"regionId","type":"String","value":"{regionId}","allowedValues":[],"description":"region ID"}]}`.
-For more information about how to obtain the parameters of remediation settings, see the `Template definition` parameter in [ListRemediationTemplates](~~ 416781 ~~).
+
+  For more information about how to obtain the parameters of remediation settings, see the `Template definition` parameter in [ListRemediationTemplates](~~ 416781 ~~).
 * `remediation_source_type` - (Optional, ForceNew, String) The source of the template to perform the correction. Value:
   - ALIYUN (default): Official website template.
   - CUSTOM: CUSTOM template.

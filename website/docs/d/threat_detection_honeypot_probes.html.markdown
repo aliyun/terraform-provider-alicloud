@@ -53,8 +53,20 @@ output "alicloud_threat_detection_honeypot_probe_example_id" {
 The following arguments are supported:
 
 * `display_name` - (Optional, String) Probe name
-* `probe_type` - (Optional, String) Probe type
-* `probe_status` - (Optional, String) The status of the honeypot probe.
+* `probe_type` - (Optional, String) The probe type. Supported values:
+  - `host_probe`: Host probe.
+  - `vpc_black_hole_probe`: VPC blackhole probe.
+* `probe_status` - (Optional, String) The status of the honeypot probe. Supported values:
+  - `installed`: Installed successfully.
+  - `install_failed`: Installation failed.
+  - `online`: Normal.
+  - `offline`: Offline.
+  - `unnormal`: Abnormal service.
+  - `unprobe`: Unauthorized.
+  - `uninstalling`: Uninstalling.
+  - `uninstalled`: Uninstalled successfully.
+  - `uninstall_failed`: Uninstallation failed.
+  - `not_exist`: Not installed.
 * `ids` - (Optional, Computed, List) A list of Honeypot Probe IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
