@@ -23,7 +23,7 @@ func ServicePackage() conns.ServicePackage {
 			},
 			{
 				TypeName: "alicloud_cen_bandwidth_package",
-				Factory:  resourceAlicloudCenBandwidthPackage,
+				Factory:  resourceAliCloudCenBandwidthPackage,
 			},
 			{
 				TypeName: "alicloud_cen_bandwidth_package_attachment",
