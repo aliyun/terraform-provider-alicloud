@@ -1691,7 +1691,7 @@ func TestUnitRouteMapAssociationReadParentEcrMissing(t *testing.T) {
 			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
 		}, resp)
 		assertRouteMapAssociationBodyError(t, resp.Diagnostics, "AccessDenied", "ResourceNotFound.EcrId", "read-collision-request")
-		if !resp.State.Raw.IsNull() {
+		if resp.State.Raw.IsNull() {
 			// The state must be untouched by the failed read, not removed.
 			t.Fatal("a failed read must not remove the resource from state")
 		}

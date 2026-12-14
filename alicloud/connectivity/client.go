@@ -7,6 +7,9 @@ import (
 
 // AliyunClient 保留旧包的类型及方法集兼容，实现在 client 包中。
 type AliyunClient = client.AliyunClient
+type RoaTransportError = client.RoaTransportError
+type RoaRequestConfigError = client.RoaRequestConfigError
+type RoaResponseDecodeError = client.RoaResponseDecodeError
 
 // NewClient 保留旧构造入口；新调用方应直接使用 client.NewClient。
 func NewClient(c *config.Config) (*AliyunClient, error) {

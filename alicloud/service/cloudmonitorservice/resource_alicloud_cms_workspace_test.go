@@ -131,6 +131,10 @@ variable "name" {
     default = "%s"
 }
 
+provider "alicloud" {
+    region = "cn-hangzhou"
+}
+
 	resource "alicloud_log_project" "default" {
   		project_name = var.name
 	}

@@ -47,6 +47,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudphone"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudsso"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudstoragegateway"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cms"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/computenest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cr"
@@ -238,6 +239,7 @@ var servicePackages = []conns.ServicePackage{
 	cloudsso.ServicePackage(),
 	cloudstoragegateway.ServicePackage(),
 	cloudmonitorservice.ServicePackage(),
+	cms.ServicePackage(),
 	computenest.ServicePackage(),
 	config.ServicePackage(),
 	cr.ServicePackage(),

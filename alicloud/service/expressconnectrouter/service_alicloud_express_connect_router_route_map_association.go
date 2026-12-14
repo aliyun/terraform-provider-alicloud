@@ -2,8 +2,11 @@ package expressconnectrouter
 
 import (
 	"context"
+	"encoding/json"
 	stderrors "errors"
 	"fmt"
+	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -55,7 +58,7 @@ func routeMapAssociationResponseError(response map[string]interface{}, allowedCo
 	return errs.NewProviderError(code, fmt.Sprintf("%v; response: %v", response["Message"], response))
 }
 
-func routeMapAssociationHasErrorCode(err error, codes ...string) bool {
+func routeMapAssociationErrorCode(err error) string {
 	for err != nil {
 		if complexErr, ok := err.(*errs.ComplexError); ok {
 			err = complexErr.Cause
@@ -63,13 +66,120 @@ func routeMapAssociationHasErrorCode(err error, codes ...string) bool {
 		}
 		var sdkErr *tea.SDKError
 		if stderrors.As(err, &sdkErr) {
-			return errs.IsExpectedErrorCodes(tea.StringValue(sdkErr.Code), codes)
+			return tea.StringValue(sdkErr.Code)
 		}
 		var codedErr interface{ ErrorCode() string }
 		if stderrors.As(err, &codedErr) {
-			return errs.IsExpectedErrorCodes(codedErr.ErrorCode(), codes)
+			return codedErr.ErrorCode()
 		}
+		return ""
+	}
+	return ""
+}
+
+func routeMapAssociationHasErrorCode(err error, codes ...string) bool {
+	return errs.IsExpectedErrorCodes(routeMapAssociationErrorCode(err), codes)
+}
+
+// routeMapAssociationErrorBody recovers the parsed response body that the
+// current client contract moves into the error: a 2xx body carrying an error
+// envelope is returned by the client as (nil, SDKError) with the whole body
+// serialized (redacted) in SDKError.Data. The callers of
+// routeMapAssociationRpcPost read that body to validate a NotFound envelope
+// and to keep the response as classification evidence, so it is restored
+// here while the error itself flows on unchanged. A body that cannot be
+// recovered (transport failure, undecodable payload) yields nil and leaves
+// the caller on the error-only path.
+func routeMapAssociationErrorBody(err error) map[string]interface{} {
+	var sdkErr *tea.SDKError
+	if !stderrors.As(err, &sdkErr) {
+		return nil
+	}
+	data := tea.StringValue(sdkErr.Data)
+	if data == "" {
+		return nil
+	}
+	body := make(map[string]interface{})
+	if json.Unmarshal([]byte(data), &body) != nil || len(body) == 0 {
+		return nil
+	}
+	return body
+}
+
+// routeMapAssociationCreateOutcomeUnknown reports whether a failed create may
+// still have taken effect and so needs an identity reconciliation. An explicit
+// rejection never does: the client contract answers a signed request that came
+// back as a 3xx redirect or with a 4xx body that could not be decoded with
+// ErrRpcRejectedResponse, and the addressed endpoint did not perform the
+// action, so the error is reported without the reconciliation query.
+// ResourceAlreadyExist.AssociationId proves a write is in effect; a transient
+// code that exhausted its retries leaves the server mid-operation; a decoded
+// 5xx status is a server fault whose effect is not settled. Any other decoded
+// answer is a deterministic rejection: the resource was not written, so the
+// caller reports the error without reconciling or entering the status wait.
+// Without a server answer, the outcome stays unknown only when the request may
+// already have been transmitted: a transport level failure, an undecodable
+// response body, or an operation deadline that stopped observing earlier
+// attempts. A failure from before the transport (context cancelled at entry,
+// endpoint resolution, signing, credentials) transmitted nothing and is a
+// definitive client-side failure.
+func routeMapAssociationCreateOutcomeUnknown(err error) bool {
+	if err == nil {
 		return false
+	}
+	if routeMapAssociationErrorIs(err, connectivity.ErrRpcRejectedResponse) {
+		return false
+	}
+	if routeMapAssociationHasErrorCode(err, "ResourceAlreadyExist.AssociationId") || routeMapAssociationHasErrorCode(err, routeMapAssociationTransientErrors...) {
+		return true
+	}
+	for err != nil {
+		if complexErr, ok := err.(*errs.ComplexError); ok {
+			err = complexErr.Cause
+			continue
+		}
+		var sdkErr *tea.SDKError
+		if stderrors.As(err, &sdkErr) {
+			// A decoded answer is classified by its status, not by whether the
+			// body carried a business code: a 4xx refusal without a code is as
+			// deterministic as one with it.
+			return tea.IntValue(sdkErr.StatusCode) >= http.StatusInternalServerError
+		}
+		var urlErr *url.Error
+		if stderrors.As(err, &urlErr) {
+			// A transport level failure (dial, TLS, reset, timeout) never
+			// proves the request was not applied.
+			return true
+		}
+		if routeMapAssociationErrorIs(err, connectivity.ErrUnreadableResponse) {
+			// The request reached the service but its body could not be
+			// decoded, so the caller cannot tell whether it was applied.
+			return true
+		}
+		// A context error that is not wrapped in a transport failure only
+		// proves the operation stopped being observed: an earlier attempt may
+		// already have been applied. Any other error without a server answer
+		// (endpoint resolution, signing, credentials, a decoded 2xx business
+		// refusal carried as ProviderError) never reached the wire, so the
+		// create definitively failed.
+		return stderrors.Is(err, context.DeadlineExceeded) || stderrors.Is(err, context.Canceled)
+	}
+	return true
+}
+
+// routeMapAssociationErrorIs reports whether err, or any level of its wrapped
+// chain, matches target. The ComplexError levels built by the retry and action
+// wrappers do not implement errors.Unwrap, so they are walked explicitly.
+func routeMapAssociationErrorIs(err, target error) bool {
+	for err != nil {
+		if stderrors.Is(err, target) {
+			return true
+		}
+		complexErr, ok := err.(*errs.ComplexError)
+		if !ok {
+			return false
+		}
+		err = complexErr.Cause
 	}
 	return false
 }
@@ -78,6 +188,9 @@ func routeMapAssociationRpcPost(ctx context.Context, client *connectivity.Aliyun
 	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
 		response, err := client.RpcPostWithContext(ctx, "ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request)
 		if err != nil {
+			if recovered := routeMapAssociationErrorBody(err); recovered != nil {
+				return recovered, err
+			}
 			return response, err
 		}
 		return response, routeMapAssociationResponseError(response, allowedCodes...)

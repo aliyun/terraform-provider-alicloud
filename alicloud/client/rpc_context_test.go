@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -138,6 +139,64 @@ func TestUnitRpcPostWithContextUncachedEndpointPreservesContextError(t *testing.
 			t.Fatalf("error = %v, want context.DeadlineExceeded in its chain", err)
 		}
 	})
+}
+
+func TestUnitRoaWithContextUncachedEndpointHonoursCancellation(t *testing.T) {
+	originalDescribe := describeLocationEndpoints
+	t.Cleanup(func() { describeLocationEndpoints = originalDescribe })
+
+	var cmsRequests int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		atomic.AddInt32(&cmsRequests, 1)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(server.Close)
+	client := newContextRPCTestClient(t, server.URL)
+	client.config.LocationEndpoint = "location.test"
+
+	started := make(chan struct{})
+	release := make(chan struct{})
+	defer close(release)
+	var startedOnce sync.Once
+	describeLocationEndpoints = func(ctx context.Context, _ *location.Client, _ *location.DescribeEndpointsRequest, _, _ time.Duration, _ *http.Transport, _ *url.URL) (*location.DescribeEndpointsResponse, error) {
+		startedOnce.Do(func() { close(started) })
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-release:
+			return nil, errors.New("location discovery released")
+		}
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		_, err := client.RoaWithContext(ctx, "DELETE", "Cms", "2024-03-30", "/subscriptions/sub-1", nil, nil, nil)
+		done <- err
+	}()
+
+	select {
+	case <-started:
+	case <-time.After(3 * time.Second):
+		t.Fatal("cold Location discovery did not start")
+	}
+	start := time.Now()
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("error = %v, want context.Canceled in its chain", err)
+		}
+		if elapsed := time.Since(start); elapsed > 3*time.Second {
+			t.Fatalf("cold Location discovery returned after %s; operation cancellation was not applied", elapsed)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("RoaWithContext did not return after operation cancellation during cold Location discovery")
+	}
+	if got := atomic.LoadInt32(&cmsRequests); got != 0 {
+		t.Fatalf("CMS requests = %d, want zero when endpoint discovery is cancelled", got)
+	}
 }
 
 // TestUnitRpcPostWithContextCancelStopsFurtherRequests proves that lifecycle cancellation reaches the

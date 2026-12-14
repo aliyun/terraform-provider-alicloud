@@ -2,15 +2,213 @@
 package cloudmonitorservice_test
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
+	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
+
+func testAccCheckCmsEventNotifyPolicyResponsePlanId(resourceId string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("can't find resource by id: %s", resourceId)
+		}
+		responsePlanId := rs.Primary.Attributes["response_plan_id"]
+		uuid := rs.Primary.Attributes["uuid"]
+		if responsePlanId == "" {
+			return fmt.Errorf("response_plan_id is not set on %s", resourceId)
+		}
+		if responsePlanId != uuid {
+			return fmt.Errorf("expected response_plan_id %q to equal uuid %q", responsePlanId, uuid)
+		}
+		parts := strings.SplitN(rs.Primary.ID, ":", 2)
+		if len(parts) != 2 {
+			return fmt.Errorf("expected id in the form <uuid>:<workspace>, got %q", rs.Primary.ID)
+		}
+		if parts[0] != responsePlanId {
+			return fmt.Errorf("expected response_plan_id %q to equal the uuid part of id %q", responsePlanId, rs.Primary.ID)
+		}
+		return nil
+	}
+}
+
+func testAccCheckCmsEventNotifyPolicyWithoutResponsePlan(resourceId string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("can't find resource by id: %s", resourceId)
+		}
+		if got := rs.Primary.Attributes["response_plan_id"]; got != "" {
+			return fmt.Errorf("response_plan_id = %q without a response plan, want empty", got)
+		}
+		object, err := cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient)).DescribeCmsEventNotifyPolicy(rs.Primary.ID)
+		if err != nil {
+			return err
+		}
+		if raw, present := object["responsePlan"]; present && raw != nil {
+			if plan, ok := raw.(map[string]interface{}); !ok || len(plan) > 0 {
+				return fmt.Errorf("GetNotifyPolicy responsePlan = %v, want absent or empty", raw)
+			}
+		}
+		if uuid, _ := object["uuid"].(string); uuid == "" {
+			return fmt.Errorf("GetNotifyPolicy returned no uuid for policy %s", rs.Primary.ID)
+		}
+		return nil
+	}
+}
+
+func testAccCheckCmsEventNotifyPolicyWebhookReceiver(resourceId, webhookResourceId string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		webhook, ok := s.RootModule().Resources[webhookResourceId]
+		if !ok || webhook.Primary.ID == "" {
+			return fmt.Errorf("resource %s has no webhook ID", webhookResourceId)
+		}
+		receiverId := webhook.Primary.ID
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("can't find resource by id: %s", resourceId)
+		}
+		object, err := cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient)).DescribeCmsEventNotifyPolicy(rs.Primary.ID)
+		if err != nil {
+			return err
+		}
+		raw, err := json.Marshal(object["notifyStrategy"])
+		if err != nil {
+			return err
+		}
+		var strategy struct {
+			Routes []struct {
+				Channels []struct {
+					ChannelType string   `json:"channelType"`
+					Receivers   []string `json:"receivers"`
+				} `json:"channels"`
+			} `json:"routes"`
+		}
+		if err := json.Unmarshal(raw, &strategy); err != nil {
+			return fmt.Errorf("decode GetNotifyPolicy notifyStrategy: %w", err)
+		}
+		for _, route := range strategy.Routes {
+			for _, channel := range route.Channels {
+				if channel.ChannelType != "WEBHOOK" {
+					continue
+				}
+				for _, id := range channel.Receivers {
+					if id == receiverId {
+						return nil
+					}
+				}
+			}
+		}
+		return fmt.Errorf("GetNotifyPolicy does not return WEBHOOK receiver %q", receiverId)
+	}
+}
+
+func testAccCmsEventNotifyPolicyParseWebhooks(raw []byte, requested []string) ([]string, error) {
+	var payload struct {
+		Webhooks *[]json.RawMessage `json:"webhooks"`
+	}
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		return nil, err
+	}
+	if payload.Webhooks == nil {
+		return nil, fmt.Errorf("ListAlertWebhooks returned no verifiable webhooks array")
+	}
+	expected := make(map[string]struct{}, len(requested))
+	for _, id := range requested {
+		expected[id] = struct{}{}
+	}
+	ids := make([]string, 0, len(*payload.Webhooks))
+	for _, rawWebhook := range *payload.Webhooks {
+		var webhook struct {
+			WebhookId *string `json:"webhookId"`
+		}
+		if err := json.Unmarshal(rawWebhook, &webhook); err != nil {
+			return nil, fmt.Errorf("decode a ListAlertWebhooks element: %w", err)
+		}
+		if webhook.WebhookId == nil || *webhook.WebhookId == "" {
+			return nil, fmt.Errorf("ListAlertWebhooks returned an element without a webhookId")
+		}
+		if _, ok := expected[*webhook.WebhookId]; !ok {
+			return nil, fmt.Errorf("ListAlertWebhooks ignored the exact-id filter and returned %q", *webhook.WebhookId)
+		}
+		ids = append(ids, *webhook.WebhookId)
+	}
+	return ids, nil
+}
+
+func testAccCheckCmsEventNotifyPolicyWebhookAbsent(resourceId string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok || rs.Primary.ID == "" {
+			return fmt.Errorf("resource %s has no webhook ID", resourceId)
+		}
+		encoded, err := json.Marshal([]string{rs.Primary.ID})
+		if err != nil {
+			return err
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		response, err := acctest.Provider.Meta().(*connectivity.AliyunClient).RoaWithContext(
+			ctx, "GET", "Cms", "2024-03-30", "/webhooks",
+			map[string]*string{"webhookIds": helper.StringPointer(string(encoded))}, nil, nil,
+		)
+		if err != nil {
+			return fmt.Errorf("read webhook %s after destroy: %w", rs.Primary.ID, err)
+		}
+		raw, err := json.Marshal(response)
+		if err != nil {
+			return err
+		}
+		ids, err := testAccCmsEventNotifyPolicyParseWebhooks(raw, []string{rs.Primary.ID})
+		if err != nil {
+			return err
+		}
+		if len(ids) != 0 {
+			return fmt.Errorf("webhook %s still exists after destroy", rs.Primary.ID)
+		}
+		return nil
+	}
+}
+
+func TestUnitCmsEventNotifyPolicyWebhookListParser(t *testing.T) {
+	tests := []struct {
+		name    string
+		payload string
+		wantIds []string
+		wantErr bool
+	}{
+		{name: "valid empty", payload: `{"webhooks":[]}`, wantIds: []string{}},
+		{name: "target present", payload: `{"webhooks":[{"webhookId":"target"}]}`, wantIds: []string{"target"}},
+		{name: "null element", payload: `{"webhooks":[null]}`, wantErr: true},
+		{name: "missing id", payload: `{"webhooks":[{}]}`, wantErr: true},
+		{name: "empty id", payload: `{"webhooks":[{"webhookId":""}]}`, wantErr: true},
+		{name: "unrelated id", payload: `{"webhooks":[{"webhookId":"other"}]}`, wantErr: true},
+		{name: "malformed payload", payload: `{"webhooks":`, wantErr: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			ids, err := testAccCmsEventNotifyPolicyParseWebhooks([]byte(test.payload), []string{"target"})
+			if (err != nil) != test.wantErr {
+				t.Fatalf("error = %v, wantErr %t", err, test.wantErr)
+			}
+			if !slices.Equal(ids, test.wantIds) {
+				t.Fatalf("ids = %v, want %v", ids, test.wantIds)
+			}
+		})
+	}
+}
 
 // Test Cms EventNotifyPolicy. >>> Resource test cases, automatically generated.
 // Case resource_EventNotifyPolicy_list_test 12980
@@ -25,13 +223,17 @@ func TestAccAliCloudCmsEventNotifyPolicy_basic12980(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tfacccms%d", rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCmsEventNotifyPolicyBasicDependence12980)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCmsEventNotifyPolicyWebhookDependence12980)
+	receiverId := "${alicloud_cms_alert_webhook.default.id}"
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
 		},
-		Providers:    acctest.SDKProviders,
-		CheckDestroy: rac.CheckResourceDestroy(),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy: resource.ComposeTestCheckFunc(
+			rac.CheckResourceDestroy(),
+			testAccCheckCmsEventNotifyPolicyWebhookAbsent("alicloud_cms_alert_webhook.default"),
+		),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -73,9 +275,8 @@ func TestAccAliCloudCmsEventNotifyPolicy_basic12980(t *testing.T) {
 									},
 									"channels": []map[string]interface{}{
 										{
-											"receivers": []string{
-												"tf-test-group"},
-											"channel_type":         "DING",
+											"receivers":            []string{receiverId},
+											"channel_type":         "WEBHOOK",
 											"enabled_sub_channels": []string{},
 										},
 									},
@@ -109,6 +310,8 @@ func TestAccAliCloudCmsEventNotifyPolicy_basic12980(t *testing.T) {
 						"workspace":   acctest.CHECKSET,
 						"name":        name,
 					}),
+					testAccCheckCmsEventNotifyPolicyResponsePlanId(resourceId),
+					testAccCheckCmsEventNotifyPolicyWebhookReceiver(resourceId, "alicloud_cms_alert_webhook.default"),
 				),
 			},
 			{
@@ -116,6 +319,93 @@ func TestAccAliCloudCmsEventNotifyPolicy_basic12980(t *testing.T) {
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudCmsEventNotifyPolicy_withoutResponsePlan(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_cms_event_notify_policy.default"
+	ra := acctest.ResourceAttrInit(resourceId, map[string]string{
+		"create_time": acctest.CHECKSET,
+		"version":     acctest.CHECKSET,
+		"user_id":     acctest.CHECKSET,
+		"update_time": acctest.CHECKSET,
+	})
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeCmsEventNotifyPolicy")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfacccms%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCmsEventNotifyPolicyWebhookDependence12980)
+	receiverId := "${alicloud_cms_alert_webhook.default.id}"
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy: resource.ComposeTestCheckFunc(
+			rac.CheckResourceDestroy(),
+			testAccCheckCmsEventNotifyPolicyWebhookAbsent("alicloud_cms_alert_webhook.default"),
+		),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description": "Policy without a response plan",
+					"notify_strategy": []map[string]interface{}{
+						{
+							"description":                  "Notify strategy without a response plan",
+							"ignore_restored_notification": "false",
+							"grouping_setting": []map[string]interface{}{
+								{
+									"grouping_keys": []string{"severity"},
+									"period_min":    "5",
+									"times":         "1",
+									"silence_sec":   "300",
+								},
+							},
+							"routes": []map[string]interface{}{
+								{
+									"effect_time_range": []map[string]interface{}{
+										{
+											"time_zone":            "Asia/Shanghai",
+											"start_time_in_minute": "0",
+											"end_time_in_minute":   "1439",
+											"day_in_week":          []string{"1", "2", "3", "4", "5"},
+										},
+									},
+									"channels": []map[string]interface{}{
+										{
+											"receivers":            []string{receiverId},
+											"channel_type":         "WEBHOOK",
+											"enabled_sub_channels": []string{},
+										},
+									},
+								},
+							},
+						},
+					},
+					"workspace": "${alicloud_cms_workspace.default.id}",
+					"name":      name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description": "Policy without a response plan",
+						"workspace":   acctest.CHECKSET,
+						"name":        name,
+					}),
+					resource.TestCheckResourceAttr(resourceId, "response_plan_id", ""),
+					testAccCheckCmsEventNotifyPolicyWithoutResponsePlan(resourceId),
+					testAccCheckCmsEventNotifyPolicyWebhookReceiver(resourceId, "alicloud_cms_alert_webhook.default"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 		},
 	})
@@ -147,6 +437,16 @@ resource "alicloud_cms_workspace" "default" {
   sls_project    = alicloud_log_project.default.project_name
 }
 `, name)
+}
+
+func AlicloudCmsEventNotifyPolicyWebhookDependence12980(name string) string {
+	return fmt.Sprintf(`%s
+resource "alicloud_cms_alert_webhook" "default" {
+  name      = "${var.name}-receiver"
+  url       = "https://example.invalid/cms-notify-policy"
+  workspace = alicloud_cms_workspace.default.workspace_name
+}
+`, AlicloudCmsEventNotifyPolicyBasicDependence12980(name))
 }
 
 // Case resource_EventNotifyPolicy_rca_template_test 12981
