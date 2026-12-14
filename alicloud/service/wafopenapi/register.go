@@ -14,6 +14,10 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  ResourceWafv3AddressBook,
 			},
 			{
+				TypeName: "alicloud_wafv3_cloud_resource",
+				Factory:  ResourceWafv3CloudResource,
+			},
+			{
 				TypeName: "alicloud_wafv3_defense_resource_group",
 				Factory:  ResourceWafv3DefenseResourceGroup,
 			},
@@ -38,6 +42,10 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_wafv3_address_books",
 				Factory:  DataSourceWafv3AddressBooks,
+			},
+			{
+				TypeName: "alicloud_wafv3_cloud_resources",
+				Factory:  DataSourceWafv3CloudResources,
 			},
 			{
 				TypeName: "alicloud_wafv3_defense_rules",
