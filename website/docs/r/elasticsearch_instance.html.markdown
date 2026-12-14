@@ -14,6 +14,8 @@ For information about Elasticsearch Instance and how to use it, see [What is Ins
 
 -> **NOTE:** Available since v1.30.0.
 
+-> **NOTE:** The instance specifications (`spec` of each node configuration) supported by an Elasticsearch instance vary by region. Before you create or update an instance, check the specifications that are supported in the target region. For more information, see [Elasticsearch node specifications](https://www.alibabacloud.com/help/es/product-overview/node-specifications). In the China (Beijing), China (Shanghai), China (Hangzhou), and China (Shenzhen) regions, when you create an instance whose data nodes use the new-generation cloud disk type, the data node `spec` must be specified as a specification family with the `.new` suffix, such as `elasticsearch.sn1ne.large.new`. The `.new` suffix marks the new-generation cloud disk specification families.
+
 ## Example Usage
 
 Basic Usage
@@ -206,7 +208,7 @@ The data_node_configuration supports the following:
   - cloud_ssd: SSD cloud disk
   - cloud_efficiency: Ultra cloud disk.
 * `performance_level` - (Optional, Computed, String, Available since v1.267.0) Performance level of ESSD cloud disks. This parameter is required when diskType is set to `cloud_essd`. Supported values: PL1, PL2, PL3.
-* `spec` - (Required, String, Available since v1.267.0) Node specification. For more information about specifications, see [Product Specifications](https://help.aliyun.com/document_detail/271718.html).
+* `spec` - (Required, String, Available since v1.267.0) Node specification. The specifications supported vary by region. In the China (Beijing), China (Shanghai), China (Hangzhou), and China (Shenzhen) regions, data nodes that use the new-generation cloud disk type require a specification family with the `.new` suffix, such as `elasticsearch.sn1ne.large.new`. The `.new` suffix marks the new-generation cloud disk specification families. For more information, see [Elasticsearch node specifications](https://help.aliyun.com/zh/es/product-overview/node-specifications).
 
 ---
 
