@@ -53,7 +53,7 @@ variable "name" {
 }
 
 variable "instance_type" {
-  default = "ecs.c6.xlarge"
+  default = "ecs.c7.xlarge"
 }
 
 data "alicloud_enhanced_nat_available_zones" "enhanced" {}
@@ -65,8 +65,9 @@ data "alicloud_zones" "default" {
 }
 
 locals {
-  # The zone must offer the master instance type and support the enhanced NAT gateway created by `new_nat_gateway`.
-  zone_id = sort(setintersection(data.alicloud_zones.default.zones[*].id, data.alicloud_enhanced_nat_available_zones.enhanced.zones[*].zone_id))[0]
+  # The zone must offer the master instance type, support cloud_essd, and support the enhanced NAT gateway created by `new_nat_gateway`.
+  matched_zone_ids = setintersection(data.alicloud_zones.default.zones[*].id, data.alicloud_enhanced_nat_available_zones.enhanced.zones[*].zone_id)
+  zone_id          = try(sort(local.matched_zone_ids)[0], null)
 }
 
 data "alicloud_resource_manager_resource_groups" "default" {
@@ -87,6 +88,13 @@ resource "alicloud_vswitch" "default" {
   vpc_id       = alicloud_vpc.default.id
   cidr_block   = "192.168.1.0/24"
   zone_id      = local.zone_id
+
+  lifecycle {
+    precondition {
+      condition     = local.zone_id != null
+      error_message = "No zone in the current region supports ${var.instance_type} with cloud_essd and the enhanced NAT gateway. Choose another instance type or region."
+    }
+  }
 }
 
 resource "alicloud_cs_kubernetes" "default" {
@@ -105,18 +113,12 @@ resource "alicloud_cs_kubernetes" "default" {
   resource_group_id              = data.alicloud_resource_manager_resource_groups.default.groups.0.id
   deletion_protection            = false
   os_type                        = "Linux"
-  platform                       = "AliyunLinux4ContainerOptimized"
-  image_id                       = "aliyun_4_x64_20G_container_optimized_alibase_20260402.vhd"
   cluster_domain                 = "cluster.local"
   proxy_mode                     = "ipvs"
   custom_san                     = "www.terraform.io"
   new_nat_gateway                = true
   slb_internet_enabled           = false
   skip_set_certificate_authority = false
-  runtime {
-    name    = "containerd"
-    version = "1.6.20"
-  }
   tags = {
     Platform = "TF"
   }

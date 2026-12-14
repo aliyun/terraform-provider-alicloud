@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [1],
+      "originalSha256": "80a9d45ec8ad9a147348d046657faa757a39d5ad1ccc9af4626d60fce219122f",
+      "ready": true,
+      "documentationOnly": "alicloud_cs_kubernetes creates an ACK dedicated (non-managed) cluster. ACK discontinued creating new dedicated clusters from 2024-08-21 (product announcement), and the standard documentation-example test account is rejected with CreationForbidden.InnerUser. The Provider cannot create this scenario in the test environment, so keep syntax validation only and do not submit a lifecycle task."
+    }
+  ]
+}
