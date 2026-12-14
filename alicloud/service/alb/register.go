@@ -112,5 +112,11 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  DataSourceZones,
 			},
 		},
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_alb_server_group_attachment",
+				Factory:  NewServerGroupAttachmentResource,
+			},
+		},
 	}
 }
