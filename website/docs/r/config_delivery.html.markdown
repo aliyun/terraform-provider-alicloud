@@ -132,8 +132,8 @@ The following arguments are supported:
   - false: The specified destination does not receive resource non-compliance events.
 * `oversized_data_oss_target_arn` - (Optional, String) The OSS ARN of the destination bucket that stores oversized data. When the delivered data exceeds the size limit of the delivery channel, Cloud Config stores the oversized data in the specified OSS bucket. The value must be in the following format: `acs:oss:{RegionId}:{accountId}:{bucketName}`. This parameter is only supported for the `SLS` and `MNS` delivery channels: the size limit is 1 MB for `SLS` and 64 KB for `MNS`. If this parameter is not specified, Cloud Config delivers only the summary information. This parameter is not the regular target of an `OSS` delivery channel; use `delivery_channel_target_arn` to specify the OSS bucket for an `OSS` delivery channel.
 * `status` - (Optional, Computed, Int) The status of the delivery channel. Valid values:
-  - 0: The delivery channel is disabled. The most recent delivery configuration is retained, but the resource data is no longer delivered.
-  - 1: The delivery channel is enabled. Default value: `1`. After a delivery channel is created, it is enabled by default and starts delivering the selected events to the destination.
+  - `0`: The delivery channel is disabled. The most recent delivery configuration is retained, but the resource data is no longer delivered.
+  - `1`: The delivery channel is enabled. Default value: `1`. After a delivery channel is created, it is enabled by default and starts delivering the selected events to the destination.
 
 ## Attributes Reference
 
