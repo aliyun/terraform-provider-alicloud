@@ -114,6 +114,9 @@ The following arguments are supported:
 * `payment_type` - (Optional, Computed, String, Available since v1.267.0) The billing method of the instance. Supported values:
   - `PayAsYouGo`: Pay-as-you-go
   - `Subscription`: Subscription
+
+  -> **NOTE:** The billing method of the instance can be converted in both directions between `PayAsYouGo` and `Subscription`. When you convert the instance to `Subscription`, the `period` attribute is required.
+
 * `private_whitelist` - (Optional, Computed, Set) The list of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and modifies the default group's whitelist.
 * `protocol` - (Optional, Computed, String, Available since v1.101.0) The access protocol. Supported protocols: HTTP and HTTPS. Valid values: `HTTP`, `HTTPS`.
 
@@ -157,7 +160,7 @@ The following arguments are supported:
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `instance_charge_type` - (Optional, Deprecated since v1.261.0, String) Valid values are `PrePaid`, `PostPaid`. Default to `PostPaid`. From version 1.69.0, the Elasticsearch cluster allows you to update your `instance_charge_ype` from `PostPaid` to `PrePaid`, the following attributes are required: `period`. Use `payment_type` instead with values `PayAsYouGo` or `Subscription`.
+* `instance_charge_type` - (Optional, Deprecated since v1.262.0, String) Valid values are `PrePaid`, `PostPaid`. Default to `PostPaid`. From version 1.69.0, the Elasticsearch cluster allows you to update your `instance_charge_type` between `PostPaid` and `PrePaid` in both directions. When you convert the instance to `PrePaid`, the following attribute is required: `period`. Use `payment_type` instead with values `PayAsYouGo` or `Subscription`.
 * `client_node_spec` - (Optional, Deprecated since v1.261.0, String) The client node spec. If specified, client node will be created.
 * `client_node_amount` - (Optional, Deprecated since v1.261.0, Int) The Elasticsearch cluster's client node quantity, between 2 and 25.
 * `master_node_spec` - (Optional, Deprecated since v1.261.0, String) The dedicated master node spec. If specified, dedicated master node will be created.
