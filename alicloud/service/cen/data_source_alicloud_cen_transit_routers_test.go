@@ -93,6 +93,7 @@ func TestAccAlicloudCenTransitRoutersDataSource(t *testing.T) {
 			"transit_routers.0.transit_router_description": "desd",
 			"transit_routers.0.ali_uid":                    acctest.CHECKSET,
 			"transit_routers.0.status":                     acctest.CHECKSET,
+			"transit_routers.0.region_id":                  acctest.CHECKSET,
 			"transit_routers.0.type":                       acctest.CHECKSET,
 			"transit_routers.0.xgw_vip":                    "",
 			"transit_routers.0.transit_router_name":        acctest.CHECKSET,

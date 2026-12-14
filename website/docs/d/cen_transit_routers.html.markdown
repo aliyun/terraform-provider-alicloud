@@ -21,7 +21,7 @@ data "alicloud_cen_transit_routers" "default" {
 }
 
 output "first_transit_routers_type" {
-  value = data.alicloud_cen_transit_routers.default.transit_routers.0.type
+  value = try(data.alicloud_cen_transit_routers.default.transit_routers[0].type, null)
 }
 ```
 
@@ -56,6 +56,7 @@ The transit_routers supports the following attributes:
 * `transit_router_name` - (String) The name of the transit router.
 * `transit_router_description` - (String) The description of the transit router.
 * `status` - (String) The status of the transit router attachment.
+* `region_id` - (String, Available since v2.7.0) The ID of the region where the transit router is deployed.
 * `type` - (String) The Type of the transit router.
 * `xgw_vip` - (String) The vip of the XGW.
 * `id` - (String) The ID of the resource, It is formatted to `<cen_id>:<transit_router_id>`.
