@@ -14,7 +14,8 @@ func TestAccAliCloudECSInvocationsDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
 	idsConf := dataSourceTestAccConfig{
 		existConfig: testAccCheckAlicloudEcsInvocationsDataSourceName(rand, map[string]string{
-			"ids": `["${alicloud_ecs_invocation.default.id}"]`,
+			"ids":              `["${alicloud_ecs_invocation.default.id}"]`,
+			"content_encoding": `"PlainText"`,
 		}),
 		fakeConfig: testAccCheckAlicloudEcsInvocationsDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_ecs_invocation.default.id}_fake"]`,
@@ -77,7 +78,7 @@ func TestAccAliCloudECSInvocationsDataSource(t *testing.T) {
 			"invocations.0.invoke_instances.0.instance_id":            CHECKSET,
 			"invocations.0.invoke_instances.0.invocation_status":      CHECKSET,
 			"invocations.0.invoke_instances.0.repeats":                CHECKSET,
-			"invocations.0.invoke_instances.0.output":                 "",
+			"invocations.0.invoke_instances.0.output":                 CHECKSET,
 			"invocations.0.invoke_instances.0.dropped":                CHECKSET,
 			"invocations.0.invoke_instances.0.stop_time":              "",
 			"invocations.0.invoke_instances.0.exit_code":              CHECKSET,
@@ -165,7 +166,7 @@ variable "name" {
 
 	resource "alicloud_ecs_command" "default" {
   		name            = var.name
-  		command_content = "bHMK"
+  		command_content = "ZWNobyBoZWxsbw=="
   		description     = "For Terraform Test"
   		type            = "RunShellScript"
   		working_dir     = "/root"
