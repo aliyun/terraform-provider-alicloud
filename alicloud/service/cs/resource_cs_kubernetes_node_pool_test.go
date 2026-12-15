@@ -41,6 +41,7 @@ func TestAccAliCloudCSKubernetesNodePool_basic(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"depends_on":  []string{"alicloud_cs_kubernetes_addon.nlc", "alicloud_cs_kubernetes_addon.npd"},
 					"name":        name,
 					"cluster_id":  "${local.cluster_id}",
 					"vswitch_ids": []string{"${local.vswitch_id}"},
@@ -234,6 +235,7 @@ func TestAccAliCloudCSKubernetesNodePoolWithNodeCount_basic(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"depends_on":            []string{"alicloud_cs_kubernetes_addon.nlc", "alicloud_cs_kubernetes_addon.npd"},
 					"name":                  name,
 					"cluster_id":            "${local.cluster_id}",
 					"vswitch_ids":           []string{"${local.vswitch_id}"},
@@ -964,6 +966,7 @@ func TestAccAliCloudCSKubernetesNodePool_DeploymentSet(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"depends_on":            []string{"alicloud_cs_kubernetes_addon.nlc", "alicloud_cs_kubernetes_addon.npd"},
 					"name":                  name,
 					"cluster_id":            "${local.cluster_id}",
 					"vswitch_ids":           []string{"${local.vswitch_id}"},
@@ -1268,6 +1271,15 @@ data "alicloud_instance_types" "default" {
     system_disk_category       = "cloud_efficiency"
     eni_amount           = 2
     sorted_by            = "Price"
+    # An unpinned price-sorted read can return a different cheapest family on
+    # the refresh read than on the apply read (observed c5.large <-> n1.medium),
+    # producing spurious instance_types plan diffs; pin the family so the
+    # selection stays stable. ecs.c5 has a single in-stock type in zones.0
+    # (cn-hangzhou-b) with these filters and it hit OperationDenied.NoStock on
+    # node pool creation, which also leaves fewer than the two types the basic
+    # test selects; ecs.sn1ne keeps five in-stock sizes in the same zone with
+    # the same filters, so the selection stays available with headroom.
+    instance_type_family      = "ecs.sn1ne"
 }
 
 resource "alicloud_vpc" "default" {
@@ -1300,6 +1312,24 @@ resource "alicloud_cs_managed_kubernetes" "default" {
   service_cidr         = cidrsubnet("172.16.0.0/16", 4, 7)
   slb_internet_enabled = true
   is_enterprise_security_group = true
+}
+# Node pool management requires both add-ons: a management block is validated
+# against node-lifecycle-controller at v2.3.13-b581b592 or later and
+# ack-node-problem-detector at 1.2.41 or later, so both are pinned to their
+# minimum supported versions. They only install on the cluster this fixture
+# creates; the count guard keeps a shared resident cluster untouched.
+resource "alicloud_cs_kubernetes_addon" "nlc" {
+  count      = length(data.alicloud_cs_managed_kubernetes_clusters.default.ids) > 0 ? 0 : 1
+  cluster_id = local.cluster_id
+  name       = "node-lifecycle-controller"
+  version    = "v2.3.13-b581b592"
+}
+
+resource "alicloud_cs_kubernetes_addon" "npd" {
+  count      = length(data.alicloud_cs_managed_kubernetes_clusters.default.ids) > 0 ? 0 : 1
+  cluster_id = local.cluster_id
+  name       = "ack-node-problem-detector"
+  version    = "1.2.41"
 }
 
 locals {
@@ -1334,7 +1364,14 @@ data "alicloud_instance_types" "cloud_essd" {
   availability_zone    = local.vsw1_zone
   kubernetes_node_role = "Worker"
   system_disk_category = "cloud_essd"
-  instance_type_family = "ecs.c7"
+  # ecs.c7 holds only two in-stock sizes in zones.0 (cn-hangzhou-b) with these
+  # filters and the live count oscillates around the three types basic5172 and
+  # basic5172_twin select via .0/.1/.2: the twin failed plan rendering on
+  # instance_types.2 (list of 2 elements) while basic5172 passed the same
+  # reference minutes later in the same ACC run. ecs.c8a keeps all ten catalog
+  # sizes in-stock in the same zone with the same filters (smallest is
+  # 2 vCPU / 4 GiB), restoring the three-type selection with headroom.
+  instance_type_family = "ecs.c8a"
   sorted_by            = "Price"
 }
 
@@ -1389,6 +1426,24 @@ resource "alicloud_cs_managed_kubernetes" "default" {
   service_cidr         = cidrsubnet("192.168.0.0/16", 4, 7)
   slb_internet_enabled = true
   is_enterprise_security_group = true
+}
+# Node pool management requires both add-ons: a management block is validated
+# against node-lifecycle-controller at v2.3.13-b581b592 or later and
+# ack-node-problem-detector at 1.2.41 or later, so both are pinned to their
+# minimum supported versions. They only install on the cluster this fixture
+# creates; the count guard keeps a shared resident cluster untouched.
+resource "alicloud_cs_kubernetes_addon" "nlc" {
+  count      = length(data.alicloud_cs_managed_kubernetes_clusters.default.ids) > 0 ? 0 : 1
+  cluster_id = local.cluster_id
+  name       = "node-lifecycle-controller"
+  version    = "v2.3.13-b581b592"
+}
+
+resource "alicloud_cs_kubernetes_addon" "npd" {
+  count      = length(data.alicloud_cs_managed_kubernetes_clusters.default.ids) > 0 ? 0 : 1
+  cluster_id = local.cluster_id
+  name       = "ack-node-problem-detector"
+  version    = "1.2.41"
 }
 
 resource "alicloud_ecs_auto_snapshot_policy" "defaultrt8z7K" {
@@ -1662,6 +1717,15 @@ data "alicloud_instance_types" "default" {
     system_disk_category       = "cloud_efficiency"
     eni_amount           = 2
     sorted_by            = "Price"
+    # An unpinned price-sorted read can return a different cheapest family on
+    # the refresh read than on the apply read (observed c5.large <-> n1.medium),
+    # producing spurious instance_types plan diffs; pin the family so the
+    # selection stays stable. ecs.c5 has a single in-stock type in zones.0
+    # (cn-hangzhou-b) with these filters and it hit OperationDenied.NoStock on
+    # node pool creation, which also leaves fewer than the two types the basic
+    # test selects; ecs.sn1ne keeps five in-stock sizes in the same zone with
+    # the same filters, so the selection stays available with headroom.
+    instance_type_family      = "ecs.sn1ne"
 }
 
 resource "alicloud_vpc" "default" {
@@ -1712,6 +1776,24 @@ resource "alicloud_cs_managed_kubernetes" "default" {
   is_enterprise_security_group = true
   slb_internet_enabled = true
 }
+# Node pool management requires both add-ons: a management block is validated
+# against node-lifecycle-controller at v2.3.13-b581b592 or later and
+# ack-node-problem-detector at 1.2.41 or later, so both are pinned to their
+# minimum supported versions. They only install on the cluster this fixture
+# creates; the count guard keeps a shared resident cluster untouched.
+resource "alicloud_cs_kubernetes_addon" "nlc" {
+  count      = length(data.alicloud_cs_managed_kubernetes_clusters.default.ids) > 0 ? 0 : 1
+  cluster_id = local.cluster_id
+  name       = "node-lifecycle-controller"
+  version    = "v2.3.13-b581b592"
+}
+
+resource "alicloud_cs_kubernetes_addon" "npd" {
+  count      = length(data.alicloud_cs_managed_kubernetes_clusters.default.ids) > 0 ? 0 : 1
+  cluster_id = local.cluster_id
+  name       = "ack-node-problem-detector"
+  version    = "1.2.41"
+}
 
 locals {
   vswitch_id = alicloud_vswitch.vswitch.id
@@ -1740,6 +1822,15 @@ data "alicloud_instance_types" "default" {
     system_disk_category       = "cloud_efficiency"
     eni_amount           = 2
     sorted_by            = "Price"
+    # An unpinned price-sorted read can return a different cheapest family on
+    # the refresh read than on the apply read (observed c5.large <-> n1.medium),
+    # producing spurious instance_types plan diffs; pin the family so the
+    # selection stays stable. ecs.c5 has a single in-stock type in zones.0
+    # (cn-hangzhou-b) with these filters and it hit OperationDenied.NoStock on
+    # node pool creation, which also leaves fewer than the two types the basic
+    # test selects; ecs.sn1ne keeps five in-stock sizes in the same zone with
+    # the same filters, so the selection stays available with headroom.
+    instance_type_family      = "ecs.sn1ne"
 }
 
 resource "alicloud_vpc" "default" {
@@ -1779,6 +1870,24 @@ resource "alicloud_cs_managed_kubernetes" "default" {
  service_cidr         = cidrsubnet("192.168.0.0/16", 4, 7)
  slb_internet_enabled = true
  is_enterprise_security_group = true
+}
+# Node pool management requires both add-ons: a management block is validated
+# against node-lifecycle-controller at v2.3.13-b581b592 or later and
+# ack-node-problem-detector at 1.2.41 or later, so both are pinned to their
+# minimum supported versions. They only install on the cluster this fixture
+# creates; the count guard keeps a shared resident cluster untouched.
+resource "alicloud_cs_kubernetes_addon" "nlc" {
+  count      = length(data.alicloud_cs_managed_kubernetes_clusters.default.ids) > 0 ? 0 : 1
+  cluster_id = local.cluster_id
+  name       = "node-lifecycle-controller"
+  version    = "v2.3.13-b581b592"
+}
+
+resource "alicloud_cs_kubernetes_addon" "npd" {
+  count      = length(data.alicloud_cs_managed_kubernetes_clusters.default.ids) > 0 ? 0 : 1
+  cluster_id = local.cluster_id
+  name       = "ack-node-problem-detector"
+  version    = "1.2.41"
 }
 
 locals {
@@ -1964,6 +2073,10 @@ func TestAccAliCloudAckNodepool_basic5288(t *testing.T) {
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
+			// The pool is created as a spot pool: the API rejects changing
+			// spot_strategy between spot and NoSpot on an existing pool, so the
+			// later steps only switch between spot modes (SpotWithPriceLimit and
+			// SpotAsPriceGo), mirroring basic5288_twin.
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"node_pool_name": name,
@@ -1974,6 +2087,7 @@ func TestAccAliCloudAckNodepool_basic5288(t *testing.T) {
 						"${data.alicloud_instance_types.cloud_essd.instance_types.0.id}", "${data.alicloud_instance_types.cloud_essd.instance_types.1.id}"},
 					"system_disk_category": "cloud_essd",
 					"system_disk_size":     "120",
+					"spot_strategy":        "SpotAsPriceGo",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -1983,6 +2097,7 @@ func TestAccAliCloudAckNodepool_basic5288(t *testing.T) {
 						"instance_types.#":     "2",
 						"system_disk_category": "cloud_essd",
 						"system_disk_size":     "120",
+						"spot_strategy":        "SpotAsPriceGo",
 					}),
 				),
 			},
@@ -2109,22 +2224,6 @@ func TestAccAliCloudAckNodepool_basic5288(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"on_demand_base_capacity":                  "1",
-					"on_demand_percentage_above_base_capacity": "20",
-					"compensate_with_on_demand":                "true",
-					"spot_instance_pools":                      "2",
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"on_demand_base_capacity":                  "1",
-						"on_demand_percentage_above_base_capacity": "20",
-						"compensate_with_on_demand":                "true",
-						"spot_instance_pools":                      "2",
-					}),
-				),
-			},
-			{
-				Config: testAccConfig(map[string]interface{}{
 					"spot_strategy": "SpotWithPriceLimit",
 					"spot_price_limit": []map[string]interface{}{
 						{
@@ -2141,6 +2240,24 @@ func TestAccAliCloudAckNodepool_basic5288(t *testing.T) {
 					testAccCheck(map[string]string{
 						"spot_strategy":      "SpotWithPriceLimit",
 						"spot_price_limit.#": "2",
+					}),
+				),
+			},
+			// compensate_with_on_demand is only accepted for spot node pools, so
+			// the on-demand capacity step runs after spot_strategy is set.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"on_demand_base_capacity":                  "1",
+					"on_demand_percentage_above_base_capacity": "20",
+					"compensate_with_on_demand":                "true",
+					"spot_instance_pools":                      "2",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"on_demand_base_capacity":                  "1",
+						"on_demand_percentage_above_base_capacity": "20",
+						"compensate_with_on_demand":                "true",
+						"spot_instance_pools":                      "2",
 					}),
 				),
 			},
@@ -4691,6 +4808,7 @@ func TestAccAliCloudAckNodepool_basic5288_twin(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"depends_on":           []string{"alicloud_cs_kubernetes_addon.nlc", "alicloud_cs_kubernetes_addon.npd"},
 					"node_pool_name":       name,
 					"cluster_id":           "${local.cluster_id}",
 					"instance_charge_type": "PostPaid",
@@ -4818,6 +4936,7 @@ func TestAccAliCloudAckNodepool_basic5291_twin(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"depends_on":           []string{"alicloud_cs_kubernetes_addon.nlc", "alicloud_cs_kubernetes_addon.npd"},
 					"node_pool_name":       name,
 					"cluster_id":           "${local.cluster_id}",
 					"instance_charge_type": "PostPaid",
@@ -4976,6 +5095,7 @@ func TestAccAliCloudAckNodepool_basic5266_twin(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"depends_on":           []string{"alicloud_cs_kubernetes_addon.nlc", "alicloud_cs_kubernetes_addon.npd"},
 					"node_pool_name":       name,
 					"cluster_id":           "${local.cluster_id}",
 					"instance_charge_type": "PrePaid",
@@ -5098,6 +5218,7 @@ func TestAccAliCloudAckNodepool_basic5172_twin(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"depends_on":           []string{"alicloud_cs_kubernetes_addon.nlc", "alicloud_cs_kubernetes_addon.npd"},
 					"node_pool_name":       name,
 					"cluster_id":           "${local.cluster_id}",
 					"resource_group_id":    "${data.alicloud_resource_manager_resource_groups.default.ids.0}",
@@ -5416,6 +5537,7 @@ func TestAccAliCloudAckNodepool_basic5291(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"depends_on":           []string{"alicloud_cs_kubernetes_addon.nlc", "alicloud_cs_kubernetes_addon.npd"},
 					"node_pool_name":       name,
 					"cluster_id":           "${local.cluster_id}",
 					"instance_charge_type": "PostPaid",
@@ -5749,6 +5871,7 @@ func TestAccAliCloudAckNodepool_basic11802(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"depends_on":                    []string{"alicloud_cs_kubernetes_addon.nlc", "alicloud_cs_kubernetes_addon.npd"},
 					"instance_charge_type":          "PostPaid",
 					"runtime_name":                  "containerd",
 					"image_type":                    "AliyunLinux3ContainerOptimized",
@@ -6214,6 +6337,21 @@ resource "alicloud_cs_managed_kubernetes" "defaultC02XDz" {
   new_nat_gateway     = false
   is_enterprise_security_group = true
 }
+# Node pool management requires both add-ons: a management block is validated
+# against node-lifecycle-controller at v2.3.13-b581b592 or later and
+# ack-node-problem-detector at 1.2.41 or later, so both are pinned to their
+# minimum supported versions here.
+resource "alicloud_cs_kubernetes_addon" "nlc" {
+  cluster_id = alicloud_cs_managed_kubernetes.defaultC02XDz.id
+  name       = "node-lifecycle-controller"
+  version    = "v2.3.13-b581b592"
+}
+
+resource "alicloud_cs_kubernetes_addon" "npd" {
+  cluster_id = alicloud_cs_managed_kubernetes.defaultC02XDz.id
+  name       = "ack-node-problem-detector"
+  version    = "1.2.41"
+}
 
 
 `, name)
@@ -6242,6 +6380,7 @@ func TestAccAliCloudAckNodepool_basic10193(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"depends_on":                    []string{"alicloud_cs_kubernetes_addon.nlc", "alicloud_cs_kubernetes_addon.npd"},
 					"instance_charge_type":          "PostPaid",
 					"runtime_name":                  "containerd",
 					"image_type":                    "AliyunLinux3ContainerOptimized",
@@ -6754,6 +6893,21 @@ resource "alicloud_cs_managed_kubernetes" "defaultC02XDz" {
   deletion_protection  = false
   is_enterprise_security_group = true
 }
+# Node pool management requires both add-ons: a management block is validated
+# against node-lifecycle-controller at v2.3.13-b581b592 or later and
+# ack-node-problem-detector at 1.2.41 or later, so both are pinned to their
+# minimum supported versions here.
+resource "alicloud_cs_kubernetes_addon" "nlc" {
+  cluster_id = alicloud_cs_managed_kubernetes.defaultC02XDz.id
+  name       = "node-lifecycle-controller"
+  version    = "v2.3.13-b581b592"
+}
+
+resource "alicloud_cs_kubernetes_addon" "npd" {
+  cluster_id = alicloud_cs_managed_kubernetes.defaultC02XDz.id
+  name       = "ack-node-problem-detector"
+  version    = "1.2.41"
+}
 
 
 `, name)
@@ -6785,6 +6939,10 @@ resource "alicloud_cs_kubernetes_node_pool" "default" {
   node_pool_name = "%s"
   cluster_id     = alicloud_cs_managed_kubernetes.defaultC02XDz.id
   vswitch_ids    = ["${alicloud_vswitch.defaultziRRat.id}", "${alicloud_vswitch.defaultT8D8ss.id}", "${alicloud_vswitch.defaultFsk7cj.id}"]
+
+  # The server-side management validation rejects node pool creation until
+  # the fixture's add-ons are installed, so order the node pool after them.
+  depends_on = [alicloud_cs_kubernetes_addon.nlc, alicloud_cs_kubernetes_addon.npd]
 
   auto_mode {
     enabled = true
@@ -7159,6 +7317,21 @@ resource "alicloud_cs_managed_kubernetes" "defaultC02XDz" {
   is_enterprise_security_group = true
   control_plane_log_components = ["apiserver","kcm","ccm"]
 }
+# Auto-mode node pools are managed server-side, so the same add-on contract
+# applies: node-lifecycle-controller at v2.3.13-b581b592 or later and
+# ack-node-problem-detector at 1.2.41 or later, both pinned to their minimum
+# supported versions here.
+resource "alicloud_cs_kubernetes_addon" "nlc" {
+  cluster_id = alicloud_cs_managed_kubernetes.defaultC02XDz.id
+  name       = "node-lifecycle-controller"
+  version    = "v2.3.13-b581b592"
+}
+
+resource "alicloud_cs_kubernetes_addon" "npd" {
+  cluster_id = alicloud_cs_managed_kubernetes.defaultC02XDz.id
+  name       = "ack-node-problem-detector"
+  version    = "1.2.41"
+}
 
 
 `, name)
@@ -7187,6 +7360,7 @@ func TestAccAliCloudAckNodepool_basic11832(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"depends_on":                    []string{"alicloud_cs_kubernetes_addon.nlc", "alicloud_cs_kubernetes_addon.npd"},
 					"instance_charge_type":          "PostPaid",
 					"runtime_name":                  "containerd",
 					"image_type":                    "AliyunLinux3ContainerOptimized",
@@ -7696,6 +7870,21 @@ resource "alicloud_cs_managed_kubernetes" "defaultC02XDz" {
   pod_cidr        = var.container_cidr
   deletion_protection = false
   is_enterprise_security_group = true
+}
+# Node pool management requires both add-ons: a management block is validated
+# against node-lifecycle-controller at v2.3.13-b581b592 or later and
+# ack-node-problem-detector at 1.2.41 or later, so both are pinned to their
+# minimum supported versions here.
+resource "alicloud_cs_kubernetes_addon" "nlc" {
+  cluster_id = alicloud_cs_managed_kubernetes.defaultC02XDz.id
+  name       = "node-lifecycle-controller"
+  version    = "v2.3.13-b581b592"
+}
+
+resource "alicloud_cs_kubernetes_addon" "npd" {
+  cluster_id = alicloud_cs_managed_kubernetes.defaultC02XDz.id
+  name       = "ack-node-problem-detector"
+  version    = "1.2.41"
 }
 
 
@@ -8628,7 +8817,8 @@ func TestAccAliCloudCSKubernetesNodePool_collectionOrder(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"vswitch_ids.#": "2",
+						"vswitch_ids.#":        "2",
+						"system_disk_category": "cloud_essd",
 					}),
 				),
 			},
@@ -8644,8 +8834,303 @@ func TestAccAliCloudCSKubernetesNodePool_collectionOrder(t *testing.T) {
 				// Apply the reordered config and verify convergence (empty plan)
 				Config: testAccConfig(map[string]interface{}{}),
 				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{}),
+					// The pool is created with an ESSD system disk, so the checks
+					// override the shared cloud_efficiency default the same way the
+					// other ESSD tests in this file do.
+					testAccCheck(map[string]string{
+						"system_disk_category": "cloud_essd",
+					}),
 				),
+			},
+		},
+	})
+}
+
+func resourceCSNodePoolConfigDependence_FullCoverage(name string) string {
+	return fmt.Sprintf(`%s
+
+resource "alicloud_security_group" "default" {
+  security_group_name = var.name
+  vpc_id              = alicloud_vpc.default.id
+}
+
+// The KMS keys come from the account-level data source (the 11802/BYOK
+// pattern) instead of managed alicloud_kms_key resources: ACK turns on
+// deletion protection for any key referenced by a node pool, which both
+// diverges from a managed key's own deletion_protection setting on
+// refresh and blocks the post-test destroy with 403. The account-level
+// data source only needs ids.0, so the same test works on pool accounts
+// with a single user key. The disk encryption attributes are exercised
+// through the unset->set direction (step 1 creates plain disks, step 2
+// adds encryption plus the KMS key): a real key switch is impossible
+// with data-source keys, and REMOVEKEY cannot clear the server-side
+// value (the update guard only sends set values).
+data "alicloud_kms_keys" "default" {
+  status  = "Enabled"
+  filters = "[{\"Key\":\"CreatorType\", \"Values\":[\"User\"]}]"
+}
+
+resource "alicloud_kms_ciphertext" "default" {
+  key_id    = "${data.alicloud_kms_keys.default.ids.0}"
+  plaintext = "YourPassword1234!"
+  encryption_context = {
+    "name" = "kms-ctx"
+  }
+}
+
+resource "alicloud_kms_ciphertext" "update" {
+  key_id    = "${data.alicloud_kms_keys.default.ids.0}"
+  plaintext = "YourPassword1234!update"
+  encryption_context = {
+    "name" = "kms-ctx-update"
+  }
+}
+`, resourceCSNodePoolConfigDependence(name))
+}
+
+// fullParams: must-set coverage for type, update_nodes, kms_encrypted_password
+// and kms_encryption_context in the applied steps, plus the ForceNew or
+// edge-only blocks (eflo_node_group, auto_mode, instance_metadata_options,
+// security_group_ids) in a final plan-only step.
+func TestAccAliCloudAckNodepool_fullParams(t *testing.T) {
+	var v map[string]interface{}
+
+	resourceId := "alicloud_cs_kubernetes_node_pool.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap11802)
+
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeAckNodepool")
+
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testAccNodePool-%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceCSNodePoolConfigDependence_FullCoverage)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"node_pool_name":         name,
+					"cluster_id":             "${local.cluster_id}",
+					"vswitch_ids":            []string{"${local.vswitch_id}"},
+					"instance_types":         []string{"${data.alicloud_instance_types.default.instance_types.0.id}"},
+					"desired_size":           "0",
+					"system_disk_category":   "cloud_efficiency",
+					"system_disk_size":       "40",
+					"type":                   "ess",
+					"update_nodes":           "false",
+					"kms_encrypted_password": "${alicloud_kms_ciphertext.default.ciphertext_blob}",
+					"kms_encryption_context": map[string]string{"name": "kms-ctx"},
+					"data_disks": []map[string]string{
+						{
+							"size":     "100",
+							"category": "cloud_efficiency",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"node_pool_name":        name,
+						"cluster_id":            acctest.CHECKSET,
+						"vswitch_ids.#":         "1",
+						"instance_types.#":      "1",
+						"desired_size":          "0",
+						"system_disk_category":  "cloud_efficiency",
+						"system_disk_size":      "40",
+						"type":                  acctest.CHECKSET,
+						"data_disks.#":          "1",
+						"data_disks.0.size":     "100",
+						"data_disks.0.category": "cloud_efficiency",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"type":                          acctest.REMOVEKEY,
+					"kms_encrypted_password":        "${alicloud_kms_ciphertext.update.ciphertext_blob}",
+					"kms_encryption_context":        map[string]string{"name": "kms-ctx-update"},
+					"system_disk_encrypted":         "true",
+					"system_disk_kms_key":           "${data.alicloud_kms_keys.default.ids.0}",
+					"system_disk_encrypt_algorithm": "aes-256",
+					"image_type":                    "AliyunLinux3ContainerOptimized",
+					"image_id":                      "aliyun_3_x64_20G_container_optimized_alibase_20251215.vhd",
+					"data_disks": []map[string]string{
+						{
+							"size":        "100",
+							"category":    "cloud_efficiency",
+							"device":      "/dev/xvdc",
+							"encrypted":   "true",
+							"kms_key_id":  "${data.alicloud_kms_keys.default.ids.0}",
+							"auto_format": "true",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"image_type":                    "AliyunLinux3ContainerOptimized",
+						"image_id":                      "aliyun_3_x64_20G_container_optimized_alibase_20251215.vhd",
+						"system_disk_encrypted":         "true",
+						"system_disk_encrypt_algorithm": "aes-256",
+						"system_disk_kms_key":           acctest.CHECKSET,
+						"data_disks.#":                  "1",
+						"data_disks.0.size":             "100",
+					}),
+				),
+			},
+			{
+				// plan-only: cover the ForceNew or edge-only blocks without applying
+				// them. Must stay last: the framework keeps the step's config delta.
+				Config: testAccConfig(map[string]interface{}{
+					"eflo_node_group": []map[string]interface{}{
+						{
+							"cluster_id": "${local.cluster_id}",
+							"group_id":   name,
+						},
+					},
+					"auto_mode": []map[string]interface{}{
+						{
+							"enabled": "true",
+						},
+					},
+					"instance_metadata_options": []map[string]interface{}{
+						{
+							"http_tokens": "optional",
+						},
+					},
+					"security_group_ids": []string{
+						"${alicloud_security_group.default.id}"},
+					"rolling_policy": []map[string]interface{}{
+						{
+							"node_names": []string{
+								"i-bp17example"},
+						},
+					},
+					"kubelet_configuration": []map[string]interface{}{
+						{
+							"server_tls_bootstrap": "true",
+						},
+					},
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+			},
+		},
+	})
+}
+
+// instancePatterns: modify coverage for all instance_patterns children by
+// replacing the create-time pattern with a changed one at update time.
+func TestAccAliCloudAckNodepool_instancePatterns(t *testing.T) {
+	var v map[string]interface{}
+
+	resourceId := "alicloud_cs_kubernetes_node_pool.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap11802)
+
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeAckNodepool")
+
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfaccack%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAckNodepoolBasicDependence11802)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"node_pool_name": name,
+					"cluster_id":     "${alicloud_cs_managed_kubernetes.defaultC02XDz.id}",
+					"vswitch_ids": []string{
+						"${alicloud_vswitch.defaultziRRat.id}", "${alicloud_vswitch.defaultT8D8ss.id}", "${alicloud_vswitch.defaultFsk7cj.id}"},
+					"desired_size":   "0",
+					"instance_types": []string{},
+					"system_disk_categories": []string{
+						"cloud_essd", "cloud_auto"},
+					"password": "Zsyh1234!",
+					"scaling_config": []map[string]interface{}{
+						{
+							"enable":   "false",
+							"type":     "cpu",
+							"max_size": "10",
+							"min_size": "1",
+						},
+					},
+					"instance_patterns": []map[string]interface{}{
+						{
+							"instance_family_level": "EnterpriseLevel",
+							"excluded_instance_types": []string{
+								"ecs.c6.*"},
+							"min_cpu_cores":   "4",
+							"max_cpu_cores":   "8",
+							"min_memory_size": "8",
+							"max_memory_size": "16",
+							"instance_categories": []string{
+								"General-purpose"},
+							"cpu_architectures": []string{
+								"X86"},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"node_pool_name":      name,
+						"cluster_id":          acctest.CHECKSET,
+						"vswitch_ids.#":       "3",
+						"desired_size":        "0",
+						"instance_types.#":    "0",
+						"password":            "Zsyh1234!",
+						"instance_patterns.#": "1",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"instance_patterns": []map[string]interface{}{
+						{
+							"instance_family_level": "EntryLevel",
+							"excluded_instance_types": []string{
+								"ecs.c6.*", "ecs.g6.large", "ecs.g6.xlarge"},
+							"min_cpu_cores":   "2",
+							"max_cpu_cores":   "4",
+							"min_memory_size": "4",
+							"max_memory_size": "8",
+							"instance_categories": []string{
+								"General-purpose", "Compute-optimized"},
+							"cpu_architectures": []string{
+								"X86", "ARM"},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"instance_types.#":    "0",
+						"instance_patterns.#": "1",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"eflo_node_group", "password", "rolling_policy", "update_nodes", "desired_size", "kubelet_configuration", "management", "on_demand_base_capacity", "on_demand_percentage_above_base_capacity", "rolling_policy.node_names", "kubelet_configuration.server_tls_bootstrap"},
 			},
 		},
 	})
