@@ -7,6 +7,9 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -86,27 +89,27 @@ func resourceAlicloudDBConnectionCreate(d *schema.ResourceData, meta interface{}
 	err = retry.Retry(8*time.Minute, func() *retry.RetryError {
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			if IsExpectedErrors(err, OperationDeniedDBStatus) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, errs.OperationDeniedDBStatus) || helper.NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_db_connection", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_db_connection", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprintf("%s%s%v", instanceId, COLON_SEPARATED, request["ConnectionStringPrefix"]))
 
 	if err := rdsService.WaitForDBConnection(d.Id(), Available, DefaultTimeoutMedium); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	// wait instance running after allocating
 	if err := rdsService.WaitForDBInstance(instanceId, Running, DefaultTimeoutMedium); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	return resourceAlicloudDBConnectionRead(d, meta)
@@ -123,15 +126,15 @@ func resourceAlicloudDBConnectionRead(d *schema.ResourceData, meta interface{}) 
 	object, err := rdsService.DescribeDBConnection(d.Id())
 
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("instance_id", parts[0])
 	d.Set("connection_prefix", parts[1])
@@ -153,9 +156,9 @@ func resourceAlicloudDBConnectionUpdate(d *schema.ResourceData, meta interface{}
 		d.SetId(submatch[1])
 	}
 
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if d.HasChange("port") || d.HasChange("babelfish_port") {
@@ -167,7 +170,7 @@ func resourceAlicloudDBConnectionUpdate(d *schema.ResourceData, meta interface{}
 		}
 		object, err := rdsService.DescribeDBConnection(d.Id())
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		request["CurrentConnectionString"] = object["ConnectionString"]
 		request["ConnectionStringPrefix"] = parts[1]
@@ -178,20 +181,20 @@ func resourceAlicloudDBConnectionUpdate(d *schema.ResourceData, meta interface{}
 		if err := retry.Retry(8*time.Minute, func() *retry.RetryError {
 			response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if IsExpectedErrors(err, OperationDeniedDBStatus) || NeedRetry(err) {
+				if errs.IsExpectedErrors(err, errs.OperationDeniedDBStatus) || helper.NeedRetry(err) {
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			return nil
 		}); err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
 		// wait instance running after modifying
 		if err := rdsService.WaitForDBInstance(request["DBInstanceId"].(string), Running, DefaultTimeoutMedium); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	return resourceAlicloudDBConnectionRead(d, meta)
@@ -217,25 +220,25 @@ func resourceAlicloudDBConnectionDelete(d *schema.ResourceData, meta interface{}
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		object, err := rdsService.DescribeDBConnection(d.Id())
 		if err != nil {
-			return retry.NonRetryableError(WrapError(err))
+			return retry.NonRetryableError(errs.WrapError(err))
 		}
 		request["CurrentConnectionString"] = object["ConnectionString"]
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"OperationDenied.DBInstanceStatus"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"OperationDenied.DBInstanceStatus"}) || helper.NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 
 	if err != nil {
-		if NotFoundError(err) || IsExpectedErrors(err, []string{"InvalidCurrentConnectionString.NotFound", "AtLeastOneNetTypeExists"}) {
+		if errs.NotFoundError(err) || errs.IsExpectedErrors(err, []string{"InvalidCurrentConnectionString.NotFound", "AtLeastOneNetTypeExists"}) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	return rdsService.WaitForDBConnection(d.Id(), Deleted, DefaultTimeoutMedium)

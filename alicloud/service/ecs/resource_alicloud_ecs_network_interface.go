@@ -7,6 +7,11 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -126,7 +131,7 @@ func resourceAliCloudEcsNetworkInterface() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
-			"tags": tagsSchema(),
+			"tags": tftags.TagsSchema(),
 			"vswitch_id": {
 				Type:     schema.TypeString,
 				Required: true,
@@ -276,11 +281,11 @@ func resourceAliCloudEcsNetworkInterfaceCreate(d *schema.ResourceData, meta inte
 		request["DeleteOnRelease"] = v
 	}
 
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) || IsExpectedErrors(err, []string{"IncorrectVSwitchStatus"}) {
+			if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"IncorrectVSwitchStatus"}) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -288,16 +293,16 @@ func resourceAliCloudEcsNetworkInterfaceCreate(d *schema.ResourceData, meta inte
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_ecs_network_interface", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_network_interface", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprint(response["NetworkInterfaceId"]))
-	stateConf := BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, ecsService.EcsNetworkInterfaceStateRefreshFunc(d.Id(), []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, ecsService.EcsNetworkInterfaceStateRefreshFunc(d.Id(), []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceAliCloudEcsNetworkInterfaceRead(d, meta)
@@ -308,12 +313,12 @@ func resourceAliCloudEcsNetworkInterfaceRead(d *schema.ResourceData, meta interf
 	ecsService := Service{client}
 	object, err := ecsService.DescribeEcsNetworkInterface(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_ecs_network_interface ecsService.DescribeEcsNetworkInterface Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("description", object["Description"])
 	d.Set("mac", object["MacAddress"])
@@ -345,7 +350,7 @@ func resourceAliCloudEcsNetworkInterfaceRead(d *schema.ResourceData, meta interf
 	}
 	d.Set("ipv4_prefixes", ipv4PrefixSetList)
 	d.Set("ipv4_prefix_count", len(ipv4PrefixSetList))
-	queue_numberVal, err := formatInt(object["QueueNumber"])
+	queue_numberVal, err := convert.FormatInt(object["QueueNumber"])
 	if err != nil {
 		return err
 	}
@@ -357,9 +362,9 @@ func resourceAliCloudEcsNetworkInterfaceRead(d *schema.ResourceData, meta interf
 
 	tags, err := ecsService.ListTagResources(d.Id(), "eni")
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	} else {
-		d.Set("tags", tagsToMap(tags))
+		d.Set("tags", tftags.TagsToMap(tags))
 	}
 
 	d.Set("vswitch_id", object["VSwitchId"])
@@ -380,7 +385,7 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 
 	if d.HasChange("tags") {
 		if err := ecsService.SetResourceTags(d, "eni"); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	update := false
@@ -434,11 +439,11 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 
 	if update {
 		action := "ModifyNetworkInterfaceAttribute"
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -446,10 +451,10 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
 		if updateSecurityGroup {
@@ -471,11 +476,11 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 			unassignprivateipaddressesrequest["PrivateIpAddress"] = removed.List()
 			unassignprivateipaddressesrequest["RegionId"] = client.RegionId
 			action := "UnassignPrivateIpAddresses"
-			wait := incrementalWait(3*time.Second, 5*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, unassignprivateipaddressesrequest, false)
 				if err != nil {
-					if IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || NeedRetry(err) {
+					if errs.IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -483,10 +488,10 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				}
 				return nil
 			})
-			addDebug(action, response, unassignprivateipaddressesrequest)
+			logs.AddDebug(action, response, unassignprivateipaddressesrequest)
 
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 		if added.Len() > 0 {
@@ -496,11 +501,11 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 			assignprivateipaddressesrequest["PrivateIpAddress"] = added.List()
 			assignprivateipaddressesrequest["RegionId"] = client.RegionId
 			action := "AssignPrivateIpAddresses"
-			wait := incrementalWait(3*time.Second, 5*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, assignprivateipaddressesrequest, false)
 				if err != nil {
-					if IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || NeedRetry(err) {
+					if errs.IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -508,14 +513,14 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				}
 				return nil
 			})
-			addDebug(action, response, assignprivateipaddressesrequest)
+			logs.AddDebug(action, response, assignprivateipaddressesrequest)
 
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
-		if err := ecsService.WaitForPrivateIpsListChanged(d.Id(), expandStringList(newPrivateIpAddressesSet.List())); err != nil {
-			return WrapError(err)
+		if err := ecsService.WaitForPrivateIpsListChanged(d.Id(), convert.ExpandStringList(newPrivateIpAddressesSet.List())); err != nil {
+			return errs.WrapError(err)
 		}
 	}
 	if d.HasChange("private_ips") {
@@ -532,11 +537,11 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 			unassignprivateipaddressesrequest["PrivateIpAddress"] = removed.List()
 			unassignprivateipaddressesrequest["RegionId"] = client.RegionId
 			action := "UnassignPrivateIpAddresses"
-			wait := incrementalWait(3*time.Second, 5*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, unassignprivateipaddressesrequest, false)
 				if err != nil {
-					if IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || NeedRetry(err) {
+					if errs.IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -544,10 +549,10 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				}
 				return nil
 			})
-			addDebug(action, response, unassignprivateipaddressesrequest)
+			logs.AddDebug(action, response, unassignprivateipaddressesrequest)
 
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 		if added.Len() > 0 {
@@ -557,11 +562,11 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 			assignprivateipaddressesrequest["PrivateIpAddress"] = added.List()
 			assignprivateipaddressesrequest["RegionId"] = client.RegionId
 			action := "AssignPrivateIpAddresses"
-			wait := incrementalWait(3*time.Second, 5*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, assignprivateipaddressesrequest, false)
 				if err != nil {
-					if IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || NeedRetry(err) {
+					if errs.IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -569,18 +574,18 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				}
 				return nil
 			})
-			addDebug(action, response, assignprivateipaddressesrequest)
+			logs.AddDebug(action, response, assignprivateipaddressesrequest)
 
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
-		if err := ecsService.WaitForPrivateIpsListChanged(d.Id(), expandStringList(newPrivateIpsSet.List())); err != nil {
-			return WrapError(err)
+		if err := ecsService.WaitForPrivateIpsListChanged(d.Id(), convert.ExpandStringList(newPrivateIpsSet.List())); err != nil {
+			return errs.WrapError(err)
 		}
 	}
 	if d.HasChange("private_ips_count") {
-		privateIpList := expandStringList(d.Get("private_ips").(*schema.Set).List())
+		privateIpList := convert.ExpandStringList(d.Get("private_ips").(*schema.Set).List())
 		oldIpsCount, newIpsCount := d.GetChange("private_ips_count")
 		if oldIpsCount != nil && newIpsCount != nil && newIpsCount != len(privateIpList) {
 			diff := newIpsCount.(int) - oldIpsCount.(int)
@@ -591,11 +596,11 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				assignPrivateIpsCountrequest["RegionId"] = client.RegionId
 				assignPrivateIpsCountrequest["SecondaryPrivateIpAddressCount"] = requests.NewInteger(diff)
 				action := "AssignPrivateIpAddresses"
-				wait := incrementalWait(3*time.Second, 5*time.Second)
+				wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 				err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, assignPrivateIpsCountrequest, false)
 					if err != nil {
-						if IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || NeedRetry(err) {
+						if errs.IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || helper.NeedRetry(err) {
 							wait()
 							return retry.RetryableError(err)
 						}
@@ -603,10 +608,10 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 					}
 					return nil
 				})
-				addDebug(action, response, assignPrivateIpsCountrequest)
+				logs.AddDebug(action, response, assignPrivateIpsCountrequest)
 
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
 			}
 
@@ -619,12 +624,12 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				unAssignPrivateIpsCountRequest["RegionId"] = client.RegionId
 				unAssignPrivateIpsCountRequest["PrivateIpAddress"] = &unAssignIps
 				action := "UnassignPrivateIpAddresses"
-				wait := incrementalWait(3*time.Second, 5*time.Second)
+				wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 				err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, unAssignPrivateIpsCountRequest, false)
 					if err != nil {
-						if IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || NeedRetry(err) {
+						if errs.IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || helper.NeedRetry(err) {
 							wait()
 							return retry.RetryableError(err)
 						}
@@ -632,20 +637,20 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 					}
 					return nil
 				})
-				addDebug(action, response, unAssignPrivateIpsCountRequest)
+				logs.AddDebug(action, response, unAssignPrivateIpsCountRequest)
 
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
 			}
 			err := ecsService.WaitForPrivateIpsCountChanged(d.Id(), newIpsCount.(int))
 			if err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 	}
 	if d.HasChange("secondary_private_ip_address_count") {
-		privateIpList := expandStringList(d.Get("private_ip_addresses").(*schema.Set).List())
+		privateIpList := convert.ExpandStringList(d.Get("private_ip_addresses").(*schema.Set).List())
 		oldIpsCount, newIpsCount := d.GetChange("secondary_private_ip_address_count")
 		if oldIpsCount != nil && newIpsCount != nil && newIpsCount != len(privateIpList) {
 			diff := newIpsCount.(int) - oldIpsCount.(int)
@@ -656,11 +661,11 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				assignSecondaryPrivateIpAddressCountrequest["RegionId"] = client.RegionId
 				assignSecondaryPrivateIpAddressCountrequest["SecondaryPrivateIpAddressCount"] = requests.NewInteger(diff)
 				action := "AssignPrivateIpAddresses"
-				wait := incrementalWait(3*time.Second, 5*time.Second)
+				wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 				err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, assignSecondaryPrivateIpAddressCountrequest, false)
 					if err != nil {
-						if IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || NeedRetry(err) {
+						if errs.IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || helper.NeedRetry(err) {
 							wait()
 							return retry.RetryableError(err)
 						}
@@ -668,10 +673,10 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 					}
 					return nil
 				})
-				addDebug(action, response, assignSecondaryPrivateIpAddressCountrequest)
+				logs.AddDebug(action, response, assignSecondaryPrivateIpAddressCountrequest)
 
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
 			}
 
@@ -684,11 +689,11 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				unassignSecondaryPrivateIpAddressCountrequest["RegionId"] = client.RegionId
 				unassignSecondaryPrivateIpAddressCountrequest["PrivateIpAddress"] = &unAssignIps
 				action := "UnassignPrivateIpAddresses"
-				wait := incrementalWait(3*time.Second, 5*time.Second)
+				wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 				err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, unassignSecondaryPrivateIpAddressCountrequest, false)
 					if err != nil {
-						if IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || NeedRetry(err) {
+						if errs.IsExpectedErrors(err, []string{"InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "OperationConflict", "ServiceUnavailable"}) || helper.NeedRetry(err) {
 							wait()
 							return retry.RetryableError(err)
 						}
@@ -696,21 +701,21 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 					}
 					return nil
 				})
-				addDebug(action, response, unassignSecondaryPrivateIpAddressCountrequest)
+				logs.AddDebug(action, response, unassignSecondaryPrivateIpAddressCountrequest)
 
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
 			}
 
 			err := ecsService.WaitForPrivateIpsCountChanged(d.Id(), newIpsCount.(int))
 			if err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 	}
 	if d.HasChange("ipv6_address_count") {
-		ipv6List := expandStringList(d.Get("ipv6_addresses").(*schema.Set).List())
+		ipv6List := convert.ExpandStringList(d.Get("ipv6_addresses").(*schema.Set).List())
 		oldIpv6Count, newIpv6Count := d.GetChange("ipv6_address_count")
 		if oldIpv6Count != nil && newIpv6Count != nil && newIpv6Count != len(ipv6List) {
 			diff := newIpv6Count.(int) - oldIpv6Count.(int)
@@ -719,14 +724,14 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				request := map[string]interface{}{
 					"RegionId":           client.RegionId,
 					"NetworkInterfaceId": d.Id(),
-					"ClientToken":        buildClientToken(action),
+					"ClientToken":        helper.BuildClientToken(action),
 					"Ipv6AddressCount":   diff,
 				}
-				wait := incrementalWait(3*time.Second, 3*time.Second)
+				wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 				err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 					if err != nil {
-						if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict"}) {
+						if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"OperationConflict"}) {
 							wait()
 							return retry.RetryableError(err)
 						}
@@ -734,9 +739,9 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 					}
 					return nil
 				})
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
 			}
 			if diff < 0 {
@@ -745,16 +750,16 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				request := map[string]interface{}{
 					"RegionId":           client.RegionId,
 					"NetworkInterfaceId": d.Id(),
-					"ClientToken":        buildClientToken(action),
+					"ClientToken":        helper.BuildClientToken(action),
 				}
 				for index, val := range ipv6List[:diff] {
 					request[fmt.Sprintf("Ipv6Address.%d", index+1)] = val
 				}
-				wait := incrementalWait(3*time.Second, 3*time.Second)
+				wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 				err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 					if err != nil {
-						if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict"}) {
+						if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"OperationConflict"}) {
 							wait()
 							return retry.RetryableError(err)
 						}
@@ -762,14 +767,14 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 					}
 					return nil
 				})
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
 			}
 			err = ecsService.WaitForModifyIpv6AddressCount(d.Id(), newIpv6Count.(int), DefaultTimeoutMedium)
 			if err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 	}
@@ -783,16 +788,16 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 			request := map[string]interface{}{
 				"RegionId":           client.RegionId,
 				"NetworkInterfaceId": d.Id(),
-				"ClientToken":        buildClientToken(action),
+				"ClientToken":        helper.BuildClientToken(action),
 			}
 			for index, val := range remove {
 				request[fmt.Sprintf("Ipv6Address.%d", index+1)] = val
 			}
-			wait := incrementalWait(3*time.Second, 3*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 				if err != nil {
-					if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict"}) {
+					if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"OperationConflict"}) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -800,9 +805,9 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				}
 				return nil
 			})
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 		if len(create) > 0 {
@@ -810,16 +815,16 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 			request := map[string]interface{}{
 				"RegionId":           client.RegionId,
 				"NetworkInterfaceId": d.Id(),
-				"ClientToken":        buildClientToken(action),
+				"ClientToken":        helper.BuildClientToken(action),
 			}
 			for index, val := range create {
 				request[fmt.Sprintf("Ipv6Address.%d", index+1)] = val
 			}
-			wait := incrementalWait(3*time.Second, 3*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 				if err != nil {
-					if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict"}) {
+					if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"OperationConflict"}) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -827,20 +832,20 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				}
 				return nil
 			})
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 
-		err = ecsService.WaitForModifyIpv6Address(d.Id(), expandStringList(nraw.(*schema.Set).List()), DefaultTimeoutMedium)
+		err = ecsService.WaitForModifyIpv6Address(d.Id(), convert.ExpandStringList(nraw.(*schema.Set).List()), DefaultTimeoutMedium)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
 	if d.HasChange("ipv4_prefix_count") {
-		ipv4PrefixList := expandStringList(d.Get("ipv4_prefixes").(*schema.Set).List())
+		ipv4PrefixList := convert.ExpandStringList(d.Get("ipv4_prefixes").(*schema.Set).List())
 		oldIpv4PrefixCount, newIpv4PrefixCount := d.GetChange("ipv4_prefix_count")
 		if oldIpv4PrefixCount != nil && newIpv4PrefixCount != nil && newIpv4PrefixCount != len(ipv4PrefixList) {
 			diff := newIpv4PrefixCount.(int) - oldIpv4PrefixCount.(int)
@@ -849,14 +854,14 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				request := map[string]interface{}{
 					"RegionId":           client.RegionId,
 					"NetworkInterfaceId": d.Id(),
-					"ClientToken":        buildClientToken(action),
+					"ClientToken":        helper.BuildClientToken(action),
 					"Ipv4PrefixCount":    diff,
 				}
-				wait := incrementalWait(3*time.Second, 3*time.Second)
+				wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 				err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 					if err != nil {
-						if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict"}) {
+						if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"OperationConflict"}) {
 							wait()
 							return retry.RetryableError(err)
 						}
@@ -864,9 +869,9 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 					}
 					return nil
 				})
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
 			}
 			if diff < 0 {
@@ -875,16 +880,16 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				request := map[string]interface{}{
 					"RegionId":           client.RegionId,
 					"NetworkInterfaceId": d.Id(),
-					"ClientToken":        buildClientToken(action),
+					"ClientToken":        helper.BuildClientToken(action),
 				}
 				for index, val := range ipv4PrefixList[:diff] {
 					request[fmt.Sprintf("Ipv4Prefix.%d", index+1)] = val
 				}
-				wait := incrementalWait(3*time.Second, 3*time.Second)
+				wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 				err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 					if err != nil {
-						if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict"}) {
+						if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"OperationConflict"}) {
 							wait()
 							return retry.RetryableError(err)
 						}
@@ -892,14 +897,14 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 					}
 					return nil
 				})
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
 			}
 			err = ecsService.WaitForModifyIpv4PrefixCount(d.Id(), newIpv4PrefixCount.(int), DefaultTimeoutMedium)
 			if err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 	}
@@ -913,16 +918,16 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 			request := map[string]interface{}{
 				"RegionId":           client.RegionId,
 				"NetworkInterfaceId": d.Id(),
-				"ClientToken":        buildClientToken(action),
+				"ClientToken":        helper.BuildClientToken(action),
 			}
 			for index, val := range remove {
 				request[fmt.Sprintf("Ipv4Prefix.%d", index+1)] = val
 			}
-			wait := incrementalWait(3*time.Second, 3*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 				if err != nil {
-					if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict"}) {
+					if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"OperationConflict"}) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -930,9 +935,9 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				}
 				return nil
 			})
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 		if len(create) > 0 {
@@ -940,16 +945,16 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 			request := map[string]interface{}{
 				"RegionId":           client.RegionId,
 				"NetworkInterfaceId": d.Id(),
-				"ClientToken":        buildClientToken(action),
+				"ClientToken":        helper.BuildClientToken(action),
 			}
 			for index, val := range create {
 				request[fmt.Sprintf("Ipv4Prefix.%d", index+1)] = val
 			}
-			wait := incrementalWait(3*time.Second, 3*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 				if err != nil {
-					if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict"}) {
+					if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"OperationConflict"}) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -957,15 +962,15 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				}
 				return nil
 			})
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 
-		err = ecsService.WaitForModifyIpv4Prefix(d.Id(), expandStringList(nraw.(*schema.Set).List()), DefaultTimeoutMedium)
+		err = ecsService.WaitForModifyIpv4Prefix(d.Id(), convert.ExpandStringList(nraw.(*schema.Set).List()), DefaultTimeoutMedium)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	return resourceAliCloudEcsNetworkInterfaceRead(d, meta)
@@ -982,11 +987,11 @@ func resourceAliCloudEcsNetworkInterfaceDelete(d *schema.ResourceData, meta inte
 	}
 
 	request["RegionId"] = client.RegionId
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InvalidOperation.Conflict", "InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "InvalidOperation.InvalidEniType", "OperationConflict", "ServiceUnavailable"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"InvalidOperation.Conflict", "InternalError", "InvalidOperation.InvalidEcsState", "InvalidOperation.InvalidEniState", "InvalidOperation.InvalidEniType", "OperationConflict", "ServiceUnavailable"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -994,17 +999,17 @@ func resourceAliCloudEcsNetworkInterfaceDelete(d *schema.ResourceData, meta inte
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidEcsId.NotFound", "InvalidEniId.NotFound", "InvalidSecurityGroupId.NotFound", "InvalidVSwitchId.NotFound"}) {
+		if errs.IsExpectedErrors(err, []string{"InvalidEcsId.NotFound", "InvalidEniId.NotFound", "InvalidSecurityGroupId.NotFound", "InvalidVSwitchId.NotFound"}) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
-	stateConf := BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 5*time.Second, ecsService.EcsNetworkInterfaceStateRefreshFunc(d.Id(), []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 5*time.Second, ecsService.EcsNetworkInterfaceStateRefreshFunc(d.Id(), []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return nil

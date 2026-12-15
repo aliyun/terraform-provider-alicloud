@@ -101,7 +101,7 @@ func dbInstanceSecurityGroupRuleEchoDescription(description string) string {
 // dbInstanceSecurityGroupRuleIsNotFound reports whether an error means the
 // instance or the rule no longer exists.
 func dbInstanceSecurityGroupRuleIsNotFound(err error) bool {
-	return errs.NotFoundError(err) || IsExpectedErrors(err, dbInstanceSecurityGroupRuleNotFoundErrorCodes)
+	return errs.NotFoundError(err) || errs.IsExpectedErrors(err, dbInstanceSecurityGroupRuleNotFoundErrorCodes)
 }
 
 // dbInstanceSecurityGroupRuleInstanceDeleted reports whether the parent
@@ -123,7 +123,7 @@ func dbInstanceSecurityGroupRuleInstanceDeleted(ctx context.Context, client *con
 		return false
 	}
 	return errs.NotFoundError(err) ||
-		IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound", "InvalidDBInstanceName.NotFound"})
+		errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound", "InvalidDBInstanceName.NotFound"})
 }
 
 // dbInstanceSecurityGroupRuleFindById finds the permission with the given

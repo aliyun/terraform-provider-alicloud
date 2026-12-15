@@ -14,7 +14,11 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ram"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/denverdino/aliyungo/common"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -37,7 +41,7 @@ type RdsService struct {
 // The API return 200 for resource not found.
 // When getInstance is empty, then throw InstanceNotfound error.
 // That the business layer only need to check error.
-var DBInstanceStatusCatcher = Catcher{Reason: "OperationDenied.DBInstanceStatus", RetryCount: 60, RetryWaitSeconds: 5}
+var DBInstanceStatusCatcher = helper.Catcher{Reason: "OperationDenied.DBInstanceStatus", RetryCount: 60, RetryWaitSeconds: 5}
 
 // State errors require a parent lookup; they do not establish that an instance
 // has been released. In particular, a locked instance may still be recoverable.
@@ -53,7 +57,7 @@ func (e *rdsRetryableQueryError) Error() string { return e.cause.Error() }
 func (e *rdsRetryableQueryError) Unwrap() error { return e.cause }
 
 func rdsSingleQueryError(result *retry.RetryError) error {
-	if result.Retryable && !NotFoundError(result.Err) {
+	if result.Retryable && !errs.NotFoundError(result.Err) {
 		return &rdsRetryableQueryError{cause: result.Err}
 	}
 	return result.Err
@@ -62,7 +66,7 @@ func rdsSingleQueryError(result *retry.RetryError) error {
 func isRdsRetryableQueryError(err error) bool {
 	for {
 		switch e := err.(type) {
-		case *ComplexError:
+		case *errs.ComplexError:
 			err = e.Cause
 		case *rdsRetryableQueryError:
 			return true
@@ -123,18 +127,18 @@ func (s *RdsService) describeRdsParentInstance(id string, retryTimeout time.Dura
 func parseDBInstanceAttributeResponse(response map[string]interface{}, id string) (map[string]interface{}, error) {
 	v, err := jsonpath.Get("$.Items.DBInstanceAttribute", response)
 	if err != nil {
-		return nil, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Items.DBInstanceAttribute", response)
+		return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Items.DBInstanceAttribute", response)
 	}
 	attributes, ok := v.([]interface{})
 	if !ok {
-		return nil, WrapErrorf(fmt.Errorf("DBInstanceAttribute has invalid type %T", v), FailedGetAttributeMsg, id, "$.Items.DBInstanceAttribute", response)
+		return nil, errs.WrapErrorf(fmt.Errorf("DBInstanceAttribute has invalid type %T", v), errs.FailedGetAttributeMsg, id, "$.Items.DBInstanceAttribute", response)
 	}
 	if len(attributes) < 1 {
-		return nil, WrapErrorf(NotFoundErr("DBInstance", id), NotFoundMsg, ProviderERROR)
+		return nil, errs.WrapErrorf(errs.NotFoundErr("DBInstance", id), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 	object, ok := attributes[0].(map[string]interface{})
 	if !ok || object == nil {
-		return nil, WrapErrorf(fmt.Errorf("DBInstanceAttribute has invalid element type %T", attributes[0]), FailedGetAttributeMsg, id, "$.Items.DBInstanceAttribute[0]", response)
+		return nil, errs.WrapErrorf(fmt.Errorf("DBInstanceAttribute has invalid element type %T", attributes[0]), errs.FailedGetAttributeMsg, id, "$.Items.DBInstanceAttribute[0]", response)
 	}
 	return object, nil
 }
@@ -148,14 +152,14 @@ func (s *RdsService) queryDBInstance(id string, retryTimeout time.Duration, pare
 		"SourceIp":     s.client.SourceIp,
 	}
 	var response map[string]interface{}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	attempt := func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if parentCheck && NotFoundError(err) && !rdsErrorHasCode(err, "InvalidDBInstanceId.NotFound", "InvalidDBInstanceName.NotFound", "InvalidDBInstanceId.NotFoundError", "Forbidden.InstanceNotFound") {
+			if parentCheck && errs.NotFoundError(err) && !rdsErrorHasCode(err, "InvalidDBInstanceId.NotFound", "InvalidDBInstanceName.NotFound", "InvalidDBInstanceId.NotFoundError", "Forbidden.InstanceNotFound") {
 				return retry.NonRetryableError(&rdsParentQueryError{cause: err})
 			}
-			if NeedRetry(err) || IsExpectedErrors(err, []string{"InvalidParameter"}) {
+			if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"InvalidParameter"}) {
 				if retryTimeout > 0 {
 					wait()
 				}
@@ -163,7 +167,7 @@ func (s *RdsService) queryDBInstance(id string, retryTimeout time.Duration, pare
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	}
 	if retryTimeout > 0 {
@@ -174,9 +178,9 @@ func (s *RdsService) queryDBInstance(id string, retryTimeout time.Duration, pare
 
 	if err != nil {
 		if rdsErrorHasCode(err, "InvalidDBInstanceId.NotFound", "InvalidDBInstanceName.NotFound", "InvalidDBInstanceId.NotFoundError") {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return parseDBInstanceAttributeResponse(response, id)
 }
@@ -202,7 +206,7 @@ func (s *RdsService) queryDBInstanceWithContext(ctx context.Context, id string, 
 	var response map[string]interface{}
 	if retryTimeout > 0 {
 		response, err = helper.RetryRpcPost(ctx, action, call, retryTimeout, func(err error) bool {
-			return NeedRetry(err) || IsExpectedErrors(err, []string{"ConnectTimeoutRetryLater", "TimeoutRetryLater"}) || (IsExpectedErrors(err, []string{"InvalidParameter"}) &&
+			return helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"ConnectTimeoutRetryLater", "TimeoutRetryLater"}) || (errs.IsExpectedErrors(err, []string{"InvalidParameter"}) &&
 				strings.Contains(err.Error(), "The request processing has failed due to some unknown error"))
 		})
 	} else {
@@ -210,11 +214,11 @@ func (s *RdsService) queryDBInstanceWithContext(ctx context.Context, id string, 
 	}
 	if err != nil {
 		if rdsErrorHasCode(err, "InvalidDBInstanceId.NotFound", "InvalidDBInstanceName.NotFound", "InvalidDBInstanceId.NotFoundError") {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	return parseDBInstanceAttributeResponse(response, id)
 }
 
@@ -228,12 +232,12 @@ func (s *RdsService) DescribeTasks(id string) (object map[string]interface{}, er
 	client := s.client
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, ProviderERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.ProviderERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	return response, nil
 }
 
@@ -247,15 +251,15 @@ func (s *RdsService) DescribeDBReadonlyInstance(id string) (object map[string]in
 	client := s.client
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	dBInstanceAttributes := response["Items"].(map[string]interface{})["DBInstanceAttribute"].([]interface{})
 	if len(dBInstanceAttributes) < 1 {
-		return nil, WrapErrorf(NotFoundErr("DBInstance", id), NotFoundMsg, ProviderERROR)
+		return nil, errs.WrapErrorf(errs.NotFoundErr("DBInstance", id), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 
 	return dBInstanceAttributes[0].(map[string]interface{}), nil
@@ -263,9 +267,9 @@ func (s *RdsService) DescribeDBReadonlyInstance(id string) (object map[string]in
 
 func (s *RdsService) DescribeDBAccountPrivilege(id string) (object map[string]interface{}, err error) {
 	var ds map[string]interface{}
-	parts, err := ParseResourceId(id, 3)
+	parts, err := helper.ParseResourceId(id, 3)
 	if err != nil {
-		return ds, WrapError(err)
+		return ds, errs.WrapError(err)
 	}
 	action := "DescribeAccounts"
 	request := map[string]interface{}{
@@ -283,23 +287,23 @@ func (s *RdsService) DescribeDBAccountPrivilege(id string) (object map[string]in
 			if rdsErrorHasCode(err, dbInstanceStatusErrorCodes...) {
 				return retry.NonRetryableError(s.confirmRdsChildError(parts[0], err))
 			}
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		if NotFoundError(err) || rdsErrorHasCode(err, "InvalidDBInstanceId.NotFound", "InvalidAccountName.NotFound") {
-			return ds, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.NotFoundError(err) || rdsErrorHasCode(err, "InvalidDBInstanceId.NotFound", "InvalidAccountName.NotFound") {
+			return ds, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return ds, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return ds, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	dBInstanceAccounts := response["Accounts"].(map[string]interface{})["DBInstanceAccount"].([]interface{})
 	if len(dBInstanceAccounts) < 1 {
-		return ds, WrapErrorf(NotFoundErr("DBAccountPrivilege", id), NotFoundMsg, ProviderERROR)
+		return ds, errs.WrapErrorf(errs.NotFoundErr("DBAccountPrivilege", id), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 	return dBInstanceAccounts[0].(map[string]interface{}), nil
 }
@@ -310,9 +314,9 @@ func (s *RdsService) DescribeDBDatabase(id string) (object map[string]interface{
 
 func (s *RdsService) describeDBDatabase(id string, retryTimeout time.Duration) (object map[string]interface{}, err error) {
 	var ds map[string]interface{}
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		return ds, WrapError(err)
+		return ds, errs.WrapError(err)
 	}
 	dbName := parts[1]
 	var response map[string]interface{}
@@ -330,21 +334,21 @@ func (s *RdsService) describeDBDatabase(id string, retryTimeout time.Duration) (
 			if rdsErrorHasCode(err, dbInstanceStatusErrorCodes...) {
 				return retry.NonRetryableError(s.confirmRdsChildError(parts[0], err))
 			}
-			if IsExpectedErrors(err, []string{"InternalError"}) {
-				return retry.RetryableError(WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR))
+			if errs.IsExpectedErrors(err, []string{"InternalError"}) {
+				return retry.RetryableError(errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR))
 			}
-			if NotFoundError(err) || rdsErrorHasCode(err, "InvalidDBName.NotFound", "InvalidDBInstanceId.NotFound", "InvalidDBInstanceId.NotFoundError") {
-				return retry.NonRetryableError(WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR))
+			if errs.NotFoundError(err) || rdsErrorHasCode(err, "InvalidDBName.NotFound", "InvalidDBInstanceId.NotFound", "InvalidDBInstanceId.NotFoundError") {
+				return retry.NonRetryableError(errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR))
 			}
-			return retry.NonRetryableError(WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR))
+			return retry.NonRetryableError(errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR))
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		v, err := jsonpath.Get("$.Databases.Database", response)
 		if err != nil {
-			return retry.NonRetryableError(WrapErrorf(err, FailedGetAttributeMsg, id, "$.Databases.Database", response))
+			return retry.NonRetryableError(errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Databases.Database", response))
 		}
 		if len(v.([]interface{})) < 1 {
-			return retry.NonRetryableError(WrapErrorf(NotFoundErr("DBDatabase", dbName), NotFoundMsg, ProviderERROR))
+			return retry.NonRetryableError(errs.WrapErrorf(errs.NotFoundErr("DBDatabase", dbName), errs.NotFoundMsg, errs.ProviderERROR))
 		}
 		ds = v.([]interface{})[0].(map[string]interface{})
 		return nil
@@ -370,12 +374,12 @@ func (s *RdsService) DescribeParameters(id string) (object map[string]interface{
 	runtime.SetAutoretry(true)
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	return response, err
 }
 
@@ -398,7 +402,7 @@ func (s *RdsService) DescribeInstanceLinkedWhitelistTemplateWithContext(ctx cont
 				return nil, err
 			}
 			return s.client.RpcPostWithContext(ctx, "Rds", "2014-08-15", action, nil, request)
-		}, timeout, NeedRetry)
+		}, timeout, helper.NeedRetry)
 	})
 }
 
@@ -410,17 +414,17 @@ func (s *RdsService) describeInstanceLinkedWhitelistTemplate(id string, post fun
 	}
 	response, err := post(action, request)
 	if err != nil {
-		return nil, WrapErrorf(err, DefaultErrorMsg, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	v, err := jsonpath.Get("$.Data.Templates", response)
 	if err != nil {
-		return nil, WrapErrorf(err, FailedGetAttributeMsg, action, "$.Data.Templates", response)
+		return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.Data.Templates", response)
 	}
 	templates, ok := v.([]interface{})
 	if !ok {
-		return nil, WrapErrorf(Error("Failed to parse Templates as array"), FailedGetAttributeMsg, action, "$.Data.Templates", response)
+		return nil, errs.WrapErrorf(errs.Error("Failed to parse Templates as array"), errs.FailedGetAttributeMsg, action, "$.Data.Templates", response)
 	}
 
 	templateIds := make([]int, 0, len(templates))
@@ -466,7 +470,7 @@ func (s *RdsService) SetTimeZone(d *schema.ResourceData) error {
 	if targetParameterName != "" {
 		paramsRes, err := s.DescribeParameters(d.Id())
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		parameters := paramsRes["RunningParameters"].(map[string]interface{})["DBInstanceParameter"].([]interface{})
 		for _, item := range parameters {
@@ -491,7 +495,7 @@ func (s *RdsService) RefreshParameters(d *schema.ResourceData, attribute string)
 	}
 	object, err := s.DescribeParameters(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	var parameters = make(map[string]interface{})
@@ -529,7 +533,7 @@ func (s *RdsService) RefreshParameters(d *schema.ResourceData, attribute string)
 	}
 	if len(param) > 0 {
 		if err := d.Set(attribute, param); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	return nil
@@ -539,7 +543,7 @@ func (s *RdsService) RefreshParameters(d *schema.ResourceData, attribute string)
 func (s *RdsService) RefreshPgHbaConf(d *schema.ResourceData, attribute string) error {
 	response, err := s.DescribePGHbaConfig(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	runningHbaItems := make([]interface{}, 0)
 	if v, exist := response["RunningHbaItems"].(map[string]interface{})["HbaItem"]; exist {
@@ -557,13 +561,13 @@ func (s *RdsService) RefreshPgHbaConf(d *schema.ResourceData, attribute string) 
 		item := item.(map[string]interface{})
 		for _, item2 := range runningHbaItems {
 			item2 := item2.(map[string]interface{})
-			priorityId, err := formatInt(item2["PriorityId"])
+			priorityId, err := convert.FormatInt(item2["PriorityId"])
 			if err != nil {
 				return err
 			}
 			if item["priority_id"] == priorityId {
 
-				priority_idVal, err := formatInt(item2["PriorityId"])
+				priority_idVal, err := convert.FormatInt(item2["PriorityId"])
 				if err != nil {
 					return err
 				}
@@ -589,7 +593,7 @@ func (s *RdsService) RefreshPgHbaConf(d *schema.ResourceData, attribute string) 
 	}
 	if len(items) > 0 {
 		if err := d.Set(attribute, items); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	return nil
@@ -627,27 +631,27 @@ func (s *RdsService) ModifyPgHbaConfig(d *schema.ResourceData, attribute string)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InternalError"}) {
+			if errs.IsExpectedErrors(err, []string{"InternalError"}) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if err := s.WaitForDBInstance(d.Id(), Running, DefaultLongTimeout); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	desResponse, err := s.DescribePGHbaConfig(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if desResponse["LastModifyStatus"] == "failed" {
-		return WrapError(Error("%v", desResponse["ModifyStatusReason"].(string)))
+		return errs.WrapError(errs.Error("%v", desResponse["ModifyStatusReason"].(string)))
 	}
 	return nil
 }
@@ -666,19 +670,19 @@ func (s *RdsService) ModifyDBInstanceDeletionProtection(d *schema.ResourceData, 
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InternalError"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"InternalError"}) || helper.NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if err := s.WaitForDBInstance(d.Id(), Running, DefaultLongTimeout); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	return nil
 }
@@ -697,19 +701,19 @@ func (s *RdsService) ModifyHADiagnoseConfig(d *schema.ResourceData, attribute st
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InternalError"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"InternalError"}) || helper.NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if err := s.WaitForDBInstance(d.Id(), Running, DefaultLongTimeout); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	return nil
 }
@@ -738,7 +742,7 @@ func (s *RdsService) ModifyParameters(d *schema.ResourceData, attribute string) 
 		request["Parameters"] = string(cfg)
 		// wait instance status is Normal before modifying
 		if err := s.WaitForDBInstance(d.Id(), Running, DefaultLongTimeout); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		// Need to check whether some parameter needs restart
 		if !d.Get("force_restart").(bool) {
@@ -748,18 +752,18 @@ func (s *RdsService) ModifyParameters(d *schema.ResourceData, attribute string) 
 				"DBInstanceId":  d.Id(),
 				"Engine":        d.Get("engine"),
 				"EngineVersion": d.Get("engine_version"),
-				"ClientToken":   buildClientToken(action),
+				"ClientToken":   helper.BuildClientToken(action),
 				"SourceIp":      s.client.SourceIp,
 			}
 			forceRestartMap := make(map[string]string)
 			response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
-			addDebug(action, response, request)
-			stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 3*time.Minute, s.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+			logs.AddDebug(action, response, request)
+			stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 3*time.Minute, s.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 			templateRecords := response["Parameters"].(map[string]interface{})["TemplateRecord"].([]interface{})
 			for _, para := range templateRecords {
@@ -771,16 +775,16 @@ func (s *RdsService) ModifyParameters(d *schema.ResourceData, attribute string) 
 			if len(forceRestartMap) > 0 {
 				for key := range config {
 					if _, ok := forceRestartMap[key]; ok {
-						return WrapError(fmt.Errorf("Modifying RDS instance's parameter '%s' requires setting 'force_restart = true'.", key))
+						return errs.WrapError(fmt.Errorf("Modifying RDS instance's parameter '%s' requires setting 'force_restart = true'.", key))
 					}
 				}
 			}
 		}
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		// wait instance parameter expect after modifying
 		for _, i := range ns.List() {
 			key := i.(map[string]interface{})["name"].(string)
@@ -788,11 +792,11 @@ func (s *RdsService) ModifyParameters(d *schema.ResourceData, attribute string) 
 			allConfig[key] = value
 		}
 		if err := s.WaitForDBParameter(d.Id(), DefaultLongTimeout, allConfig, map[string]string{"max_connections": "max_connections"}); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		// wait instance status is Normal after modifying
 		if err := s.WaitForDBInstance(d.Id(), Running, DefaultLongTimeout); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	return nil
@@ -812,20 +816,20 @@ func (s *RdsService) DescribeDBInstanceRwNetInfoByMssql(id string) ([]interface{
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InternalError"}) {
+			if errs.IsExpectedErrors(err, []string{"InternalError"}) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
-				return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+			if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
+				return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 			}
-			return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 	return response["DBInstanceNetInfos"].(map[string]interface{})["DBInstanceNetInfo"].([]interface{}), nil
@@ -844,37 +848,37 @@ func (s *RdsService) DescribeDBInstanceNetInfo(id string) ([]interface{}, error)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InternalError"}) {
+			if errs.IsExpectedErrors(err, []string{"InternalError"}) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
-				return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+			if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
+				return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 			}
-			return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 	return response["DBInstanceNetInfos"].(map[string]interface{})["DBInstanceNetInfo"].([]interface{}), nil
 }
 
 func (s *RdsService) DescribeDBConnection(id string) (map[string]interface{}, error) {
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		return nil, WrapError(err)
+		return nil, errs.WrapError(err)
 	}
 	object, err := s.DescribeDBInstanceNetInfo(parts[0])
 
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidCurrentConnectionString.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidCurrentConnectionString.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapError(err)
+		return nil, errs.WrapError(err)
 	}
 
 	if object != nil {
@@ -886,11 +890,11 @@ func (s *RdsService) DescribeDBConnection(id string) (map[string]interface{}, er
 		}
 	}
 
-	return nil, WrapErrorf(NotFoundErr("DBConnection", id), NotFoundMsg, ProviderERROR)
+	return nil, errs.WrapErrorf(errs.NotFoundErr("DBConnection", id), errs.NotFoundMsg, errs.ProviderERROR)
 }
 func (s *RdsService) DescribeDBReadWriteSplittingConnection(id string) (map[string]interface{}, error) {
 	object, err := s.DescribeDBInstanceRwNetInfoByMssql(id)
-	if err != nil && !NotFoundError(err) {
+	if err != nil && !errs.NotFoundError(err) {
 		return nil, err
 	}
 
@@ -912,13 +916,13 @@ func (s *RdsService) DescribeDBReadWriteSplittingConnection(id string) (map[stri
 		}
 	}
 
-	return nil, WrapErrorf(NotFoundErr("ReadWriteSplittingConnection", id), NotFoundMsg, ProviderERROR)
+	return nil, errs.WrapErrorf(errs.NotFoundErr("ReadWriteSplittingConnection", id), errs.NotFoundMsg, errs.ProviderERROR)
 }
 
 func (s *RdsService) GrantAccountPrivilege(id, dbName string) error {
-	parts, err := ParseResourceId(id, 3)
+	parts, err := helper.ParseResourceId(id, 3)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	action := "GrantAccountPrivilege"
 	request := map[string]interface{}{
@@ -934,20 +938,20 @@ func (s *RdsService) GrantAccountPrivilege(id, dbName string) error {
 	err = retry.Retry(3*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			if IsExpectedErrors(err, OperationDeniedDBStatus) || IsExpectedErrors(err, []string{"InvalidDB.NotFound"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, errs.OperationDeniedDBStatus) || errs.IsExpectedErrors(err, []string{"InvalidDB.NotFound"}) || helper.NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	if err := s.WaitForAccountPrivilege(id, dbName, Available, DefaultTimeoutMedium); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	return nil
@@ -958,9 +962,9 @@ func (s *RdsService) RevokeAccountPrivilege(id, dbName string) error {
 }
 
 func (s *RdsService) revokeAccountPrivilege(id, dbName string, retryTimeout time.Duration) error {
-	parts, err := ParseResourceId(id, 3)
+	parts, err := helper.ParseResourceId(id, 3)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	action := "RevokeAccountPrivilege"
 	request := map[string]interface{}{
@@ -981,7 +985,7 @@ func (s *RdsService) revokeAccountPrivilege(id, dbName string, retryTimeout time
 			}
 			if rdsErrorHasCode(err, dbInstanceStatusErrorCodes...) {
 				confirmed := s.confirmRdsChildError(parts[0], err)
-				if NotFoundError(confirmed) {
+				if errs.NotFoundError(confirmed) {
 					gone = true
 					return nil
 				}
@@ -993,24 +997,24 @@ func (s *RdsService) revokeAccountPrivilege(id, dbName string, retryTimeout time
 				}
 				return retry.RetryableError(err)
 			}
-			if IsExpectedErrors(err, OperationDeniedDBStatus) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, errs.OperationDeniedDBStatus) || helper.NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	if gone {
 		return nil
 	}
 	if err := s.WaitForAccountPrivilegeRevoked(id, dbName, DefaultTimeoutMedium); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	return nil
@@ -1027,9 +1031,9 @@ func (s *RdsService) ReleaseDBPublicConnection(instanceId, connection string) er
 	client := s.client
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	return nil
 }
 
@@ -1037,11 +1041,11 @@ func (s *RdsService) ModifyDBBackupPolicy(d *schema.ResourceData, updateForData,
 	enableBackupLog := "1"
 	backupPeriod := ""
 	if v, ok := d.GetOk("preferred_backup_period"); ok && v.(*schema.Set).Len() > 0 {
-		periodList := expandStringList(v.(*schema.Set).List())
-		backupPeriod = fmt.Sprintf("%s", strings.Join(periodList[:], COMMA_SEPARATED))
+		periodList := convert.ExpandStringList(v.(*schema.Set).List())
+		backupPeriod = fmt.Sprintf("%s", strings.Join(periodList[:], helper.CommaSeparated))
 	} else {
-		periodList := expandStringList(d.Get("backup_period").(*schema.Set).List())
-		backupPeriod = fmt.Sprintf("%s", strings.Join(periodList[:], COMMA_SEPARATED))
+		periodList := convert.ExpandStringList(d.Get("backup_period").(*schema.Set).List())
+		backupPeriod = fmt.Sprintf("%s", strings.Join(periodList[:], helper.CommaSeparated))
 	}
 
 	backupTime := "02:00Z-03:00Z"
@@ -1139,7 +1143,7 @@ func (s *RdsService) ModifyDBBackupPolicy(d *schema.ResourceData, updateForData,
 	runtime.SetAutoretry(true)
 	instance, err := s.DescribeDBInstance(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if updateForData {
 		client := s.client
@@ -1213,11 +1217,11 @@ func (s *RdsService) ModifyDBBackupPolicy(d *schema.ResourceData, updateForData,
 
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err := s.WaitForDBInstance(d.Id(), Running, DefaultTimeoutMedium); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
@@ -1239,11 +1243,11 @@ func (s *RdsService) ModifyDBBackupPolicy(d *schema.ResourceData, updateForData,
 		}
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err := s.WaitForDBInstance(d.Id(), Running, DefaultTimeoutMedium); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	return nil
@@ -1260,12 +1264,12 @@ func (s *RdsService) ModifyDBSecurityIps(instanceId, ips string) error {
 	}
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err := s.WaitForDBInstance(instanceId, Running, DefaultTimeoutMedium); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	return nil
 }
@@ -1283,7 +1287,7 @@ var modifySecurityIpsStateErrors = []string{
 // isRetryableModifySecurityIpsError reports whether a ModifySecurityIps call may
 // succeed later.
 func isRetryableModifySecurityIpsError(err error) bool {
-	return NeedRetry(err) || IsExpectedErrors(err, modifySecurityIpsStateErrors)
+	return helper.NeedRetry(err) || errs.IsExpectedErrors(err, modifySecurityIpsStateErrors)
 }
 
 // ModifyDBSecurityIpsGroup creates or overwrites one named whitelist group.
@@ -1357,7 +1361,7 @@ func deleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout 
 	remaining := func() (time.Duration, error) {
 		left, ok := remainingLifecycleBudget(deadline)
 		if !ok {
-			return 0, WrapErrorf(fmt.Errorf("update timeout budget is exhausted while removing whitelist group %q", groupName), DefaultErrorMsg, instanceId, "ModifySecurityIps", AlibabaCloudSdkGoERROR)
+			return 0, errs.WrapErrorf(fmt.Errorf("update timeout budget is exhausted while removing whitelist group %q", groupName), errs.DefaultErrorMsg, instanceId, "ModifySecurityIps", errs.AlibabaCloudSdkGoERROR)
 		}
 		return left, nil
 	}
@@ -1416,13 +1420,13 @@ func deleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout 
 		}
 	}
 
-	return false, WrapErrorf(fmt.Errorf("whitelist group %q still exists after it was removed", groupName), DefaultErrorMsg, instanceId, "ModifySecurityIps", AlibabaCloudSdkGoERROR)
+	return false, errs.WrapErrorf(fmt.Errorf("whitelist group %q still exists after it was removed", groupName), errs.DefaultErrorMsg, instanceId, "ModifySecurityIps", errs.AlibabaCloudSdkGoERROR)
 }
 
 func reconcileDBSecurityIpsGroupWriteError(access securityIpsGroupAccess, instanceId, groupName string, remaining func() (time.Duration, error), cause error) (bool, error) {
 	absent, readErr := pollDBSecurityIpsGroupAbsent(access, instanceId, groupName, remaining, dbSecurityIpsDeleteAbsenceWindow)
 	if readErr != nil {
-		return false, WrapError(fmt.Errorf("%v; reading group %q back after the write error also failed: %v; check the group outside Terraform before the next apply", cause, groupName, readErr))
+		return false, errs.WrapError(fmt.Errorf("%v; reading group %q back after the write error also failed: %v; check the group outside Terraform before the next apply", cause, groupName, readErr))
 	}
 	return absent, cause
 }
@@ -1468,24 +1472,24 @@ func (s *RdsService) dbSecurityIpsGroupAbsent(instanceId, groupName string, time
 	deadline := time.Now().Add(timeout)
 	first, err := s.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
 	if err != nil {
-		return false, WrapError(err)
+		return false, errs.WrapError(err)
 	}
 	if _, found := findDBInstanceIpArray(first, groupName); found {
 		return false, nil
 	}
 	left, ok := remainingLifecycleBudget(deadline)
 	if !ok {
-		return false, WrapError(fmt.Errorf("update timeout budget is exhausted while confirming whitelist group %q absence", groupName))
+		return false, errs.WrapError(fmt.Errorf("update timeout budget is exhausted while confirming whitelist group %q absence", groupName))
 	}
 	second, err := s.DescribeDBSecurityIpsWithTimeout(instanceId, left)
 	if err != nil {
-		return false, WrapError(err)
+		return false, errs.WrapError(err)
 	}
 	if _, found := findDBInstanceIpArray(second, groupName); found {
 		return false, nil
 	}
 	if !dbInstanceIpArraysResponsesEqual(first, second) {
-		return false, WrapError(fmt.Errorf("two whitelist responses disagree while confirming group %q absence", groupName))
+		return false, errs.WrapError(fmt.Errorf("two whitelist responses disagree while confirming group %q absence", groupName))
 	}
 	return true, nil
 }
@@ -1506,7 +1510,7 @@ func (s *RdsService) modifyDBSecurityIpsGroup(instanceId, groupName, ips, modify
 	deadline := time.Now().Add(timeout)
 	remaining, ok := remainingLifecycleBudget(deadline)
 	if !ok {
-		return WrapErrorf(fmt.Errorf("no time left to write the whitelist group"), IdMsg, instanceId)
+		return errs.WrapErrorf(fmt.Errorf("no time left to write the whitelist group"), errs.IdMsg, instanceId)
 	}
 	writeBudget := remaining / 2
 	if writeBudget <= 0 {
@@ -1519,13 +1523,13 @@ func (s *RdsService) modifyDBSecurityIpsGroup(instanceId, groupName, ips, modify
 	}, writeBudget, isRetryableModifySecurityIpsError)
 	writeCancel()
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	remaining, ok = remainingLifecycleBudget(deadline)
 	if !ok {
-		return WrapErrorf(fmt.Errorf("no time left to wait for the instance after ModifySecurityIps"), IdMsg, instanceId)
+		return errs.WrapErrorf(fmt.Errorf("no time left to wait for the instance after ModifySecurityIps"), errs.IdMsg, instanceId)
 	}
 	// Reserve half of the remaining budget for the caller's read-back. A wait
 	// that consumes everything would leave an accepted write unverified, and an
@@ -1539,7 +1543,7 @@ func (s *RdsService) modifyDBSecurityIpsGroup(instanceId, groupName, ips, modify
 	defer cancel()
 	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, waitBudget, 1*time.Second, s.dbInstanceStateRefreshFuncWithContext(waitContext, instanceId, []string{"Deleting"}, waitDeadline))
 	if _, err := stateConf.WaitForStateContext(waitContext); err != nil {
-		return WrapErrorf(err, IdMsg, instanceId)
+		return errs.WrapErrorf(err, errs.IdMsg, instanceId)
 	}
 	return nil
 }
@@ -1554,25 +1558,25 @@ func (s *RdsService) DescribeDBSecurityIps(instanceId string) ([]interface{}, er
 	client := s.client
 	var response map[string]interface{}
 	var err error
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return nil, WrapErrorf(err, DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	ipArrays, err := parseDBSecurityIpsResponse(response, false)
 	if err != nil {
-		return nil, WrapErrorf(err, DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return ipArrays, nil
 }
@@ -1646,14 +1650,14 @@ func (s *RdsService) describeDBSecurityIps(ctx context.Context, instanceId strin
 			return nil, err
 		}
 		return s.client.RpcPostWithContext(ctx, "Rds", "2014-08-15", action, nil, request)
-	}, timeout, NeedRetry)
+	}, timeout, helper.NeedRetry)
 	if err != nil {
-		return nil, WrapErrorf(err, DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	ipArrays, err := parseDBSecurityIpsResponse(response, true)
 	if err != nil {
-		return nil, WrapErrorf(err, DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return ipArrays, nil
 }
@@ -1670,16 +1674,16 @@ func (s *RdsService) DescribeParameterTemplates(instanceId, engine, engineVersio
 	client := s.client
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		return nil, WrapErrorf(err, DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	return response["Parameters"].(map[string]interface{})["TemplateRecord"].([]interface{}), nil
 }
 
 func (s *RdsService) GetSecurityIps(instanceId string, dbInstanceIpArrayName string) ([]string, error) {
 	object, err := s.DescribeDBSecurityIps(instanceId)
 	if err != nil {
-		return nil, WrapError(err)
+		return nil, errs.WrapError(err)
 	}
 	return FlattenSecurityIps(object, dbInstanceIpArrayName), nil
 }
@@ -1698,11 +1702,11 @@ func FlattenSecurityIps(object []interface{}, dbInstanceIpArrayName string) []st
 		ip := ip.(map[string]interface{})
 		if sameDBInstanceIpArrayName(ip["DBInstanceIPArrayName"].(string), dbInstanceIpArrayName) {
 			ips += separator + ip["SecurityIPList"].(string)
-			separator = COMMA_SEPARATED
+			separator = helper.CommaSeparated
 		}
 	}
 
-	for _, ip := range strings.Split(ips, COMMA_SEPARATED) {
+	for _, ip := range strings.Split(ips, helper.CommaSeparated) {
 		ipsMap[ip] = ip
 	}
 
@@ -1726,21 +1730,21 @@ func (s *RdsService) DescribeSecurityGroupConfiguration(id string) ([]string, er
 	client := s.client
 	var response map[string]interface{}
 	var err error
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	groupIds := make([]string, 0)
 	ecsSecurityGroupRelations := response["Items"].(map[string]interface{})["EcsSecurityGroupRelation"].([]interface{})
@@ -1760,21 +1764,21 @@ func (s *RdsService) DescribeDBInstanceSSL(id string) (object map[string]interfa
 	}
 	client := s.client
 	var response map[string]interface{}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return response, nil
 }
@@ -1789,9 +1793,9 @@ func (s *RdsService) DescribeDBInstanceEncryptionKey(id string) (object map[stri
 	client := s.client
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	return response, nil
 }
 
@@ -1804,21 +1808,21 @@ func (s *RdsService) DescribeHASwitchConfig(id string) (object map[string]interf
 	}
 	client := s.client
 	var response map[string]interface{}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return response, nil
 }
@@ -1832,25 +1836,25 @@ func (s *RdsService) DescribeRdsTDEInfo(id string) (object map[string]interface{
 	}
 	statErr := s.WaitForDBInstance(id, Running, DefaultLongTimeout)
 	if statErr != nil {
-		return nil, WrapError(statErr)
+		return nil, errs.WrapError(statErr)
 	}
 	client := s.client
 	var response map[string]interface{}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return response, nil
 }
@@ -1870,23 +1874,23 @@ func (s *RdsService) ModifySecurityGroupConfiguration(id string, groupid string)
 	request["SecurityGroupId"] = groupid
 	var response map[string]interface{}
 	var err error
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) || IsExpectedErrors(err, []string{"ServiceUnavailable"}) {
+			if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"ServiceUnavailable"}) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	return nil
 }
 
@@ -1900,14 +1904,14 @@ func (s *RdsService) DescribeMultiIZByRegion() (izs []string, err error) {
 	client := s.client
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		return nil, WrapErrorf(err, DefaultErrorMsg, "MultiIZByRegion", action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, "MultiIZByRegion", action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	regions := response["Regions"].(map[string]interface{})["RDSRegion"].([]interface{})
 	zoneIds := []string{}
 	for _, r := range regions {
 		r := r.(map[string]interface{})
-		if r["RegionId"] == string(s.client.Region) && strings.Contains(r["ZoneId"].(string), MULTI_IZ_SYMBOL) {
+		if r["RegionId"] == string(s.client.Region) && strings.Contains(r["ZoneId"].(string), helper.MultiIzSymbol) {
 			zoneIds = append(zoneIds, r["ZoneId"].(string))
 		}
 	}
@@ -1925,12 +1929,12 @@ func (s *RdsService) DescribeBackupPolicy(id string) (object map[string]interfac
 	client := s.client
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	return response, nil
 }
 
@@ -1943,22 +1947,22 @@ func (s *RdsService) DescribeDbInstanceMonitor(id string) (monitoringPeriod int,
 	}
 	client := s.client
 	var response map[string]interface{}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	monPeriod, err := strconv.Atoi(response["Period"].(string))
 	if err != nil {
-		return 0, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return 0, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return monPeriod, nil
 }
@@ -1972,24 +1976,24 @@ func (s *RdsService) DescribeSQLCollectorPolicy(id string) (object map[string]in
 	}
 	client := s.client
 	var response map[string]interface{}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return response, nil
 }
@@ -2003,25 +2007,25 @@ func (s *RdsService) DescribeSQLCollectorRetention(id string) (object map[string
 	}
 	client := s.client
 	var response map[string]interface{}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return response, nil
 }
@@ -2034,11 +2038,11 @@ func (s *RdsService) WaitForDBInstance(id string, status Status, timeout int) er
 	for {
 		object, err := s.describeDBInstance(id, 0)
 		if err != nil {
-			if NotFoundError(err) && status == Deleted {
+			if errs.NotFoundError(err) && status == Deleted {
 				return nil
 			}
 			if !isRdsRetryableQueryError(err) {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 			lastErr = err
 		} else {
@@ -2050,8 +2054,8 @@ func (s *RdsService) WaitForDBInstance(id string, status Status, timeout int) er
 				return fmt.Errorf("RDS instance %s is Deleting; cannot reach %s", id, status)
 			}
 		}
-		if !rdsWaitBefore(deadline, DefaultIntervalShort*time.Second) {
-			return WrapErrorf(lastErr, "timeout waiting for RDS instance %s to reach %s; last status: %s", id, status, currentStatus)
+		if !rdsWaitBefore(deadline, helper.DefaultIntervalShort*time.Second) {
+			return errs.WrapErrorf(lastErr, "timeout waiting for RDS instance %s to reach %s; last status: %s", id, status, currentStatus)
 		}
 	}
 }
@@ -2073,16 +2077,16 @@ func (s *RdsService) RdsDBInstanceStateRefreshFunc(id string, failStates []strin
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeDBInstance(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if object["DBInstanceStatus"] == failState {
-				return object, fmt.Sprint(object["DBInstanceStatus"]), WrapError(Error(FailedToReachTargetStatus, object["DBInstanceStatus"]))
+				return object, fmt.Sprint(object["DBInstanceStatus"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object["DBInstanceStatus"]))
 			}
 		}
 		return object, fmt.Sprint(object["DBInstanceStatus"]), nil
@@ -2092,22 +2096,22 @@ func (s *RdsService) RdsDBInstanceStateRefreshFunc(id string, failStates []strin
 func (s *RdsService) dbInstanceStateRefreshFuncWithContext(ctx context.Context, id string, failStates []string, deadline time.Time) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
 		if err := ctx.Err(); err != nil {
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 		budget, ok := remainingLifecycleBudget(deadline)
 		if !ok {
-			return nil, "", WrapError(fmt.Errorf("timeout budget is exhausted while waiting for DB instance %q", id))
+			return nil, "", errs.WrapError(fmt.Errorf("timeout budget is exhausted while waiting for DB instance %q", id))
 		}
 		object, err := s.DescribeDBInstanceWithContext(ctx, id, budget)
 		if err != nil {
 			if isDBInstanceAbsent(err) {
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 		for _, failState := range failStates {
 			if object["DBInstanceStatus"] == failState {
-				return object, fmt.Sprint(object["DBInstanceStatus"]), WrapError(Error(FailedToReachTargetStatus, object["DBInstanceStatus"]))
+				return object, fmt.Sprint(object["DBInstanceStatus"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object["DBInstanceStatus"]))
 			}
 		}
 		return object, fmt.Sprint(object["DBInstanceStatus"]), nil
@@ -2122,12 +2126,12 @@ type dbInstanceExistenceReader interface {
 
 func isDBInstanceAbsent(err error) bool {
 	for {
-		e, ok := err.(*ComplexError)
+		e, ok := err.(*errs.ComplexError)
 		if !ok {
 			return false
 		}
 		if e.Err != nil {
-			return strings.HasPrefix(e.Err.Error(), ResourceNotfound)
+			return strings.HasPrefix(e.Err.Error(), errs.ResourceNotfound)
 		}
 		err = e.Cause
 	}
@@ -2138,16 +2142,16 @@ func waitForDBInstanceDeleted(reader dbInstanceExistenceReader, id string, timeo
 	for {
 		budget, ok := remainingLifecycleBudget(deadline)
 		if !ok {
-			return WrapError(Error("timeout while waiting for DB instance %s to be deleted", id))
+			return errs.WrapError(errs.Error("timeout while waiting for DB instance %s to be deleted", id))
 		}
 		if _, err := reader.DescribeDBInstanceWithTimeout(id, budget); err != nil {
 			if isDBInstanceAbsent(err) {
 				return nil
 			}
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		if !rdsWaitBefore(deadline, dbInstanceDeletePollInterval) {
-			return WrapError(Error("timeout while waiting for DB instance %s to be deleted", id))
+			return errs.WrapError(errs.Error("timeout while waiting for DB instance %s to be deleted", id))
 		}
 	}
 }
@@ -2156,11 +2160,11 @@ func (s *RdsService) RdsDBInstanceNodeIdRefreshFunc(id string) retry.StateRefres
 	return func() (interface{}, string, error) {
 		describeDBInstanceHAConfigObject, err := s.DescribeDBInstanceHAConfig(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 		hostInstanceInfos := describeDBInstanceHAConfigObject["HostInstanceInfos"].(map[string]interface{})["NodeInfo"].([]interface{})
 		var nodeId string
@@ -2180,11 +2184,11 @@ func (s *RdsService) RdsTaskStateRefreshFunc(id string, taskAction string) retry
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeTasks(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 		taskProgressInfos := object["Items"].(map[string]interface{})["TaskProgressInfo"].([]interface{})
 		for _, t := range taskProgressInfos {
@@ -2207,7 +2211,7 @@ func (s *RdsService) WaitForDBParameter(instanceId string, timeout int, expects,
 	for {
 		object, err := s.DescribeParameters(instanceId)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		var actuals = make(map[string]string)
 		dBInstanceParameters := object["RunningParameters"].(map[string]interface{})["DBInstanceParameter"].([]interface{})
@@ -2254,10 +2258,10 @@ func (s *RdsService) WaitForDBParameter(instanceId string, timeout int, expects,
 			break
 		}
 
-		time.Sleep(DefaultIntervalShort * time.Second)
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, instanceId, GetFunc(1), timeout, gotValue, expectedValue, ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, instanceId, helper.GetFunc(1), timeout, gotValue, expectedValue, errs.ProviderERROR)
 		}
 	}
 	return nil
@@ -2268,19 +2272,19 @@ func (s *RdsService) WaitForDBConnection(id string, status Status, timeout int) 
 	for {
 		object, err := s.DescribeDBConnection(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				if status == Deleted {
 					return nil
 				}
 			} else {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 		if object != nil && object["ConnectionString"] != "" {
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, object["ConnectionString"], id, ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object["ConnectionString"], id, errs.ProviderERROR)
 		}
 	}
 }
@@ -2290,38 +2294,38 @@ func (s *RdsService) WaitForDBReadWriteSplitting(id string, status Status, timeo
 	for {
 		object, err := s.DescribeDBReadWriteSplittingConnection(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				if status == Deleted {
 					return nil
 				}
 			} else {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 		if err == nil {
 			break
 		}
-		time.Sleep(DefaultIntervalShort * time.Second)
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, object["ConnectionString"], id, ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object["ConnectionString"], id, errs.ProviderERROR)
 		}
 	}
 	return nil
 }
 
 func (s *RdsService) WaitForAccountPrivilege(id, dbName string, status Status, timeout int) error {
-	parts, err := ParseResourceId(id, 3)
+	parts, err := helper.ParseResourceId(id, 3)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	deadline := time.Now().Add(time.Duration(timeout) * time.Second)
 	for {
 		object, err := s.DescribeDBDatabase(parts[0] + ":" + dbName)
 		if err != nil {
-			if NotFoundError(err) && status == Deleted {
+			if errs.NotFoundError(err) && status == Deleted {
 				return nil
 			}
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		ready := false
@@ -2343,26 +2347,26 @@ func (s *RdsService) WaitForAccountPrivilege(id, dbName string, status Status, t
 		if status != Deleted && ready {
 			break
 		}
-		if !rdsWaitBefore(deadline, DefaultIntervalShort*time.Second) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, "", id, ProviderERROR)
+		if !rdsWaitBefore(deadline, helper.DefaultIntervalShort*time.Second) {
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, "", id, errs.ProviderERROR)
 		}
 	}
 	return nil
 }
 
 func (s *RdsService) WaitForAccountPrivilegeRevoked(id, dbName string, timeout int) error {
-	parts, err := ParseResourceId(id, 3)
+	parts, err := helper.ParseResourceId(id, 3)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	deadline := time.Now().Add(time.Duration(timeout) * time.Second)
 	for {
 		object, err := s.DescribeDBDatabase(parts[0] + ":" + dbName)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				return nil
 			}
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		exist := false
@@ -2380,8 +2384,8 @@ func (s *RdsService) WaitForAccountPrivilegeRevoked(id, dbName string, timeout i
 		if !exist {
 			break
 		}
-		if !rdsWaitBefore(deadline, DefaultIntervalShort*time.Second) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, "", dbName, ProviderERROR)
+		if !rdsWaitBefore(deadline, helper.DefaultIntervalShort*time.Second) {
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, "", dbName, errs.ProviderERROR)
 		}
 
 	}
@@ -2393,20 +2397,20 @@ func (s *RdsService) WaitForDBDatabase(id string, status Status, timeout int) er
 }
 
 func (s *RdsService) waitForDBDatabaseUntil(id string, status Status, deadline time.Time) error {
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	var lastErr error
 	var currentStatus string
 	for {
 		object, err := s.describeDBDatabase(id, 0)
 		if err != nil {
-			if NotFoundError(err) && status == Deleted {
+			if errs.NotFoundError(err) && status == Deleted {
 				return nil
 			}
 			if !isRdsRetryableQueryError(err) && !(status == Deleted && rdsErrorHasCode(err, dbInstanceStatusErrorCodes...)) {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 			lastErr = err
 		} else if object != nil {
@@ -2415,8 +2419,8 @@ func (s *RdsService) waitForDBDatabaseUntil(id string, status Status, deadline t
 				return nil
 			}
 		}
-		if !rdsWaitBefore(deadline, DefaultIntervalShort*time.Second) {
-			return WrapErrorf(lastErr, "timeout waiting for RDS database %s to reach %s; last status: %s", id, status, currentStatus)
+		if !rdsWaitBefore(deadline, helper.DefaultIntervalShort*time.Second) {
+			return errs.WrapErrorf(lastErr, "timeout waiting for RDS database %s to reach %s; last status: %s", id, status, currentStatus)
 		}
 	}
 }
@@ -2474,12 +2478,12 @@ func (s *RdsService) FlattenDBSecurityIPs(list []interface{}) []map[string]inter
 
 func (s *RdsService) setInstanceTags(d *schema.ResourceData) error {
 	if d.HasChange("tags") {
-		added, removed := parsingTags(d)
+		added, removed := tftags.ParsingTags(d)
 		client := s.client
 		var err error
 		removedTagKeys := make([]string, 0)
 		for _, v := range removed {
-			if !ignoredTags(v, "") {
+			if !tftags.IgnoredTags(v, "") {
 				removedTagKeys = append(removedTagKeys, v)
 			}
 		}
@@ -2494,21 +2498,21 @@ func (s *RdsService) setInstanceTags(d *schema.ResourceData) error {
 			for i, key := range removedTagKeys {
 				request[fmt.Sprintf("TagKey.%d", i+1)] = key
 			}
-			wait := incrementalWait(1*time.Second, 2*time.Second)
+			wait := helper.IncrementalWait(1*time.Second, 2*time.Second)
 			err = retry.Retry(10*time.Minute, func() *retry.RetryError {
 				response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
 					return retry.NonRetryableError(err)
 				}
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				return nil
 			})
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 
@@ -2526,32 +2530,32 @@ func (s *RdsService) setInstanceTags(d *schema.ResourceData) error {
 				count++
 			}
 
-			wait := incrementalWait(1*time.Second, 2*time.Second)
+			wait := helper.IncrementalWait(1*time.Second, 2*time.Second)
 			err = retry.Retry(10*time.Minute, func() *retry.RetryError {
 				response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
 					return retry.NonRetryableError(err)
 				}
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				return nil
 			})
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 		if err := s.WaitForDBInstance(d.Id(), Running, DefaultLongTimeout); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
 	return nil
 }
 
-func (s *RdsService) describeTags(d *schema.ResourceData) (tags []Tag, err error) {
+func (s *RdsService) describeTags(d *schema.ResourceData) (tags []tftags.Tag, err error) {
 	action := "DescribeTags"
 	request := map[string]interface{}{
 		"DBInstanceId": d.Id(),
@@ -2560,30 +2564,30 @@ func (s *RdsService) describeTags(d *schema.ResourceData) (tags []Tag, err error
 	}
 	client := s.client
 	var response map[string]interface{}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return nil, WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return s.respToTags(response["Items"].(map[string]interface{})["TagInfos"].([]interface{})), nil
 }
 
-func (s *RdsService) respToTags(tagSet []interface{}) (tags []Tag) {
-	result := make([]Tag, 0, len(tagSet))
+func (s *RdsService) respToTags(tagSet []interface{}) (tags []tftags.Tag) {
+	result := make([]tftags.Tag, 0, len(tagSet))
 	for _, t := range tagSet {
 		t := t.(map[string]interface{})
-		tag := Tag{
+		tag := tftags.Tag{
 			Key:   t["TagKey"].(string),
 			Value: t["TagValue"].(string),
 		}
@@ -2593,7 +2597,7 @@ func (s *RdsService) respToTags(tagSet []interface{}) (tags []Tag) {
 	return result
 }
 
-func (s *RdsService) tagsToMap(tags []Tag) map[string]string {
+func (s *RdsService) tagsToMap(tags []tftags.Tag) map[string]string {
 	result := make(map[string]string)
 	for _, t := range tags {
 		if !s.ignoreTag(t) {
@@ -2604,7 +2608,7 @@ func (s *RdsService) tagsToMap(tags []Tag) map[string]string {
 	return result
 }
 
-func (s *RdsService) ignoreTag(t Tag) bool {
+func (s *RdsService) ignoreTag(t tftags.Tag) bool {
 	filter := []string{"^aliyun", "^acs:", "^http://", "^https://"}
 	for _, v := range filter {
 		log.Printf("[DEBUG] Matching prefix %v with %v\n", v, t.Key)
@@ -2617,7 +2621,7 @@ func (s *RdsService) ignoreTag(t Tag) bool {
 	return false
 }
 
-func (s *RdsService) tagsToString(tags []Tag) string {
+func (s *RdsService) tagsToString(tags []tftags.Tag) string {
 	v, _ := json.Marshal(s.tagsToMap(tags))
 
 	return string(v)
@@ -2633,16 +2637,16 @@ func (s *RdsService) DescribeDBProxy(id string) (object map[string]interface{}, 
 	client := s.client
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	object = make(map[string]interface{})
 	v, err := jsonpath.Get("$.DBProxyConnectStringItems", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.DBProxyConnectStringItems", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.DBProxyConnectStringItems", response)
 	}
 	if dbProxyInstanceType, ok := response["DBProxyInstanceType"]; ok {
 		object["DBProxyInstanceType"] = dbProxyInstanceType
@@ -2682,7 +2686,7 @@ func (s *RdsService) DescribeDBProxy(id string) (object map[string]interface{}, 
 		}
 
 		if innerItem == nil {
-			return nil, WrapErrorf(NotFoundErr("DBProxyConnectStringItems", id), NotFoundMsg, ProviderERROR)
+			return nil, errs.WrapErrorf(errs.NotFoundErr("DBProxyConnectStringItems", id), errs.NotFoundMsg, errs.ProviderERROR)
 		}
 
 		object["DBProxyVpcId"] = innerItem["DBProxyVpcId"]
@@ -2710,12 +2714,12 @@ func (s *RdsService) DescribeDBProxyEndpoint(id string, endpointName string) (ob
 	client := s.client
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound", "Endpoint.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound", "Endpoint.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	return response, nil
 }
 
@@ -2729,12 +2733,12 @@ func (s *RdsService) DescribeRdsProxyEndpoint(id string) (object map[string]inte
 	client := s.client
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound", "Endpoint.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound", "Endpoint.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	return response, nil
 }
 
@@ -2748,23 +2752,23 @@ func (s *RdsService) DescribeRdsParameterGroup(id string) (object map[string]int
 	}
 	response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"ParamGroupsNotExistError"}) {
-			err = WrapErrorf(NotFoundErr("RdsParameterGroup", id), NotFoundMsg, ProviderERROR)
+		if errs.IsExpectedErrors(err, []string{"ParamGroupsNotExistError"}) {
+			err = errs.WrapErrorf(errs.NotFoundErr("RdsParameterGroup", id), errs.NotFoundMsg, errs.ProviderERROR)
 			return object, err
 		}
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		return object, err
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.ParamGroup.ParameterGroup", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.ParamGroup.ParameterGroup", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.ParamGroup.ParameterGroup", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("RDS", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("RDS", id), errs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["ParameterGroupId"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("RDS", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("RDS", id), errs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -2775,9 +2779,9 @@ func (s *RdsService) DescribeRdsAccount(id string) (object map[string]interface{
 	var response map[string]interface{}
 	client := s.client
 	action := "DescribeAccounts"
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		err = WrapError(err)
+		err = errs.WrapError(err)
 		return
 	}
 	request := map[string]interface{}{
@@ -2789,22 +2793,22 @@ func (s *RdsService) DescribeRdsAccount(id string) (object map[string]interface{
 	response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
 		if rdsErrorHasCode(err, "InvalidDBInstanceId.NotFound", "InvalidAccountName.NotFound") {
-			err = WrapErrorf(NotFoundErr("RdsAccount", id), NotFoundMsg, ProviderERROR)
+			err = errs.WrapErrorf(errs.NotFoundErr("RdsAccount", id), errs.NotFoundMsg, errs.ProviderERROR)
 			return object, err
 		}
 		if rdsErrorHasCode(err, dbInstanceStatusErrorCodes...) {
 			err = s.confirmRdsChildError(parts[0], err)
 		}
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		return object, err
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.Accounts.DBInstanceAccount", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Accounts.DBInstanceAccount", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Accounts.DBInstanceAccount", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("RDS", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("RDS", id), errs.NotFoundWithResponse, response)
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
 	return object, nil
@@ -2814,15 +2818,15 @@ func (s *RdsService) RdsAccountStateRefreshFunc(id string, failStates []string) 
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeRdsAccount(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 		for _, failState := range failStates {
 			if object["AccountStatus"].(string) == failState {
-				return object, object["AccountStatus"].(string), WrapError(Error(FailedToReachTargetStatus, object["AccountStatus"].(string)))
+				return object, object["AccountStatus"].(string), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object["AccountStatus"].(string)))
 			}
 		}
 		return object, object["AccountStatus"].(string), nil
@@ -2833,9 +2837,9 @@ func (s *RdsService) DescribeRdsBackup(id string) (object map[string]interface{}
 	var response map[string]interface{}
 	client := s.client
 	action := "DescribeBackups"
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		err = WrapError(err)
+		err = errs.WrapError(err)
 		return
 	}
 	request := map[string]interface{}{
@@ -2843,11 +2847,11 @@ func (s *RdsService) DescribeRdsBackup(id string) (object map[string]interface{}
 		"BackupId":     parts[1],
 		"DBInstanceId": parts[0],
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2855,16 +2859,16 @@ func (s *RdsService) DescribeRdsBackup(id string) (object map[string]interface{}
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.Items.Backup", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Items.Backup", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Items.Backup", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("RDS", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("RDS", id), errs.NotFoundWithResponse, response)
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
 	return object, nil
@@ -2879,11 +2883,11 @@ func (s *RdsService) DescribeBackupTasks(id string, backupJobId string) (object 
 		"DBInstanceId": id,
 		"BackupJobId":  backupJobId,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2891,19 +2895,19 @@ func (s *RdsService) DescribeBackupTasks(id string, backupJobId string) (object 
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.Items.BackupJob", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Items.BackupJob", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Items.BackupJob", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("RDS", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("RDS", id), errs.NotFoundWithResponse, response)
 	} else {
 		if fmt.Sprint(v.([]interface{})[0].(map[string]interface{})["BackupJobId"]) != backupJobId {
-			return object, WrapErrorf(NotFoundErr("RDS", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("RDS", id), errs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -2914,16 +2918,16 @@ func (s *RdsService) RdsBackupStateRefreshFunc(id string, backupJobId string, fa
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeBackupTasks(id, backupJobId)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if object["BackupStatus"] == failState {
-				return object, object["BackupStatus"].(string), WrapError(Error(FailedToReachTargetStatus, object["BackupStatus"]))
+				return object, object["BackupStatus"].(string), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object["BackupStatus"]))
 			}
 		}
 		return object, object["BackupStatus"].(string), nil
@@ -2938,11 +2942,11 @@ func (s *RdsService) DescribeDBInstanceHAConfig(id string) (object map[string]in
 		"SourceIp":     s.client.SourceIp,
 		"DBInstanceId": id,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2950,13 +2954,13 @@ func (s *RdsService) DescribeDBInstanceHAConfig(id string) (object map[string]in
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$", response)
 	}
 	object = v.(map[string]interface{})
 	return object, nil
@@ -2970,11 +2974,11 @@ func (s *RdsService) DescribeRdsCloneDbInstance(id string) (object map[string]in
 		"SourceIp":     s.client.SourceIp,
 		"DBInstanceId": id,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2982,19 +2986,19 @@ func (s *RdsService) DescribeRdsCloneDbInstance(id string) (object map[string]in
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.Items.DBInstanceAttribute", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Items.DBInstanceAttribute", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Items.DBInstanceAttribute", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("RDS", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("RDS", id), errs.NotFoundWithResponse, response)
 	} else {
 		if fmt.Sprint(v.([]interface{})[0].(map[string]interface{})["DBInstanceId"]) != id {
-			return object, WrapErrorf(NotFoundErr("RDS", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("RDS", id), errs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -3008,11 +3012,11 @@ func (s *RdsService) DescribePGHbaConfig(id string) (object map[string]interface
 		"SourceIp":     s.client.SourceIp,
 		"DBInstanceId": id,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3020,13 +3024,13 @@ func (s *RdsService) DescribePGHbaConfig(id string) (object map[string]interface
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$", response)
 	}
 	object = v.(map[string]interface{})
 	return object, nil
@@ -3041,11 +3045,11 @@ func (s *RdsService) DescribeHADiagnoseConfig(id string) (object map[string]inte
 		"SourceIp":     s.client.SourceIp,
 		"DBInstanceId": id,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3053,13 +3057,13 @@ func (s *RdsService) DescribeHADiagnoseConfig(id string) (object map[string]inte
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$", response)
 	}
 	object = v.(map[string]interface{})
 	return object, nil
@@ -3074,11 +3078,11 @@ func (s *RdsService) DescribeUpgradeMajorVersionPrecheckTask(id string, taskId i
 		"DBInstanceId": id,
 		"TaskId":       taskId,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3086,23 +3090,23 @@ func (s *RdsService) DescribeUpgradeMajorVersionPrecheckTask(id string, taskId i
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.Items", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Items", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Items", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("RDS", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("RDS", id), errs.NotFoundWithResponse, response)
 	} else {
-		actualTaskId, err := formatInt(v.([]interface{})[0].(map[string]interface{})["TaskId"])
+		actualTaskId, err := convert.FormatInt(v.([]interface{})[0].(map[string]interface{})["TaskId"])
 		if err != nil {
 			return nil, err
 		}
 		if actualTaskId != taskId {
-			return object, WrapErrorf(NotFoundErr("RDS", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("RDS", id), errs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -3113,16 +3117,16 @@ func (s *RdsService) RdsUpgradeMajorVersionRefreshFunc(id string, taskId int, fa
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeUpgradeMajorVersionPrecheckTask(id, taskId)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if object["Result"] == failState {
-				return object, object["Result"].(string), WrapError(Error(FailedToReachTargetStatus, object["Result"]))
+				return object, object["Result"].(string), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object["Result"]))
 			}
 		}
 		return object, object["Result"].(string), nil
@@ -3139,21 +3143,21 @@ func (s *RdsService) DescribeRdsServiceLinkedRole(id string) (*ram.GetRoleRespon
 			return ramClient.GetRole(request)
 		})
 		if err != nil {
-			if IsExpectedErrors(err, []string{ThrottlingUser}) {
+			if errs.IsExpectedErrors(err, []string{errs.ThrottlingUser}) {
 				time.Sleep(2 * time.Second)
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ = raw.(*ram.GetRoleResponse)
 		return nil
 	})
 	if err != nil {
-		if IsExpectedErrors(err, []string{"EntityNotExist.Role"}) {
-			return response, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"EntityNotExist.Role"}) {
+			return response, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return response, WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return response, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 	return response, nil
 }
@@ -3162,15 +3166,15 @@ func (s *RdsService) RdsDBProxyStateRefreshFunc(id string, failStates []string) 
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeDBProxy(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 		for _, failState := range failStates {
 			if object["DBProxyInstanceStatus"] == failState {
-				return object, fmt.Sprint(object["DBProxyInstanceStatus"]), WrapError(Error(FailedToReachTargetStatus, object["DBProxyInstanceStatus"]))
+				return object, fmt.Sprint(object["DBProxyInstanceStatus"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object["DBProxyInstanceStatus"]))
 			}
 		}
 		return object, fmt.Sprint(object["DBProxyInstanceStatus"]), nil
@@ -3187,15 +3191,15 @@ func (s *RdsService) GetDbProxyInstanceSsl(id string) (object map[string]interfa
 	client := s.client
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
-			return object, WrapErrorf(NotFoundErr("RDS", id), NotFoundWithResponse, response)
+		if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("RDS", id), errs.NotFoundWithResponse, response)
 		}
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.DbProxyCertListItems.DbProxyCertListItems", response)
 	if err != nil {
-		return object, WrapErrorf(NotFoundErr("RDS", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("RDS", id), errs.NotFoundWithResponse, response)
 	}
 	if len(v.([]interface{})) < 1 {
 		return object, nil
@@ -3213,15 +3217,15 @@ func (s *RdsService) DescribeInstanceCrossBackupPolicy(id string) (object map[st
 	client := s.client
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	if v, ok := response["BackupEnabled"]; ok && v.(string) == "Disabled" {
-		return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	return response, nil
 }
 
@@ -3232,11 +3236,11 @@ func (s *RdsService) FindKmsRoleArnDdr(k string) (string, error) {
 	client := s.client
 	request := make(map[string]interface{})
 	request["KeyId"] = k
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Kms", "2016-01-20", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3244,22 +3248,22 @@ func (s *RdsService) FindKmsRoleArnDdr(k string) (string, error) {
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return "", WrapErrorf(err, DataDefaultErrorMsg, k, action, AlibabaCloudSdkGoERROR)
+		return "", errs.WrapErrorf(err, errs.DataDefaultErrorMsg, k, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	resp, err := jsonpath.Get("$.KeyMetadata.Creator", response)
 	if err != nil {
-		return "", WrapErrorf(err, FailedGetAttributeMsg, action, "$.VersionIds.VersionId", response)
+		return "", errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.VersionIds.VersionId", response)
 	}
 	return strings.Join([]string{"acs:ram::", fmt.Sprint(resp), ":role/aliyunrdsinstanceencryptiondefaultrole"}, ""), nil
 }
 
 func (s *RdsService) DescribeRdsNode(id string) (object map[string]interface{}, err error) {
 	client := s.client
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		return nil, WrapError(err)
+		return nil, errs.WrapError(err)
 	}
 	action := "DescribeDBInstanceAttribute"
 	request := map[string]interface{}{
@@ -3268,38 +3272,38 @@ func (s *RdsService) DescribeRdsNode(id string) (object map[string]interface{}, 
 		"SourceIp":     s.client.SourceIp,
 	}
 	var response map[string]interface{}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.Items.DBInstanceAttribute", response)
 	if err != nil {
-		return nil, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Items.DBInstanceAttribute", response)
+		return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Items.DBInstanceAttribute", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return nil, WrapErrorf(NotFoundErr("DBAccount", id), NotFoundMsg, ProviderERROR)
+		return nil, errs.WrapErrorf(errs.NotFoundErr("DBAccount", id), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 
 	dbNodeList := v.([]interface{})[0].(map[string]interface{})
 	if dbNodesList, ok := dbNodeList["DBClusterNodes"]; ok && dbNodesList != nil {
 		if nodeList, ok := dbNodesList.(map[string]interface{})["DBClusterNode"].([]interface{}); ok {
 			if len(nodeList) < 3 {
-				return nil, WrapErrorf(NotFoundErr("DBAccount", id), NotFoundMsg, ProviderERROR)
+				return nil, errs.WrapErrorf(errs.NotFoundErr("DBAccount", id), errs.NotFoundMsg, errs.ProviderERROR)
 			}
 			for _, node := range nodeList {
 				nodeId := node.(map[string]interface{})["NodeId"]
@@ -3317,13 +3321,13 @@ func (s *RdsService) DescribeRdsNode(id string) (object map[string]interface{}, 
 func (s *RdsService) DescribeDBInstanceEndpoints(id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		return nil, WrapError(err)
+		return nil, errs.WrapError(err)
 	}
 	_, err = s.DescribeDBInstance(parts[0])
 	if err != nil {
-		return nil, WrapError(err)
+		return nil, errs.WrapError(err)
 	}
 	action := "DescribeDBInstanceEndpoints"
 	request := map[string]interface{}{
@@ -3332,11 +3336,11 @@ func (s *RdsService) DescribeDBInstanceEndpoints(id string) (object map[string]i
 		"DBInstanceEndpointId": parts[1],
 		"RegionId":             s.client.RegionId,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(3*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3344,20 +3348,20 @@ func (s *RdsService) DescribeDBInstanceEndpoints(id string) (object map[string]i
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDBInstance.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidDBInstance.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.Data.DBInstanceEndpoints", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Data.DBInstanceEndpoints", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Data.DBInstanceEndpoints", response)
 	}
 	if endpoints, ok := v.(map[string]interface{})["DBInstanceEndpoint"].([]interface{}); ok {
 		if len(endpoints) < 1 {
-			return nil, WrapErrorf(NotFoundErr("DBInstanceEndpoint", id), NotFoundMsg, ProviderERROR)
+			return nil, errs.WrapErrorf(errs.NotFoundErr("DBInstanceEndpoint", id), errs.NotFoundMsg, errs.ProviderERROR)
 		}
 		endpoint := endpoints[0].(map[string]interface{})
 		object = make(map[string]interface{})
@@ -3401,9 +3405,9 @@ func (s *RdsService) DescribeDBInstanceEndpoints(id string) (object map[string]i
 func (s *RdsService) DescribeDBInstanceEndpointPublicAddress(id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		return nil, WrapError(err)
+		return nil, errs.WrapError(err)
 	}
 	action := "DescribeDBInstanceEndpoints"
 	request := map[string]interface{}{
@@ -3412,11 +3416,11 @@ func (s *RdsService) DescribeDBInstanceEndpointPublicAddress(id string) (object 
 		"DBInstanceEndpointId": parts[1],
 		"RegionId":             s.client.RegionId,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(3*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3424,20 +3428,20 @@ func (s *RdsService) DescribeDBInstanceEndpointPublicAddress(id string) (object 
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDBInstance.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidDBInstance.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.Data.DBInstanceEndpoints", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Data.DBInstanceEndpoints", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Data.DBInstanceEndpoints", response)
 	}
 	if endpoints, ok := v.(map[string]interface{})["DBInstanceEndpoint"].([]interface{}); ok {
 		if len(endpoints) < 1 {
-			return nil, WrapErrorf(NotFoundErr("DBInstanceEndpoint", id), NotFoundMsg, ProviderERROR)
+			return nil, errs.WrapErrorf(errs.NotFoundErr("DBInstanceEndpoint", id), errs.NotFoundMsg, errs.ProviderERROR)
 		}
 		endpoint := endpoints[0].(map[string]interface{})
 		object = make(map[string]interface{})
@@ -3459,7 +3463,7 @@ func (s *RdsService) DescribeDBInstanceEndpointPublicAddress(id string) (object 
 			}
 		}
 		if _, ok := object["IpType"]; !ok {
-			return nil, WrapErrorf(NotFoundErr("DBInstanceEndpointPublicAddress", id), NotFoundMsg, ProviderERROR)
+			return nil, errs.WrapErrorf(errs.NotFoundErr("DBInstanceEndpointPublicAddress", id), errs.NotFoundMsg, errs.ProviderERROR)
 		}
 	}
 	return object, nil
@@ -3475,16 +3479,16 @@ func (s *RdsService) DescribeAllWhitelistTemplate(name string) (object map[strin
 	client := s.client
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	object = make(map[string]interface{})
 	v, err := jsonpath.Get("$.Data.Templates", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, action, "$.Data.Templates", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.Data.Templates", response)
 	}
 	if templatesList, ok := v.([]interface{}); ok {
 		for _, item := range templatesList {
@@ -3509,7 +3513,7 @@ func (s *RdsService) DescribeAllWhitelistTemplate(name string) (object map[strin
 	} else {
 		log.Printf("[WARN] Templates is not an array: %T", v)
 	}
-	return nil, WrapErrorf(NotFoundErr("TemplateName", "test02"), NotFoundMsg, ProviderERROR)
+	return nil, errs.WrapErrorf(errs.NotFoundErr("TemplateName", "test02"), errs.NotFoundMsg, errs.ProviderERROR)
 }
 
 func (s *RdsService) DescribeWhitelistTemplate(name string) (object map[string]interface{}, err error) {
@@ -3526,20 +3530,20 @@ func (s *RdsService) describeWhitelistTemplate(name string, post func(string, ma
 	}
 	response, err := post(action, request)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"WhitelistTemplateId.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"WhitelistTemplateId.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	object = make(map[string]interface{})
 	v, err := jsonpath.Get("$.Data.Template", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, action, "$.Data.Template", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.Data.Template", response)
 	}
 	templateMap, ok := v.(map[string]interface{})
 	if !ok {
-		return nil, WrapErrorf(Error("Failed to parse Template as map"), FailedGetAttributeMsg, action, "$.Data.Template", response)
+		return nil, errs.WrapErrorf(errs.Error("Failed to parse Template as map"), errs.FailedGetAttributeMsg, action, "$.Data.Template", response)
 	}
 
 	object["UserId"] = templateMap["UserId"]

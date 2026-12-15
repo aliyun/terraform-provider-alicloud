@@ -4,6 +4,9 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -14,7 +17,7 @@ func dataSourceAlicloudRdsClassDetails() *schema.Resource {
 			"commodity_code": {
 				Type:         schema.TypeString,
 				Required:     true,
-				ValidateFunc: StringInSlice([]string{"bards", "rds", "rords", "rds_rordspre_public_cn", "bards_intl", "rds_intl", "rords_intl", "rds_rordspre_public_intl"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"bards", "rds", "rords", "rds_rordspre_public_cn", "bards_intl", "rds_intl", "rords_intl", "rds_rordspre_public_intl"}, false),
 			},
 			"class_code": {
 				Type:     schema.TypeString,
@@ -27,7 +30,7 @@ func dataSourceAlicloudRdsClassDetails() *schema.Resource {
 			"engine": {
 				Type:     schema.TypeString,
 				Required: true,
-				ValidateFunc: StringInSlice([]string{
+				ValidateFunc: validators.StringInSlice([]string{
 					string(MySQL),
 					string(SQLServer),
 					string(PostgreSQL),
@@ -98,13 +101,13 @@ func dataSourceAlicloudRdsRdsClassDetailsRead(d *schema.ResourceData, meta inter
 	runtime := util.RuntimeOptions{}
 	runtime.SetAutoretry(true)
 	response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_rds_class_details", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_rds_class_details", action, errs.AlibabaCloudSdkGoERROR)
 	}
 	resp, err := jsonpath.Get("$", response)
 	if err != nil {
-		return WrapErrorf(err, FailedGetAttributeMsg, action, "", response)
+		return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "", response)
 	}
 	object := resp.(map[string]interface{})
 

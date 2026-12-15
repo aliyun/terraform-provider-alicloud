@@ -7,6 +7,10 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -115,7 +119,7 @@ func dataSourceAlicloudRdsParameterGroupsRead(d *schema.ResourceData, meta inter
 	if v, ok := d.GetOk("name_regex"); ok {
 		r, err := regexp.Compile(v.(string))
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		parameterGroupNameRegex = r
 	}
@@ -135,13 +139,13 @@ func dataSourceAlicloudRdsParameterGroupsRead(d *schema.ResourceData, meta inter
 	runtime.SetAutoretry(true)
 	response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_rds_parameter_groups", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_rds_parameter_groups", action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	resp, err := jsonpath.Get("$.ParameterGroups.ParameterGroup", response)
 	if err != nil {
-		return WrapErrorf(err, FailedGetAttributeMsg, action, "$.ParameterGroups.ParameterGroup", response)
+		return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.ParameterGroups.ParameterGroup", response)
 	}
 	result, _ := resp.([]interface{})
 	for _, v := range result {
@@ -163,16 +167,16 @@ func dataSourceAlicloudRdsParameterGroupsRead(d *schema.ResourceData, meta inter
 	s := make([]map[string]interface{}, 0)
 	for _, object := range objects {
 
-		force_restartVal, err := formatInt(object["ForceRestart"])
+		force_restartVal, err := convert.FormatInt(object["ForceRestart"])
 		if err != nil {
 			return err
 		}
-		param_countsVal, err := formatInt(object["ParamCounts"])
+		param_countsVal, err := convert.FormatInt(object["ParamCounts"])
 		if err != nil {
 			return err
 		}
 
-		parameter_group_typeVal, err := formatInt(object["ParameterGroupType"])
+		parameter_group_typeVal, err := convert.FormatInt(object["ParameterGroupType"])
 		if err != nil {
 			return err
 		}
@@ -198,7 +202,7 @@ func dataSourceAlicloudRdsParameterGroupsRead(d *schema.ResourceData, meta inter
 		id := fmt.Sprint(object["ParameterGroupId"])
 		getResp, err := rdsService.DescribeRdsParameterGroup(id)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		if v, ok := getResp["ParamDetail"].(map[string]interface{})["ParameterDetail"].([]interface{}); ok {
 			parameterDetail := make([]map[string]interface{}, 0)
@@ -216,20 +220,20 @@ func dataSourceAlicloudRdsParameterGroupsRead(d *schema.ResourceData, meta inter
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("ids", ids); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("names", names); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("groups", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 
 	return nil

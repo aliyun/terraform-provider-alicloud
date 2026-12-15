@@ -8,6 +8,11 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -39,7 +44,7 @@ func ResourceAliCloudVpcPrefixList() *schema.Resource {
 						"description": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: StringMatch(regexp.MustCompile("^[a-zA-Z][a-zA-Z0-9_.-]{2,256}$"), "The description of the cidr entry. It must be 2 to 256 characters in length and must start with a letter or Chinese, but cannot start with `http://` or `https://`."),
+							ValidateFunc: validators.StringMatch(regexp.MustCompile("^[a-zA-Z][a-zA-Z0-9_.-]{2,256}$"), "The description of the cidr entry. It must be 2 to 256 characters in length and must start with a letter or Chinese, but cannot start with `http://` or `https://`."),
 						},
 						"cidr": {
 							Type:     schema.TypeString,
@@ -53,7 +58,7 @@ func ResourceAliCloudVpcPrefixList() *schema.Resource {
 				Optional:     true,
 				Computed:     true,
 				ForceNew:     true,
-				ValidateFunc: StringInSlice([]string{"IPV4", "IPV6"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"IPV4", "IPV6"}, false),
 			},
 			"max_entries": {
 				Type:     schema.TypeInt,
@@ -103,7 +108,7 @@ func ResourceAliCloudVpcPrefixList() *schema.Resource {
 			"prefix_list_description": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringMatch(regexp.MustCompile("^[a-zA-Z][a-zA-Z0-9_.-]{2,256}$"), "The description of the prefix list.It must be 2 to 256 characters in length and must start with a letter or Chinese, but cannot start with `http://` or `https://`."),
+				ValidateFunc: validators.StringMatch(regexp.MustCompile("^[a-zA-Z][a-zA-Z0-9_.-]{2,256}$"), "The description of the prefix list.It must be 2 to 256 characters in length and must start with a letter or Chinese, but cannot start with `http://` or `https://`."),
 			},
 			"prefix_list_id": {
 				Type:     schema.TypeString,
@@ -112,7 +117,7 @@ func ResourceAliCloudVpcPrefixList() *schema.Resource {
 			"prefix_list_name": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringMatch(regexp.MustCompile("^[a-zA-Z][a-zA-Z0-9_.-]{2,128}$"), "The name of the prefix list. The name must be 2 to 128 characters in length, and must start with a letter. It can contain digits, periods (.), underscores (_), and hyphens (-)."),
+				ValidateFunc: validators.StringMatch(regexp.MustCompile("^[a-zA-Z][a-zA-Z0-9_.-]{2,128}$"), "The name of the prefix list. The name must be 2 to 128 characters in length, and must start with a letter. It can contain digits, periods (.), underscores (_), and hyphens (-)."),
 			},
 			"resource_group_id": {
 				Type:     schema.TypeString,
@@ -127,7 +132,7 @@ func ResourceAliCloudVpcPrefixList() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
-			"tags": tagsSchema(),
+			"tags": tags.TagsSchema(),
 		},
 	}
 }
@@ -141,7 +146,7 @@ func resourceAlicloudVpcPrefixListCreate(d *schema.ResourceData, meta interface{
 	var err error
 	request = make(map[string]interface{})
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 
 	if v, ok := d.GetOk("ip_version"); ok {
 		request["IpVersion"] = v
@@ -176,32 +181,32 @@ func resourceAlicloudVpcPrefixListCreate(d *schema.ResourceData, meta interface{
 		request["PrefixListEntries"] = prefixListEntriesMaps
 	}
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
-		request["ClientToken"] = buildClientToken(action)
+		request["ClientToken"] = helper.BuildClientToken(action)
 
 		if err != nil {
-			if IsExpectedErrors(err, []string{"OperationConflict", "SystemBusy", "IncorrectStatus"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"OperationConflict", "SystemBusy", "IncorrectStatus"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_vpc_prefix_list", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_vpc_prefix_list", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprint(response["PrefixListId"]))
 
 	vpcServiceV2 := VpcServiceV2{client}
-	stateConf := BuildStateConf([]string{}, []string{"Created"}, d.Timeout(schema.TimeoutCreate), 0, vpcServiceV2.VpcPrefixListStateRefreshFunc(d.Id(), "Status", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Created"}, d.Timeout(schema.TimeoutCreate), 0, vpcServiceV2.VpcPrefixListStateRefreshFunc(d.Id(), "Status", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceAlicloudVpcPrefixListUpdate(d, meta)
@@ -213,12 +218,12 @@ func resourceAlicloudVpcPrefixListRead(d *schema.ResourceData, meta interface{})
 
 	objectRaw, err := vpcServiceV2.DescribeVpcPrefixList(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_vpc_prefix_list DescribeVpcPrefixList Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("create_time", objectRaw["CreationTime"])
@@ -232,11 +237,11 @@ func resourceAlicloudVpcPrefixListRead(d *schema.ResourceData, meta interface{})
 	d.Set("prefix_list_id", objectRaw["PrefixListId"])
 
 	tagsMaps := objectRaw["Tags"]
-	d.Set("tags", tagsToMap(tagsMaps))
+	d.Set("tags", tags.TagsToMap(tagsMaps))
 
 	objectRaw, err = vpcServiceV2.DescribeGetVpcPrefixListEntries(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	prefixListEntry1Raw := objectRaw["PrefixListEntry"]
@@ -254,7 +259,7 @@ func resourceAlicloudVpcPrefixListRead(d *schema.ResourceData, meta interface{})
 
 	objectRaw, err = vpcServiceV2.DescribeGetVpcPrefixListAssociations(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	prefixListAssociation1Raw := objectRaw["PrefixListAssociation"]
@@ -290,7 +295,7 @@ func resourceAlicloudVpcPrefixListUpdate(d *schema.ResourceData, meta interface{
 
 	request["PrefixListId"] = d.Id()
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 
 	if !d.IsNewResource() && d.HasChange("prefix_list_name") {
 		update = true
@@ -314,23 +319,23 @@ func resourceAlicloudVpcPrefixListUpdate(d *schema.ResourceData, meta interface{
 	}
 
 	if update {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
-			request["ClientToken"] = buildClientToken(action)
+			request["ClientToken"] = helper.BuildClientToken(action)
 
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 	update = false
@@ -349,22 +354,22 @@ func resourceAlicloudVpcPrefixListUpdate(d *schema.ResourceData, meta interface{
 
 	request["ResourceType"] = "PrefixList"
 	if update {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, false)
 
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
@@ -383,7 +388,7 @@ func resourceAlicloudVpcPrefixListUpdate(d *schema.ResourceData, meta interface{
 
 			request["PrefixListId"] = d.Id()
 			request["RegionId"] = client.RegionId
-			request["ClientToken"] = buildClientToken(action)
+			request["ClientToken"] = helper.BuildClientToken(action)
 
 			localData := removed.List()
 
@@ -397,23 +402,23 @@ func resourceAlicloudVpcPrefixListUpdate(d *schema.ResourceData, meta interface{
 			}
 			request["RemovePrefixListEntry"] = removePrefixListEntryMaps
 
-			wait := incrementalWait(3*time.Second, 5*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 				response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
-				request["ClientToken"] = buildClientToken(action)
+				request["ClientToken"] = helper.BuildClientToken(action)
 
 				if err != nil {
-					if IsExpectedErrors(err, []string{"IncorrectStatus.PrefixList", "IncorrectStatus", "SystemBusy", "LastTokenProcessing"}) || NeedRetry(err) {
+					if errs.IsExpectedErrors(err, []string{"IncorrectStatus.PrefixList", "IncorrectStatus", "SystemBusy", "LastTokenProcessing"}) || helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
 					return retry.NonRetryableError(err)
 				}
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				return nil
 			})
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 
 		}
@@ -424,7 +429,7 @@ func resourceAlicloudVpcPrefixListUpdate(d *schema.ResourceData, meta interface{
 
 			request["PrefixListId"] = d.Id()
 			request["RegionId"] = client.RegionId
-			request["ClientToken"] = buildClientToken(action)
+			request["ClientToken"] = helper.BuildClientToken(action)
 
 			localData := added.List()
 
@@ -438,23 +443,23 @@ func resourceAlicloudVpcPrefixListUpdate(d *schema.ResourceData, meta interface{
 			}
 			request["AddPrefixListEntry"] = addPrefixListEntryMaps
 
-			wait := incrementalWait(3*time.Second, 5*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 				response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
-				request["ClientToken"] = buildClientToken(action)
+				request["ClientToken"] = helper.BuildClientToken(action)
 
 				if err != nil {
-					if IsExpectedErrors(err, []string{"IncorrectStatus.PrefixList", "IncorrectStatus", "SystemBusy", "LastTokenProcessing"}) || NeedRetry(err) {
+					if errs.IsExpectedErrors(err, []string{"IncorrectStatus.PrefixList", "IncorrectStatus", "SystemBusy", "LastTokenProcessing"}) || helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
 					return retry.NonRetryableError(err)
 				}
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				return nil
 			})
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 
 		}
@@ -465,7 +470,7 @@ func resourceAlicloudVpcPrefixListUpdate(d *schema.ResourceData, meta interface{
 		update = true
 		vpcServiceV2 := VpcServiceV2{client}
 		if err := vpcServiceV2.SetResourceTags(d, "PrefixList"); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	d.Partial(false)
@@ -485,32 +490,32 @@ func resourceAlicloudVpcPrefixListDelete(d *schema.ResourceData, meta interface{
 	request["PrefixListId"] = d.Id()
 	request["RegionId"] = client.RegionId
 
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
-		request["ClientToken"] = buildClientToken(action)
+		request["ClientToken"] = helper.BuildClientToken(action)
 
 		if err != nil {
-			if IsExpectedErrors(err, []string{"OperationConflict", "SystemBusy", "DependencyViolation.ShareResource", "IncorrectStatus.PrefixList", "IncorrectStatus.SystemPrefixList", "IncorrectStatus", "OperationFailed.LastTokenProcessing", "LastTokenProcessing"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"OperationConflict", "SystemBusy", "DependencyViolation.ShareResource", "IncorrectStatus.PrefixList", "IncorrectStatus.SystemPrefixList", "IncorrectStatus", "OperationFailed.LastTokenProcessing", "LastTokenProcessing"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	vpcServiceV2 := VpcServiceV2{client}
-	stateConf := BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 0, vpcServiceV2.VpcPrefixListStateRefreshFunc(d.Id(), "Status", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 0, vpcServiceV2.VpcPrefixListStateRefreshFunc(d.Id(), "Status", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
 }

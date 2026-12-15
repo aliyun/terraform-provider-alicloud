@@ -6,6 +6,11 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -35,7 +40,7 @@ func dataSourceEcsAutoSnapshotPolicies() *schema.Resource {
 				Optional:     true,
 				ValidateFunc: validation.StringInSlice([]string{"Expire", "Normal"}, false),
 			},
-			"tags": tagsSchema(),
+			"tags": tftags.TagsSchema(),
 			"output_file": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -156,14 +161,14 @@ func dataSourceEcsAutoSnapshotPoliciesRead(d *schema.ResourceData, meta interfac
 		}
 		request["Tag"] = tags
 	}
-	request["PageSize"] = PageSizeLarge
+	request["PageSize"] = helper.PageSizeLarge
 	request["PageNumber"] = 1
 	var objects []map[string]interface{}
 	var nameRegex *regexp.Regexp
 	if v, ok := d.GetOk("name_regex"); ok {
 		r, err := regexp.Compile(v.(string))
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		nameRegex = r
 	}
@@ -183,13 +188,13 @@ func dataSourceEcsAutoSnapshotPoliciesRead(d *schema.ResourceData, meta interfac
 	for {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_ecs_auto_snapshot_policies", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_ecs_auto_snapshot_policies", action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		resp, err := jsonpath.Get("$.AutoSnapshotPolicies.AutoSnapshotPolicy", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.AutoSnapshotPolicies.AutoSnapshotPolicy", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.AutoSnapshotPolicies.AutoSnapshotPolicy", response)
 		}
 		result, _ := resp.([]interface{})
 		for _, v := range result {
@@ -209,7 +214,7 @@ func dataSourceEcsAutoSnapshotPoliciesRead(d *schema.ResourceData, meta interfac
 			}
 			objects = append(objects, item)
 		}
-		if len(result) < PageSizeLarge {
+		if len(result) < helper.PageSizeLarge {
 			break
 		}
 		request["PageNumber"] = request["PageNumber"].(int) + 1
@@ -220,39 +225,39 @@ func dataSourceEcsAutoSnapshotPoliciesRead(d *schema.ResourceData, meta interfac
 	for _, object := range objects {
 		repeatWeekdays := object["RepeatWeekdays"]
 		if repeatWeekdays != nil {
-			if repeatWeekdays, err = convertJsonStringToList(repeatWeekdays.(string)); err != nil {
-				return WrapError(err)
+			if repeatWeekdays, err = convert.ConvertJsonStringToList(repeatWeekdays.(string)); err != nil {
+				return errs.WrapError(err)
 			}
 		}
 		targetCopyRegions := object["TargetCopyRegions"]
 		if targetCopyRegions != nil {
-			if targetCopyRegions, err = convertJsonStringToList(targetCopyRegions.(string)); err != nil {
-				return WrapError(err)
+			if targetCopyRegions, err = convert.ConvertJsonStringToList(targetCopyRegions.(string)); err != nil {
+				return errs.WrapError(err)
 			}
 		}
 		timePoints := object["TimePoints"]
 		if timePoints != nil {
-			if timePoints, err = convertJsonStringToList(timePoints.(string)); err != nil {
-				return WrapError(err)
+			if timePoints, err = convert.ConvertJsonStringToList(timePoints.(string)); err != nil {
+				return errs.WrapError(err)
 			}
 		}
 
-		copied_snapshots_retention_daysVal, err := formatInt(object["CopiedSnapshotsRetentionDays"])
+		copied_snapshots_retention_daysVal, err := convert.FormatInt(object["CopiedSnapshotsRetentionDays"])
 		if err != nil {
 			return err
 		}
 
-		disk_numsVal, err := formatInt(object["DiskNums"])
+		disk_numsVal, err := convert.FormatInt(object["DiskNums"])
 		if err != nil {
 			return err
 		}
 
-		retention_daysVal, err := formatInt(object["RetentionDays"])
+		retention_daysVal, err := convert.FormatInt(object["RetentionDays"])
 		if err != nil {
 			return err
 		}
 
-		volume_numsVal, err := formatInt(object["VolumeNums"])
+		volume_numsVal, err := convert.FormatInt(object["VolumeNums"])
 		if err != nil {
 			return err
 		}
@@ -280,7 +285,7 @@ func dataSourceEcsAutoSnapshotPoliciesRead(d *schema.ResourceData, meta interfac
 			for _, t := range t.([]interface{}) {
 				key := t.(map[string]interface{})["TagKey"].(string)
 				value := t.(map[string]interface{})["TagValue"].(string)
-				if !ignoredTags(key, value) {
+				if !tftags.IgnoredTags(key, value) {
 					tags[key] = value
 				}
 			}
@@ -290,7 +295,7 @@ func dataSourceEcsAutoSnapshotPoliciesRead(d *schema.ResourceData, meta interfac
 		targetTagRaw, _ := jsonpath.Get("$.TargetTags.TargetTag", object)
 		targetTagsMaps := make([]map[string]interface{}, 0)
 		if targetTagRaw != nil {
-			for _, targetTagChildRaw := range convertToInterfaceArray(targetTagRaw) {
+			for _, targetTagChildRaw := range convert.ConvertToInterfaceArray(targetTagRaw) {
 				targetTagsMap := make(map[string]interface{})
 				targetTagChildRaw := targetTagChildRaw.(map[string]interface{})
 				targetTagsMap["tag_key"] = targetTagChildRaw["TagKey"]
@@ -305,20 +310,20 @@ func dataSourceEcsAutoSnapshotPoliciesRead(d *schema.ResourceData, meta interfac
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("ids", ids); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("names", names); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("policies", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 
 	return nil

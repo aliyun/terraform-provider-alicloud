@@ -7,6 +7,9 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -55,14 +58,14 @@ func resourceAliCloudEcsImagePipelineExecutionCreate(d *schema.ResourceData, met
 	var err error
 	request = make(map[string]interface{})
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 
 	request["ImagePipelineId"] = d.Get("image_pipeline_id")
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -70,18 +73,18 @@ func resourceAliCloudEcsImagePipelineExecutionCreate(d *schema.ResourceData, met
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_ecs_image_pipeline_execution", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_image_pipeline_execution", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprint(response["ExecutionId"]))
 
 	ecsServiceV2 := ServiceV2{client}
-	stateConf := BuildStateConf([]string{}, []string{"SUCCESS", "BUILDING", "PREPARING"}, d.Timeout(schema.TimeoutCreate), 20*time.Second, ecsServiceV2.EcsImagePipelineExecutionStateRefreshFunc(d.Id(), "Status", []string{"FAILED"}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"SUCCESS", "BUILDING", "PREPARING"}, d.Timeout(schema.TimeoutCreate), 20*time.Second, ecsServiceV2.EcsImagePipelineExecutionStateRefreshFunc(d.Id(), "Status", []string{"FAILED"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceAliCloudEcsImagePipelineExecutionUpdate(d, meta)
@@ -93,12 +96,12 @@ func resourceAliCloudEcsImagePipelineExecutionRead(d *schema.ResourceData, meta 
 
 	objectRaw, err := ecsServiceV2.DescribeEcsImagePipelineExecution(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_ecs_image_pipeline_execution DescribeEcsImagePipelineExecution Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if objectRaw["CreationTime"] != nil {
@@ -124,7 +127,7 @@ func resourceAliCloudEcsImagePipelineExecutionUpdate(d *schema.ResourceData, met
 		ecsServiceV2 := ServiceV2{client}
 		object, err := ecsServiceV2.DescribeEcsImagePipelineExecution(d.Id())
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		target := d.Get("status").(string)
@@ -135,11 +138,11 @@ func resourceAliCloudEcsImagePipelineExecutionUpdate(d *schema.ResourceData, met
 				query = make(map[string]interface{})
 				request["ExecutionId"] = d.Id()
 				request["RegionId"] = client.RegionId
-				wait := incrementalWait(3*time.Second, 5*time.Second)
+				wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 				err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 					if err != nil {
-						if NeedRetry(err) {
+						if helper.NeedRetry(err) {
 							wait()
 							return retry.RetryableError(err)
 						}
@@ -147,14 +150,14 @@ func resourceAliCloudEcsImagePipelineExecutionUpdate(d *schema.ResourceData, met
 					}
 					return nil
 				})
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
 				ecsServiceV2 := ServiceV2{client}
-				stateConf := BuildStateConf([]string{}, []string{"CANCELLED"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, ecsServiceV2.EcsImagePipelineExecutionStateRefreshFunc(d.Id(), "Status", []string{}))
+				stateConf := helper.BuildStateConf([]string{}, []string{"CANCELLED"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, ecsServiceV2.EcsImagePipelineExecutionStateRefreshFunc(d.Id(), "Status", []string{}))
 				if _, err := stateConf.WaitForState(); err != nil {
-					return WrapErrorf(err, IdMsg, d.Id())
+					return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 				}
 
 			}

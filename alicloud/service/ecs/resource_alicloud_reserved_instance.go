@@ -8,6 +8,11 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -83,7 +88,7 @@ func resourceAliCloudReservedInstance() *schema.Resource {
 				Computed: true,
 				Type:     schema.TypeString,
 			},
-			"tags": tagsSchema(),
+			"tags": tftags.TagsSchema(),
 			"instance_type": {
 				Type:     schema.TypeString,
 				Required: true,
@@ -195,7 +200,7 @@ func resourceAliCloudReservedInstanceCreate(d *schema.ResourceData, meta interfa
 		request["Scope"] = scope
 		if v, ok := d.GetOk("zone_id"); ok {
 			if scope == "Zone" && v == "" {
-				return WrapError(Error("Required when Scope is Zone."))
+				return errs.WrapError(errs.Error("Required when Scope is Zone."))
 			}
 			request["ZoneId"] = v
 		}
@@ -216,14 +221,14 @@ func resourceAliCloudReservedInstanceCreate(d *schema.ResourceData, meta interfa
 		request["AutoRenewPeriod"] = v
 	}
 
-	request["ClientToken"] = buildClientToken("PurchaseReservedInstancesOffering")
+	request["ClientToken"] = helper.BuildClientToken("PurchaseReservedInstancesOffering")
 	var response map[string]interface{}
 	action := "PurchaseReservedInstancesOffering"
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {
 		resp, err := client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -233,19 +238,19 @@ func resourceAliCloudReservedInstanceCreate(d *schema.ResourceData, meta interfa
 
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_ecs_reserved_instance", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_reserved_instance", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	if v, err := jsonpath.Get("$.ReservedInstanceIdSets.ReservedInstanceId[0]", response); err != nil || v == nil {
-		return WrapErrorf(err, IdMsg, "alicloud_ecs_reserved_instance")
+		return errs.WrapErrorf(err, errs.IdMsg, "alicloud_ecs_reserved_instance")
 	} else {
 		d.SetId(fmt.Sprint(v))
 	}
-	stateConf := BuildStateConf([]string{}, []string{"Active"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, ecsService.EcsReservedInstanceStateRefreshFunc(d, []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Active"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, ecsService.EcsReservedInstanceStateRefreshFunc(d, []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return resourceAliCloudReservedInstanceRead(d, meta)
 }
@@ -256,7 +261,7 @@ func resourceAliCloudReservedInstanceUpdate(d *schema.ResourceData, meta interfa
 	d.Partial(true)
 	if d.HasChange("tags") {
 		if err := ecsService.SetResourceTags(d, "reservedinstance"); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
@@ -286,9 +291,9 @@ func resourceAliCloudReservedInstanceUpdate(d *schema.ResourceData, meta interfa
 	if update {
 		raw, err := client.EcsSdkRpc(request, ecs.CreateModifyReservedInstanceAttributeResponse())
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 	}
 
@@ -298,7 +303,7 @@ func resourceAliCloudReservedInstanceUpdate(d *schema.ResourceData, meta interfa
 			"RegionId":           client.RegionId,
 		}
 		if v, ok := d.GetOk("auto_renew_period"); ok {
-			autoRenewPeriod, err := formatInt(v)
+			autoRenewPeriod, err := convert.FormatInt(v)
 			if err != nil {
 				return err
 			}
@@ -306,7 +311,7 @@ func resourceAliCloudReservedInstanceUpdate(d *schema.ResourceData, meta interfa
 				request["Period"] = v
 				request["PeriodUnit"] = "Month"
 			} else {
-				autoRenewPeriodMonths, err := formatInt(v)
+				autoRenewPeriodMonths, err := convert.FormatInt(v)
 				if err != nil {
 					return err
 				}
@@ -319,27 +324,27 @@ func resourceAliCloudReservedInstanceUpdate(d *schema.ResourceData, meta interfa
 		}
 
 		action := "ModifyReservedInstanceAutoRenewAttribute"
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 			resp, err := client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(action, resp, request)
+			logs.AddDebug(action, resp, request)
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
-	stateConf := BuildStateConf([]string{}, []string{"Active"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, ecsService.EcsReservedInstanceStateRefreshFunc(d, []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Active"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, ecsService.EcsReservedInstanceStateRefreshFunc(d, []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	d.Partial(false)
 
@@ -350,7 +355,7 @@ func resourceAliCloudReservedInstanceRead(d *schema.ResourceData, meta interface
 	ecsService := Service{client}
 	reservedInstances, err := ecsService.DescribeReservedInstance(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("instance_type", reservedInstances.InstanceType)
 	d.Set("allocation_status", reservedInstances.AllocationStatus)
@@ -383,12 +388,12 @@ func resourceAliCloudReservedInstanceRead(d *schema.ResourceData, meta interface
 
 	object, err := ecsService.DescribeReservedInstanceAutoRenewAttribute(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("renewal_status", object["RenewalStatus"])
 
 	if v, ok := object["Duration"]; ok {
-		renewPeriod, renewPeriodErr := formatInt(v)
+		renewPeriod, renewPeriodErr := convert.FormatInt(v)
 		if renewPeriodErr != nil {
 			return renewPeriodErr
 		}
@@ -403,5 +408,5 @@ func resourceAliCloudReservedInstanceRead(d *schema.ResourceData, meta interface
 	return nil
 }
 func resourceAliCloudReservedInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	return WrapError(Error("'Subscription' instance cannot be destroyed: a reserved instance cannot be released and remains valid until it expires. To remove it from the state only, run 'terraform state rm'."))
+	return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: a reserved instance cannot be released and remains valid until it expires. To remove it from the state only, run 'terraform state rm'."))
 }

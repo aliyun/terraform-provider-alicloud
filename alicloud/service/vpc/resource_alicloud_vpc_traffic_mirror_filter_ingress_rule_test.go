@@ -13,6 +13,7 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -381,17 +382,17 @@ func TestUnitAlicloudVPCTrafficMirrorFilterIngressRule(t *testing.T) {
 	responseMock := map[string]func(errorCode string) (map[string]interface{}, error){
 		"RetryError": func(errorCode string) (map[string]interface{}, error) {
 			return nil, &tea.SDKError{
-				Code:       String(errorCode),
-				Data:       String(errorCode),
-				Message:    String(errorCode),
+				Code:       helper.String(errorCode),
+				Data:       helper.String(errorCode),
+				Message:    helper.String(errorCode),
 				StatusCode: tea.Int(400),
 			}
 		},
 		"NoRetryError": func(errorCode string) (map[string]interface{}, error) {
 			return nil, &tea.SDKError{
-				Code:       String(errorCode),
-				Data:       String(errorCode),
-				Message:    String(errorCode),
+				Code:       helper.String(errorCode),
+				Data:       helper.String(errorCode),
+				Message:    helper.String(errorCode),
 				StatusCode: tea.Int(400),
 			}
 		},
@@ -429,9 +430,9 @@ func TestUnitAlicloudVPCTrafficMirrorFilterIngressRule(t *testing.T) {
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
 		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
-				Code:       String("loadEndpoint error"),
-				Data:       String("loadEndpoint error"),
-				Message:    String("loadEndpoint error"),
+				Code:       helper.String("loadEndpoint error"),
+				Data:       helper.String("loadEndpoint error"),
+				Message:    helper.String("loadEndpoint error"),
 				StatusCode: tea.Int(400),
 			}
 		})
@@ -499,9 +500,9 @@ func TestUnitAlicloudVPCTrafficMirrorFilterIngressRule(t *testing.T) {
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
 		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
-				Code:       String("loadEndpoint error"),
-				Data:       String("loadEndpoint error"),
-				Message:    String("loadEndpoint error"),
+				Code:       helper.String("loadEndpoint error"),
+				Data:       helper.String("loadEndpoint error"),
+				Message:    helper.String("loadEndpoint error"),
 				StatusCode: tea.Int(400),
 			}
 		})
@@ -605,9 +606,9 @@ func TestUnitAlicloudVPCTrafficMirrorFilterIngressRule(t *testing.T) {
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
 		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
-				Code:       String("loadEndpoint error"),
-				Data:       String("loadEndpoint error"),
-				Message:    String("loadEndpoint error"),
+				Code:       helper.String("loadEndpoint error"),
+				Data:       helper.String("loadEndpoint error"),
+				Message:    helper.String("loadEndpoint error"),
 				StatusCode: tea.Int(400),
 			}
 		})

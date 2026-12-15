@@ -7,6 +7,9 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -25,17 +28,17 @@ func (s *HaVipService) DescribeHaVip(haVipId string) (v vpc.HaVip, err error) {
 	}
 	request.Filter = &filter
 
-	invoker := NewInvoker()
+	invoker := helper.NewInvoker()
 	err = invoker.Run(func() error {
 		raw, err := s.client.VpcSdkRpc(request, vpc.CreateDescribeHaVipsResponse())
 		if err != nil {
 			return err
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		resp, _ := raw.(*vpc.DescribeHaVipsResponse)
 		if resp == nil || len(resp.HaVips.HaVip) <= 0 ||
 			resp.HaVips.HaVip[0].HaVipId != haVipId {
-			return GetNotFoundErrorFromString(GetNotFoundMessage("HaVip", haVipId))
+			return errs.GetNotFoundErrorFromString(errs.GetNotFoundMessage("HaVip", haVipId))
 		}
 		v = resp.HaVips.HaVip[0]
 		return nil
@@ -56,17 +59,17 @@ func (s *HaVipService) WaitForHaVip(haVipId string, status Status, timeout int) 
 		if strings.ToLower(havip.Status) == strings.ToLower(string(status)) {
 			break
 		}
-		timeout = timeout - DefaultIntervalShort
+		timeout = timeout - helper.DefaultIntervalShort
 		if timeout <= 0 {
-			return GetTimeErrorFromString(GetTimeoutMessage("HaVip", string(status)))
+			return errs.GetTimeErrorFromString(errs.GetTimeoutMessage("HaVip", string(status)))
 		}
-		time.Sleep(DefaultIntervalShort * time.Second)
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
 	return nil
 }
 
 func (s *HaVipService) DescribeHaVipAttachment(haVipId string, instanceId string) (err error) {
-	invoker := NewInvoker()
+	invoker := helper.NewInvoker()
 	return invoker.Run(func() error {
 		haVip, err := s.DescribeHaVip(haVipId)
 		if err != nil {
@@ -77,7 +80,7 @@ func (s *HaVipService) DescribeHaVipAttachment(haVipId string, instanceId string
 				return nil
 			}
 		}
-		return GetNotFoundErrorFromString(GetNotFoundMessage("HaVipAttachment", haVipId+COLON_SEPARATED+instanceId))
+		return errs.GetNotFoundErrorFromString(errs.GetNotFoundMessage("HaVipAttachment", haVipId+COLON_SEPARATED+instanceId))
 	})
 }
 
@@ -89,17 +92,17 @@ func (s *HaVipService) WaitForHaVipAttachment(haVipId string, instanceId string,
 		err := s.DescribeHaVipAttachment(haVipId, instanceId)
 
 		if err != nil {
-			if !NotFoundError(err) {
+			if !errs.NotFoundError(err) {
 				return err
 			}
 		} else {
 			break
 		}
-		timeout = timeout - DefaultIntervalShort
+		timeout = timeout - helper.DefaultIntervalShort
 		if timeout <= 0 {
-			return GetTimeErrorFromString(GetTimeoutMessage("HaVip Attachment", string("Unavailable")))
+			return errs.GetTimeErrorFromString(errs.GetTimeoutMessage("HaVip Attachment", string("Unavailable")))
 		}
-		time.Sleep(DefaultIntervalShort * time.Second)
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
 	return nil
 }

@@ -9,6 +9,10 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -50,7 +54,7 @@ func ResourceAliyunRouteEntry() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				ForceNew:     true,
-				ValidateFunc: StringLenBetween(2, 128),
+				ValidateFunc: validators.StringLenBetween(2, 128),
 			},
 			"description": {
 				Type:     schema.TypeString,
@@ -92,7 +96,7 @@ func resourceAliyunRouteEntryCreate(d *schema.ResourceData, meta interface{}) er
 
 	table, err := vpcService.QueryRouteTableById(rtId)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	request := vpc.CreateCreateRouteEntryRequest()
@@ -109,7 +113,7 @@ func resourceAliyunRouteEntryCreate(d *schema.ResourceData, meta interface{}) er
 
 	request.NextHopType = nt
 	request.NextHopId = ni
-	request.ClientToken = buildClientToken(request.GetActionName())
+	request.ClientToken = helper.BuildClientToken(request.GetActionName())
 
 	if v, ok := d.GetOk("name"); ok {
 		request.RouteEntryName = v.(string)
@@ -129,7 +133,7 @@ func resourceAliyunRouteEntryCreate(d *schema.ResourceData, meta interface{}) er
 	var raw interface{}
 	attempt := 0
 	var abandoned atomic.Bool
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {
 		attempt++
 		if err := vpcService.WaitForAllRouteEntriesAvailable(rtId, DefaultTimeout); err != nil {
@@ -147,7 +151,7 @@ func resourceAliyunRouteEntryCreate(d *schema.ResourceData, meta interface{}) er
 		// with Duplicated.VpcNextHop). Skip the call once the loop has been
 		// abandoned so no request is sent whose outcome nobody records.
 		if abandoned.Load() {
-			return retry.NonRetryableError(Error("the retry deadline of creating route entry has expired; skip sending CreateRouteEntry"))
+			return retry.NonRetryableError(errs.Error("the retry deadline of creating route entry has expired; skip sending CreateRouteEntry"))
 		}
 
 		args := *request
@@ -158,12 +162,12 @@ func resourceAliyunRouteEntryCreate(d *schema.ResourceData, meta interface{}) er
 		// succeeded on the server (e.g. after a retried "TaskConflict") leaves
 		// no trace in TF_LOG, making it impossible to tell from the client side
 		// whether the route was really created before a later step failed.
-		addDebug(fmt.Sprintf("%s (attempt %d)", request.GetActionName(), attempt), raw, args.RpcRequest, args)
+		logs.AddDebug(fmt.Sprintf("%s (attempt %d)", request.GetActionName(), attempt), raw, args.RpcRequest, args)
 		if err != nil {
 			// Route Entry does not support concurrence when creating or deleting it;
 			// Route Entry does not support creating or deleting within 5 seconds frequently
 			// It must ensure all the route entries, vpc, vswitches' status must be available before creating or deleting route entry.
-			if IsExpectedErrors(err, []string{"TaskConflict", "OperationConflict", "IncorrectRouteEntryStatus", "IncorrectVpcStatus", "IncorrectVSwitchStatus", "IncorrectHaVipStatus", "IncorrectInstanceStatus", "InvalidVBRStatus", "IncorrectStatus.Ipv4Gateway", "IncorrectStatus.Ipv6Address", "LastTokenProcessing", "IncorrectStatus.VpcPeer", "IncorrectStatus.MultiScopeRiRouteEntry", "IncorrectStatus.RouteTableStatus", "OperationFailed.DistibuteLock", "ServiceUnavailable", "SystemBusy", "UnknownError", "IncorrectStatus.RouterInterface", "IncorrectStatus.PrefixList"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"TaskConflict", "OperationConflict", "IncorrectRouteEntryStatus", "IncorrectVpcStatus", "IncorrectVSwitchStatus", "IncorrectHaVipStatus", "IncorrectInstanceStatus", "InvalidVBRStatus", "IncorrectStatus.Ipv4Gateway", "IncorrectStatus.Ipv6Address", "LastTokenProcessing", "IncorrectStatus.VpcPeer", "IncorrectStatus.MultiScopeRiRouteEntry", "IncorrectStatus.RouteTableStatus", "OperationFailed.DistibuteLock", "ServiceUnavailable", "SystemBusy", "UnknownError", "IncorrectStatus.RouterInterface", "IncorrectStatus.PrefixList"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -206,12 +210,12 @@ func resourceAliyunRouteEntryCreate(d *schema.ResourceData, meta interface{}) er
 		// route was created by a different request (another apply, the console,
 		// or another tool), not by this apply. Surface that as an error with
 		// an import hint instead of silently adopting state we did not create.
-		if IsExpectedErrors(err, []string{"RouterEntryConflict.Duplicated", "Duplicated.VpcNextHop", "InvalidCIDRBlock.Duplicate"}) {
-			return WrapError(Error("The route entry %s already exists on the cloud, but it was not created by this apply (a duplicate error means another request - such as a prior apply, the console, or another tool - created it). "+
+		if errs.IsExpectedErrors(err, []string{"RouterEntryConflict.Duplicated", "Duplicated.VpcNextHop", "InvalidCIDRBlock.Duplicate"}) {
+			return errs.WrapError(errs.Error("The route entry %s already exists on the cloud, but it was not created by this apply (a duplicate error means another request - such as a prior apply, the console, or another tool - created it). "+
 				"Please import it using ID '%s' or specify a new 'destination_cidrblock' and try again.",
 				id, id))
 		}
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_route_entry", request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_route_entry", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(id)
@@ -225,7 +229,7 @@ func resourceAliyunRouteEntryCreate(d *schema.ResourceData, meta interface{}) er
 				return nil
 			}
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	return resourceAliyunRouteEntryRead(d, meta)
@@ -250,7 +254,7 @@ func waitAndReadRouteEntry(d *schema.ResourceData, meta interface{}, id string) 
 	vpcService := VpcService{client}
 
 	if err := vpcService.WaitForRouteEntry(id, Available, DefaultTimeout); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	// The route is confirmed to exist and be Available on the server side, so
 	// it is safe to record the id now. Doing it only here - rather than before
@@ -263,18 +267,18 @@ func resourceAliyunRouteEntryRead(d *schema.ResourceData, meta interface{}) erro
 	client := meta.(*connectivity.AliyunClient)
 	vpcService := VpcService{client}
 
-	parts, err := ParseResourceId(d.Id(), 5)
+	parts, err := helper.ParseResourceId(d.Id(), 5)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	object, err := vpcService.DescribeRouteEntry(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("route_table_id", object.RouteTableId)
@@ -292,19 +296,19 @@ func resourceAliyunRouteEntryDelete(d *schema.ResourceData, meta interface{}) er
 	client := meta.(*connectivity.AliyunClient)
 	vpcService := VpcService{client}
 
-	parts, err := ParseResourceId(d.Id(), 5)
+	parts, err := helper.ParseResourceId(d.Id(), 5)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	rtId := parts[0]
 	if err := vpcService.WaitForAllRouteEntriesAvailable(rtId, DefaultTimeout); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	request, err := buildAliyunRouteEntryDeleteArgs(d, meta)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	request.RegionId = client.RegionId
@@ -323,7 +327,7 @@ func resourceAliyunRouteEntryDelete(d *schema.ResourceData, meta interface{}) er
 			// failure: notably when deleting the last route of a VPC peering
 			// connection, the same delete succeeds when retried. Retry it within
 			// the delete timeout budget instead of failing the resource.
-			if IsExpectedErrors(err, []string{"IncorrectVpcStatus", "TaskConflict", "OperationConflict", "SystemBusy", "IncorrectRouteEntryStatus", "IncorrectInstanceStatus", "Forbbiden", "UnknownError", "InvalidVBRStatus", "LastTokenProcessing", "IncorrectStatus.Ipv6Address", "OperationFailed.DistibuteLock", "ServiceUnavailable", "IncorrectStatus.RouteTableStatus", "IncorrectStatus.MultiScopeRiRouteEntry", "IncorrectHaVipStatus", "IncorrectStatus.Ipv4Gateway", "IncorrectStatus.VpcPeer", "IncorrectStatus.PrefixList", "InternalError"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"IncorrectVpcStatus", "TaskConflict", "OperationConflict", "SystemBusy", "IncorrectRouteEntryStatus", "IncorrectInstanceStatus", "Forbbiden", "UnknownError", "InvalidVBRStatus", "LastTokenProcessing", "IncorrectStatus.Ipv6Address", "OperationFailed.DistibuteLock", "ServiceUnavailable", "IncorrectStatus.RouteTableStatus", "IncorrectStatus.MultiScopeRiRouteEntry", "IncorrectHaVipStatus", "IncorrectStatus.Ipv4Gateway", "IncorrectStatus.VpcPeer", "IncorrectStatus.PrefixList", "InternalError"}) || helper.NeedRetry(err) {
 				// Route Entry does not support creating or deleting within 5 seconds frequently
 				time.Sleep(time.Duration(retryTimes) * time.Second)
 				return retry.RetryableError(err)
@@ -332,16 +336,16 @@ func resourceAliyunRouteEntryDelete(d *schema.ResourceData, meta interface{}) er
 		}
 		return nil
 	})
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidRouteEntry.NotFound"}) {
+		if errs.IsExpectedErrors(err, []string{"InvalidRouteEntry.NotFound"}) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 
-	return WrapError(vpcService.WaitForRouteEntry(d.Id(), Deleted, DefaultTimeout))
+	return errs.WrapError(vpcService.WaitForRouteEntry(d.Id(), Deleted, DefaultTimeout))
 }
 
 func buildAliyunRouteEntryDeleteArgs(d *schema.ResourceData, meta interface{}) (*vpc.DeleteRouteEntryRequest, error) {

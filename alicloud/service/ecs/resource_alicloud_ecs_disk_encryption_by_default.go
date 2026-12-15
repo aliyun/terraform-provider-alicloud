@@ -7,6 +7,10 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -52,11 +56,11 @@ func resourceAliCloudEcsDiskEncryptionByDefaultCreate(d *schema.ResourceData, me
 		if isEncrypted {
 			action := "EnableDiskEncryptionByDefault"
 
-			wait := incrementalWait(3*time.Second, 0*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 0*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -64,19 +68,19 @@ func resourceAliCloudEcsDiskEncryptionByDefaultCreate(d *schema.ResourceData, me
 				}
 				return nil
 			})
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, "alicloud_ecs_disk_encryption_by_default", action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_disk_encryption_by_default", action, errs.AlibabaCloudSdkGoERROR)
 			}
 		} else {
 			action := "DisableDiskEncryptionByDefault"
 
-			wait := incrementalWait(3*time.Second, 0*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 0*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -84,10 +88,10 @@ func resourceAliCloudEcsDiskEncryptionByDefaultCreate(d *schema.ResourceData, me
 				}
 				return nil
 			})
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, "alicloud_ecs_disk_encryption_by_default", action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_disk_encryption_by_default", action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 
@@ -104,12 +108,12 @@ func resourceAliCloudEcsDiskEncryptionByDefaultRead(d *schema.ResourceData, meta
 
 	objectRaw, err := ecsServiceV2.DescribeEcsDiskEncryptionByDefault(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_ecs_disk_encryption_by_default DescribeEcsDiskEncryptionByDefault Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("encrypted", objectRaw["Encrypted"])
@@ -136,9 +140,9 @@ func resourceAliCloudEcsDiskEncryptionByDefaultUpdate(d *schema.ResourceData, me
 
 		currentStatus, err := jsonpath.Get("Encrypted", objectRaw)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, d.Id(), "Encrypted", objectRaw)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, d.Id(), "Encrypted", objectRaw)
 		}
-		currentStatusValue, formatErr := formatBool(currentStatus)
+		currentStatusValue, formatErr := convert.FormatBool(currentStatus)
 		if formatErr != nil {
 			return formatErr
 		}
@@ -148,11 +152,11 @@ func resourceAliCloudEcsDiskEncryptionByDefaultUpdate(d *schema.ResourceData, me
 				request = make(map[string]interface{})
 				query = make(map[string]interface{})
 				request["RegionId"] = d.Id()
-				wait := incrementalWait(3*time.Second, 0*time.Second)
+				wait := helper.IncrementalWait(3*time.Second, 0*time.Second)
 				err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 					if err != nil {
-						if NeedRetry(err) {
+						if helper.NeedRetry(err) {
 							wait()
 							return retry.RetryableError(err)
 						}
@@ -160,9 +164,9 @@ func resourceAliCloudEcsDiskEncryptionByDefaultUpdate(d *schema.ResourceData, me
 					}
 					return nil
 				})
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
 
 			}
@@ -171,11 +175,11 @@ func resourceAliCloudEcsDiskEncryptionByDefaultUpdate(d *schema.ResourceData, me
 				request = make(map[string]interface{})
 				query = make(map[string]interface{})
 				request["RegionId"] = d.Id()
-				wait := incrementalWait(3*time.Second, 0*time.Second)
+				wait := helper.IncrementalWait(3*time.Second, 0*time.Second)
 				err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 					if err != nil {
-						if NeedRetry(err) {
+						if helper.NeedRetry(err) {
 							wait()
 							return retry.RetryableError(err)
 						}
@@ -183,9 +187,9 @@ func resourceAliCloudEcsDiskEncryptionByDefaultUpdate(d *schema.ResourceData, me
 					}
 					return nil
 				})
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
 
 			}

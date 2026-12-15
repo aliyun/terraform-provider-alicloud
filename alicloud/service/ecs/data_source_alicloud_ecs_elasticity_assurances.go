@@ -6,6 +6,11 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -31,7 +36,7 @@ func dataSourceEcsElasticityAssurances() *schema.Resource {
 				Type:         schema.TypeString,
 				ValidateFunc: validation.StringInSlice([]string{"All", "Preparing", "Prepared", "Active", "Released"}, false),
 			},
-			"tags": tagsSchema(),
+			"tags": tftags.TagsSchema(),
 			"ids": {
 				Optional: true,
 				Computed: true,
@@ -121,7 +126,7 @@ func dataSourceEcsElasticityAssurances() *schema.Resource {
 							Computed: true,
 							Type:     schema.TypeString,
 						},
-						"tags": tagsSchema(),
+						"tags": tftags.TagsSchema(),
 						"total_assurance_times": {
 							Computed: true,
 							Type:     schema.TypeString,
@@ -144,7 +149,7 @@ func dataSourceEcsElasticityAssurancesRead(d *schema.ResourceData, meta interfac
 		"RegionId": client.RegionId,
 	}
 	if v, ok := d.GetOk("private_pool_options_ids"); ok {
-		request["PrivatePoolOptions.Ids"] = convertListToJsonString(v.([]interface{}))
+		request["PrivatePoolOptions.Ids"] = convert.ConvertListToJsonString(v.([]interface{}))
 	}
 	if v, ok := d.GetOk("resource_group_id"); ok {
 		request["ResourceGroupId"] = v
@@ -162,7 +167,7 @@ func dataSourceEcsElasticityAssurancesRead(d *schema.ResourceData, meta interfac
 		}
 		request["Tag"] = tags
 	}
-	request["MaxResults"] = PageSizeLarge
+	request["MaxResults"] = helper.PageSizeLarge
 
 	idsMap := make(map[string]string)
 	if v, ok := d.GetOk("ids"); ok {
@@ -180,26 +185,26 @@ func dataSourceEcsElasticityAssurancesRead(d *schema.ResourceData, meta interfac
 
 	for {
 		action := "DescribeElasticityAssurances"
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			resp, err := client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
 			response = resp
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_ecs_elasticity_assurances", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_ecs_elasticity_assurances", action, errs.AlibabaCloudSdkGoERROR)
 		}
 		resp, err := jsonpath.Get("$.ElasticityAssuranceSet.ElasticityAssuranceItem", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.ElasticityAssuranceSet.ElasticityAssuranceItem", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.ElasticityAssuranceSet.ElasticityAssuranceItem", response)
 		}
 		result, _ := resp.([]interface{})
 		for _, v := range result {
@@ -258,7 +263,7 @@ func dataSourceEcsElasticityAssurancesRead(d *schema.ResourceData, meta interfac
 				tags := value0.(map[string]interface{})
 				key := tags["TagKey"].(string)
 				value := tags["TagValue"]
-				if !ignoredTags(key, value) {
+				if !tftags.IgnoredTags(key, value) {
 					tagsMap[key] = value
 				}
 			}
@@ -271,17 +276,17 @@ func dataSourceEcsElasticityAssurancesRead(d *schema.ResourceData, meta interfac
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("ids", ids); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("assurances", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 	return nil
 }

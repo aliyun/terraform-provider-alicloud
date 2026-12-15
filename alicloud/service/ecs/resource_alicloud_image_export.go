@@ -6,6 +6,9 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	osssvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/oss"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -49,16 +52,16 @@ func resourceAliCloudImageExportCreate(d *schema.ResourceData, meta interface{})
 	request.OSSPrefix = d.Get("oss_prefix").(string)
 	raw, err := client.EcsSdkRpc(request, ecs.CreateExportImageResponse())
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_image_export", request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_image_export", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 	response := raw.(*ecs.ExportImageResponse)
 	taskId := response.TaskId
 	d.SetId(request.ImageId)
-	stateConf := BuildStateConf([]string{"Waiting", "Processing"}, []string{"Finished"}, d.Timeout(schema.TimeoutCreate), 2*time.Minute, ecsService.TaskStateRefreshFunc(taskId, []string{"CreateFailed", "UnAvailable"}))
+	stateConf := helper.BuildStateConf([]string{"Waiting", "Processing"}, []string{"Finished"}, d.Timeout(schema.TimeoutCreate), 2*time.Minute, ecsService.TaskStateRefreshFunc(taskId, []string{"CreateFailed", "UnAvailable"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return resourceAliCloudImageExportRead(d, meta)
 
@@ -70,14 +73,14 @@ func resourceAliCloudImageExportRead(d *schema.ResourceData, meta interface{}) e
 
 	object, err := ecsService.DescribeImageById(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("image_id", object.ImageId)
-	return WrapError(err)
+	return errs.WrapError(err)
 }
 
 func resourceAliCloudImageExportDelete(d *schema.ResourceData, meta interface{}) error {
@@ -90,19 +93,19 @@ func resourceAliCloudImageExportDelete(d *schema.ResourceData, meta interface{})
 		return ossClient.Bucket(d.Get("oss_bucket").(string))
 	})
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), "oss_bucket", AliyunOssGoSdk)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "oss_bucket", errs.AliyunOssGoSdk)
 	}
-	addDebug("oss_bucket", raw, requestInfo, map[string]string{"bucketName": d.Get("oss_bucket").(string)})
+	logs.AddDebug("oss_bucket", raw, requestInfo, map[string]string{"bucketName": d.Get("oss_bucket").(string)})
 	bucket, _ := raw.(*oss.Bucket)
 
 	objectName := d.Get("oss_prefix").(string) + "_" + d.Id() + "_system.raw.tar.gz"
 	err = bucket.DeleteObject(objectName)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"No Content", "Not Found"}) {
+		if errs.IsExpectedErrors(err, []string{"No Content", "Not Found"}) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Get("oss_prefix").(string), "DeleteObject", AliyunOssGoSdk)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Get("oss_prefix").(string), "DeleteObject", errs.AliyunOssGoSdk)
 	}
-	addDebug("oss_prefix", nil, requestInfo, map[string]string{"oss_prefix": d.Get("oss_prefix").(string)})
-	return WrapError(ossService.WaitForOssBucketObject(bucket, d.Get("oss_prefix").(string), osssvc.Deleted, DefaultTimeoutMedium))
+	logs.AddDebug("oss_prefix", nil, requestInfo, map[string]string{"oss_prefix": d.Get("oss_prefix").(string)})
+	return errs.WrapError(ossService.WaitForOssBucketObject(bucket, d.Get("oss_prefix").(string), osssvc.Deleted, DefaultTimeoutMedium))
 }

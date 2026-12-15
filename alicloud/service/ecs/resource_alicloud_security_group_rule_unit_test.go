@@ -25,6 +25,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 )
 
 // unitSecurityGroupRuleId is a state-complete eight-part rule ID: Delete parses
@@ -65,7 +66,7 @@ func newSecurityGroupRuleServerError(t *testing.T, httpStatus int, code string) 
 // ServerError wrapped with the resource error format.
 func securityGroupRuleRevokeError(t *testing.T, httpStatus int, code string) error {
 	t.Helper()
-	return WrapErrorf(newSecurityGroupRuleServerError(t, httpStatus, code), DefaultErrorMsg, unitSecurityGroupRuleId, "RevokeSecurityGroup", AlibabaCloudSdkGoERROR)
+	return errs.WrapErrorf(newSecurityGroupRuleServerError(t, httpStatus, code), errs.DefaultErrorMsg, unitSecurityGroupRuleId, "RevokeSecurityGroup", errs.AlibabaCloudSdkGoERROR)
 }
 
 // unitSecurityGroupRuleTestResourceData builds the ResourceData Delete parses
@@ -215,10 +216,10 @@ func TestUnitSecurityGroupRuleDeleteUnrelatedErrorsRetry(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := securityGroupRuleRevokeError(t, tc.httpStatus, tc.code)
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				t.Fatalf("expected code %s not to hit the generic NotFound fallback", tc.code)
 			}
-			if IsExpectedErrors(err, unitSecurityGroupRuleIdempotentCodes) {
+			if errs.IsExpectedErrors(err, unitSecurityGroupRuleIdempotentCodes) {
 				t.Fatalf("expected code %s to stay on the retry path", tc.code)
 			}
 		})
@@ -231,7 +232,7 @@ func TestUnitSecurityGroupRuleDeleteUnrelatedErrorsRetry(t *testing.T) {
 // the Read not-found classification treats it as not found.
 func securityGroupRuleReadNotFoundErr(t *testing.T) error {
 	t.Helper()
-	return WrapErrorf(NotFoundErr("Security Group Rule", unitSecurityGroupRuleId), NotFoundMsg, ProviderERROR, "")
+	return errs.WrapErrorf(errs.NotFoundErr("Security Group Rule", unitSecurityGroupRuleId), errs.NotFoundMsg, errs.ProviderERROR, "")
 }
 
 // unitSecurityGroupRulePatchReadNotFound patches the full-tuple lookup Read

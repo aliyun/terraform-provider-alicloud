@@ -11,6 +11,12 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -58,7 +64,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 						"description": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: validation.All(StringLenBetween(2, 256), StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\".")),
+							ValidateFunc: validation.All(validators.StringLenBetween(2, 256), validators.StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\".")),
 						},
 						"encrypted": {
 							Type:     schema.TypeBool,
@@ -67,7 +73,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 						"name": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: validation.All(StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\"."), StringMatch(regexp.MustCompile(`^[a-zA-Z\p{Han}][a-zA-Z\p{Han}_0-9\-\.\:]{1,127}$`), `It can contain A-Z, a-z, Chinese characters, numbers, periods (.), colons (:), underscores (_), and hyphens (-).`)),
+							ValidateFunc: validation.All(validators.StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\"."), validators.StringMatch(regexp.MustCompile(`^[a-zA-Z\p{Han}][a-zA-Z\p{Han}_0-9\-\.\:]{1,127}$`), `It can contain A-Z, a-z, Chinese characters, numbers, periods (.), colons (:), underscores (_), and hyphens (-).`)),
 						},
 						"performance_level": {
 							Type:     schema.TypeString,
@@ -99,7 +105,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 			"description": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: validation.All(StringLenBetween(2, 256), StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\".")),
+				ValidateFunc: validation.All(validators.StringLenBetween(2, 256), validators.StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\".")),
 			},
 			"enable_vm_os_config": {
 				Type:     schema.TypeBool,
@@ -108,7 +114,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 			"host_name": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: validation.All(StringDoesNotMatch(regexp.MustCompile(`(^\..*)|(^\-.*)|(.*\-$)|(.*\.$)`), "It cannot begin or end with period (.), hyphen (-).")),
+				ValidateFunc: validation.All(validators.StringDoesNotMatch(regexp.MustCompile(`(^\..*)|(^\-.*)|(.*\-$)|(.*\.$)`), "It cannot begin or end with period (.), hyphen (-).")),
 			},
 			"image_id": {
 				Type:     schema.TypeString,
@@ -117,28 +123,28 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 			"image_owner_alias": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"system", "self", "others", "marketplace", ""}, false),
+				ValidateFunc: validators.StringInSlice([]string{"system", "self", "others", "marketplace", ""}, false),
 				Default:      "",
 			},
 			"instance_charge_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"PostPaid", "PrePaid"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"PostPaid", "PrePaid"}, false),
 			},
 			"instance_name": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: validation.All(StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\"."), StringMatch(regexp.MustCompile(`^[a-zA-Z\p{Han}][a-zA-Z\p{Han}_0-9\-\.\:\,\[\]]{1,127}$`), `It must begin with an English or a Chinese character. It can contain A-Z, a-z, Chinese characters, numbers, colons (:), underscores (_), periods (.), commas (,), brackets ([]), and hyphens (-).`)),
+				ValidateFunc: validation.All(validators.StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\"."), validators.StringMatch(regexp.MustCompile(`^[a-zA-Z\p{Han}][a-zA-Z\p{Han}_0-9\-\.\:\,\[\]]{1,127}$`), `It must begin with an English or a Chinese character. It can contain A-Z, a-z, Chinese characters, numbers, colons (:), underscores (_), periods (.), commas (,), brackets ([]), and hyphens (-).`)),
 			},
 			"instance_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringMatch(regexp.MustCompile(`^ecs\..*`), "prefix must be 'ecs.'"),
+				ValidateFunc: validators.StringMatch(regexp.MustCompile(`^ecs\..*`), "prefix must be 'ecs.'"),
 			},
 			"internet_charge_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"PayByBandwidth", "PayByTraffic"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"PayByBandwidth", "PayByTraffic"}, false),
 			},
 			"internet_max_bandwidth_in": {
 				Type:     schema.TypeInt,
@@ -148,17 +154,17 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 			"internet_max_bandwidth_out": {
 				Type:         schema.TypeInt,
 				Optional:     true,
-				ValidateFunc: IntBetween(0, 100),
+				ValidateFunc: validators.IntBetween(0, 100),
 			},
 			"io_optimized": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"none", "optimized"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"none", "optimized"}, false),
 			},
 			"key_pair_name": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringLenBetween(2, 128),
+				ValidateFunc: validators.StringLenBetween(2, 128),
 			},
 			"launch_template_name": {
 				Type:          schema.TypeString,
@@ -184,12 +190,12 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 						"description": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: validation.All(StringLenBetween(2, 256), StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\".")),
+							ValidateFunc: validation.All(validators.StringLenBetween(2, 256), validators.StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\".")),
 						},
 						"name": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: validation.All(StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\"."), StringMatch(regexp.MustCompile(`^[a-zA-Z\p{Han}][a-zA-Z\p{Han}_0-9\-\.\:]{1,127}$`), `It can contain A-Z, a-z, Chinese characters, numbers, periods (.), colons (:), underscores (_), and hyphens (-).`)),
+							ValidateFunc: validation.All(validators.StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\"."), validators.StringMatch(regexp.MustCompile(`^[a-zA-Z\p{Han}][a-zA-Z\p{Han}_0-9\-\.\:]{1,127}$`), `It can contain A-Z, a-z, Chinese characters, numbers, periods (.), colons (:), underscores (_), and hyphens (-).`)),
 						},
 						"primary_ip": {
 							Type:         schema.TypeString,
@@ -215,7 +221,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 			"network_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"classic", "vpc"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"classic", "vpc"}, false),
 			},
 			"password_inherit": {
 				Type:     schema.TypeBool,
@@ -248,7 +254,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 			"security_enhancement_strategy": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"Active", "Deactive"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Active", "Deactive"}, false),
 			},
 			"security_group_id": {
 				Type:     schema.TypeString,
@@ -264,7 +270,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 			"spot_duration": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"0", "1", "2", "3", "4", "5", "6"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"0", "1", "2", "3", "4", "5", "6"}, false),
 				Default:      "1",
 			},
 			"spot_price_limit": {
@@ -274,7 +280,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 			"spot_strategy": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"NoSpot", "SpotAsPriceGo", "SpotWithPriceLimit"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"NoSpot", "SpotAsPriceGo", "SpotWithPriceLimit"}, false),
 			},
 			// lintignore: S018
 			"system_disk": {
@@ -288,7 +294,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 							Type:          schema.TypeString,
 							Optional:      true,
 							Computed:      true,
-							ValidateFunc:  StringInSlice([]string{"all", "cloud", "ephemeral_ssd", "cloud_essd", "cloud_efficiency", "cloud_ssd", "local_disk"}, false),
+							ValidateFunc:  validators.StringInSlice([]string{"all", "cloud", "ephemeral_ssd", "cloud_essd", "cloud_efficiency", "cloud_ssd", "local_disk"}, false),
 							ConflictsWith: []string{"system_disk_category"},
 						},
 						"delete_with_instance": {
@@ -300,7 +306,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 							Type:          schema.TypeString,
 							Optional:      true,
 							Computed:      true,
-							ValidateFunc:  validation.All(StringLenBetween(2, 256), StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\".")),
+							ValidateFunc:  validation.All(validators.StringLenBetween(2, 256), validators.StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\".")),
 							ConflictsWith: []string{"system_disk_description"},
 						},
 						"iops": {
@@ -311,14 +317,14 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 							Type:          schema.TypeString,
 							Optional:      true,
 							Computed:      true,
-							ValidateFunc:  validation.All(StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\"."), StringMatch(regexp.MustCompile(`^[a-zA-Z\p{Han}][a-zA-Z\p{Han}_0-9\-\.\:]{1,127}$`), `It can contain A-Z, a-z, Chinese characters, numbers, periods (.), colons (:), underscores (_), and hyphens (-).`)),
+							ValidateFunc:  validation.All(validators.StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\"."), validators.StringMatch(regexp.MustCompile(`^[a-zA-Z\p{Han}][a-zA-Z\p{Han}_0-9\-\.\:]{1,127}$`), `It can contain A-Z, a-z, Chinese characters, numbers, periods (.), colons (:), underscores (_), and hyphens (-).`)),
 							ConflictsWith: []string{"system_disk_name"},
 						},
 						"performance_level": {
 							Type:         schema.TypeString,
 							Optional:     true,
 							Computed:     true,
-							ValidateFunc: StringInSlice([]string{"PL0", "PL1", "PL2", "PL3"}, false),
+							ValidateFunc: validators.StringInSlice([]string{"PL0", "PL1", "PL2", "PL3"}, false),
 						},
 						"size": {
 							Type:          schema.TypeInt,
@@ -337,8 +343,8 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 					},
 				},
 			},
-			"tags":          tagsSchema(),
-			"template_tags": tagsSchema(),
+			"tags":          tags.TagsSchema(),
+			"template_tags": tags.TagsSchema(),
 			"template_resource_group_id": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -424,7 +430,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 				Type:          schema.TypeString,
 				Optional:      true,
 				Computed:      true,
-				ValidateFunc:  StringInSlice([]string{"all", "cloud", "ephemeral_ssd", "cloud_essd", "cloud_efficiency", "cloud_ssd", "local_disk"}, false),
+				ValidateFunc:  validators.StringInSlice([]string{"all", "cloud", "ephemeral_ssd", "cloud_essd", "cloud_efficiency", "cloud_ssd", "local_disk"}, false),
 				Deprecated:    "Field 'system_disk_category' has been deprecated from provider version 1.120.0. New field 'system_disk' instead.",
 				ConflictsWith: []string{"system_disk"},
 			},
@@ -432,7 +438,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 				Type:          schema.TypeString,
 				Optional:      true,
 				Computed:      true,
-				ValidateFunc:  validation.All(StringLenBetween(2, 256), StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\".")),
+				ValidateFunc:  validation.All(validators.StringLenBetween(2, 256), validators.StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\".")),
 				Deprecated:    "Field 'system_disk_description' has been deprecated from provider version 1.120.0. New field 'system_disk' instead.",
 				ConflictsWith: []string{"system_disk"},
 			},
@@ -440,7 +446,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 				Type:          schema.TypeString,
 				Optional:      true,
 				Computed:      true,
-				ValidateFunc:  validation.All(StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\"."), StringMatch(regexp.MustCompile(`^[a-zA-Z\p{Han}][a-zA-Z\p{Han}_0-9\-\.\:]{1,127}$`), `It can contain A-Z, a-z, Chinese characters, numbers, periods (.), colons (:), underscores (_), and hyphens (-).`)),
+				ValidateFunc:  validation.All(validators.StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\"."), validators.StringMatch(regexp.MustCompile(`^[a-zA-Z\p{Han}][a-zA-Z\p{Han}_0-9\-\.\:]{1,127}$`), `It can contain A-Z, a-z, Chinese characters, numbers, periods (.), colons (:), underscores (_), and hyphens (-).`)),
 				Deprecated:    "Field 'system_disk_name' has been deprecated from provider version 1.120.0. New field 'system_disk' instead.",
 				ConflictsWith: []string{"system_disk"},
 			},
@@ -604,7 +610,7 @@ func resourceAliCloudEcsLaunchTemplateCreate(d *schema.ResourceData, meta interf
 	} else if v, ok := d.GetOk("name"); ok {
 		request["LaunchTemplateName"] = v
 	} else {
-		return WrapError(Error(`[ERROR] Argument "name" or "launch_template_name" must be set one!`))
+		return errs.WrapError(errs.Error(`[ERROR] Argument "name" or "launch_template_name" must be set one!`))
 	}
 
 	if v, ok := d.GetOk("network_interfaces"); ok {
@@ -750,12 +756,12 @@ func resourceAliCloudEcsLaunchTemplateCreate(d *schema.ResourceData, meta interf
 		request["ZoneId"] = v
 	}
 
-	vswitchId := Trim(d.Get("vswitch_id").(string))
+	vswitchId := helper.Trim(d.Get("vswitch_id").(string))
 	if vswitchId != "" {
 		vpcService := VpcService{client}
 		vsw, err := vpcService.DescribeVSwitchWithTeadsl(vswitchId)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		if v, ok := request["VpcId"].(string); !ok || v == "" {
 			request["VpcId"] = vsw["VpcId"]
@@ -791,11 +797,11 @@ func resourceAliCloudEcsLaunchTemplateCreate(d *schema.ResourceData, meta interf
 		request["ImageOptions"] = imageOptionsMap
 	}
 
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -803,10 +809,10 @@ func resourceAliCloudEcsLaunchTemplateCreate(d *schema.ResourceData, meta interf
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_ecs_launch_template", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_launch_template", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprint(response["LaunchTemplateId"]))
@@ -819,12 +825,12 @@ func resourceAliCloudEcsLaunchTemplateRead(d *schema.ResourceData, meta interfac
 	ecsService := Service{client}
 	object, err := ecsService.DescribeEcsLaunchTemplate(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_ecs_launch_template ecsService.DescribeEcsLaunchTemplate Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("launch_template_name", object["LaunchTemplateName"])
 	d.Set("name", object["LaunchTemplateName"])
@@ -833,7 +839,7 @@ func resourceAliCloudEcsLaunchTemplateRead(d *schema.ResourceData, meta interfac
 
 	describeLaunchTemplateVersionsObject, err := ecsService.DescribeLaunchTemplateVersions(d.Id(), object["LatestVersionNumber"])
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("auto_release_time", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["AutoReleaseTime"])
 
@@ -859,7 +865,7 @@ func resourceAliCloudEcsLaunchTemplateRead(d *schema.ResourceData, meta interfac
 		}
 	}
 	if err := d.Set("data_disks", dataDisk); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("deployment_set_id", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["DeploymentSetId"])
 	d.Set("description", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["Description"])
@@ -871,12 +877,12 @@ func resourceAliCloudEcsLaunchTemplateRead(d *schema.ResourceData, meta interfac
 	d.Set("instance_name", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["InstanceName"])
 	d.Set("instance_type", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["InstanceType"])
 	d.Set("internet_charge_type", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["InternetChargeType"])
-	internet_max_bandwidth_inVal, err := formatInt(describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["InternetMaxBandwidthIn"])
+	internet_max_bandwidth_inVal, err := convert.FormatInt(describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["InternetMaxBandwidthIn"])
 	if err != nil {
 		return err
 	}
 	d.Set("internet_max_bandwidth_in", internet_max_bandwidth_inVal)
-	internet_max_bandwidth_outVal, err := formatInt(describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["InternetMaxBandwidthOut"])
+	internet_max_bandwidth_outVal, err := convert.FormatInt(describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["InternetMaxBandwidthOut"])
 	if err != nil {
 		return err
 	}
@@ -902,21 +908,21 @@ func resourceAliCloudEcsLaunchTemplateRead(d *schema.ResourceData, meta interfac
 		}
 	}
 	if err := d.Set("network_interfaces", networkInterface); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
-	auto_renewVal, err := formatBool(describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["AutoRenew"])
+	auto_renewVal, err := convert.FormatBool(describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["AutoRenew"])
 	if err != nil {
 		return err
 	}
 	d.Set("auto_renew", auto_renewVal)
-	auto_renew_periodVal, err := formatInt(describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["AutoRenewPeriod"])
+	auto_renew_periodVal, err := convert.FormatInt(describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["AutoRenewPeriod"])
 	if err != nil {
 		return err
 	}
 	d.Set("auto_renew_period", auto_renew_periodVal)
 	d.Set("network_type", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["NetworkType"])
 	d.Set("password_inherit", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["PasswordInherit"])
-	periodVal, err := formatInt(describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["Period"])
+	periodVal, err := convert.FormatInt(describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["Period"])
 	if err != nil {
 		return err
 	}
@@ -929,7 +935,7 @@ func resourceAliCloudEcsLaunchTemplateRead(d *schema.ResourceData, meta interfac
 	if describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["SecurityGroupIds"] != nil {
 		d.Set("security_group_ids", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["SecurityGroupIds"].(map[string]interface{})["SecurityGroupId"])
 	}
-	launchTemplateData, err := formatInt(describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["SpotDuration"])
+	launchTemplateData, err := convert.FormatInt(describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["SpotDuration"])
 	if err != nil {
 		return err
 	}
@@ -958,7 +964,7 @@ func resourceAliCloudEcsLaunchTemplateRead(d *schema.ResourceData, meta interfac
 	d.Set("vpc_id", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["VpcId"])
 	d.Set("resource_group_id", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["ResourceGroupId"])
 	if object["Tags"] != nil {
-		d.Set("template_tags", tagsToMap(object["Tags"].(map[string]interface{})["Tag"]))
+		d.Set("template_tags", tags.TagsToMap(object["Tags"].(map[string]interface{})["Tag"]))
 	}
 
 	d.Set("user_data", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["UserData"])
@@ -967,7 +973,7 @@ func resourceAliCloudEcsLaunchTemplateRead(d *schema.ResourceData, meta interfac
 	d.Set("version_description", describeLaunchTemplateVersionsObject["VersionDescription"])
 	d.Set("vpc_id", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["VpcId"])
 	d.Set("zone_id", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["ZoneId"])
-	d.Set("tags", tagsToMap(describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["Tags"].(map[string]interface{})["InstanceTag"]))
+	d.Set("tags", tags.TagsToMap(describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["Tags"].(map[string]interface{})["InstanceTag"]))
 	d.Set("http_endpoint", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["HttpEndpoint"])
 	d.Set("http_tokens", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["HttpTokens"])
 	d.Set("http_put_response_hop_limit", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["HttpPutResponseHopLimit"])
@@ -993,19 +999,19 @@ func resourceAliCloudEcsLaunchTemplateUpdate(d *schema.ResourceData, meta interf
 
 	if d.HasChange("template_tags") {
 		if err := ecsService.SetResourceTemplateTags(d, "launchtemplate"); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	versions, err := getLaunchTemplateVersions(d.Id(), meta)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	// Remove one of the oldest and non-default version when the total number reach 30
 	if len(versions) > 29 {
 		var oldestVersion int
 		for _, version := range versions {
 			if !version.(map[string]interface{})["DefaultVersion"].(bool) {
-				versionNumberVal, err := formatInt(version.(map[string]interface{})["VersionNumber"])
+				versionNumberVal, err := convert.FormatInt(version.(map[string]interface{})["VersionNumber"])
 				if err != nil {
 					return err
 				}
@@ -1017,7 +1023,7 @@ func resourceAliCloudEcsLaunchTemplateUpdate(d *schema.ResourceData, meta interf
 
 		err = deleteLaunchTemplateVersion(d.Id(), oldestVersion, meta)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
@@ -1405,11 +1411,11 @@ func resourceAliCloudEcsLaunchTemplateUpdate(d *schema.ResourceData, meta interf
 
 	if update {
 		action := "CreateLaunchTemplateVersion"
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1417,10 +1423,10 @@ func resourceAliCloudEcsLaunchTemplateUpdate(d *schema.ResourceData, meta interf
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 		latestVersion = response["LaunchTemplateVersionNumber"]
 	}
@@ -1438,11 +1444,11 @@ func resourceAliCloudEcsLaunchTemplateUpdate(d *schema.ResourceData, meta interf
 			request["DefaultVersionNumber"] = d.Get("default_version_number")
 		}
 
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1450,10 +1456,10 @@ func resourceAliCloudEcsLaunchTemplateUpdate(d *schema.ResourceData, meta interf
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 	d.Partial(false)
@@ -1473,11 +1479,11 @@ func resourceAliCloudEcsLaunchTemplateDelete(d *schema.ResourceData, meta interf
 		request["LaunchTemplateName"] = v
 	}
 	request["RegionId"] = client.RegionId
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -1485,10 +1491,10 @@ func resourceAliCloudEcsLaunchTemplateDelete(d *schema.ResourceData, meta interf
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return nil
 }
@@ -1506,18 +1512,18 @@ func getLaunchTemplateVersions(id string, meta interface{}) ([]interface{}, erro
 
 	response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 	if err != nil {
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
-		return nil, WrapError(err)
+		err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapError(err)
 	}
 
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.LaunchTemplateVersionSets.LaunchTemplateVersionSet", response)
 	if err != nil {
-		return nil, WrapErrorf(err, FailedGetAttributeMsg, id, "$.LaunchTemplateVersionSets.LaunchTemplateVersionSet", response)
+		return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.LaunchTemplateVersionSets.LaunchTemplateVersionSet", response)
 	}
 
 	if len(v.([]interface{})) < 1 {
-		return nil, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return nil, errs.WrapErrorf(errs.NotFoundErr("ECS", id), errs.NotFoundWithResponse, response)
 	}
 
 	return v.([]interface{}), nil
@@ -1536,7 +1542,7 @@ func deleteLaunchTemplateVersion(id string, version int, meta interface{}) error
 	_, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return nil
 }

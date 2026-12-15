@@ -15,6 +15,11 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -26,10 +31,10 @@ func (s *Service) JudgeRegionValidation(key, region string) error {
 	if err != nil {
 		return fmt.Errorf("DescribeRegions got an error: %#v", err)
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	resp, _ := raw.(*ecs.DescribeRegionsResponse)
 	if resp == nil || len(resp.Regions.Region) < 1 {
-		return GetNotFoundErrorFromString("There is no any available region.")
+		return tferrs.GetNotFoundErrorFromString("There is no any available region.")
 	}
 
 	var rs []string
@@ -52,17 +57,17 @@ func (s *Service) DescribeZone(id string) (zone map[string]interface{}, err erro
 	}
 	response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 	if err != nil {
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 		return zone, err
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.Zones.Zone", response)
 	if err != nil {
-		return zone, WrapErrorf(err, FailedGetAttributeMsg, id, "$", response)
+		return zone, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$", response)
 	}
 
 	if len(v.([]interface{})) < 1 {
-		return zone, WrapError(Error("There is no any availability zone in region %s.", s.client.RegionId))
+		return zone, tferrs.WrapError(tferrs.Error("There is no any availability zone in region %s.", s.client.RegionId))
 	}
 
 	zoneIds := []string{}
@@ -73,7 +78,7 @@ func (s *Service) DescribeZone(id string) (zone map[string]interface{}, err erro
 		}
 		zoneIds = append(zoneIds, tmp["ZoneId"].(string))
 	}
-	return zone, WrapError(Error("availability_zone %s not exists in region %s, all zones are %s", id, s.client.RegionId, zoneIds))
+	return zone, tferrs.WrapError(tferrs.Error("availability_zone %s not exists in region %s, all zones are %s", id, s.client.RegionId, zoneIds))
 }
 
 func (s *Service) DescribeZones(d *schema.ResourceData) (zones []ecs.Zone, err error) {
@@ -83,13 +88,13 @@ func (s *Service) DescribeZones(d *schema.ResourceData) (zones []ecs.Zone, err e
 	request.SpotStrategy = d.Get("spot_strategy").(string)
 	raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeZonesResponse())
 	if err != nil {
-		err = WrapErrorf(err, DefaultErrorMsg, "alicloud_instance_type_families", request.GetActionName(), AlibabaCloudSdkGoERROR)
+		err = tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, "alicloud_instance_type_families", request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		return
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	response, _ := raw.(*ecs.DescribeZonesResponse)
 	if len(response.Zones.Zone) < 1 {
-		return zones, WrapError(Error("There is no any availability zone in region %s.", s.client.RegionId))
+		return zones, tferrs.WrapError(tferrs.Error("There is no any availability zone in region %s.", s.client.RegionId))
 	}
 	if v, ok := d.GetOk("zone_id"); ok {
 		zoneIds := []string{}
@@ -99,7 +104,7 @@ func (s *Service) DescribeZones(d *schema.ResourceData) (zones []ecs.Zone, err e
 			}
 			zoneIds = append(zoneIds, z.ZoneId)
 		}
-		return zones, WrapError(Error("availability_zone %s not exists in region %s, all zones are %s", v.(string), s.client.RegionId, zoneIds))
+		return zones, tferrs.WrapError(tferrs.Error("availability_zone %s not exists in region %s, all zones are %s", v.(string), s.client.RegionId, zoneIds))
 	} else {
 		return response.Zones.Zone, nil
 	}
@@ -128,33 +133,33 @@ func unionInstanceAdditionalAttributes(additionalAttributes []string) []string {
 func (s *Service) DescribeInstance(id string, additionalAttributes ...string) (instance ecs.Instance, err error) {
 	request := ecs.CreateDescribeInstancesRequest()
 	request.RegionId = s.client.RegionId
-	request.InstanceIds = convertListToJsonString([]interface{}{id})
+	request.InstanceIds = convert.ConvertListToJsonString([]interface{}{id})
 	additionalAttributes = unionInstanceAdditionalAttributes(additionalAttributes)
 	request.AdditionalAttributes = &additionalAttributes
 
 	var response *ecs.DescribeInstancesResponse
-	wait := incrementalWait(1*time.Second, 1*time.Second)
+	wait := helper.IncrementalWait(1*time.Second, 1*time.Second)
 	err = retry.Retry(10*time.Minute, func() *retry.RetryError {
 		raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeInstancesResponse())
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ = raw.(*ecs.DescribeInstancesResponse)
 		return nil
 	})
 
 	if err != nil {
-		err = WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		err = tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		return
 	}
 	if len(response.Instances.Instance) < 1 {
-		return instance, WrapErrorf(NotFoundErr("Instance", id), NotFoundMsg, ProviderERROR, response.RequestId)
+		return instance, tferrs.WrapErrorf(tferrs.NotFoundErr("Instance", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, response.RequestId)
 	}
 
 	return response.Instances.Instance[0], nil
@@ -168,11 +173,11 @@ func (s *Service) DescribeInstanceAttribute(id string) (instance map[string]inte
 	}
 	response, err := s.client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 	if err != nil {
-		return instance, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return instance, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if response["InstanceId"] != id {
-		return instance, WrapErrorf(NotFoundErr("Instance", id), NotFoundMsg, ProviderERROR, response["RequestId"])
+		return instance, tferrs.WrapErrorf(tferrs.NotFoundErr("Instance", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, response["RequestId"])
 	}
 
 	return response, nil
@@ -181,7 +186,7 @@ func (s *Service) DescribeInstanceAttribute(id string) (instance map[string]inte
 func (s *Service) DescribeInstanceSystemDisk(instanceId, rg, diskId string) (disk ecs.Disk, err error) {
 	request := ecs.CreateDescribeDisksRequest()
 	if diskId != "" {
-		request.DiskIds = convertListToJsonString([]interface{}{diskId})
+		request.DiskIds = convert.ConvertListToJsonString([]interface{}{diskId})
 	} else {
 		request.InstanceId = instanceId
 		request.DiskType = string(DiskTypeSystem)
@@ -192,26 +197,26 @@ func (s *Service) DescribeInstanceSystemDisk(instanceId, rg, diskId string) (dis
 	}
 	request.RegionId = s.client.RegionId
 	var response *ecs.DescribeDisksResponse
-	wait := incrementalWait(1*time.Second, 1*time.Second)
+	wait := helper.IncrementalWait(1*time.Second, 1*time.Second)
 	err = retry.Retry(10*time.Minute, func() *retry.RetryError {
 		raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeDisksResponse())
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ = raw.(*ecs.DescribeDisksResponse)
 		return nil
 	})
 	if err != nil {
-		return disk, WrapErrorf(err, DefaultErrorMsg, instanceId, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return disk, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, instanceId, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 	}
 	if len(response.Disks.Disk) < 1 {
-		return disk, WrapErrorf(NotFoundErr("Instance", instanceId+" system disk"), NotFoundWithResponse, response)
+		return disk, tferrs.WrapErrorf(tferrs.NotFoundErr("Instance", instanceId+" system disk"), tferrs.NotFoundWithResponse, response)
 	}
 	return response.Disks.Disk[0], nil
 }
@@ -223,7 +228,7 @@ func (s *Service) ResourceAvailable(zone ecs.Zone, resourceType ResourceType) er
 			return nil
 		}
 	}
-	return WrapError(Error("%s is not available in %s zone of %s region", resourceType, zone.ZoneId, s.client.Region))
+	return tferrs.WrapError(tferrs.Error("%s is not available in %s zone of %s region", resourceType, zone.ZoneId, s.client.Region))
 }
 
 func (s *Service) DiskAvailable(zone map[string]interface{}, diskCategory DiskCategory) error {
@@ -232,7 +237,7 @@ func (s *Service) DiskAvailable(zone map[string]interface{}, diskCategory DiskCa
 			return nil
 		}
 	}
-	return WrapError(Error("%s is not available in %s zone of %s region", diskCategory, zone["ZoneId"], s.client.Region))
+	return tferrs.WrapError(tferrs.Error("%s is not available in %s zone of %s region", diskCategory, zone["ZoneId"], s.client.Region))
 }
 
 func (s *Service) JoinSecurityGroups(instanceId string, securityGroupIds []string) error {
@@ -242,10 +247,10 @@ func (s *Service) JoinSecurityGroups(instanceId string, securityGroupIds []strin
 	for _, sid := range securityGroupIds {
 		request.SecurityGroupId = sid
 		raw, err := s.client.EcsSdkRpc(request, ecs.CreateJoinSecurityGroupResponse())
-		if err != nil && IsExpectedErrors(err, []string{"InvalidInstanceId.AlreadyExists"}) {
-			return WrapErrorf(err, DefaultErrorMsg, instanceId, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		if err != nil && tferrs.IsExpectedErrors(err, []string{"InvalidInstanceId.AlreadyExists"}) {
+			return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, instanceId, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	}
 
 	return nil
@@ -258,10 +263,10 @@ func (s *Service) LeaveSecurityGroups(instanceId string, securityGroupIds []stri
 	for _, sid := range securityGroupIds {
 		request.SecurityGroupId = sid
 		raw, err := s.client.EcsSdkRpc(request, ecs.CreateLeaveSecurityGroupResponse())
-		if err != nil && IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
-			return WrapErrorf(err, DefaultErrorMsg, instanceId, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		if err != nil && tferrs.IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
+			return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, instanceId, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	}
 
 	return nil
@@ -273,18 +278,18 @@ func (s *Service) DescribeSecurityGroup(id string) (group ecs.DescribeSecurityGr
 	request.RegionId = s.client.RegionId
 
 	raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeSecurityGroupAttributeResponse())
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
-			err = WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if tferrs.IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
+			err = tferrs.WrapErrorf(err, tferrs.NotFoundMsg, tferrs.AlibabaCloudSdkGoERROR)
 		}
 		return
 	}
 
 	response, _ := raw.(*ecs.DescribeSecurityGroupAttributeResponse)
 	if response.SecurityGroupId != id {
-		err = WrapErrorf(NotFoundErr("Security Group", id), NotFoundMsg, ProviderERROR, response.RequestId)
+		err = tferrs.WrapErrorf(tferrs.NotFoundErr("Security Group", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, response.RequestId)
 		return
 	}
 
@@ -299,31 +304,31 @@ func (s *Service) DescribeSecurityGroupAttribute(id string) (object map[string]i
 		"RegionId":        s.client.RegionId,
 		"SecurityGroupId": id,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
-			return object, WrapErrorf(NotFoundErr("ECS:SecurityGroup", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+		if tferrs.IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS:SecurityGroup", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 		}
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$", response)
 	}
 	if v.(map[string]interface{})["SecurityGroupId"] != id {
-		err = WrapErrorf(NotFoundErr("Security Group", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+		err = tferrs.WrapErrorf(tferrs.NotFoundErr("Security Group", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 		return
 	}
 	object = v.(map[string]interface{})
@@ -331,20 +336,20 @@ func (s *Service) DescribeSecurityGroupAttribute(id string) (object map[string]i
 }
 
 func (s *Service) DescribeSecurityGroupRule(id string) (rule ecs.Permission, err error) {
-	parts, err := ParseResourceId(id, 8)
+	parts, err := helper.ParseResourceId(id, 8)
 	if err != nil {
-		return rule, WrapError(err)
+		return rule, tferrs.WrapError(err)
 	}
 
 	groupId, direction, ipProtocol, portRange, nicType, cidrIp, policy := parts[0], parts[1], parts[2], parts[3], parts[4], parts[5], parts[6]
-	cidrIp, err = compressIPv6OrCIDR(strings.Replace(cidrIp, "_", ":", -1))
+	cidrIp, err = helper.CompressIPv6OrCIDR(strings.Replace(cidrIp, "_", ":", -1))
 	if err != nil {
-		return rule, WrapError(err)
+		return rule, tferrs.WrapError(err)
 	}
 
 	priority, err := strconv.Atoi(parts[7])
 	if err != nil {
-		return rule, WrapError(err)
+		return rule, tferrs.WrapError(err)
 	}
 
 	request := ecs.CreateDescribeSecurityGroupAttributeRequest()
@@ -360,11 +365,11 @@ func (s *Service) DescribeSecurityGroupRule(id string) (rule ecs.Permission, err
 	var response *ecs.DescribeSecurityGroupAttributeResponse
 	for {
 		var raw interface{}
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			raw, err = s.client.EcsSdkRpc(request, ecs.CreateDescribeSecurityGroupAttributeResponse())
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -372,23 +377,23 @@ func (s *Service) DescribeSecurityGroupRule(id string) (rule ecs.Permission, err
 			}
 			return nil
 		})
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 		response, _ = raw.(*ecs.DescribeSecurityGroupAttributeResponse)
 
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
+			if tferrs.IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
 				requestID := ""
 				if response != nil {
 					requestID = response.RequestId
 				}
-				return rule, WrapErrorf(NotFoundErr("SecurityGroup:Rule", id), NotFoundMsg, ProviderERROR, requestID)
+				return rule, tferrs.WrapErrorf(tferrs.NotFoundErr("SecurityGroup:Rule", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, requestID)
 			}
-			return rule, WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return rule, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		}
 
 		if response == nil {
-			return rule, GetNotFoundErrorFromString(GetNotFoundMessage("Security Group", groupId))
+			return rule, tferrs.GetNotFoundErrorFromString(tferrs.GetNotFoundMessage("Security Group", groupId))
 		}
 
 		permissions = append(permissions, response.Permissions.Permission...)
@@ -430,7 +435,7 @@ func (s *Service) DescribeSecurityGroupRule(id string) (rule ecs.Permission, err
 		}
 	}
 
-	return rule, WrapErrorf(NotFoundErr("Security Group Rule", id), NotFoundMsg, ProviderERROR, response.RequestId)
+	return rule, tferrs.WrapErrorf(tferrs.NotFoundErr("Security Group Rule", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, response.RequestId)
 
 }
 
@@ -451,15 +456,15 @@ func (s *Service) DescribeSecurityGroupRule(id string) (rule ecs.Permission, err
 // not retry internally; transient errors are returned to the caller, which
 // drives it inside its own bounded retry loop.
 func (s *Service) DescribeSecurityGroupRuleByIdentity(id string) (rule *ecs.Permission, err error) {
-	parts, err := ParseResourceId(id, 8)
+	parts, err := helper.ParseResourceId(id, 8)
 	if err != nil {
-		return nil, WrapError(err)
+		return nil, tferrs.WrapError(err)
 	}
 
 	groupId, direction, ipProtocol, portRange, nicType, cidrIp := parts[0], parts[1], parts[2], parts[3], parts[4], parts[5]
-	cidrIp, err = compressIPv6OrCIDR(strings.Replace(cidrIp, "_", ":", -1))
+	cidrIp, err = helper.CompressIPv6OrCIDR(strings.Replace(cidrIp, "_", ":", -1))
 	if err != nil {
-		return nil, WrapError(err)
+		return nil, tferrs.WrapError(err)
 	}
 
 	request := ecs.CreateDescribeSecurityGroupAttributeRequest()
@@ -477,17 +482,17 @@ func (s *Service) DescribeSecurityGroupRuleByIdentity(id string) (rule *ecs.Perm
 		raw, err = s.client.WithEcsClient(func(ecsClient *ecs.Client) (interface{}, error) {
 			return ecsClient.DescribeSecurityGroupAttribute(request)
 		})
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ := raw.(*ecs.DescribeSecurityGroupAttributeResponse)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
+			if tferrs.IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
 				// The security group is gone, so no rule can remain in effect.
 				return nil, nil
 			}
-			return nil, WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return nil, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		}
 		if response == nil {
-			return nil, GetNotFoundErrorFromString(GetNotFoundMessage("Security Group", groupId))
+			return nil, tferrs.GetNotFoundErrorFromString(tferrs.GetNotFoundMessage("Security Group", groupId))
 		}
 
 		permissions = append(permissions, response.Permissions.Permission...)
@@ -579,27 +584,27 @@ func (s *Service) DescribeAvailableResources(d *schema.ResourceData, meta interf
 		request.SystemDiskCategory = strings.TrimSpace(v.(string))
 	}
 
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	var response *ecs.DescribeAvailableResourceResponse
 	if err := retry.Retry(5*time.Minute, func() *retry.RetryError {
 		raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeAvailableResourceResponse())
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ = raw.(*ecs.DescribeAvailableResourceResponse)
 		return nil
 	}); err != nil {
-		return "", nil, "", WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return "", nil, "", tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, d.Id(), request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 	}
 	requestId = response.RequestId
 
 	if len(response.AvailableZones.AvailableZone) < 1 {
-		err = WrapError(Error("There are no available zones in the API DescribeAvailableResource response: %#v.", response))
+		err = tferrs.WrapError(tferrs.Error("There are no available zones in the API DescribeAvailableResource response: %#v.", response))
 		return
 	}
 
@@ -623,19 +628,19 @@ func (s *Service) DescribeAvailableResources(d *schema.ResourceData, meta interf
 	}
 	if zoneId != "" {
 		if !valid {
-			err = WrapError(Error("Availability zone %s status is not available in the region %s. Expected availability zones: %s. \nDescribeAvailableResource response: %#v.",
+			err = tferrs.WrapError(tferrs.Error("Availability zone %s status is not available in the region %s. Expected availability zones: %s. \nDescribeAvailableResource response: %#v.",
 				zoneId, client.RegionId, strings.Join(expectedZones, ", "), response))
 			return
 		}
 		if soldout {
-			err = WrapError(Error("Availability zone %s status is sold out in the region %s. Expected availability zones: %s. \nDescribeAvailableResource response: %#v.",
+			err = tferrs.WrapError(tferrs.Error("Availability zone %s status is sold out in the region %s. Expected availability zones: %s. \nDescribeAvailableResource response: %#v.",
 				zoneId, client.RegionId, strings.Join(expectedZones, ", "), response))
 			return
 		}
 	}
 
 	if len(validZones) <= 0 {
-		err = WrapError(Error("There is no availability resources in the region %s. Please choose another region. \nDescribeAvailableResource response: %#v.", client.RegionId, response))
+		err = tferrs.WrapError(tferrs.Error("There is no availability resources in the region %s. Please choose another region. \nDescribeAvailableResource response: %#v.", client.RegionId, response))
 		return
 	}
 
@@ -669,9 +674,9 @@ func (s *Service) InstanceTypeValidation(targetType, zoneId string, validZones [
 		}
 	}
 	if zoneId != "" {
-		return WrapError(Error("The instance type %s is solded out or is not supported in the zone %s. Expected instance types: %s", targetType, zoneId, strings.Join(expectedInstanceTypes, ", ")))
+		return tferrs.WrapError(tferrs.Error("The instance type %s is solded out or is not supported in the zone %s. Expected instance types: %s", targetType, zoneId, strings.Join(expectedInstanceTypes, ", ")))
 	}
-	return WrapError(Error("The instance type %s is solded out or is not supported in the region %s. Expected instance types: %s", targetType, s.client.RegionId, strings.Join(expectedInstanceTypes, ", ")))
+	return tferrs.WrapError(tferrs.Error("The instance type %s is solded out or is not supported in the region %s. Expected instance types: %s", targetType, s.client.RegionId, strings.Join(expectedInstanceTypes, ", ")))
 }
 
 func (s *Service) QueryInstancesWithKeyPair(instanceIdsStr, keyPair string) (instanceIds []string, err error) {
@@ -680,21 +685,21 @@ func (s *Service) QueryInstancesWithKeyPair(instanceIdsStr, keyPair string) (ins
 	client := s.client
 	request := make(map[string]interface{})
 	request["RegionId"] = s.client.RegionId
-	request["PageSize"] = PageSizeLarge
+	request["PageSize"] = helper.PageSizeLarge
 	request["PageNumber"] = 1
 	request["InstanceIds"] = instanceIdsStr
 	request["KeyPairName"] = keyPair
 	for {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			err = WrapErrorf(err, DefaultErrorMsg, keyPair, action, AlibabaCloudSdkGoERROR)
+			err = tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, keyPair, action, tferrs.AlibabaCloudSdkGoERROR)
 			return
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		v, err := jsonpath.Get("$.Instances.Instance", response)
 		if err != nil {
-			return instanceIds, WrapErrorf(err, FailedGetAttributeMsg, keyPair, "$.Instances.Instance", response)
+			return instanceIds, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, keyPair, "$.Instances.Instance", response)
 		}
 		if len(v.([]interface{})) > 0 {
 			for _, inst := range v.([]interface{}) {
@@ -715,12 +720,12 @@ func (s *Service) DescribeKeyPair(id string) (keyPair ecs.KeyPair, err error) {
 	request.KeyPairName = id
 	raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeKeyPairsResponse())
 	if err != nil {
-		return keyPair, WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return keyPair, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	object, _ := raw.(*ecs.DescribeKeyPairsResponse)
 	if len(object.KeyPairs.KeyPair) < 1 || object.KeyPairs.KeyPair[0].KeyPairName != id {
-		return keyPair, WrapErrorf(NotFoundErr("KeyPair", id), NotFoundMsg, ProviderERROR, object.RequestId)
+		return keyPair, tferrs.WrapErrorf(tferrs.NotFoundErr("KeyPair", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, object.RequestId)
 	}
 	return object.KeyPairs.KeyPair[0], nil
 
@@ -732,9 +737,9 @@ func (s *Service) DescribeEcsKeyPairAttachment(id string) (object map[string]int
 
 	client := s.client
 
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		err = WrapError(err)
+		err = tferrs.WrapError(err)
 		return
 	}
 
@@ -742,17 +747,17 @@ func (s *Service) DescribeEcsKeyPairAttachment(id string) (object map[string]int
 		"RegionId":    s.client.RegionId,
 		"KeyPairName": parts[0],
 		"InstanceIds": parts[1],
-		"MaxResults":  PageSizeLarge,
+		"MaxResults":  helper.PageSizeLarge,
 	}
 
 	idExist := false
 	instanceIds := make([]interface{}, 0)
 	for {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(1*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -760,19 +765,19 @@ func (s *Service) DescribeEcsKeyPairAttachment(id string) (object map[string]int
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 		}
 
 		resp, err := jsonpath.Get("$.Instances.Instance", response)
 		if err != nil {
-			return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Instances.Instance", response)
+			return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.Instances.Instance", response)
 		}
 
 		if v, ok := resp.([]interface{}); !ok || len(v) < 1 {
-			return object, WrapErrorf(NotFoundErr("Ecs:KeyPairAttachment", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("Ecs:KeyPairAttachment", id), tferrs.NotFoundWithResponse, response)
 		}
 
 		for _, v := range resp.([]interface{}) {
@@ -789,36 +794,36 @@ func (s *Service) DescribeEcsKeyPairAttachment(id string) (object map[string]int
 		}
 	}
 
-	ids, err := convertJsonStringToList(parts[1])
+	ids, err := convert.ConvertJsonStringToList(parts[1])
 	if err != nil {
-		err = WrapError(err)
+		err = tferrs.WrapError(err)
 		return
 	}
 
-	if IsSlicesValuesEqual(instanceIds, ids) {
+	if helper.IsSlicesValuesEqual(instanceIds, ids) {
 		idExist = true
 		return object, nil
 	}
 
 	if !idExist {
-		return object, WrapErrorf(NotFoundErr("Ecs:KeyPairAttachment", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("Ecs:KeyPairAttachment", id), tferrs.NotFoundWithResponse, response)
 	}
 
 	return object, nil
 }
 
 func (s *Service) DescribeEcsDiskAttachment(id string) (disk map[string]interface{}, err error) {
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		return disk, WrapError(err)
+		return disk, tferrs.WrapError(err)
 	}
 	disk, err = s.DescribeEcsDisk(parts[0])
 	if err != nil {
-		return disk, WrapError(err)
+		return disk, tferrs.WrapError(err)
 	}
 
 	if disk["InstanceId"] != parts[1] && disk["Status"] != string(InUse) {
-		err = WrapErrorf(NotFoundErr("EcsDiskAttachment", id), NotFoundMsg, ProviderERROR)
+		err = tferrs.WrapErrorf(tferrs.NotFoundErr("EcsDiskAttachment", id), tferrs.NotFoundMsg, tferrs.ProviderERROR)
 	}
 	return
 }
@@ -835,7 +840,7 @@ func (s *Service) DescribeDisksByType(instanceId string, diskType DiskType) (dis
 	if err != nil {
 		return
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	resp, _ := raw.(*ecs.DescribeDisksResponse)
 	if resp == nil {
 		return
@@ -843,20 +848,20 @@ func (s *Service) DescribeDisksByType(instanceId string, diskType DiskType) (dis
 	return resp.Disks.Disk, nil
 }
 
-func (s *Service) DescribeTags(resourceId string, resourceType TagResourceType) (tags []ecs.Tag, err error) {
+func (s *Service) DescribeTags(resourceId string, resourceType tftags.TagResourceType) (tags []ecs.Tag, err error) {
 	request := ecs.CreateDescribeTagsRequest()
 	request.RegionId = s.client.RegionId
 	request.ResourceType = string(resourceType)
 	request.ResourceId = resourceId
 	raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeTagsResponse())
 	if err != nil {
-		err = WrapErrorf(err, DefaultErrorMsg, resourceId, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		err = tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, resourceId, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		return
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	response, _ := raw.(*ecs.DescribeTagsResponse)
 	if len(response.Tags.Tag) < 1 {
-		err = WrapErrorf(NotFoundErr("Tags", resourceId), NotFoundMsg, ProviderERROR)
+		err = tferrs.WrapErrorf(tferrs.NotFoundErr("Tags", resourceId), tferrs.NotFoundMsg, tferrs.ProviderERROR)
 		return
 	}
 
@@ -872,10 +877,10 @@ func (s *Service) DescribeImageById(id string) (image ecs.Image, err error) {
 	if err != nil {
 		return
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	resp, _ := raw.(*ecs.DescribeImagesResponse)
 	if resp == nil || len(resp.Images.Image) < 1 {
-		return image, GetNotFoundErrorFromString(GetNotFoundMessage("Image", id))
+		return image, tferrs.GetNotFoundErrorFromString(tferrs.GetNotFoundMessage("Image", id))
 	}
 	return resp.Images.Image[0], nil
 }
@@ -884,11 +889,11 @@ func (s *Service) deleteImage(d *schema.ResourceData) error {
 
 	object, err := s.DescribeImageById(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if tferrs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return tferrs.WrapError(err)
 	}
 	request := ecs.CreateDeleteImageRequest()
 
@@ -901,12 +906,12 @@ func (s *Service) deleteImage(d *schema.ResourceData) error {
 	raw, err := s.client.EcsSdkRpc(request, ecs.CreateDeleteImageResponse())
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, d.Id(), request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
-	stateConf := BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutCreate), 3*time.Second, s.ImageStateRefreshFunc(d.Id(), []string{}))
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutCreate), 3*time.Second, s.ImageStateRefreshFunc(d.Id(), []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return tferrs.WrapErrorf(err, tferrs.IdMsg, d.Id())
 	}
 
 	if v, ok := d.GetOk("delete_auto_snapshot"); ok && v.(bool) {
@@ -924,7 +929,7 @@ func (s *Service) deleteImage(d *schema.ResourceData) error {
 			if err != nil {
 				errs[item.SnapshotId] = err
 			}
-			addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+			logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		}
 		if len(errs) > 0 {
 			errParts := []string{"Errors while deleting associated snapshots:"}
@@ -932,7 +937,7 @@ func (s *Service) deleteImage(d *schema.ResourceData) error {
 				errParts = append(errParts, fmt.Sprintf("%s: %s", snapshotId, err))
 			}
 			errParts = append(errParts, "These are no longer managed by Terraform and must be deleted manually.")
-			return WrapError(fmt.Errorf("%v", strings.Join(errParts, "\n")))
+			return tferrs.WrapError(fmt.Errorf("%v", strings.Join(errParts, "\n")))
 		}
 	}
 
@@ -943,9 +948,9 @@ func (s *Service) updateImage(d *schema.ResourceData) error {
 
 	d.Partial(true)
 
-	err := setTags(s.client, TagResourceImage, d)
+	err := tftags.SetTags(s.client, tftags.TagResourceImage, d)
 	if err != nil {
-		return WrapError(err)
+		return tferrs.WrapError(err)
 	}
 
 	request := ecs.CreateModifyImageAttributeRequest()
@@ -967,10 +972,10 @@ func (s *Service) updateImage(d *schema.ResourceData) error {
 			request.Features.NvmeSupport = nvmeSupport.(string)
 		}
 		raw, err := s.client.EcsSdkRpc(request, ecs.CreateModifyImageAttributeResponse())
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, d.Id(), request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
@@ -985,14 +990,14 @@ func (s *Service) DescribeNetworkInterface(id string) (networkInterface ecs.Netw
 	request.NetworkInterfaceId = &eniIds
 	raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeNetworkInterfacesResponse())
 	if err != nil {
-		err = WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		err = tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		return
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	response := raw.(*ecs.DescribeNetworkInterfacesResponse)
 	if len(response.NetworkInterfaceSets.NetworkInterfaceSet) < 1 ||
 		response.NetworkInterfaceSets.NetworkInterfaceSet[0].NetworkInterfaceId != id {
-		err = WrapErrorf(NotFoundErr("NetworkInterface", id), NotFoundMsg, ProviderERROR, response.RequestId)
+		err = tferrs.WrapErrorf(tferrs.NotFoundErr("NetworkInterface", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, response.RequestId)
 		return
 	}
 
@@ -1005,24 +1010,24 @@ func (s *Service) DescribeEcsNetworkInterfaceAttachment(id string) (object map[s
 
 	client := s.client
 
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		return nil, WrapError(err)
+		return nil, tferrs.WrapError(err)
 	}
 
 	request := map[string]interface{}{
 		"RegionId":           s.client.RegionId,
 		"NetworkInterfaceId": []string{parts[0]},
-		"MaxResults":         PageSizeXLarge,
+		"MaxResults":         helper.PageSizeXLarge,
 	}
 
 	idExist := false
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1030,22 +1035,22 @@ func (s *Service) DescribeEcsNetworkInterfaceAttachment(id string) (object map[s
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InvalidEcsId.NotFound", "InvalidEniId.NotFound", "InvalidSecurityGroupId.NotFound", "InvalidVSwitchId.NotFound"}) {
-				return object, WrapErrorf(NotFoundErr("Ecs:NetworkInterfaceAttachment", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+			if tferrs.IsExpectedErrors(err, []string{"InvalidEcsId.NotFound", "InvalidEniId.NotFound", "InvalidSecurityGroupId.NotFound", "InvalidVSwitchId.NotFound"}) {
+				return object, tferrs.WrapErrorf(tferrs.NotFoundErr("Ecs:NetworkInterfaceAttachment", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 			}
-			return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 		}
 
 		resp, err := jsonpath.Get("$.NetworkInterfaceSets.NetworkInterfaceSet", response)
 		if err != nil {
-			return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.NetworkInterfaceSets.NetworkInterfaceSet", response)
+			return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.NetworkInterfaceSets.NetworkInterfaceSet", response)
 		}
 
 		if v, ok := resp.([]interface{}); !ok || len(v) < 1 {
-			return object, WrapErrorf(NotFoundErr("Ecs:NetworkInterfaceAttachment", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("Ecs:NetworkInterfaceAttachment", id), tferrs.NotFoundWithResponse, response)
 		}
 
 		for _, v := range resp.([]interface{}) {
@@ -1074,7 +1079,7 @@ func (s *Service) DescribeEcsNetworkInterfaceAttachment(id string) (object map[s
 	}
 
 	if !idExist {
-		return object, WrapErrorf(NotFoundErr("Ecs:NetworkInterfaceAttachment", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("Ecs:NetworkInterfaceAttachment", id), tferrs.NotFoundWithResponse, response)
 	}
 
 	return object, nil
@@ -1087,19 +1092,19 @@ func (s *Service) WaitForEcsInstance(instanceId string, status Status, timeout i
 	}
 	for {
 		instance, err := s.DescribeInstance(instanceId)
-		if err != nil && !NotFoundError(err) {
+		if err != nil && !tferrs.NotFoundError(err) {
 			return err
 		}
 		if instance.Status == string(status) {
 			//Sleep one more time for timing issues
-			time.Sleep(DefaultIntervalMedium * time.Second)
+			time.Sleep(helper.DefaultIntervalMedium * time.Second)
 			break
 		}
-		timeout = timeout - DefaultIntervalShort
+		timeout = timeout - helper.DefaultIntervalShort
 		if timeout <= 0 {
-			return GetTimeErrorFromString(GetTimeoutMessage("ECS Instance", string(status)))
+			return tferrs.GetTimeErrorFromString(tferrs.GetTimeoutMessage("ECS Instance", string(status)))
 		}
-		time.Sleep(DefaultIntervalShort * time.Second)
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 
 	}
 	return nil
@@ -1110,16 +1115,16 @@ func (s *Service) InstanceStateRefreshFunc(id string, failStates []string) retry
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeInstance(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if object.Status == failState {
-				return object, object.Status, WrapError(Error(FailedToReachTargetStatus, object.Status))
+				return object, object.Status, tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, object.Status))
 			}
 		}
 
@@ -1133,16 +1138,16 @@ func (s *Service) WaitForSecurityGroup(id string, status Status, timeout int) er
 	for {
 		_, err := s.DescribeSecurityGroup(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				if status == Deleted {
 					return nil
 				}
 			} else {
-				return WrapError(err)
+				return tferrs.WrapError(err)
 			}
 		}
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, Null, string(status), ProviderERROR)
+			return tferrs.WrapErrorf(err, tferrs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, Null, string(status), tferrs.ProviderERROR)
 		}
 
 	}
@@ -1154,16 +1159,16 @@ func (s *Service) WaitForKeyPair(id string, status Status, timeout int) error {
 	for {
 		_, err := s.DescribeKeyPair(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				if status == Deleted {
 					return nil
 				}
 			} else {
-				return WrapError(err)
+				return tferrs.WrapError(err)
 			}
 		}
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, Null, string(status), ProviderERROR)
+			return tferrs.WrapErrorf(err, tferrs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, Null, string(status), tferrs.ProviderERROR)
 		}
 
 	}
@@ -1175,12 +1180,12 @@ func (s *Service) WaitForNetworkInterface(id string, status Status, timeout int)
 	for {
 		object, err := s.DescribeNetworkInterface(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				if status == Deleted {
 					return nil
 				}
 			} else {
-				return WrapError(err)
+				return tferrs.WrapError(err)
 			}
 		}
 
@@ -1188,7 +1193,7 @@ func (s *Service) WaitForNetworkInterface(id string, status Status, timeout int)
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, object.Status, string(status), ProviderERROR)
+			return tferrs.WrapErrorf(err, tferrs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.Status, string(status), tferrs.ProviderERROR)
 		}
 	}
 }
@@ -1212,13 +1217,13 @@ func (s *Service) WaitForVpcAttributesChanged(instanceId, vswitchId, privateIp s
 	deadline := time.Now().Add(5 * time.Minute)
 	for {
 		if time.Now().After(deadline) {
-			return WrapError(Error("Wait for VPC attributes changed timeout"))
+			return tferrs.WrapError(tferrs.Error("Wait for VPC attributes changed timeout"))
 		}
-		time.Sleep(DefaultIntervalShort * time.Second)
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 
 		instance, err := s.DescribeInstance(instanceId)
 		if err != nil {
-			return WrapError(err)
+			return tferrs.WrapError(err)
 		}
 
 		if len(privateIp) > 0 && len(instance.VpcAttributes.PrivateIpAddress.IpAddress) > 0 {
@@ -1241,7 +1246,7 @@ func (s *Service) WaitForPrivateIpsCountChanged(eniId string, count int) error {
 		if time.Now().After(deadline) {
 			return fmt.Errorf("Wait for private IP addrsses count changed timeout")
 		}
-		time.Sleep(DefaultIntervalShort * time.Second)
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 
 		ips, err := s.QueryPrivateIps(eniId)
 		if err != nil {
@@ -1259,7 +1264,7 @@ func (s *Service) WaitForPrivateIpsListChanged(eniId string, ipList []string) er
 		if time.Now().After(deadline) {
 			return fmt.Errorf("Wait for private IP addrsses list changed timeout")
 		}
-		time.Sleep(DefaultIntervalShort * time.Second)
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 
 		ips, err := s.QueryPrivateIps(eniId)
 		if err != nil {
@@ -1296,13 +1301,13 @@ func (s *Service) WaitForModifySecurityGroupPolicy(id, target string, timeout in
 	for {
 		object, err := s.DescribeSecurityGroup(id)
 		if err != nil {
-			return WrapError(err)
+			return tferrs.WrapError(err)
 		}
 		if object.InnerAccessPolicy == target {
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, object.InnerAccessPolicy, target, ProviderERROR)
+			return tferrs.WrapErrorf(err, tferrs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.InnerAccessPolicy, target, tferrs.ProviderERROR)
 		}
 	}
 }
@@ -1311,20 +1316,20 @@ func (s *Service) AttachKeyPair(keyName string, instanceIds []interface{}) error
 	request := ecs.CreateAttachKeyPairRequest()
 	request.RegionId = s.client.RegionId
 	request.KeyPairName = keyName
-	request.InstanceIds = convertListToJsonString(instanceIds)
+	request.InstanceIds = convert.ConvertListToJsonString(instanceIds)
 	err := retry.Retry(5*time.Minute, func() *retry.RetryError {
 		raw, err := s.client.EcsSdkRpc(request, ecs.CreateAttachKeyPairResponse())
 		if err != nil {
-			if IsExpectedErrors(err, []string{"ServiceUnavailable"}) {
+			if tferrs.IsExpectedErrors(err, []string{"ServiceUnavailable"}) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		return nil
 	})
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, keyName, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, keyName, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 	}
 	return nil
 }
@@ -1333,16 +1338,16 @@ func (s *Service) SnapshotStateRefreshFunc(id string, failStates []string) retry
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeSnapshot(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if object.Status == failState {
-				return object, object.Status, WrapError(Error(FailedToReachTargetStatus, object.Status))
+				return object, object.Status, tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, object.Status))
 			}
 		}
 		return object, object.Status, nil
@@ -1353,16 +1358,16 @@ func (s *Service) ImageStateRefreshFunc(id string, failStates []string) retry.St
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeImageById(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if object.Status == failState {
-				return object, object.Status, WrapError(Error(FailedToReachTargetStatus, object.Status))
+				return object, object.Status, tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, object.Status))
 			}
 		}
 		return object, object.Status, nil
@@ -1373,15 +1378,15 @@ func (s *Service) TaskStateRefreshFunc(id string, failStates []string) retry.Sta
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeTaskById(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 		for _, failState := range failStates {
 			if object.TaskStatus == failState {
-				return object, object.TaskStatus, WrapError(Error(FailedToReachTargetStatus, object.TaskStatus))
+				return object, object.TaskStatus, tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, object.TaskStatus))
 			}
 		}
 		return object, object.TaskStatus, nil
@@ -1394,13 +1399,13 @@ func (s *Service) DescribeTaskById(id string) (task *ecs.DescribeTaskAttributeRe
 
 	raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeTaskAttributeResponse())
 	if err != nil {
-		return task, WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return task, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	task, _ = raw.(*ecs.DescribeTaskAttributeResponse)
 
 	if task.TaskId == "" {
-		return task, GetNotFoundErrorFromString(GetNotFoundMessage("task", id))
+		return task, tferrs.GetNotFoundErrorFromString(tferrs.GetNotFoundMessage("task", id))
 	}
 	return task, nil
 }
@@ -1412,12 +1417,12 @@ func (s *Service) DescribeSnapshot(id string) (*ecs.Snapshot, error) {
 	request.SnapshotIds = fmt.Sprintf("[\"%s\"]", id)
 	raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeSnapshotsResponse())
 	if err != nil {
-		return snapshot, WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return snapshot, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	response := raw.(*ecs.DescribeSnapshotsResponse)
 	if len(response.Snapshots.Snapshot) != 1 || response.Snapshots.Snapshot[0].SnapshotId != id {
-		return snapshot, WrapErrorf(NotFoundErr("Snapshot", id), NotFoundMsg, ProviderERROR, response.RequestId)
+		return snapshot, tferrs.WrapErrorf(tferrs.NotFoundErr("Snapshot", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, response.RequestId)
 	}
 	return &response.Snapshots.Snapshot[0], nil
 }
@@ -1429,14 +1434,14 @@ func (s *Service) DescribeSnapshotPolicy(id string) (*ecs.AutoSnapshotPolicy, er
 	request.RegionId = s.client.RegionId
 	raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeAutoSnapshotPolicyExResponse())
 	if err != nil {
-		return policy, WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return policy, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 	response := raw.(*ecs.DescribeAutoSnapshotPolicyExResponse)
 	if len(response.AutoSnapshotPolicies.AutoSnapshotPolicy) != 1 ||
 		response.AutoSnapshotPolicies.AutoSnapshotPolicy[0].AutoSnapshotPolicyId != id {
-		return policy, WrapErrorf(NotFoundErr("SnapshotPolicy", id), NotFoundMsg, ProviderERROR, response.RequestId)
+		return policy, tferrs.WrapErrorf(tferrs.NotFoundErr("SnapshotPolicy", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, response.RequestId)
 	}
 
 	return &response.AutoSnapshotPolicies.AutoSnapshotPolicy[0], nil
@@ -1449,14 +1454,14 @@ func (s *Service) DescribeReservedInstance(id string) (reservedInstance ecs.Rese
 	request.RegionId = s.client.RegionId
 	raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeReservedInstancesResponse())
 	if err != nil {
-		return reservedInstance, WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return reservedInstance, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	response, _ := raw.(*ecs.DescribeReservedInstancesResponse)
 
 	if len(response.ReservedInstances.ReservedInstance) != 1 ||
 		response.ReservedInstances.ReservedInstance[0].ReservedInstanceId != id {
-		return reservedInstance, GetNotFoundErrorFromString(GetNotFoundMessage("PurchaseReservedInstance", id))
+		return reservedInstance, tferrs.GetNotFoundErrorFromString(tferrs.GetNotFoundMessage("PurchaseReservedInstance", id))
 	}
 	return response.ReservedInstances.ReservedInstance[0], nil
 }
@@ -1469,14 +1474,14 @@ func (s *Service) DescribeLaunchTemplate(id string) (set ecs.LaunchTemplateSet, 
 
 	raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeLaunchTemplatesResponse())
 	if err != nil {
-		err = WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		err = tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		return
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	response := raw.(*ecs.DescribeLaunchTemplatesResponse)
 	if len(response.LaunchTemplateSets.LaunchTemplateSet) != 1 ||
 		response.LaunchTemplateSets.LaunchTemplateSet[0].LaunchTemplateId != id {
-		err = WrapErrorf(NotFoundErr("LaunchTemplate", id), NotFoundMsg, ProviderERROR, response.RequestId)
+		err = tferrs.WrapErrorf(tferrs.NotFoundErr("LaunchTemplate", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, response.RequestId)
 		return
 	}
 
@@ -1492,18 +1497,18 @@ func (s *Service) DescribeLaunchTemplateVersion(id string, version int) (set ecs
 	request.LaunchTemplateVersion = &[]string{strconv.FormatInt(int64(version), 10)}
 	raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeLaunchTemplateVersionsResponse())
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidLaunchTemplate.NotFound"}) {
-			err = WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if tferrs.IsExpectedErrors(err, []string{"InvalidLaunchTemplate.NotFound"}) {
+			err = tferrs.WrapErrorf(err, tferrs.NotFoundMsg, tferrs.AlibabaCloudSdkGoERROR)
 			return
 		}
-		err = WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		err = tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		return
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	response := raw.(*ecs.DescribeLaunchTemplateVersionsResponse)
 	if len(response.LaunchTemplateVersionSets.LaunchTemplateVersionSet) != 1 ||
 		response.LaunchTemplateVersionSets.LaunchTemplateVersionSet[0].LaunchTemplateId != id {
-		err = WrapErrorf(NotFoundErr("LaunchTemplateVersion", id), NotFoundMsg, ProviderERROR, response.RequestId)
+		err = tferrs.WrapErrorf(tferrs.NotFoundErr("LaunchTemplateVersion", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, response.RequestId)
 		return
 	}
 
@@ -1516,12 +1521,12 @@ func (s *Service) WaitForLaunchTemplate(id string, status Status, timeout int) e
 	for {
 		object, err := s.DescribeLaunchTemplate(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				if status == Deleted {
 					return nil
 				}
 			} else {
-				return WrapError(err)
+				return tferrs.WrapError(err)
 			}
 		}
 		if object.LaunchTemplateId == id && string(status) != string(Deleted) {
@@ -1529,31 +1534,31 @@ func (s *Service) WaitForLaunchTemplate(id string, status Status, timeout int) e
 		}
 
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, Null, string(status), ProviderERROR)
+			return tferrs.WrapErrorf(err, tferrs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, Null, string(status), tferrs.ProviderERROR)
 		}
-		time.Sleep(DefaultIntervalShort * time.Second)
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
 }
 
 func (s *Service) DescribeImageShareByImageId(id string) (imageShare *ecs.DescribeImageSharePermissionResponse, err error) {
 	request := ecs.CreateDescribeImageSharePermissionRequest()
 	request.RegionId = s.client.RegionId
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		return imageShare, WrapError(err)
+		return imageShare, tferrs.WrapError(err)
 	}
 	request.ImageId = parts[0]
 	raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeImageSharePermissionResponse())
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidImageId.NotFound"}) {
-			return imageShare, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if tferrs.IsExpectedErrors(err, []string{"InvalidImageId.NotFound"}) {
+			return imageShare, tferrs.WrapErrorf(err, tferrs.NotFoundMsg, tferrs.AlibabaCloudSdkGoERROR)
 		}
-		return imageShare, WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return imageShare, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	resp, _ := raw.(*ecs.DescribeImageSharePermissionResponse)
 	if len(resp.Accounts.Account) == 0 {
-		return imageShare, WrapErrorf(NotFoundErr("ModifyImageSharePermission", id), NotFoundMsg, ProviderERROR, resp.RequestId)
+		return imageShare, tferrs.WrapErrorf(tferrs.NotFoundErr("ModifyImageSharePermission", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, resp.RequestId)
 	}
 	return resp, nil
 }
@@ -1565,17 +1570,17 @@ func (s *Service) DescribeAutoProvisioningGroup(id string) (group ecs.AutoProvis
 	request.RegionId = s.client.RegionId
 	raw, e := s.client.EcsSdkRpc(request, ecs.CreateDescribeAutoProvisioningGroupsResponse())
 	if e != nil {
-		err = WrapErrorf(e, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		err = tferrs.WrapErrorf(e, id, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		return
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	response, _ := raw.(*ecs.DescribeAutoProvisioningGroupsResponse)
 	for _, v := range response.AutoProvisioningGroups.AutoProvisioningGroup {
 		if v.AutoProvisioningGroupId == id {
 			return v, nil
 		}
 	}
-	err = WrapErrorf(NotFoundErr("AutoProvisioningGroup", id), NotFoundMsg, ProviderERROR, response.RequestId)
+	err = tferrs.WrapErrorf(tferrs.NotFoundErr("AutoProvisioningGroup", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, response.RequestId)
 	return
 }
 
@@ -1591,20 +1596,20 @@ func (s *Service) ListTagResources(id string, resourceType string) (object inter
 	var response map[string]interface{}
 
 	for {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err := client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			v, err := jsonpath.Get("$.TagResources.TagResource", response)
 			if err != nil {
-				return retry.NonRetryableError(WrapErrorf(err, FailedGetAttributeMsg, id, "$.TagResources.TagResource", response))
+				return retry.NonRetryableError(tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.TagResources.TagResource", response))
 			}
 			if v != nil {
 				tags = append(tags, v.([]interface{})...)
@@ -1612,7 +1617,7 @@ func (s *Service) ListTagResources(id string, resourceType string) (object inter
 			return nil
 		})
 		if err != nil {
-			err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			err = tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 			return
 		}
 		if response["NextToken"] == nil {
@@ -1654,36 +1659,36 @@ func (s *Service) DescribeEcsDedicatedHost(id string) (object map[string]interfa
 	action := "DescribeDedicatedHosts"
 	request := map[string]interface{}{
 		"RegionId":         s.client.RegionId,
-		"DedicatedHostIds": convertListToJsonString([]interface{}{id}),
+		"DedicatedHostIds": convert.ConvertListToJsonString([]interface{}{id}),
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDedicatedHostId.NotFound", "InvalidLockReason.NotFound"}) {
-			return object, WrapErrorf(NotFoundErr("ECS:DedicatedHost", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+		if tferrs.IsExpectedErrors(err, []string{"InvalidDedicatedHostId.NotFound", "InvalidLockReason.NotFound"}) {
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS:DedicatedHost", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 		}
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.DedicatedHosts.DedicatedHost", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.DedicatedHosts.DedicatedHost", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.DedicatedHosts.DedicatedHost", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["DedicatedHostId"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -1694,16 +1699,16 @@ func (s *Service) EcsDedicatedHostStateRefreshFunc(id string, failStates []strin
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeEcsDedicatedHost(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 		return object, fmt.Sprint(object["Status"]), nil
@@ -1715,18 +1720,18 @@ func (s *Service) WaitForAutoProvisioningGroup(id string, status Status, timeout
 	for {
 		object, err := s.DescribeAutoProvisioningGroup(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				if status == Deleted {
 					return nil
 				}
 			} else {
-				return WrapError(err)
+				return tferrs.WrapError(err)
 			}
 		}
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, object.AutoProvisioningGroupId, id, ProviderERROR)
+			return tferrs.WrapErrorf(err, tferrs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.AutoProvisioningGroupId, id, tferrs.ProviderERROR)
 		}
-		time.Sleep(DefaultIntervalShort * time.Second)
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
 }
 
@@ -1740,23 +1745,23 @@ func (s *Service) DescribeEcsCommand(id string) (object map[string]interface{}, 
 	}
 	response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidRegionId.NotFound", "Operation.Forbidden"}) {
-			err = WrapErrorf(NotFoundErr("EcsCommand", id), NotFoundMsg, ProviderERROR)
+		if tferrs.IsExpectedErrors(err, []string{"InvalidRegionId.NotFound", "Operation.Forbidden"}) {
+			err = tferrs.WrapErrorf(tferrs.NotFoundErr("EcsCommand", id), tferrs.NotFoundMsg, tferrs.ProviderERROR)
 			return object, err
 		}
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 		return object, err
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.Commands.Command", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Commands.Command", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.Commands.Command", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["CommandId"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -1774,26 +1779,26 @@ func (s *Service) DescribeEcsHpcCluster(id string) (object map[string]interface{
 		"RegionId":      s.client.RegionId,
 		"HpcClusterIds": string(ids),
 	}
-	request["ClientToken"] = buildClientToken("DescribeHpcClusters")
+	request["ClientToken"] = helper.BuildClientToken("DescribeHpcClusters")
 	response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"NotExists.HpcCluster"}) {
-			err = WrapErrorf(NotFoundErr("EcsHpcCluster", id), NotFoundMsg, ProviderERROR)
+		if tferrs.IsExpectedErrors(err, []string{"NotExists.HpcCluster"}) {
+			err = tferrs.WrapErrorf(tferrs.NotFoundErr("EcsHpcCluster", id), tferrs.NotFoundMsg, tferrs.ProviderERROR)
 			return object, err
 		}
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 		return object, err
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.HpcClusters.HpcCluster", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.HpcClusters.HpcCluster", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.HpcClusters.HpcCluster", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["HpcClusterId"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -1808,31 +1813,31 @@ func (s *Service) DescribeEcsAutoSnapshotPolicy(id string) (object map[string]in
 		"RegionId":             s.client.RegionId,
 		"AutoSnapshotPolicyId": id,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.AutoSnapshotPolicies.AutoSnapshotPolicy", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.AutoSnapshotPolicies.AutoSnapshotPolicy", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.AutoSnapshotPolicies.AutoSnapshotPolicy", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["AutoSnapshotPolicyId"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -1843,16 +1848,16 @@ func (s *Service) EcsAutoSnapshotPolicyStateRefreshFunc(id string, failStates []
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeEcsAutoSnapshotPolicy(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if object["Status"].(string) == failState {
-				return object, object["Status"].(string), WrapError(Error(FailedToReachTargetStatus, object["Status"].(string)))
+				return object, object["Status"].(string), tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, object["Status"].(string)))
 			}
 		}
 		return object, object["Status"].(string), nil
@@ -1870,23 +1875,23 @@ func (s *Service) DescribeLaunchTemplateVersions(id string, version interface{})
 	}
 	response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidLaunchTemplate.NotFound"}) {
-			err = WrapErrorf(NotFoundErr("EcsLaunchTemplate", id), NotFoundMsg, ProviderERROR)
+		if tferrs.IsExpectedErrors(err, []string{"InvalidLaunchTemplate.NotFound"}) {
+			err = tferrs.WrapErrorf(tferrs.NotFoundErr("EcsLaunchTemplate", id), tferrs.NotFoundMsg, tferrs.ProviderERROR)
 			return object, err
 		}
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 		return object, err
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.LaunchTemplateVersionSets.LaunchTemplateVersionSet", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.LaunchTemplateVersionSets.LaunchTemplateVersionSet", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.LaunchTemplateVersionSets.LaunchTemplateVersionSet", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["LaunchTemplateId"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -1896,12 +1901,12 @@ func (s *Service) DescribeLaunchTemplateVersions(id string, version interface{})
 func (s *Service) SetResourceTemplateTags(d *schema.ResourceData, resourceType string) error {
 
 	if d.HasChange("template_tags") {
-		added, removed := parsingTemplateTags(d)
+		added, removed := tftags.ParsingTemplateTags(d)
 		client := s.client
 
 		removedTagKeys := make([]string, 0)
 		for _, v := range removed {
-			if !ignoredTags(v, "") {
+			if !tftags.IgnoredTags(v, "") {
 				removedTagKeys = append(removedTagKeys, v)
 			}
 		}
@@ -1915,22 +1920,22 @@ func (s *Service) SetResourceTemplateTags(d *schema.ResourceData, resourceType s
 			for i, key := range removedTagKeys {
 				request[fmt.Sprintf("TagKey.%d", i+1)] = key
 			}
-			wait := incrementalWait(2*time.Second, 1*time.Second)
+			wait := helper.IncrementalWait(2*time.Second, 1*time.Second)
 			err := retry.Retry(10*time.Minute, func() *retry.RetryError {
 				response, err := client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 
 					}
 					return retry.NonRetryableError(err)
 				}
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				return nil
 			})
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, d.Id(), action, tferrs.AlibabaCloudSdkGoERROR)
 			}
 		}
 		if len(added) > 0 {
@@ -1947,22 +1952,22 @@ func (s *Service) SetResourceTemplateTags(d *schema.ResourceData, resourceType s
 				count++
 			}
 
-			wait := incrementalWait(2*time.Second, 1*time.Second)
+			wait := helper.IncrementalWait(2*time.Second, 1*time.Second)
 			err := retry.Retry(10*time.Minute, func() *retry.RetryError {
 				response, err := client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 
 					}
 					return retry.NonRetryableError(err)
 				}
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				return nil
 			})
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, d.Id(), action, tferrs.AlibabaCloudSdkGoERROR)
 			}
 		}
 	}
@@ -1979,19 +1984,19 @@ func (s *Service) DescribeEcsLaunchTemplate(id string) (object map[string]interf
 	}
 	response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 	if err != nil {
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 		return
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.LaunchTemplateSets.LaunchTemplateSet", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.LaunchTemplateSets.LaunchTemplateSet", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.LaunchTemplateSets.LaunchTemplateSet", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["LaunchTemplateId"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -2012,17 +2017,17 @@ func (s *Service) DescribeEcsSnapshot(id string) (object map[string]interface{},
 	request := map[string]interface{}{
 		"RegionId":    s.client.RegionId,
 		"SnapshotIds": string(ids),
-		"PageSize":    PageSizeLarge,
+		"PageSize":    helper.PageSizeLarge,
 		"PageNumber":  1,
 	}
 
 	idExist := false
 	for {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2030,22 +2035,22 @@ func (s *Service) DescribeEcsSnapshot(id string) (object map[string]interface{},
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InvalidFilterKey.NotFound", "InvalidFilterValue", "InvalidSnapshotIds.Malformed,InvalidStatus.NotFound,InvalidSnapshotType.NotFound", "InvalidSnapshotLinkId.NotFound", "InvalidSnapshotType.NotFound", "InvalidSourceDiskType", "InvalidStatus.NotFound", "InvalidUsage"}) {
-				return object, WrapErrorf(NotFoundErr("Ecs:Snapshot", id), NotFoundWithResponse, response)
+			if tferrs.IsExpectedErrors(err, []string{"InvalidFilterKey.NotFound", "InvalidFilterValue", "InvalidSnapshotIds.Malformed,InvalidStatus.NotFound,InvalidSnapshotType.NotFound", "InvalidSnapshotLinkId.NotFound", "InvalidSnapshotType.NotFound", "InvalidSourceDiskType", "InvalidStatus.NotFound", "InvalidUsage"}) {
+				return object, tferrs.WrapErrorf(tferrs.NotFoundErr("Ecs:Snapshot", id), tferrs.NotFoundWithResponse, response)
 			}
-			return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 		}
 
 		resp, err := jsonpath.Get("$.Snapshots.Snapshot", response)
 		if err != nil {
-			return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Snapshots.Snapshot", response)
+			return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.Snapshots.Snapshot", response)
 		}
 
 		if v, ok := resp.([]interface{}); !ok || len(v) < 1 {
-			return object, WrapErrorf(NotFoundErr("Ecs:Snapshot", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("Ecs:Snapshot", id), tferrs.NotFoundWithResponse, response)
 		}
 
 		for _, v := range resp.([]interface{}) {
@@ -2063,7 +2068,7 @@ func (s *Service) DescribeEcsSnapshot(id string) (object map[string]interface{},
 	}
 
 	if !idExist {
-		return object, WrapErrorf(NotFoundErr("Ecs:Snapshot", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("Ecs:Snapshot", id), tferrs.NotFoundWithResponse, response)
 	}
 
 	return object, nil
@@ -2073,16 +2078,16 @@ func (s *Service) EcsSnapshotStateRefreshFunc(id string, failStates []string) re
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeEcsSnapshot(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if object["Status"].(string) == failState {
-				return object, object["Status"].(string), WrapError(Error(FailedToReachTargetStatus, object["Status"].(string)))
+				return object, object["Status"].(string), tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, object["Status"].(string)))
 			}
 		}
 
@@ -2100,23 +2105,23 @@ func (s *Service) DescribeEcsKeyPair(id string) (object map[string]interface{}, 
 	}
 	response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidKeyPair.NotFound"}) {
-			err = WrapErrorf(NotFoundErr("EcsKeyPair", id), NotFoundMsg, ProviderERROR)
+		if tferrs.IsExpectedErrors(err, []string{"InvalidKeyPair.NotFound"}) {
+			err = tferrs.WrapErrorf(tferrs.NotFoundErr("EcsKeyPair", id), tferrs.NotFoundMsg, tferrs.ProviderERROR)
 			return object, err
 		}
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 		return object, err
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.KeyPairs.KeyPair", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.KeyPairs.KeyPair", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.KeyPairs.KeyPair", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["KeyPairName"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -2126,39 +2131,39 @@ func (s *Service) DescribeEcsKeyPair(id string) (object map[string]interface{}, 
 func (s *Service) DescribeEcsAutoSnapshotPolicyAttachment(id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		return object, WrapError(err)
+		return object, tferrs.WrapError(err)
 	}
 	action := "DescribeDisks"
 	request := map[string]interface{}{
 		"RegionId":             s.client.RegionId,
-		"DiskIds":              convertListToJsonString([]interface{}{parts[1]}),
+		"DiskIds":              convert.ConvertListToJsonString([]interface{}{parts[1]}),
 		"autoSnapshotPolicyId": parts[0],
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 		return object, err
 	}
 	v, err := jsonpath.Get("$.Disks.Disk", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Disks.Disk", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.Disks.Disk", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
 	return object, nil
@@ -2170,36 +2175,36 @@ func (s *Service) DescribeEcsDisk(id string) (object map[string]interface{}, err
 	action := "DescribeDisks"
 	request := map[string]interface{}{
 		"RegionId": s.client.RegionId,
-		"DiskIds":  convertListToJsonString([]interface{}{id}),
+		"DiskIds":  convert.ConvertListToJsonString([]interface{}{id}),
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDiskChargeType.NotFound", "InvalidDiskIds.ValueNotSupported", "InvalidFilterKey.NotFound", "InvalidFilterValue", "InvalidLockReason.NotFound"}) {
-			return object, WrapErrorf(NotFoundErr("ECS:Disk", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+		if tferrs.IsExpectedErrors(err, []string{"InvalidDiskChargeType.NotFound", "InvalidDiskIds.ValueNotSupported", "InvalidFilterKey.NotFound", "InvalidFilterValue", "InvalidLockReason.NotFound"}) {
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS:Disk", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 		}
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.Disks.Disk", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Disks.Disk", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.Disks.Disk", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS:Disk", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS:Disk", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["DiskId"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("ECS:Disk", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS:Disk", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -2210,16 +2215,16 @@ func (s *Service) EcsDiskStateRefreshFunc(id string, failStates []string) retry.
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeEcsDisk(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 		return object, fmt.Sprint(object["Status"]), nil
@@ -2230,11 +2235,11 @@ func (s *Service) EcsDiskPropertyRefreshFunc(id, property string) retry.StateRef
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeEcsDisk(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 		return object, fmt.Sprint(object[property]), nil
 	}
@@ -2248,34 +2253,34 @@ func (s *Service) DescribeEcsNetworkInterface(id string) (object map[string]inte
 		"RegionId":           s.client.RegionId,
 		"NetworkInterfaceId": []string{id},
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidEcsId.NotFound", "InvalidEniId.NotFound", "InvalidSecurityGroupId.NotFound", "InvalidVSwitchId.NotFound"}) {
-			return object, WrapErrorf(NotFoundErr("ECS:NetworkInterface", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+		if tferrs.IsExpectedErrors(err, []string{"InvalidEcsId.NotFound", "InvalidEniId.NotFound", "InvalidSecurityGroupId.NotFound", "InvalidVSwitchId.NotFound"}) {
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS:NetworkInterface", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 		}
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.NetworkInterfaceSets.NetworkInterfaceSet", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.NetworkInterfaceSets.NetworkInterfaceSet", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.NetworkInterfaceSets.NetworkInterfaceSet", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["NetworkInterfaceId"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -2286,16 +2291,16 @@ func (s *Service) EcsNetworkInterfaceStateRefreshFunc(id string, failStates []st
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeEcsNetworkInterface(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 
@@ -2319,7 +2324,7 @@ func (s *Service) SweepSecurityGroup(id string) error {
 	if err == nil {
 		time.Sleep(1 * time.Second)
 	}
-	return WrapError(err)
+	return tferrs.WrapError(err)
 }
 
 func (s *Service) DescribeEcsDeploymentSet(id string) (object map[string]interface{}, err error) {
@@ -2329,14 +2334,14 @@ func (s *Service) DescribeEcsDeploymentSet(id string) (object map[string]interfa
 	action := "DescribeDeploymentSets"
 	request := map[string]interface{}{
 		"RegionId":         s.client.RegionId,
-		"DeploymentSetIds": convertListToJsonString([]interface{}{id}),
+		"DeploymentSetIds": convert.ConvertListToJsonString([]interface{}{id}),
 	}
 
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2344,22 +2349,22 @@ func (s *Service) DescribeEcsDeploymentSet(id string) (object map[string]interfa
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 
 	v, err := jsonpath.Get("$.DeploymentSets.DeploymentSet", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.DeploymentSets.DeploymentSet", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.DeploymentSets.DeploymentSet", response)
 	}
 
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["DeploymentSetId"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 
@@ -2375,15 +2380,15 @@ func (s *Service) DescribeEcsDedicatedHostCluster(id string) (object map[string]
 	request := map[string]interface{}{
 		"RegionId":   s.client.RegionId,
 		"PageNumber": 1,
-		"PageSize":   PageSizeLarge,
+		"PageSize":   helper.PageSizeLarge,
 	}
 	idExist := false
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2391,16 +2396,16 @@ func (s *Service) DescribeEcsDedicatedHostCluster(id string) (object map[string]
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 		}
 		v, err := jsonpath.Get("$.DedicatedHostClusters.DedicatedHostCluster", response)
 		if err != nil {
-			return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.DedicatedHostClusters.DedicatedHostCluster", response)
+			return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.DedicatedHostClusters.DedicatedHostCluster", response)
 		}
 		if len(v.([]interface{})) < 1 {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 		for _, v := range v.([]interface{}) {
 			if fmt.Sprint(v.(map[string]interface{})["DedicatedHostClusterId"]) == id {
@@ -2414,7 +2419,7 @@ func (s *Service) DescribeEcsDedicatedHostCluster(id string) (object map[string]
 		request["PageNumber"] = request["PageNumber"].(int) + 1
 	}
 	if !idExist {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	}
 	return
 }
@@ -2429,11 +2434,11 @@ func (s *Service) DescribeEcsSessionManagerStatus(id string) (object map[string]
 		"statusKey": id,
 	}
 
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2441,15 +2446,15 @@ func (s *Service) DescribeEcsSessionManagerStatus(id string) (object map[string]
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 
 	v, err := jsonpath.Get("$", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$", response)
 	}
 
 	object = v.(map[string]interface{})
@@ -2461,16 +2466,16 @@ func (s *Service) EcsSessionManagerStatusStateRefreshFunc(id string, failStates 
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeEcsSessionManagerStatus(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["StatusValue"]) == failState {
-				return object, object["StatusValue"].(string), WrapError(Error(FailedToReachTargetStatus, object["StatusValue"].(string)))
+				return object, object["StatusValue"].(string), tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, object["StatusValue"].(string)))
 			}
 		}
 
@@ -2486,11 +2491,11 @@ func (s *Service) DescribeEcsPrefixList(id string) (object map[string]interface{
 		"RegionId":     s.client.RegionId,
 		"PrefixListId": id,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2498,16 +2503,16 @@ func (s *Service) DescribeEcsPrefixList(id string) (object map[string]interface{
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidPrefixListId.NotFound"}) {
-			return object, WrapErrorf(NotFoundErr("ECS:PrefixList", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+		if tferrs.IsExpectedErrors(err, []string{"InvalidPrefixListId.NotFound"}) {
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS:PrefixList", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 		}
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$", response)
 	}
 	object = v.(map[string]interface{})
 	return object, nil
@@ -2521,11 +2526,11 @@ func (s *Service) DescribeEcsStorageCapacityUnit(id string) (object map[string]i
 		"RegionId":              s.client.RegionId,
 		"StorageCapacityUnitId": id,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2533,19 +2538,19 @@ func (s *Service) DescribeEcsStorageCapacityUnit(id string) (object map[string]i
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.StorageCapacityUnits.StorageCapacityUnit", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.StorageCapacityUnits.StorageCapacityUnit", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.StorageCapacityUnits.StorageCapacityUnit", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if fmt.Sprint(v.([]interface{})[0].(map[string]interface{})["StorageCapacityUnitId"]) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -2556,16 +2561,16 @@ func (s *Service) EcsStorageCapacityUnitStateRefreshFunc(id string, failStates [
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeEcsStorageCapacityUnit(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 		return object, fmt.Sprint(object["Status"]), nil
@@ -2580,11 +2585,11 @@ func (s *Service) DescribeEcsImageComponent(id string) (object map[string]interf
 		"RegionId":         s.client.RegionId,
 		"ImageComponentId": []string{id},
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2592,19 +2597,19 @@ func (s *Service) DescribeEcsImageComponent(id string) (object map[string]interf
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.ImageComponent.ImageComponentSet", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.ImageComponent.ImageComponentSet", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.ImageComponent.ImageComponentSet", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if fmt.Sprint(v.([]interface{})[0].(map[string]interface{})["ImageComponentId"]) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -2617,15 +2622,15 @@ func (s *Service) DescribeEcsSnapshotGroup(id string) (object map[string]interfa
 	action := "DescribeSnapshotGroups"
 	request := map[string]interface{}{
 		"RegionId":   s.client.RegionId,
-		"MaxResults": PageSizeLarge,
+		"MaxResults": helper.PageSizeLarge,
 	}
 	idExist := false
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2633,16 +2638,16 @@ func (s *Service) DescribeEcsSnapshotGroup(id string) (object map[string]interfa
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 		}
 		v, err := jsonpath.Get("$.SnapshotGroups.SnapshotGroup", response)
 		if err != nil {
-			return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.SnapshotGroups.SnapshotGroup", response)
+			return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.SnapshotGroups.SnapshotGroup", response)
 		}
 		if len(v.([]interface{})) < 1 {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 		for _, v := range v.([]interface{}) {
 			if fmt.Sprint(v.(map[string]interface{})["SnapshotGroupId"]) == id {
@@ -2658,7 +2663,7 @@ func (s *Service) DescribeEcsSnapshotGroup(id string) (object map[string]interfa
 		}
 	}
 	if !idExist {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	}
 	return
 }
@@ -2667,16 +2672,16 @@ func (s *Service) EcsSnapshotGroupStateRefreshFunc(id string, failStates []strin
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeEcsSnapshotGroup(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 		return object, fmt.Sprint(object["Status"]), nil
@@ -2689,14 +2694,14 @@ func (s *Service) DescribeEcsImagePipeline(id string) (object map[string]interfa
 	action := "DescribeImagePipelines"
 	request := map[string]interface{}{
 		"RegionId":        s.client.RegionId,
-		"MaxResults":      PageSizeMedium,
+		"MaxResults":      helper.PageSizeMedium,
 		"ImagePipelineId": []string{id},
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2704,17 +2709,17 @@ func (s *Service) DescribeEcsImagePipeline(id string) (object map[string]interfa
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.ImagePipeline.ImagePipelineSet", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.ImagePipeline.ImagePipelineSet", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.ImagePipeline.ImagePipelineSet", response)
 	}
 
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	}
 	return v.([]interface{})[0].(map[string]interface{}), nil
 }
@@ -2727,11 +2732,11 @@ func (s *Service) DescribeEcsNetworkInterfacePermission(id string) (object map[s
 		"RegionId":                     s.client.RegionId,
 		"NetworkInterfacePermissionId": []string{id},
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2739,19 +2744,19 @@ func (s *Service) DescribeEcsNetworkInterfacePermission(id string) (object map[s
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.NetworkInterfacePermissions.NetworkInterfacePermission", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.NetworkInterfacePermissions.NetworkInterfacePermission", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.NetworkInterfacePermissions.NetworkInterfacePermission", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if fmt.Sprint(v.([]interface{})[0].(map[string]interface{})["NetworkInterfacePermissionId"]) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -2762,16 +2767,16 @@ func (s *Service) EcsNetworkInterfacePermissionStateRefreshFunc(id string, failS
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeEcsNetworkInterfacePermission(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["PermissionState"]) == failState {
-				return object, fmt.Sprint(object["PermissionState"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["PermissionState"])))
+				return object, fmt.Sprint(object["PermissionState"]), tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, fmt.Sprint(object["PermissionState"])))
 			}
 		}
 		return object, fmt.Sprint(object["PermissionState"]), nil
@@ -2786,11 +2791,11 @@ func (s *Service) DescribeEcsInvocation(id string) (object map[string]interface{
 		"RegionId": s.client.RegionId,
 		"InvokeId": id,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2798,19 +2803,19 @@ func (s *Service) DescribeEcsInvocation(id string) (object map[string]interface{
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.Invocations.Invocation", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Invocations.Invocation", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.Invocations.Invocation", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if fmt.Sprint(v.([]interface{})[0].(map[string]interface{})["InvokeId"]) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -2821,16 +2826,16 @@ func (s *Service) EcsInvocationStateRefreshFunc(id string, failStates []string) 
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeEcsInvocation(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["InvocationStatus"]) == failState {
-				return object, fmt.Sprint(object["InvocationStatus"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["InvocationStatus"])))
+				return object, fmt.Sprint(object["InvocationStatus"]), tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, fmt.Sprint(object["InvocationStatus"])))
 			}
 		}
 		return object, fmt.Sprint(object["InvocationStatus"]), nil
@@ -2846,11 +2851,11 @@ func (s *Service) DescribeEcsSystemDisk(id string) (object map[string]interface{
 		"InstanceId": id,
 		"DiskType":   "system",
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2858,23 +2863,23 @@ func (s *Service) DescribeEcsSystemDisk(id string) (object map[string]interface{
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidDiskChargeType.NotFound", "InvalidDiskIds.ValueNotSupported", "InvalidFilterKey.NotFound", "InvalidFilterValue", "InvalidLockReason.NotFound"}) {
-			return object, WrapErrorf(NotFoundErr("ECS:Disk", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+		if tferrs.IsExpectedErrors(err, []string{"InvalidDiskChargeType.NotFound", "InvalidDiskIds.ValueNotSupported", "InvalidFilterKey.NotFound", "InvalidFilterValue", "InvalidLockReason.NotFound"}) {
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS:Disk", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 		}
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.Disks.Disk", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Disks.Disk", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.Disks.Disk", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["InstanceId"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -2885,17 +2890,17 @@ func (s *Service) SetInstanceSetResourceTags(d *schema.ResourceData, resourceTyp
 	var response map[string]interface{}
 
 	if d.HasChange("tags") {
-		added, removed := parsingTags(d)
+		added, removed := tftags.ParsingTags(d)
 		client := s.client
 
 		removedTagKeys := make([]string, 0)
 		for _, v := range removed {
-			if !ignoredTags(v, "") {
+			if !tftags.IgnoredTags(v, "") {
 				removedTagKeys = append(removedTagKeys, v)
 			}
 		}
 
-		instanceIdChunks := SplitSlice(convertListStringToListInterface(instanceIds), 50)
+		instanceIdChunks := helper.SplitSlice(convert.ConvertListStringToListInterface(instanceIds), 50)
 		for _, instanceIdChunk := range instanceIdChunks {
 
 			if len(removedTagKeys) > 0 {
@@ -2910,11 +2915,11 @@ func (s *Service) SetInstanceSetResourceTags(d *schema.ResourceData, resourceTyp
 				for i, key := range removedTagKeys {
 					request[fmt.Sprintf("TagKey.%d", i+1)] = key
 				}
-				wait := incrementalWait(2*time.Second, 1*time.Second)
+				wait := helper.IncrementalWait(2*time.Second, 1*time.Second)
 				err := retry.Retry(10*time.Minute, func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 					if err != nil {
-						if NeedRetry(err) {
+						if helper.NeedRetry(err) {
 							wait()
 							return retry.RetryableError(err)
 
@@ -2923,10 +2928,10 @@ func (s *Service) SetInstanceSetResourceTags(d *schema.ResourceData, resourceTyp
 					}
 					return nil
 				})
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, d.Id(), action, tferrs.AlibabaCloudSdkGoERROR)
 				}
 			}
 			if len(added) > 0 {
@@ -2945,11 +2950,11 @@ func (s *Service) SetInstanceSetResourceTags(d *schema.ResourceData, resourceTyp
 					count++
 				}
 
-				wait := incrementalWait(2*time.Second, 1*time.Second)
+				wait := helper.IncrementalWait(2*time.Second, 1*time.Second)
 				err := retry.Retry(10*time.Minute, func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 					if err != nil {
-						if NeedRetry(err) {
+						if helper.NeedRetry(err) {
 							wait()
 							return retry.RetryableError(err)
 
@@ -2958,10 +2963,10 @@ func (s *Service) SetInstanceSetResourceTags(d *schema.ResourceData, resourceTyp
 					}
 					return nil
 				})
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, d.Id(), action, tferrs.AlibabaCloudSdkGoERROR)
 				}
 			}
 		}
@@ -2973,23 +2978,23 @@ func (s *Service) DescribeEcsInstanceSet(id string) (objects []map[string]interf
 	var response map[string]interface{}
 	client := s.client
 
-	instanceIds, err := decodeFromBase64String(id)
+	instanceIds, err := convert.DecodeFromBase64String(id)
 	if err != nil {
-		return objects, WrapError(err)
+		return objects, tferrs.WrapError(err)
 	}
 
 	action := "DescribeInstances"
 	request := map[string]interface{}{
 		"RegionId":    s.client.RegionId,
-		"InstanceIds": convertListToJsonString(convertListStringToListInterface(instanceIds)),
+		"InstanceIds": convert.ConvertListToJsonString(convert.ConvertListStringToListInterface(instanceIds)),
 		"PageNumber":  1,
-		"PageSize":    PageSizeXLarge,
+		"PageSize":    helper.PageSizeXLarge,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2997,19 +3002,19 @@ func (s *Service) DescribeEcsInstanceSet(id string) (objects []map[string]interf
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidInstanceIds.NotFound"}) {
-			return objects, WrapErrorf(NotFoundErr("ECS", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+		if tferrs.IsExpectedErrors(err, []string{"InvalidInstanceIds.NotFound"}) {
+			return objects, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 		}
-		return objects, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return objects, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	resp, err := jsonpath.Get("$.Instances.Instance", response)
 	if err != nil {
-		return objects, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Instances.Instance", response)
+		return objects, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.Instances.Instance", response)
 	}
 	if len(resp.([]interface{})) < 1 {
-		return objects, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return objects, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	}
 
 	result, _ := resp.([]interface{})
@@ -3025,11 +3030,11 @@ func (s *Service) EcsInstanceSetStateRefreshFunc(id string, failStates []string)
 	return func() (interface{}, string, error) {
 		objects, err := s.DescribeEcsInstanceSetCloudAssistantStatus(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 
 		count := 0
@@ -3051,27 +3056,27 @@ func (s *Service) DescribeEcsInstanceSetCloudAssistantStatus(id string) (objects
 	var response map[string]interface{}
 	client := s.client
 
-	instanceIds, err := decodeFromBase64String(id)
+	instanceIds, err := convert.DecodeFromBase64String(id)
 	if err != nil {
-		return objects, WrapError(err)
+		return objects, tferrs.WrapError(err)
 	}
 
 	action := "DescribeCloudAssistantStatus"
 	request := map[string]interface{}{
 		"RegionId":   s.client.RegionId,
 		"PageNumber": 1,
-		"PageSize":   PageSizeXLarge,
+		"PageSize":   helper.PageSizeXLarge,
 	}
 
 	for i, instanceId := range instanceIds {
 		request[fmt.Sprintf("InstanceId.%d", i+1)] = instanceId
 	}
 
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3079,19 +3084,19 @@ func (s *Service) DescribeEcsInstanceSetCloudAssistantStatus(id string) (objects
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidInstanceIds.NotFound"}) {
-			return objects, WrapErrorf(NotFoundErr("ECS", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+		if tferrs.IsExpectedErrors(err, []string{"InvalidInstanceIds.NotFound"}) {
+			return objects, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 		}
-		return objects, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return objects, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	resp, err := jsonpath.Get("$.InstanceCloudAssistantStatusSet.InstanceCloudAssistantStatus", response)
 	if err != nil {
-		return objects, WrapErrorf(err, FailedGetAttributeMsg, id, "$.InstanceCloudAssistantStatusSet.InstanceCloudAssistantStatus", response)
+		return objects, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.InstanceCloudAssistantStatusSet.InstanceCloudAssistantStatus", response)
 	}
 	if len(resp.([]interface{})) < 1 {
-		return objects, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return objects, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	}
 
 	result, _ := resp.([]interface{})
@@ -3107,11 +3112,11 @@ func (s *Service) EcsInstanceVmSetStateRefreshFuncWithoutOsCheck(id string, fail
 	return func() (interface{}, string, error) {
 		objects, err := s.DescribeEcsInstanceVmSetStatus(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 
 		count := 0
@@ -3133,26 +3138,26 @@ func (s *Service) DescribeEcsInstanceVmSetStatus(id string) (objects []map[strin
 	var response map[string]interface{}
 	client := s.client
 
-	instanceIds, err := decodeFromBase64String(id)
+	instanceIds, err := convert.DecodeFromBase64String(id)
 	if err != nil {
-		return objects, WrapError(err)
+		return objects, tferrs.WrapError(err)
 	}
 
 	action := "DescribeInstances"
 	request := map[string]interface{}{
 		"RegionId":   s.client.RegionId,
 		"PageNumber": 1,
-		"PageSize":   PageSizeXLarge,
+		"PageSize":   helper.PageSizeXLarge,
 	}
 
 	instanceIdsStr, _ := json.Marshal(instanceIds)
 	request["InstanceIds"] = string(instanceIdsStr)
 
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3160,19 +3165,19 @@ func (s *Service) DescribeEcsInstanceVmSetStatus(id string) (objects []map[strin
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidInstanceIds.NotFound"}) {
-			return objects, WrapErrorf(NotFoundErr("ECS", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+		if tferrs.IsExpectedErrors(err, []string{"InvalidInstanceIds.NotFound"}) {
+			return objects, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 		}
-		return objects, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return objects, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	resp, err := jsonpath.Get("$.Instances.Instance", response)
 	if err != nil {
-		return objects, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Instances.Instance", response)
+		return objects, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.Instances.Instance", response)
 	}
 	if len(resp.([]interface{})) < 1 {
-		return objects, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return objects, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	}
 
 	result, _ := resp.([]interface{})
@@ -3192,11 +3197,11 @@ func (s *Service) DescribeEcsActivation(id string) (object map[string]interface{
 		"RegionId":     s.client.RegionId,
 		"ActivationId": id,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3204,19 +3209,19 @@ func (s *Service) DescribeEcsActivation(id string) (object map[string]interface{
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.ActivationList", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.ActivationList", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.ActivationList", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if fmt.Sprint(v.([]interface{})[0].(map[string]interface{})["ActivationId"]) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -3231,11 +3236,11 @@ func (s *Service) DescribeInstanceMaintenanceAttribute(id string) (object map[st
 		"RegionId":   s.client.RegionId,
 		"InstanceId": []string{id},
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3243,19 +3248,19 @@ func (s *Service) DescribeInstanceMaintenanceAttribute(id string) (object map[st
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.MaintenanceAttributes.MaintenanceAttribute", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.MaintenanceAttributes.MaintenanceAttribute", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.MaintenanceAttributes.MaintenanceAttribute", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 	} else {
 		if fmt.Sprint(v.([]interface{})[0].(map[string]interface{})["InstanceId"]) != id {
-			return object, WrapErrorf(NotFoundErr("ECS", id), NotFoundWithResponse, response)
+			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -3269,7 +3274,7 @@ func (s *Service) DescribeSystemFailureDeleteEventInstanceIds(instanceIds []stri
 	request := map[string]interface{}{
 		"RegionId":     s.client.RegionId,
 		"EventType":    "SystemFailure.Delete",
-		"PageSize":     PageSizeXLarge,
+		"PageSize":     helper.PageSizeXLarge,
 		"PageNumber":   1,
 		"ResourceType": "instance",
 	}
@@ -3279,11 +3284,11 @@ func (s *Service) DescribeSystemFailureDeleteEventInstanceIds(instanceIds []stri
 	}
 
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -3291,13 +3296,13 @@ func (s *Service) DescribeSystemFailureDeleteEventInstanceIds(instanceIds []stri
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return ids, WrapErrorf(err, DataDefaultErrorMsg, action, AlibabaCloudSdkGoERROR)
+			return ids, tferrs.WrapErrorf(err, tferrs.DataDefaultErrorMsg, action, tferrs.AlibabaCloudSdkGoERROR)
 		}
 		resp, err := jsonpath.Get("$.InstanceSystemEventSet.InstanceSystemEventType", response)
 		if err != nil {
-			return ids, WrapErrorf(err, FailedGetAttributeMsg, action, "$.ImagePipeline.ImagePipelineSet", response)
+			return ids, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, action, "$.ImagePipeline.ImagePipelineSet", response)
 		}
 		result, _ := resp.([]interface{})
 		for _, v := range result {
@@ -3316,7 +3321,7 @@ func (s *Service) DescribeSystemFailureDeleteEventInstanceIds(instanceIds []stri
 func (s *Service) DescribeReservedInstanceAutoRenewAttribute(id string) (object map[string]interface{}, err error) {
 	client := s.client
 	if err != nil {
-		return object, WrapError(err)
+		return object, tferrs.WrapError(err)
 	}
 
 	request := map[string]interface{}{
@@ -3326,36 +3331,36 @@ func (s *Service) DescribeReservedInstanceAutoRenewAttribute(id string) (object 
 
 	var response map[string]interface{}
 	action := "DescribeReservedInstanceAutoRenewAttribute"
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		resp, err := client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
 		response = resp
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.ReservedInstanceRenewAttributes.ReservedInstanceRenewAttribute", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.ReservedInstanceRenewAttributes.ReservedInstanceRenewAttribute", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.ReservedInstanceRenewAttributes.ReservedInstanceRenewAttribute", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ReservedInstance", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ReservedInstance", id), tferrs.NotFoundWithResponse, response)
 	}
 	return v.([]interface{})[0].(map[string]interface{}), nil
 }
 func (s *Service) DescribeEcsReservedInstance(id string) (object map[string]interface{}, err error) {
 	client := s.client
 	if err != nil {
-		return object, WrapError(err)
+		return object, tferrs.WrapError(err)
 	}
 
 	request := map[string]interface{}{
@@ -3365,29 +3370,29 @@ func (s *Service) DescribeEcsReservedInstance(id string) (object map[string]inte
 
 	var response map[string]interface{}
 	action := "DescribeReservedInstances"
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		resp, err := client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
 		response = resp
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.ReservedInstances.ReservedInstance", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.ReservedInstances.ReservedInstance", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.ReservedInstances.ReservedInstance", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ReservedInstance", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ReservedInstance", id), tferrs.NotFoundWithResponse, response)
 	}
 	return v.([]interface{})[0].(map[string]interface{}), nil
 }
@@ -3395,14 +3400,14 @@ func (s *Service) EcsReservedInstanceStateRefreshFunc(d *schema.ResourceData, fa
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeEcsReservedInstance(d.Id())
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 		return object, fmt.Sprint(object["Status"]), nil
@@ -3415,7 +3420,7 @@ func (s *Service) WaitForModifyIpv6AddressCount(id string, count int, timeout in
 	for {
 		object, err := s.DescribeEcsNetworkInterface(id)
 		if err != nil {
-			return WrapError(err)
+			return tferrs.WrapError(err)
 		}
 
 		if v, ok := object["Ipv6Sets"].(map[string]interface{})["Ipv6Set"]; ok {
@@ -3429,7 +3434,7 @@ func (s *Service) WaitForModifyIpv6AddressCount(id string, count int, timeout in
 		}
 
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, len(ipv6SetList), count, ProviderERROR)
+			return tferrs.WrapErrorf(err, tferrs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, len(ipv6SetList), count, tferrs.ProviderERROR)
 		}
 	}
 }
@@ -3442,7 +3447,7 @@ func (s *Service) WaitForModifyIpv6Address(id string, addressList []string, time
 		ipv6SetList := make([]string, 0)
 		object, err := s.DescribeEcsNetworkInterface(id)
 		if err != nil {
-			return WrapError(err)
+			return tferrs.WrapError(err)
 		}
 
 		if v, ok := object["Ipv6Sets"].(map[string]interface{})["Ipv6Set"]; ok {
@@ -3475,7 +3480,7 @@ func (s *Service) WaitForModifyIpv6Address(id string, addressList []string, time
 		}
 
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, ipv6SetList, addressList, ProviderERROR)
+			return tferrs.WrapErrorf(err, tferrs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, ipv6SetList, addressList, tferrs.ProviderERROR)
 		}
 	}
 }
@@ -3486,7 +3491,7 @@ func (s *Service) WaitForModifyIpv4PrefixCount(id string, count int, timeout int
 	for {
 		object, err := s.DescribeEcsNetworkInterface(id)
 		if err != nil {
-			return WrapError(err)
+			return tferrs.WrapError(err)
 		}
 
 		if v, ok := object["Ipv4PrefixSets"].(map[string]interface{})["Ipv4PrefixSet"]; ok {
@@ -3500,7 +3505,7 @@ func (s *Service) WaitForModifyIpv4PrefixCount(id string, count int, timeout int
 		}
 
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, len(ipv4PrefixSetList), count, ProviderERROR)
+			return tferrs.WrapErrorf(err, tferrs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, len(ipv4PrefixSetList), count, tferrs.ProviderERROR)
 		}
 	}
 }
@@ -3513,7 +3518,7 @@ func (s *Service) WaitForModifyIpv4Prefix(id string, addressList []string, timeo
 		ipv4PrefixSetList := make([]string, 0)
 		object, err := s.DescribeEcsNetworkInterface(id)
 		if err != nil {
-			return WrapError(err)
+			return tferrs.WrapError(err)
 		}
 
 		if v, ok := object["Ipv4PrefixSets"].(map[string]interface{})["Ipv4PrefixSet"]; ok {
@@ -3546,7 +3551,7 @@ func (s *Service) WaitForModifyIpv4Prefix(id string, addressList []string, timeo
 		}
 
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, ipv4PrefixSetList, addressList, ProviderERROR)
+			return tferrs.WrapErrorf(err, tferrs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, ipv4PrefixSetList, addressList, tferrs.ProviderERROR)
 		}
 	}
 }
@@ -3554,43 +3559,43 @@ func (s *Service) WaitForModifyIpv4Prefix(id string, addressList []string, timeo
 func (s *Service) DescribeEcsCapacityReservation(id string) (object map[string]interface{}, err error) {
 	client := s.client
 	if err != nil {
-		return object, WrapError(err)
+		return object, tferrs.WrapError(err)
 	}
 
 	request := map[string]interface{}{
-		"PrivatePoolOptions.Ids": convertListToJsonString([]interface{}{id}),
+		"PrivatePoolOptions.Ids": convert.ConvertListToJsonString([]interface{}{id}),
 		"RegionId":               s.client.RegionId,
 		"Status":                 "Active",
 	}
 
 	var response map[string]interface{}
 	action := "DescribeCapacityReservations"
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		resp, err := client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
 		response = resp
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		if IsExpectedErrors(err, []string{"Invalid.PrivatePoolOptions.Ids"}) {
-			return object, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if tferrs.IsExpectedErrors(err, []string{"Invalid.PrivatePoolOptions.Ids"}) {
+			return object, tferrs.WrapErrorf(err, tferrs.NotFoundMsg, tferrs.AlibabaCloudSdkGoERROR)
 		}
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.CapacityReservationSet.CapacityReservationItem", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.CapacityReservationSet.CapacityReservationItem", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.CapacityReservationSet.CapacityReservationItem", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("CapacityReservation", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("CapacityReservation", id), tferrs.NotFoundWithResponse, response)
 	}
 	return v.([]interface{})[0].(map[string]interface{}), nil
 }
@@ -3599,14 +3604,14 @@ func (s *Service) EcsCapacityReservationStateRefreshFunc(d *schema.ResourceData,
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeEcsCapacityReservation(d.Id())
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 		return object, fmt.Sprint(object["Status"]), nil
@@ -3616,42 +3621,42 @@ func (s *Service) EcsCapacityReservationStateRefreshFunc(d *schema.ResourceData,
 func (s *Service) DescribeEcsElasticityAssurance(id string) (object map[string]interface{}, err error) {
 	client := s.client
 	if err != nil {
-		return object, WrapError(err)
+		return object, tferrs.WrapError(err)
 	}
 
 	request := map[string]interface{}{
-		"PrivatePoolOptions.Ids": convertListToJsonString([]interface{}{id}),
+		"PrivatePoolOptions.Ids": convert.ConvertListToJsonString([]interface{}{id}),
 		"RegionId":               s.client.RegionId,
 	}
 
 	var response map[string]interface{}
 	action := "DescribeElasticityAssurances"
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		resp, err := client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
 		response = resp
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		if IsExpectedErrors(err, []string{"Invalid.PrivatePoolOptions.Id"}) {
-			return object, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if tferrs.IsExpectedErrors(err, []string{"Invalid.PrivatePoolOptions.Id"}) {
+			return object, tferrs.WrapErrorf(err, tferrs.NotFoundMsg, tferrs.AlibabaCloudSdkGoERROR)
 		}
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.ElasticityAssuranceSet.ElasticityAssuranceItem", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.ElasticityAssuranceSet.ElasticityAssuranceItem", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.ElasticityAssuranceSet.ElasticityAssuranceItem", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("ElasticityAssurance", id), NotFoundWithResponse, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ElasticityAssurance", id), tferrs.NotFoundWithResponse, response)
 	}
 	return v.([]interface{})[0].(map[string]interface{}), nil
 }
@@ -3660,14 +3665,14 @@ func (s *Service) EcsElasticityAssuranceStateRefreshFunc(d *schema.ResourceData,
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeEcsElasticityAssurance(d.Id())
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 		return object, fmt.Sprint(object["Status"]), nil
@@ -3685,12 +3690,12 @@ func (s *Service) DescribeInstanceAttachmentAttribute(id string) (object map[str
 	request["RegionId"] = client.RegionId
 	action := "DescribeInstanceAttachmentAttributes"
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3698,18 +3703,18 @@ func (s *Service) DescribeInstanceAttachmentAttribute(id string) (object map[str
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 
 	v, err := jsonpath.Get("$.Instances.Instance[*]", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Instances.Instance[*]", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.Instances.Instance[*]", response)
 	}
 
 	if len(v.([]interface{})) == 0 {
-		return object, WrapErrorf(NotFoundErr("Instance", id), NotFoundMsg, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("Instance", id), tferrs.NotFoundMsg, response)
 	}
 
 	return v.([]interface{})[0].(map[string]interface{}), nil
@@ -3724,11 +3729,11 @@ func (s *Service) isSupportedNetworkCardIndex(instanceType string) (bool, error)
 		"InstanceTypes": []string{instanceType},
 	}
 
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3736,15 +3741,15 @@ func (s *Service) isSupportedNetworkCardIndex(instanceType string) (bool, error)
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return false, WrapErrorf(err, DefaultErrorMsg, instanceType, action, AlibabaCloudSdkGoERROR)
+		return false, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, instanceType, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 
 	resp, err := jsonpath.Get("$.InstanceTypes.InstanceType", response)
 	if err != nil {
-		return false, WrapErrorf(err, FailedGetAttributeMsg, instanceType, "$.InstanceTypes.InstanceType", response)
+		return false, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, instanceType, "$.InstanceTypes.InstanceType", response)
 	}
 
 	if v, ok := resp.([]interface{}); !ok || len(v) < 1 {
@@ -3770,17 +3775,17 @@ func (s *Service) DescribeEcsInstance(id string, additionalAttributes []string) 
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
 	request["RegionId"] = client.RegionId
-	request["InstanceIds"] = convertListToJsonString([]interface{}{id})
+	request["InstanceIds"] = convert.ConvertListToJsonString([]interface{}{id})
 	request["AdditionalAttributes"] = unionInstanceAdditionalAttributes(additionalAttributes)
 
 	action := "DescribeInstances"
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(10*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3788,18 +3793,18 @@ func (s *Service) DescribeEcsInstance(id string, additionalAttributes []string) 
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 
 	v, err := jsonpath.Get("$.Instances.Instance[*]", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Instances.Instance[*]", response)
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.Instances.Instance[*]", response)
 	}
 
 	if len(v.([]interface{})) == 0 {
-		return object, WrapErrorf(NotFoundErr("Instance", id), NotFoundMsg, response)
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("Instance", id), tferrs.NotFoundMsg, response)
 	}
 
 	return v.([]interface{})[0].(map[string]interface{}), nil
@@ -3816,12 +3821,12 @@ func (s *Service) StartEcsInstance(id string) (err error) {
 
 	action := "StartInstance"
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(10*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 
 		if err != nil {
-			if IsExpectedErrors(err, []string{"IncorrectInstanceStatus", "InvalidOperation.Conflict"}) || NeedRetry(err) {
+			if tferrs.IsExpectedErrors(err, []string{"IncorrectInstanceStatus", "InvalidOperation.Conflict"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3829,9 +3834,9 @@ func (s *Service) StartEcsInstance(id string) (err error) {
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 
 	return nil
@@ -3849,12 +3854,12 @@ func (s *Service) RebootEcsInstance(id string) (err error) {
 
 	action := "RebootInstance"
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(10*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3862,9 +3867,9 @@ func (s *Service) RebootEcsInstance(id string) (err error) {
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 
 	return nil
@@ -3882,12 +3887,12 @@ func (s *Service) RebootEcsInstances(id []interface{}) (err error) {
 
 	action := "RebootInstances"
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(10*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3895,9 +3900,9 @@ func (s *Service) RebootEcsInstances(id []interface{}) (err error) {
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 
 	return nil

@@ -15,6 +15,8 @@ import (
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	vpcservice "github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpc"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -50,7 +52,7 @@ func testSweepRouteTableAttachment(region string) error {
 	var routeTables []vpc.RouterTableListType
 	req := vpc.CreateDescribeRouteTableListRequest()
 	req.RegionId = client.RegionId
-	req.PageSize = requests.NewInteger(PageSizeLarge)
+	req.PageSize = requests.NewInteger(helper.PageSizeLarge)
 	req.PageNumber = requests.NewInteger(1)
 	for {
 		raw, err := client.WithVpcClient(func(vpcClient *vpc.Client) (interface{}, error) {
@@ -65,11 +67,11 @@ func testSweepRouteTableAttachment(region string) error {
 		}
 		routeTables = append(routeTables, resp.RouterTableList.RouterTableListType...)
 
-		if len(resp.RouterTableList.RouterTableListType) < PageSizeLarge {
+		if len(resp.RouterTableList.RouterTableListType) < helper.PageSizeLarge {
 			break
 		}
 
-		page, err := getNextpageNumber(req.PageNumber)
+		page, err := helper.GetNextpageNumber(req.PageNumber)
 		if err != nil {
 			return err
 		}
@@ -122,7 +124,7 @@ func testAccCheckRouteTableAttachmentDestroy(s *terraform.State) error {
 		}
 		_, err := vpcService.DescribeRouteTableAttachment(rs.Primary.ID)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				continue
 			}
 			return fmt.Errorf("Describe Route Table attachment error %#v", err)
@@ -658,7 +660,7 @@ func TestUnitAliCloudVPCRouteTableAttachmentDeleteVSwitchWaitUnexpectedError(t *
 	if err == nil {
 		t.Fatal("Delete must propagate a non-not-found vSwitch error")
 	}
-	if !IsExpectedErrors(err, []string{"Forbidden.RiskControl"}) {
+	if !errs.IsExpectedErrors(err, []string{"Forbidden.RiskControl"}) {
 		t.Fatalf("Delete must keep the original non-not-found error, got: %s", err)
 	}
 }

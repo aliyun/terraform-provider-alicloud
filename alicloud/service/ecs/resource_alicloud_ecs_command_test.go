@@ -12,7 +12,7 @@ import (
 )
 
 // The white-box TestUnitAlicloudECSCommand (which calls unexported
-// resourceEcsCommand Create/Read/Delete and the helper.String alias) has been
+// resourceEcsCommand Create/Read/Delete and helper.String) has been
 // split into resource_alicloud_ecs_command_unit_test.go (package ecs); only the
 // external acceptance tests remain here.
 

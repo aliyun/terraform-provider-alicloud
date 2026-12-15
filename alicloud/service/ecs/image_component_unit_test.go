@@ -2,9 +2,9 @@ package ecs
 
 // White-box unit test for alicloud_ecs_image_component, split out of the
 // external ecs_test file. This test calls unexported CRUD funcs
-// (resourceAliCloudEcsImageComponent Create/Delete/Read), the String alias and
-// GetNotFoundErrorFromString/GetNotFoundMessage, so it must live in the
-// internal package ecs test binary (mirroring disk_unit_test.go).
+// (resourceAliCloudEcsImageComponent Create/Delete/Read), helper.String and
+// errs.GetNotFoundErrorFromString/errs.GetNotFoundMessage, so it must live in
+// the internal package ecs test binary (mirroring disk_unit_test.go).
 // Provider().ResourcesMap / sharedClientForRegion are replaced with the
 // package-internal unitTestProviderResources / unitTestSharedClientForRegion
 // copies to avoid importing acctest (import cycle: alicloud -> service/ecs).
@@ -19,6 +19,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/stretchr/testify/assert"
@@ -81,20 +83,20 @@ func TestUnitAlicloudECSImageComponent(t *testing.T) {
 	responseMock := map[string]func(errorCode string) (map[string]interface{}, error){
 		"RetryError": func(errorCode string) (map[string]interface{}, error) {
 			return nil, &tea.SDKError{
-				Code:       String(errorCode),
-				Data:       String(errorCode),
-				Message:    String(errorCode),
+				Code:       helper.String(errorCode),
+				Data:       helper.String(errorCode),
+				Message:    helper.String(errorCode),
 				StatusCode: tea.Int(400),
 			}
 		},
 		"NotFoundError": func(errorCode string) (map[string]interface{}, error) {
-			return nil, GetNotFoundErrorFromString(GetNotFoundMessage("alicloud_ecs_image_component", "xxx_id"))
+			return nil, errs.GetNotFoundErrorFromString(errs.GetNotFoundMessage("alicloud_ecs_image_component", "xxx_id"))
 		},
 		"NoRetryError": func(errorCode string) (map[string]interface{}, error) {
 			return nil, &tea.SDKError{
-				Code:       String(errorCode),
-				Data:       String(errorCode),
-				Message:    String(errorCode),
+				Code:       helper.String(errorCode),
+				Data:       helper.String(errorCode),
+				Message:    helper.String(errorCode),
 				StatusCode: tea.Int(400),
 			}
 		},
@@ -116,9 +118,9 @@ func TestUnitAlicloudECSImageComponent(t *testing.T) {
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
 		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewEcsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
-				Code:       String("loadEndpoint error"),
-				Data:       String("loadEndpoint error"),
-				Message:    String("loadEndpoint error"),
+				Code:       helper.String("loadEndpoint error"),
+				Data:       helper.String("loadEndpoint error"),
+				Message:    helper.String("loadEndpoint error"),
 				StatusCode: tea.Int(400),
 			}
 		})
@@ -184,9 +186,9 @@ func TestUnitAlicloudECSImageComponent(t *testing.T) {
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
 		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewEcsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
-				Code:       String("loadEndpoint error"),
-				Data:       String("loadEndpoint error"),
-				Message:    String("loadEndpoint error"),
+				Code:       helper.String("loadEndpoint error"),
+				Data:       helper.String("loadEndpoint error"),
+				Message:    helper.String("loadEndpoint error"),
 				StatusCode: tea.Int(400),
 			}
 		})

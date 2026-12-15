@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -228,7 +229,7 @@ func (d *dbInstanceSecurityGroupRulesDataSource) Read(ctx context.Context, req d
 		return
 	}
 
-	model.Id = types.StringValue(dataResourceIdHash([]string{
+	model.Id = types.StringValue(helper.DataResourceIdHash([]string{
 		model.InstanceId.ValueString(),
 		model.IpProtocol.ValueString(),
 		model.PortRange.ValueString(),

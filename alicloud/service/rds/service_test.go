@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/stretchr/testify/assert"
@@ -167,7 +169,7 @@ func TestRdsWaitInstanceHTTP400NotFound(t *testing.T) {
 				if err != nil {
 					t.Fatalf("absence must satisfy Deleted: %v", err)
 				}
-			} else if !NotFoundError(err) || strings.Contains(strings.ToLower(err.Error()), "timeout") {
+			} else if !errs.NotFoundError(err) || strings.Contains(strings.ToLower(err.Error()), "timeout") {
 				t.Fatalf("absence must fail Running with NotFound rather than timeout: %v", err)
 			}
 			if calls != 1 {
@@ -198,7 +200,7 @@ func TestRdsParentErrorsDoNotConfirmChildAbsence(t *testing.T) {
 			})
 			service := RdsService{client}
 			_, err := service.DescribeDBInstance("rm-test")
-			if err == nil || NotFoundError(err) || !rdsErrorHasCode(err, code) {
+			if err == nil || errs.NotFoundError(err) || !rdsErrorHasCode(err, code) {
 				t.Fatalf("parent error must not confirm child absence: %v", err)
 			}
 			if calls != 1 {
@@ -386,7 +388,7 @@ func TestRdsAccountDeletePostcheckAuthError(t *testing.T) {
 				}
 			})
 			d := rdsAccountResourceData(t)
-			if err := resourceAliCloudRdsAccountDelete(d, client); err == nil || NotFoundError(err) || d.Id() == "" || parents != 2 {
+			if err := resourceAliCloudRdsAccountDelete(d, client); err == nil || errs.NotFoundError(err) || d.Id() == "" || parents != 2 {
 				t.Fatalf("post-delete auth error must not be swallowed: err=%v id=%q parents=%d", err, d.Id(), parents)
 			}
 		})
@@ -723,10 +725,10 @@ func TestRdsAccountGoneSkipsParentRecheck(t *testing.T) {
 
 func TestRdsNeedRetryWrappedError(t *testing.T) {
 	raw := newTestServerError(t, 503, "ServiceUnavailable", "temporarily unavailable")
-	if !NeedRetry(raw) {
+	if !helper.NeedRetry(raw) {
 		t.Fatal("raw error should be retryable")
 	}
-	if NeedRetry(WrapError(raw)) {
+	if helper.NeedRetry(errs.WrapError(raw)) {
 		t.Fatal("probe expected existing NeedRetry not to unwrap ComplexError")
 	}
 }
@@ -753,7 +755,7 @@ func TestRdsSingleQueryPreservesRetryDecision(t *testing.T) {
 			} else {
 				_, err = s.describeDBDatabase("rm-test:testdb", 0)
 			}
-			err = WrapError(WrapError(err))
+			err = errs.WrapError(errs.WrapError(err))
 			if isRdsRetryableQueryError(err) != tc.retryable || !rdsErrorHasCode(err, tc.code) {
 				t.Fatalf("retryable=%v expected=%v code=%s err=%v", isRdsRetryableQueryError(err), tc.retryable, tc.code, err)
 			}
@@ -921,7 +923,7 @@ func TestRdsChildReadDistinguishesParentHTTPNotFound(t *testing.T) {
 				d := rdsTestData(t, kind, id)
 				err := Provider().ResourcesMap[kind].Read(d, client)
 				if parentCheck {
-					if err == nil || NotFoundError(err) || d.Id() != id {
+					if err == nil || errs.NotFoundError(err) || d.Id() != id {
 						t.Fatalf("failed parent query must preserve state: err=%v id=%q", err, d.Id())
 					}
 				} else if err != nil || d.Id() != "" {
@@ -964,7 +966,7 @@ func TestRdsDatabaseDeleteDistinguishesParentHTTPNotFound(t *testing.T) {
 			d.SetId("rm-test:testdb")
 			err := res.Delete(d, client)
 			if missingAt == "DescribeDBInstanceAttribute" {
-				if err == nil || NotFoundError(err) || d.Id() == "" {
+				if err == nil || errs.NotFoundError(err) || d.Id() == "" {
 					t.Fatalf("failed parent query must not complete deletion: err=%v id=%q", err, d.Id())
 				}
 			} else if err != nil {
@@ -998,13 +1000,13 @@ func TestRdsParentLookupRequiresAbsenceEvidence(t *testing.T) {
 			})
 			s := RdsService{client}
 			_, err := s.describeRdsParentInstance("rm-test", 0)
-			err = WrapError(WrapError(err))
-			if err == nil || NotFoundError(err) != tc.gone || !strings.Contains(err.Error(), tc.code) || calls != 1 {
+			err = errs.WrapError(errs.WrapError(err))
+			if err == nil || errs.NotFoundError(err) != tc.gone || !strings.Contains(err.Error(), tc.code) || calls != 1 {
 				t.Fatalf("unexpected parent classification: gone=%t calls=%d err=%v", tc.gone, calls, err)
 			}
 			// Existing instance-resource callers retain their original HTTP 404 behavior.
 			_, legacyErr := s.DescribeDBInstance("rm-test")
-			if !NotFoundError(legacyErr) || calls != 2 {
+			if !errs.NotFoundError(legacyErr) || calls != 2 {
 				t.Fatalf("legacy instance query changed: calls=%d err=%v", calls, legacyErr)
 			}
 		})
@@ -1031,7 +1033,7 @@ func TestRdsChildDeleteRejectsParentHTTPNotFound(t *testing.T) {
 				}
 				d := rdsTestData(t, kind, id)
 				err := Provider().ResourcesMap[kind].Delete(d, client)
-				if err == nil || NotFoundError(err) || d.Id() != id || parents != 1 || mutations != 0 {
+				if err == nil || errs.NotFoundError(err) || d.Id() != id || parents != 1 || mutations != 0 {
 					t.Fatalf("parent lookup failed: err=%v id=%q parents=%d mutations=%d", err, d.Id(), parents, mutations)
 				}
 			})
@@ -1095,7 +1097,7 @@ func TestRdsMutationRetriesParentConfirmation(t *testing.T) {
 					if err != nil || mutations != 3 || confirmations != 2 || elapsed > budget {
 						t.Fatalf("parent retry decision lost: err=%v mutations=%d confirmations=%d elapsed=%s", err, mutations, confirmations, elapsed)
 					}
-				} else if err == nil || !rdsErrorHasCode(err, "InvalidParameter") || NotFoundError(err) || mutations < 2 || confirmations != mutations || elapsed < budget || elapsed > budget+time.Second {
+				} else if err == nil || !rdsErrorHasCode(err, "InvalidParameter") || errs.NotFoundError(err) || mutations < 2 || confirmations != mutations || elapsed < budget || elapsed > budget+time.Second {
 					t.Fatalf("persistent parent failure must exhaust existing retry budget: err=%v mutations=%d confirmations=%d elapsed=%s", err, mutations, confirmations, elapsed)
 				}
 			})
@@ -1134,7 +1136,7 @@ func TestRdsMutationRejectsParentHTTPNotFound(t *testing.T) {
 				s := RdsService{client}
 				err = s.RevokeAccountPrivilege("rm-test:account:ReadOnly", "testdb")
 			}
-			if err == nil || NotFoundError(err) || mutations != 1 || confirmations != 1 {
+			if err == nil || errs.NotFoundError(err) || mutations != 1 || confirmations != 1 {
 				t.Fatalf("failed parent query must fail deletion without retry: err=%v mutations=%d confirmations=%d", err, mutations, confirmations)
 			}
 		})
@@ -1699,7 +1701,7 @@ func (s *RdsService) dbInstanceStateRefreshFuncWithinDeadline(id string, failSta
 	return func() (interface{}, string, error) {
 		budget, ok := remainingLifecycleBudget(deadline)
 		if !ok {
-			return nil, "", WrapError(fmt.Errorf("timeout budget is exhausted while waiting for DB instance %q", id))
+			return nil, "", errs.WrapError(fmt.Errorf("timeout budget is exhausted while waiting for DB instance %q", id))
 		}
 		object, err := s.DescribeDBInstanceWithTimeout(id, budget)
 		if err != nil {
@@ -1710,12 +1712,12 @@ func (s *RdsService) dbInstanceStateRefreshFuncWithinDeadline(id string, failSta
 				// an empty state would hide the real error from the caller.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if object["DBInstanceStatus"] == failState {
-				return object, fmt.Sprint(object["DBInstanceStatus"]), WrapError(Error(FailedToReachTargetStatus, object["DBInstanceStatus"]))
+				return object, fmt.Sprint(object["DBInstanceStatus"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object["DBInstanceStatus"]))
 			}
 		}
 		return object, fmt.Sprint(object["DBInstanceStatus"]), nil
@@ -1812,7 +1814,7 @@ func (f *fakeDBInstanceExistenceReader) DescribeDBInstanceWithTimeout(id string,
 }
 
 func dbInstanceNotFoundError(id string) error {
-	return WrapErrorf(errors.NewServerError(404, `{"Code":"InvalidDBInstanceName.NotFound","Message":"instance not found"}`, ""), NotFoundMsg, id, "request-id")
+	return errs.WrapErrorf(errors.NewServerError(404, `{"Code":"InvalidDBInstanceName.NotFound","Message":"instance not found"}`, ""), errs.NotFoundMsg, id, "request-id")
 }
 
 func fastDeleteWait(t *testing.T) {
@@ -1858,7 +1860,7 @@ func TestUnitAliCloudDBInstanceDeleteWaitErrorPropagates(t *testing.T) {
 }
 
 func dbInstanceGenericNotFoundError(id string) error {
-	return WrapErrorf(errors.NewServerError(404, `{"Code":"InvalidClusterKms","Message":"The specified cluster kms is not found."}`, ""), DefaultErrorMsg, id, "DescribeDBInstanceAttribute", AlibabaCloudSdkGoERROR)
+	return errs.WrapErrorf(errors.NewServerError(404, `{"Code":"InvalidClusterKms","Message":"The specified cluster kms is not found."}`, ""), errs.DefaultErrorMsg, id, "DescribeDBInstanceAttribute", errs.AlibabaCloudSdkGoERROR)
 }
 
 func TestUnitAliCloudDBInstanceDeleteWaitPropagatesNonInstanceNotFound(t *testing.T) {
@@ -1874,10 +1876,10 @@ func TestUnitAliCloudDBInstanceDeleteWaitPropagatesNonInstanceNotFound(t *testin
 
 func TestUnitAliCloudDBInstanceAbsenceEvidence(t *testing.T) {
 	instanceNotFound := dbInstanceNotFoundError("rm-test")
-	emptyListNotFound := WrapErrorf(NotFoundErr("DBInstance", "rm-test"), NotFoundMsg, ProviderERROR)
+	emptyListNotFound := errs.WrapErrorf(errs.NotFoundErr("DBInstance", "rm-test"), errs.NotFoundMsg, errs.ProviderERROR)
 	genericNotFound := dbInstanceGenericNotFoundError("rm-test")
 	permissionDenied := errors.NewServerError(403, `{"Code":"Forbidden.RAM","Message":"permission denied"}`, "")
-	assert.True(t, NotFoundError(genericNotFound))
+	assert.True(t, errs.NotFoundError(genericNotFound))
 	assert.True(t, isDBInstanceAbsent(instanceNotFound))
 	assert.True(t, isDBInstanceAbsent(emptyListNotFound))
 	assert.False(t, isDBInstanceAbsent(genericNotFound))

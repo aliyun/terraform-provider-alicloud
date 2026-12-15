@@ -8,6 +8,11 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -92,7 +97,7 @@ func resourceAliCloudEcsAutoSnapshotPolicy() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
-			"tags": tagsSchema(),
+			"tags": tags.TagsSchema(),
 			"target_copy_regions": {
 				Type:     schema.TypeSet,
 				Optional: true,
@@ -175,28 +180,28 @@ func resourceAliCloudEcsAutoSnapshotPolicyCreate(d *schema.ResourceData, meta in
 	}
 	jsonPathResult7, err := jsonpath.Get("$", d.Get("time_points"))
 	if err == nil {
-		request["timePoints"] = convertListToJsonString(jsonPathResult7.([]interface{}))
+		request["timePoints"] = convert.ConvertListToJsonString(jsonPathResult7.([]interface{}))
 	}
 
 	jsonPathResult8, err := jsonpath.Get("$", d.Get("repeat_weekdays"))
 	if err == nil {
-		request["repeatWeekdays"] = convertListToJsonString(jsonPathResult8.([]interface{}))
+		request["repeatWeekdays"] = convert.ConvertListToJsonString(jsonPathResult8.([]interface{}))
 	}
 
 	if v, ok := d.GetOk("tags"); ok {
-		tagsMap := ConvertTags(v.(map[string]interface{}))
-		request = expandTagsToMap(request, tagsMap)
+		tagsMap := tags.ConvertTags(v.(map[string]interface{}))
+		request = tags.ExpandTagsToMap(request, tagsMap)
 	}
 
 	if v, ok := d.GetOk("target_copy_regions"); ok {
 		jsonPathResult9, err := jsonpath.Get("$", v)
 		if err == nil && jsonPathResult9 != "" {
-			request["TargetCopyRegions"] = convertListToJsonString(jsonPathResult9.(*schema.Set).List())
+			request["TargetCopyRegions"] = convert.ConvertListToJsonString(jsonPathResult9.(*schema.Set).List())
 		}
 	}
 	if v, ok := d.GetOk("target_tags"); ok {
 		targetTagsMapsArray := make([]interface{}, 0)
-		for _, dataLoop1 := range convertToInterfaceArray(v) {
+		for _, dataLoop1 := range convert.ConvertToInterfaceArray(v) {
 			dataLoop1Tmp := dataLoop1.(map[string]interface{})
 			dataLoop1Map := make(map[string]interface{})
 			dataLoop1Map["Key"] = dataLoop1Tmp["tag_key"]
@@ -205,11 +210,11 @@ func resourceAliCloudEcsAutoSnapshotPolicyCreate(d *schema.ResourceData, meta in
 		}
 		request["TargetTags"] = targetTagsMapsArray
 	}
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -217,10 +222,10 @@ func resourceAliCloudEcsAutoSnapshotPolicyCreate(d *schema.ResourceData, meta in
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_ecs_auto_snapshot_policy", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_auto_snapshot_policy", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprint(response["AutoSnapshotPolicyId"]))
@@ -234,12 +239,12 @@ func resourceAliCloudEcsAutoSnapshotPolicyRead(d *schema.ResourceData, meta inte
 
 	objectRaw, err := ecsServiceV2.DescribeEcsAutoSnapshotPolicy(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_ecs_auto_snapshot_policy DescribeEcsAutoSnapshotPolicy Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if objectRaw["AutoSnapshotPolicyName"] != nil {
@@ -295,11 +300,11 @@ func resourceAliCloudEcsAutoSnapshotPolicyRead(d *schema.ResourceData, meta inte
 	}
 
 	tagsMaps, _ := jsonpath.Get("$.Tags.Tag", objectRaw)
-	d.Set("tags", tagsToMap(tagsMaps))
+	d.Set("tags", tags.TagsToMap(tagsMaps))
 	targetTagRaw, _ := jsonpath.Get("$.TargetTags.TargetTag", objectRaw)
 	targetTagsMaps := make([]map[string]interface{}, 0)
 	if targetTagRaw != nil {
-		for _, targetTagChildRaw := range convertToInterfaceArray(targetTagRaw) {
+		for _, targetTagChildRaw := range convert.ConvertToInterfaceArray(targetTagRaw) {
 			targetTagsMap := make(map[string]interface{})
 			targetTagChildRaw := targetTagChildRaw.(map[string]interface{})
 			targetTagsMap["tag_key"] = targetTagChildRaw["TagKey"]
@@ -312,24 +317,24 @@ func resourceAliCloudEcsAutoSnapshotPolicyRead(d *schema.ResourceData, meta inte
 	}
 
 	if objectRaw["RepeatWeekdays"] != nil {
-		if repeatWeekdays, err := convertJsonStringToList(objectRaw["RepeatWeekdays"].(string)); err != nil {
-			return WrapError(err)
+		if repeatWeekdays, err := convert.ConvertJsonStringToList(objectRaw["RepeatWeekdays"].(string)); err != nil {
+			return errs.WrapError(err)
 		} else {
 			d.Set("repeat_weekdays", repeatWeekdays)
 		}
 	}
 
 	if objectRaw["TargetCopyRegions"] != nil {
-		if targetCopyRegions, err := convertJsonStringToList(objectRaw["TargetCopyRegions"].(string)); err != nil {
-			return WrapError(err)
+		if targetCopyRegions, err := convert.ConvertJsonStringToList(objectRaw["TargetCopyRegions"].(string)); err != nil {
+			return errs.WrapError(err)
 		} else {
 			d.Set("target_copy_regions", targetCopyRegions)
 		}
 	}
 
 	if objectRaw["TimePoints"] != nil {
-		if timePoints, err := convertJsonStringToList(objectRaw["TimePoints"].(string)); err != nil {
-			return WrapError(err)
+		if timePoints, err := convert.ConvertJsonStringToList(objectRaw["TimePoints"].(string)); err != nil {
+			return errs.WrapError(err)
 		} else {
 			d.Set("time_points", timePoints)
 		}
@@ -362,7 +367,7 @@ func resourceAliCloudEcsAutoSnapshotPolicyUpdate(d *schema.ResourceData, meta in
 	}
 	jsonPathResult1, err := jsonpath.Get("$", d.Get("repeat_weekdays"))
 	if err == nil {
-		request["repeatWeekdays"] = convertListToJsonString(jsonPathResult1.([]interface{}))
+		request["repeatWeekdays"] = convert.ConvertListToJsonString(jsonPathResult1.([]interface{}))
 	}
 
 	if d.HasChange("time_points") {
@@ -370,7 +375,7 @@ func resourceAliCloudEcsAutoSnapshotPolicyUpdate(d *schema.ResourceData, meta in
 	}
 	jsonPathResult2, err := jsonpath.Get("$", d.Get("time_points"))
 	if err == nil {
-		request["timePoints"] = convertListToJsonString(jsonPathResult2.([]interface{}))
+		request["timePoints"] = convert.ConvertListToJsonString(jsonPathResult2.([]interface{}))
 	}
 
 	if d.HasChange("copied_snapshots_retention_days") {
@@ -391,7 +396,7 @@ func resourceAliCloudEcsAutoSnapshotPolicyUpdate(d *schema.ResourceData, meta in
 	if v, ok := d.GetOk("target_copy_regions"); ok {
 		jsonPathResult9, err := jsonpath.Get("$", v)
 		if err == nil && jsonPathResult9 != "" {
-			request["TargetCopyRegions"] = convertListToJsonString(jsonPathResult9.(*schema.Set).List())
+			request["TargetCopyRegions"] = convert.ConvertListToJsonString(jsonPathResult9.(*schema.Set).List())
 		}
 	}
 
@@ -399,7 +404,7 @@ func resourceAliCloudEcsAutoSnapshotPolicyUpdate(d *schema.ResourceData, meta in
 		update = true
 		v := d.Get("target_tags")
 		targetTagsMapsArray := make([]interface{}, 0)
-		for _, dataLoop := range convertToInterfaceArray(v) {
+		for _, dataLoop := range convert.ConvertToInterfaceArray(v) {
 			dataLoopTmp := dataLoop.(map[string]interface{})
 			dataLoopMap := make(map[string]interface{})
 			dataLoopMap["Key"] = dataLoopTmp["tag_key"]
@@ -440,11 +445,11 @@ func resourceAliCloudEcsAutoSnapshotPolicyUpdate(d *schema.ResourceData, meta in
 	}
 
 	if update {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -452,9 +457,9 @@ func resourceAliCloudEcsAutoSnapshotPolicyUpdate(d *schema.ResourceData, meta in
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 	update = false
@@ -470,11 +475,11 @@ func resourceAliCloudEcsAutoSnapshotPolicyUpdate(d *schema.ResourceData, meta in
 	}
 
 	if update {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -482,16 +487,16 @@ func resourceAliCloudEcsAutoSnapshotPolicyUpdate(d *schema.ResourceData, meta in
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
 	if d.HasChange("tags") {
 		ecsServiceV2 := ServiceV2{client}
 		if err := ecsServiceV2.SetResourceTags(d, "snapshotpolicy"); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	d.Partial(false)
@@ -510,12 +515,12 @@ func resourceAliCloudEcsAutoSnapshotPolicyDelete(d *schema.ResourceData, meta in
 	request["autoSnapshotPolicyId"] = d.Id()
 	request["regionId"] = client.RegionId
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -523,13 +528,13 @@ func resourceAliCloudEcsAutoSnapshotPolicyDelete(d *schema.ResourceData, meta in
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	return nil

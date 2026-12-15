@@ -6,6 +6,11 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -34,7 +39,7 @@ func resourceAliCloudEcsKeyPairAttachment() *schema.Resource {
 				Optional:      true,
 				Computed:      true,
 				ForceNew:      true,
-				ValidateFunc:  StringLenBetween(2, 128),
+				ValidateFunc:  validators.StringLenBetween(2, 128),
 				ConflictsWith: []string{"key_name"},
 			},
 			"key_name": {
@@ -42,7 +47,7 @@ func resourceAliCloudEcsKeyPairAttachment() *schema.Resource {
 				Optional:      true,
 				Computed:      true,
 				ForceNew:      true,
-				ValidateFunc:  StringLenBetween(2, 128),
+				ValidateFunc:  validators.StringLenBetween(2, 128),
 				ConflictsWith: []string{"key_pair_name"},
 				Deprecated:    "Field `key_name` has been deprecated from provider version 1.121.0. New field `key_pair_name` instead.",
 			},
@@ -62,24 +67,24 @@ func resourceAliCloudEcsKeyPairAttachmentCreate(d *schema.ResourceData, meta int
 	action := "AttachKeyPair"
 	request := make(map[string]interface{})
 	var err error
-	instanceIds := convertToInterfaceArray(d.Get("instance_ids"))
+	instanceIds := convert.ConvertToInterfaceArray(d.Get("instance_ids"))
 
 	request["RegionId"] = client.RegionId
-	request["InstanceIds"] = convertListToJsonString(instanceIds)
+	request["InstanceIds"] = convert.ConvertListToJsonString(instanceIds)
 
 	if v, ok := d.GetOk("key_pair_name"); ok {
 		request["KeyPairName"] = v
 	} else if v, ok := d.GetOk("key_name"); ok {
 		request["KeyPairName"] = v
 	} else {
-		return WrapError(Error(`[ERROR] Field "key_pair_name" or "key_name" must be set one!`))
+		return errs.WrapError(errs.Error(`[ERROR] Field "key_pair_name" or "key_name" must be set one!`))
 	}
 
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -87,10 +92,10 @@ func resourceAliCloudEcsKeyPairAttachmentCreate(d *schema.ResourceData, meta int
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_ecs_key_pair_attachment", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_key_pair_attachment", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprintf("%v:%v", request["KeyPairName"], request["InstanceIds"]))
@@ -99,14 +104,14 @@ func resourceAliCloudEcsKeyPairAttachmentCreate(d *schema.ResourceData, meta int
 		for _, instanceId := range instanceIds {
 			err := ecsService.RebootEcsInstance(fmt.Sprint(instanceId))
 			if err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 
 		for _, instanceId := range instanceIds {
-			stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, ecsService.InstanceStateRefreshFunc(fmt.Sprint(instanceId), []string{}))
+			stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, ecsService.InstanceStateRefreshFunc(fmt.Sprint(instanceId), []string{}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 	}
@@ -120,22 +125,22 @@ func resourceAliCloudEcsKeyPairAttachmentRead(d *schema.ResourceData, meta inter
 
 	object, err := ecsService.DescribeEcsKeyPairAttachment(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_ecs_key_pair_attachment DescribeEcsKeyPairAttachment Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
-	instanceIds, err := convertJsonStringToList(parts[1])
+	instanceIds, err := convert.ConvertJsonStringToList(parts[1])
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("instance_ids", instanceIds)
@@ -151,9 +156,9 @@ func resourceAliCloudEcsKeyPairAttachmentDelete(d *schema.ResourceData, meta int
 	var response map[string]interface{}
 	var err error
 
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	request := map[string]interface{}{
@@ -162,11 +167,11 @@ func resourceAliCloudEcsKeyPairAttachmentDelete(d *schema.ResourceData, meta int
 		"InstanceIds": parts[1],
 	}
 
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -174,13 +179,13 @@ func resourceAliCloudEcsKeyPairAttachmentDelete(d *schema.ResourceData, meta int
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	return nil

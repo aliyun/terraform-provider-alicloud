@@ -7,6 +7,10 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -180,7 +184,7 @@ func dataSourceAlicloudRdsCrossRegionBackupsRead(d *schema.ResourceData, meta in
 	if v, ok := d.GetOk("resource__group_id"); ok {
 		request["ResourceGroupId"] = v
 	}
-	request["PageSize"] = PageSizeLarge
+	request["PageSize"] = helper.PageSizeLarge
 	request["PageNumber"] = 1
 	var objects []map[string]interface{}
 
@@ -198,11 +202,11 @@ func dataSourceAlicloudRdsCrossRegionBackupsRead(d *schema.ResourceData, meta in
 	for {
 		runtime := util.RuntimeOptions{}
 		runtime.SetAutoretry(true)
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -210,13 +214,13 @@ func dataSourceAlicloudRdsCrossRegionBackupsRead(d *schema.ResourceData, meta in
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_rds_cross_backups", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_rds_cross_backups", action, errs.AlibabaCloudSdkGoERROR)
 		}
 		resp, err := jsonpath.Get("$.Items.Item", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.Items.Item", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.Items.Item", response)
 		}
 		result, _ := resp.([]interface{})
 		for _, v := range result {
@@ -228,7 +232,7 @@ func dataSourceAlicloudRdsCrossRegionBackupsRead(d *schema.ResourceData, meta in
 			}
 			objects = append(objects, item)
 		}
-		if len(result) < PageSizeLarge {
+		if len(result) < helper.PageSizeLarge {
 			break
 		}
 		request["PageNumber"] = request["PageNumber"].(int) + 1
@@ -240,7 +244,7 @@ func dataSourceAlicloudRdsCrossRegionBackupsRead(d *schema.ResourceData, meta in
 		if object["Engine"].(string) != "mssql" {
 			action := "DescribeAvailableRecoveryTime"
 
-			crossBackupIdVal, formatErr := formatInt(object["CrossBackupId"])
+			crossBackupIdVal, formatErr := convert.FormatInt(object["CrossBackupId"])
 			if formatErr != nil {
 				return formatErr
 			}
@@ -251,11 +255,11 @@ func dataSourceAlicloudRdsCrossRegionBackupsRead(d *schema.ResourceData, meta in
 			}
 			runtime := util.RuntimeOptions{}
 			runtime.SetAutoretry(true)
-			wait := incrementalWait(3*time.Second, 3*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 			err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 				response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -263,22 +267,22 @@ func dataSourceAlicloudRdsCrossRegionBackupsRead(d *schema.ResourceData, meta in
 				}
 				return nil
 			})
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			if err != nil {
-				return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_rds_cross_backups", action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_rds_cross_backups", action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 
-		instance_idVal, err := formatInt(object["InstanceId"])
+		instance_idVal, err := convert.FormatInt(object["InstanceId"])
 		if err != nil {
 			return err
 		}
 
-		backup_set_statusVal, err := formatInt(object["BackupSetStatus"])
+		backup_set_statusVal, err := convert.FormatInt(object["BackupSetStatus"])
 		if err != nil {
 			return err
 		}
-		cross_backup_set_sizeVal, err := formatInt(object["CrossBackupSetSize"])
+		cross_backup_set_sizeVal, err := convert.FormatInt(object["CrossBackupSetSize"])
 		if err != nil {
 			return err
 		}
@@ -311,16 +315,16 @@ func dataSourceAlicloudRdsCrossRegionBackupsRead(d *schema.ResourceData, meta in
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("ids", ids); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("backups", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 	return nil
 }

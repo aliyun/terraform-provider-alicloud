@@ -8,6 +8,9 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -169,25 +172,25 @@ func resourceAutoProvisioningGroupCreate(d *schema.ResourceData, meta interface{
 
 	request, err := buildAlicloudAutoProvisioningGroupArgs(d, meta)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	client := meta.(*connectivity.AliyunClient)
 
 	if err := retry.Retry(5*time.Minute, func() *retry.RetryError {
 		raw, err := client.EcsSdkRpc(request, ecs.CreateCreateAutoProvisioningGroupResponse())
-		if NeedRetry(err) {
+		if helper.NeedRetry(err) {
 			return retry.RetryableError(err)
 		}
 		if err != nil {
 			return retry.NonRetryableError(err)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ := raw.(*ecs.CreateAutoProvisioningGroupResponse)
 		d.SetId(response.AutoProvisioningGroupId)
 		return nil
 	}); err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_auto_provisioning_group", request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_auto_provisioning_group", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 
 	return resourceAutoProvisioningGroupRead(d, meta)
@@ -200,12 +203,12 @@ func resourceAutoProvisioningGroupRead(d *schema.ResourceData, meta interface{})
 
 	object, err := ecsService.DescribeAutoProvisioningGroup(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_auto_provisioning_group ecsService.DescribeAutoProvisioningGroup Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("auto_provisioning_group_name", object.AutoProvisioningGroupName)
@@ -294,10 +297,10 @@ func resourceAutoProvisioningGroupUpdate(d *schema.ResourceData, meta interface{
 
 	raw, err := client.EcsSdkRpc(request, ecs.CreateModifyAutoProvisioningGroupResponse())
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 	return resourceAutoProvisioningGroupRead(d, meta)
 }
@@ -314,14 +317,14 @@ func resourceAutoProvisioningGroupDelete(d *schema.ResourceData, meta interface{
 	raw, err := client.EcsSdkRpc(request, ecs.CreateDeleteAutoProvisioningGroupResponse())
 
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidAutoProvisioningGroupId.NotFound"}) {
+		if errs.IsExpectedErrors(err, []string{"InvalidAutoProvisioningGroupId.NotFound"}) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
-	return WrapError(ecsService.WaitForAutoProvisioningGroup(d.Id(), Deleted, DefaultTimeoutMedium))
+	return errs.WrapError(ecsService.WaitForAutoProvisioningGroup(d.Id(), Deleted, DefaultTimeoutMedium))
 }
 
 func buildAlicloudAutoProvisioningGroupArgs(d *schema.ResourceData, meta interface{}) (*ecs.CreateAutoProvisioningGroupRequest, error) {

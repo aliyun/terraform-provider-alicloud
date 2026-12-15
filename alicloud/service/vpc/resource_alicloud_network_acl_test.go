@@ -11,6 +11,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -37,7 +39,7 @@ func testSweepNetworkAcl(region string) error {
 	action := "DescribeNetworkAcls"
 	request := map[string]interface{}{
 		"RegionId":   client.RegionId,
-		"PageSize":   PageSizeLarge,
+		"PageSize":   helper.PageSizeLarge,
 		"PageNumber": 1,
 	}
 	var response map[string]interface{}
@@ -52,7 +54,7 @@ func testSweepNetworkAcl(region string) error {
 		}
 		resp, err := jsonpath.Get("$.NetworkAcls.NetworkAcl", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.NetworkAcls.NetworkAcl", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.NetworkAcls.NetworkAcl", response)
 		}
 		result, _ := resp.([]interface{})
 		for _, v := range result {
@@ -74,7 +76,7 @@ func testSweepNetworkAcl(region string) error {
 			}
 			networkAclIds = append(networkAclIds, id)
 		}
-		if len(result) < PageSizeLarge {
+		if len(result) < helper.PageSizeLarge {
 			break
 		}
 		request["PageNumber"] = request["PageNumber"].(int) + 1
@@ -106,11 +108,11 @@ func testSweepNetworkAcl(region string) error {
 			action := "UnassociateNetworkAcl"
 			runtime := util.RuntimeOptions{}
 			runtime.SetAutoretry(true)
-			wait := incrementalWait(3*time.Second, 3*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 			err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 				response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -121,7 +123,7 @@ func testSweepNetworkAcl(region string) error {
 			if err != nil {
 				log.Println("UnassociateNetworkAcl failed", err)
 			}
-			stateConf := BuildStateConf([]string{}, []string{"Available"}, 5*time.Minute, 5*time.Second, vpcService.NetworkAclStateRefreshFunc(id, []string{}))
+			stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, 5*time.Minute, 5*time.Second, vpcService.NetworkAclStateRefreshFunc(id, []string{}))
 			if _, err := stateConf.WaitForState(); err != nil {
 				log.Println("UnassociateNetworkAcl failed", err)
 			}
@@ -133,11 +135,11 @@ func testSweepNetworkAcl(region string) error {
 		}
 		action := "DeleteNetworkAcl"
 		request["RegionId"] = client.RegionId
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}

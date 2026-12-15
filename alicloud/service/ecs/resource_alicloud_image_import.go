@@ -7,6 +7,10 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -30,14 +34,14 @@ func resourceAliCloudImageImport() *schema.Resource {
 				Optional:     true,
 				ForceNew:     true,
 				Default:      "x86_64",
-				ValidateFunc: StringInSlice([]string{"x86_64", "i386"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"x86_64", "i386"}, false),
 			},
 			"os_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				ForceNew:     true,
 				Default:      "linux",
-				ValidateFunc: StringInSlice([]string{"windows", "linux"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"windows", "linux"}, false),
 			},
 			"platform": {
 				Type:     schema.TypeString,
@@ -50,13 +54,13 @@ func resourceAliCloudImageImport() *schema.Resource {
 				Optional:     true,
 				ForceNew:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"BIOS", "UEFI"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"BIOS", "UEFI"}, false),
 			},
 			"license_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Default:      "Auto",
-				ValidateFunc: StringInSlice([]string{"Auto", "Aliyun", "BYOL"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Auto", "Aliyun", "BYOL"}, false),
 			},
 			"image_name": {
 				Type:     schema.TypeString,
@@ -78,7 +82,7 @@ func resourceAliCloudImageImport() *schema.Resource {
 							Optional:     true,
 							ForceNew:     true,
 							Computed:     true,
-							ValidateFunc: StringInSlice([]string{"RAW", "VHD", "qcow2"}, false),
+							ValidateFunc: validators.StringInSlice([]string{"RAW", "VHD", "qcow2"}, false),
 						},
 						"oss_bucket": {
 							Type:     schema.TypeString,
@@ -116,7 +120,7 @@ func resourceAliCloudImageImport() *schema.Resource {
 							Type:         schema.TypeString,
 							Optional:     true,
 							Computed:     true,
-							ValidateFunc: StringInSlice([]string{"supported", "unsupported"}, false),
+							ValidateFunc: validators.StringInSlice([]string{"supported", "unsupported"}, false),
 						},
 					},
 				},
@@ -204,11 +208,11 @@ func resourceAliCloudImageImportCreate(d *schema.ResourceData, meta interface{})
 
 	var raw interface{}
 	var err error
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {
 		raw, err = client.EcsSdkRpc(request, ecs.CreateImportImageResponse())
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -216,18 +220,18 @@ func resourceAliCloudImageImportCreate(d *schema.ResourceData, meta interface{})
 		}
 		return nil
 	})
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_image_import", request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_image_import", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 
 	resp, _ := raw.(*ecs.ImportImageResponse)
 	d.SetId(resp.ImageId)
 
-	stateConf := BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutCreate), 1*time.Minute, ecsService.ImageStateRefreshFunc(d.Id(), []string{"CreateFailed", "UnAvailable"}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutCreate), 1*time.Minute, ecsService.ImageStateRefreshFunc(d.Id(), []string{"CreateFailed", "UnAvailable"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceAliCloudImageImportRead(d, meta)
@@ -239,11 +243,11 @@ func resourceAliCloudImageImportRead(d *schema.ResourceData, meta interface{}) e
 
 	object, err := ecsService.DescribeImageById(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("architecture", object.Architecture)
@@ -255,7 +259,7 @@ func resourceAliCloudImageImportRead(d *schema.ResourceData, meta interface{}) e
 
 	diskDeviceMappings, err := FlattenImageImportDiskDeviceMappings(object.DiskDeviceMappings.DiskDeviceMapping)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("disk_device_mapping", diskDeviceMappings)
@@ -277,7 +281,7 @@ func resourceAliCloudImageImportUpdate(d *schema.ResourceData, meta interface{})
 	ecsService := Service{client}
 	err := ecsService.updateImage(d)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	// ModifyImageAttribute is eventually consistent: the updated attributes
@@ -286,11 +290,11 @@ func resourceAliCloudImageImportUpdate(d *schema.ResourceData, meta interface{})
 	// otherwise a stale value read back into state fails the update
 	// verification.
 	if d.HasChange("image_name") || d.HasChange("description") || d.HasChange("features") {
-		wait := incrementalWait(1*time.Second, 2*time.Second)
+		wait := helper.IncrementalWait(1*time.Second, 2*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			object, err := ecsService.DescribeImageById(d.Id())
 			if err != nil {
-				return retry.NonRetryableError(WrapError(err))
+				return retry.NonRetryableError(errs.WrapError(err))
 			}
 			if v, ok := d.GetOk("image_name"); ok && object.ImageName != v.(string) {
 				wait()
@@ -307,7 +311,7 @@ func resourceAliCloudImageImportUpdate(d *schema.ResourceData, meta interface{})
 			return nil
 		})
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
@@ -326,7 +330,7 @@ func FlattenImageImportDiskDeviceMappings(list []ecs.DiskDeviceMapping) ([]map[s
 	for _, v := range list {
 		diskImageSize, err := strconv.Atoi(v.Size)
 		if err != nil {
-			return nil, WrapError(err)
+			return nil, errs.WrapError(err)
 		}
 
 		diskDeviceMappings := map[string]interface{}{

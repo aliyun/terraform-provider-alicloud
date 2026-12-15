@@ -11,6 +11,12 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -35,7 +41,7 @@ func resourceAliCloudEcsImage() *schema.Resource {
 				Optional:     true,
 				ForceNew:     true,
 				Default:      "x86_64",
-				ValidateFunc: StringInSlice([]string{"i386", "x86_64", "arm64"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"i386", "x86_64", "arm64"}, false),
 			},
 			"boot_mode": {
 				Type:     schema.TypeString,
@@ -66,7 +72,7 @@ func resourceAliCloudEcsImage() *schema.Resource {
 							Optional:     true,
 							Computed:     true,
 							ForceNew:     true,
-							ValidateFunc: StringInSlice([]string{"system", "data"}, false),
+							ValidateFunc: validators.StringInSlice([]string{"system", "data"}, false),
 						},
 						"snapshot_id": {
 							Type:     schema.TypeString,
@@ -93,7 +99,7 @@ func resourceAliCloudEcsImage() *schema.Resource {
 							Optional:     true,
 							Computed:     true,
 							ForceNew:     true,
-							ValidateFunc: IntAtMost(32768),
+							ValidateFunc: validators.IntAtMost(32768),
 						},
 						"import_oss_object": {
 							Type:     schema.TypeString,
@@ -159,7 +165,7 @@ func resourceAliCloudEcsImage() *schema.Resource {
 				Optional:     true,
 				Computed:     true,
 				ForceNew:     true,
-				ValidateFunc: StringInSlice([]string{"Aliyun", "Anolis", "CentOS", "Ubuntu", "CoreOS", "SUSE", "Debian", "OpenSUSE", "FreeBSD", "RedHat", "Kylin", "UOS", "Fedora", "Fedora CoreOS", "CentOS Stream", "AlmaLinux", "Rocky Linux", "Gentoo", "Customized Linux", "Others Linux", "Windows Server 2022", "Windows Server 2019", "Windows Server 2016", "Windows Server 2012", "Windows Server 2008", "Windows Server 2003"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Aliyun", "Anolis", "CentOS", "Ubuntu", "CoreOS", "SUSE", "Debian", "OpenSUSE", "FreeBSD", "RedHat", "Kylin", "UOS", "Fedora", "Fedora CoreOS", "CentOS Stream", "AlmaLinux", "Rocky Linux", "Gentoo", "Customized Linux", "Others Linux", "Windows Server 2022", "Windows Server 2019", "Windows Server 2016", "Windows Server 2012", "Windows Server 2008", "Windows Server 2003"}, false),
 			},
 			"resource_group_id": {
 				Type:     schema.TypeString,
@@ -178,7 +184,7 @@ func resourceAliCloudEcsImage() *schema.Resource {
 				Type:     schema.TypeBool,
 				Computed: true,
 			},
-			"tags": tagsSchema(),
+			"tags": tftags.TagsSchema(),
 			// Not the public attribute and it used to automatically delete dependence snapshots while deleting the image.
 			// Available in 1.136.0
 			"delete_auto_snapshot": {
@@ -206,14 +212,14 @@ func resourceAliCloudEcsImageCreate(d *schema.ResourceData, meta interface{}) er
 	var err error
 	request = make(map[string]interface{})
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 
 	if v, ok := d.GetOk("resource_group_id"); ok {
 		request["ResourceGroupId"] = v
 	}
 	if v, ok := d.GetOk("tags"); ok {
-		tagsMap := ConvertTags(v.(map[string]interface{}))
-		request = expandTagsToMap(request, tagsMap)
+		tagsMap := tftags.ConvertTags(v.(map[string]interface{}))
+		request = tftags.ExpandTagsToMap(request, tagsMap)
 	}
 
 	if v, ok := d.GetOk("description"); ok {
@@ -264,22 +270,22 @@ func resourceAliCloudEcsImageCreate(d *schema.ResourceData, meta interface{}) er
 		request["DiskDeviceMapping"] = diskDeviceMappingMaps
 	}
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"IncorrectInstanceStatus"}) || NeedRetry(err) {
+			if tferrs.IsExpectedErrors(err, []string{"IncorrectInstanceStatus"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_image", action, AlibabaCloudSdkGoERROR)
+		return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, "alicloud_image", action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprint(response["ImageId"]))
@@ -287,24 +293,24 @@ func resourceAliCloudEcsImageCreate(d *schema.ResourceData, meta interface{}) er
 	ecsServiceV2 := ServiceV2{client}
 	// Wait for Usable=true (image immediately launchable) rather than Status=Available
 	// (which can flip before the image is usable); fast-fail on Status=CreateFailed.
-	stateConf := BuildStateConf([]string{}, []string{"true"}, d.Timeout(schema.TimeoutCreate), 10*time.Second, func() (interface{}, string, error) {
+	stateConf := helper.BuildStateConf([]string{}, []string{"true"}, d.Timeout(schema.TimeoutCreate), 10*time.Second, func() (interface{}, string, error) {
 		object, err := ecsServiceV2.describeEcsImage(d.Id(), "ALL")
 		if err != nil {
-			if NotFoundError(err) {
+			if tferrs.NotFoundError(err) {
 				return object, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", tferrs.WrapError(err)
 		}
 		statusRaw, _ := jsonpath.Get("Status", object)
 		currentStatus := fmt.Sprint(statusRaw)
 		if currentStatus == "CreateFailed" {
-			return object, currentStatus, WrapError(Error(FailedToReachTargetStatus, currentStatus))
+			return object, currentStatus, tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, currentStatus))
 		}
 		usableRaw, _ := jsonpath.Get("Usable", object)
 		return object, fmt.Sprint(usableRaw), nil
 	})
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return tferrs.WrapErrorf(err, tferrs.IdMsg, d.Id())
 	}
 
 	return resourceAliCloudEcsImageRead(d, meta)
@@ -316,12 +322,12 @@ func resourceAliCloudEcsImageRead(d *schema.ResourceData, meta interface{}) erro
 
 	objectRaw, err := ecsServiceV2.DescribeEcsImage(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && tferrs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_image DescribeEcsImage Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return tferrs.WrapError(err)
 	}
 
 	if objectRaw["Architecture"] != nil {
@@ -371,7 +377,7 @@ func resourceAliCloudEcsImageRead(d *schema.ResourceData, meta interface{}) erro
 			diskDeviceMappingMap["import_oss_bucket"] = diskDeviceMappingChild1Raw["ImportOSSBucket"]
 			diskDeviceMappingMap["progress"] = diskDeviceMappingChild1Raw["Progress"]
 			diskDeviceMappingMap["remain_time"] = diskDeviceMappingChild1Raw["RemainTime"]
-			diskDeviceMappingChild1RawSize, err := formatInt(diskDeviceMappingChild1Raw["Size"])
+			diskDeviceMappingChild1RawSize, err := convert.FormatInt(diskDeviceMappingChild1Raw["Size"])
 			if err != nil {
 				return err
 			}
@@ -397,7 +403,7 @@ func resourceAliCloudEcsImageRead(d *schema.ResourceData, meta interface{}) erro
 		d.Set("features", featuresMaps)
 	}
 	tagsMaps, _ := jsonpath.Get("$.Tags.Tag", objectRaw)
-	d.Set("tags", tagsToMap(tagsMaps))
+	d.Set("tags", tftags.TagsToMap(tagsMaps))
 
 	d.Set("name", d.Get("image_name"))
 	return nil
@@ -451,21 +457,21 @@ func resourceAliCloudEcsImageUpdate(d *schema.ResourceData, meta interface{}) er
 		}
 	}
 	if update {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, d.Id(), action, tferrs.AlibabaCloudSdkGoERROR)
 		}
 	}
 	update = false
@@ -481,35 +487,35 @@ func resourceAliCloudEcsImageUpdate(d *schema.ResourceData, meta interface{}) er
 
 	request["ResourceType"] = "image"
 	if update {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, d.Id(), action, tferrs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
 	if d.HasChange("tags") {
 		ecsServiceV2 := ServiceV2{client}
 		if err := ecsServiceV2.SetResourceTags(d, "image"); err != nil {
-			return WrapError(err)
+			return tferrs.WrapError(err)
 		}
 	}
 	d.Partial(false)
 	ecsServiceV2 := ServiceV2{client}
-	stateConf := BuildStateConf([]string{}, []string{d.Get("description").(string)}, d.Timeout(schema.TimeoutDelete), 5*time.Second, ecsServiceV2.EcsImageStateRefreshFunc(d.Id(), "Description", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{d.Get("description").(string)}, d.Timeout(schema.TimeoutDelete), 5*time.Second, ecsServiceV2.EcsImageStateRefreshFunc(d.Id(), "Description", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return tferrs.WrapErrorf(err, tferrs.IdMsg, d.Id())
 	}
 	return resourceAliCloudEcsImageRead(d, meta)
 }
@@ -520,11 +526,11 @@ func resourceAliCloudEcsImageDelete(d *schema.ResourceData, meta interface{}) er
 	ecsService := Service{client}
 	object, err := ecsService.DescribeImageById(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if tferrs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return tferrs.WrapError(err)
 	}
 	action := "DeleteImage"
 	var request map[string]interface{}
@@ -537,29 +543,29 @@ func resourceAliCloudEcsImageDelete(d *schema.ResourceData, meta interface{}) er
 	if v, ok := d.GetOkExists("force"); ok {
 		request["Force"] = v
 	}
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, d.Id(), action, tferrs.AlibabaCloudSdkGoERROR)
 	}
 
 	ecsServiceV2 := ServiceV2{client}
-	stateConf := BuildStateConf([]string{}, []string{""}, d.Timeout(schema.TimeoutDelete), 5*time.Second, ecsServiceV2.EcsImageStateRefreshFunc(d.Id(), "ImageId", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{""}, d.Timeout(schema.TimeoutDelete), 5*time.Second, ecsServiceV2.EcsImageStateRefreshFunc(d.Id(), "ImageId", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return tferrs.WrapErrorf(err, tferrs.IdMsg, d.Id())
 	}
 
 	if v, ok := d.GetOk("delete_auto_snapshot"); ok && v.(bool) {
@@ -577,7 +583,7 @@ func resourceAliCloudEcsImageDelete(d *schema.ResourceData, meta interface{}) er
 			if err != nil {
 				errs[item.SnapshotId] = err
 			}
-			addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+			logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		}
 		if len(errs) > 0 {
 			errParts := []string{"Errors while deleting associated snapshots:"}
@@ -585,7 +591,7 @@ func resourceAliCloudEcsImageDelete(d *schema.ResourceData, meta interface{}) er
 				errParts = append(errParts, fmt.Sprintf("%s: %s", snapshotId, err))
 			}
 			errParts = append(errParts, "These are no longer managed by Terraform and must be deleted manually.")
-			return WrapError(fmt.Errorf("%s", strings.Join(errParts, "\n")))
+			return tferrs.WrapError(fmt.Errorf("%s", strings.Join(errParts, "\n")))
 		}
 	}
 	return nil
@@ -597,12 +603,12 @@ func resourceAliCloudImageRead(d *schema.ResourceData, meta interface{}) error {
 	ecsService := Service{client}
 	object, err := ecsService.DescribeImageById(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if tferrs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_image ecsService.DescribeImageById Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return tferrs.WrapError(err)
 	}
 
 	d.Set("resource_group_id", object.ResourceGroupId)
@@ -614,11 +620,11 @@ func resourceAliCloudImageRead(d *schema.ResourceData, meta interface{}) error {
 	d.Set("disk_device_mapping", FlattenImageDiskDeviceMappings(object.DiskDeviceMappings.DiskDeviceMapping))
 	tags, err := ecsService.ListTagResources(d.Id(), "image")
 	if err != nil {
-		return WrapError(err)
+		return tferrs.WrapError(err)
 	} else {
-		d.Set("tags", tagsToMap(tags))
+		d.Set("tags", tftags.TagsToMap(tags))
 	}
-	return WrapError(err)
+	return tferrs.WrapError(err)
 }
 
 func FlattenImageDiskDeviceMappings(list []ecs.DiskDeviceMapping) []map[string]interface{} {

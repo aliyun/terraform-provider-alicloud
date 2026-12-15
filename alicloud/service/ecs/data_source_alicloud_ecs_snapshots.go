@@ -7,6 +7,12 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -19,7 +25,7 @@ func dataSourceAliCloudEcsSnapshots() *schema.Resource {
 			"category": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"flash", "standard"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"flash", "standard"}, false),
 			},
 			"dry_run": {
 				Type:     schema.TypeBool,
@@ -64,7 +70,7 @@ func dataSourceAliCloudEcsSnapshots() *schema.Resource {
 			"snapshot_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"auto", "user", "all"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"auto", "user", "all"}, false),
 				Default:      "all",
 			},
 			"type": {
@@ -74,18 +80,18 @@ func dataSourceAliCloudEcsSnapshots() *schema.Resource {
 			"source_disk_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"System", "Data"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"System", "Data"}, false),
 			},
 			"status": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"accomplished", "failed", "progressing", "all"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"accomplished", "failed", "progressing", "all"}, false),
 			},
-			"tags": tagsSchema(),
+			"tags": tftags.TagsSchema(),
 			"usage": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"image", "disk", "image_disk", "none"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"image", "disk", "image_disk", "none"}, false),
 			},
 			"output_file": {
 				Type:     schema.TypeString,
@@ -261,15 +267,15 @@ func dataSourceEcsSnapshotsRead(d *schema.ResourceData, meta interface{}) error 
 	if v, ok := d.GetOk("usage"); ok {
 		request["Usage"] = v
 	}
-	request["PageSize"] = PageSizeLarge
+	request["PageSize"] = helper.PageSizeLarge
 	request["PageNumber"] = 1
-	request["MaxResults"] = PageSizeLarge
+	request["MaxResults"] = helper.PageSizeLarge
 	var objects []map[string]interface{}
 	var snapshotNameRegex *regexp.Regexp
 	if v, ok := d.GetOk("name_regex"); ok {
 		r, err := regexp.Compile(v.(string))
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		snapshotNameRegex = r
 	}
@@ -288,11 +294,11 @@ func dataSourceEcsSnapshotsRead(d *schema.ResourceData, meta interface{}) error 
 	var err error
 
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -300,15 +306,15 @@ func dataSourceEcsSnapshotsRead(d *schema.ResourceData, meta interface{}) error 
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_ecs_snapshots", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_ecs_snapshots", action, errs.AlibabaCloudSdkGoERROR)
 		}
 
 		resp, err := jsonpath.Get("$.Snapshots.Snapshot", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.Snapshots.Snapshot", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.Snapshots.Snapshot", response)
 		}
 
 		result, _ := resp.([]interface{})
@@ -327,7 +333,7 @@ func dataSourceEcsSnapshotsRead(d *schema.ResourceData, meta interface{}) error 
 			objects = append(objects, item)
 		}
 
-		if len(result) < PageSizeLarge {
+		if len(result) < helper.PageSizeLarge {
 			break
 		}
 
@@ -343,17 +349,17 @@ func dataSourceEcsSnapshotsRead(d *schema.ResourceData, meta interface{}) error 
 	s := make([]map[string]interface{}, 0)
 	for _, object := range objects {
 
-		instant_access_retention_daysVal, err := formatInt(object["InstantAccessRetentionDays"])
+		instant_access_retention_daysVal, err := convert.FormatInt(object["InstantAccessRetentionDays"])
 		if err != nil {
 			return err
 		}
 
-		remain_timeVal, err := formatInt(object["RemainTime"])
+		remain_timeVal, err := convert.FormatInt(object["RemainTime"])
 		if err != nil {
 			return err
 		}
 
-		retention_daysVal, err := formatInt(object["RetentionDays"])
+		retention_daysVal, err := convert.FormatInt(object["RetentionDays"])
 		if err != nil {
 			return err
 		}
@@ -391,7 +397,7 @@ func dataSourceEcsSnapshotsRead(d *schema.ResourceData, meta interface{}) error 
 			for _, t := range t.([]interface{}) {
 				key := t.(map[string]interface{})["TagKey"].(string)
 				value := t.(map[string]interface{})["TagValue"].(string)
-				if !ignoredTags(key, value) {
+				if !tftags.IgnoredTags(key, value) {
 					tags[key] = value
 				}
 			}
@@ -402,20 +408,20 @@ func dataSourceEcsSnapshotsRead(d *schema.ResourceData, meta interface{}) error 
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("ids", ids); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("names", names); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("snapshots", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 
 	return nil

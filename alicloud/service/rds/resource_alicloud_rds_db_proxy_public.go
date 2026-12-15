@@ -5,6 +5,10 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -42,7 +46,7 @@ func resourceAliCloudRdsDBProxyPublic() *schema.Resource {
 				Type:         schema.TypeString,
 				Required:     true,
 				ForceNew:     true,
-				ValidateFunc: StringInSlice([]string{"Public"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Public"}, false),
 			},
 			"db_proxy_new_connect_string_port": {
 				Type:     schema.TypeString,
@@ -59,10 +63,10 @@ func resourceAliCloudRdsDBProxyPublicCreate(d *schema.ResourceData, meta interfa
 	action := "CreateDBProxyEndpointAddress"
 	request := map[string]interface{}{
 		"RegionId":                    client.RegionId,
-		"DBInstanceId":                Trim(d.Get("db_instance_id").(string)),
-		"DBProxyEndpointId":           Trim(d.Get("db_proxy_endpoint_id").(string)),
-		"ConnectionStringPrefix":      Trim(d.Get("connection_string_prefix").(string)),
-		"DBProxyConnectStringNetType": Trim(d.Get("db_proxy_connection_string_net_type").(string)),
+		"DBInstanceId":                helper.Trim(d.Get("db_instance_id").(string)),
+		"DBProxyEndpointId":           helper.Trim(d.Get("db_proxy_endpoint_id").(string)),
+		"ConnectionStringPrefix":      helper.Trim(d.Get("connection_string_prefix").(string)),
+		"DBProxyConnectStringNetType": helper.Trim(d.Get("db_proxy_connection_string_net_type").(string)),
 	}
 	dBProxyNewConnectStringPort, ok := d.GetOk("db_proxy_new_connect_string_port")
 	if ok && dBProxyNewConnectStringPort.(string) != "" {
@@ -71,20 +75,20 @@ func resourceAliCloudRdsDBProxyPublicCreate(d *schema.ResourceData, meta interfa
 	if err := retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	}); err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 	d.SetId(request["DBInstanceId"].(string))
-	stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 3*time.Minute, rdsService.RdsDBProxyStateRefreshFunc(request["DBInstanceId"].(string), []string{"Deleting"}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 3*time.Minute, rdsService.RdsDBProxyStateRefreshFunc(request["DBInstanceId"].(string), []string{"Deleting"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return resourceAliCloudRdsDBProxyPublicRead(d, meta)
 }
@@ -94,11 +98,11 @@ func resourceAliCloudRdsDBProxyPublicRead(d *schema.ResourceData, meta interface
 	rdsService := RdsService{client}
 	proxy, proxyErr := rdsService.DescribeDBProxy(d.Id())
 	if proxyErr != nil {
-		if NotFoundError(proxyErr) {
+		if errs.NotFoundError(proxyErr) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(proxyErr)
+		return errs.WrapError(proxyErr)
 	}
 	d.Set("db_instance_id", d.Id())
 	if endpointId, ok := proxy["DBProxyInstanceName"].(string); ok {
@@ -145,19 +149,19 @@ func resourceAliCloudRdsDBProxyPublicUpdate(d *schema.ResourceData, meta interfa
 			if err := retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 				response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						return retry.RetryableError(err)
 					}
 					return retry.NonRetryableError(err)
 				}
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				return nil
 			}); err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
-			stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 3*time.Minute, rdsService.RdsDBProxyStateRefreshFunc(d.Id(), []string{"Deleting"}))
+			stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 3*time.Minute, rdsService.RdsDBProxyStateRefreshFunc(d.Id(), []string{"Deleting"}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 	}
@@ -179,22 +183,22 @@ func resourceAliCloudRdsDBProxyPublicDelete(d *schema.ResourceData, meta interfa
 	if err := retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), func() *retry.RetryError {
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			if IsExpectedErrors(err, OperationDeniedDBStatus) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, errs.OperationDeniedDBStatus) || helper.NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				return nil
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	}); err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
-	stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutDelete), 3*time.Minute, rdsService.RdsDBProxyStateRefreshFunc(d.Id(), []string{"Deleted"}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutDelete), 3*time.Minute, rdsService.RdsDBProxyStateRefreshFunc(d.Id(), []string{"Deleted"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
 }

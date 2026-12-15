@@ -8,6 +8,10 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -97,7 +101,7 @@ func resourceEcsCapacityReservation() *schema.Resource {
 				Computed: true,
 				Type:     schema.TypeString,
 			},
-			"tags": tagsSchema(),
+			"tags": tags.TagsSchema(),
 			"time_slot": {
 				Computed: true,
 				Type:     schema.TypeString,
@@ -170,35 +174,35 @@ func resourceEcsCapacityReservationCreate(d *schema.ResourceData, meta interface
 		request["ZoneId"] = v.([]interface{})
 	}
 
-	request["ClientToken"] = buildClientToken("CreateCapacityReservation")
+	request["ClientToken"] = helper.BuildClientToken("CreateCapacityReservation")
 	var response map[string]interface{}
 	action := "CreateCapacityReservation"
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {
 		resp, err := client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
 		response = resp
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_ecs_capacity_reservation", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_capacity_reservation", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	if v, err := jsonpath.Get("$.PrivatePoolOptionsId", response); err != nil || v == nil {
-		return WrapErrorf(err, IdMsg, "alicloud_ecs_capacity_reservation")
+		return errs.WrapErrorf(err, errs.IdMsg, "alicloud_ecs_capacity_reservation")
 	} else {
 		d.SetId(fmt.Sprint(v))
 	}
-	stateConf := BuildStateConf([]string{}, []string{"Active"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, ecsService.EcsCapacityReservationStateRefreshFunc(d, []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Active"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, ecsService.EcsCapacityReservationStateRefreshFunc(d, []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return resourceEcsCapacityReservationRead(d, meta)
 }
@@ -209,12 +213,12 @@ func resourceEcsCapacityReservationRead(d *schema.ResourceData, meta interface{}
 
 	object, err := ecsService.DescribeEcsCapacityReservation(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_ecs_capacity_reservation ecsService.DescribeEcsCapacityReservation Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("capacity_reservation_name", object["PrivatePoolOptionsName"])
 	d.Set("description", object["Description"])
@@ -239,7 +243,7 @@ func resourceEcsCapacityReservationRead(d *schema.ResourceData, meta interface{}
 	}
 
 	if v, ok := object["Tags"].(map[string]interface{}); ok {
-		d.Set("tags", tagsToMap(v["Tag"]))
+		d.Set("tags", tags.TagsToMap(v["Tag"]))
 	}
 	d.Set("time_slot", object["TimeSlot"])
 
@@ -255,7 +259,7 @@ func resourceEcsCapacityReservationUpdate(d *schema.ResourceData, meta interface
 
 	if d.HasChange("tags") {
 		if err := ecsService.SetResourceTags(d, "capacityreservation"); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
@@ -303,26 +307,26 @@ func resourceEcsCapacityReservationUpdate(d *schema.ResourceData, meta interface
 
 	if update {
 		action := "ModifyCapacityReservation"
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 			resp, err := client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(action, resp, request)
+			logs.AddDebug(action, resp, request)
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
-	stateConf := BuildStateConf([]string{}, []string{"Active"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, ecsService.EcsCapacityReservationStateRefreshFunc(d, []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Active"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, ecsService.EcsCapacityReservationStateRefreshFunc(d, []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceEcsCapacityReservationRead(d, meta)
@@ -344,29 +348,29 @@ func resourceEcsCapacityReservationDelete(d *schema.ResourceData, meta interface
 	}
 
 	action := "ReleaseCapacityReservation"
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), func() *retry.RetryError {
 		resp, err := client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, resp, request)
+		logs.AddDebug(action, resp, request)
 		return nil
 	})
 	if err != nil {
-		if IsExpectedErrors(err, []string{"Invalid.PrivatePoolOptions.Ids"}) || NotFoundError(err) {
+		if errs.IsExpectedErrors(err, []string{"Invalid.PrivatePoolOptions.Ids"}) || errs.NotFoundError(err) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	stateConf := BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 5*time.Second, ecsService.EcsCapacityReservationStateRefreshFunc(d, []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 5*time.Second, ecsService.EcsCapacityReservationStateRefreshFunc(d, []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
 }

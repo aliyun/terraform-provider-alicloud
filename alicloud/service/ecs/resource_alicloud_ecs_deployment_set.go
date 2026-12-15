@@ -7,6 +7,10 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -26,29 +30,29 @@ func resourceAliCloudEcsDeploymentSet() *schema.Resource {
 				Optional:     true,
 				ForceNew:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"Availability", "AvailabilityGroup", "LowLatency"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Availability", "AvailabilityGroup", "LowLatency"}, false),
 			},
 			"deployment_set_name": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringMatch(regexp.MustCompile(`^([\w\\:\-]){2,128}$`), "\t\nThe name of the deployment set.\n\nThe name must be 2 to 128 characters in length and can contain letters, digits, colons (:), underscores (_), and hyphens (-)."),
+				ValidateFunc: validators.StringMatch(regexp.MustCompile(`^([\w\\:\-]){2,128}$`), "\t\nThe name of the deployment set.\n\nThe name must be 2 to 128 characters in length and can contain letters, digits, colons (:), underscores (_), and hyphens (-)."),
 			},
 			"description": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringLenBetween(2, 256),
+				ValidateFunc: validators.StringLenBetween(2, 256),
 			},
 			"on_unable_to_redeploy_failed_instance": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"CancelMembershipAndStart", "KeepStopped"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"CancelMembershipAndStart", "KeepStopped"}, false),
 			},
 			"domain": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				ForceNew:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"Default"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Default"}, false),
 				Deprecated:   "Field `domain` has been deprecated from provider version 1.243.0.",
 			},
 			"granularity": {
@@ -56,7 +60,7 @@ func resourceAliCloudEcsDeploymentSet() *schema.Resource {
 				Optional:     true,
 				ForceNew:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"Host"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Host"}, false),
 				Deprecated:   "Field `granularity` has been deprecated from provider version 1.243.0.",
 			},
 		},
@@ -71,7 +75,7 @@ func resourceAliCloudEcsDeploymentSetCreate(d *schema.ResourceData, meta interfa
 	var err error
 
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken("CreateDeploymentSet")
+	request["ClientToken"] = helper.BuildClientToken("CreateDeploymentSet")
 
 	if v, ok := d.GetOk("strategy"); ok {
 		request["Strategy"] = v
@@ -97,11 +101,11 @@ func resourceAliCloudEcsDeploymentSetCreate(d *schema.ResourceData, meta interfa
 		request["Granularity"] = v
 	}
 
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -109,10 +113,10 @@ func resourceAliCloudEcsDeploymentSetCreate(d *schema.ResourceData, meta interfa
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_ecs_deployment_set", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_deployment_set", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprint(response["DeploymentSetId"]))
@@ -126,12 +130,12 @@ func resourceAliCloudEcsDeploymentSetRead(d *schema.ResourceData, meta interface
 
 	object, err := ecsService.DescribeEcsDeploymentSet(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_ecs_deployment_set ecsService.DescribeEcsDeploymentSet Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("strategy", object["DeploymentStrategy"])
@@ -170,11 +174,11 @@ func resourceAliCloudEcsDeploymentSetUpdate(d *schema.ResourceData, meta interfa
 
 	if update {
 		action := "ModifyDeploymentSetAttribute"
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -182,10 +186,10 @@ func resourceAliCloudEcsDeploymentSetUpdate(d *schema.ResourceData, meta interfa
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
@@ -203,11 +207,11 @@ func resourceAliCloudEcsDeploymentSetDelete(d *schema.ResourceData, meta interfa
 		"DeploymentSetId": d.Id(),
 	}
 
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -215,10 +219,10 @@ func resourceAliCloudEcsDeploymentSetDelete(d *schema.ResourceData, meta interfa
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	return nil

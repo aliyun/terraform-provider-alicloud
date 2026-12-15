@@ -22,7 +22,7 @@ package vpc_test
 // instead of a disconnected lock that only serializes the test process. The
 // pointer assignment (var = vpc.RouteEntryTaskLockForTest) binds the shared
 // *sync.Mutex; the production var and its call sites are unchanged.
-// ComplexError and ProviderError resolve via aliases_test.go. The rds-retry
+// ComplexError and ProviderError resolve via the errs package. The rds-retry
 // unwrap branch is unreachable for VPC RPC errors (client.RpcPost wraps
 // *errors.ServerError, never rdsRetryableQueryError) but is retained for
 // fidelity.
@@ -30,6 +30,7 @@ package vpc_test
 import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	vpc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpc"
 	"github.com/denverdino/aliyungo/common"
 )
@@ -47,7 +48,7 @@ func (e *rdsRetryableQueryError) Unwrap() error { return e.cause }
 // metadata. Transcribed verbatim from the root alicloud/errors.go original.
 func rdsErrorHasCode(err error, codes ...string) bool {
 	for {
-		if e, ok := err.(*ComplexError); ok {
+		if e, ok := err.(*errs.ComplexError); ok {
 			err = e.Cause
 			continue
 		}
@@ -63,7 +64,7 @@ func rdsErrorHasCode(err error, codes ...string) bool {
 		code = e.ErrorCode()
 	case *tea.SDKError:
 		code = tea.StringValue(e.Code)
-	case *ProviderError:
+	case *errs.ProviderError:
 		code = e.ErrorCode()
 	case *common.Error:
 		code = e.Code

@@ -6,6 +6,10 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -64,7 +68,7 @@ func resourceAliCloudImageCopy() *schema.Resource {
 				Optional: true,
 				Default:  false,
 			},
-			"tags": tagsSchema(),
+			"tags": tftags.TagsSchema(),
 			// Not the public attribute and it used to automatically delete dependence snapshots while deleting the image.
 			// Available in 1.136.0
 			"delete_auto_snapshot": {
@@ -101,13 +105,13 @@ func resourceAliCloudImageCopyCreate(d *schema.ResourceData, meta interface{}) e
 
 	raw, err := client.EcsSdkRpc(request, ecs.CreateCopyImageResponse())
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_image_copy", request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_image_copy", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 	response, _ := raw.(*ecs.CopyImageResponse)
 	d.SetId(response.ImageId)
-	stateConf := BuildStateConf([]string{"Creating", "Waiting"}, []string{"Available"}, d.Timeout(schema.TimeoutCreate), 1*time.Minute, ecsService.ImageStateRefreshFunc(d.Id(), []string{"CreateFailed", "UnAvailable"}))
+	stateConf := helper.BuildStateConf([]string{"Creating", "Waiting"}, []string{"Available"}, d.Timeout(schema.TimeoutCreate), 1*time.Minute, ecsService.ImageStateRefreshFunc(d.Id(), []string{"CreateFailed", "UnAvailable"}))
 	if _, err := stateConf.WaitForState(); err != nil {
 		// If the copying is timeout, the progress should be cancelled
 		// Currently the product does not support cancel some specify images
@@ -119,7 +123,7 @@ func resourceAliCloudImageCopyCreate(d *schema.ResourceData, meta interface{}) e
 		//}); err != nil {
 		//	return WrapErrorf(err, DefaultErrorMsg, "alicloud_image_copy", cancelCopyImageRequest.GetActionName(), AlibabaCloudSdkGoERROR)
 		//}
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return resourceAliCloudImageCopyRead(d, meta)
 }
@@ -128,7 +132,7 @@ func resourceAliCloudImageCopyUpdate(d *schema.ResourceData, meta interface{}) e
 	ecsService := Service{client}
 	err := ecsService.updateImage(d)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	return resourceAliCloudImageRead(d, meta)
 }
@@ -138,11 +142,11 @@ func resourceAliCloudImageCopyRead(d *schema.ResourceData, meta interface{}) err
 	ecsService := Service{client}
 	object, err := ecsService.DescribeImageById(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("name", object.ImageName)
@@ -153,7 +157,7 @@ func resourceAliCloudImageCopyRead(d *schema.ResourceData, meta interface{}) err
 	if len(tags) > 0 {
 		err = d.Set("tags", ecsService.tagsToMap(tags))
 	}
-	return WrapError(err)
+	return errs.WrapError(err)
 }
 
 func resourceAliCloudImageCopyDelete(d *schema.ResourceData, meta interface{}) error {

@@ -6,7 +6,9 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 )
 
 // DescribePlanMaintenanceWindow <<< Encapsulated get interface for Ecs PlanMaintenanceWindow.
@@ -44,7 +46,7 @@ func (s *Service) DescribePlanMaintenanceWindowWithTimeout(ctx context.Context, 
 			return item, nil
 		}
 	}
-	return object, WrapErrorf(NotFoundErr("PlanMaintenanceWindow", id), NotFoundMsg, id)
+	return object, errs.WrapErrorf(errs.NotFoundErr("PlanMaintenanceWindow", id), errs.NotFoundMsg, id)
 }
 
 // DescribePlanMaintenanceWindow >>>
@@ -97,14 +99,14 @@ func (s *Service) listPlanMaintenanceWindows(ctx context.Context, filters map[st
 			}
 			return client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return nil, WrapErrorf(err, DefaultErrorMsg, "list", action, AlibabaCloudSdkGoERROR)
+			return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, "list", action, errs.AlibabaCloudSdkGoERROR)
 		}
 
 		v, err := jsonpath.Get("$.PlanMaintenanceWindowList[*]", response)
 		if err != nil {
-			return nil, WrapErrorf(err, FailedGetAttributeMsg, "list", "$.PlanMaintenanceWindowList[*]", response)
+			return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, "list", "$.PlanMaintenanceWindowList[*]", response)
 		}
 		for _, row := range v.([]interface{}) {
 			if item, ok := row.(map[string]interface{}); ok {
@@ -117,12 +119,12 @@ func (s *Service) listPlanMaintenanceWindows(ctx context.Context, filters map[st
 			return objects, nil
 		}
 		if _, seen := seenTokens[reported]; seen {
-			return nil, WrapErrorf(fmt.Errorf("pagination returned repeated NextToken %q", reported), DefaultErrorMsg, "list", action, AlibabaCloudSdkGoERROR)
+			return nil, errs.WrapErrorf(fmt.Errorf("pagination returned repeated NextToken %q", reported), errs.DefaultErrorMsg, "list", action, errs.AlibabaCloudSdkGoERROR)
 		}
 		seenTokens[reported] = struct{}{}
 		nextToken = reported
 	}
-	return nil, WrapErrorf(fmt.Errorf("the pagination did not end within %d pages", planMaintenanceWindowMaxPages), DefaultErrorMsg, "list", action, AlibabaCloudSdkGoERROR)
+	return nil, errs.WrapErrorf(fmt.Errorf("the pagination did not end within %d pages", planMaintenanceWindowMaxPages), errs.DefaultErrorMsg, "list", action, errs.AlibabaCloudSdkGoERROR)
 }
 
 // ListPlanMaintenanceWindows >>>
@@ -137,7 +139,7 @@ func (s *Service) WaitForPlanMaintenanceWindowDeletion(ctx context.Context, id s
 	var lastErr error
 	for {
 		_, err := s.DescribePlanMaintenanceWindowWithTimeout(operationCtx, id, planMaintenanceWindowRemainingTimeout(operationCtx, timeout))
-		if err != nil && NotFoundError(err) {
+		if err != nil && errs.NotFoundError(err) {
 			return nil
 		}
 		if err != nil {
@@ -180,7 +182,7 @@ func (s *Service) WaitForPlanMaintenanceWindowUpdate(ctx context.Context, id str
 			}
 		}
 		if err != nil {
-			if !NotFoundError(err) {
+			if !errs.NotFoundError(err) {
 				return nil, err
 			}
 			lastErr = err
@@ -213,7 +215,7 @@ func (s *Service) WaitForPlanMaintenanceWindow(ctx context.Context, id string, t
 			return object, nil
 		}
 		if err != nil {
-			if !NotFoundError(err) {
+			if !errs.NotFoundError(err) {
 				return nil, err
 			}
 			lastErr = err

@@ -5,6 +5,9 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -42,30 +45,30 @@ func resourceAliCloudWhitelistTemplateCreate(d *schema.ResourceData, meta interf
 	action := "ModifyWhitelistTemplate"
 	request := map[string]interface{}{
 		"RegionId":     client.RegionId,
-		"IpWhitelist":  Trim(d.Get("ip_white_list").(string)),
-		"TemplateName": Trim(d.Get("template_name").(string)),
+		"IpWhitelist":  helper.Trim(d.Get("ip_white_list").(string)),
+		"TemplateName": helper.Trim(d.Get("template_name").(string)),
 	}
 	if err := retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	}); err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 	//临时处理方案 需要等待接口优化:成功返回TemplateId
 	template, templateErr := rdsService.DescribeAllWhitelistTemplate(d.Get("template_name").(string))
 	if templateErr != nil {
-		if NotFoundError(templateErr) {
+		if errs.NotFoundError(templateErr) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(templateErr)
+		return errs.WrapError(templateErr)
 	}
 	d.SetId(fmt.Sprintf("%s", template["TemplateId"]))
 
@@ -77,11 +80,11 @@ func resourceAliCloudWhitelistTemplateRead(d *schema.ResourceData, meta interfac
 	rdsService := RdsService{client}
 	template, templateErr := rdsService.DescribeWhitelistTemplate(d.Id())
 	if templateErr != nil {
-		if NotFoundError(templateErr) {
+		if errs.NotFoundError(templateErr) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(templateErr)
+		return errs.WrapError(templateErr)
 	}
 	d.Set("template_name", template["TemplateName"])
 	d.Set("ip_white_list", template["Ips"])
@@ -109,15 +112,15 @@ func resourceAliCloudWhitelistTemplateUpdate(d *schema.ResourceData, meta interf
 			if err := retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 				response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						return retry.RetryableError(err)
 					}
 					return retry.NonRetryableError(err)
 				}
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				return nil
 			}); err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 	}
@@ -138,18 +141,18 @@ func resourceAliCloudWhitelistTemplateDelete(d *schema.ResourceData, meta interf
 	if err := retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), func() *retry.RetryError {
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			if IsExpectedErrors(err, OperationDeniedDBStatus) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, errs.OperationDeniedDBStatus) || helper.NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				return nil
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	}); err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return nil
 }

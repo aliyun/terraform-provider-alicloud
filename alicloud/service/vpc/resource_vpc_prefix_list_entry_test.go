@@ -10,6 +10,9 @@ import (
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -1235,7 +1238,7 @@ func testAccVpcPrefixListEntryDescribePrefixList(client *connectivity.AliyunClie
 		"RegionId":        client.RegionId,
 	}
 	response, err := client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
 		return nil, fmt.Errorf("calling %s for prefix list %s: %s", action, prefixListId, err)
 	}
@@ -1291,7 +1294,7 @@ func testAccVpcPrefixListEntryGetEntriesPage(client *connectivity.AliyunClient, 
 		body["NextToken"] = nextToken
 	}
 	response, err := client.RpcPost("Vpc", "2016-04-28", action, nil, body, true)
-	addDebug(action, response, body)
+	logs.AddDebug(action, response, body)
 	if err != nil {
 		return nil, "", fmt.Errorf("calling %s for prefix list %s: %s", action, prefixListId, err)
 	}
@@ -1381,18 +1384,18 @@ func testAccVpcPrefixListEntryModifyCloud(client *connectivity.AliyunClient, pre
 	if len(remove) > 0 {
 		request["RemovePrefixListEntry"] = remove
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	return retry.Retry(2*time.Minute, func() *retry.RetryError {
-		request["ClientToken"] = buildClientToken(action)
+		request["ClientToken"] = helper.BuildClientToken(action)
 		response, err := client.RpcPost("Vpc", "2016-04-28", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) || IsExpectedErrors(err, []string{"IncorrectStatus.PrefixList", "IncorrectStatus.PrefixListRelation", "OperationConflict"}) {
+			if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"IncorrectStatus.PrefixList", "IncorrectStatus.PrefixListRelation", "OperationConflict"}) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 }
@@ -1405,18 +1408,18 @@ func testAccVpcPrefixListEntryDeletePrefixListCloud(client *connectivity.AliyunC
 		"PrefixListId": prefixListId,
 		"RegionId":     client.RegionId,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	return retry.Retry(2*time.Minute, func() *retry.RetryError {
-		request["ClientToken"] = buildClientToken(action)
+		request["ClientToken"] = helper.BuildClientToken(action)
 		response, err := client.RpcPost("Vpc", "2016-04-28", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) || IsExpectedErrors(err, []string{"IncorrectStatus.PrefixList", "IncorrectStatus.PrefixListRelation", "OperationConflict"}) {
+			if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"IncorrectStatus.PrefixList", "IncorrectStatus.PrefixListRelation", "OperationConflict"}) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 }
@@ -1433,7 +1436,7 @@ func testAccVpcPrefixListEntryGetAssociations(client *connectivity.AliyunClient,
 	associations := make([]map[string]interface{}, 0)
 	for {
 		response, err := client.RpcPost("Vpc", "2016-04-28", action, nil, body, true)
-		addDebug(action, response, body)
+		logs.AddDebug(action, response, body)
 		if err != nil {
 			return nil, fmt.Errorf("calling %s for prefix list %s: %s", action, prefixListId, err)
 		}

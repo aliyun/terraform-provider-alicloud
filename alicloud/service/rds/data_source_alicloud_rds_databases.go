@@ -277,7 +277,7 @@ func (d *databasesDataSource) describeDatabasesPage(ctx context.Context, model *
 		response = result
 		responseMu.Unlock()
 		if rpcErr != nil {
-			if helper.NeedRetry(rpcErr) || IsExpectedErrors(rpcErr, databasesRetryableErrorCodes) {
+			if helper.NeedRetry(rpcErr) || errs.IsExpectedErrors(rpcErr, databasesRetryableErrorCodes) {
 				wait()
 				return sdkretry.RetryableError(rpcErr)
 			}
@@ -349,7 +349,7 @@ func databasesString(item map[string]interface{}, key string) string {
 }
 
 func databasesId(model *databasesModel) string {
-	return dataResourceIdHash([]string{
+	return helper.DataResourceIdHash([]string{
 		model.InstanceId.ValueString(),
 		model.DbName.ValueString(),
 		model.DbStatus.ValueString(),

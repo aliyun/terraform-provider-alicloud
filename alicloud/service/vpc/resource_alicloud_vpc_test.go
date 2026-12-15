@@ -34,6 +34,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -98,7 +100,7 @@ func sweepVpcsWithCallbacks(region string, rpc vpcSweepRPC, deleteSelected func(
 	vpcIds := make([]string, 0)
 	action := "DescribeVpcs"
 	request := map[string]interface{}{
-		"PageSize":   PageSizeLarge,
+		"PageSize":   helper.PageSizeLarge,
 		"PageNumber": 1,
 		"RegionId":   region,
 	}
@@ -110,7 +112,7 @@ func sweepVpcsWithCallbacks(region string, rpc vpcSweepRPC, deleteSelected func(
 		}
 		resp, err := jsonpath.Get("$.Vpcs.Vpc", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.Vpcs.Vpc", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.Vpcs.Vpc", response)
 		}
 		result, _ := resp.([]interface{})
 		for _, v := range result {
@@ -125,7 +127,7 @@ func sweepVpcsWithCallbacks(region string, rpc vpcSweepRPC, deleteSelected func(
 			}
 			vpcIds = append(vpcIds, id)
 		}
-		if len(result) < PageSizeLarge {
+		if len(result) < helper.PageSizeLarge {
 			break
 		}
 		request["PageNumber"] = request["PageNumber"].(int) + 1
@@ -181,7 +183,7 @@ func listDependentResources(client *connectivity.AliyunClient, product, version,
 	request := map[string]interface{}{
 		"RegionId":   client.RegionId,
 		paramKey:     paramValue,
-		"PageSize":   PageSizeLarge,
+		"PageSize":   helper.PageSizeLarge,
 		"PageNumber": 1,
 	}
 	for {
@@ -206,7 +208,7 @@ func listDependentResources(client *connectivity.AliyunClient, product, version,
 				log.Printf("[ERROR] Refusing malformed %s resource with unknown VPC ownership", action)
 			}
 		}
-		if len(result) < PageSizeLarge {
+		if len(result) < helper.PageSizeLarge {
 			break
 		}
 		request["PageNumber"] = request["PageNumber"].(int) + 1
@@ -221,11 +223,11 @@ func deleteDependentResource(client *connectivity.AliyunClient, product, version
 		idField:    id,
 		"RegionId": client.RegionId,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err := retry.Retry(5*time.Minute, func() *retry.RetryError {
 		_, err := client.RpcPost(product, version, action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -1168,17 +1170,17 @@ func TestUnitAlicloudVPCdsafa(t *testing.T) {
 	responseMock := map[string]func(errorCode string) (map[string]interface{}, error){
 		"RetryError": func(errorCode string) (map[string]interface{}, error) {
 			return nil, &tea.SDKError{
-				Code:       String(errorCode),
-				Data:       String(errorCode),
-				Message:    String(errorCode),
+				Code:       helper.String(errorCode),
+				Data:       helper.String(errorCode),
+				Message:    helper.String(errorCode),
 				StatusCode: tea.Int(400),
 			}
 		},
 		"NoRetryError": func(errorCode string) (map[string]interface{}, error) {
 			return nil, &tea.SDKError{
-				Code:       String(errorCode),
-				Data:       String(errorCode),
-				Message:    String(errorCode),
+				Code:       helper.String(errorCode),
+				Data:       helper.String(errorCode),
+				Message:    helper.String(errorCode),
 				StatusCode: tea.Int(400),
 			}
 		},
@@ -1204,9 +1206,9 @@ func TestUnitAlicloudVPCdsafa(t *testing.T) {
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
 		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
-				Code:       String("loadEndpoint error"),
-				Data:       String("loadEndpoint error"),
-				Message:    String("loadEndpoint error"),
+				Code:       helper.String("loadEndpoint error"),
+				Data:       helper.String("loadEndpoint error"),
+				Message:    helper.String("loadEndpoint error"),
 				StatusCode: tea.Int(400),
 			}
 		})
@@ -1253,9 +1255,9 @@ func TestUnitAlicloudVPCdsafa(t *testing.T) {
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
 		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
-				Code:       String("loadEndpoint error"),
-				Data:       String("loadEndpoint error"),
-				Message:    String("loadEndpoint error"),
+				Code:       helper.String("loadEndpoint error"),
+				Data:       helper.String("loadEndpoint error"),
+				Message:    helper.String("loadEndpoint error"),
 				StatusCode: tea.Int(400),
 			}
 		})
@@ -1443,9 +1445,9 @@ func TestUnitAlicloudVPCdsafa(t *testing.T) {
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
 		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
-				Code:       String("loadEndpoint error"),
-				Data:       String("loadEndpoint error"),
-				Message:    String("loadEndpoint error"),
+				Code:       helper.String("loadEndpoint error"),
+				Data:       helper.String("loadEndpoint error"),
+				Message:    helper.String("loadEndpoint error"),
 				StatusCode: tea.Int(400),
 			}
 		})
@@ -2120,7 +2122,7 @@ var allVpcOwners = []allVpcOwner{
 func allVpcOwnerItems(rpc vpcSweepRPC, region, vpcID string, owner allVpcOwner) ([]map[string]interface{}, error) {
 	var items []map[string]interface{}
 	for page := 1; ; page++ {
-		request := map[string]interface{}{"RegionId": region, "PageSize": PageSizeLarge, "PageNumber": page}
+		request := map[string]interface{}{"RegionId": region, "PageSize": helper.PageSizeLarge, "PageNumber": page}
 		if owner.filter != "" {
 			request[owner.filter] = vpcID
 		}
@@ -2150,7 +2152,7 @@ func allVpcOwnerItems(rpc vpcSweepRPC, region, vpcID string, owner allVpcOwner) 
 				items = append(items, item)
 			}
 		}
-		if len(rows) < PageSizeLarge {
+		if len(rows) < helper.PageSizeLarge {
 			return items, nil
 		}
 	}
@@ -3327,7 +3329,7 @@ func listVpcScopedNodeResources(rpc vpcSweepRPC, region, vpcID string, node vpcN
 	var items []map[string]interface{}
 	var failures []string
 	for page := 1; ; page++ {
-		response, err := rpc(node.product, node.version, node.list, nil, map[string]interface{}{"RegionId": region, node.scopeKey: vpcID, "PageSize": PageSizeLarge, "PageNumber": page}, true)
+		response, err := rpc(node.product, node.version, node.list, nil, map[string]interface{}{"RegionId": region, node.scopeKey: vpcID, "PageSize": helper.PageSizeLarge, "PageNumber": page}, true)
 		if err != nil {
 			return items, fmt.Errorf("%s: %w", node.list, err)
 		}
@@ -3362,7 +3364,7 @@ func listVpcScopedNodeResources(rpc vpcSweepRPC, region, vpcID string, node vpcN
 			}
 			items = append(items, item)
 		}
-		if len(rows) < PageSizeLarge {
+		if len(rows) < helper.PageSizeLarge {
 			break
 		}
 	}
@@ -3380,7 +3382,7 @@ func deleteVpcScopedResource(rpc vpcSweepRPC, region, product, version, action, 
 	for key, value := range extra {
 		request[key] = value
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	timeout := 5 * time.Minute
 	if action == "DeleteVpc" {
 		timeout = 10 * time.Minute
@@ -3388,7 +3390,7 @@ func deleteVpcScopedResource(rpc vpcSweepRPC, region, product, version, action, 
 	err := retry.Retry(timeout, func() *retry.RetryError {
 		_, err := rpc(product, version, action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -3978,7 +3980,7 @@ func networkExtraSweepers(region, vpcID string, rpc vpcSweepRPC, pause func(time
 			if detail["Ipv4GatewayId"] != id || detail["VpcId"] != vpcID {
 				return fmt.Errorf("IPv4 gateway %s detail ownership missing/changed", id)
 			}
-			return networkExtraDeleteWait(rpc, "Vpc", "2016-04-28", "DeleteIpv4Gateway", map[string]interface{}{"RegionId": region, "Ipv4GatewayId": id, "ClientToken": buildClientToken("DeleteIpv4Gateway")}, list, "Ipv4GatewayId", id, "VpcId", vpcID, pause, attempts)
+			return networkExtraDeleteWait(rpc, "Vpc", "2016-04-28", "DeleteIpv4Gateway", map[string]interface{}{"RegionId": region, "Ipv4GatewayId": id, "ClientToken": helper.BuildClientToken("DeleteIpv4Gateway")}, list, "Ipv4GatewayId", id, "VpcId", vpcID, pause, attempts)
 		})
 	})
 	add("alicloud_vpc_vswitch_cidr_reservation", func() error {
@@ -4098,7 +4100,7 @@ func networkExtraDeleteWait(rpc vpcSweepRPC, product, version, action string, re
 			accepted = true
 			break
 		}
-		if !(NeedRetry(err) || rdsErrorHasCode(err, "OperationConflict", "ServiceUnavailable", "SystemBusy", "LastTokenProcessing", "IncorrectStatus.Ipv4Gateway", "IncorrectStatus.Vpc", "IncorrectStatus", "VolumeStatusForbidOperation", "OperationDenied.InvalidState")) {
+		if !(helper.NeedRetry(err) || rdsErrorHasCode(err, "OperationConflict", "ServiceUnavailable", "SystemBusy", "LastTokenProcessing", "IncorrectStatus.Ipv4Gateway", "IncorrectStatus.Vpc", "IncorrectStatus", "VolumeStatusForbidOperation", "OperationDenied.InvalidState")) {
 			break
 		}
 		if attempt+1 < attempts {
@@ -4533,9 +4535,9 @@ func vpcRPCList(rpc vpcSweepRPC, product, version, action, path string, base map
 		request[key] = value
 	}
 	if tokens {
-		request["MaxResults"] = PageSizeLarge
+		request["MaxResults"] = helper.PageSizeLarge
 	} else {
-		request["PageSize"] = PageSizeLarge
+		request["PageSize"] = helper.PageSizeLarge
 		request["PageNumber"] = 1
 	}
 	seenTokens := map[string]bool{}
@@ -4570,7 +4572,7 @@ func vpcRPCList(rpc vpcSweepRPC, product, version, action, path string, base map
 			seenTokens[token] = true
 			request["NextToken"] = token
 		} else {
-			if len(rows) < PageSizeLarge {
+			if len(rows) < helper.PageSizeLarge {
 				break
 			}
 			request["PageNumber"] = request["PageNumber"].(int) + 1
@@ -4620,10 +4622,10 @@ func sweepVpcModernLoadBalancers(rpc vpcSweepRPC, region, vpcID, product, versio
 		}
 		if enabled {
 			action := "DisableDeletionProtection"
-			request := map[string]interface{}{"RegionId": region, "ResourceId": id, "ClientToken": buildClientToken(action)}
+			request := map[string]interface{}{"RegionId": region, "ResourceId": id, "ClientToken": helper.BuildClientToken(action)}
 			if product == "Nlb" {
 				action = "UpdateLoadBalancerProtection"
-				request = map[string]interface{}{"RegionId": region, "LoadBalancerId": id, "DeletionProtectionEnabled": false, "ClientToken": buildClientToken(action)}
+				request = map[string]interface{}{"RegionId": region, "LoadBalancerId": id, "DeletionProtectionEnabled": false, "ClientToken": helper.BuildClientToken(action)}
 			}
 			if _, err := rpc(product, version, action, nil, request, true); err != nil {
 				failures = append(failures, fmt.Sprintf("%s %s: %v", action, id, err))
@@ -4654,14 +4656,14 @@ func sweepVpcModernLoadBalancers(rpc vpcSweepRPC, region, vpcID, product, versio
 				continue
 			}
 		}
-		if err := deleteVpcScopedResource(rpc, region, product, version, "DeleteLoadBalancer", "LoadBalancerId", id, map[string]interface{}{"ClientToken": buildClientToken("DeleteLoadBalancer")}); err != nil {
+		if err := deleteVpcScopedResource(rpc, region, product, version, "DeleteLoadBalancer", "LoadBalancerId", id, map[string]interface{}{"ClientToken": helper.BuildClientToken("DeleteLoadBalancer")}); err != nil {
 			failures = append(failures, err.Error())
 			continue
 		}
 		err = retry.Retry(10*time.Minute, func() *retry.RetryError {
 			detail, err := rpc(product, version, "GetLoadBalancerAttribute", nil, map[string]interface{}{"RegionId": region, "LoadBalancerId": id}, true)
 			if err != nil {
-				if NotFoundError(err) || rdsErrorHasCode(err, "ResourceNotFound.LoadBalancer", "ResourceNotFound") {
+				if errs.NotFoundError(err) || rdsErrorHasCode(err, "ResourceNotFound.LoadBalancer", "ResourceNotFound") {
 					return nil
 				}
 				return retry.NonRetryableError(err)
@@ -4749,7 +4751,7 @@ func sweepVpcRouterInterfaces(rpc vpcSweepRPC, region, vpcID string) error {
 			continue
 		}
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-			_, err := rpc("Vpc", "2016-04-28", "DeleteRouterInterface", nil, map[string]interface{}{"RegionId": region, "RouterInterfaceId": id, "ClientToken": buildClientToken("DeleteRouterInterface")}, false)
+			_, err := rpc("Vpc", "2016-04-28", "DeleteRouterInterface", nil, map[string]interface{}{"RegionId": region, "RouterInterfaceId": id, "ClientToken": helper.BuildClientToken("DeleteRouterInterface")}, false)
 			if err != nil {
 				if retryableVpcRouterInterfaceDelete(err) {
 					time.Sleep(5 * time.Second)
@@ -4770,7 +4772,7 @@ func sweepVpcRouterInterfaces(rpc vpcSweepRPC, region, vpcID string) error {
 }
 
 func retryableVpcRouterInterfaceDelete(err error) bool {
-	return NeedRetry(err) || rdsErrorHasCode(err, "IncorrectStatus", "InvalidInstance.StatusError", "DependencyViolation.RouterInterfaceReferedByRouteEntry", "OperationConflict")
+	return helper.NeedRetry(err) || rdsErrorHasCode(err, "IncorrectStatus", "InvalidInstance.StatusError", "DependencyViolation.RouterInterfaceReferedByRouteEntry", "OperationConflict")
 }
 
 // The native API deactivates asynchronously. Re-read the exact interface and
@@ -4913,7 +4915,7 @@ func sweepVpcCenAttachments(rpc vpcSweepRPC, region, vpcID string, transit bool)
 				}
 				// Force is the native attachment's force_delete option. It applies only
 				// to this verified attachment, never to the shared CEN/transit router.
-				if err := deleteVpcScopedResource(rpc, region, "Cbn", "2017-09-12", "DeleteTransitRouterVpcAttachment", "TransitRouterAttachmentId", id, map[string]interface{}{"Force": true, "ClientToken": buildClientToken("DeleteTransitRouterVpcAttachment")}); err != nil {
+				if err := deleteVpcScopedResource(rpc, region, "Cbn", "2017-09-12", "DeleteTransitRouterVpcAttachment", "TransitRouterAttachmentId", id, map[string]interface{}{"Force": true, "ClientToken": helper.BuildClientToken("DeleteTransitRouterVpcAttachment")}); err != nil {
 					failures = append(failures, err.Error())
 				} else if err := waitVpcCenAttachmentGone(rpc, region, vpcID, cenID, id, true); err != nil {
 					failures = append(failures, err.Error())
@@ -5055,7 +5057,7 @@ func waitVpcACKInitial(api vpcACKAPI, region, vpcID, id string) (map[string]inte
 		}
 		detail, err := api.detail(id)
 		if err != nil {
-			if NotFoundError(err) || rdsErrorHasCode(err, "ErrClusterNotFound", "ClusterNotFound") {
+			if errs.NotFoundError(err) || rdsErrorHasCode(err, "ErrClusterNotFound", "ClusterNotFound") {
 				return nil, nil
 			}
 			return nil, fmt.Errorf("ACK %s initial wait read: %w", id, err)
@@ -5096,7 +5098,7 @@ func vpcACKSweeper(region, vpcID string, api vpcACKAPI) *resource.Sweeper {
 				return err
 			}
 			clusters = append(clusters, rows...)
-			if len(rows) < PageSizeLarge {
+			if len(rows) < helper.PageSizeLarge {
 				break
 			}
 		}
@@ -5135,7 +5137,7 @@ func vpcACKSweeper(region, vpcID string, api vpcACKAPI) *resource.Sweeper {
 				err := retry.Retry(5*time.Minute, func() *retry.RetryError {
 					current, err := api.detail(id)
 					if err != nil {
-						if NotFoundError(err) || rdsErrorHasCode(err, "ErrClusterNotFound", "ClusterNotFound") {
+						if errs.NotFoundError(err) || rdsErrorHasCode(err, "ErrClusterNotFound", "ClusterNotFound") {
 							return nil
 						}
 						return retry.NonRetryableError(err)
@@ -5171,7 +5173,7 @@ func vpcACKSweeper(region, vpcID string, api vpcACKAPI) *resource.Sweeper {
 			err = retry.Retry(20*time.Minute, func() *retry.RetryError {
 				current, err := api.detail(id)
 				if err != nil {
-					if NotFoundError(err) || rdsErrorHasCode(err, "ErrClusterNotFound", "ClusterNotFound") {
+					if errs.NotFoundError(err) || rdsErrorHasCode(err, "ErrClusterNotFound", "ClusterNotFound") {
 						return nil
 					}
 					return retry.NonRetryableError(err)
@@ -5216,7 +5218,7 @@ func nativeVpcACKAPI(client *connectivity.AliyunClient, region string) vpcACKAPI
 			if err != nil {
 				return nil, err
 			}
-			response, err := sdk.DescribeClustersV1((&roacs.DescribeClustersV1Request{}).SetRegionId(region).SetPageNumber(int64(page)).SetPageSize(int64(PageSizeLarge)))
+			response, err := sdk.DescribeClustersV1((&roacs.DescribeClustersV1Request{}).SetRegionId(region).SetPageNumber(int64(page)).SetPageSize(int64(helper.PageSizeLarge)))
 			if err != nil {
 				return nil, err
 			}
@@ -5418,7 +5420,7 @@ func newVpcCenInventory(region string, rpc vpcSweepRPC) func(string) vpcSweepRPC
 					candidates = append(candidates, candidate)
 				}
 			}
-			page, size := 1, PageSizeLarge
+			page, size := 1, helper.PageSizeLarge
 			if value, ok := body["PageNumber"].(int); ok {
 				page = value
 			}
@@ -6386,7 +6388,7 @@ func TestUnitVpcSweepNetworkACLRetryPolicy(t *testing.T) {
 		attempts              int
 	}{
 		{"raw-tea", "Vpc", "DescribeNetworkAcls", sdkThrottle, 6},
-		{"wrapped-tea", "Vpc", "DeleteNetworkAcl", &ComplexError{Cause: &ComplexError{Cause: sdkThrottle}}, 6},
+		{"wrapped-tea", "Vpc", "DeleteNetworkAcl", &errs.ComplexError{Cause: &errs.ComplexError{Cause: sdkThrottle}}, 6},
 		{"other-action", "Vpc", "DescribeVSwitches", sdkThrottle, 4},
 		{"other-product", "Other", "DescribeNetworkAcls", sdkThrottle, 4},
 		{"permission", "Vpc", "DeleteNetworkAcl", tea.NewSDKError(map[string]interface{}{"code": "Forbidden", "message": "Throttling.User in diagnostic text"}), 1},
@@ -7246,9 +7248,9 @@ func serviceVpcOwnerList(rpc vpcSweepRPC, product, version, action, path, region
 		request["RegionId"] = region
 	}
 	if tokenPaging {
-		request["MaxResults"] = PageSizeLarge
+		request["MaxResults"] = helper.PageSizeLarge
 	} else {
-		request["PageSize"], request["PageNumber"] = PageSizeLarge, 1
+		request["PageSize"], request["PageNumber"] = helper.PageSizeLarge, 1
 	}
 	var all []map[string]interface{}
 	seen := map[string]bool{}
@@ -7282,7 +7284,7 @@ func serviceVpcOwnerList(rpc vpcSweepRPC, product, version, action, path, region
 			}
 			seen[token], request["NextToken"] = true, token
 		} else {
-			if len(rows) < PageSizeLarge {
+			if len(rows) < helper.PageSizeLarge {
 				break
 			}
 			request["PageNumber"] = request["PageNumber"].(int) + 1
@@ -7345,7 +7347,7 @@ func serviceVpcOwnerWaitGone(list func() ([]map[string]interface{}, error), idKe
 func serviceVpcDataWorksList(rpc vpcSweepRPC, region, action, path, groupID string) ([]map[string]interface{}, error) {
 	var all []map[string]interface{}
 	for page := 1; page <= 10000; page++ {
-		request := map[string]interface{}{"RegionId": region, "PageNumber": page, "PageSize": PageSizeLarge}
+		request := map[string]interface{}{"RegionId": region, "PageNumber": page, "PageSize": helper.PageSizeLarge}
 		if groupID != "" {
 			request["ResourceGroupId"] = groupID
 		}
@@ -7358,7 +7360,7 @@ func serviceVpcDataWorksList(rpc vpcSweepRPC, region, action, path, groupID stri
 			return nil, err
 		}
 		all = append(all, rows...)
-		if len(rows) < PageSizeLarge {
+		if len(rows) < helper.PageSizeLarge {
 			return all, nil
 		}
 	}
@@ -8389,7 +8391,7 @@ func TestUnitVpcSweepServiceOwnersDataWorksUnknownVpcNeverDeletes(t *testing.T) 
 
 func TestUnitVpcSweepServiceOwnersRepeatedNumericPageRejected(t *testing.T) {
 	calls := 0
-	rows := make([]interface{}, PageSizeLarge)
+	rows := make([]interface{}, helper.PageSizeLarge)
 	for i := range rows {
 		rows[i] = map[string]interface{}{"InstanceId": fmt.Sprintf("instance-%d", i), "VpcId": "vpc-target"}
 	}

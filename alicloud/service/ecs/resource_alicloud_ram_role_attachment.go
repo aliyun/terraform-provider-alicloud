@@ -5,6 +5,10 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ram"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -38,7 +42,7 @@ func resourceInstanceRoleAttachmentCreate(d *schema.ResourceData, meta interface
 	client := meta.(*connectivity.AliyunClient)
 	ramService := ram.NewRamService(client)
 
-	instanceIds := convertListToJsonString(d.Get("instance_ids").(*schema.Set).List())
+	instanceIds := convert.ConvertListToJsonString(d.Get("instance_ids").(*schema.Set).List())
 
 	request := ecs.CreateAttachInstanceRamRoleRequest()
 	request.RegionId = client.RegionId
@@ -47,42 +51,42 @@ func resourceInstanceRoleAttachmentCreate(d *schema.ResourceData, meta interface
 
 	err := ramService.JudgeRolePolicyPrincipal(request.RamRoleName)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		raw, err := client.EcsSdkRpc(request, ecs.CreateAttachInstanceRamRoleResponse())
 		if err != nil {
-			if IsExpectedErrors(err, []string{"unexpected end of JSON input"}) || NeedRetry(err) {
-				return retry.RetryableError(WrapError(Error("Please trying again.")))
+			if errs.IsExpectedErrors(err, []string{"unexpected end of JSON input"}) || helper.NeedRetry(err) {
+				return retry.RetryableError(errs.WrapError(errs.Error("Please trying again.")))
 			}
-			return retry.NonRetryableError(WrapErrorf(err, DefaultErrorMsg, "ram_role_attachment", request.GetActionName(), AlibabaCloudSdkGoERROR))
+			return retry.NonRetryableError(errs.WrapErrorf(err, errs.DefaultErrorMsg, "ram_role_attachment", request.GetActionName(), errs.AlibabaCloudSdkGoERROR))
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		return nil
 	})
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "ram_role_attachment", request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "ram_role_attachment", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 	d.SetId(d.Get("role_name").(string) + COLON_SEPARATED + instanceIds)
 	return resourceInstanceRoleAttachmentRead(d, meta)
 }
 
 func resourceInstanceRoleAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	roleName := parts[0]
 	client := meta.(*connectivity.AliyunClient)
 	ramService := ram.NewRamService(client)
 	object, err := ramService.DescribeRamRoleAttachment(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	instRoleSets := object.InstanceRamRoleSets.InstanceRamRoleSet
 	var instIds []string
@@ -100,9 +104,9 @@ func resourceInstanceRoleAttachmentRead(d *schema.ResourceData, meta interface{}
 func resourceInstanceRoleAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	ramService := ram.NewRamService(client)
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	roleName := parts[0]
 	instanceIds := parts[1]
@@ -115,16 +119,16 @@ func resourceInstanceRoleAttachmentDelete(d *schema.ResourceData, meta interface
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		raw, err := client.EcsSdkRpc(request, ecs.CreateDetachInstanceRamRoleResponse())
 		if err != nil {
-			if IsExpectedErrors(err, []string{"unexpected end of JSON input"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"unexpected end of JSON input"}) || helper.NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
-			return retry.NonRetryableError(WrapErrorf(err, DefaultTimeoutMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR))
+			return retry.NonRetryableError(errs.WrapErrorf(err, errs.DefaultTimeoutMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR))
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		return nil
 	})
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
-	return WrapError(ramService.WaitForRamRoleAttachment(d.Id(), ram.Deleted, DefaultTimeout))
+	return errs.WrapError(ramService.WaitForRamRoleAttachment(d.Id(), ram.Deleted, DefaultTimeout))
 }

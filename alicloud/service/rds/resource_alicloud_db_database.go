@@ -9,6 +9,9 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -121,7 +124,7 @@ func resourceAliCloudRdsDatabaseCreate(d *schema.ResourceData, meta interface{})
 	} else if v, ok := d.GetOk("name"); ok {
 		request["DBName"] = v
 	} else {
-		return WrapError(Error(`[ERROR] Argument "name" or "data_base_name" must be set one!`))
+		return errs.WrapError(errs.Error(`[ERROR] Argument "name" or "data_base_name" must be set one!`))
 	}
 	request["RegionId"] = client.RegionId
 
@@ -141,11 +144,11 @@ func resourceAliCloudRdsDatabaseCreate(d *schema.ResourceData, meta interface{})
 		request["AccountPrivilege"] = v
 	}
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"OperationDenied.OutofUsage", "OperationDenied.DBInstanceStatus", "OperationDenied.DBClusterStatus", "OperationDenied.DBStatus", "InternalError"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"OperationDenied.OutofUsage", "OperationDenied.DBInstanceStatus", "OperationDenied.DBClusterStatus", "OperationDenied.DBStatus", "InternalError"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -153,10 +156,10 @@ func resourceAliCloudRdsDatabaseCreate(d *schema.ResourceData, meta interface{})
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_db_database", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_db_database", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprintf("%v:%v", request["DBInstanceId"], request["DBName"]))
@@ -170,12 +173,12 @@ func resourceAliCloudRdsDatabaseRead(d *schema.ResourceData, meta interface{}) e
 
 	objectRaw, err := rdsServiceV2.DescribeRdsDatabase(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_db_database DescribeRdsDatabase Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("description", objectRaw["DBDescription"])
@@ -217,11 +220,11 @@ func resourceAliCloudRdsDatabaseUpdate(d *schema.ResourceData, meta interface{})
 	}
 
 	if update {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, query, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -229,9 +232,9 @@ func resourceAliCloudRdsDatabaseUpdate(d *schema.ResourceData, meta interface{})
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
@@ -242,9 +245,9 @@ func resourceAliCloudRdsDatabaseDelete(d *schema.ResourceData, meta interface{})
 
 	client := meta.(*connectivity.AliyunClient)
 	rdsService := RdsService{client}
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	action := "DeleteDatabase"
 	request := map[string]interface{}{
@@ -259,7 +262,7 @@ func resourceAliCloudRdsDatabaseDelete(d *schema.ResourceData, meta interface{})
 	err = retry.Retry(time.Until(deadline), func() *retry.RetryError {
 		instance, parentErr := rdsService.describeRdsParentInstance(parts[0], 0)
 		if parentErr != nil {
-			if NotFoundError(parentErr) {
+			if errs.NotFoundError(parentErr) {
 				return nil
 			}
 			if isRdsRetryableQueryError(parentErr) {
@@ -273,16 +276,16 @@ func resourceAliCloudRdsDatabaseDelete(d *schema.ResourceData, meta interface{})
 		}
 		response, deleteErr := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if deleteErr == nil {
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			deleted = true
 			return nil
 		}
-		if NotFoundError(deleteErr) || rdsErrorHasCode(deleteErr, "InvalidDBInstanceId.NotFound", "InvalidDBInstanceName.NotFound", "InvalidDBName.NotFound") {
+		if errs.NotFoundError(deleteErr) || rdsErrorHasCode(deleteErr, "InvalidDBInstanceId.NotFound", "InvalidDBInstanceName.NotFound", "InvalidDBName.NotFound") {
 			return nil
 		}
-		if IsExpectedErrors(deleteErr, []string{"OperationDenied.DBInstanceStatus", "OperationDenied.ReadDBInstanceStatus", "IncorrectDBInstanceState"}) {
+		if errs.IsExpectedErrors(deleteErr, []string{"OperationDenied.DBInstanceStatus", "OperationDenied.ReadDBInstanceStatus", "IncorrectDBInstanceState"}) {
 			confirmed := rdsService.confirmRdsChildError(parts[0], deleteErr)
-			if NotFoundError(confirmed) {
+			if errs.NotFoundError(confirmed) {
 				return nil
 			}
 			if confirmed != deleteErr && !isRdsRetryableQueryError(confirmed) {
@@ -290,19 +293,19 @@ func resourceAliCloudRdsDatabaseDelete(d *schema.ResourceData, meta interface{})
 			}
 			return retry.RetryableError(confirmed)
 		}
-		if NeedRetry(deleteErr) {
+		if helper.NeedRetry(deleteErr) {
 			return retry.RetryableError(deleteErr)
 		}
-		return retry.NonRetryableError(WrapErrorf(deleteErr, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR))
+		return retry.NonRetryableError(errs.WrapErrorf(deleteErr, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR))
 	})
 	if err != nil {
 		if !time.Now().Before(deadline) {
-			return WrapErrorf(err, "timeout deleting RDS database %s", d.Id())
+			return errs.WrapErrorf(err, "timeout deleting RDS database %s", d.Id())
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if !deleted {
 		return nil
 	}
-	return WrapError(rdsService.waitForDBDatabaseUntil(d.Id(), Deleted, deadline))
+	return errs.WrapError(rdsService.waitForDBDatabaseUntil(d.Id(), Deleted, deadline))
 }

@@ -19,6 +19,10 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
 	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 )
 
@@ -56,19 +60,19 @@ func (s *VpcService) DescribeVSwitch(id string) (v vpc.DescribeVSwitchAttributes
 	request.RegionId = s.client.RegionId
 	request.VSwitchId = id
 
-	invoker := NewInvoker()
+	invoker := helper.NewInvoker()
 	err = invoker.Run(func() error {
 		raw, err := s.client.VpcSdkRpc(request, vpc.CreateDescribeVSwitchAttributesResponse())
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InvalidVswitchID.NotFound"}) {
-				return WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+			if errs.IsExpectedErrors(err, []string{"InvalidVswitchID.NotFound"}) {
+				return errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 			}
-			return WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ := raw.(*vpc.DescribeVSwitchAttributesResponse)
 		if response.VSwitchId != id {
-			return WrapErrorf(NotFoundErr("vswitch", id), NotFoundMsg, ProviderERROR)
+			return errs.WrapErrorf(errs.NotFoundErr("vswitch", id), errs.NotFoundMsg, errs.ProviderERROR)
 		}
 		v = *response
 		return nil
@@ -86,14 +90,14 @@ func (s *VpcService) DescribeVSwitchWithTeadsl(id string) (object map[string]int
 
 	response, err := client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidVswitchID.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidVswitchID.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if v, ok := response["VSwitchId"].(string); ok && v != id {
-		return nil, WrapErrorf(NotFoundErr("vswitch", id), NotFoundMsg, ProviderERROR)
+		return nil, errs.WrapErrorf(errs.NotFoundErr("vswitch", id), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 	return response, nil
 }
@@ -113,9 +117,9 @@ func NewRamService(client *connectivity.AliyunClient) *RamService {
 
 func (s *RamService) DescribeRamRoleAttachment(id string) (*ecs.DescribeInstanceRamRoleResponse, error) {
 	response := &ecs.DescribeInstanceRamRoleResponse{}
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		return response, WrapError(err)
+		return response, errs.WrapError(err)
 	}
 	request := ecs.CreateDescribeInstanceRamRoleRequest()
 	request.RegionId = s.client.RegionId
@@ -124,20 +128,20 @@ func (s *RamService) DescribeRamRoleAttachment(id string) (*ecs.DescribeInstance
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		raw, err = s.client.EcsSdkRpc(request, ecs.CreateDescribeInstanceRamRoleResponse())
 		if err != nil {
-			if IsExpectedErrors(err, []string{"unexpected end of JSON input"}) {
-				return retry.RetryableError(WrapError(err))
+			if errs.IsExpectedErrors(err, []string{"unexpected end of JSON input"}) {
+				return retry.RetryableError(errs.WrapError(err))
 			}
 			return retry.NonRetryableError(err)
 		}
 		return nil
 	})
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidRamRole.NotFound"}) {
-			return response, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidRamRole.NotFound"}) {
+			return response, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return response, WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return response, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 	response = raw.(*ecs.DescribeInstanceRamRoleResponse)
 	instRoleSets := response.InstanceRamRoleSets.InstanceRamRoleSet
@@ -155,7 +159,7 @@ func (s *RamService) DescribeRamRoleAttachment(id string) (*ecs.DescribeInstance
 			return response, nil
 		}
 	}
-	return response, WrapErrorf(err, NotFoundMsg, ProviderERROR)
+	return response, errs.WrapErrorf(err, errs.NotFoundMsg, errs.ProviderERROR)
 }
 
 func (s *RamService) WaitForRamRoleAttachment(id string, status Status, timeout int) error {
@@ -163,19 +167,19 @@ func (s *RamService) WaitForRamRoleAttachment(id string, status Status, timeout 
 	for {
 		object, err := s.DescribeRamRoleAttachment(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				if status == Deleted {
 					return nil
 				}
 			} else {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 		if status != Deleted {
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, strconv.Itoa(object.TotalCount), status, ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, strconv.Itoa(object.TotalCount), status, errs.ProviderERROR)
 		}
 	}
 }
@@ -188,13 +192,13 @@ func (s *RamService) JudgeRolePolicyPrincipal(roleName string) error {
 		return ramClient.GetRole(request)
 	})
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, roleName, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, roleName, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	resp, _ := raw.(*ram.GetRoleResponse)
 	policy, err := s.ParseRolePolicyDocument(resp.Role.AssumeRolePolicyDocument)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	for _, v := range policy.Statement {
 		for _, val := range v.Principal.Service {
@@ -203,14 +207,14 @@ func (s *RamService) JudgeRolePolicyPrincipal(roleName string) error {
 			}
 		}
 	}
-	return WrapError(fmt.Errorf("Role policy services must contains 'ecs.aliyuncs.com', Now is \n%v.", resp.Role.AssumeRolePolicyDocument))
+	return errs.WrapError(fmt.Errorf("Role policy services must contains 'ecs.aliyuncs.com', Now is \n%v.", resp.Role.AssumeRolePolicyDocument))
 }
 
 func (s *RamService) ParseRolePolicyDocument(policyDocument string) (RolePolicy, error) {
 	var policy RolePolicy
 	err := json.Unmarshal([]byte(policyDocument), &policy)
 	if err != nil {
-		return RolePolicy{}, WrapError(err)
+		return RolePolicy{}, errs.WrapError(err)
 	}
 	return policy, nil
 }
@@ -224,16 +228,16 @@ func (s *OssService) WaitForOssBucketObject(bucket *oss.Bucket, id string, statu
 	for {
 		exist, err := bucket.IsObjectExist(id)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, id, "IsObjectExist", AliyunOssGoSdk)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, id, "IsObjectExist", errs.AliyunOssGoSdk)
 		}
-		addDebug("IsObjectExist", exist)
+		logs.AddDebug("IsObjectExist", exist)
 
 		if !exist {
 			return nil
 		}
 
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, strconv.FormatBool(exist), status, ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, strconv.FormatBool(exist), status, errs.ProviderERROR)
 		}
 	}
 }
@@ -245,7 +249,7 @@ type KmsService struct {
 func (s *KmsService) Decrypt(ciphertextBlob string, encryptionContext map[string]interface{}) (plaintext string, err error) {
 	context, err := json.Marshal(encryptionContext)
 	if err != nil {
-		return plaintext, WrapError(err)
+		return plaintext, errs.WrapError(err)
 	}
 
 	var response map[string]interface{}
@@ -256,11 +260,11 @@ func (s *KmsService) Decrypt(ciphertextBlob string, encryptionContext map[string
 		"CiphertextBlob":    ciphertextBlob,
 		"EncryptionContext": string(context[:]),
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Kms", "2016-01-20", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -268,13 +272,13 @@ func (s *KmsService) Decrypt(ciphertextBlob string, encryptionContext map[string
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return plaintext, WrapErrorf(err, DefaultErrorMsg, context, action, AlibabaCloudSdkGoERROR)
+		return plaintext, errs.WrapErrorf(err, errs.DefaultErrorMsg, context, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.Plaintext", response)
 	if err != nil {
-		return plaintext, WrapErrorf(err, FailedGetAttributeMsg, context, "$.Plaintext", response)
+		return plaintext, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, context, "$.Plaintext", response)
 	}
 
 	return fmt.Sprint(v), err
@@ -327,15 +331,15 @@ func (s *BssOpenApiService) GetInstanceTypePrice(productCode, productType, payme
 
 			request["ModuleList"] = &tmp
 		}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, nil, request, true, endpoint)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
-				if !client.IsInternationalAccount() && IsExpectedErrors(err, []string{"NotApplicable"}) {
+				if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 					endpoint = connectivity.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
@@ -343,22 +347,22 @@ func (s *BssOpenApiService) GetInstanceTypePrice(productCode, productType, payme
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return object, WrapError(err)
+			return object, errs.WrapError(err)
 		}
 
 		v, err := jsonpath.Get("$.Data.ModuleDetails.ModuleDetail", response)
 		if err != nil {
-			return object, WrapError(err)
+			return object, errs.WrapError(err)
 		}
 
 		for _, originalCosts := range v.([]interface{}) {
 			originalCostArg := originalCosts.(map[string]interface{})
 
 			if originalCost, ok := originalCostArg["OriginalCost"]; ok {
-				priceListItem, err := formatFloat64(originalCost)
+				priceListItem, err := convert.FormatFloat64(originalCost)
 				if err != nil {
 					return nil, err
 				}
@@ -400,29 +404,29 @@ func (s *EbsService) DescribeEbsDedicatedBlockStorageCluster(id string) (object 
 
 	var response map[string]interface{}
 	action := "DescribeDedicatedBlockStorageClusters"
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		resp, err := client.RpcPost("ebs", "2021-07-30", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
 		response = resp
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.DedicatedBlockStorageClusters", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.DedicatedBlockStorageClusters", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.DedicatedBlockStorageClusters", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("EBS", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("EBS", id), errs.NotFoundWithResponse, response)
 	}
 	return v.([]interface{})[0].(map[string]interface{}), nil
 }

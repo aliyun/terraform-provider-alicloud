@@ -14,6 +14,8 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -3943,7 +3945,7 @@ func TestAccAliCloudInstanceNetworkEncryption(t *testing.T) {
 						"EnableNetworkEncryption": true,
 					}
 					response, err := client.RpcPost("Ecs", "2014-05-26", "ModifyInstanceAttribute", nil, request, false)
-					addDebug("ModifyInstanceAttribute", response, request)
+					logs.AddDebug("ModifyInstanceAttribute", response, request)
 					mutationErr = err
 				},
 				Config: testAccConfig(map[string]interface{}{
@@ -5269,15 +5271,15 @@ func selectInstancePrivatePool(pools []map[string]interface{}, zones []ecs.Avail
 		}
 		// The fixture uses the first allocation of the selected pool.
 		allocation, _ := allocations[0].(map[string]interface{})
-		totalAmountVal, err := formatInt(allocation["TotalAmount"])
+		totalAmountVal, err := convert.FormatInt(allocation["TotalAmount"])
 		if err != nil {
 			return "", err
 		}
-		usedAmountVal, err := formatInt(allocation["UsedAmount"])
+		usedAmountVal, err := convert.FormatInt(allocation["UsedAmount"])
 		if err != nil {
 			return "", err
 		}
-		lockedAmountVal, err := formatInt(allocation["LockedAmount"])
+		lockedAmountVal, err := convert.FormatInt(allocation["LockedAmount"])
 		if err != nil {
 			return "", err
 		}
