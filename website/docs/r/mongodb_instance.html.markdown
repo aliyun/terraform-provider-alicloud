@@ -30,6 +30,14 @@ You can see detail product introduction [MongoDB documentation](https://www.alib
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "terraform-example"
 }
@@ -133,6 +141,9 @@ The following arguments are supported:
 * `restore_time` - (Optional, String, Available since v1.271.0) The point in time to which you want to restore the instance. You can specify any point in time within the last seven days. The time must be in the yyyy-MM-ddTHH:mm:ssZ format and in UTC.
 
   -> **NOTE:** You must specify `src_db_instance_id` and `restore_time` only when you clone an instance based on a point in time.
+* `backup_id` - (Optional, ForceNew, String, Available since v2.7.0) The ID of the backup set. You can call the [DescribeBackups](https://www.alibabacloud.com/help/en/mongodb/api-dds-2015-12-01-describebackups) operation or the `alicloud_mongodb_backups` data source to query the backup set ID.
+
+  -> **NOTE:** `backup_id` must be used together with `src_db_instance_id` and can't be set together with `restore_time`; the instance is then restored from the backup set instead of a point in time. Changing `backup_id` forces a new instance, and an imported instance does not carry this argument because it isn't read back from the API.
 * `backup_time` - (Optional, Computed, String, Available since v1.42.0) MongoDB instance backup time. It is required when `backup_period` was existed. In the format of HH:mmZ- HH:mmZ. Time setting interval is one hour. If not set, the system will return a default, like "23:00Z-24:00Z".
 * `backup_period` - (Optional, Computed, Set, Available since v1.42.0) MongoDB Instance backup period. It is required when `backup_time` was existed. Valid values: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`. Default to `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`.
 * `backup_retention_period` - (Optional, Computed, Int, Available since v1.213.1) The retention period of full backups.
