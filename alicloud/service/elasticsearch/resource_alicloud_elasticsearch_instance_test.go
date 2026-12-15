@@ -637,7 +637,10 @@ func TestAccAliCloudElasticsearchInstance_version(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheck(t)
+			// Pin the scenario to a region whose inventory of the legacy data node spec
+			// is verified to be available for the test account, as the multizone case
+			// does; the default cn-beijing zones reject the spec at order time.
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -808,7 +811,10 @@ func TestAccAliCloudElasticsearchInstance_encrypt_disk(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheck(t)
+			// Pin the scenario to a region whose inventory of the legacy data node spec
+			// is verified to be available for the test account, as the multizone case
+			// does; the default cn-beijing zones reject the spec at order time.
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -863,7 +869,10 @@ func TestAccAliCloudElasticsearchInstance_prepaid_autorenew(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheck(t)
+			// Pin the scenario to a region whose inventory of the legacy data node spec
+			// is verified to be available for the test account, as the multizone case
+			// does; the default cn-beijing zones reject the spec at order time.
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -993,7 +1002,10 @@ func TestAccAliCloudElasticsearchInstance_network(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheck(t)
+			// Pin the scenario to a region whose inventory of the legacy data node spec
+			// is verified to be available for the test account, as the multizone case
+			// does; the default cn-beijing zones reject the spec at order time.
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
