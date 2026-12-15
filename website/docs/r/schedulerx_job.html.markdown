@@ -148,7 +148,7 @@ The following arguments are supported:
 * `max_concurrency` - (Optional, String) The maximum number of instances running at the same time. The default value is 1, that is, the last trigger is not completed, and the next trigger will not be performed even at the running time.
 * `namespace` - (Required, ForceNew, String) Namespace, which is obtained on the `Namespace` page of the console.
 * `namespace_source` - (Optional, String) Special third parties are required.
-* `parameters` - (Optional, String) User-defined parameters, which can be obtained at runtime.
+* `parameters` - (Optional, String) User-defined parameters, which can be obtained at runtime. For HTTP jobs, pass parameters in query string format, for example `key1=value1&key2=value2`.
 * `status` - (Optional, Computed, String) Task status. The values are as follows:
   - `Enable`: Enabled and can be triggered normally.
   - `Disable`: Disabled and will not be triggered.

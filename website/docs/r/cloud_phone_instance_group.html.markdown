@@ -95,7 +95,7 @@ The following arguments are supported:
 
   -> **NOTE:** - The instance group name must be no more than 30 characters in length. Start with an uppercase/lowercase letter or Chinese. It cannot start with http:// or https://. Only Chinese, English, numbers, half-width colons (:), underscores (_), periods (.), or hyphens (-) are supported.
 
-* `instance_group_spec` - (Required, ForceNew, String) Instance group specifications.
+* `instance_group_spec` - (Required, ForceNew, String) The specification of the instance group. Available specifications are published by the `DescribeSpec` API; for example `acp.basic.small`.
 * `number_of_instances` - (Optional, ForceNew, Int) The number of instances in the instance group. The maximum value is 100.
 * `office_site_id` - (Optional, String) The network ID.
   - Create a shared network instance: Network ID is optional. Enter the network ID whose type is **Shared Network** on the [cloud mobile phone console> Network](https://wya.wuying.aliyun.com/network) page. If the console does not have a shared network, you can fill it in. A shared network is automatically created when the instance group is created.

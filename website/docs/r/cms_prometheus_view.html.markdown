@@ -69,7 +69,9 @@ resource "alicloud_cms_prometheus_view" "default" {
 
 The following arguments are supported:
 
-* `auth_free_read_policy` - (Optional, String) Read password-free address whitelist policy.
+* `auth_free_read_policy` - (Optional, String) Read password-free address whitelist policy, as a JSON string. For example: `{"SourceIp":["192.168.1.0/24","172.168.2.22"],"SourceVpc":["vpc-xx1","vpc-xx2"]}`. The API currently marks this parameter as deprecated.
+  - `SourceIp`: A list of IP addresses or CIDR blocks allowed for password-free read access.
+  - `SourceVpc`: A list of VPC IDs allowed for password-free read access.
 * `enable_auth_free_read` - (Optional, Bool) Specifies whether to enable password-free read access. Valid values: `true`, `false`.
 * `prometheus_instances` - (Required, Set) The list of Prometheus instances. See [`prometheus_instances`](#prometheus_instances) below.
 * `prometheus_view_name` - (Required, String) The name of the Prometheus view.

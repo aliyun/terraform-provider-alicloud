@@ -70,20 +70,14 @@ The following arguments are supported:
   * `normalized`: Positive Security Model.
 * `domain` - (Required, ForceNew, String) The domain name that is added to WAF.
 * `instance_id` - (Required, ForceNew, String) The ID of the WAF instance.
-* `mode` - (Required, Int) The protection mode of the specified protection module. Supported values depend on `defense_type`:
+* `mode` - (Required, Int) The protection mode of the specified protection module. Supported values:
   - `waf`: `0` is block mode; `1` is warn mode.
   - `dld`: `0` is warn mode; `1` is block mode.
   - `ac_cc`: `0` is prevention mode; `1` is protection-emergency mode.
   - `antifraud`: `0` is warn mode; `1` is block mode; `2` is strict interception mode.
   - `normalized`: `0` is warn mode; `1` is block mode.
 
-  * The `defense_type` is `waf`. `0`: block mode. `1`: warn mode.
-  * The `defense_type` is `dld`. `0`: warn mode. `1`: block mode.
-  * The `defense_type` is `ac_cc`. `0`: prevention mode. `1`: protection-emergency mode.
-  * The `defense_type` is `antifraud`. `0`: warn mode. `1`: block mode. `2`: strict interception mode.
-  * The `defense_type` is `normalized`. `0`: warn mode. `1`: block mode.
-
-  -> **NOTE:** The value of the Mode parameter varies based on the value of the `defense_type` parameter.
+  -> **NOTE:** The value of the `mode` parameter varies based on the value of the `defense_type` parameter.
 * `status` - (Optional, Int) The status of the resource. Valid values: `0`, `1`.
   * `0`: disables the protection module.
   * `1`: enables the protection module.

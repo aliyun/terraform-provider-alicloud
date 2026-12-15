@@ -56,8 +56,12 @@ resource "alicloud_cms_prometheus_instance" "default" {
 The following arguments are supported:
 
 * `archive_duration` - (Optional, Int) The number of days that data is automatically archived after the storage duration expires. Valid values: `60` to `3650`.
-* `auth_free_read_policy` - (Optional, String) The policy for password-free read access.
-* `auth_free_write_policy` - (Optional, String) The policy for password-free write access.
+* `auth_free_read_policy` - (Optional, String) The policy for password-free read access, as a JSON string. For example: `{"SourceIp":["192.168.1.0/24","172.168.2.22"],"SourceVpc":["vpc-xx1","vpc-xx2"]}`.
+  - `SourceIp`: A list of IP addresses or CIDR blocks allowed for password-free read access.
+  - `SourceVpc`: A list of VPC IDs allowed for password-free read access.
+* `auth_free_write_policy` - (Optional, String) The policy for password-free write access, as a JSON string. For example: `{"SourceIp":["192.168.1.0/24","172.168.2.22"],"SourceVpc":["vpc-xx1","vpc-xx2"]}`.
+  - `SourceIp`: A list of IP addresses or CIDR blocks allowed for password-free write access.
+  - `SourceVpc`: A list of VPC IDs allowed for password-free write access.
 * `enable_auth_free_read` - (Optional, Bool) Specifies whether to enable password-free read access. Valid values: `true`, `false`.
 * `enable_auth_free_write` - (Optional, Bool) Specifies whether to enable password-free write access. Valid values: `true`, `false`.
 * `prometheus_instance_name` - (Required, String) The name of the instance.

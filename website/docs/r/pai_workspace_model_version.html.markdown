@@ -127,7 +127,7 @@ The following arguments are supported:
 * `labels` - (Optional, List) List of model version labels. See [`labels`](#labels) below.
 * `metrics` - (Optional, Map) The metrics for the model. The serialized length is limited to 8192.
 * `model_id` - (Required, ForceNew, String) The model ID.
-* `options` - (Optional, String) The extended field. This is a JSON string.
+* `options` - (Optional, String) The extended field, as a free-form JSON object string without fixed keys defined by the API, for example `{"test":"options"}`. The value is passed through to the API, and the `options` attribute is populated from the API response.
 * `source_id` - (Optional, String) The source ID.
 * `source_type` - (Optional, Computed, String) The type of the model source. Valid values:
   - Custom: Custom.

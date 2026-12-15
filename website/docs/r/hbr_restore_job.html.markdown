@@ -109,9 +109,13 @@ The following arguments are supported:
   -> **NOTE:** : Currently, there is a one-to-one correspondence between the data source type with the recovery destination type.
 * `snapshot_id` - (Required, ForceNew, String) The ID of Snapshot.
 * `snapshot_hash` - (Required, ForceNew, String) The hashcode of Snapshot.
-* `options` - (Optional, ForceNew, String) Recovery options.
+* `options` - (Optional, ForceNew, String) Recovery options, as a JSON string. For example: `{"includes":[],"excludes":[],"conflictPolicy":"OVERWRITE_EXISTING"}`.
+  - `includes`: The paths to restore.
+  - `excludes`: The paths that do not need to be restored.
+  - `conflictPolicy`: The policy for handling existing files at the destination, for example `OVERWRITE_EXISTING`.
+  - `UI_TargetTime`: The target time in milliseconds when you restore an `OTS_TABLE` snapshot and the real target time is the `rangeEnd` time of the snapshot, for example `{"UI_TargetTime":1650032529018}`.
 
-  -> **NOTE:** Required while source_type equals `OSS` or `NAS`, invalid while source_type equals `ECS_FILE`. It's a json string with format:`"{"includes":[],"excludes":[]}",`. Recovery options. When restores OTS_TABLE and real target time is the rangEnd time of the snapshot, it should be a string with format: `{"UI_TargetTime":1650032529018}`.
+  -> **NOTE:** Required while `source_type` equals `OSS` or `NAS`, invalid while `source_type` equals `ECS_FILE`.
 * `exclude` - (Optional, String) The exclude path.
 
   -> **NOTE:** Invalid while source_type equals `OSS` or `NAS`. It's a json string with format:`["/excludePath]`, up to 255 characters. **WARNING:** If this value filled in incorrectly, the task may not start correctly, so please check the parameters before executing the plan.
