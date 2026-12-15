@@ -139,6 +139,7 @@ The following arguments are supported:
 * `description` - (Required, String) The description of the api. Defaults to `null`.
 * `auth_type` - (Required, String) The authorization Type including APP and ANONYMOUS. Defaults to `null`.
 * `app_code_auth_type` - (Optional, Computed, String, Available since v1.292.0) The App Code authentication type, only valid when `auth_type` is `APP`. Valid values: `DISABLE`, `HEADER` and `HEADER_QUERY`. If not set, the default value `DEFAULT` is used.
+* `disable_internet` - (Optional, Bool, Available since v2.8.0) Specifies whether to disable internet access to the API. If set to `true`, the API can only be called through the internal network. If set to `false`, the API can be called from both the internet and the internal network.
 * `request_config` - (Required, List) The `request_config` block defines how users can send requests to your API. See [`request_config`](#request_config) below.
 * `service_type` - (Required, String) The type of backend service. Valid values: `MOCK`, `HTTP-VPC`, `FunctionCompute`, `HTTP`.
 * `http_service_config` - (Optional, List) `http_service_config` defines the config when `service_type` selected `HTTP`. See [`http_service_config`](#http_service_config) below.
