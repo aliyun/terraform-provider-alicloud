@@ -267,7 +267,10 @@ func testSweepPolarDBClusters(region string) error {
 func TestAccAliCloudPolarDBCluster_Update(t *testing.T) {
 	var v *sdkpolardb.DescribeDBClusterAttributeResponse
 	var ips []map[string]interface{}
-	name := "tf-testAccPolarDBClusterUpdate"
+	// Randomize the name per run: the TDE dependence derives the RAM role
+	// name from it ("<name>-ram-role") and a deterministic name collides with
+	// leftover roles from earlier failed runs (CreateRole 409 EntityAlreadyExists.Role).
+	name := tfacctest.RandomWithPrefix("tf-testAccPolarDBClusterUpdate")
 	resourceId := "alicloud_polardb_cluster.default"
 	var basicMap = map[string]string{
 		"description":       CHECKSET,
@@ -354,10 +357,16 @@ func TestAccAliCloudPolarDBCluster_Update(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"tde_status":                "Enabled",
-					"encrypt_new_tables":        "ON",
-					"encryption_key":            "${alicloud_kms_key.default.id}",
-					"role_arn":                  "acs:ram::${data.alicloud_account.current.id}:role/aliyunrdsinstanceencryptiondefaultrole",
+					"tde_status":         "Enabled",
+					"encrypt_new_tables": "ON",
+					"encryption_key":     "${alicloud_kms_key.default.id}",
+					// Reference the RAM role created by this test's dependence
+					// config (alicloud_ram_role.default, granted
+					// AliyunRDSInstanceEncryptionRolePolicy by the policy
+					// attachment) instead of the shared fixed-name role
+					// aliyunrdsinstanceencryptiondefaultrole, which was
+					// manually created out-of-band and has been cleaned up.
+					"role_arn":                  "${alicloud_ram_role.default.arn}",
 					"enable_automatic_rotation": true,
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -366,8 +375,15 @@ func TestAccAliCloudPolarDBCluster_Update(t *testing.T) {
 						"encrypt_new_tables": "ON",
 						"encryption_key":     CHECKSET,
 						"role_arn":           CHECKSET,
-						"automatic_rotation": CHECKSET,
-						"rotation_interval":  CHECKSET,
+						// This step's cluster is MySQL (see step 1), and per the
+						// polardb_cluster docs note automatic key rotation is only
+						// supported on PostgreSQL/Oracle clusters: on MySQL
+						// DescribeDBClusterTDE never reports automatic_rotation or
+						// rotation_interval, so asserting them here is a documented
+						// product false negative (verified in provider run 45721).
+						// Rotation is asserted by the dedicated
+						// TDEAutomaticRotationIncremental/Oracle cases on engines
+						// that support it.
 					}),
 				),
 			},
@@ -384,7 +400,14 @@ func TestAccAliCloudPolarDBCluster_Update(t *testing.T) {
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"db_node_count": "2",
-					"db_node_class": "polar.pg.x4.medium",
+					// Keep the class equal to step 1's polar.mysql.x4.large. a388f46c752
+					// incidentally flipped this value to the PostgreSQL spec
+					// polar.pg.x4.medium, which turned this MySQL cluster's update into
+					// a real class change and ModifyDBNodeClass then fails with
+					// InvalidDBInstanceClass.NotFound (provider run 45795, request
+					// 01A23A90-909F-5C8A-ACCB-D7B7DF3FE6ED). With the class unchanged
+					// this step matches the upstream-known-green configuration.
+					"db_node_class": "polar.mysql.x4.large",
 					"sub_category":  "Exclusive",
 					"modify_type":   "Upgrade",
 				}),
@@ -650,7 +673,10 @@ func TestAccAliCloudPolarDBCluster_TDEAutomaticRotationIncremental(t *testing.T)
 				Config: testAccConfig(map[string]interface{}{
 					"tde_status":     "Enabled",
 					"encryption_key": "${alicloud_kms_key.default.id}",
-					"role_arn":       "acs:ram::${data.alicloud_account.current.id}:role/aliyunrdsinstanceencryptiondefaultrole",
+					// Dynamically reference the RAM role created by this test's
+					// dependence config rather than the removed shared
+					// fixed-name role aliyunrdsinstanceencryptiondefaultrole.
+					"role_arn": "${alicloud_ram_role.default.arn}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -767,7 +793,10 @@ func TestAccAliCloudPolarDBCluster_TDEAutomaticRotationOracle(t *testing.T) {
 				Config: testAccConfig(map[string]interface{}{
 					"tde_status":     "Enabled",
 					"encryption_key": "${alicloud_kms_key.default.id}",
-					"role_arn":       "acs:ram::${data.alicloud_account.current.id}:role/aliyunrdsinstanceencryptiondefaultrole",
+					// Dynamically reference the RAM role created by this test's
+					// dependence config rather than the removed shared
+					// fixed-name role aliyunrdsinstanceencryptiondefaultrole.
+					"role_arn": "${alicloud_ram_role.default.arn}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -2961,11 +2990,18 @@ func resourcePolarDBClusterTDEConfigDependence(name string) string {
 	  description = "RDS使用此角色来访问您在其他云产品中的资源"
     }
 	
-	// principal_name = "<roleName>@role.<userDefaultDomainName>"
+	data "alicloud_ims_default_domain" "default" {}
+
+	// The RAM role principal format is <RoleName>@role.<AccountAlias>.onaliyunservice.com,
+	// where <AccountAlias> is the account alias from GetDefaultDomain (<AccountAlias>.onaliyun.com).
+	// ACC accounts differ: accounts without an alias use the numeric account ID as
+	// the domain label, so the alias must be derived per account. A hardcoded
+	// alias such as "tfexample" only resolves on the account owning it and fails
+	// AttachPolicy with 404 EntityNotExist.Role everywhere else.
     resource "alicloud_resource_manager_policy_attachment" "default" {
 	    policy_name       = "AliyunRDSInstanceEncryptionRolePolicy"
 	    policy_type       = "System"
-	    principal_name    = "${alicloud_ram_role.default.name}@role.tfexample.onaliyunservice.com"
+	    principal_name    = "${alicloud_ram_role.default.name}@role.${replace(data.alicloud_ims_default_domain.default.default_domain, ".onaliyun.com", "")}.onaliyunservice.com"
 	    principal_type    = "ServiceRole"
 	    resource_group_id = "${data.alicloud_account.current.id}"
 		depends_on = [alicloud_ram_role.default]
