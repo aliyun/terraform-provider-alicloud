@@ -272,6 +272,26 @@ func TestAccAliCloudApigatewayApi_basic(t *testing.T) {
 				),
 			},
 			{
+				Config: testAccConfig(map[string]interface{}{
+					"disable_internet": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"disable_internet": "true",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"disable_internet": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"disable_internet": "false",
+					}),
+				),
+			},
+			{
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
@@ -324,10 +344,12 @@ func TestAccAliCloudApigatewayApi_appCodeAuthType(t *testing.T) {
 						"timeout":   "20",
 						"aone_name": "cloudapi-openapi",
 					}},
+					"disable_internet": "true",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"app_code_auth_type": "HEADER",
+						"disable_internet":   "true",
 					}),
 				),
 			},
