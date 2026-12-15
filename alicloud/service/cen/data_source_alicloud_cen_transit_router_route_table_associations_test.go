@@ -8,6 +8,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 func TestAccAlicloudCenTransitRouterRouteTableAssociationsDataSource(t *testing.T) {
@@ -54,7 +55,7 @@ func TestAccAlicloudCenTransitRouterRouteTableAssociationsDataSource(t *testing.
 		}),
 		FakeConfig: testAccCheckAlicloudCenTransitRouterRouteTableAssociationsDataSourceName(rand, map[string]string{
 			"ids":    `["${alicloud_cen_transit_router_route_table_association.default.transit_router_attachment_id}"]`,
-			"status": `"Creating"`,
+			"status": `"Associating"`,
 		}),
 	}
 	allConf := acctest.DataSourceTestAccConfig{
@@ -66,6 +67,12 @@ func TestAccAlicloudCenTransitRouterRouteTableAssociationsDataSource(t *testing.
 			"ids":    `["${alicloud_cen_transit_router_route_table_association.default.transit_router_attachment_id}"]`,
 			"status": `"Active"`,
 		}),
+		FakeConfig: testAccCheckAlicloudCenTransitRouterRouteTableAssociationsDataSourceName(rand, map[string]string{
+			"ids":    `["${alicloud_cen_transit_router_route_table_association.default.transit_router_attachment_id}_fake"]`,
+			"status": `"Associating"`,
+		}),
+	}
+	legacyStatusConf := acctest.DataSourceTestAccConfig{
 		FakeConfig: testAccCheckAlicloudCenTransitRouterRouteTableAssociationsDataSourceName(rand, map[string]string{
 			"ids":    `["${alicloud_cen_transit_router_route_table_association.default.transit_router_attachment_id}_fake"]`,
 			"status": `"Creating"`,
@@ -91,7 +98,36 @@ func TestAccAlicloudCenTransitRouterRouteTableAssociationsDataSource(t *testing.
 		ExistMapFunc: existAlicloudCenTransitRouterRouteTableAssociationsDataSourceNameMapFunc,
 		FakeMapFunc:  fakeAlicloudCenTransitRouterRouteTableAssociationsDataSourceNameMapFunc,
 	}
-	alicloudCenTransitRouterRouteTableAssociationsCheckInfo.DataSourceTestCheck(t, rand, tableIdConf, attachmentIdConf, resourceIdConf, idsConf, statusConf, allConf)
+	alicloudCenTransitRouterRouteTableAssociationsCheckInfo.DataSourceTestCheck(t, rand, tableIdConf, attachmentIdConf, resourceIdConf, idsConf, statusConf, legacyStatusConf)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: allConf.ExistConfig,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("data.alicloud_cen_transit_router_route_table_associations.default", "ids.#", "1"),
+					resource.TestCheckResourceAttr("data.alicloud_cen_transit_router_route_table_associations.default", "associations.#", "1"),
+					resource.TestCheckResourceAttrPair("data.alicloud_cen_transit_router_route_table_associations.default", "ids.0", "alicloud_cen_transit_router_route_table_association.default", "transit_router_attachment_id"),
+					resource.TestCheckResourceAttrPair("data.alicloud_cen_transit_router_route_table_associations.default", "associations.0.id", "alicloud_cen_transit_router_route_table_association.default", "transit_router_attachment_id"),
+					resource.TestCheckResourceAttrPair("data.alicloud_cen_transit_router_route_table_associations.default", "associations.0.transit_router_attachment_id", "alicloud_cen_transit_router_route_table_association.default", "transit_router_attachment_id"),
+					resource.TestCheckResourceAttrPair("data.alicloud_cen_transit_router_route_table_associations.default", "associations.0.transit_router_route_table_id", "alicloud_cen_transit_router_route_table_association.default", "transit_router_route_table_id"),
+					resource.TestCheckResourceAttrPair("data.alicloud_cen_transit_router_route_table_associations.default", "associations.0.resource_id", "alicloud_cen_transit_router_vbr_attachment.default", "vbr_id"),
+					resource.TestCheckResourceAttr("data.alicloud_cen_transit_router_route_table_associations.default", "associations.0.resource_type", "VBR"),
+					resource.TestCheckResourceAttr("data.alicloud_cen_transit_router_route_table_associations.default", "associations.0.status", "Active"),
+				),
+			},
+			{
+				Config: allConf.FakeConfig,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("data.alicloud_cen_transit_router_route_table_associations.default", "ids.#", "0"),
+					resource.TestCheckResourceAttr("data.alicloud_cen_transit_router_route_table_associations.default", "associations.#", "0"),
+				),
+			},
+		},
+	})
 }
 func testAccCheckAlicloudCenTransitRouterRouteTableAssociationsDataSourceName(rand int, attrMap map[string]string) string {
 	var pairs []string
