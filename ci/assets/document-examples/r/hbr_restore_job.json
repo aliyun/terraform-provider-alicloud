@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "214d7f942c1f8fde97a806421563517ad22269b346fb2e77bcfafd6bf34f4081",
+      "documentationOnly": "Historical ECS/OSS/NAS combined example; its shared backup fixtures are explicitly outside this CPFS change."
+    },
+    {
+      "id": "cpfs",
+      "blocks": [
+        2
+      ],
+      "originalSha256": "2849db7ba3dea69590cedd30d2c42265ca00e2c099a5017c189b845d971e9571",
+      "documentationOnly": "Requires a pre-existing COMPLETE CPFS snapshot and hash that this Provider cannot create; lifecycle verification uses an authorized private fixture copy without committed cloud identifiers."
+    }
+  ]
+}

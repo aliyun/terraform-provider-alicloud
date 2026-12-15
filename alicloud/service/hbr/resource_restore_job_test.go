@@ -1,11 +1,14 @@
 package hbr_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"reflect"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/agiledragon/gomonkey/v2"
@@ -471,7 +474,7 @@ func TestUnitAlicloudHBRRestoreJob(t *testing.T) {
 					"SnapshotId":         "CreateRestoreJobValue",
 					"Schedule":           "CreateRestoreJobValue",
 					"SourceType":         "NAS",
-					"Status":             "RUNNING",
+					"Status":             "COMPLETE",
 					"TargetBucket":       "CreateRestoreJobValue",
 					"TargetClientId":     "CreateRestoreJobValue",
 					"TargetCreateTime":   "1554347313",
@@ -622,4 +625,405 @@ func TestUnitAlicloudHBRRestoreJob(t *testing.T) {
 	// Delete
 	err = hbr.ResourceRestoreJobDelete(dExisted, rawClient)
 	assert.Nil(t, err)
+}
+
+func TestUnitAlicloudHBRRestoreJobCreateCpfsRequiresTargetFileSystem(t *testing.T) {
+	requestCount := 0
+	client := newHbrRestoreJobReadTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		requestCount++
+		t.Errorf("unexpected HTTP request: %s %s", r.Method, r.URL.String())
+	})
+
+	d, _ := schema.InternalMap(acctest.Provider.ResourcesMap["alicloud_hbr_restore_job"].Schema).Data(nil, nil)
+	for key, value := range map[string]interface{}{
+		"vault_id":      "v-cpfs",
+		"snapshot_id":   "s-cpfs",
+		"snapshot_hash": "hash-cpfs",
+		"source_type":   "CPFS",
+		"restore_type":  "CPFS",
+	} {
+		if err := d.Set(key, value); err != nil {
+			t.Fatalf("set %s: %v", key, err)
+		}
+	}
+
+	err := hbr.ResourceRestoreJobCreate(d, client)
+	if err == nil || !strings.Contains(err.Error(), "target_file_system_id must be set and non-empty when restore_type is CPFS") {
+		t.Fatalf("Create error = %v, want missing target_file_system_id diagnostic", err)
+	}
+	if requestCount != 0 {
+		t.Fatalf("HTTP request count = %d, want 0", requestCount)
+	}
+}
+
+func TestUnitAlicloudHBRRestoreJobReadCpfsOptionalReadback(t *testing.T) {
+	client := newHbrRestoreJobReadTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse request: %v", err)
+		}
+		if got := r.Form.Get("Action"); got != "DescribeRestoreJobs2" {
+			t.Errorf("Action = %q", got)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"Success": true,
+			"RestoreJobs": map[string]interface{}{
+				"RestoreJob": []interface{}{map[string]interface{}{
+					"RestoreId":          "r-cpfs",
+					"RestoreType":        "CPFS",
+					"SourceType":         "CPFS",
+					"SnapshotId":         "s-cpfs",
+					"SnapshotHash":       "hash-cpfs",
+					"VaultId":            "v-cpfs",
+					"TargetFileSystemId": "bmcpfs-target",
+					"TargetCreateTime":   "1700000000",
+					"CrossAccountType":   "SELF_ACCOUNT",
+					"CrossAccountUserId": 0,
+				}},
+			},
+		})
+	})
+
+	d, _ := schema.InternalMap(acctest.Provider.ResourcesMap["alicloud_hbr_restore_job"].Schema).Data(nil, nil)
+	d.SetId("r-cpfs:CPFS")
+	if err := hbr.ResourceRestoreJobRead(d, client); err != nil {
+		t.Fatal(err)
+	}
+	if got := d.Get("source_type"); got != "CPFS" {
+		t.Fatalf("source_type = %v", got)
+	}
+	wantTargetCreateTime := hbr.ConvertNasFileSystemUnixToString("", 1700000000)
+	if got := d.Get("target_create_time"); got != wantTargetCreateTime {
+		t.Fatalf("target_create_time = %q, want %q backfilled for CPFS", got, wantTargetCreateTime)
+	}
+	if got := d.Get("cross_account_user_id"); got != 0 {
+		t.Fatalf("cross_account_user_id = %v, want 0", got)
+	}
+}
+
+func TestUnitAlicloudHBRRestoreJobReadBackfillAndClearSemantics(t *testing.T) {
+	clientFor := func(restoreJob map[string]interface{}) *connectivity.AliyunClient {
+		return newHbrRestoreJobReadTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{
+				"Success": true,
+				"RestoreJobs": map[string]interface{}{
+					"RestoreJob": []interface{}{restoreJob},
+				},
+			}); err != nil {
+				t.Errorf("encoding response: %v", err)
+			}
+		})
+	}
+
+	t.Run("non-NAS backfills target_create_time and clears prior cross_account_user_id", func(t *testing.T) {
+		client := clientFor(map[string]interface{}{
+			"RestoreId":          "r-ecs",
+			"RestoreType":        "ECS_FILE",
+			"SourceType":         "ECS_FILE",
+			"TargetCreateTime":   "1700000000",
+			"CrossAccountType":   "SELF_ACCOUNT",
+			"CrossAccountUserId": 0,
+		})
+		d, _ := schema.InternalMap(acctest.Provider.ResourcesMap["alicloud_hbr_restore_job"].Schema).Data(nil, nil)
+		d.SetId("r-ecs:ECS_FILE")
+		if err := d.Set("target_create_time", "2020-01-01T00:00:00CST"); err != nil {
+			t.Fatal(err)
+		}
+		if err := d.Set("cross_account_user_id", 123456789); err != nil {
+			t.Fatal(err)
+		}
+		if err := hbr.ResourceRestoreJobRead(d, client); err != nil {
+			t.Fatal(err)
+		}
+		want := hbr.ConvertNasFileSystemUnixToString("2020-01-01T00:00:00CST", 1700000000)
+		if got := d.Get("target_create_time"); got != want {
+			t.Fatalf("target_create_time = %q, want %q", got, want)
+		}
+		if got := d.Get("cross_account_user_id"); got != 0 {
+			t.Fatalf("cross_account_user_id = %v, want 0", got)
+		}
+	})
+
+	t.Run("missing cross_account_user_id clears prior value", func(t *testing.T) {
+		client := clientFor(map[string]interface{}{
+			"RestoreId":   "r-cpfs-missing",
+			"RestoreType": "CPFS",
+			"SourceType":  "CPFS",
+		})
+		d, _ := schema.InternalMap(acctest.Provider.ResourcesMap["alicloud_hbr_restore_job"].Schema).Data(nil, nil)
+		d.SetId("r-cpfs-missing:CPFS")
+		if err := d.Set("cross_account_user_id", 987654321); err != nil {
+			t.Fatal(err)
+		}
+		if err := hbr.ResourceRestoreJobRead(d, client); err != nil {
+			t.Fatal(err)
+		}
+		if got := d.Get("cross_account_user_id"); got != 0 {
+			t.Fatalf("cross_account_user_id = %v, want 0", got)
+		}
+	})
+
+	t.Run("ots_detail without overwrite_existing preserves prior value", func(t *testing.T) {
+		client := clientFor(map[string]interface{}{
+			"RestoreId":   "r-ots-partial",
+			"RestoreType": "OTS_TABLE",
+			"SourceType":  "OTS_TABLE",
+			"OtsDetail": map[string]interface{}{
+				"BatchChannelCount": 2,
+			},
+		})
+		d, _ := schema.InternalMap(acctest.Provider.ResourcesMap["alicloud_hbr_restore_job"].Schema).Data(nil, nil)
+		d.SetId("r-ots-partial:OTS_TABLE")
+		if err := d.Set("ots_detail", []interface{}{map[string]interface{}{"overwrite_existing": true}}); err != nil {
+			t.Fatal(err)
+		}
+		if err := hbr.ResourceRestoreJobRead(d, client); err != nil {
+			t.Fatal(err)
+		}
+		if got := d.Get("ots_detail.#").(int); got != 1 {
+			t.Fatalf("ots_detail.# = %d, want 1", got)
+		}
+		if got := d.Get("ots_detail.0.overwrite_existing"); got != true {
+			t.Fatalf("ots_detail.0.overwrite_existing = %v, want true", got)
+		}
+	})
+
+	t.Run("ots_detail with overwrite_existing updates value", func(t *testing.T) {
+		client := clientFor(map[string]interface{}{
+			"RestoreId":   "r-ots-present",
+			"RestoreType": "OTS_TABLE",
+			"SourceType":  "OTS_TABLE",
+			"OtsDetail": map[string]interface{}{
+				"OverwriteExisting": false,
+			},
+		})
+		d, _ := schema.InternalMap(acctest.Provider.ResourcesMap["alicloud_hbr_restore_job"].Schema).Data(nil, nil)
+		d.SetId("r-ots-present:OTS_TABLE")
+		if err := d.Set("ots_detail", []interface{}{map[string]interface{}{"overwrite_existing": true}}); err != nil {
+			t.Fatal(err)
+		}
+		if err := hbr.ResourceRestoreJobRead(d, client); err != nil {
+			t.Fatal(err)
+		}
+		if got := d.Get("ots_detail.#").(int); got != 1 {
+			t.Fatalf("ots_detail.# = %d, want 1", got)
+		}
+		if got := d.Get("ots_detail.0.overwrite_existing"); got != false {
+			t.Fatalf("ots_detail.0.overwrite_existing = %v, want false", got)
+		}
+	})
+}
+
+func TestUnitAlicloudHBRRestoreJobCreateFailsOnFailedStatus(t *testing.T) {
+	describeCalls := 0
+	client := newHbrRestoreJobReadTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse request: %v", err)
+			return
+		}
+		switch r.Form.Get("Action") {
+		case "CreateRestoreJob":
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"Success":   true,
+				"RestoreId": "r-failed",
+			})
+		case "DescribeRestoreJobs2":
+			describeCalls++
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"Success": true,
+				"RestoreJobs": map[string]interface{}{
+					"RestoreJob": []interface{}{map[string]interface{}{
+						"RestoreId":   "r-failed",
+						"RestoreType": "CPFS",
+						"SourceType":  "CPFS",
+						"Status":      "FAILED",
+					}},
+				},
+			})
+		default:
+			t.Errorf("unexpected Action %q", r.Form.Get("Action"))
+		}
+	})
+
+	d, _ := schema.InternalMap(acctest.Provider.ResourcesMap["alicloud_hbr_restore_job"].Schema).Data(nil, nil)
+	for key, value := range map[string]interface{}{
+		"vault_id":              "v-failed",
+		"snapshot_id":           "s-failed",
+		"snapshot_hash":         "hash-failed",
+		"source_type":           "CPFS",
+		"restore_type":          "CPFS",
+		"target_file_system_id": "bmcpfs-target",
+	} {
+		if err := d.Set(key, value); err != nil {
+			t.Fatalf("set %s: %v", key, err)
+		}
+	}
+
+	err := hbr.ResourceRestoreJobCreate(d, client)
+	if err == nil {
+		t.Fatal("expected Create to fail when the restore job reaches FAILED")
+	}
+	if !strings.Contains(err.Error(), "Failed to reach target status") || !strings.Contains(err.Error(), "FAILED") {
+		t.Fatalf("Create error = %v, want fail-state diagnostic for FAILED", err)
+	}
+	if describeCalls == 0 {
+		t.Fatal("expected DescribeRestoreJobs2 to be polled")
+	}
+}
+
+func TestUnitAlicloudHBRRestoreJobRefreshFuncStatuses(t *testing.T) {
+	testCases := []struct {
+		status  string
+		wantErr bool
+	}{
+		{status: "QUEUED"},
+		{status: "CREATED"},
+		{status: "RUNNING"},
+		{status: "COMPLETE"},
+		{status: "PARTIAL_COMPLETE", wantErr: true},
+		{status: "FAILED", wantErr: true},
+		{status: "CANCELED", wantErr: true},
+		{status: "EXPIRED", wantErr: true},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.status, func(t *testing.T) {
+			client := newHbrRestoreJobReadTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				_ = json.NewEncoder(w).Encode(map[string]interface{}{
+					"Success": true,
+					"RestoreJobs": map[string]interface{}{
+						"RestoreJob": []interface{}{map[string]interface{}{
+							"RestoreId":   "r-status",
+							"RestoreType": "CPFS",
+							"SourceType":  "CPFS",
+							"Status":      tc.status,
+						}},
+					},
+				})
+			})
+			refresh := hbr.NewHbrService(client).HbrRestoreJobStateRefreshFunc("r-status:CPFS", []string{"PARTIAL_COMPLETE", "FAILED", "CANCELED", "EXPIRED"})
+			_, state, err := refresh()
+			if state != tc.status {
+				t.Fatalf("state = %q, want %q", state, tc.status)
+			}
+			if tc.wantErr && err == nil {
+				t.Fatalf("expected refresh error for terminal failure status %q", tc.status)
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("unexpected refresh error for status %q: %v", tc.status, err)
+			}
+		})
+	}
+}
+
+func newHbrRestoreJobCreateTestData(t *testing.T) *schema.ResourceData {
+	t.Helper()
+	d, _ := schema.InternalMap(acctest.Provider.ResourcesMap["alicloud_hbr_restore_job"].Schema).Data(nil, nil)
+	for key, value := range map[string]interface{}{
+		"vault_id":              "v-create",
+		"snapshot_id":           "s-create",
+		"snapshot_hash":         "hash-create",
+		"source_type":           "CPFS",
+		"restore_type":          "CPFS",
+		"target_file_system_id": "bmcpfs-target",
+	} {
+		if err := d.Set(key, value); err != nil {
+			t.Fatalf("set %s: %v", key, err)
+		}
+	}
+	return d
+}
+
+func TestUnitAlicloudHBRRestoreJobCreateAcceptsRunningStatus(t *testing.T) {
+	statuses := []string{"QUEUED", "CREATED", "RUNNING"}
+	describeCalls := 0
+	client := newHbrRestoreJobReadTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse request: %v", err)
+			return
+		}
+		switch r.Form.Get("Action") {
+		case "CreateRestoreJob":
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"Success":   true,
+				"RestoreId": "r-running",
+			})
+		case "DescribeRestoreJobs2":
+			status := statuses[len(statuses)-1]
+			if describeCalls < len(statuses) {
+				status = statuses[describeCalls]
+			}
+			describeCalls++
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"Success": true,
+				"RestoreJobs": map[string]interface{}{
+					"RestoreJob": []interface{}{map[string]interface{}{
+						"RestoreId":   "r-running",
+						"RestoreType": "CPFS",
+						"SourceType":  "CPFS",
+						"Status":      status,
+					}},
+				},
+			})
+		default:
+			t.Errorf("unexpected Action %q", r.Form.Get("Action"))
+		}
+	})
+
+	d := newHbrRestoreJobCreateTestData(t)
+	if err := hbr.ResourceRestoreJobCreate(d, client); err != nil {
+		t.Fatalf("Create() error = %v, want success once the restore job reaches RUNNING", err)
+	}
+	if describeCalls != len(statuses)+1 {
+		t.Fatalf("DescribeRestoreJobs2 calls = %d, want %d (QUEUED/CREATED pending, stop at RUNNING, then Read)", describeCalls, len(statuses)+1)
+	}
+	if got := d.Get("status"); got != "RUNNING" {
+		t.Fatalf("status = %v, want RUNNING", got)
+	}
+}
+
+func TestUnitAlicloudHBRRestoreJobCreateFailsOnTerminalFailureStatuses(t *testing.T) {
+	for _, status := range []string{"PARTIAL_COMPLETE", "FAILED", "CANCELED", "EXPIRED"} {
+		t.Run(status, func(t *testing.T) {
+			describeCalls := 0
+			client := newHbrRestoreJobReadTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse request: %v", err)
+					return
+				}
+				switch r.Form.Get("Action") {
+				case "CreateRestoreJob":
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{
+						"Success":   true,
+						"RestoreId": "r-terminal",
+					})
+				case "DescribeRestoreJobs2":
+					describeCalls++
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{
+						"Success": true,
+						"RestoreJobs": map[string]interface{}{
+							"RestoreJob": []interface{}{map[string]interface{}{
+								"RestoreId":   "r-terminal",
+								"RestoreType": "CPFS",
+								"SourceType":  "CPFS",
+								"Status":      status,
+							}},
+						},
+					})
+				default:
+					t.Errorf("unexpected Action %q", r.Form.Get("Action"))
+				}
+			})
+
+			d := newHbrRestoreJobCreateTestData(t)
+			err := hbr.ResourceRestoreJobCreate(d, client)
+			if err == nil {
+				t.Fatalf("expected Create to fail when the restore job reaches %s", status)
+			}
+			if !strings.Contains(err.Error(), "Failed to reach target status") || !strings.Contains(err.Error(), status) {
+				t.Fatalf("Create error = %v, want fail-state diagnostic for %s", err, status)
+			}
+			if describeCalls == 0 {
+				t.Fatal("expected DescribeRestoreJobs2 to be polled")
+			}
+		})
+	}
 }

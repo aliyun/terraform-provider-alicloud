@@ -51,7 +51,7 @@ func ResourceRestoreJob() *schema.Resource {
 				Type:         schema.TypeString,
 				Required:     true,
 				ForceNew:     true,
-				ValidateFunc: validation.StringInSlice([]string{"ECS_FILE", "NAS", "OSS", "OTS_TABLE", "UDM_ECS_ROLLBACK"}, false),
+				ValidateFunc: validation.StringInSlice([]string{"ECS_FILE", "NAS", "OSS", "OTS_TABLE", "UDM_ECS_ROLLBACK", "CPFS"}, false),
 			},
 			"snapshot_hash": {
 				Type:     schema.TypeString,
@@ -67,7 +67,7 @@ func ResourceRestoreJob() *schema.Resource {
 				Type:         schema.TypeString,
 				Required:     true,
 				ForceNew:     true,
-				ValidateFunc: validation.StringInSlice([]string{"ECS_FILE", "NAS", "OSS", "OTS_TABLE", "UDM_ECS"}, false),
+				ValidateFunc: validation.StringInSlice([]string{"ECS_FILE", "NAS", "OSS", "OTS_TABLE", "UDM_ECS", "CPFS"}, false),
 			},
 			"status": {
 				Type:     schema.TypeString,
@@ -83,9 +83,11 @@ func ResourceRestoreJob() *schema.Resource {
 				Optional: true,
 				ForceNew: true,
 			},
+			// Computed because the service derives TargetCreateTime for any source type; omitting it must not force replacement.
 			"target_create_time": {
 				Type:     schema.TypeString,
 				Optional: true,
+				Computed: true,
 				ForceNew: true,
 			},
 			"target_data_source_id": {
@@ -264,6 +266,10 @@ func ResourceRestoreJobCreate(d *schema.ResourceData, meta interface{}) error {
 		request["OtsDetail"] = respJson
 	}
 
+	if fmt.Sprint(request["RestoreType"]) == "CPFS" && d.Get("target_file_system_id").(string) == "" {
+		return fmt.Errorf("target_file_system_id must be set and non-empty when restore_type is CPFS")
+	}
+
 	request["ClientToken"] = helper.BuildClientToken("CreateRestoreJob")
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {
@@ -284,7 +290,9 @@ func ResourceRestoreJobCreate(d *schema.ResourceData, meta interface{}) error {
 
 	d.SetId(fmt.Sprint(response["RestoreId"], ":", request["RestoreType"]))
 	hbrService := HbrService{client}
-	stateConf := helper.BuildStateConf([]string{"PARTIAL_COMPLETE", "CREATED"}, []string{"RUNNING", "COMPLETE", "FAILED"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, hbrService.HbrRestoreJobStateRefreshFunc(d.Id(), []string{}))
+	// Creation succeeds once the job is accepted (RUNNING) or already COMPLETE; the create timeout only bounds this acceptance wait.
+	// Terminal failure states still fail creation, and later terminal status is exposed through the Computed status attribute.
+	stateConf := helper.BuildStateConf([]string{"QUEUED", "CREATED"}, []string{"RUNNING", "COMPLETE"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, hbrService.HbrRestoreJobStateRefreshFunc(d.Id(), []string{"FAILED", "PARTIAL_COMPLETE", "CANCELED", "EXPIRED"}))
 	if _, err := stateConf.WaitForState(); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
@@ -339,14 +347,11 @@ func ResourceRestoreJobRead(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	if otsDetail, ok := object["OtsDetail"]; ok && otsDetail != nil {
-		otsDetailMaps := make([]map[string]interface{}, 0)
-		otsDetailArg := otsDetail.(map[string]interface{})
-		otsDetailMap := map[string]interface{}{}
-		if v, ok := otsDetailArg["OverwriteExisting"]; ok && v != nil {
-			otsDetailMap["overwrite_existing"] = v
-			otsDetailMaps = append(otsDetailMaps, otsDetailMap)
+		if otsDetailArg, ok := otsDetail.(map[string]interface{}); ok {
+			if v, ok := otsDetailArg["OverwriteExisting"]; ok && v != nil {
+				d.Set("ots_detail", []map[string]interface{}{{"overwrite_existing": v}})
+			}
 		}
-		d.Set("ots_detail", otsDetailMaps)
 	}
 
 	d.Set("cross_account_type", object["CrossAccountType"])

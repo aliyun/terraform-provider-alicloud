@@ -15,6 +15,8 @@ For information about Hybrid Backup Recovery (HBR) Restore Job and how to use it
 
 -> **NOTE:** Available since v1.133.0.
 
+-> **NOTE:** Creating a restore job succeeds once the job is accepted by the service (`RUNNING`) or already `COMPLETE`; the `create` timeout only bounds this acceptance wait (default 3 minutes). If the job reaches `PARTIAL_COMPLETE` (partially successful per the HBR API), `FAILED`, `CANCELED` or `EXPIRED` within that window, creation fails with that terminal status; otherwise the terminal status is reflected by the `status` attribute on refresh.
+
 ## Example Usage
 
 Basic Usage
@@ -66,7 +68,7 @@ resource "alicloud_hbr_restore_job" "nasJob" {
   target_path           = "/"
   options               = <<EOF
     {"includes":[], "excludes":[]}
-  EOF
+EOF
 }
 
 resource "alicloud_hbr_restore_job" "ossJob" {
@@ -79,7 +81,7 @@ resource "alicloud_hbr_restore_job" "ossJob" {
   target_prefix = ""
   options       = <<EOF
     {"includes":[], "excludes":[]}
-  EOF
+EOF
 }
 
 resource "alicloud_hbr_restore_job" "ecsJob" {
@@ -93,6 +95,45 @@ resource "alicloud_hbr_restore_job" "ecsJob" {
 }
 ```
 
+CPFS Agentless Restore
+
+This example restores an existing CPFS backup point to a target CPFS file system. Set the vault, snapshot ID, snapshot hash and target file system variables to values from your existing CPFS backup infrastructure.
+
+```terraform
+variable "cpfs_vault_id" {
+  type        = string
+  description = "The ID of the backup vault that stores the CPFS snapshot."
+}
+
+variable "cpfs_snapshot_id" {
+  type        = string
+  description = "The ID of the CPFS snapshot to restore."
+}
+
+variable "cpfs_snapshot_hash" {
+  type        = string
+  description = "The hash of the CPFS snapshot to restore."
+}
+
+variable "cpfs_target_file_system_id" {
+  type        = string
+  description = "The ID of the target CPFS file system."
+}
+
+provider "alicloud" {
+  region = "cn-beijing"
+}
+
+resource "alicloud_hbr_restore_job" "cpfs" {
+  vault_id              = var.cpfs_vault_id
+  snapshot_id           = var.cpfs_snapshot_id
+  snapshot_hash         = var.cpfs_snapshot_hash
+  source_type           = "CPFS"
+  restore_type          = "CPFS"
+  target_file_system_id = var.cpfs_target_file_system_id
+}
+```
+
 -> **NOTE:** This resource can only be created, cannot be modified or deleted. Therefore, any modification of the resource attribute will not affect exist resource.
 
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_hbr_restore_job&spm=docs.r.hbr_restore_job.example&intl_lang=EN_US)
@@ -103,8 +144,8 @@ The following arguments are supported:
 
 * `restore_job_id` - (Optional, Computed, ForceNew, String) Restore Job ID. It's the unique key of this resource, if you want to set this argument by yourself, you must specify a unique keyword that never appears.
 * `vault_id` - (Required, ForceNew, String) The ID of backup vault.
-* `source_type` - (Required, ForceNew, String) The type of data source. Valid values: `ECS_FILE`, `NAS`, `OSS`,`OTS_TABLE`,`UDM_ECS`.
-* `restore_type` - (Required, ForceNew, String) The type of recovery destination. Valid values: `ECS_FILE`, `NAS`, `OSS`,`OTS_TABLE`,`UDM_ECS_ROLLBACK`.
+* `source_type` - (Required, ForceNew, String) The type of data source. Valid values: `ECS_FILE`, `NAS`, `OSS`,`OTS_TABLE`,`UDM_ECS`,`CPFS`.
+* `restore_type` - (Required, ForceNew, String) The type of recovery destination. Valid values: `ECS_FILE`, `NAS`, `OSS`,`OTS_TABLE`,`UDM_ECS_ROLLBACK`,`CPFS`.
 
   -> **NOTE:** : Currently, there is a one-to-one correspondence between the data source type with the recovery destination type.
 * `snapshot_id` - (Required, ForceNew, String) The ID of Snapshot.
@@ -130,10 +171,10 @@ The following arguments are supported:
   ~> **WARNING:** Required while source_type equals `OSS`. If this value filled in incorrectly, the task may not start correctly, so please check the parameters before executing the plan.
 * `target_file_system_id` - (Optional, ForceNew, String) The ID of destination File System.
 
-  -> **NOTE:** Required while source_type equals `NAS`
-* `target_create_time` - (Optional, ForceNew, String) The creation time of destination File System.
+  -> **NOTE:** Required while `source_type` equals `NAS` or `CPFS`.
+* `target_create_time` - (Optional, Computed, ForceNew, String) The creation time of destination File System.
 
-  -> **NOTE:** While source_type equals `NAS`, this parameter must be set. **Note:** The time format of the API adopts the ISO 8601 format, such as `2021-07-09T15:45:30CST` or `2021-07-09T07:45:30Z`.
+  -> **NOTE:** While `source_type` equals `NAS`, this parameter must be set. It is not required when `source_type` is `CPFS`, and is backfilled from the API response for every source type when returned; it is `Computed` so an omitted value keeps the API-returned time in state without forcing replacement. **Note:** The time format of the API adopts the ISO 8601 format, such as `2021-07-09T15:45:30CST` or `2021-07-09T07:45:30Z`.
 * `target_path` - (Optional, ForceNew, String) The target file path of (ECS) instance.
 
   ~> **WARNING:** Required while source_type equals `NAS` or `ECS_FILE`, If this value filled in incorrectly, the task may not start correctly, so please check the parameters before executing the plan.

@@ -22,7 +22,7 @@ func DataSourceRestoreJobs() *schema.Resource {
 			"restore_type": {
 				Type:         schema.TypeString,
 				Required:     true,
-				ValidateFunc: validation.StringInSlice([]string{"ECS_FILE", "NAS", "OSS", "OTS_TABLE", "UDM_ECS_ROLLBACK"}, false),
+				ValidateFunc: validation.StringInSlice([]string{"ECS_FILE", "NAS", "OSS", "OTS_TABLE", "UDM_ECS_ROLLBACK", "CPFS"}, false),
 			},
 			"status": {
 				Type:         schema.TypeString,
@@ -257,6 +257,7 @@ func DataSourceRestoreJobsRead(d *schema.ResourceData, meta interface{}) error {
 	request["PageNumber"] = 1
 	var objects []map[string]interface{}
 	status, statusOk := d.GetOk("status")
+	statusValue, _ := status.(string)
 	var response map[string]interface{}
 	var err error
 	for {
@@ -283,10 +284,16 @@ func DataSourceRestoreJobsRead(d *schema.ResourceData, meta interface{}) error {
 		if err != nil {
 			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.RestoreJobs.RestoreJob", response)
 		}
-		result, _ := resp.([]interface{})
+		result, ok := resp.([]interface{})
+		if !ok {
+			return errs.WrapErrorf(fmt.Errorf("unexpected type %T for $.RestoreJobs.RestoreJob, expected array", resp), errs.FailedGetAttributeMsg, action, "$.RestoreJobs.RestoreJob", response)
+		}
 		for _, v := range result {
-			item := v.(map[string]interface{})
-			if statusOk && status.(string) != "" && status.(string) != item["Status"].(string) {
+			item, ok := v.(map[string]interface{})
+			if !ok {
+				return errs.WrapErrorf(fmt.Errorf("unexpected element type %T for $.RestoreJobs.RestoreJob, expected object", v), errs.FailedGetAttributeMsg, action, "$.RestoreJobs.RestoreJob", response)
+			}
+			if statusOk && statusValue != "" && statusValue != fmt.Sprint(item["Status"]) {
 				continue
 			}
 			objects = append(objects, item)
