@@ -196,6 +196,17 @@ def report_directory(output):
     return directory
 
 
+def classify_failure_category(text):
+    if re.search(
+        r'\b(?:QuotaExceeded|Quota\.Exhausted|InvalidAccountStatus|ServiceNotActivated|'
+        r'ProductNotPurchased|AccountArrears|OperationDenied\.NoStock|Forbidden\.SubUser|NoPermission)\b|'
+        r'\b(?:CreateKey|VPC|OSS\b.{0,80}\bBucket)\b.{0,120}'
+        r'(?:\.Quota\b|\binsufficient quota\b|\bquota (?:exceeded|exhausted|limit reached)\b)',
+        text, re.IGNORECASE):
+        return 'ACCOUNT_QUOTA_OR_ENTITLEMENT'
+    return None
+
+
 def terminal_report(name, task_id, status, request, validation_error=None, logs=None):
     result = status.get('result') or {}
     hcl = result.get('hcl') or {}
@@ -258,6 +269,9 @@ def terminal_report(name, task_id, status, request, validation_error=None, logs=
                 report['diagnosticWarning'] = 'Remote stdout unavailable; original task failure retained'
         report['logExcerpt'], report['logExcerptSource'] = log_excerpt(
             stdout or '', report.get('failedPhase'), result.get('outputTail'))
+        category = classify_failure_category(report['logExcerpt'])
+        if category:
+            report['failureCategory'] = category
         if stdout is not None and tests:
             package = (request.get('variables') or {}).get('TEST')
             source_index = test_source_index(request.get('commitSha'), package)
@@ -379,7 +393,7 @@ def publish_failure_index(output, kind, run_id, failures):
     for failure in failures:
         entry = {'taskId': str(failure['taskId']), 'name': redact(failure['name']),
                  'reportFile': str(failure['reportFile'])}
-        for key in ('failedPhase', 'failureSummary', 'nextStep'):
+        for key in ('failedPhase', 'failureCategory', 'failureSummary', 'nextStep'):
             if failure.get(key) is not None:
                 entry[key] = redact(failure[key])
         entries.append(entry)

@@ -29,7 +29,7 @@ REPOSITORY = 'code.alibaba-inc.com/opensource-tools/terraform-provider-alicloud'
 BASE_URL = 'https://acube.aliyun-inc.com'
 TERMINAL = {'success', 'failed', 'cancelled'}
 REUSE_SCAN_SKIP_REASON = f'scan-limit-{REUSE_SCAN_LIMIT}'
-MAX_CASES_PER_TASK = 500  # provider-run admission limit
+MAX_CASES_PER_TASK = 8  # Bound long-running suites within the FC task timeout.
 # How long ACube may stay unavailable in a row, e.g. while preproduction redeploys, before a safe call fails.
 UNAVAILABLE_WINDOW_SECONDS = 5 * 60
 REUSE_SPLIT_WINDOW_SECONDS = 5 * 60
@@ -459,6 +459,7 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
                    or report.get('validationError') or 'ACube task failed')
         failures.append({'name': report['name'], 'taskId': report['taskId'], 'error': summary})
         failure_entries.append({'taskId': report['taskId'], 'name': report['name'],
+                                'failureCategory': report.get('failureCategory'),
                                 'failedPhase': report.get('failedPhase'), 'failureSummary': summary,
                                 'nextStep': report.get('nextStep'), 'reportFile': report_file})
         publish_failure_index(output, kind, run_id, failure_entries)

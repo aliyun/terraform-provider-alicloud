@@ -660,11 +660,23 @@ class IntegrationTest(unittest.TestCase):
                 summary = json.loads((Path(root) / 'diagnostics/acc-summary.json').read_text())
                 self.assertEqual(summary['status'], 'success' if outcome == 'PASS' else 'blocked')
 
+    def test_account_failure_category_requires_failure_evidence(self):
+        for text in ('QuotaExceeded', 'Quota.Exhausted', 'InvalidAccountStatus', 'ServiceNotActivated',
+                     'ProductNotPurchased', 'AccountArrears', 'OperationDenied.NoStock', 'Forbidden.SubUser',
+                     'NoPermission', 'CreateKey: insufficient quota', 'VPC.Quota', 'OSS Bucket Quota exhausted'):
+            status = {'status': 'failed', 'result': {'outputTail': text}}
+            report = diagnostics.terminal_report('demo', '1', status, self.request(), 'failed')
+            self.assertEqual(report['failureCategory'], 'ACCOUNT_QUOTA_OR_ENTITLEMENT')
+        for text in ('plan still contains a diff', 'build failed: undefined: x', 'InvalidParameter',
+                     'InvalidParameter: VPC quota must be positive', ''):
+            self.assertIsNone(diagnostics.classify_failure_category(text))
+        self.assertNotIn('failureCategory', diagnostics.terminal_report('demo', '1', status, self.request()))
+
     def test_large_suites_use_stable_receipts_and_the_original_test_directory(self):
         request = self.request()
         package = request['variables']['TEST']
-        cases = [f'TestAccDemo{i:04}' for i in range(501)]
-        self.assertEqual(list(m.acc_batches({package: cases[:500]}, {})), [(package, package, cases[:500], 'domestic')])
+        cases = [f'TestAccDemo{i:04}' for i in range(15)]
+        self.assertEqual(list(m.acc_batches({package: cases[:8]}, {})), [(package, package, cases[:8], 'domestic')])
         frozen = {'head': request['commitSha'], 'base': request['baseCommitSha'], 'packages': {package: cases},
                   'scope': {'fullPackages': {package: ['uncertain receiver']}}}
         for skipped in (None, cases[0], cases[-1]):
@@ -697,7 +709,7 @@ class IntegrationTest(unittest.TestCase):
                     else:
                         with self.assertRaisesRegex(ValueError, skipped):
                             m.execute(client, frozen, 'acctest', 'batch-check', output)
-                self.assertEqual([b['testCases'] for b in submitted.values()], [cases[:500], cases[500:]])
+                self.assertEqual([b['testCases'] for b in submitted.values()], [cases[:8], cases[8:]])
                 self.assertEqual({b['variables']['TEST'] for b in submitted.values()}, {package})
                 self.assertEqual(len({b['idempotencyKey'] for b in submitted.values()}), 2)
                 for i in (1, 2):
@@ -1043,6 +1055,7 @@ RequestId: 01A1BE4B-B86C-33C7-B545-56DAD40E98C6
                     print('CLIENT second-round /2', flush=True)
                 return {'status': 'failed', 'result': {
                     'exitCode': 1, 'error': 'HCL apply failed',
+                    'outputTail': 'ServiceNotActivated' if task == 1 else 'InvalidParameter',
                     'hcl': {'phases': [{'name': 'apply', 'status': 'failed', 'exitCode': 1}],
                             'cleanup': {'status': 'success', 'stateEmpty': True, 'attempted': True}}}}
 
@@ -1074,6 +1087,8 @@ RequestId: 01A1BE4B-B86C-33C7-B545-56DAD40E98C6
         self.assertEqual(index['runId'], 'run-123')
         self.assertEqual(index['job'], 'DocsExampleTest')
         self.assertEqual({entry['taskId'] for entry in index['failures']}, {'1', '2'})
+        self.assertEqual([entry.get('failureCategory') for entry in index['failures']],
+                         ['ACCOUNT_QUOTA_OR_ENTITLEMENT', None])
         self.assertTrue(all(entry['reportFile'].endswith('.json') for entry in index['failures']))
 
     def test_examples_wait_deadline_is_65_minutes_without_heartbeat(self):
