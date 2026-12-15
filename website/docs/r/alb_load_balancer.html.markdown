@@ -16,6 +16,8 @@ For information about Application Load Balancer (ALB) Load Balancer and how to u
 
 -> **NOTE:** Available since v1.132.0.
 
+-> **NOTE:** Since February 25, 2025, new ALB instances are created as upgraded instances regardless of the mode specified, and upgraded instances no longer differ by IP mode.
+
 ## Example Usage
 
 Basic Usage
@@ -89,7 +91,7 @@ resource "alicloud_alb_load_balancer" "default" {
 
 The following arguments are supported:
 
-* `address_allocated_mode` - (Optional, ForceNew, String) The method in which IP addresses are assigned. Valid values:  `Dynamic`, `Fixed`. Dynamic (default): An IP address is dynamically assigned to each zone of the ALB instance.
+* `address_allocated_mode` - (Optional, ForceNew, String) The method in which IP addresses are assigned. Valid values: `Fixed`, `Dynamic`. `Fixed`: A fixed IP address is allocated to each zone of the ALB instance. `Dynamic`: An IP address is dynamically assigned to each zone of the ALB instance. If you do not specify this parameter, the API default value `Fixed` is used and the provider records the returned value in state; set this parameter explicitly to `Fixed` or `Dynamic` because omitting or removing it can force a replacement of the ALB instance on subsequent plans. Changing this parameter also forces the creation of a new ALB instance.
 * `address_ip_version` - (Optional, ForceNew, Computed, String) The protocol version. Value:
   - `IPv4`:IPv4 type.
   - `DualStack`: the dual-stack type.
