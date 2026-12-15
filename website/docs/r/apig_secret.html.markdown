@@ -93,7 +93,9 @@ resource "alicloud_apig_secret" "default" {
 The following arguments are supported:
 
 * `description` - (Optional, ForceNew, String) The secret description.
-* `gateway_type` - (Required, ForceNew, String) The gateway type.
+* `gateway_type` - (Required, ForceNew, String) The gateway type. Supported values:
+  - `API`: API gateway.
+  - `AI`: AI gateway.
 * `kms_config` - (Required, ForceNew) The KMS config of the secret. See [`kms_config`](#kms_config) below.
 * `name` - (Required, ForceNew, String) The secret name.
 * `secret_data` - (Required, Sensitive, String) The KMS credential value.

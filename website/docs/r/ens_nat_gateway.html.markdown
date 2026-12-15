@@ -69,7 +69,14 @@ resource "alicloud_ens_nat_gateway" "default" {
 The following arguments are supported:
 
 * `ens_region_id` - (Required, ForceNew, String) The ID of the ENS node.
-* `instance_type` - (Optional, ForceNew, Computed, String) NAT specifications. Value: `enat.default`.
+* `instance_type` - (Optional, ForceNew, Computed, String) NAT specifications. Supported values:
+  - `enat.default`: Default NAT specification.
+  - `enat.s1.small`: NAT s1.small specification.
+  - `enat.s1.medium`: NAT s1.medium specification.
+  - `enat.s2.small`: NAT s2.small specification.
+  - `enat.s2.medium`: NAT s2.medium specification.
+
+  Default value: `enat.default`.
 * `nat_name` - (Optional, String) The name of the NAT gateway. The length is 1 to 128 characters, but it cannot start with `http://` or `https`.
 * `network_id` - (Required, ForceNew, String) The network ID.
 * `vswitch_id` - (Required, ForceNew, String) The vSwitch ID.

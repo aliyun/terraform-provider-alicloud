@@ -131,7 +131,18 @@ The following arguments are supported:
 * `client_instance_id` - (Required, ForceNew, String) The ID of the ECS or ECI instance bound to the EAIS instance.
 * `ei_instance_type` - (Optional, ForceNew, Computed, String) The Ei instance specification, which is used to filter matching specifications for updating.
 * `instance_id` - (Required, ForceNew, String) The EAIS instance ID.
-* `status` - (Optional, Computed, String) The status of the resource
+* `status` - (Optional, Computed, String) The status of the EAIS instance. Supported values:
+  - `Attaching`: The instance is being attached.
+  - `Available`: The instance is available.
+  - `Bindable`: The instance is ready to be bound.
+  - `Bound`: The instance is bound.
+  - `Detaching`: The instance is being detached.
+  - `InUse`: The instance is in use.
+  - `Starting`: The instance is starting.
+  - `Stopped`: The instance is stopped.
+  - `Unavailable`: The instance is unavailable.
+
+  -> **NOTE:** Setting `status` takes effect only when `category` is `ei` — set it to `InUse` to start the EI instance, or to `Bound` to stop it. When `category` is `eais` (the default) or not set, changes to `status` are ignored.
 
 ## Attributes Reference
 

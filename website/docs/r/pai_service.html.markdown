@@ -56,7 +56,23 @@ The following arguments are supported:
   - `model_path` and `model_entry`: The model storage location (HTTP or OSS URL) and the model entry file.
   - `processor_type`, `processor_path` and `processor_entry`: The processor implementation language and package location.
   - `containers`: Custom container image configuration.
-* `status` - (Optional, Computed, String) Service Current Status.
+* `status` - (Optional, Computed, String) The service status. Supported values:
+  - `Creating`: Creating.
+  - `Deploying`: Waiting for deployment to complete.
+  - `Stopped`: Stopped.
+  - `Failed`: Deployment failed.
+  - `Stopping`: Stopping.
+  - `Updating`: Updating; the instance is updated.
+  - `HotUpdate`: Hot updating; the instance is not updated.
+  - `Waiting`: Waiting for the instance to start.
+  - `DeleteFailed`: Deletion failed.
+  - `Starting`: Starting.
+  - `Running`: Running.
+  - `Scaling`: Scaling.
+  - `Deleting`: Deleting.
+  - `Pending`: Waiting for processing.
+
+  -> **NOTE:** When `status` is updated, `Running` starts the service and `Stopped` stops the service.
 * `tags` - (Optional, Map, Available since v1.245.0) The custom label.
 * `workspace_id` - (Optional, String) The workspace ID.
 

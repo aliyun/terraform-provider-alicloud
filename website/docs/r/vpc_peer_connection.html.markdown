@@ -108,7 +108,17 @@ The name must be 2 to 128 characters in length, and can contain digits, undersco
 
   -> **NOTE:**   You can use resource groups to manage resources within your Alibaba Cloud account by group. This helps you resolve issues such as resource grouping and permission management for your Alibaba Cloud account. For more information, see [What is resource management?](https://www.alibabacloud.com/help/en/doc-detail/94475.html)
 
-* `status` - (Optional, Computed, String) The status of the resource
+* `status` - (Optional, Computed, String) The status of the VPC peering connection. Supported values:
+  - `Creating`: Creating.
+  - `Accepting`: Accepting.
+  - `Updating`: Updating.
+  - `Rejected`: Rejected.
+  - `Expired`: Expired.
+  - `Activated`: Activated.
+  - `Deleting`: Deleting.
+  - `Deleted`: Deleted.
+
+  -> **NOTE:** When `status` is updated, `Activated` accepts the VPC peering connection and `Rejected` rejects it.
 * `tags` - (Optional, Map) The tags of VpcPeer.
 * `vpc_id` - (Required, ForceNew, String) The ID of the requester VPC or accepter VPC of the VPC peering connection that you want to query.
 

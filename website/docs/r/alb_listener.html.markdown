@@ -180,7 +180,13 @@ The following arguments are supported:
 * `quic_config` - (Optional, Computed, List) Configuration Associated with the QuIC Listening See [`quic_config`](#quic_config) below.
 * `request_timeout` - (Optional, Computed, Int) The Specified Request Timeout Time. Value: 0~600 Seconds. Default Value: `60` seconds. If the Timeout Time Within the Back-End Server Has Not Answered the SLB Will Give up Waiting, the Client Returns the HTTP 504 Error Code.
 * `security_policy_id` - (Optional, Computed, String) Security Policy
-* `status` - (Optional, Computed, String) The Current IP Address of the Listened State
+* `status` - (Optional, Computed, String) The current status of the listener. Supported values:
+  - `Provisioning`: Provisioning.
+  - `Running`: Running.
+  - `Configuring`: Configuring.
+  - `Stopped`: Stopped.
+
+  -> **NOTE:** When `status` is updated, `Running` starts the listener and `Stopped` stops the listener.
 * `tags` - (Optional, Map, Available since v1.215.0) The tag of the resource
 * `x_forwarded_for_config` - (Optional, Computed, List, Available since v1.161.0) xforwardfor Related Attribute Configuration See [`x_forwarded_for_config`](#x_forwarded_for_config) below.
 * `xforwarded_for_config` - (Optional, Deprecated since v1.161.0) xforwardfor Related Attribute Configuration. See [`xforwarded_for_config`](#xforwarded_for_config) below for details. This parameter conflicts with `x_forwarded_for_config`.

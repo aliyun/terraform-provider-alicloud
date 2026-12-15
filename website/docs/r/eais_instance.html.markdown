@@ -80,7 +80,18 @@ The following arguments are supported:
 * `instance_type` - (Required, ForceNew, String) EAIS instance type. Valid values: `eais.ei-a6.2xlarge`, `eais.ei-a6.medium`.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.246.0) The ID of the resource group
 * `security_group_id` - (Required, ForceNew, String) Security group ID
-* `status` - (Optional, Computed, String) The status of the resource
+* `status` - (Optional, Computed, String) The status of the EAIS instance. Supported values:
+  - `Attaching`: The instance is being attached.
+  - `Available`: The instance is available.
+  - `Bindable`: The instance is ready to be bound.
+  - `Bound`: The instance is bound.
+  - `Detaching`: The instance is being detached.
+  - `InUse`: The instance is in use.
+  - `Starting`: The instance is starting.
+  - `Stopped`: The instance is stopped.
+  - `Unavailable`: The instance is unavailable.
+
+  -> **NOTE:** The status reached after creation depends on `category`: when `category` is `eais` (the default) or not set the instance reaches `Available`; when `category` is `jupyter` it reaches `InUse`; when `category` is `ei` it reaches `Bindable`. For a `jupyter` instance, set `status` to `InUse` to start it or to `Stopped` to stop it.
 * `tags` - (Optional, Map, Available since v1.246.0) The tags.
 * `vswitch_id` - (Required, ForceNew, String) Switch ID.
 

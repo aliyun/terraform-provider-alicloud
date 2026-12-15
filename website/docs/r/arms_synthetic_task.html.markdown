@@ -221,7 +221,17 @@ The following arguments are supported:
 * `monitor_conf` - (Required) Monitoring configuration. See [`monitor_conf`](#monitor_conf) below.
 * `monitors` - (Required) List of selected monitors. See [`monitors`](#monitors) below.
 * `resource_group_id` - (Optional, Computed, String) Describes which resource group the resource belongs.
-* `status` - (Optional, Computed, String) task status.
+* `status` - (Optional, Computed, String) The task status. Supported values:
+  - `CREATING`: The task is being created.
+  - `RUNNING`: The task is running.
+  - `PARTIAL_RUNNING`: The task is partially running.
+  - `STOP`: The task is stopped.
+  - `LIMIT_STOP`: The task is stopped due to a quota limit.
+  - `EXCEPTION`: The task is abnormal.
+  - `DELETE`: The task is deleted.
+  - `DELETE_EXCEPTION`: Deletion failed.
+
+  -> **NOTE:** When `status` is updated, `RUNNING` starts the task and `STOP` stops the task.
 * `synthetic_task_name` - (Required, String) The name of synthetic task.
 * `tags` - (Optional, Map) The list of tags.
 * `task_type` - (Required, ForceNew, Int) The type of synthetic task. Supported values:

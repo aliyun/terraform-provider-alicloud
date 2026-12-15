@@ -92,7 +92,12 @@ The following arguments are supported:
   - `FILE`: FILE.
   - `DIRECTORY`: folder.
 * `source_id` - (Optional, ForceNew, String) The data source ID.
-* `source_type` - (Optional, ForceNew, String) The data source type. The default value is USER.
+* `source_type` - (Optional, ForceNew, String) The data source type. Supported values:
+  - `PAI_PUBLIC_DATASET`: PAI public dataset.
+  - `ITAG`: A dataset generated from iTAG annotation results.
+  - `USER`: A user-registered dataset.
+
+  Default value: `USER`.
 * `uri` - (Required, ForceNew, String) The Uri configuration sample is as follows:
   - The data source type is OSS:'oss:// bucket.endpoint/object'
   - The data source type is NAS:
