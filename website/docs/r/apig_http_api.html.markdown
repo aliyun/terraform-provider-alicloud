@@ -77,7 +77,15 @@ The following arguments are supported:
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
 * `http_api_name` - (Required, ForceNew, String) Perform an exact search by name.
-* `model_category` - (Optional, String, Available since v1.285.0) AI model category
+* `model_category` - (Optional, String, Available since v1.285.0) The AI model category. Only applicable when `type` is `LLM`; it is not required for other API types. Supported values:
+  - `Text`: Text generation.
+  - `Image`: Image generation.
+  - `Audio`: Audio processing.
+  - `Video`: Video generation.
+  - `MultiModal`: Multimodal.
+  - `Embedding`: Vector embedding.
+  - `Rerank`: Reranking.
+  - `Others`: Others.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 

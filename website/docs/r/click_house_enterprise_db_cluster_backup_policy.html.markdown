@@ -84,9 +84,16 @@ resource "alicloud_click_house_enterprise_db_cluster_backup_policy" "default" {
 
 The following arguments are supported:
 
-* `backup_retention_period` - (Required, Int) Backup retention time.
+* `backup_retention_period` - (Required, Int) Backup retention period in `days` (`BackupRetentionPeriod`).
 * `db_instance_id` - (Required, ForceNew, String) The instance ID.
-* `preferred_backup_period` - (Required, String) Backup period.
+* `preferred_backup_period` - (Required, String) The backup period. Specify one or more backup days of the week, separated by commas (`,`). Supported values:
+  - `Monday`: Monday.
+  - `Tuesday`: Tuesday.
+  - `Wednesday`: Wednesday.
+  - `Thursday`: Thursday.
+  - `Friday`: Friday.
+  - `Saturday`: Saturday.
+  - `Sunday`: Sunday.
 * `preferred_backup_time` - (Required, String) Backup time.
 
 ## Attributes Reference

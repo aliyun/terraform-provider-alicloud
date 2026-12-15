@@ -152,7 +152,11 @@ The following arguments are supported:
 * `login_password` - (Optional, Sensitive, String, Available since v1.265.0) Login Password
 * `machine_type` - (Optional, ForceNew, Computed, String, Available since v1.261.0) Model
 * `node_group_id` - (Optional, Computed, String, Available since v1.265.0) node group id
-* `node_type` - (Optional, Computed, String, Available since v1.265.0) node type
+* `node_type` - (Optional, Computed, String, Available since v1.265.0) The node type. Supported values:
+  - `zeroLeni-ebs`: EBS node specification `zeroLeni-ebs`.
+  - `ebs-enhanced`: Enhanced EBS node specification.
+  - `cpfs-enhanced`: Enhanced CPFS node specification.
+  - `zeroLeni-cpfs`: CPFS node specification `zeroLeni-cpfs`.
 * `payment_ratio` - (Optional, String) Down payment ratio
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.

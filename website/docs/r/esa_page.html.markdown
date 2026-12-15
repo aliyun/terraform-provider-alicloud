@@ -48,7 +48,12 @@ resource "alicloud_esa_page" "default" {
 The following arguments are supported:
 
 * `content` - (Optional, String) The Base64-encoded content of the error page. The content type is specified by the Content-Type field.
-* `content_type` - (Required, String) The Content-Type field in the HTTP header.
+* `content_type` - (Required, String) The Content-Type field in the HTTP header. This value is returned to clients as the `Content-Type` response header after the page matches. Supported values:
+  - `text/html`: HTML page (requires HTML content, with `Content` being UTF-8 HTML text encoded in BASE64).
+  - `application/json`: JSON response (requires a valid JSON string encoded in BASE64 as `Content`).
+  - `text/plain`: Plain text (requires plain text content encoded in BASE64 as `Content`).
+
+  -> **NOTE:** The API supports additional `ContentType` values; the complete list is determined by the server. Passing a `ContentType` that does not match the actual format of `Content` may cause rendering errors on the client.
 * `description` - (Optional, String) The description of the custom error page.
 * `page_name` - (Required, String) The name of the custom response page.
 

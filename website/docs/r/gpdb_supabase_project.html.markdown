@@ -61,7 +61,11 @@ The following arguments are supported:
   - Consists of three or more of uppercase letters, lowercase letters, numbers, and special characters.
   - Support for special characters:! @#$%^& *()_+-=
   - Length is 8~32 characters.
-* `disk_performance_level` - (Optional, ForceNew, Computed, String) cloud disk performance level
+* `disk_performance_level` - (Optional, ForceNew, Computed, String) The cloud disk performance level. Default value: `PL0`. Supported values:
+  - `PL0`: PL0 performance level.
+  - `PL1`: PL1 performance level.
+  - `PL2`: PL2 performance level.
+  - `PL3`: PL3 performance level.
 * `project_name` - (Required, ForceNew, String) The project name. The naming rules are as follows:
   - 1~128 characters in length.
   - Can only contain English letters, numbers, dashes (-) and underscores (_).

@@ -35,7 +35,16 @@ The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of Integration Exporter IDs.
 * `cluster_id` - (Required, String) The ID of the Prometheus instance.
-* `integration_type` - (Required, String) The type of prometheus integration.
+* `integration_type` - (Required, String) The type of prometheus integration. Supported values:
+  - `kafka`: Kafka integration.
+  - `mysql`: MySQL integration.
+  - `redis`: Redis integration.
+  - `snmp`: SNMP integration.
+  - `emr`: EMR integration.
+  - `nubela`: nubela integration.
+  - `tidb`: TiDB integration.
+
+  -> **NOTE:** The API description lists these integration types with "etc."; additional integration types may be supported.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

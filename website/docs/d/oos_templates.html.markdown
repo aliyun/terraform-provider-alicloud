@@ -40,7 +40,13 @@ The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of OOS Template ids. Each element in the list is same as `template_name`.
 * `name_regex` - (Optional, String) A regex string to filter the results by the `template_name`.
-* `category` - (Optional, String) The category of template.
+* `category` - (Optional, String) The category of template. Supported values:
+  - `TimerTrigger`: Timer trigger template.
+  - `EventTrigger`: Event trigger template.
+  - `AlarmTrigger`: Alarm trigger template.
+  - `Other`: Other template.
+
+  -> **NOTE:** The API description lists these categories with "etc."; additional categories may be supported.
 * `created_by` - (Optional, String) The creator of the template.
 * `created_date` - (Optional, String) The template whose creation time is less than or equal to the specified time. The format is: YYYY-MM-DDThh:mm::ssZ.
 * `has_trigger` - (Optional, Bool) Is it triggered successfully.

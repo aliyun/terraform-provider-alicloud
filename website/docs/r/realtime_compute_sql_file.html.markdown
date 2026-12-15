@@ -81,7 +81,11 @@ resource "alicloud_realtime_compute_sql_file" "default" {
 
 The following arguments are supported:
 
-* `batch_mode` - (Optional, Computed, String) Whether the SQL query script runs in batch mode.
+* `batch_mode` - (Optional, Computed, String) Whether the SQL query script runs in batch mode. Supported values:
+  - `true`: The SQL query script runs in batch mode.
+  - `false`: The SQL query script does not run in batch mode.
+
+  -> **NOTE:** The API marks `batchMode` as deprecated.
 * `description` - (Optional, String) The description of the SQL file.
 * `name` - (Required, String) The name of the SQL file.
 * `namespace` - (Required, ForceNew, String) The name of the namespace.
