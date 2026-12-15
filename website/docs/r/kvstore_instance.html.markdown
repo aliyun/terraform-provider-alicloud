@@ -109,20 +109,23 @@ data "alicloud_kvstore_zones" "default" {
 }
 
 // Terraform cannot destroy a PrePaid instance (see the NOTE at the top of this page), so payment_type and
-// period are commented out below to keep this example runnable. It suggests using an existing vpc and
-// vswitch, like default vpc.
-data "alicloud_vpcs" "default" {
-  is_default = true
+// period are commented out below to keep this example runnable. The example creates its own VPC and
+// vswitch instead of looking up a default one, so it works in accounts and regions without a default VPC.
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "192.168.0.0/16"
 }
 
-data "alicloud_vswitches" "default" {
-  zone_id = data.alicloud_kvstore_zones.default.zones.0.id
-  vpc_id  = data.alicloud_vpcs.default.ids.0
+resource "alicloud_vswitch" "default" {
+  vswitch_name = var.name
+  cidr_block   = "192.168.0.0/24"
+  zone_id      = data.alicloud_kvstore_zones.default.zones.0.id
+  vpc_id       = alicloud_vpc.default.id
 }
 
 resource "alicloud_kvstore_instance" "default" {
   db_instance_name  = var.name
-  vswitch_id        = data.alicloud_vswitches.default.ids.0
+  vswitch_id        = alicloud_vswitch.default.id
   resource_group_id = data.alicloud_resource_manager_resource_groups.default.ids.0
   zone_id           = data.alicloud_kvstore_zones.default.zones.0.id
   secondary_zone_id = data.alicloud_kvstore_zones.default.zones.1.id
@@ -290,8 +293,8 @@ The following arguments are supported:
 * `global_instance`- (Optional, ForceNew, Bool, Available since v1.101.0) Whether to create a distributed cache. Default value: `false`.
 * `backup_period`- (Optional, Computed, Set, Available since v1.104.0) Backup period.
 * `backup_time`- (Optional, Computed, String, Available since v1.104.0) Backup time, the format is HH:mmZ-HH:mmZ (UTC time).
-* `enable_backup_log`- (Optional, Int, Available since v1.104.0) Turn on or off incremental backup. Valid values: `1`, `0`. Default value: `0`
-* `private_connection_prefix`- (Optional, String, Available since v1.105.0) Private network connection prefix, used to modify the private network connection address. Only supports updating private network connections for existing instance.
+* `enable_backup_log`- (Optional, Int, Available since v1.104.0) Turn on or off incremental backup. Valid values: `1`, `0`. If not specified, the current server-side incremental backup setting is used.
+* `private_connection_prefix`- (Optional, Computed, String, Available since v1.105.0) Private network connection prefix, used to modify the private network connection address. Only supports updating private network connections for existing instance. The value is refreshed from the instance's current private endpoint, so a prefix that drifted from the configuration shows up in the next plan. Removing this attribute from the configuration does not reset the private connection prefix on the instance; to change it, specify a new prefix.
 * `private_connection_port`- (Optional, Computed, String, Available since v1.124.0) Private network connection port, used to modify the private network connection port.
 * `dry_run` - (Optional, Bool, Available since v1.128.0) Specifies whether to precheck the request. Valid values:
   - `true`: prechecks the request without creating an instance. The system prechecks the required parameters, request format, service limits, and available resources. If the request fails the precheck, the corresponding error message is returned. If the request passes the precheck, the DryRunOperation error code is returned.
