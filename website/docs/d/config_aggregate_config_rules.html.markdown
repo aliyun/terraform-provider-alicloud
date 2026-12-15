@@ -38,7 +38,10 @@ The following arguments are supported:
 * `status` - (Optional, String) The state of the config rule, valid values: `ACTIVE`, `DELETING`, `EVALUATING` and `INACTIVE`.
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `ids` - (Optional, Computed, List)  A list of Aggregate Config Rule IDs.
-* `risk_level` - (Optional, Int) The Risk Level. Valid values `1`: critical, `2`: warning, `3`: info.
+* `risk_level` - (Optional, Int) The risk level. Supported values:
+  - `1`: Critical.
+  - `2`: Warning.
+  - `3`: Info.
 * `name_regex` - (Optional, String) A regex string to filter results by Aggregate Config Rule name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

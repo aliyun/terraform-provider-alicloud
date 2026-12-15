@@ -117,10 +117,10 @@ The following arguments are supported:
   - BandwidthByDay: Daily peak bandwidth
   - 95bandwidthbymonth: 95 peak bandwidth
 * `internet_max_bandwidth_out` - (Optional, ForceNew, Computed, Int, Available since v1.208.0) Maximum public network bandwidth. The field type is Long, and the precision may be lost during serialization/deserialization. Please note that the value must not be greater than 9007199254740991
-* `ip_type` - (Optional, String) The IP type. Value:
-  - ipv4 (default):IPv4
-  - ipv6:IPv6
-  - ipv4Andipv6:IPv4 and IPv6
+* `ip_type` - (Optional, String) The IP type. Supported values:
+  - `ipv4`: IPv4 (default).
+  - `ipv6`: IPv6.
+  - `ipv4Andipv6`: IPv4 and IPv6.
 * `key_pair_name` - (Optional, ForceNew, String, Available since v1.230.0) The key pair name.
 
   -> **NOTE:**  At least one of `Password`, `KeyPairName`, and **PasswordInherit.
@@ -147,14 +147,17 @@ The following arguments are supported:
 * `scheduling_price_strategy` - (Optional, String, Available since v1.208.0) Scheduling price policy. If it is not filled in, the default priority is low price. Value:
   - PriceLowPriority
   - PriceLowPriority (priority low price)
-* `scheduling_strategy` - (Optional, String, Available since v1.208.0) Scheduling policy. Optional values:
-  - Concentrate for node-level scheduling
-  - For regional scheduling, Concentrate, Disperse
+* `scheduling_strategy` - (Optional, String, Available since v1.208.0) Scheduling policy. Supported values:
+  - `Concentrate`: Concentrate scheduling; required for node-level scheduling.
+  - `Disperse`: Disperse scheduling; supported for regional scheduling.
 * `security_id` - (Optional, ForceNew, Computed, String) ID of the security group to which the instance belongs.
 * `spot_strategy` - (Optional, ForceNew, String, Available since v1.230.0) The bidding strategy for pay-as-you-go instances. It takes effect when the value of the `InstanceChargeType` parameter is set to `PostPaid`. Valid values:
   - NoSpot: normal pay-as-you-go instance (default)
   - SpotAsPriceGo: The system automatically bids, following the actual price in the current market.
-* `status` - (Optional, Computed, String) Status of the instance
+* `status` - (Optional, Computed, String) The status of the instance. Supported values:
+  - `Running`: Running.
+  - `Stopped`: Stopped.
+  - `Expired`: Expired.
 * `system_disk` - (Optional, ForceNew, List, Available since v1.208.0) System Disk Specification. SystemDisk is a non-required parameter when InstanceType is `x86_pm`,`x86_bmi`,`x86_bm`,`pc_bmi`, or `arm_bmi`. SystemDisk is a required parameter when instanceType is other specification families. See [`system_disk`](#system_disk) below.
 * `tags` - (Optional, Map, Available since v1.230.0) The tag bound to the instance
 * `unique_suffix` - (Optional, Bool, Available since v1.208.0) Indicates whether to add an ordered suffix to HostName and InstanceName. The ordered suffix starts from 001 and cannot exceed 999.

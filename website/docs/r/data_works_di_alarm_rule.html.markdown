@@ -147,10 +147,10 @@ The following arguments are supported:
 * `di_alarm_rule_name` - (Required, String) Data Integration alarm rule name
 * `di_job_id` - (Required, ForceNew, Int) Task ID: the ID of the task associated with the alert rule.
 * `enabled` - (Optional, Bool)
-* `metric_type` - (Required, String) Alarm indicator type. Optional enumerated values:
-  - Heartbeat (task status alarm)
-  - FailoverCount(failover times alarm)
-  - Delay (task Delay alarm)
+* `metric_type` - (Required, String) Alarm indicator type. Supported values:
+  - `Heartbeat`: Task status alarm.
+  - `FailoverCount`: Failover times alarm.
+  - `Delay`: Task delay alarm.
 * `notification_settings` - (Required, List) Alarm notification settings See [`notification_settings`](#notification_settings) below.
 * `trigger_conditions` - (Required, List) Alarm trigger condition list, supporting multiple conditions See [`trigger_conditions`](#trigger_conditions) below.
 

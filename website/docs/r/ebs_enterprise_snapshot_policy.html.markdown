@@ -71,11 +71,13 @@ The following arguments are supported:
 * `retain_rule` - (Required) Snapshot retention policy representing resources. See [`retain_rule`](#retain_rule) below.
 * `schedule` - (Required) The scheduling plan that represents the resource. See [`schedule`](#schedule) below.
 * `special_retain_rules` - (Optional, ForceNew, Computed) Snapshot special retention rules. See [`special_retain_rules`](#special_retain_rules) below.
-* `status` - (Optional, Computed, String) The status of the resource.
+* `status` - (Optional, Computed, String) The status of the resource. Supported values:
+  - `DISABLED`: The policy is disabled.
+  - `ENABLED`: The policy is enabled.
 * `storage_rule` - (Optional) Snapshot storage policy. See [`storage_rule`](#storage_rule) below.
 * `tags` - (Optional, Map) The tag of the resource.
-* `target_type` - (Required, ForceNew, String) Represents the target type of resource binding.
-
+* `target_type` - (Required, ForceNew, String) The target type of resource binding. Supported values:
+  - `DISK`: Disk.
 ---
 
 ### `cross_region_copy_info`

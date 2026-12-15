@@ -138,7 +138,8 @@ The following arguments are supported:
 
 * `cluster_description` - (Optional, ForceNew, String) cluster description
 * `cluster_name` - (Optional, ForceNew, String) ClusterName
-* `cluster_type` - (Optional, ForceNew, String) cluster type
+* `cluster_type` - (Optional, ForceNew, String) The cluster type. Supported values:
+  - `Lite`: Lite cluster.
 * `components` - (Optional, List) Component (software instance) See [`components`](#components) below. **Note: The parameter is immutable after resource creation.** It is applied only when the cluster is created; this resource does not update it for an existing cluster, and a change to this argument is not applied.
 * `hpn_zone` - (Optional, String) Cluster Number
 * `ignore_failed_node_tasks` - (Optional, Bool) Whether to allow skipping failed nodes. Default value: `False`

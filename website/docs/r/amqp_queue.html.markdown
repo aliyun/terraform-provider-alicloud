@@ -73,7 +73,7 @@ The following arguments are supported:
   - `true`: The queue is automatically deleted after the last consumer unsubscribes from it.
   - `false`: The queue is not automatically deleted.
 * `max_length` - (Optional, String) The maximum number of messages that can be stored in the queue.
-* `maximum_priority` - (Optional, Int) The priority of the queue.
+* `maximum_priority` - (Optional, Int) The priority of the queue. Valid values: `1` to `10` (recommended).
 * `message_ttl` - (Optional, String) The time to live (TTL) of a message in the queue.
 * `dead_letter_exchange` - (Optional, String) The dead-letter exchange.
 * `dead_letter_routing_key` - (Optional, String) The dead-letter routing key.

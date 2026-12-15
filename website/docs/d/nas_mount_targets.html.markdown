@@ -77,7 +77,8 @@ The following arguments are supported:
 * `file_system_id` - (Required, String) The ID of the FileSystem that owns the MountTarget.
 * `access_group_name` - (Optional, String) Filter results by a specific AccessGroupName.
 * `type` - (Optional, Deprecated in 1.95.0+, String) Field `type` has been deprecated from provider version 1.95.0. New field `network_type` replaces it.
-* `network_type` - (Optional, String, Available 1.95.0+) Filter results by a specific NetworkType.
+* `network_type` - (Optional, String, Available 1.95.0+) Filter results by a specific network type. Supported values:
+  - `Vpc`: Virtual Private Cloud.
 * `mount_target_domain` - (Optional, Deprecated in 1.53.+, String) Field `mount_target_domain` has been deprecated from provider version 1.53.0. New field `ids` replaces it.
 * `vpc_id` - (Optional, String) Filter results by a specific VpcId.
 * `vswitch_id` - (Optional, String) Filter results by a specific VSwitchId.

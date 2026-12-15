@@ -52,7 +52,8 @@ The following arguments are supported:
 
 * `description` - (Optional, String) The description of the product
 * `product_name` - (Required, String) The name of the product
-* `product_type` - (Required, ForceNew, String) The type of the product
+* `product_type` - (Required, ForceNew, String) The type of the product. Supported values:
+  - `Ros`: Resource Orchestration Service (ROS).
 * `provider_name` - (Required, String) The provider name of the product
 
 ## Attributes Reference

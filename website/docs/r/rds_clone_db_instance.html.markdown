@@ -218,7 +218,11 @@ The following arguments are supported:
 * `zone_id_slave_b`- (Optional, Computed, ForceNew, String, Available since v1.207.0) The region ID of the log instance if you create a log instance. If you set this parameter to the same value as the ZoneId parameter, the instance is deployed in a single zone. Otherwise, the instance is deployed in multiple zones.
 
   -> **NOTE:** The default value of this parameter is the ID of the zone to which the original instance belongs.
-* `engine` - (Optional, Computed, ForceNew, String) Database type. Value options: MySQL, SQLServer, PostgreSQL, MariaDB.
+* `engine` - (Optional, Computed, ForceNew, String) Database type. Supported values:
+  - `MySQL`: MySQL.
+  - `SQLServer`: SQL Server.
+  - `PostgreSQL`: PostgreSQL.
+  - `MariaDB`: MariaDB.
 * `parameters` - (Optional, Computed) Set of parameters needs to be set after DB instance was launched. Available parameters can refer to the latest docs [View database parameter templates](https://www.alibabacloud.com/help/doc-detail/26284.htm).See [`parameters`](#parameters) below.
 * `force_restart` - (Optional, Bool) Set it to true to make some parameter efficient when modifying them. Default to `false`.
 * `tcp_connection_type` - (Optional, Computed, String, Available since v1.171.0) The availability check method of the instance. Valid values:

@@ -32,7 +32,9 @@ The following arguments are supported:
 * `lang` - (Optional, String) Language.
 * `user_client_ip` - (Optional, String) The IP address of the client.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `domain_type` - (Optional, String, Available in 1.124.1+) The type of domain.
+* `domain_type` - (Optional, String, Available in 1.124.1+) The type of the domain. Supported values:
+  - `PUBLIC`: Authoritative hosted domain (default).
+  - `CACHE`: Authoritative proxy domain.
 
 ## Attributes Reference
 

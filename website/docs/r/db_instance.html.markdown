@@ -679,7 +679,11 @@ To destroy a Subscription DB instance, set `force_delete = true` on the resource
 
 The following arguments are supported:
 
-* `engine` - (Required, ForceNew, String) Database type. Value options: MySQL, SQLServer, PostgreSQL, MariaDB.
+* `engine` - (Required, ForceNew, String) Database type. Supported values:
+  - `MySQL`: MySQL.
+  - `SQLServer`: SQL Server.
+  - `PostgreSQL`: PostgreSQL.
+  - `MariaDB`: MariaDB.
 
   -> **NOTE:** When the `engine_version` changes, it can be used as the target database version for the large version upgrade of RDS for MySQL instance.
 * `engine_version` - (Required, String) Database version. Value options can refer to the latest docs [CreateDBInstance](https://www.alibabacloud.com/help/doc-detail/26228.htm) `EngineVersion`.

@@ -203,7 +203,9 @@ You can resume managing the subscription db instance via the AlibabaCloud Consol
 
 The following arguments are supported:
 
-* `engine` - (Required, ForceNew, String) Database type. Value options: MySQL, SQLServer.
+* `engine` - (Required, ForceNew, String) Database type. Supported values:
+  - `MySQL`: MySQL.
+  - `SQLServer`: SQL Server.
 
   -> **NOTE:** When the `EngineVersion` changes, it can be used as the target database version for the large version upgrade of RDS for MySQL instance.
 * `engine_version` - (Required, String) Database version. Value options can refer to the latest docs [CreateDdrInstance](https://www.alibabacloud.com/help/en/apsaradb-for-rds/latest/restore-data-to-a-new-instance-across-regions) `EngineVersion`.
@@ -250,7 +252,8 @@ The multiple zone ID can be retrieved by setting `multi` to "true" in the data s
 * `db_instance_ip_array_attribute` - (Optional, String) The attribute of the IP address whitelist. By default, this parameter is empty.
 
   -> **NOTE:** The IP address whitelists that have the hidden attribute are not displayed in the ApsaraDB RDS console. These IP address whitelists are used to access Alibaba Cloud services, such as Data Transmission Service (DTS).
-* `security_ip_type` - (Optional, String) The type of IP address in the IP address whitelist.
+* `security_ip_type` - (Optional, String) The type of IP address in the IP address whitelist. Supported values:
+  - `IPv4`: IPv4 address (default). Only IPv4 is supported currently.
 * `whitelist_network_type` - (Optional, String) The network type of the IP address whitelist. Default value: `MIX`. Valid values:
   - `Classic`: classic network in enhanced whitelist mode
   - `VPC`: virtual private cloud (VPC) in enhanced whitelist mode

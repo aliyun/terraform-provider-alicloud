@@ -34,9 +34,9 @@ The following arguments are supported:
 
 * `product_code` - (Required, String) The product code.
 * `product_type` - (Optional, String) The product type.
-* `subscription_type` - (Required, String) Subscription type. Value:
-  * Subscription: Prepaid.
-  * PayAsYouGo: postpaid.
+* `subscription_type` - (Required, String) Subscription type. Supported values:
+  - `Subscription`: Prepaid.
+  - `PayAsYouGo`: Postpaid.
 * `ids` - (Optional, Computed, List) A list of Price Module IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Property name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

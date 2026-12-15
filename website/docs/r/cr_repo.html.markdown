@@ -55,7 +55,9 @@ The following arguments are supported:
 * `namespace` - (Required, ForceNew, String) Name of container registry namespace where repository is located.
 * `name` - (Required, ForceNew, String) Name of container registry repository.
 * `summary` - (Required, String) The repository general information. It can contain 1 to 80 characters.
-* `repo_type` - (Required, String) `PUBLIC` or `PRIVATE`, repo's visibility.
+* `repo_type` - (Required, String) The visibility of the repository. Supported values:
+  - `PUBLIC`: Public repository.
+  - `PRIVATE`: Private repository.
 * `detail` - (Optional, String) The repository specific information. MarkDown format is supported, and the length limit is 2000.
 
 ## Attributes Reference

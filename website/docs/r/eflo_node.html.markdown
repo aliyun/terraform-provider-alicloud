@@ -167,10 +167,9 @@ The default is Subscription.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `renew_period` - (Optional, Int) Automatic renewal period, in months.
+* `renew_period` - (Optional, Int) Automatic renewal period, in months. Valid values: `1`, `2`, `3`, `6`, `12`.
 
   -> **NOTE:**  When setting `RenewalStatus` to `AutoRenewal`, it must be set.
-
 * `renewal_status` - (Optional, String) Automatic renewal status, value:
   - `AutoRenewal`: automatic renewal.
   - `ManualRenewal`: manual renewal.

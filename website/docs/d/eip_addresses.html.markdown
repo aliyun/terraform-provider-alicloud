@@ -33,7 +33,13 @@ output "first_eip_address_id" {
 The following arguments are supported:
 
 * `associated_instance_id` - (Optional, String) The associated instance id.
-* `associated_instance_type` - (Optional, String) The associated instance type.
+* `associated_instance_type` - (Optional, String) The type of the associated cloud resource. Supported values:
+  - `EcsInstance`: VPC-type ECS instance (default).
+  - `SlbInstance`: VPC-type CLB instance.
+  - `Nat`: NAT gateway.
+  - `HaVip`: High-availability virtual IP address.
+  - `NetworkInterface`: Secondary elastic network interface.
+  - `IpAddress`: IP address.
 * `dry_run` - (Optional, Bool) The dry run.
 * `ip_address` - (Optional, String) The eip address.
 * `address_name` - (Optional, String) The eip name.

@@ -215,15 +215,22 @@ The following arguments are supported:
 * `common_setting` - (Optional, Computed) Common settings. See [`common_setting`](#common_setting) below.
 * `custom_period` - (Optional) Custom Cycle. See [`custom_period`](#custom_period) below.
 * `frequency` - (Required, String) Frequency.
-* `monitor_category` - (Required, ForceNew, Int) Classification of selected monitors.
+* `monitor_category` - (Required, ForceNew, Int) The classification of selected monitors. Supported values:
+  - `1`: PC.
+  - `2`: Mobile.
 * `monitor_conf` - (Required) Monitoring configuration. See [`monitor_conf`](#monitor_conf) below.
 * `monitors` - (Required) List of selected monitors. See [`monitors`](#monitors) below.
 * `resource_group_id` - (Optional, Computed, String) Describes which resource group the resource belongs.
 * `status` - (Optional, Computed, String) task status.
 * `synthetic_task_name` - (Required, String) The name of synthetic task.
 * `tags` - (Optional, Map) The list of tags.
-* `task_type` - (Required, ForceNew, Int) The type of synthetic task.
-
+* `task_type` - (Required, ForceNew, Int) The type of synthetic task. Supported values:
+  - `1`: ICMP.
+  - `2`: TCP.
+  - `3`: DNS.
+  - `4`: HTTP.
+  - `5`: Website speed test.
+  - `6`: File download.
 ---
 
 ### `available_assertions`

@@ -47,7 +47,10 @@ The following arguments are supported:
 * `share_type` - (Optional, String) The sharing type of the template. Valid values: `Private`, `Public`.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 * `template_format` - (Optional, String) The format of the template. Valid values: `JSON`, `YAML`.
-* `template_type` - (Optional, String) The type of OOS Template.
+* `template_type` - (Optional, String) The type of OOS template. Supported values:
+  - `Automation`: Automation template.
+  - `State`: Configuration list (State) template.
+  - `Package`: Package template.
 * `sort_field` - (Optional, String) Sort field. Valid values: `TotalExecutionCount`, `Popularity`, `TemplateName` and `CreatedDate`. Default to `TotalExecutionCount`.
 * `sort_order` - (Optional, String) Sort order. Valid values: `Ascending`, `Descending`. Default to `Descending`
 * `created_date_after` - (Optional, String) Create a template whose time is greater than or equal to the specified time. The format is: YYYY-MM-DDThh:mm:ssZ.

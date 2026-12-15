@@ -182,9 +182,9 @@ The following arguments are supported:
 * `health_check_config` - (Optional, Computed) Health Check information. See [`health_check_config`](#health_check_config) below.
 * `ike_config` - (Optional, Computed) The configuration of Phase 1 negotiations. See [`ike_config`](#ike_config) below.
 * `ipsec_config` - (Optional, Computed) IPsec configuration. See [`ipsec_config`](#ipsec_config) below.
-* `network_type` - (Optional, String) The network type of the IPsec connection. Value:
-  - **public**: public network, indicating that the IPsec connection establishes an encrypted communication channel through the public network.
-  - **private**: private network, indicating that the IPsec connection establishes an encrypted communication channel through the private network.
+* `network_type` - (Optional, String) The network type of the IPsec connection. Supported values:
+  - `public`: Public network, indicating that the IPsec connection establishes an encrypted communication channel through the public network.
+  - `private`: Private network, indicating that the IPsec connection establishes an encrypted communication channel through the private network.
 * `tags` - (Optional, Map) Tags.
 * `tunnel_options_specification` - (Optional) The tunnel options of IPsec. See [`tunnel_options_specification`](#tunnel_options_specification) below.
 * `vpn_connection_name` - (Optional, Computed, String) The name of the IPsec-VPN connection.

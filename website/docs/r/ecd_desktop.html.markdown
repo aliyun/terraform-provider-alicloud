@@ -98,8 +98,10 @@ The following arguments are supported:
   -> **NOTE:** The host name is set when the desktop is created and is not managed afterwards. Changing `host_name` neither recreates nor modifies the desktop, so the difference between the configuration and the actual host name is not reported.
 * `desktop_timers` - (Optional, Available in 2.2.0+) The list of scheduled timer tasks for the Desktop. Up to 20 timers can be configured. See [`desktop_timers`](#desktop_timers) below.
 * `payment_type` - (Optional, Computed, String) The payment type of the Desktop. Valid values: `PayAsYouGo`, `Subscription`. Default to `PayAsYouGo`.
-* `period` - (Optional, Int) The period of the Desktop.
-* `period_unit` - (Optional, String) The period unit of the Desktop.
+* `period` - (Optional, Int) The duration of the desktop. Valid values: `1`, `2`, `3`, `6` when `period_unit` is `Month`, or `1`, `2`, `3`, `4`, `5` when `period_unit` is `Year`.
+* `period_unit` - (Optional, String) The period unit of the desktop. Supported values:
+  - `Month`: Month (default).
+  - `Year`: Year.
 * `policy_group_id` - (Required, String) The policy group id of the Desktop.
 * `root_disk_size_gib` - (Optional, Int) The root disk size gib of the Desktop.
 * `status` - (Optional, Computed, String) The status of the Desktop. Valid values: `Deleted`, `Expired`, `Pending`, `Running`, `Starting`, `Stopped`, `Stopping`.

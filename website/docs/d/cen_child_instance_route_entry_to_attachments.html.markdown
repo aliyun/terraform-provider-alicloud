@@ -31,7 +31,8 @@ output "alicloud_cen_child_instance_route_entry_to_attachment_example_id" {
 The following arguments are supported:
 * `ids` - (Optional, Computed, List) Limit search to a list of specific IDs.The value is formulated as `<cen_id>:<child_instance_route_table_id>:<transit_router_attachment_id>:<destination_cidr_block>`.
 * `child_instance_route_table_id` - (Required, String) The first ID of the resource
-* `service_type` - (Optional, String) ServiceType
+* `service_type` - (Optional, String) The route hosting type. Supported values:
+  - `TR`: The route is hosted by a transit router.
 * `cen_id` - (Optional, String) The ID of the CEN instance.
 * `transit_router_attachment_id` - (Required, String) TransitRouterAttachmentId
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

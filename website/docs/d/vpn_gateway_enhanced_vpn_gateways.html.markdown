@@ -80,7 +80,12 @@ output "alicloud_vpn_gateway_enhanced_vpn_gateway_example_id" {
 
 The following arguments are supported:
 
-* `status` - (Optional, String) The status of the resource
+* `status` - (Optional, String) The status of the resource. Supported values:
+  - `init`: Initializing.
+  - `provisioning`: Provisioning.
+  - `active`: Active.
+  - `updating`: Updating.
+  - `deleting`: Deleting.
 * `vpc_id` - (Optional, String) The ID of the VPC to which the VPN gateway belongs.
 * `vpn_instance_id` - (Optional, String) The ID of the VPN gateway.
 * `ids` - (Optional, Computed, List) A list of Enhanced Vpn Gateway IDs.

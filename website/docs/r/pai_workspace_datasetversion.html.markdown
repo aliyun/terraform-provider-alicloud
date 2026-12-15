@@ -81,9 +81,9 @@ The following arguments are supported:
 
 * `data_count` - (Optional, Int) Data count.
 * `data_size` - (Optional, Int) Data size.
-* `data_source_type` - (Required, ForceNew, String) The data source type. The following values are supported:
-  - OSS: Alibaba Cloud Object Storage (OSS).
-  - NAS: Alibaba cloud file storage (NAS).
+* `data_source_type` - (Required, ForceNew, String) The data source type. Supported values:
+  - `OSS`: Alibaba Cloud Object Storage (OSS).
+  - `NAS`: Alibaba Cloud File Storage (NAS).
 * `dataset_id` - (Required, ForceNew, String) The first ID of the resource
 * `description` - (Optional, String) Description of dataset version.
 * `labels` - (Optional, ForceNew, List) The tag of the resource See [`labels`](#labels) below.

@@ -99,7 +99,12 @@ The following arguments are supported:
 
 * `route_table_id` - (Required, String) The ID of the router table to which the route entry belongs.
 * `instance_id` - (Optional, String) The instance ID of the next hop.
-* `type` - (Optional, String) The type of the route entry.
+* `type` - (Optional, String) The type of the route entry. Supported values:
+  - `Custom`: Custom route.
+  - `System`: System route.
+  - `BGP`: BGP route.
+  - `CEN`: Cloud Enterprise Network (CEN) route.
+  - `ECR`: Express Connect Router route.
 * `cidr_block` - (Optional, String) The destination CIDR block of the route entry.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

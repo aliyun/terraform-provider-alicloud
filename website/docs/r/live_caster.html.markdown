@@ -63,9 +63,9 @@ The following arguments are supported:
 
   The maximum supported setting is 300 seconds.
 * `domain_name` - (Optional, String) Master play domain name.
-* `norm_type` - (Required, ForceNew, Int) Guide station specification type. Value:
-  - 0: Broadcast single type.
-  - 1: General purpose.
+* `norm_type` - (Required, ForceNew, Int) Guide station specification type. Supported values:
+  - `0`: Broadcast single type.
+  - `1`: General purpose.
 * `payment_type` - (Required, ForceNew, String) The paymen type of the resource. Valid values: `PayAsYouGo`.
 * `program_effect` - (Optional, Int) Carousel effective flag.
 

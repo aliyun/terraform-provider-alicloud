@@ -78,7 +78,7 @@ The following arguments are supported:
 * `pay_type` - (Required, ForceNew, String) The pay type of Cassandra dataCenter-2. Valid values are `Subscription`, `PayAsYouGo`. System default to `PayAsYouGo`.
 * `auto_renew` - (Optional, ForceNew, Bool) Auto renew of dataCenter-2,`true` or `false`. System default to `false`, valid when `pay_type` = Subscription.
 * `auto_renew_period` - (Optional, ForceNew, Int) Period of dataCenter-2 auto renew, if auto renew is `true`, one of `1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 24, 36, 60`, valid when `pay_type` = Subscription. Unit: month.
-* `period` - (Optional, ForceNew, Int) The purchase period of the dataCenter. Valid when `pay_type` = Subscription.
+* `period` - (Optional, ForceNew, Int) The purchase period of the data center. Valid when `pay_type` is `Subscription`. Valid values: `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `12`, `24`, `36`.
 * `period_unit` - (Optional, ForceNew, String) The unit of the purchase period. Valid values are `Month`, `Year`. Valid when `pay_type` = Subscription.
 * `enable_public` - (Optional, Bool) Whether to enable public access. System default to `false`.
 * `vswitch_id` - (Required, ForceNew, String) The `vswitch_id` of dataCenter-2, mast different of `vswitch_id`(dc-1), can not empty.

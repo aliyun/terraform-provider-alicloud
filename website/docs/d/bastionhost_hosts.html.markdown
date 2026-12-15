@@ -50,7 +50,9 @@ The following arguments are supported:
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `source` - (Optional, String) Specify the new create a host of source. Valid values: `Ecs`, `Local`, `Rds`.
 * `source_instance_id` - (Optional, String) Specify the newly created ECS instance ID or dedicated cluster host ID.
-* `source_instance_state` - (Optional, String) The source instance state.
+* `source_instance_state` - (Optional, String) The source instance state. Supported values:
+  - `Normal`: Normal.
+  - `Release`: Released.
 
 ## Attributes Reference
 

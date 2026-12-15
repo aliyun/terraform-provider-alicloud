@@ -120,7 +120,9 @@ The following arguments are supported:
 * `account_name` - (Required, ForceNew, String) The name of the account.
 * `account_password` - (Required, Sensitive, String) AccountPassword.
 * `account_privileges` - (Optional, Computed) List of permissions granted. See [`account_privileges`](#account_privileges) below.
-* `account_type` - (Optional, ForceNew, String) The type of the account.
+* `account_type` - (Optional, ForceNew, String) The type of the account. Supported values:
+  - `Normal`: Normal account.
+  - `Super`: Super account.
 * `db_cluster_id` - (Required, ForceNew, String) The DBCluster ID.
 * `ram_user_list` - (Optional, Computed, Set, Available since v1.274.0) List of Alibaba Cloud RAM user IDs to bind.
 

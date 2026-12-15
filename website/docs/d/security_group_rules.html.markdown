@@ -51,7 +51,12 @@ The following arguments are supported:
 * `group_id` - (Required, String) The ID of the security group that owns the rules.
 * `nic_type` - (Optional, String) Refers to the network type. Can be either `internet` or `intranet`. The default value is `internet`. Valid values: `internet`, `intranet`.
 * `direction` - (Optional, String) Authorization direction. Valid values are: `ingress` or `egress`.
-* `ip_protocol` - (Optional, String) The IP protocol. Valid values are: `tcp`, `udp`, `icmp`, `gre` and `all`.
+* `ip_protocol` - (Optional, String) The IP protocol. Supported values:
+  - `tcp`: TCP.
+  - `udp`: UDP.
+  - `icmp`: ICMP.
+  - `gre`: GRE.
+  - `all`: All protocols.
 * `policy` - (Optional, String) Authorization policy. Can be either `accept` or `drop`. The default value is `accept`. Valid values: `accept`, `drop`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

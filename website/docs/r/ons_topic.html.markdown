@@ -62,7 +62,7 @@ The following arguments are supported:
 * `instance_id` - (Required, ForceNew, String) ID of the ONS Instance that owns the topics.
 * `topic` - (Optional, Deprecated from v1.97.0+, String) Replaced by `topic_name` after version 1.97.0. This parameter conflicts with `topic_name`.
 * `topic_name` - (Optional, ForceNew, Computed, String, Available in v1.97.0+) Name of the topic. Two topics on a single instance cannot have the same name and the name cannot start with `GID` or `CID`. The length cannot exceed 64 characters.
-* `message_type` - (Required, ForceNew, Int) The type of the message. Read [Ons Topic Create](https://www.alibabacloud.com/help/doc-detail/29591.html) for further details.
+* `message_type` - (Required, ForceNew, Int) The type of the message. Read [Ons Topic Create](https://www.alibabacloud.com/help/doc-detail/29591.html) for further details. Valid values: `0`, `1`, `2`, `4`, `5`.
 * `remark` - (Optional, ForceNew, String) This attribute is a concise description of topic. The length cannot exceed 128.
 * `perm` - (Deprecated, Int) This attribute has been deprecated.
 * `tags` - (Optional, Map, Available in v1.97.0+) A mapping of tags to assign to the resource.

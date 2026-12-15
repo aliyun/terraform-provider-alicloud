@@ -82,9 +82,9 @@ The following arguments are supported:
 * `expire_time` - (Optional, ForceNew, String) The UTC time when the quota expires. This parameter applies only to the equity quota (WhiteListLabel).
 
   -> **NOTE:**  If No Expiration Time is selected for the current account, the expiration time is 99 years from the effective time of the current quota.
-* `notice_type` - (Optional, Int) Whether to send notification of quota application result. Value:
-  - 0 (default): No.
-  - 3: Yes.
+* `notice_type` - (Optional, Int) Whether to send notification of the quota application result. Supported values:
+  - `0`: No (default).
+  - `3`: Yes.
 * `product_code` - (Required, ForceNew, String) Cloud service name abbreviation.
 
   -> **NOTE:**  For more information about cloud services that support quota centers, see [Cloud services that support quota centers](~~ 182368 ~~).

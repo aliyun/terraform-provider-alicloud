@@ -133,7 +133,16 @@ The following arguments are supported:
 * `group_id` - (Required, ForceNew, String) The application ID, which is obtained from the **application management** page of the console.
 * `job_monitor_info` - (Optional, List) Task monitoring information See [`job_monitor_info`](#job_monitor_info) below.
 * `job_name` - (Required, String) JobName
-* `job_type` - (Required, ForceNew, String) Job Type
+* `job_type` - (Required, ForceNew, String) The job type. Supported values:
+  - `java`: Java job.
+  - `python`: Python job.
+  - `shell`: Shell job.
+  - `go`: Go job.
+  - `http`: HTTP job.
+  - `xxljob`: XXL-JOB job.
+  - `dataworks`: DataWorks job.
+  - `k8s`: Kubernetes job.
+  - `springschedule`: Spring Schedule job.
 * `map_task_xattrs` - (Optional, List) Advanced configuration, limited to parallel computing, memory grid, and grid computing. See [`map_task_xattrs`](#map_task_xattrs) below.
 * `max_attempt` - (Optional, Int) The maximum number of error retries, which is set based on business requirements. The default value is 0.
 * `max_concurrency` - (Optional, String) The maximum number of instances running at the same time. The default value is 1, that is, the last trigger is not completed, and the next trigger will not be performed even at the running time.

@@ -61,7 +61,7 @@ The following arguments are supported:
 * `qos_id` - (Required, String) The instance ID of the QoS.
 * `name` - (Optional, String) The name of the QoS speed limiting rule..
 * `description` - (Optional, String) The description of the QoS speed limiting rule.
-* `priority` - (Required, Int) The priority of the specified stream.
+* `priority` - (Required, Int) The priority of the specified stream. Valid values: `1` to `3`. A smaller value indicates a higher priority; when priorities are equal, the rule delivered earlier takes precedence.
 * `limit_type` - (Required, String) The speed limiting method. Valid values: `Absolute`, `Percent`.
 * `min_bandwidth_abs` - (Optional, Int) The minimum bandwidth allowed for the stream specified in the quintuple rule. This parameter is required when the value of the LimitType parameter is Absolute.
 * `max_bandwidth_abs` - (Optional, Int) The maximum bandwidth allowed for the stream specified in the quintuple rule. This parameter is required when the value of the LimitType is Absolute.

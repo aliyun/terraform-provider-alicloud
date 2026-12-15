@@ -191,7 +191,10 @@ The following arguments are supported:
 
   -> **NOTE:** The default value of this parameter is the ID of the zone to which the original instance belongs.
 * `zone_id_slave_1` - (Optional, Computed, ForceNew, String) The ID of the zone to which the secondary instance of the new instance belongs. You can specify this parameter only when the original instance runs RDS High-availability Edition. You can select a zone that belongs to the region where the original instance resides. You can call the [DescribeRegions](https://www.alibabacloud.com/help/en/rds/developer-reference/api-rds-2014-08-15-describeregions) operation to query zone IDs.
-* `engine` - (Optional, Computed, ForceNew, String) Database type. Value options: MySQL, SQLServer, PostgreSQL.
+* `engine` - (Optional, Computed, ForceNew, String) Database type. Supported values:
+  - `MySQL`: MySQL.
+  - `SQLServer`: SQL Server.
+  - `PostgreSQL`: PostgreSQL.
 * `parameters` - (Optional, Computed) Set of parameters needs to be set after DB instance was launched. Available parameters can refer to the latest docs [View database parameter templates](https://www.alibabacloud.com/help/doc-detail/26284.htm). See [`parameters`](#parameters) below.
 * `force_restart` - (Optional, Bool) Set it to true to make some parameter efficient when modifying them. Default to `false`.
 * `switch_time_mode` - (Optional, String) The time at which ApsaraDB RDS switches your workloads over to the new instance. This parameter is used together with the SwitchOver parameter and takes effect only when you set the SwitchOver parameter to true. Valid values:

@@ -123,14 +123,11 @@ The following arguments are supported:
 * `payment_type` - (Optional, ForceNew, Computed, String) The payment method of the router interface. Valid values:
   - `Subscription` : PrePaid.
   - `PayAsYouGo` : PostPaid.
-* `period` - (Optional, Int) Purchase duration, value:
-  - When you choose to pay on a monthly basis, the value range is **1 to 9**.
-  - When you choose to pay per year, the value range is **1 to 3**.
+* `period` - (Optional, Int) The purchase duration. Valid values: `1` to `9` when paying monthly, or `1` to `3` when paying yearly.
 
   -> **NOTE:**  `period` is required when the value of the parameter `payment_type` is `Subscription`.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
-
 * `pricing_cycle` - (Optional, String) The billing cycle of the prepaid fee. Valid values:
   - `Month` (default): monthly payment.
   - `Year`: Pay per Year.

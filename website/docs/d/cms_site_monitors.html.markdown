@@ -68,7 +68,15 @@ output "alicloud_cms_site_monitor_example_id" {
 The following arguments are supported:
 
 * `task_id` - (Optional, String) Task ID.
-* `task_type` - (Optional, String) Task Type.
+* `task_type` - (Optional, String) The site monitoring task probe type. Supported values:
+  - `HTTP`: HTTP probe.
+  - `PING`: PING probe.
+  - `TCP`: TCP probe.
+  - `UDP`: UDP probe.
+  - `DNS`: DNS probe.
+  - `SMTP`: SMTP probe.
+  - `POP3`: POP3 probe.
+  - `FTP`: FTP probe.
 * `ids` - (Optional, Computed, List) A list of Site Monitor IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

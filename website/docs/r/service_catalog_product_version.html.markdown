@@ -64,7 +64,9 @@ The following arguments are supported:
 * `guidance` - (Optional, String) Administrator guidance
 * `product_id` - (Required, ForceNew, String) Product ID
 * `product_version_name` - (Required, String) The name of the resource
-* `template_type` - (Required, ForceNew, String) Template Type
+* `template_type` - (Required, ForceNew, String) The template type. Supported values:
+  - `RosTerraformTemplate`: Terraform template supported by ROS.
+  - `RosStandardTemplate`: Standard ROS template.
 * `template_url` - (Required, ForceNew, String) Template URL
 
 ## Attributes Reference

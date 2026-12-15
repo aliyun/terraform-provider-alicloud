@@ -138,17 +138,12 @@ The following arguments are supported:
 * `destination_data_source_type` - (Required, ForceNew, String) The type of the target data source. Enumerated values: Hologres and Hive.
 * `job_name` - (Required, ForceNew, String) Task Name.
 * `job_settings` - (Optional, ForceNew, List) The dimension settings of the synchronization task, including the DDL processing policy, the source and destination column data type mapping policy, and the task runtime parameters. See [`job_settings`](#job_settings) below.
-* `migration_type` - (Required, ForceNew, String) Synchronization type, optional enumeration values are:
-
-  Fulllandrealtimeincremental (full and real-time incremental)
-
-  RealtimeIncremental
-
-  Full
-
-  Offflineincremental
-
-  FullAndOfflineIncremental (full amount + offline increment)
+* `migration_type` - (Required, ForceNew, String) Synchronization type. Supported values:
+  - `Fulllandrealtimeincremental`: Full and real-time incremental.
+  - `RealtimeIncremental`: Real-time incremental.
+  - `Full`: Full.
+  - `Offflineincremental`: Offline incremental.
+  - `FullAndOfflineIncremental`: Full amount plus offline incremental.
 * `project_id` - (Optional, ForceNew, Computed, Int) Project Id
 * `resource_settings` - (Required, ForceNew, List) Resource Group Properties See [`resource_settings`](#resource_settings) below.
 * `source_data_source_settings` - (Required, ForceNew, List) Source data source setting List See [`source_data_source_settings`](#source_data_source_settings) below.

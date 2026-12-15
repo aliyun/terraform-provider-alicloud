@@ -33,11 +33,16 @@ The following arguments are supported:
 * `availability_zone` - (Optional, String) Instance availability zone.
 * `vswitch_id` - (Optional, String) Used to retrieve instances belong to specified `vswitch` resources.
 * `db_instance_categories` - (Optional, String) The db instance categories.
-* `db_instance_modes` - (Optional, String) The db instance modes.
+* `db_instance_modes` - (Optional, String) The DB instance modes. Supported values:
+  - `serverless`: Serverless version.
+  - `storageelastic`: Storage elastic mode.
+  - `classic`: Storage reserved mode.
 * `description` - (Optional, String) The description of the instance.
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `ids` - (Optional, Computed, List)  A list of DB Instance IDs.
-* `instance_network_type` - (Optional, String) The network type of the instance.
+* `instance_network_type` - (Optional, String) The network type of the instance. Supported values:
+  - `VPC`: Virtual Private Cloud.
+  - `Classic`: Classic network.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `resource_group_id` - (Optional, String) The ID of the enterprise resource group to which the instance belongs.
 * `status` - (Optional, String) The status of the instance. Valid values: `Creating`, `DBInstanceClassChanging`, `DBInstanceNetTypeChanging`, `Deleting`, `EngineVersionUpgrading`, `GuardDBInstanceCreating`, `GuardSwitching`, `Importing`, `ImportingFromOtherInstance`, `Rebooting`, `Restoring`, `Running`, `Transfering`, `TransferingToOtherInstance`.

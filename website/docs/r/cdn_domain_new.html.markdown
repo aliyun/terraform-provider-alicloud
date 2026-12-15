@@ -52,7 +52,10 @@ resource "alicloud_cdn_domain_new" "default" {
 
 The following arguments are supported:
 
-* `cdn_type` - (Required, ForceNew, String) Cdn type of the accelerated domain. Valid values are `web`, `download`, `video`.
+* `cdn_type` - (Required, ForceNew, String) Cdn type of the accelerated domain. Supported values:
+  - `web`: Web.
+  - `download`: Download.
+  - `video`: Video.
 * `certificate_config` - (Optional, Computed, List) Certificate configuration See [`certificate_config`](#certificate_config) below.
 * `check_url` - (Optional, String, Available since v1.206.0) Health test URL.
 * `domain_name` - (Required, ForceNew, String) Name of the accelerated domain. This name without suffix can have a string of 1 to 63 characters, must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.

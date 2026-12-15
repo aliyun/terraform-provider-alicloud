@@ -61,7 +61,8 @@ resource "alicloud_rds_ai_instance" "default" {
 The following arguments are supported:
 
 * `app_name` - (Required, ForceNew, String) The name of the new AI application.
-* `app_type` - (Required, ForceNew, String) Application type. Currently, only `supabase` is supported.
+* `app_type` - (Required, ForceNew, String) Application type. Supported values:
+  - `supabase`: Supabase application.
 * `auth_config_list` - (Optional, Computed, Set) Authentication information list. See [`auth_config_list`](#auth_config_list) below.
 * `ca_type` - (Optional, String) The type of the certificate. Currently, only `custom` is supported. A custom certificate is used.
 

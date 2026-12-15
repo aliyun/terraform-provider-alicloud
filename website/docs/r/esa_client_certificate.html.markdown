@@ -47,10 +47,11 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `pkey_type` - (Optional, String) The private key algorithm type.
+* `pkey_type` - (Optional, String) The private key algorithm type. Required when `csr` is not provided. Supported values:
+  - `RSA`: RSA algorithm.
+  - `ECC`: ECC algorithm.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
-
 * `site_id` - (Required, ForceNew, String) Site Id
 * `validity_days` - (Required, String) Certificate validity period.
 

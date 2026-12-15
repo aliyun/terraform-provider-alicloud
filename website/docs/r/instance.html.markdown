@@ -164,14 +164,15 @@ The following arguments are supported:
 * `kms_encryption_context` - (Optional, MapString, Available since v1.57.1) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating an instance with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set. When it is changed, the instance will reboot to make the change take effect.
 * `vpc_id` - (Optional, Computed, String, Available since v1.227.1) The ID of the VPC.
 * `vswitch_id` - (Optional, Computed, String) The virtual switch ID to launch in VPC. This parameter must be set unless you can create classic network instances. When it is changed, the instance will reboot to make the change take effect.
-* `instance_charge_type` - (Optional, Computed, String) Valid values are `PrePaid`, `PostPaid`.
+* `instance_charge_type` - (Optional, Computed, String) The billing method of the instance. Supported values:
+  - `PrePaid`: Subscription.
+  - `PostPaid`: Pay-as-you-go.
 
   -> **NOTE:** Since 1.9.6, it can be changed each other between `PostPaid` and `PrePaid`.
   However, since [some limitation about CPU core count in one month](https://www.alibabacloud.com/help/en/elastic-compute-service/latest/modifyinstancechargetype),
   there strongly recommends that `Don't change instance_charge_type frequentlly in one month`.
 
   -> **NOTE:** From version 1.243.0, the default value `PostPaid` will be removed.
-
 * `resource_group_id` - (Optional, Computed, String, Available since v1.57.0, Modifiable in 1.115.0) The Id of resource group which the instance belongs.
 * `period_unit` - (Optional, String) The duration unit that you will buy the resource. It is valid when `instance_charge_type` is `PrePaid`. Valid value: `Week`, `Month`. Default to `Month`. Valid values: `Week`, `Month`.
 * `period` - (Optional, Computed, Int) The duration that you will buy the resource, in month. It is valid and required when `instance_charge_type` is `PrePaid`. Valid values:
@@ -235,9 +236,9 @@ The following arguments are supported:
   The time follows the ISO 8601 standard and is in UTC time. Format: yyyy-MM-ddTHH:mm:ssZ. It must be at least half an hour later than the current time and less than 3 years since the current time.
   Setting it to null can cancel automatic release feature, and the ECS instance will not be released automatically.
 
-* `security_enhancement_strategy` - (Optional, ForceNew, Computed, String) The security enhancement strategy.
-  - Active: Enable security enhancement strategy, it only works on system images.
-  - Deactive: Disable security enhancement strategy, it works on all images.
+* `security_enhancement_strategy` - (Optional, ForceNew, Computed, String) The security enhancement strategy. Supported values:
+  - `Active`: Enables the security enhancement strategy; it only works on system images.
+  - `Deactive`: Disables the security enhancement strategy; it works on all images.
 
   -> **NOTE:** The ECS API does not return `security_enhancement_strategy`, so the provider cannot read it back into the state. For an imported instance (or an instance created without this field), the state value is empty; in this case, configuring or changing `security_enhancement_strategy` is ignored and will not force the instance to be recreated.
 * `data_disks` - (Optional, Available since v1.23.1) The list of data disks created with instance. **Note: The parameter is immutable after resource creation.** This resource only configures these disks during instance creation; it does not update or refresh the inline disk settings. See [`data_disks`](#data_disks) below.

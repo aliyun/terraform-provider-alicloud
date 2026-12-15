@@ -116,9 +116,9 @@ The following arguments are supported:
 * `is_multi_az_storage` - (Optional, ForceNew, Bool, Available since v1.294.0) Whether multi-zone storage is enabled when the instance is created.
 * `kms_key_id` - (Optional, ForceNew, String) Kms Key encryption id, need to be encrypted set to true.
 * `load_replicas` - (Optional, ForceNew, Int, Available since v1.294.0) The number of load replicas configured when the instance is created.
-* `multi_zone_mode` - (Optional, ForceNew, String) Availability Zone mode. The default Single.
-  - Single: Single zone.
-  - Two: Dual Availability Zones.
+* `multi_zone_mode` - (Optional, ForceNew, String) Availability zone mode. Supported values:
+  - `Single`: Single zone (default).
+  - `Two`: Dual availability zones.
 * `payment_duration` - (Optional, Int) Instance Payment Duration
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
@@ -129,9 +129,9 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `payment_type` - (Required, ForceNew, String) Payment Type ,Enumeration value:
-  - PayAsYouGo: Pay by volume
-  - Subscription: Package year package month
+* `payment_type` - (Required, ForceNew, String) Payment type. Supported values:
+  - `PayAsYouGo`: Pay-as-you-go.
+  - `Subscription`: Subscription (monthly or yearly).
 * `promotion_no` - (Optional, ForceNew, String, Available since v1.294.0) The promotion code used to create the instance.
 * `resource_group_id` - (Optional, Computed, String) Resource Group ID
 * `tags` - (Optional, Map) User Defined Label

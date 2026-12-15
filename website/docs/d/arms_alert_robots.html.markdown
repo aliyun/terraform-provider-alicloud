@@ -38,7 +38,9 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of Alert Robot IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Alert Robot name.
 * `alert_robot_name` - (Optional, String) The robot name.
-* `robot_type` - (Optional, String) The robot type.
+* `robot_type` - (Optional, String) The robot type. Supported values:
+  - `dingding`: DingTalk robot.
+  - `wechat`: WeCom robot.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
