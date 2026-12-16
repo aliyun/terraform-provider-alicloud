@@ -52,6 +52,11 @@ func DataSourceRules() *schema.Resource {
 				Optional:     true,
 				ValidateFunc: validators.StringInSlice([]string{"Provisioning", "Configuring", "Available"}, false),
 			},
+			"direction": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validators.StringInSlice([]string{"Request", "Response"}, false),
+			},
 			"output_file": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -90,6 +95,10 @@ func DataSourceRules() *schema.Resource {
 							Type:     schema.TypeInt,
 							Computed: true,
 						},
+						"direction": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"rule_actions": {
 							Type:     schema.TypeList,
 							Computed: true,
@@ -117,6 +126,54 @@ func DataSourceRules() *schema.Resource {
 													Computed: true,
 												},
 												"http_code": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+											},
+										},
+									},
+									"cors_config": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"allow_origin": {
+													Type:     schema.TypeList,
+													Computed: true,
+													Elem:     &schema.Schema{Type: schema.TypeString},
+												},
+												"allow_methods": {
+													Type:     schema.TypeList,
+													Computed: true,
+													Elem:     &schema.Schema{Type: schema.TypeString},
+												},
+												"allow_headers": {
+													Type:     schema.TypeList,
+													Computed: true,
+													Elem:     &schema.Schema{Type: schema.TypeString},
+												},
+												"expose_headers": {
+													Type:     schema.TypeList,
+													Computed: true,
+													Elem:     &schema.Schema{Type: schema.TypeString},
+												},
+												"allow_credentials": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"max_age": {
+													Type:     schema.TypeInt,
+													Computed: true,
+												},
+											},
+										},
+									},
+									"remove_header_config": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"key": {
 													Type:     schema.TypeString,
 													Computed: true,
 												},
@@ -316,6 +373,36 @@ func DataSourceRules() *schema.Resource {
 											},
 										},
 									},
+									"response_header_config": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"key": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"values": {
+													Type:     schema.TypeList,
+													Computed: true,
+													Elem:     &schema.Schema{Type: schema.TypeString},
+												},
+											},
+										},
+									},
+									"response_status_code_config": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"values": {
+													Type:     schema.TypeList,
+													Computed: true,
+													Elem:     &schema.Schema{Type: schema.TypeString},
+												},
+											},
+										},
+									},
 									"host_config": {
 										Type:     schema.TypeList,
 										Computed: true,
@@ -425,6 +512,10 @@ func dataSourceRulesRead(d *schema.ResourceData, meta interface{}) error {
 		request["RuleIds"] = v
 	}
 
+	if v, ok := d.GetOk("direction"); ok {
+		request["Direction"] = v
+	}
+
 	status, statusOk := d.GetOk("status")
 
 	var objects []map[string]interface{}
@@ -520,6 +611,7 @@ func dataSourceRulesRead(d *schema.ResourceData, meta interface{}) error {
 			"listener_id":      object["ListenerId"],
 			"rule_name":        object["RuleName"],
 			"priority":         priorityVal,
+			"direction":        object["Direction"],
 			"status":           object["RuleStatus"],
 		}
 
@@ -588,6 +680,17 @@ func dataSourceRulesRead(d *schema.ResourceData, meta interface{}) error {
 						insertHeaderConfigMap["value_type"] = insertHeaderConfigArg["ValueType"]
 						insertHeaderConfigMaps = append(insertHeaderConfigMaps, insertHeaderConfigMap)
 						ruleActionsMap["insert_header_config"] = insertHeaderConfigMaps
+						ruleActionsMaps = append(ruleActionsMaps, ruleActionsMap)
+					}
+				}
+
+				if removeHeaderConfig, ok := ruleActionsArg["RemoveHeaderConfig"]; ok {
+					if removeHeaderConfigArg, ok := removeHeaderConfig.(map[string]interface{}); ok && len(removeHeaderConfigArg) > 0 {
+						removeHeaderConfigMaps := make([]map[string]interface{}, 0)
+						removeHeaderConfigMap := make(map[string]interface{}, 0)
+						removeHeaderConfigMap["key"] = removeHeaderConfigArg["Key"]
+						removeHeaderConfigMaps = append(removeHeaderConfigMaps, removeHeaderConfigMap)
+						ruleActionsMap["remove_header_config"] = removeHeaderConfigMaps
 						ruleActionsMaps = append(ruleActionsMaps, ruleActionsMap)
 					}
 				}
@@ -666,6 +769,37 @@ func dataSourceRulesRead(d *schema.ResourceData, meta interface{}) error {
 						}
 					}
 				}
+				if corsConfig, ok := ruleActionsArg["CorsConfig"]; ok {
+					if corsConfigArg, ok := corsConfig.(map[string]interface{}); ok && len(corsConfigArg) > 0 {
+						corsConfigMap := make(map[string]interface{}, 0)
+						if allowOrigin, ok := corsConfigArg["AllowOrigin"]; ok {
+							corsConfigMap["allow_origin"] = allowOrigin
+						}
+						if allowMethods, ok := corsConfigArg["AllowMethods"]; ok {
+							corsConfigMap["allow_methods"] = allowMethods
+						}
+						if allowHeaders, ok := corsConfigArg["AllowHeaders"]; ok {
+							corsConfigMap["allow_headers"] = allowHeaders
+						}
+						if exposeHeaders, ok := corsConfigArg["ExposeHeaders"]; ok {
+							corsConfigMap["expose_headers"] = exposeHeaders
+						}
+						if allowCredentials, ok := corsConfigArg["AllowCredentials"]; ok {
+							corsConfigMap["allow_credentials"] = allowCredentials
+						}
+						if maxAge, ok := corsConfigArg["MaxAge"]; ok {
+							maxAgeVal, err := convert.FormatInt(maxAge)
+							if err != nil {
+								return err
+							}
+							corsConfigMap["max_age"] = maxAgeVal
+						}
+						corsConfigMaps := make([]map[string]interface{}, 0)
+						corsConfigMaps = append(corsConfigMaps, corsConfigMap)
+						ruleActionsMap["cors_config"] = corsConfigMaps
+						ruleActionsMaps = append(ruleActionsMaps, ruleActionsMap)
+					}
+				}
 			}
 
 			mapping["rule_actions"] = ruleActionsMaps
@@ -710,7 +844,36 @@ func dataSourceRulesRead(d *schema.ResourceData, meta interface{}) error {
 						ruleConditionsMaps = append(ruleConditionsMaps, ruleConditionsMap)
 					}
 				}
+				if responseHeaderConfig, ok := ruleConditionsArg["ResponseHeaderConfig"]; ok {
+					if responseHeaderConfigArg, ok := responseHeaderConfig.(map[string]interface{}); ok && len(responseHeaderConfigArg) > 0 {
+						responseHeaderConfigMaps := make([]map[string]interface{}, 0)
+						responseHeaderConfigMap := map[string]interface{}{}
+						responseHeaderValues, ok := responseHeaderConfigArg["Values"].([]interface{})
+						if !ok {
+							responseHeaderValues = make([]interface{}, 0)
+						}
+						responseHeaderConfigMap["values"] = responseHeaderValues
+						responseHeaderConfigMap["key"] = responseHeaderConfigArg["Key"]
+						responseHeaderConfigMaps = append(responseHeaderConfigMaps, responseHeaderConfigMap)
+						ruleConditionsMap["response_header_config"] = responseHeaderConfigMaps
+						ruleConditionsMaps = append(ruleConditionsMaps, ruleConditionsMap)
+					}
+				}
 
+				if responseStatusCodeConfig, ok := ruleConditionsArg["ResponseStatusCodeConfig"]; ok {
+					if responseStatusCodeConfigArg, ok := responseStatusCodeConfig.(map[string]interface{}); ok && len(responseStatusCodeConfigArg) > 0 {
+						responseStatusCodeConfigMaps := make([]map[string]interface{}, 0)
+						responseStatusCodeConfigMap := map[string]interface{}{}
+						responseStatusCodeValues, ok := responseStatusCodeConfigArg["Values"].([]interface{})
+						if !ok {
+							responseStatusCodeValues = make([]interface{}, 0)
+						}
+						responseStatusCodeConfigMap["values"] = responseStatusCodeValues
+						responseStatusCodeConfigMaps = append(responseStatusCodeConfigMaps, responseStatusCodeConfigMap)
+						ruleConditionsMap["response_status_code_config"] = responseStatusCodeConfigMaps
+						ruleConditionsMaps = append(ruleConditionsMaps, ruleConditionsMap)
+					}
+				}
 				if queryStringConfig, ok := ruleConditionsArg["QueryStringConfig"]; ok {
 					queryStringConfigArg := queryStringConfig.(map[string]interface{})
 					if len(queryStringConfigArg) > 0 {

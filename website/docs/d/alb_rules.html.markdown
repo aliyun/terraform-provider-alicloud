@@ -138,6 +138,7 @@ The following arguments are supported:
 * `load_balancer_ids` - (Optional, List) The load balancer ids.
 * `listener_ids` - (Optional, List) The listener ids.
 * `rule_ids` - (Optional, List) The rule ids.
+* `direction` - (Optional, String, Available since v2.7.0) The direction of the forwarding rule. Valid values: `Request`, `Response`.
 * `status` - (Optional, String) The status of the forwarding rule. Valid values: `Provisioning`, `Configuring`, `Available`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
@@ -160,6 +161,7 @@ The rules supports the following attributes:
 * `listener_id` - (String) The ID of the listener to which the forwarding rule belongs.
 * `rule_name` - (String) The name of the forwarding rule.
 * `priority` - (Int) The priority of the rule.
+* `direction` - (String, Available since v2.7.0) The direction of the forwarding rule.
 * `rule_actions` - The actions of the forwarding rules.
 * `rule_conditions` - The conditions of the forwarding rule.
 * `status` - (String) The status of the forwarding rule.
@@ -172,13 +174,28 @@ The rule_actions supports the following attributes:
 
 * `type` - (String) The action type.
 * `order` - (Int) The order of the forwarding rule actions.
+* `cors_config` - (List, Available since v2.7.0) The configuration of the CORS policy. See [`cors_config`](#rules-rule_actions-cors_config) below.
 * `fixed_response_config` - The configuration of the fixed response.
 * `forward_group_config` - The configurations of the destination server groups.
 * `insert_header_config` - The configuration of the inserted header field.
 * `redirect_config` - The configuration of the external redirect action.
+* `remove_header_config` - (List, Available since v2.7.0) The configuration of the removed header field. See [`remove_header_config`](#rules-rule_actions-remove_header_config) below.
 * `rewrite_config` - The redirect action within ALB.
 * `traffic_limit_config` - The Flow speed limit.
 * `traffic_mirror_config` - The Traffic mirroring.
+
+---
+
+### `rules-rule_actions-cors_config`
+
+The cors_config supports the following attributes:
+
+* `allow_origin` - (List) The sources of the cross-origin requests that are allowed.
+* `allow_methods` - (List) The cross-origin request methods that are allowed.
+* `allow_headers` - (List) The cross-origin request headers that are allowed.
+* `expose_headers` - (List) The response headers that allow cross-origin access.
+* `allow_credentials` - (String) Specifies whether the credentials are allowed. Valid values: `on`, `off`.
+* `max_age` - (Int) The validity period of the preflight request.
 
 ---
 
@@ -229,6 +246,14 @@ The redirect_config supports the following attributes:
 * `port` - (String) The port of the destination to which requests are redirected.
 * `protocol` - (String) The protocol of the requests to be redirected.
 * `query` - (String) The query string of the request to be redirected.
+
+---
+
+### `rules-rule_actions-remove_header_config`
+
+The remove_header_config supports the following attributes:
+
+* `key` - (String) The name of the header field to be removed.
 
 ---
 
@@ -286,6 +311,8 @@ The rule_conditions supports the following attributes:
 * `method_config` - The configuration of the request method.
 * `path_config` - The configuration of the path for the request to be forwarded.
 * `query_string_config` - The configuration of the query string.
+* `response_header_config` - (List, Available since v2.7.0) The configuration of the response header field. See [`response_header_config`](#rules-rule_conditions-response_header_config) below.
+* `response_status_code_config` - (List, Available since v2.7.0) The configuration of the response status code. See [`response_status_code_config`](#rules-rule_conditions-response_status_code_config) below.
 * `source_ip_config` - The Based on source IP traffic matching.
 
 ---
@@ -354,6 +381,23 @@ The values supports the following attributes:
 
 * `key` - (String) The key of the query string.
 * `value` - (String) The value of the query string.
+
+---
+
+### `rules-rule_conditions-response_header_config`
+
+The response_header_config supports the following attributes:
+
+* `key` - (String) The key of the response header field.
+* `values` - (List) The value of the response header field.
+
+---
+
+### `rules-rule_conditions-response_status_code_config`
+
+The response_status_code_config supports the following attributes:
+
+* `values` - (List) The response status code.
 
 ---
 

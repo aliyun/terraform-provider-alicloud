@@ -749,8 +749,8 @@ func resourceRuleCreate(d *schema.ResourceData, meta interface{}) error {
 		responseHeaderConfigMap := map[string]interface{}{}
 		for _, headerConfig := range ruleConditionsArg["response_header_config"].(*schema.Set).List() {
 			headerConfigArg := headerConfig.(map[string]interface{})
-			headerConfigMap["Key"] = headerConfigArg["key"]
-			headerConfigMap["Values"] = headerConfigArg["values"].(*schema.Set).List()
+			responseHeaderConfigMap["Key"] = headerConfigArg["key"]
+			responseHeaderConfigMap["Values"] = headerConfigArg["values"].(*schema.Set).List()
 			ruleConditionsMap["ResponseHeaderConfig"] = responseHeaderConfigMap
 		}
 
