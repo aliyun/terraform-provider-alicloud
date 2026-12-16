@@ -29,7 +29,7 @@ Basic Usage - Self-Managed Permissions
 
 ```terraform
 variable "name" {
-  default = "tf-example"
+  default = "tf-example-si"
 }
 
 data "alicloud_account" "this" {
@@ -88,7 +88,7 @@ resource "alicloud_ros_stack_instances" "self_managed" {
 
 The following arguments are supported:
 
-* `stack_group_name` - (Required, ForceNew, String) The name of the stack group to which the stack instances belong. This parameter cannot be modified after creation.
+* `stack_group_name` - (Required, ForceNew, String) The name of the stack group to which the stack instances belong. This parameter cannot be modified after creation. The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter.
 
 * `region_ids` - (Required, ForceNew, List) List of target region IDs where stack instances will be deployed. You can specify 1 to 20 regions. This parameter cannot be modified after creation. Example: `["cn-beijing", "cn-shanghai"]`.
 
@@ -175,7 +175,3 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 * `create` - (Defaults to 60 mins) Used when creating the Stack Instances.
 * `update` - (Defaults to 60 mins) Used when updating the Stack Instances.
 * `delete` - (Defaults to 60 mins) Used when deleting the Stack Instances.
-
-## Import
-
-ROS Stack Instances cannot be imported.

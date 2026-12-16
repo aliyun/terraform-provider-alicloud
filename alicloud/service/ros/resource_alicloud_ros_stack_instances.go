@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -34,9 +35,10 @@ func resourceAlicloudRosStackInstances() *schema.Resource {
 
 		Schema: map[string]*schema.Schema{
 			"stack_group_name": {
-				Type:     schema.TypeString,
-				Required: true,
-				ForceNew: true,
+				Type:         schema.TypeString,
+				Required:     true,
+				ForceNew:     true,
+				ValidateFunc: validation.StringMatch(regexp.MustCompile(`^[a-zA-Z0-9][-_a-zA-Z0-9]{0,254}$`), "The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter."),
 			},
 			"deployment_targets": {
 				Type:          schema.TypeList,
