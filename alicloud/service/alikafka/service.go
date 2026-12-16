@@ -551,7 +551,7 @@ func (s *AlikafkaService) WaitForAlikafkaSaslAcl(id string, status Status, timeo
 	}
 }
 
-func (s *AlikafkaService) DescribeTags(resourceId string, resourceTags map[string]interface{}, resourceType TagResourceType) (tags []alikafkasdk.TagResource, err error) {
+func (s *AlikafkaService) DescribeTags(resourceId string, resourceTags map[string]interface{}, resourceType tags.TagResourceType) (tags []alikafkasdk.TagResource, err error) {
 	request := alikafkasdk.CreateListTagResourcesRequest()
 	request.RegionId = s.client.RegionId
 	request.ResourceType = string(resourceType)
@@ -593,7 +593,7 @@ func (s *AlikafkaService) DescribeTags(resourceId string, resourceTags map[strin
 	return response.TagResources.TagResource, nil
 }
 
-func (s *AlikafkaService) setInstanceTags(d *schema.ResourceData, resourceType TagResourceType) error {
+func (s *AlikafkaService) setInstanceTags(d *schema.ResourceData, resourceType tags.TagResourceType) error {
 	if d.HasChange("tags") {
 		oraw, nraw := d.GetChange("tags")
 		o := oraw.(map[string]interface{})

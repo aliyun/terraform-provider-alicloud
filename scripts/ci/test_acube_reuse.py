@@ -79,6 +79,20 @@ class ReuseTest(unittest.TestCase):
         self.assertEqual(frozen, original)
         return record, reports
 
+    def test_fully_reused_shard_does_not_skip_remaining_cases(self):
+        cases = [f'TestAccDemo{i:02}' for i in range(15)]
+        frozen = self.frozen()
+        frozen['packages'] = {PACKAGE: cases}
+        hits = dict.fromkeys(cases[:8], 41)
+        client = Client([hits, {}, hits])
+        with tempfile.TemporaryDirectory() as root:
+            m.execute(client, frozen, 'acctest', 'run-123', Path(root))
+            summary = json.loads((Path(root) / 'diagnostics/acc-summary.json').read_text())
+        self.assertEqual([q['testCases'] for q in client.queries], [cases[:8], cases[8:], cases[:8]])
+        self.assertEqual([s['testCases'] for s in client.submissions], [cases[8:]])
+        self.assertEqual([row['name'] for row in summary['packages']], [PACKAGE + '#1', PACKAGE + '#2'])
+        self.assertEqual((summary['total'], summary['reused'], summary['passed']), (15, 8, 7))
+
     def test_expanded_package_accepts_complete_revalidated_pass_evidence(self):
         frozen = self.frozen()
         frozen['scope']['fullPackages'] = {PACKAGE: ['unresolved receiver']}
@@ -127,25 +141,26 @@ class ReuseTest(unittest.TestCase):
         frozen = self.frozen()
         frozen['packages'] = {PACKAGE: [*domestic, international]}
         frozen['scope']['internationalCases'] = {PACKAGE: [international]}
-        domestic_hits = {name: 41 for name in domestic}
+        domestic_hits = [dict.fromkeys(domestic[:8], 41), dict.fromkeys(domestic[8:], 41)]
+        domestic_queries = [('domestic', domestic[:8]), ('domestic', domestic[8:])]
         for reused in (True, False):
             with self.subTest(reused=reused), tempfile.TemporaryDirectory() as root, contextlib.redirect_stdout(io.StringIO()):
                 intl_hits = {international: 40516} if reused else {}
-                lookups = [domestic_hits, intl_hits, domestic_hits] + ([intl_hits] if reused else [])
+                lookups = domestic_hits + [intl_hits] + domestic_hits + ([intl_hits] if reused else [])
                 client = Client(lookups)
                 output = Path(root)
                 m.execute(client, frozen, 'acctest', '28562', output)
                 self.assertEqual(
                     [(q.get('accountSite', 'domestic'), q['testCases']) for q in client.queries],
-                    [('domestic', domestic), ('intl', [international]), ('domestic', domestic)]
+                    domestic_queries + [('intl', [international])] + domestic_queries
                     + ([('intl', [international])] if reused else []))
                 record = json.loads((output / (m.digest(PACKAGE + '#intl') + '.json')).read_text())
-                self.assertEqual(record['candidateRequest'], client.queries[1])
+                self.assertEqual(record['candidateRequest'], client.queries[2])
                 self.assertEqual(len(client.submissions), 0 if reused else 1)
                 if reused:
                     self.assertEqual(record['reusedCases'], {international: '40516'})
                 else:
-                    self.assertEqual(client.submissions[0], client.queries[1])
+                    self.assertEqual(client.submissions[0], client.queries[2])
 
     def test_intl_result_requires_an_intl_account(self):
         request = {'mode': 'acctest', 'sourceId': 'a'*64, 'checkBaseSourceId': 'b'*64,
@@ -273,7 +288,9 @@ class ReuseTest(unittest.TestCase):
                 return m.ReuseMatches(hits, 'time-budget') if len(selected) > 19 else hits
 
         client = TimeLimitedClient([])
-        record, reports = self.run_plan(client, frozen)
+        # Exercise recursive lookup splitting independently of task sharding.
+        with patch.object(m, 'MAX_CASES_PER_TASK', len(cases)):
+            record, reports = self.run_plan(client, frozen)
         self.assertEqual(client.submissions, [])
         expected = {case: str(task) for case, task in task_ids.items()}
         self.assertEqual(record['reuseQueryStatus'], 'complete')
@@ -320,7 +337,7 @@ class ReuseTest(unittest.TestCase):
         frozen = self.frozen()
         cases = ['TestAccCase' + str(i) for i in range(13)]
         frozen['packages'][PACKAGE] = cases
-        client = Client([dict.fromkeys(cases[:10], 42)] * 2)
+        client = Client([dict.fromkeys(cases[:8], 42), dict.fromkeys(cases[8:10], 42)] * 2)
         with tempfile.TemporaryDirectory() as root, contextlib.redirect_stdout(io.StringIO()) as log:
             m.execute(client, frozen, 'acctest', 'run-123', Path(root))
             report = json.loads((Path(root) / 'diagnostics/acc-summary.json').read_text())

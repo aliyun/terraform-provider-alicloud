@@ -75,7 +75,9 @@ The following arguments are supported:
 * `elastic_io_resource` - (Optional, Computed, Int) The elastic io resource.
 * `maintain_time` - (Optional, Computed, String) The maintenance window of the cluster. Format: hh:mmZ-hh:mmZ.
 * `mode` - (Required, String) The mode of the cluster. Valid values: `reserver`, `flexible`.
-* `modify_type` - (Optional, String) The modify type.
+* `modify_type` - (Optional, String) The modification type. Supported values:
+  - `Upgrade`: Upgrade.
+  - `Downgrade`: Downgrade.
 * `pay_type` - (Deprecated since v1.166.0, String) Field `pay_type` has been deprecated. New field `payment_type` instead. Valid values: `PostPaid`, `PrePaid`. This parameter conflicts with `payment_type`.
 * `payment_type` - (Optional, Computed, String) The payment type of the resource. Valid values: `PayAsYouGo` and `Subscription`. Default Value: `PayAsYouGo`. This parameter conflicts with `pay_type`.
 

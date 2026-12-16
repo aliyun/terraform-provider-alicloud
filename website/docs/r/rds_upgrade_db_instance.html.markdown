@@ -156,7 +156,12 @@ The following arguments are supported:
   -> **NOTE:** This parameter is available only when the instance runs SQL Server 2019 SE or an Enterprise Edition of SQL Server.
 * `port` - (Optional, Computed, String) The port.
 * `private_key` - (Optional, String) The file that contains the private key used for TDE.
-* `released_keep_policy` - (Optional, String) The released keep policy.
+* `released_keep_policy` - (Optional, String) The retention policy for archived backups after the instance is released. Supported values:
+  - `None`: Does not retain any archived backup.
+  - `Lastest`: Retains the last archived backup.
+  - `All`: Retains all archived backups.
+
+  Only RDS MySQL instances that use high-performance local disks support this parameter.
 * `replication_acl` - (Optional, Computed, String) This parameter is only supported by the RDS PostgreSQL cloud disk version, indicating the authentication method of the replication permission. It is only allowed when the public key of the client certificate authority is enabled. Valid values: `cert`, `perfer`, `verify-ca`, `verify-full`.
 * `resource_group_id` - (Optional, String) The resource group id.
 * `role_arn` - (Optional, String) The Alibaba Cloud Resource Name (ARN) of a RAM role. A RAM role is a virtual RAM identity that you can create within your Alibaba Cloud account. For more information, see [RAM role overview](https://www.alibabacloud.com/help/en/ram/user-guide/ram-role-overview).
@@ -186,7 +191,10 @@ The following arguments are supported:
 
   -> **NOTE:** The default value of this parameter is the ID of the zone to which the original instance belongs.
 * `zone_id_slave_1` - (Optional, Computed, ForceNew, String) The ID of the zone to which the secondary instance of the new instance belongs. You can specify this parameter only when the original instance runs RDS High-availability Edition. You can select a zone that belongs to the region where the original instance resides. You can call the [DescribeRegions](https://www.alibabacloud.com/help/en/rds/developer-reference/api-rds-2014-08-15-describeregions) operation to query zone IDs.
-* `engine` - (Optional, Computed, ForceNew, String) Database type. Value options: MySQL, SQLServer, PostgreSQL.
+* `engine` - (Optional, Computed, ForceNew, String) Database type. Supported values:
+  - `MySQL`: MySQL.
+  - `SQLServer`: SQL Server.
+  - `PostgreSQL`: PostgreSQL.
 * `parameters` - (Optional, Computed) Set of parameters needs to be set after DB instance was launched. Available parameters can refer to the latest docs [View database parameter templates](https://www.alibabacloud.com/help/doc-detail/26284.htm). See [`parameters`](#parameters) below.
 * `force_restart` - (Optional, Bool) Set it to true to make some parameter efficient when modifying them. Default to `false`.
 * `switch_time_mode` - (Optional, String) The time at which ApsaraDB RDS switches your workloads over to the new instance. This parameter is used together with the SwitchOver parameter and takes effect only when you set the SwitchOver parameter to true. Valid values:

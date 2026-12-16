@@ -177,7 +177,6 @@ variable "name" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudECDUser(t *testing.T) {
 	p := ecd.ResourceUser()
 	d, _ := schema.InternalMap(p.Schema).Data(nil, nil)

@@ -66,7 +66,13 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, String) The ID of the resource group
 * `site_name` - (Optional, String) Site Name
 * `site_search_type` - (Optional, String) The search match pattern for the site name. The default value is exact match. Valid values: `prefix` (matches the prefix), `suffix` (matches the suffix), `exact` (exact match) and `fuzzy` (fuzzy match).
-* `status` - (Optional, String) The status of the resource
+* `status` - (Optional, String) The status of the site. Supported values:
+  - `pending`: The site is pending configuration.
+  - `active`: The site is active.
+  - `offline`: The site is offline.
+  - `moved`: The site has been replaced.
+
+  -> **NOTE:** When `status` is used as a filter, the API may accept only a subset of the status values returned in the response.
 * `tags` - (Optional, Map) Resource tags
 * `ids` - (Optional, Computed, List) A list of Site IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Group Metric Rule name.

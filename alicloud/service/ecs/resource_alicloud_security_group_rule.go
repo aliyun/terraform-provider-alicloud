@@ -11,6 +11,9 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -71,7 +74,7 @@ func resourceAliyunSecurityGroupRule() *schema.Resource {
 				ForceNew:      true,
 				ConflictsWith: []string{"cidr_ip"},
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-					v, _ := compressIPv6OrCIDR(new)
+					v, _ := helper.CompressIPv6OrCIDR(new)
 					return v == old
 				},
 			},
@@ -210,7 +213,7 @@ func resourceAliyunSecurityGroupRuleCreate(d *schema.ResourceData, meta interfac
 	if v, ok := d.GetOk("port_range"); ok {
 		permissionsMap["PortRange"] = v
 
-		if permissionsMap["IpProtocol"].(string) == string(Tcp) || permissionsMap["IpProtocol"].(string) == string(Udp) {
+		if permissionsMap["IpProtocol"].(string) == string(helper.Tcp) || permissionsMap["IpProtocol"].(string) == string(helper.Udp) {
 			if v.(string) == AllPortRange {
 				return fmt.Errorf(" 'tcp' and 'udp' can support port range: [1, 65535]. Please correct it and try again.")
 			}
@@ -221,7 +224,7 @@ func resourceAliyunSecurityGroupRuleCreate(d *schema.ResourceData, meta interfac
 
 	securityGroup, err := ecsService.DescribeSecurityGroup(securityGroupId)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if v, ok := d.GetOk("nic_type"); ok {
@@ -243,11 +246,11 @@ func resourceAliyunSecurityGroupRuleCreate(d *schema.ResourceData, meta interfac
 
 	if direction == string(DirectionIngress) {
 		action := "AuthorizeSecurityGroup"
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -255,19 +258,19 @@ func resourceAliyunSecurityGroupRuleCreate(d *schema.ResourceData, meta interfac
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, "alicloud_security_group_rule", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_security_group_rule", action, errs.AlibabaCloudSdkGoERROR)
 		}
 	} else {
 		action := "AuthorizeSecurityGroupEgress"
 
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -275,10 +278,10 @@ func resourceAliyunSecurityGroupRuleCreate(d *schema.ResourceData, meta interfac
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, "alicloud_security_group_rule", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_security_group_rule", action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
@@ -298,7 +301,7 @@ func resourceAliyunSecurityGroupRuleRead(d *schema.ResourceData, meta interface{
 	// are completed with policy and priority below.
 	parts := strings.Split(d.Id(), ":")
 	if len(parts) != 8 && len(parts) != 6 {
-		return WrapError(fmt.Errorf("Invalid security group rule ID %s. Expected ID in format <security_group_id>:<type>:<ip_protocol>:<port_range>:<nic_type>:<cidr_ip>:<policy>:<priority>, e.g. sg-12345678:ingress:tcp:80/80:internet:10.0.0.0/8:accept:1. If the rule uses ipv6_cidr_ip, replace ':' with '_' in the IPv6 address", d.Id()))
+		return errs.WrapError(fmt.Errorf("Invalid security group rule ID %s. Expected ID in format <security_group_id>:<type>:<ip_protocol>:<port_range>:<nic_type>:<cidr_ip>:<policy>:<priority>, e.g. sg-12345678:ingress:tcp:80/80:internet:10.0.0.0/8:accept:1. If the rule uses ipv6_cidr_ip, replace ':' with '_' in the IPv6 address", d.Id()))
 	}
 	client := meta.(*connectivity.AliyunClient)
 	ecsService := Service{client}
@@ -312,7 +315,7 @@ func resourceAliyunSecurityGroupRuleRead(d *schema.ResourceData, meta interface{
 	} else {
 		prior, err := strconv.Atoi(strPriority)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		priority = prior
 	}
@@ -322,12 +325,12 @@ func resourceAliyunSecurityGroupRuleRead(d *schema.ResourceData, meta interface{
 	// Wait for the rule to be visible: the rule list API may lag behind the
 	// just-issued AuthorizeSecurityGroup call, especially in batch creation.
 	var object ecs.Permission
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err := retry.Retry(10*time.Minute, func() *retry.RetryError {
 		obj, err := ecsService.DescribeSecurityGroupRule(d.Id())
 		if err != nil {
 			// Only the not-found case is retried; other errors fail fast.
-			if d.IsNewResource() && NotFoundError(err) {
+			if d.IsNewResource() && errs.NotFoundError(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -337,7 +340,7 @@ func resourceAliyunSecurityGroupRuleRead(d *schema.ResourceData, meta interface{
 		return nil
 	})
 	if err != nil {
-		if NotFoundError(err) && !d.IsNewResource() {
+		if errs.NotFoundError(err) && !d.IsNewResource() {
 			// The full-tuple lookup above also matches policy and priority, so
 			// a rule that drifted out of band on those attributes is missed and
 			// looks "not found" here. Dropping such a rule from state outright
@@ -348,7 +351,7 @@ func resourceAliyunSecurityGroupRuleRead(d *schema.ResourceData, meta interface{
 			// subsequent destroy revokes the rule that is actually in effect.
 			drifted, identityErr := ecsService.DescribeSecurityGroupRuleByIdentity(d.Id())
 			if identityErr != nil {
-				return WrapError(identityErr)
+				return errs.WrapError(identityErr)
 			}
 			if drifted == nil {
 				log.Printf("[DEBUG] Resource alicloud_security_group_rule ecsService.DescribeSecurityGroupRule Failed!!! %s", err)
@@ -361,7 +364,7 @@ func resourceAliyunSecurityGroupRuleRead(d *schema.ResourceData, meta interface{
 			// tuple and hit the not-exist path again.
 			d.SetId(fmt.Sprintf("%v:%v:%v:%v:%v:%v:%v:%v", parts[0], parts[1], parts[2], parts[3], parts[4], parts[5], strings.ToLower(string(drifted.Policy)), drifted.Priority))
 		} else {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
@@ -374,7 +377,7 @@ func resourceAliyunSecurityGroupRuleRead(d *schema.ResourceData, meta interface{
 	d.Set("security_group_rule_id", object.SecurityGroupRuleId)
 
 	if pri, err := strconv.Atoi(object.Priority); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	} else {
 		d.Set("priority", pri)
 	}
@@ -411,14 +414,14 @@ func resourceAliyunSecurityGroupRuleUpdate(d *schema.ResourceData, meta interfac
 	} else {
 		prior, err := strconv.Atoi(strPriority)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		priority = prior
 	}
 
 	request, err := buildAliyunSGRuleRequest(d, meta)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	direction := d.Get("type").(string)
@@ -432,10 +435,10 @@ func resourceAliyunSecurityGroupRuleUpdate(d *schema.ResourceData, meta interfac
 	raw, err := client.EcsCommonRpc(request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 
-	addDebug(request.GetActionName(), raw, request.Headers, request)
+	logs.AddDebug(request.GetActionName(), raw, request.Headers, request)
 
 	return resourceAliyunSecurityGroupRuleRead(d, meta)
 }
@@ -445,7 +448,7 @@ func deleteSecurityGroupRule(d *schema.ResourceData, meta interface{}) error {
 	ruleType := d.Get("type").(string)
 	request, err := buildAliyunSGRuleRequest(d, meta)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if ruleType == string(DirectionIngress) {
@@ -456,7 +459,7 @@ func deleteSecurityGroupRule(d *schema.ResourceData, meta interface{}) error {
 
 	_, err = client.EcsCommonRpc(request)
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 	return nil
 }
@@ -478,7 +481,7 @@ func resourceAliyunSecurityGroupRuleDelete(d *schema.ResourceData, meta interfac
 	} else {
 		prior, err := strconv.Atoi(strPriority)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		priority = prior
 	}
@@ -493,7 +496,7 @@ func resourceAliyunSecurityGroupRuleDelete(d *schema.ResourceData, meta interfac
 			// treating the revoke as successful.
 			// Keep the codes inline: the breaking-change CI scans this literal to prove
 			// retry codes are only ever added.
-			if NotFoundError(err) || IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound", "InvalidSecurityGroupRule.RuleNotExist", "InvalidGroupAuthItem.NotFound"}) {
+			if errs.NotFoundError(err) || errs.IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound", "InvalidSecurityGroupRule.RuleNotExist", "InvalidGroupAuthItem.NotFound"}) {
 				// Call the big non-inlinable DescribeSecurityGroupRuleByIdentity
 				// directly instead of a thin wrapper: an inlined wrapper escapes
 				// the gomonkey patches the white-box unit tests place on the
@@ -520,7 +523,7 @@ func resourceAliyunSecurityGroupRuleDelete(d *schema.ResourceData, meta interfac
 		return nil
 	})
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	return nil
 }
@@ -530,9 +533,9 @@ func buildAliyunSGRuleRequest(d *schema.ResourceData, meta interface{}) (*reques
 	ecsService := Service{client}
 	// Get product code from the built request
 	ruleReq := ecs.CreateModifySecurityGroupRuleRequest()
-	request, err := client.NewCommonRequest(ruleReq.GetProduct(), ruleReq.GetLocationServiceCode(), strings.ToUpper(string(Https)), connectivity.ApiVersion20140526)
+	request, err := client.NewCommonRequest(ruleReq.GetProduct(), ruleReq.GetLocationServiceCode(), strings.ToUpper(string(helper.Https)), connectivity.ApiVersion20140526)
 	if err != nil {
-		return request, WrapError(err)
+		return request, errs.WrapError(err)
 	}
 
 	direction := d.Get("type").(string)
@@ -542,7 +545,7 @@ func buildAliyunSGRuleRequest(d *schema.ResourceData, meta interface{}) (*reques
 
 	if v, ok := d.GetOk("ip_protocol"); ok {
 		request.QueryParams["IpProtocol"] = v.(string)
-		if v.(string) == string(Tcp) || v.(string) == string(Udp) {
+		if v.(string) == string(helper.Tcp) || v.(string) == string(helper.Udp) {
 			if portRange == AllPortRange {
 				return nil, fmt.Errorf("'tcp' and 'udp' can support port range: [1, 65535]. Please correct it and try again.")
 			}
@@ -611,7 +614,7 @@ func buildAliyunSGRuleRequest(d *schema.ResourceData, meta interface{}) (*reques
 
 	group, err := ecsService.DescribeSecurityGroup(sgId)
 	if err != nil {
-		return nil, WrapError(err)
+		return nil, errs.WrapError(err)
 	}
 
 	if v, ok := d.GetOk("nic_type"); ok {

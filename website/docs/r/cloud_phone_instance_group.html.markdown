@@ -82,7 +82,9 @@ The following arguments are supported:
 * `amount` - (Optional, Int) The number of instance groups. The default value is 1 and the maximum value is 100.
 * `auto_pay` - (Optional, Bool) Whether to pay automatically. The default is false.
 * `auto_renew` - (Optional, Bool) Whether to enable automatic renewal. The default is false.
-* `charge_type` - (Optional, ForceNew, String) The billing type.
+* `charge_type` - (Optional, ForceNew, String) The billing type. Supported values:
+  - `PostPaid`: Pay-as-you-go.
+  - `PrePaid`: Subscription.
 * `gpu_acceleration` - (Optional, Bool) Whether to enable GPU acceleration. The default value is false.
   - true: On.
   - false: closed.
@@ -93,13 +95,16 @@ The following arguments are supported:
 
   -> **NOTE:** - The instance group name must be no more than 30 characters in length. Start with an uppercase/lowercase letter or Chinese. It cannot start with http:// or https://. Only Chinese, English, numbers, half-width colons (:), underscores (_), periods (.), or hyphens (-) are supported.
 
-* `instance_group_spec` - (Required, ForceNew, String) Instance group specifications.
+* `instance_group_spec` - (Required, ForceNew, String) The specification of the instance group. Available specifications are published by the `DescribeSpec` API; for example `acp.basic.small`.
 * `number_of_instances` - (Optional, ForceNew, Int) The number of instances in the instance group. The maximum value is 100.
 * `office_site_id` - (Optional, String) The network ID.
   - Create a shared network instance: Network ID is optional. Enter the network ID whose type is **Shared Network** on the [cloud mobile phone console> Network](https://wya.wuying.aliyun.com/network) page. If the console does not have a shared network, you can fill it in. A shared network is automatically created when the instance group is created.
   - Create a VPC instance: the network ID is required. Enter the network ID of `VPC` on the [cloud mobile phone console> Network](https://wya.wuying.aliyun.com/network) page. If the console does not have a VPC network, you need to create a network first.
 * `period` - (Optional, Int) The duration of the resource purchase. The unit is specified by PeriodUnit.
-* `period_unit` - (Optional, String) The unit of time for purchasing resources.
+* `period_unit` - (Optional, String) The unit of time for purchasing resources. Supported values:
+  - `Month`: Month.
+  - `Year`: Year.
+  - `Hour`: Hour. Only supported when `charge_type` is `PostPaid`.
 * `policy_group_id` - (Optional, String) The policy ID. You can query the list of policies by calling [ListPolicyGroups](~~ ListPolicyGroups ~~).
 * `vswitch_id` - (Optional, String, Available since v1.244.0) The vSwitch ID.
 

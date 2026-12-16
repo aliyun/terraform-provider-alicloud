@@ -6,6 +6,7 @@ import (
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -23,7 +24,6 @@ func DataSourceLakebaseTenantToken() *schema.Resource {
 	}
 }
 
-// lintignore: R001
 func dataSourceLakebaseTenantTokenRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	request := map[string]interface{}{
@@ -49,6 +49,6 @@ func dataSourceLakebaseTenantTokenRead(d *schema.ResourceData, meta interface{})
 			}
 		}
 	}
-	d.SetId(dataResourceIdHash([]string{d.Get("polar_fs_instance_id").(string), d.Get("subdir").(string), fmt.Sprint(d.Get("tenant"))}))
+	d.SetId(helper.DataResourceIdHash([]string{d.Get("polar_fs_instance_id").(string), d.Get("subdir").(string), fmt.Sprint(d.Get("tenant"))}))
 	return nil
 }

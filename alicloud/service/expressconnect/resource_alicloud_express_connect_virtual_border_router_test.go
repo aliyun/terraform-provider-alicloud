@@ -129,7 +129,6 @@ func testSweepExpressConnectVirtualBorderRouters(region string) error {
 	return nil
 }
 
-// lintignore: R001
 func TestUnitAliCloudExpressConnectVirtualBorderRouter(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_express_connect_virtual_border_router"].Schema).Data(nil, nil)

@@ -17,6 +17,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -357,7 +358,7 @@ func testAccWaitSecurityGroupRuleRevoked(t *testing.T, ruleId string) error {
 		if err == nil {
 			return retry.RetryableError(fmt.Errorf("security group rule %s is still readable after the destroy", ruleId))
 		}
-		if NotFoundError(err) {
+		if tferrs.NotFoundError(err) {
 			return nil
 		}
 		return retry.NonRetryableError(err)
@@ -1000,7 +1001,7 @@ func testAccPrepareSecurityGroupRuleCrossAccountPeer(t *testing.T, name string) 
 
 	peer := &testAccSecurityGroupRuleCrossAccountPeer{accountID: account2ID}
 	vpcRequest := vpc.CreateCreateVpcRequest()
-	vpcRequest.ClientToken = buildClientToken("CreateVpc")
+	vpcRequest.ClientToken = helper.BuildClientToken("CreateVpc")
 	vpcRequest.VpcName = fmt.Sprintf("tf-testAccSGRSrcOwnerCross%s-peer", name)
 	vpcRequest.CidrBlock = "192.168.0.0/16"
 	vpcResponse, err := vpcClient.CreateVpc(vpcRequest)
@@ -1021,7 +1022,7 @@ func testAccPrepareSecurityGroupRuleCrossAccountPeer(t *testing.T, name string) 
 	}
 
 	securityGroupRequest := ecs.CreateCreateSecurityGroupRequest()
-	securityGroupRequest.ClientToken = buildClientToken("CreateSecurityGroup")
+	securityGroupRequest.ClientToken = helper.BuildClientToken("CreateSecurityGroup")
 	securityGroupRequest.SecurityGroupName = fmt.Sprintf("tf-testAccSGRSrcOwnerCross%s-peer", name)
 	securityGroupRequest.VpcId = peer.vpcID
 	securityGroupResponse, err := ecsClient.CreateSecurityGroup(securityGroupRequest)
@@ -1063,7 +1064,7 @@ func testAccCleanupSecurityGroupRulePeerSecurityGroup(client *ecs.Client, securi
 	request := ecs.CreateDeleteSecurityGroupRequest()
 	request.SecurityGroupId = securityGroupID
 	if _, err := client.DeleteSecurityGroup(request); err != nil {
-		if !NotFoundError(err) && !IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
+		if !tferrs.NotFoundError(err) && !tferrs.IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
 			return err
 		}
 	}
@@ -1073,7 +1074,7 @@ func testAccCleanupSecurityGroupRulePeerSecurityGroup(client *ecs.Client, securi
 		request.SecurityGroupId = securityGroupID
 		response, err := client.DescribeSecurityGroups(request)
 		if err != nil {
-			if NotFoundError(err) || IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
+			if tferrs.NotFoundError(err) || tferrs.IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
 				return nil
 			}
 			return retry.NonRetryableError(err)
@@ -1090,10 +1091,10 @@ func testAccCleanupSecurityGroupRulePeerVpc(client *vpc.Client, vpcID string) er
 		request := vpc.CreateDeleteVpcRequest()
 		request.VpcId = vpcID
 		_, err := client.DeleteVpc(request)
-		if err == nil || NotFoundError(err) || IsExpectedErrors(err, []string{"InvalidResource.NotFound", "InvalidVpcID.NotFound"}) {
+		if err == nil || tferrs.NotFoundError(err) || tferrs.IsExpectedErrors(err, []string{"InvalidResource.NotFound", "InvalidVpcID.NotFound"}) {
 			return nil
 		}
-		if IsExpectedErrors(err, []string{"IncorrectVpcStatus"}) {
+		if tferrs.IsExpectedErrors(err, []string{"IncorrectVpcStatus"}) {
 			return retry.RetryableError(err)
 		}
 		return retry.NonRetryableError(err)
@@ -1107,7 +1108,7 @@ func testAccCleanupSecurityGroupRulePeerVpc(client *vpc.Client, vpcID string) er
 		request.VpcId = vpcID
 		response, err := client.DescribeVpcs(request)
 		if err != nil {
-			if NotFoundError(err) || IsExpectedErrors(err, []string{"InvalidResource.NotFound", "InvalidVpcID.NotFound"}) {
+			if tferrs.NotFoundError(err) || tferrs.IsExpectedErrors(err, []string{"InvalidResource.NotFound", "InvalidVpcID.NotFound"}) {
 				return nil
 			}
 			return retry.NonRetryableError(err)
@@ -1164,8 +1165,8 @@ func testAccCheckSecurityGroupRuleDestroy(s *terraform.State) error {
 		_, err := ecsService.DescribeSecurityGroupRule(rs.Primary.ID)
 
 		// Verify the error is what we want
-		if err != nil && !NotFoundError(err) {
-			return WrapError(err)
+		if err != nil && !tferrs.NotFoundError(err) {
+			return tferrs.WrapError(err)
 		}
 	}
 
@@ -1186,8 +1187,8 @@ func testAccCheckSecurityGroupRuleCidrIpDestroy(s *terraform.State) error {
 		if err == nil {
 			return fmt.Errorf("security group rule %s still exists: %#v", rs.Primary.ID, rule)
 		}
-		if !NotFoundError(err) {
-			return WrapError(err)
+		if !tferrs.NotFoundError(err) {
+			return tferrs.WrapError(err)
 		}
 	}
 

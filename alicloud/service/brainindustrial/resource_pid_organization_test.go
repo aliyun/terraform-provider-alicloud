@@ -184,7 +184,6 @@ resource "alicloud_brain_industrial_pid_organization" "parent" {
 }`, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudBrainIndustrialPidOrganization(t *testing.T) {
 	resourceSchema := brainindustrial.ResourcePidOrganization()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

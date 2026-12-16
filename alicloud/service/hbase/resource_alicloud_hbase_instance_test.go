@@ -633,6 +633,25 @@ func TestAccAliCloudHBaseInstance_VpcId(t *testing.T) {
 					}),
 				),
 			},
+			// Regression for GitHub issue 5513: vpc_id is filled by the
+			// provider, so dropping it from the configuration after creation
+			// must not plan a ForceNew replacement of the instance.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"vpc_id": acctest.REMOVEKEY,
+				}),
+				PlanOnly: true,
+			},
+			// ForceNew semantics are kept: an explicit vpc_id change must
+			// still plan a replacement. Only the plan is checked, so a
+			// placeholder VPC ID is enough.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"vpc_id": "vpc-tf-acc-placeholder",
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+			},
 			{
 				ResourceName:            resourceId,
 				ImportState:             true,

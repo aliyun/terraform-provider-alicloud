@@ -8,6 +8,9 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -101,7 +104,7 @@ func resourceAlicloudRdsDBInstanceEndpointCreate(d *schema.ResourceData, meta in
 	action := "CreateDBInstanceEndpoint"
 	request := map[string]interface{}{
 		"RegionId":               client.RegionId,
-		"DBInstanceId":           Trim(d.Get("db_instance_id").(string)),
+		"DBInstanceId":           helper.Trim(d.Get("db_instance_id").(string)),
 		"VPCId":                  d.Get("vpc_id"),
 		"VSwitchId":              d.Get("vswitch_id"),
 		"ConnectionStringPrefix": d.Get("connection_string_prefix"),
@@ -127,15 +130,15 @@ func resourceAlicloudRdsDBInstanceEndpointCreate(d *schema.ResourceData, meta in
 		}
 		dbNode, err := json.Marshal(objects)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		request["NodeItems"] = string(dbNode)
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -143,20 +146,20 @@ func resourceAlicloudRdsDBInstanceEndpointCreate(d *schema.ResourceData, meta in
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_rds_db_instance_endpoint", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_rds_db_instance_endpoint", action, errs.AlibabaCloudSdkGoERROR)
 	}
 	if v, err := jsonpath.Get("$.Data", response); err != nil || v == nil {
-		return WrapErrorf(err, IdMsg, "alicloud_cloud_rds_db_instance_endpoint")
+		return errs.WrapErrorf(err, errs.IdMsg, "alicloud_cloud_rds_db_instance_endpoint")
 	} else {
 		object := v.(map[string]interface{})
 		d.SetId(fmt.Sprint(request["DBInstanceId"], ":", object["DBInstanceEndpointId"].(string)))
 		d.Set("connection_string", object["ConnectionString"].(string))
 	}
-	stateConf := BuildStateConf([]string{}, []string{"Running"}, client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), 1*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(request["DBInstanceId"].(string), []string{"Deleting"}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), 1*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(request["DBInstanceId"].(string), []string{"Deleting"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return resourceAlicloudRdsDBInstanceEndpointUpdate(d, meta)
 }
@@ -164,9 +167,9 @@ func resourceAlicloudRdsDBInstanceEndpointCreate(d *schema.ResourceData, meta in
 func resourceAlicloudRdsDBInstanceEndpointUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	var err error
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	rdsService := RdsService{client}
 	if !d.IsNewResource() && d.HasChanges("db_instance_endpoint_description", "node_items") {
@@ -192,16 +195,16 @@ func resourceAlicloudRdsDBInstanceEndpointUpdate(d *schema.ResourceData, meta in
 			}
 			dbNode, err := json.Marshal(objects)
 			if err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 			request["NodeItems"] = string(dbNode)
 		}
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -209,13 +212,13 @@ func resourceAlicloudRdsDBInstanceEndpointUpdate(d *schema.ResourceData, meta in
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, "alicloud_rds_db_instance_endpoint", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_rds_db_instance_endpoint", action, errs.AlibabaCloudSdkGoERROR)
 		}
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), 3*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(parts[0], []string{"Deleting"}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), 3*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(parts[0], []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	if !d.IsNewResource() && d.HasChanges("vpc_id", "vswitch_id") {
@@ -234,11 +237,11 @@ func resourceAlicloudRdsDBInstanceEndpointUpdate(d *schema.ResourceData, meta in
 			request["VSwitchId"] = v
 		}
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -246,13 +249,13 @@ func resourceAlicloudRdsDBInstanceEndpointUpdate(d *schema.ResourceData, meta in
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, "alicloud_rds_db_instance_endpoint", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_rds_db_instance_endpoint", action, errs.AlibabaCloudSdkGoERROR)
 		}
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), 3*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(parts[0], []string{"Deleting"}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), 3*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(parts[0], []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	if !d.IsNewResource() && d.HasChanges("connection_string_prefix", "port") {
@@ -271,11 +274,11 @@ func resourceAlicloudRdsDBInstanceEndpointUpdate(d *schema.ResourceData, meta in
 			request["Port"] = v
 		}
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -283,13 +286,13 @@ func resourceAlicloudRdsDBInstanceEndpointUpdate(d *schema.ResourceData, meta in
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, "alicloud_rds_db_instance_endpoint", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_rds_db_instance_endpoint", action, errs.AlibabaCloudSdkGoERROR)
 		}
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), 3*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(parts[0], []string{"Deleting"}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), 3*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(parts[0], []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	return resourceAlicloudRdsDBInstanceEndpointRead(d, meta)
@@ -300,12 +303,12 @@ func resourceAlicloudRdsDBInstanceEndpointRead(d *schema.ResourceData, meta inte
 	rdsService := RdsService{client}
 	object, endpointErr := rdsService.DescribeDBInstanceEndpoints(d.Id())
 	if endpointErr != nil {
-		if !d.IsNewResource() && NotFoundError(endpointErr) {
+		if !d.IsNewResource() && errs.NotFoundError(endpointErr) {
 			log.Printf("[DEBUG] Resource alicloud_rds_db_instance_endpoint rdsService.DescribeDBInstanceEndpoints Failed!!! %s", endpointErr)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(endpointErr)
+		return errs.WrapError(endpointErr)
 	}
 	d.Set("db_instance_endpoint_description", object["EndpointDescription"])
 	d.Set("db_instance_endpoint_type", object["EndpointType"])
@@ -325,16 +328,16 @@ func resourceAlicloudRdsDBInstanceEndpointRead(d *schema.ResourceData, meta inte
 func resourceAlicloudRdsDBInstanceEndpointDelete(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	rdsService := RdsService{client}
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	_, err = rdsService.DescribeDBInstance(parts[0])
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	action := "DeleteDBInstanceEndpoint"
 	request := map[string]interface{}{
@@ -344,11 +347,11 @@ func resourceAlicloudRdsDBInstanceEndpointDelete(d *schema.ResourceData, meta in
 		"SourceIp":             client.SourceIp,
 	}
 	var response map[string]interface{}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -357,13 +360,13 @@ func resourceAlicloudRdsDBInstanceEndpointDelete(d *schema.ResourceData, meta in
 
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
-	stateConf := BuildStateConf([]string{}, []string{"Running"}, client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), 1*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(parts[0], []string{"Deleting"}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), 1*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(parts[0], []string{"Deleting"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
 }

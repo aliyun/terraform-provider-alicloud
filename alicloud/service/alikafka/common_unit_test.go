@@ -13,7 +13,6 @@ import (
 // The root alicloud package cannot be imported here without an import cycle
 // (alikafka -> acctest -> alicloud -> registry -> alikafka), so the resource
 // schemas are resolved from the exported factories of this package instead.
-// lintignore: R001
 func unitTestProviderResources() map[string]*schema.Resource {
 	return map[string]*schema.Resource{
 		"alicloud_alikafka_consumer_group":                 ResourceConsumerGroup(),
@@ -31,7 +30,6 @@ func unitTestProviderResources() map[string]*schema.Resource {
 // unitTestProviderResources so the unit test does not import acctest and so
 // avoids the import cycle. Identical control flow to the root helper and to
 // alicloud/service/ecs/disk_unit_test.go newInstanceDiff.
-// lintignore: R001
 func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]interface{}, state *terraform.InstanceState) (*terraform.InstanceDiff, error) {
 	p := unitTestProviderResources()
 	dOld, _ := schema.InternalMap(p[resourceName].Schema).Data(state, nil)

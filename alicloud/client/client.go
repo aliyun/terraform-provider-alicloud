@@ -21,9 +21,12 @@ import (
 	"time"
 
 	ossclient "github.com/alibabacloud-go/alibabacloud-gateway-oss/client"
+	pop "github.com/alibabacloud-go/alibabacloud-gateway-pop/client"
 	gatewayclient "github.com/alibabacloud-go/alibabacloud-gateway-sls/client"
+	spi "github.com/alibabacloud-go/alibabacloud-gateway-spi/client"
 	roaCS "github.com/alibabacloud-go/cs-20151215/v8/client"
 	openapi "github.com/alibabacloud-go/darabonba-openapi/v2/client"
+	roautil "github.com/alibabacloud-go/tea-roa-utils/service"
 	roa "github.com/alibabacloud-go/tea-roa/client"
 	rpcutil "github.com/alibabacloud-go/tea-rpc-utils/service"
 	rpc "github.com/alibabacloud-go/tea-rpc/client"
@@ -3874,14 +3877,343 @@ func (client *AliyunClient) RoaPatchWithApiName(apiProductCode string, apiVersio
 }
 
 func (client *AliyunClient) roaRequest(method string, apiProductCode string, apiVersion string, apiName string, pathName string, query map[string]*string, headers map[string]*string, body interface{}, autoRetry bool) (map[string]interface{}, error) {
-	endpoint, err := client.loadApiEndpoint(strings.ToLower(ConvertKebabToSnake(apiProductCode)))
-	if err != nil {
-		return nil, err
-	}
 	if client.useV4ForProduct(apiProductCode) {
+		endpoint, err := client.loadApiEndpoint(strings.ToLower(ConvertKebabToSnake(apiProductCode)))
+		if err != nil {
+			return nil, err
+		}
 		params := &openapi.Params{Style: tea.String("ROA"), Method: tea.String(method), Version: tea.String(apiVersion),
 			Action: tea.String(apiName), Pathname: tea.String(pathName), ReqBodyType: tea.String("json")}
 		return client.commonV4(context.Background(), apiProductCode, endpoint, params, &openapi.OpenApiRequest{Query: query, Headers: headers, Body: body}, autoRetry)
+	}
+	runtime := &util.RuntimeOptions{}
+	runtime.SetAutoretry(autoRetry)
+	return client.roaRequestWithRuntime(method, apiProductCode, apiVersion, apiName, pathName, query, headers, body, runtime)
+}
+
+// RoaWithContext performs one ROA request whose HTTP exchange is bound to ctx:
+// cancelling the operation or reaching its deadline aborts the request that is
+// already on the wire, not only the next attempt. tea-roa v1.3.4 signs a
+// request but executes it through a context-free transport, so this method
+// builds the same signed request and executes it through the context-aware
+// transport of the same SDK version. The signature follows sign_version: a
+// product selected for v4 signs with the shared provider-level ACS4 gateway,
+// exactly as the sibling roaRequest V4 path does, so one provider instance
+// never mixes V1 and V4 signatures for the same product. Callers receive the
+// parsed body map, and a 2xx body is classified with the same error-envelope
+// helper as the sibling ROA path, so the caller's retry and unknown-outcome
+// classification is unchanged.
+// parameters:
+//
+//	ctx - operation context; cancellation and deadline abort the HTTP exchange
+//	method - HTTP method
+//	apiProductCode: API Product code, its value equals to the gateway code of the API
+//	apiVersion - API version
+//	pathName - Request path name
+//	query - API parameters in query
+//	headers - API parameters in headers
+//	body - API parameters in body
+func (client *AliyunClient) RoaWithContext(ctx context.Context, method string, apiProductCode string, apiVersion string, pathName string, query map[string]*string, headers map[string]*string, body interface{}) (map[string]interface{}, error) {
+	apiProductCode = strings.ToLower(ConvertKebabToSnake(apiProductCode))
+	endpoint, err := client.loadApiEndpointWithContext(ctx, apiProductCode)
+	if err != nil {
+		return nil, err
+	}
+	credential, err := client.config.Credential.GetCredential()
+	if err != nil || credential == nil {
+		return nil, fmt.Errorf("get credential failed. Error: %#v", err)
+	}
+
+	signed := tea.NewRequest()
+	if protocol := strings.ToLower(client.config.Protocol); protocol != "" {
+		signed.Protocol = tea.String(protocol)
+	}
+	signed.Method = tea.String(method)
+	signed.Pathname = tea.String(pathName)
+	if client.useV4ForProduct(apiProductCode) {
+		if err := client.signRoaContextV4(apiProductCode, apiVersion, endpoint, signed, query, headers, body); err != nil {
+			return nil, err
+		}
+	} else {
+		signed.Headers = tea.Merge(map[string]*string{
+			"date":                    util.GetDateUTCString(),
+			"host":                    tea.String(endpoint),
+			"accept":                  tea.String("application/json"),
+			"x-acs-signature-nonce":   util.GetNonce(),
+			"x-acs-signature-method":  tea.String("HMAC-SHA1"),
+			"x-acs-signature-version": tea.String("1.0"),
+			"x-acs-version":           tea.String(apiVersion),
+			"user-agent":              util.GetUserAgent(tea.String(client.config.UserAgent())),
+		}, headers)
+		if client.config.SourceIp != "" {
+			signed.Headers["x-acs-source-ip"] = tea.String(client.config.SourceIp)
+		}
+		if client.config.SecureTransport != "" {
+			signed.Headers["x-acs-secure-transport"] = tea.String(client.config.SecureTransport)
+		}
+		if body != nil {
+			signed.Body = tea.ToReader(util.ToJSONString(body))
+			signed.Headers["content-type"] = tea.String("application/json; charset=utf-8")
+		}
+		if query != nil {
+			signed.Query = query
+		}
+		if tea.StringValue(credential.SecurityToken) != "" {
+			signed.Headers["x-acs-accesskey-id"] = credential.AccessKeyId
+			signed.Headers["x-acs-security-token"] = credential.SecurityToken
+		}
+		stringToSign := roautil.GetStringToSign(signed)
+		signed.Headers["authorization"] = tea.String("acs " + tea.StringValue(credential.AccessKeyId) + ":" + tea.StringValue(roautil.GetSignature(stringToSign, credential.AccessKeySecret)))
+	}
+	sensitiveHeaders := map[string]*string{}
+	for _, key := range []string{"authorization", "x-acs-accesskey-id", "x-acs-security-token"} {
+		if value, ok := signed.Headers[key]; ok {
+			sensitiveHeaders[key] = value
+			delete(signed.Headers, key)
+		}
+	}
+
+	request := &dara.Request{
+		Protocol: signed.Protocol,
+		Method:   signed.Method,
+		Pathname: signed.Pathname,
+		Headers:  signed.Headers,
+		Query:    signed.Query,
+		Body:     signed.Body,
+	}
+	// The configured timeouts stay in force; the operation deadline and the
+	// cancellation are carried by ctx, so a request is never cut short by a
+	// budget the operation did not ask for.
+	contextHTTPClient := &roaContextHTTPClient{
+		headers: sensitiveHeaders,
+		timeout: time.Duration(client.config.ClientReadTimeout+client.config.ClientConnectTimeout) * time.Millisecond,
+	}
+	runtimeOptions := map[string]interface{}{
+		"readTimeout":    client.config.ClientReadTimeout,
+		"connectTimeout": client.config.ClientConnectTimeout,
+		"maxIdleConns":   500,
+		"httpClient":     contextHTTPClient,
+	}
+	useProxy, proxyURL, noProxyHost, proxyErr := client.resolveTeaProxy(endpoint)
+	if proxyErr != nil {
+		return nil, proxyErr
+	}
+	if useProxy {
+		parsedProxy, parseErr := url.Parse(proxyURL)
+		if parseErr != nil {
+			return nil, parseErr
+		}
+		if parsedProxy.User != nil {
+			proxyWithCredentials := *parsedProxy
+			contextHTTPClient.proxyURL = &proxyWithCredentials
+			parsedProxy.User = nil
+			proxyURL = parsedProxy.String()
+		}
+	}
+	switch {
+	case useProxy && strings.EqualFold(client.config.Protocol, "HTTPS"):
+		runtimeOptions["httpsProxy"] = proxyURL
+	case useProxy:
+		runtimeOptions["httpProxy"] = proxyURL
+	case noProxyHost != "":
+		runtimeOptions["noProxy"] = noProxyHost
+	}
+
+	response, err := dara.DoRequestWithCtx(ctx, request, dara.NewRuntimeObject(runtimeOptions))
+	if err != nil {
+		var transportErr *RoaTransportError
+		if errors.As(err, &transportErr) {
+			return nil, err
+		}
+		return nil, &RoaRequestConfigError{Err: err}
+	}
+	if response.Body != nil {
+		defer response.Body.Close()
+	}
+
+	if tea.IntValue(response.StatusCode) == http.StatusNoContent {
+		return map[string]interface{}{"headers": response.Headers}, nil
+	}
+	result, err := util.ReadAsJSON(response.Body)
+	if err != nil {
+		// A body that cannot be decoded leaves the server-side result unknown;
+		// the caller classifies the typed error accordingly.
+		return nil, &RoaResponseDecodeError{Err: err}
+	}
+	if tea.IntValue(response.StatusCode) < http.StatusOK || tea.IntValue(response.StatusCode) >= http.StatusMultipleChoices {
+		// An empty or non-object error body is legal: classify it as a plain
+		// service rejection instead of panicking on a type assertion.
+		payload, _ := result.(map[string]interface{})
+		if payload == nil {
+			payload = map[string]interface{}{}
+		}
+		payload["_headers"] = response.Headers
+		return nil, tea.NewSDKError(map[string]interface{}{
+			"code":       roaFirstNonEmpty(payload["Code"], payload["code"]),
+			"statusCode": tea.IntValue(response.StatusCode),
+			"message": "code: " + tea.ToString(tea.IntValue(response.StatusCode)) + ", " +
+				roaFirstNonEmpty(payload["Message"], payload["message"]) + " request id: " +
+				roaFirstNonEmpty(payload["RequestId"], payload["requestId"]),
+			"data": payload,
+		})
+	}
+	// Keep the return contract of roaRequestWithRuntime: callers receive the
+	// parsed body map, not the raw tea response wrapper.
+	parsed, _ := result.(map[string]interface{})
+	if parsed == nil {
+		parsed = map[string]interface{}{}
+	}
+	if statusCode, ok := parsed["StatusCode"]; ok {
+		// ReadAsJSON produces json.Number, while formatError accepts *int.
+		switch value := statusCode.(type) {
+		case json.Number:
+			parsedStatusCode, parseErr := strconv.Atoi(value.String())
+			if parseErr != nil {
+				delete(parsed, "StatusCode")
+			} else {
+				parsed["StatusCode"] = tea.Int(parsedStatusCode)
+			}
+		case *int:
+		default:
+			delete(parsed, "StatusCode")
+		}
+	}
+	// A 2xx body carrying a non-success envelope (Code/Success) is a service
+	// error, exactly as the sibling ROA helper classifies it.
+	if err := formatError(parsed, nil); err != nil {
+		return nil, err
+	}
+	return parsed, nil
+}
+
+// signRoaContextV4 signs the context-aware ROA request with the shared
+// provider-level ACS4-HMAC-SHA256 gateway when sign_version selects v4 for the
+// product, the same signer the sibling roaRequest V4 path and the MNS/FC V4
+// transports use. The business headers, query and JSON body of the call are
+// handed to the gateway unchanged; it returns the signed header set (host,
+// x-acs-date, x-acs-content-sha256, authorization, credential headers) that is
+// written back onto signed so the executor below sends, classifies and logs
+// the request exactly as the V1 branch does.
+func (client *AliyunClient) signRoaContextV4(apiProductCode, apiVersion string, endpoint string, signed *tea.Request, query, headers map[string]*string, body interface{}) error {
+	if client.config.RegionId == "" {
+		return &RoaRequestConfigError{Err: fmt.Errorf("sign_version.default = v4 requires a signing region")}
+	}
+	signedHeaders := tea.Merge(map[string]*string{
+		"accept":        tea.String("application/json"),
+		"x-acs-version": tea.String(apiVersion),
+	}, headers)
+	if client.config.SourceIp != "" {
+		signedHeaders["x-acs-source-ip"] = tea.String(client.config.SourceIp)
+	}
+	if client.config.SecureTransport != "" {
+		signedHeaders["x-acs-secure-transport"] = tea.String(client.config.SecureTransport)
+	}
+	signedQuery := query
+	if signedQuery == nil {
+		signedQuery = map[string]*string{}
+	}
+	request := &spi.InterceptorContextRequest{
+		ProductId:   tea.String(apiProductCode),
+		Version:     tea.String(apiVersion),
+		Credential:  client.config.Credential,
+		AuthType:    tea.String("AK"),
+		UserAgent:   tea.String(client.config.UserAgent()),
+		Pathname:    signed.Pathname,
+		Method:      signed.Method,
+		Query:       signedQuery,
+		Headers:     signedHeaders,
+		ReqBodyType: tea.String("byte"),
+	}
+	if body != nil {
+		// The exact JSON bytes on the wire are the payload the gateway digests
+		// into x-acs-content-sha256, so one serialization feeds both.
+		jsonBody := util.ToJSONString(body)
+		request.Body = []byte(tea.StringValue(jsonBody))
+		signed.Body = tea.ToReader(jsonBody)
+		signedHeaders["content-type"] = tea.String("application/json; charset=utf-8")
+	}
+	gateway, err := pop.NewClient()
+	if err != nil {
+		return &RoaRequestConfigError{Err: err}
+	}
+	if err := gateway.ModifyRequest(&spi.InterceptorContext{Request: request, Configuration: &spi.InterceptorContextConfiguration{
+		RegionId: tea.String(client.config.RegionId), Endpoint: tea.String(endpoint),
+	}}, nil); err != nil {
+		return &RoaRequestConfigError{Err: err}
+	}
+	signed.Headers = request.Headers
+	signed.Query = request.Query
+	return nil
+}
+
+// roaContextHTTPClient injects credentials after dara has logged the request headers.
+type roaContextHTTPClient struct {
+	headers  map[string]*string
+	timeout  time.Duration
+	proxyURL *url.URL
+}
+
+func (c *roaContextHTTPClient) Call(request *http.Request, transport *http.Transport) (*http.Response, error) {
+	if c.proxyURL != nil {
+		transport.Proxy = func(*http.Request) (*url.URL, error) {
+			return c.proxyURL, nil
+		}
+	}
+	for key, value := range c.headers {
+		if value != nil {
+			request.Header[key] = []string{*value}
+		}
+	}
+	client := &http.Client{
+		Transport: transport,
+		Timeout:   c.timeout,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, &RoaTransportError{Err: err}
+	}
+	return response, nil
+}
+
+// RoaTransportError marks a failure after the HTTP request was sent.
+type RoaTransportError struct{ Err error }
+
+func (e *RoaTransportError) Error() string { return fmt.Sprintf("ROA transport failed: %v", e.Err) }
+func (e *RoaTransportError) Unwrap() error { return e.Err }
+
+// RoaRequestConfigError marks a failure before any HTTP request was sent.
+type RoaRequestConfigError struct{ Err error }
+
+func (e *RoaRequestConfigError) Error() string {
+	return fmt.Sprintf("ROA request configuration failed: %v", e.Err)
+}
+func (e *RoaRequestConfigError) Unwrap() error { return e.Err }
+
+// RoaResponseDecodeError marks a response that arrived but could not be decoded.
+type RoaResponseDecodeError struct{ Err error }
+
+func (e *RoaResponseDecodeError) Error() string {
+	return fmt.Sprintf("ROA response decode failed: %v", e.Err)
+}
+func (e *RoaResponseDecodeError) Unwrap() error { return e.Err }
+
+// roaFirstNonEmpty returns the first value that renders as a non-empty string.
+func roaFirstNonEmpty(values ...interface{}) string {
+	for _, value := range values {
+		if rendered := tea.ToString(value); rendered != "" {
+			return rendered
+		}
+	}
+	return ""
+}
+
+func (client *AliyunClient) roaRequestWithRuntime(method string, apiProductCode string, apiVersion string, apiName string, pathName string, query map[string]*string, headers map[string]*string, body interface{}, runtime *util.RuntimeOptions) (map[string]interface{}, error) {
+	endpoint, err := client.loadApiEndpoint(strings.ToLower(ConvertKebabToSnake(apiProductCode)))
+	if err != nil {
+		return nil, err
 	}
 	sdkConfig := client.teaRoaSdkConfig
 	sdkConfig.SetEndpoint(endpoint)
@@ -3900,8 +4232,6 @@ func (client *AliyunClient) roaRequest(method string, apiProductCode string, api
 		return nil, err
 	}
 	var response map[string]interface{}
-	runtime := &util.RuntimeOptions{}
-	runtime.SetAutoretry(autoRetry)
 	if apiName != "" {
 		response, err = conn.DoRequestWithAction(tea.String(apiName), tea.String(apiVersion), nil, tea.String(method), tea.String("AK"), tea.String(pathName), query, headers, body, runtime)
 	} else {

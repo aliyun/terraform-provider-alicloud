@@ -1,4 +1,3 @@
-// lintignore: S013
 package natgateway
 
 import (

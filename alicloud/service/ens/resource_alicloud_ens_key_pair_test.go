@@ -82,7 +82,6 @@ func unitTestProviderResources() map[string]*schema.Resource {
 	}
 }
 
-// lintignore: R001
 func TestUnitAlicloudENSKeyPair(t *testing.T) {
 	p := unitTestProviderResources()
 	resourceSchema := p["alicloud_ens_key_pair"]

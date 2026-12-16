@@ -184,7 +184,9 @@ The following arguments are supported:
 * `page_number` - (Optional) Current page number.
 * `page_size` - (Optional) The maximum number of pieces of data per page that are displayed during a paged query. The default value is 10.
 * `region_no` - (Optional, String) The region ID of the transit router instance.
-* `route_mode` - (Optional, String) The routing pattern. Value: managed: indicates automatic mode
+* `route_mode` - (Optional, String) The routing mode. Supported values:
+  - `managed`: Automatic mode.
+  - `manual`: Manual mode.
 * `transit_router_id` - (Optional, String) The ID of the transit router instance.
 * `ids` - (Optional, Computed, List) A list of Vpc Cen Tr Firewall IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

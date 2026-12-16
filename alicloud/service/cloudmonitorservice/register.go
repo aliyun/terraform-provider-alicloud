@@ -6,8 +6,9 @@ import (
 
 // ServicePackage returns the registration declaration of the CloudMonitorService
 // (Cms) service. It ports the 53 previously root-registered types verbatim,
-// preserving the original SDK v2 factories and the single Framework data source
-// (alicloud_cms_metric_list). The Name is the API product code "Cms".
+// preserving the original SDK v2 factories and the Framework data source
+// (alicloud_cms_metric_list). The Name is the API product code "Cms". The
+// Framework resource alicloud_cms_subscription lives in the Cms product package.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name: "Cms",

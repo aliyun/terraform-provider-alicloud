@@ -150,7 +150,7 @@ func resourceBatchTaskCreate(d *schema.ResourceData, meta interface{}) error {
 	// wait batch task status change from DISPATCHING/RUNNING to COMPLETED
 	stateConf := helper.BuildStateConf([]string{"DISPATCHING", "RUNNING"}, []string{"COMPLETED"}, d.Timeout(schema.TimeoutCreate), 30*time.Second, polarDBService.PolarDBBatchTaskStateRefreshFunc(batchId, []string{"FAILED"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, batchId)
+		return errs.WrapErrorf(err, errs.IdMsg, batchId)
 	}
 	d.SetId(batchId)
 	return resourceBatchTaskRead(d, meta)

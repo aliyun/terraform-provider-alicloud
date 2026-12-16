@@ -109,7 +109,14 @@ The following arguments are supported:
 * `config` - (Optional, String) The JSON configuration of the Optimize Task. It can be updated in place. For `EfficiencyAnalysis`, the `trajectory` and `featureEvents` inputs and the `analysis` and `suggestions` outputs are required. The suggestions Dataset schema must match `mining.candidate/v1`.
 * `optimize_task_name` - (Required, ForceNew, String) The name of the Optimize Task.
 * `status` - (Required, String) The status of the Optimize Task. Valid values: `Enabled`, `Disabled`. It can be updated in place.
-* `type` - (Required, ForceNew, String) The type of the Optimize Task.
+* `type` - (Required, ForceNew, String) The type of the Optimize Task. Supported values:
+  - `ExperienceMining`: Experience mining.
+  - `SkillOptimize`: Skill optimization.
+  - `EfficiencyAnalysis`: Efficiency analysis.
+  - `SOPGeneration`: SOP generation.
+  - `EvalMining`: Evaluation mining.
+  - `PolicyMining`: Policy mining.
+  - `AssetMining`: Asset mining.
 
 ## Attributes Reference
 

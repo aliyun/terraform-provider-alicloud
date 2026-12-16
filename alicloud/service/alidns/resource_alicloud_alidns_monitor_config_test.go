@@ -203,5 +203,3 @@ resource "alicloud_alidns_address_pool" "default" {
 }
 `, name, os.Getenv("ALICLOUD_ICP_DOMAIN_NAME"))
 }
-
-// lintignore: R001

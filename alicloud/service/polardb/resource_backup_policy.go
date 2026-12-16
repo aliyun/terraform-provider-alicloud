@@ -313,7 +313,7 @@ func resourceBackupPolicyUpdate(d *schema.ResourceData, meta interface{}) error 
 	if d.HasChange("preferred_backup_period") {
 		update = true
 		periodList := convert.ExpandStringList(d.Get("preferred_backup_period").(*schema.Set).List())
-		request["PreferredBackupPeriod"] = strings.Join(periodList[:], COMMA_SEPARATED)
+		request["PreferredBackupPeriod"] = strings.Join(periodList[:], helper.CommaSeparated)
 	}
 	if d.HasChanges("backup_retention_policy_on_cluster_deletion", "data_level2_backup_retention_period", "backup_frequency",
 		"data_level1_backup_frequency", "data_level2_backup_another_region_region", "data_level2_backup_another_region_retention_period") {
@@ -368,12 +368,12 @@ func resourceBackupPolicyUpdate(d *schema.ResourceData, meta interface{}) error 
 	if d.HasChange("data_level1_backup_period") {
 		update = true
 		periodList := convert.ExpandStringList(d.Get("data_level1_backup_period").(*schema.Set).List())
-		request["DataLevel1BackupPeriod"] = strings.Join(periodList[:], COMMA_SEPARATED)
+		request["DataLevel1BackupPeriod"] = strings.Join(periodList[:], helper.CommaSeparated)
 	}
 	if d.HasChange("data_level2_backup_period") {
 		update = true
 		periodList := convert.ExpandStringList(d.Get("data_level2_backup_period").(*schema.Set).List())
-		request["DataLevel2BackupPeriod"] = strings.Join(periodList[:], COMMA_SEPARATED)
+		request["DataLevel2BackupPeriod"] = strings.Join(periodList[:], helper.CommaSeparated)
 	}
 	if update {
 		action := "ModifyBackupPolicy"

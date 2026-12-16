@@ -11,6 +11,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -47,17 +48,17 @@ func resourceAliCloudExpressConnectTrafficQosRule() *schema.Resource {
 				Type:         schema.TypeInt,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: IntBetween(-1, 63),
+				ValidateFunc: validators.IntBetween(-1, 63),
 			},
 			"priority": {
 				Type:         schema.TypeInt,
 				Required:     true,
-				ValidateFunc: IntBetween(0, 9000),
+				ValidateFunc: validators.IntBetween(0, 9000),
 			},
 			"protocol": {
 				Type:         schema.TypeString,
 				Required:     true,
-				ValidateFunc: StringInSlice([]string{"ALL", "ICMP(IPv4)", "ICMPv6(IPv6)", "TCP", "UDP", "GRE", "SSH", "Telnet", "HTTP", "HTTPS", "MS SQL", "Oracle", "MySql", "RDP", "Postgre SQL", "Redis"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"ALL", "ICMP(IPv4)", "ICMPv6(IPv6)", "TCP", "UDP", "GRE", "SSH", "Telnet", "HTTP", "HTTPS", "MS SQL", "Oracle", "MySql", "RDP", "Postgre SQL", "Redis"}, false),
 			},
 			"qos_id": {
 				Type:     schema.TypeString,
@@ -73,7 +74,7 @@ func resourceAliCloudExpressConnectTrafficQosRule() *schema.Resource {
 				Type:         schema.TypeInt,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: IntBetween(-1, 63),
+				ValidateFunc: validators.IntBetween(-1, 63),
 			},
 			"rule_description": {
 				Type:     schema.TypeString,

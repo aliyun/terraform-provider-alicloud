@@ -212,6 +212,56 @@ func TestAccAliCloudDTSInstance_basic1(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudDTSInstance_destinationSelectDB(t *testing.T) {
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sDtsInstance%d", dtsTestRegion(), rand)
+
+	// SelectDB is only supported as a destination engine: creating an instance
+	// with SelectDB as the source engine is rejected by the order system
+	// (LXCreateOrder.InvokeFail), so only the destination direction is covered.
+	attrs := map[string]interface{}{
+		"type":                             "sync",
+		"payment_type":                     "PayAsYouGo",
+		"instance_class":                   "micro",
+		"source_endpoint_engine_name":      "MySQL",
+		"source_region":                    "${data.alicloud_regions.default.regions.0.id}",
+		"destination_endpoint_engine_name": "SelectDB",
+		"destination_region":               "${data.alicloud_regions.default.regions.0.id}",
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			os.Setenv("ALICLOUD_REGION", "cn-hangzhou")
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             checkDtsInstanceDestroy(dtsInstanceResourceId),
+		Steps: []resource.TestStep{
+			{
+				Config: dtsInstanceConfig(name, attrs),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(dtsInstanceResourceId, "type", "sync"),
+					resource.TestCheckResourceAttr(dtsInstanceResourceId, "payment_type", "PayAsYouGo"),
+					resource.TestCheckResourceAttr(dtsInstanceResourceId, "instance_class", "micro"),
+					resource.TestCheckResourceAttr(dtsInstanceResourceId, "source_endpoint_engine_name", "MySQL"),
+					resource.TestCheckResourceAttrSet(dtsInstanceResourceId, "source_region"),
+					// DescribeDtsInstanceDetail echoes the engine back in its canonical
+					// form "SelectDB"; asserting the config value also pins the
+					// case-sensitive validator value to the read-back form.
+					resource.TestCheckResourceAttr(dtsInstanceResourceId, "destination_endpoint_engine_name", "SelectDB"),
+					resource.TestCheckResourceAttrSet(dtsInstanceResourceId, "destination_region"),
+				),
+			},
+			{
+				ResourceName:            dtsInstanceResourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"compute_unit", "database_count", "used_time", "sync_architecture"},
+			},
+		},
+	})
+}
+
 func checkDtsInstanceDestroy(resourceId string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		for _, rs := range s.RootModule().Resources {

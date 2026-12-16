@@ -59,11 +59,10 @@ The following arguments are supported:
 * `ipam_scope_description` - (Optional, String) The description of the IPAM's scope of action.
 It must be 2 to 256 characters in length and must start with a lowercase letter, but cannot start with `http://` or `https`. If it is not filled in, it is empty. The default value is empty.
 * `ipam_scope_name` - (Optional, String) The name of the resource.
-* `ipam_scope_type` - (Optional, ForceNew, String) IPAM scope of action type:
-`private`.
+* `ipam_scope_type` - (Optional, ForceNew, String) The IPAM scope type. Supported values:
+  - `private`: Private scope.
 
--> **NOTE:**  Currently, only the role scope of the private network is supported.
-
+  -> **NOTE:**  Currently, only the role scope of the private network is supported.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.242.0) The ID of the resource group.
 * `tags` - (Optional, Map) The tag of the resource.
 

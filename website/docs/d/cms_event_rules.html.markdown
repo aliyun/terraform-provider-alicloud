@@ -22,14 +22,14 @@ data "alicloud_cms_event_rules" "ids" {
   ids = ["example_id"]
 }
 output "cms_event_rule_id_1" {
-  value = data.alicloud_cms_event_rules.ids.rules.0.id
+  value = try(data.alicloud_cms_event_rules.ids.rules.0.id, null)
 }
 
 data "alicloud_cms_event_rules" "nameRegex" {
   name_regex = "^my-EventRule"
 }
 output "cms_event_rule_id_2" {
-  value = data.alicloud_cms_event_rules.nameRegex.rules.0.id
+  value = try(data.alicloud_cms_event_rules.nameRegex.rules.0.id, null)
 }
 ```
 

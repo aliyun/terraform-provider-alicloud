@@ -1,6 +1,8 @@
 package ros
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log"
 	"time"
@@ -31,6 +33,11 @@ func resourceAlicloudRosTemplate() *schema.Resource {
 			"description": {
 				Type:     schema.TypeString,
 				Optional: true,
+			},
+			"rotate_strategy": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validation.StringInSlice([]string{"None", "DeleteOldestNonSharedVersionWhenLimitExceeded"}, false),
 			},
 			"tags": tags.TagsSchema(),
 			"template_body": {
@@ -117,6 +124,105 @@ func resourceAlicloudRosTemplateRead(d *schema.ResourceData, meta interface{}) e
 	d.Set("tags", tags.TagsToMap(listTagResourcesObject))
 	return nil
 }
+func rosTemplateUpdateRequest(d *schema.ResourceData) map[string]interface{} {
+	update := false
+	contentUpdate := false
+	request := map[string]interface{}{
+		"TemplateId": d.Id(),
+	}
+	// Metadata edits (description, template_name) go through UpdateTemplate
+	// without the template content arguments: ROS creates a version only when
+	// TemplateBody or TemplateURL is supplied, so a description-only edit must
+	// not rotate away a historical version.
+	if !d.IsNewResource() && d.HasChange("description") {
+		update = true
+		request["Description"] = d.Get("description")
+	}
+	if !d.IsNewResource() && d.HasChange("template_body") {
+		update = true
+		contentUpdate = true
+		request["TemplateBody"] = d.Get("template_body")
+	}
+	if !d.IsNewResource() && d.HasChange("template_name") {
+		update = true
+		request["TemplateName"] = d.Get("template_name")
+	}
+	// rotate_strategy is a request-only parameter, so changing or removing it
+	// must still call UpdateTemplate instead of only updating local state.
+	if !d.IsNewResource() && d.HasChange("rotate_strategy") {
+		update = true
+	}
+	if !update {
+		return nil
+	}
+	// TemplateURL belongs to version-creating updates: a template_body change
+	// resends the configured URL, and a template_url change batched with other
+	// updated fields applies the new URL (base semantics: such an update
+	// creates a version). A metadata- or rotate-only change with an unchanged
+	// URL must not resend it, otherwise it would silently create a new version;
+	// a template_url-only change still does not trigger an update (legacy gap,
+	// handled by a separate task).
+	if contentUpdate || (!d.IsNewResource() && d.HasChange("template_url")) {
+		if v, ok := d.GetOk("template_url"); ok {
+			request["TemplateURL"] = v
+		}
+	}
+	// RotateStrategy is not returned by GetTemplate and must be re-sent on every
+	// update once configured; removing it falls back to the service default None.
+	if v, ok := d.GetOk("rotate_strategy"); ok {
+		request["RotateStrategy"] = v
+	} else if d.HasChange("rotate_strategy") {
+		request["RotateStrategy"] = "None"
+	}
+	return request
+}
+
+// rosTemplateUpdateCarriesContent reports whether the UpdateTemplate request
+// carries template content (TemplateBody or TemplateURL) and therefore creates
+// a version whenever the service executes it.
+func rosTemplateUpdateCarriesContent(request map[string]interface{}) bool {
+	_, hasBody := request["TemplateBody"]
+	_, hasURL := request["TemplateURL"]
+	return hasBody || hasURL
+}
+
+// rosTemplateUpdatePolicy selects the retry policy for UpdateTemplate. A
+// content-carrying request has no idempotency token, so an ambiguous transport
+// failure must not be replayed: a replay could create a second version after
+// the first request was already committed. Only explicit pre-execution
+// rejections (TemplateBeingProcessed, throttling) are retried for it. A
+// metadata- or strategy-only update creates no version and keeps the
+// idempotent default.
+func rosTemplateUpdatePolicy(request map[string]interface{}) helper.RetryPolicy {
+	if rosTemplateUpdateCarriesContent(request) {
+		return helper.NonIdempotentWritePolicy().WithExtraCodes("TemplateBeingProcessed")
+	}
+	return helper.DefaultWritePolicy().WithExtraCodes("TemplateBeingProcessed")
+}
+
+// rosTemplateUpdateResultKnown reports whether a failed UpdateTemplate proves
+// the request was not executed: TemplateBeingProcessed and throttling are
+// pre-execution rejections, and other business errors are explicit refusals.
+// Transport-level failures (transient infra, 5xx) and abandoned attempts
+// (context cancellation, timeout) leave the outcome of a content-carrying
+// update unknown.
+func rosTemplateUpdateResultKnown(err error) bool {
+	if err == nil {
+		return true
+	}
+	// A cancelled or timed-out operation abandons an attempt that may still
+	// commit server-side, so its outcome stays unknown.
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+		return false
+	}
+	switch helper.ClassifyRetryError(err, nil) {
+	case helper.RetryClassThrottling, helper.RetryClassNonRetryable:
+		return true
+	default:
+		return false
+	}
+}
+
 func resourceAlicloudRosTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	rosService := RosService{client}
@@ -129,43 +235,18 @@ func resourceAlicloudRosTemplateUpdate(d *schema.ResourceData, meta interface{})
 			return errs.WrapError(err)
 		}
 	}
-	update := false
-	request := map[string]interface{}{
-		"TemplateId": d.Id(),
-	}
-	if !d.IsNewResource() && d.HasChange("description") {
-		update = true
-		request["Description"] = d.Get("description")
-	}
-	if !d.IsNewResource() && d.HasChange("template_body") {
-		update = true
-		request["TemplateBody"] = d.Get("template_body")
-	}
-	if !d.IsNewResource() && d.HasChange("template_name") {
-		update = true
-		request["TemplateName"] = d.Get("template_name")
-	}
-	if update {
-		if _, ok := d.GetOk("template_url"); ok {
-			request["TemplateURL"] = d.Get("template_url")
-		}
+	if request := rosTemplateUpdateRequest(d); request != nil {
 		action := "UpdateTemplate"
-		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("ROS", "2019-09-10", action, nil, request, false)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			logs.AddDebug(action, response, request)
-			return nil
+		response, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutUpdate), rosTemplateUpdatePolicy(request), func() (map[string]interface{}, error) {
+			return client.RpcPost("ROS", "2019-09-10", action, nil, request, false)
 		})
 		if err != nil {
+			if rosTemplateUpdateCarriesContent(request) && !rosTemplateUpdateResultKnown(err) {
+				return errs.WrapErrorf(err, "the result of UpdateTemplate on template %s is unknown: the request carries the template content and may have created a version before the failure; check the latest template version before retrying", d.Id())
+			}
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
+		logs.AddDebug(action, response, request)
 	}
 	d.Partial(false)
 	return resourceAlicloudRosTemplateRead(d, meta)
@@ -173,24 +254,12 @@ func resourceAlicloudRosTemplateUpdate(d *schema.ResourceData, meta interface{})
 func resourceAlicloudRosTemplateDelete(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	action := "DeleteTemplate"
-	var response map[string]interface{}
-	var err error
 	request := map[string]interface{}{
 		"TemplateId": d.Id(),
 	}
 
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-		response, err = client.RpcPost("ROS", "2019-09-10", action, nil, request, false)
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		logs.AddDebug(action, response, request)
-		return nil
+	response, err := helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutDelete), helper.DefaultWritePolicy().WithExtraCodes("TemplateBeingProcessed"), func() (map[string]interface{}, error) {
+		return client.RpcPost("ROS", "2019-09-10", action, nil, request, false)
 	})
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"ChangeSetNotFound", "StackNotFound", "TemplateNotFound"}) {
@@ -198,5 +267,6 @@ func resourceAlicloudRosTemplateDelete(d *schema.ResourceData, meta interface{})
 		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
+	logs.AddDebug(action, response, request)
 	return nil
 }

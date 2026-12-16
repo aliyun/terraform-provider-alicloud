@@ -132,7 +132,11 @@ The HTTP Listener supports the following:
   -> **NOTE:** Currently, this `bandwidth` is available on `Domestic Site Account`.
 * `scheduler` - (Optional, String) The scheduling algorithm. Default value: `wrr`. Valid values:
   - `wrr`: Backend servers with higher weights receive more requests than those with lower weights.
+  - `wlc`: Requests are distributed based on the weights and the actual load (number of connections) of each backend server.
   - `rr`: Requests are distributed to backend servers in sequence.
+  - `sch`: Specifies consistent hashing that is based on source IP addresses. Requests from the same source IP address are distributed to the same backend server.
+  - `tch`: Specifies consistent hashing that is based on four factors: source IP address, destination IP address, source port, and destination port. Requests that contain the same information based on the four factors are distributed to the same backend server.
+  - `qch`: Specifies consistent hashing that is based on QUIC connection IDs. Requests that contain the same QUIC connection ID are distributed to the same backend server.
 * `server_group_id` - (Optional, String) The ID of the vServer group. It's the ID of resource `alicloud_slb_server_group`.
 * `acl_status` - (Optional, String) Specifies whether to enable access control. Default value: `off`. Valid values: `on`, `off`.
 * `acl_type` - (Optional, String) The type of the network ACL. Valid values: `black`, `white`.
@@ -160,7 +164,7 @@ The HTTP Listener supports the following:
 * `health_check_domain` - (Optional, String) The domain name that is used for health checks.
 
   -> **NOTE:** `health_check_domain` takes effect only if `health_check` is set to `on`.
-* `health_check_uri` - (Optional, String) The URI that is used for health checks. The `health_check_uri` must be `1` to `80` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), and ampersands (&). The URI must start with a forward slash (/) but cannot be a single forward slash (/). Default Value: `/`.
+* `health_check_uri` - (Optional, String) The URI that is used for health checks. The `health_check_uri` must be `1` to `80` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), ampersands (&), underscores (_), equal signs (=), and other characters that are supported by the console. We recommend that the URI start with a forward slash (/) but not be a single forward slash (/). The value is passed through as is, and a URI that does not start with a forward slash (/) can also be created. Default Value: `/`.
 
   -> **NOTE:** `health_check_uri` takes effect only if `health_check` is set to `on`.
 * `health_check_connect_port` - (Optional, Computed, Int) The backend port that is used for health checks. Valid values: `0` to `65535`.
@@ -212,7 +216,11 @@ The HTTPS Listener supports the following:
   -> **NOTE:** If `server_group_id` is not set, `backend_port` is required.
 * `scheduler` - (Optional, String) The scheduling algorithm. Default value: `wrr`. Valid values:
   - `wrr`: Backend servers with higher weights receive more requests than those with lower weights.
+  - `wlc`: Requests are distributed based on the weights and the actual load (number of connections) of each backend server.
   - `rr`: Requests are distributed to backend servers in sequence.
+  - `sch`: Specifies consistent hashing that is based on source IP addresses. Requests from the same source IP address are distributed to the same backend server.
+  - `tch`: Specifies consistent hashing that is based on four factors: source IP address, destination IP address, source port, and destination port. Requests that contain the same information based on the four factors are distributed to the same backend server.
+  - `qch`: Specifies consistent hashing that is based on QUIC connection IDs. Requests that contain the same QUIC connection ID are distributed to the same backend server.
 * `server_group_id` - (Optional, String) The ID of the vServer group. It's the ID of resource `alicloud_slb_server_group`.
 * `acl_status` - (Optional, String) Specifies whether to enable access control. Default value: `off`. Valid values: `on`, `off`.
 * `acl_type` - (Optional, String) The type of the network ACL. Valid values: `black`, `white`.
@@ -240,7 +248,7 @@ The HTTPS Listener supports the following:
 * `health_check_domain` - (Optional, String) The domain name that is used for health checks.
 
   -> **NOTE:** `health_check_domain` takes effect only if `health_check` is set to `on`.
-* `health_check_uri` - (Optional, String) The URI that is used for health checks. The `health_check_uri` must be `1` to `80` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), and ampersands (&). The URI must start with a forward slash (/) but cannot be a single forward slash (/).
+* `health_check_uri` - (Optional, String) The URI that is used for health checks. The `health_check_uri` must be `1` to `80` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), ampersands (&), underscores (_), equal signs (=), and other characters that are supported by the console. We recommend that the URI start with a forward slash (/) but not be a single forward slash (/). The value is passed through as is, and a URI that does not start with a forward slash (/) can also be created.
 
   -> **NOTE:** `health_check_uri` takes effect only if `health_check` is set to `on`.
 * `health_check_connect_port` - (Optional, Int) The backend port that is used for health checks. Valid values: `0` to `65535`.
@@ -301,11 +309,13 @@ The TCP Listener supports the following:
   -> **NOTE:** If `server_group_id` is not set, `backend_port` is required.
 * `scheduler` - (Optional, String) The scheduling algorithm. Default value: `wrr`. Valid values:
   - `wrr`: Backend servers with higher weights receive more requests than those with lower weights.
+  - `wlc`: Requests are distributed based on the weights and the actual load (number of connections) of each backend server.
   - `rr`: Requests are distributed to backend servers in sequence.
   - `sch`: Specifies consistent hashing that is based on source IP addresses. Requests from the same source IP address are distributed to the same backend server.
   - `tch`: Specifies consistent hashing that is based on four factors: source IP address, destination IP address, source port, and destination port. Requests that contain the same information based on the four factors are distributed to the same backend server.
+  - `qch`: Specifies consistent hashing that is based on QUIC connection IDs. Requests that contain the same QUIC connection ID are distributed to the same backend server.
 
-  -> **NOTE:** Only high-performance CLB instances support the `sch` and `tch` consistent hashing algorithms.
+  -> **NOTE:** Only high-performance CLB instances support the `sch`, `tch`, and `qch` consistent hashing algorithms.
 * `server_group_id` - (Optional, String) The ID of the vServer group. It's the ID of resource `alicloud_slb_server_group`.
 * `master_slave_server_group_id` - (Optional, String) The ID of the primary/secondary server group.
 
@@ -320,7 +330,7 @@ The TCP Listener supports the following:
 * `persistence_timeout` - (Optional, Int) The timeout period of session persistence. Unit: seconds. Default value: `0`. Valid values: `0` to `3600`.
 * `health_check_type` - (Optional, String) The type of health checks. Default value: `tcp`. Valid values: `tcp`, `http`.
 * `health_check_domain` - (Optional, String) The domain name that is used for health checks.
-* `health_check_uri` - (Optional, String) The URI that is used for health checks. The `health_check_uri` must be `1` to `80` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), and ampersands (&). The URI must start with a forward slash (/) but cannot be a single forward slash (/).
+* `health_check_uri` - (Optional, String) The URI that is used for health checks. The `health_check_uri` must be `1` to `80` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), ampersands (&), underscores (_), equal signs (=), and other characters that are supported by the console. We recommend that the URI start with a forward slash (/) but not be a single forward slash (/). The value is passed through as is, and a URI that does not start with a forward slash (/) can also be created.
 
   -> **NOTE:** You can set `health_check_uri` when the `TCP` listener requires `HTTP` health checks. If you do not set `health_check_uri`, `TCP` health checks will be performed.
 * `health_check_connect_port` - (Optional, Int) The backend port that is used for health checks. Valid values: `0` to `65535`.
@@ -361,6 +371,7 @@ The UDP Listener supports the following:
   -> **NOTE:** If `server_group_id` is not set, `backend_port` is required.
 * `scheduler` - (Optional, String) The scheduling algorithm. Default value: `wrr`. Valid values:
   - `wrr`: Backend servers with higher weights receive more requests than those with lower weights.
+  - `wlc`: Requests are distributed based on the weights and the actual load (number of connections) of each backend server.
   - `rr`: Requests are distributed to backend servers in sequence.
   - `sch`: Specifies consistent hashing that is based on source IP addresses. Requests from the same source IP address are distributed to the same backend server.
   - `tch`: Specifies consistent hashing that is based on four factors: source IP address, destination IP address, source port, and destination port. Requests that contain the same information based on the four factors are distributed to the same backend server.

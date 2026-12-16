@@ -25,7 +25,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -395,7 +397,7 @@ func ecsApplyRepeatList(request map[string]interface{}, parameter string, values
 	for _, value := range unique {
 		raw = append(raw, value)
 	}
-	expandArrayToMap(request, raw, parameter)
+	convert.ExpandArrayToMap(request, raw, parameter)
 }
 
 // ecsApplyTags maps the Terraform tag map onto the `Tag.N.Key/Value` filter
@@ -423,7 +425,7 @@ func ecsApplyTags(request map[string]interface{}, tags types.Map) {
 			"Value": stringValue.ValueString(),
 		})
 	}
-	expandTagsToMap(request, list)
+	tftags.ExpandTagsToMap(request, list)
 }
 
 // ecsNeedRetry reports whether a failed read is worth retrying inside the read

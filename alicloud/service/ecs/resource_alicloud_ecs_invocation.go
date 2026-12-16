@@ -7,6 +7,10 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -102,9 +106,9 @@ func resourceEcsInvocationCreate(d *schema.ResourceData, meta interface{}) error
 		request["Frequency"] = v
 	}
 	if v, ok := d.GetOk("parameters"); ok {
-		parameters, err := convertMaptoJsonString(v.(map[string]interface{}))
+		parameters, err := convert.ConvertMaptoJsonString(v.(map[string]interface{}))
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		request["Parameters"] = parameters
 	}
@@ -114,11 +118,11 @@ func resourceEcsInvocationCreate(d *schema.ResourceData, meta interface{}) error
 	if v, ok := d.GetOk("windows_password_name"); ok {
 		request["WindowsPasswordName"] = v
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -126,17 +130,17 @@ func resourceEcsInvocationCreate(d *schema.ResourceData, meta interface{}) error
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_ecs_invocation", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_invocation", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprint(response["InvokeId"]))
 
 	ecsService := Service{client}
-	stateConf := BuildStateConf([]string{}, []string{"Scheduled", "Success"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, ecsService.EcsInvocationStateRefreshFunc(d.Id(), []string{"Failed", "PartialFailed", "Stopped"}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Scheduled", "Success"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, ecsService.EcsInvocationStateRefreshFunc(d.Id(), []string{"Failed", "PartialFailed", "Stopped"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceEcsInvocationRead(d, meta)
@@ -146,12 +150,12 @@ func resourceEcsInvocationRead(d *schema.ResourceData, meta interface{}) error {
 	ecsService := Service{client}
 	object, err := ecsService.DescribeEcsInvocation(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_ecs_invocation ecsService.DescribeEcsInvocation Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("command_id", object["CommandId"])
 	d.Set("frequency", object["Frequency"])
@@ -160,7 +164,7 @@ func resourceEcsInvocationRead(d *schema.ResourceData, meta interface{}) error {
 	parametersMap := make(map[string]string)
 	err = json.Unmarshal([]byte(object["Parameters"].(string)), &parametersMap)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("parameters", parametersMap)
@@ -189,11 +193,11 @@ func resourceEcsInvocationDelete(d *schema.ResourceData, meta interface{}) error
 	var err error
 	request["InvokeId"] = d.Id()
 	request["RegionId"] = client.RegionId
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -201,9 +205,9 @@ func resourceEcsInvocationDelete(d *schema.ResourceData, meta interface{}) error
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_ecs_invocation", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_invocation", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	log.Printf("[WARN] Cannot destroy resourceAlicloudEcsInvocation. Terraform will remove this resource from the state file, however resources may remain.")

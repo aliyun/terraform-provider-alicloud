@@ -18,7 +18,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// lintignore: R001
 func TestUnitAliCloudKmsKey(t *testing.T) {
 	p := unitTestProviderResources()
 	d, _ := schema.InternalMap(p["alicloud_kms_key"].Schema).Data(nil, nil)

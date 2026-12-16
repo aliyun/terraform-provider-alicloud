@@ -150,6 +150,12 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  resourceAliCloudCenTransitRouteTableAggregation,
 			},
 		},
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_cen_transit_router_service",
+				Factory:  NewTransitRouterServiceResource,
+			},
+		},
 		SDKDataSources: []conns.SDKDataSource{
 			{
 				TypeName: "alicloud_cen_instances",

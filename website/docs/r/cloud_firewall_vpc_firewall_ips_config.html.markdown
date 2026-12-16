@@ -71,7 +71,10 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `rule_class` - (Optional, String) IPS rule Group
+* `rule_class` - (Optional, String) The IPS rule group. Supported values:
+  - `1`: Loose rule group.
+  - `2`: Medium rule group.
+  - `3`: Strict rule group.
 * `run_mode` - (Required, Int) IPS defense mode. Value:
   - `1`: Intercept mode.
   - `0`: Observation mode.

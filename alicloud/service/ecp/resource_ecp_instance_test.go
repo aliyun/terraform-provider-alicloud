@@ -473,7 +473,6 @@ func unitTestProviderResources() map[string]*schema.Resource {
 	}
 }
 
-// lintignore: R001
 func TestUnitAliCloudEcpInstance(t *testing.T) {
 	p := unitTestProviderResources()
 	resourceSchema := p["alicloud_ecp_instance"]

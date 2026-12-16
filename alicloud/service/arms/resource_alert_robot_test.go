@@ -164,7 +164,6 @@ variable "name" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudARMSAlertRobot(t *testing.T) {
 	p := unitTestProviderResources()
 	d, _ := schema.InternalMap(p["alicloud_arms_alert_robot"].Schema).Data(nil, nil)

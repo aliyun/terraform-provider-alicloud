@@ -70,7 +70,7 @@ resource "alicloud_kms_policy" "default" {
 
 The following arguments are supported:
 
-* `access_control_rules` - (Required, String) Network Rules in JSON struct.
+* `access_control_rules` - (Required, String) The network access control rules of the policy, in JSON format. The object contains a `NetworkRules` array of network control rule names. You can query network control rule names by using the `ListNetworkRules` operation. For example, `{"NetworkRules":["<network_rule_name>"]}`.
 * `description` - (Optional, String) Description.
 * `kms_instance_id` - (Required, ForceNew, String) KMS instance .
 * `permissions` - (Required, List) Allowed permissions (RBAC)Optional values:"RbacPermission/Template/CryptoServiceKeyUser" and "RbacPermission/Template/CryptoServiceSecretUser".

@@ -210,7 +210,7 @@ The network_info-vpc_info supports the following:
 
 * `security_group_ids` - (Optional, ForceNew, String, Available since v1.231.0) Security group id.
 * `vswitch_id` - (Optional, ForceNew, Deprecated since v1.231.0, String) Field `vswitch_id` has been deprecated from provider version 1.245.0. New field `vswitches` instead.
-* `vswitches` - (Optional, ForceNew, Computed, Set, Available since v1.231.0) Multiple VSwitches. At least two VSwitches are required for a serverless instance. See [`vswitches`](#network_info-vpc_info-vswitches) below.
+* `vswitches` - (Optional, ForceNew, Computed, Set, Available since v1.231.0) Multiple VSwitches. At least two VSwitches are required for a serverless instance. Only serverless instances support multiple VSwitches; instances of other types support only one VSwitch. See [`vswitches`](#network_info-vpc_info-vswitches) below.
 * `vpc_id` - (Required, ForceNew, String) Proprietary Network.
 
 ---
@@ -227,7 +227,7 @@ The network_info-vpc_info-vswitches supports the following:
 
 The product_info supports the following:
 
-* `auto_scaling` - (Optional, Bool) is open auto scaling.
+* `auto_scaling` - (Optional, Computed, Bool) is open auto scaling. If not specified, the value on the server side is retained.
 * `message_retention_time` - (Optional, Int) Duration of message retention. Unit: hours.  For the range of values, please refer to [Usage Limits](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/usage-limits)>Resource Quotas>Limitations on Message Retention.  The message storage in AlibabaCloud RocketMQ is fully implemented in a serverless and elastic manner, with charges based on the actual storage space. You can control the storage capacity of messages by adjusting the duration of message retention. For more information, please see [Storage Fees](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/storage-fees).
 * `msg_process_spec` - (Required, ForceNew, String) Message sending and receiving calculation specifications. For details about the upper limit for sending and receiving messages, see [Instance Specifications](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/instance-specifications).
 * `send_receive_ratio` - (Optional, Computed, Float) message send receive ratio.  Value range: [0.05, 0.5].

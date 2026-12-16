@@ -122,7 +122,7 @@ The following arguments are supported:
 * `nat_type` - (Optional, Computed, String, Available since v1.102.0) The type of NAT gateway. Valid values: `Enhanced`, `Normal`.
 
   -> **NOTE:** From version 1.137.0, `nat_type` cannot be set to `Normal`. The parameter is immutable after resource creation.
-* `vswitch_id` - (Optional, String, Available since v1.102.0) The id of VSwitch. The parameter is immutable after resource creation.
+* `vswitch_id` - (Optional, String, Available since v1.102.0) The ID of the VSwitch to which the NAT gateway belongs. This parameter is required when you create a NAT gateway. Make sure that the zone of the VSwitch supports NAT gateways and the VSwitch has available IP addresses, then the system assigns an idle private IP address in the VSwitch to the NAT gateway. The parameter is immutable after resource creation.
 * `internet_charge_type` - (Optional, ForceNew, Computed, String, Available since v1.121.0) The internet charge type. Valid values `PayByLcu`, `PayBySpec`. The `PayByLcu` is only support enhanced NAT.
 
   -> **NOTE:** From version 1.137.0, `internet_charge_type` cannot be set to `PayBySpec`.

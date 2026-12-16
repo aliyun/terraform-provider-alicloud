@@ -47,6 +47,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudphone"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudsso"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudstoragegateway"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cms"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/computenest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cr"
@@ -108,6 +109,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hbr"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hitsdb"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hologram"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hsm"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/imm"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/imp"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ims"
@@ -154,6 +156,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rocketmq"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ros"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sae"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sandbox"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sas"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/scdn"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/schedulerx"
@@ -237,6 +240,7 @@ var servicePackages = []conns.ServicePackage{
 	cloudsso.ServicePackage(),
 	cloudstoragegateway.ServicePackage(),
 	cloudmonitorservice.ServicePackage(),
+	cms.ServicePackage(),
 	computenest.ServicePackage(),
 	config.ServicePackage(),
 	cr.ServicePackage(),
@@ -298,6 +302,7 @@ var servicePackages = []conns.ServicePackage{
 	hbr.ServicePackage(),
 	hitsdb.ServicePackage(),
 	hologram.ServicePackage(),
+	hsm.ServicePackage(),
 	lindorm.ServicePackage(),
 	imm.ServicePackage(),
 	imp.ServicePackage(),
@@ -342,6 +347,7 @@ var servicePackages = []conns.ServicePackage{
 	rocketmq.ServicePackage(),
 	ros.ServicePackage(),
 	sae.ServicePackage(),
+	sandbox.ServicePackage(),
 	sas.ServicePackage(),
 	scdn.ServicePackage(),
 	schedulerx.ServicePackage(),

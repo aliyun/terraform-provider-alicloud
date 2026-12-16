@@ -8,6 +8,9 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 )
 
 // VpcService is the package-rds copy of the root alicloud/service_alicloud_vpc.go
@@ -16,7 +19,8 @@ import (
 // root keeps its full type and RDS keeps this behavior-preserving local copy
 // (with only the methods RDS uses) rather than importing the root package.
 // The body is verbatim from the root; NewInvoker/IsExpectedErrors/WrapErrorf/
-// addDebug/NotFoundErr and the error-code constants resolve via aliases.go.
+// addDebug/NotFoundErr and the error-code constants come straight from the
+// helper / errs / logs packages.
 
 type VpcService struct {
 	client *connectivity.AliyunClient
@@ -27,19 +31,19 @@ func (s *VpcService) DescribeVSwitch(id string) (v vpc.DescribeVSwitchAttributes
 	request.RegionId = s.client.RegionId
 	request.VSwitchId = id
 
-	invoker := NewInvoker()
+	invoker := helper.NewInvoker()
 	err = invoker.Run(func() error {
 		raw, err := s.client.VpcSdkRpc(request, vpc.CreateDescribeVSwitchAttributesResponse())
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InvalidVswitchID.NotFound"}) {
-				return WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+			if errs.IsExpectedErrors(err, []string{"InvalidVswitchID.NotFound"}) {
+				return errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 			}
-			return WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ := raw.(*vpc.DescribeVSwitchAttributesResponse)
 		if response.VSwitchId != id {
-			return WrapErrorf(NotFoundErr("vswitch", id), NotFoundMsg, ProviderERROR)
+			return errs.WrapErrorf(errs.NotFoundErr("vswitch", id), errs.NotFoundMsg, errs.ProviderERROR)
 		}
 		v = *response
 		return nil
@@ -53,7 +57,7 @@ func (s *VpcService) DescribeVSwitch(id string) (v vpc.DescribeVSwitchAttributes
 // needSweepVpc test helper; the RDS ACC sweep/check helper in the external
 // rds_test package calls vpcService.NeedSweepVpc. Bodies are verbatim from the
 // root; IsExpectedErrors/WrapErrorf/NotFoundErr/addDebug/NotFoundError/WrapError
-// resolve via aliases.go.
+// come straight from the errs / helper / logs packages.
 func (s *VpcService) DescribeVswitch(id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client
@@ -64,21 +68,21 @@ func (s *VpcService) DescribeVswitch(id string) (object map[string]interface{}, 
 	}
 	response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidVSwitchId.NotFound", "InvalidVswitchID.NotFound"}) {
-			err = WrapErrorf(NotFoundErr("Vswitch", id), NotFoundWithError, err)
+		if errs.IsExpectedErrors(err, []string{"InvalidVSwitchId.NotFound", "InvalidVswitchID.NotFound"}) {
+			err = errs.WrapErrorf(errs.NotFoundErr("Vswitch", id), errs.NotFoundWithError, err)
 			return object, err
 		}
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		return object, err
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$", response)
 	}
 	object = v.(map[string]interface{})
 	if fmt.Sprint(object["VSwitchId"]) != id {
-		return object, WrapErrorf(NotFoundErr("vswitch", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("vswitch", id), errs.NotFoundWithResponse, response)
 	}
 	return object, nil
 }
@@ -93,23 +97,23 @@ func (s *VpcService) DescribeVpc(id string) (object map[string]interface{}, err 
 	}
 	response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"Forbidden.VpcNotFound", "InvalidVpcID.NotFound"}) {
-			err = WrapErrorf(NotFoundErr("Vpc", id), NotFoundMsg, ProviderERROR)
+		if errs.IsExpectedErrors(err, []string{"Forbidden.VpcNotFound", "InvalidVpcID.NotFound"}) {
+			err = errs.WrapErrorf(errs.NotFoundErr("Vpc", id), errs.NotFoundMsg, errs.ProviderERROR)
 			return object, err
 		}
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		return object, err
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.Vpcs.Vpc", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Vpcs.Vpc", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Vpcs.Vpc", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["VpcId"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -122,8 +126,8 @@ func (s *VpcService) DescribeVpc(id string) (object map[string]interface{}, err 
 func (s *VpcService) NeedSweepVpc(vpcId, vswitchId string) (bool, error) {
 	if vpcId == "" && vswitchId != "" {
 		object, err := s.DescribeVswitch(vswitchId)
-		if err != nil && !NotFoundError(err) {
-			return false, WrapError(err)
+		if err != nil && !errs.NotFoundError(err) {
+			return false, errs.WrapError(err)
 		}
 		name := strings.ToLower(object["VSwitchName"].(string))
 		if strings.HasPrefix(name, "tf-testacc") || strings.HasPrefix(name, "tf_testacc") {
@@ -135,10 +139,10 @@ func (s *VpcService) NeedSweepVpc(vpcId, vswitchId string) (bool, error) {
 	if vpcId != "" {
 		object, err := s.DescribeVpc(vpcId)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				return false, nil
 			}
-			return false, WrapError(err)
+			return false, errs.WrapError(err)
 		}
 		name := strings.ToLower(object["VpcName"].(string))
 		if strings.HasPrefix(name, "tf-testacc") || strings.HasPrefix(name, "tf_testacc") {

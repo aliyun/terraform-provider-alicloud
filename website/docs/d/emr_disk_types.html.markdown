@@ -36,7 +36,11 @@ The following arguments are supported:
 
 * `destination_resource` - (Required, String) The destination resource of emr cluster instance. Valid values: `Zone`, `Network`, `InstanceType`, `SystemDisk`, `DataDisk`.
 * `instance_charge_type` - (Required, String) Filter the results by charge type. Valid values: `PrePaid` and `PostPaid`. Default to `PostPaid`.
-* `cluster_type` - (Required, String) The cluster type of the emr cluster instance. Possible values: `HADOOP`, `KAFKA`, `ZOOKEEPER`, `DRUID`.
+* `cluster_type` - (Required, String) The cluster type of the EMR cluster instance. Supported values:
+  - `HADOOP`: Hadoop.
+  - `KAFKA`: Kafka.
+  - `ZOOKEEPER`: ZooKeeper.
+  - `DRUID`: Druid.
 * `instance_type` - (Required, String) The ecs instance type of create emr cluster instance.
 * `zone_id` - (Optional, String) The Zone to create emr cluster instance.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

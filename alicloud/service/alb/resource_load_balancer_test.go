@@ -788,6 +788,151 @@ func TestAccAliCloudAlbLoadBalancer_basic1_twin(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudAlbLoadBalancer_basic2(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_alb_load_balancer.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlbLoadBalancerMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeAlbLoadBalancer")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%salb%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAlbLoadBalancerBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"load_balancer_edition":  "StandardWithWaf",
+					"address_type":           "Internet",
+					"vpc_id":                 "${alicloud_vpc.default.id}",
+					"address_allocated_mode": "Fixed",
+					"load_balancer_billing_config": []map[string]interface{}{
+						{
+							"pay_type": "PayAsYouGo",
+						},
+					},
+					"zone_mappings": []map[string]interface{}{
+						{
+							"vswitch_id": "${alicloud_vswitch.zone_a.id}",
+							"zone_id":    "${alicloud_vswitch.zone_a.zone_id}",
+						},
+						{
+							"vswitch_id": "${alicloud_vswitch.zone_b.id}",
+							"zone_id":    "${alicloud_vswitch.zone_b.zone_id}",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"load_balancer_edition":          "StandardWithWaf",
+						"address_type":                   "Internet",
+						"vpc_id":                         acctest.CHECKSET,
+						"address_allocated_mode":         "Fixed",
+						"load_balancer_billing_config.#": "1",
+						"zone_mappings.#":                "2",
+					}),
+				),
+			},
+			{
+				ResourceName: resourceId,
+				// intranet_address_hc_status is populated asynchronously after
+				// creation: the apply-time state may still hold an empty value
+				// while the import-time read already reports "Healthy".
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"zone_mappings.0.load_balancer_addresses.0.intranet_address_hc_status", "zone_mappings.1.load_balancer_addresses.0.intranet_address_hc_status"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudAlbLoadBalancer_editionUpgrade(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_alb_load_balancer.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlbLoadBalancerMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeAlbLoadBalancer")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%salb%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAlbLoadBalancerBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"load_balancer_edition":  "Standard",
+					"address_type":           "Internet",
+					"vpc_id":                 "${alicloud_vpc.default.id}",
+					"address_allocated_mode": "Fixed",
+					"load_balancer_billing_config": []map[string]interface{}{
+						{
+							"pay_type": "PayAsYouGo",
+						},
+					},
+					"zone_mappings": []map[string]interface{}{
+						{
+							"vswitch_id": "${alicloud_vswitch.zone_a.id}",
+							"zone_id":    "${alicloud_vswitch.zone_a.zone_id}",
+						},
+						{
+							"vswitch_id": "${alicloud_vswitch.zone_b.id}",
+							"zone_id":    "${alicloud_vswitch.zone_b.zone_id}",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"load_balancer_edition":          "Standard",
+						"address_type":                   "Internet",
+						"vpc_id":                         acctest.CHECKSET,
+						"address_allocated_mode":         "Fixed",
+						"load_balancer_billing_config.#": "1",
+						"zone_mappings.#":                "2",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"zone_mappings.0.load_balancer_addresses.0.intranet_address_hc_status", "zone_mappings.1.load_balancer_addresses.0.intranet_address_hc_status"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"load_balancer_edition": "StandardWithWaf",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"load_balancer_edition": "StandardWithWaf",
+						"address_type":          "Internet",
+						"vpc_id":                acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"zone_mappings.0.load_balancer_addresses.0.intranet_address_hc_status", "zone_mappings.1.load_balancer_addresses.0.intranet_address_hc_status"},
+			},
+		},
+	})
+}
+
 var AliCloudAlbLoadBalancerMap0 = map[string]string{
 	"address_ip_version": acctest.CHECKSET,
 	"resource_group_id":  acctest.CHECKSET,

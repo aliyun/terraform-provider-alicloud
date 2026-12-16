@@ -66,7 +66,7 @@ func resourceApplicationEndpointCreate(d *schema.ResourceData, meta interface{})
 	}
 	stateConf := helper.BuildStateConf([]string{"NetCreating"}, []string{"Activated"}, d.Timeout(schema.TimeoutCreate), 30*time.Second, polarDBService.PolarDBApplicationStateRefreshFunc(applicationId, []string{""}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, applicationId)
+		return errs.WrapErrorf(err, errs.IdMsg, applicationId)
 	}
 	d.SetId(applicationId)
 
@@ -120,7 +120,7 @@ func resourceApplicationEndpointDelete(d *schema.ResourceData, meta interface{})
 	}
 	stateConf := helper.BuildStateConf([]string{"NetDeleting"}, []string{"Activated"}, d.Timeout(schema.TimeoutDelete), 30*time.Second, polarDBService.PolarDBApplicationStateRefreshFunc(d.Id(), []string{""}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
 }

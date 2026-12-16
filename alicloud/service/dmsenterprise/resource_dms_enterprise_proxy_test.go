@@ -155,7 +155,6 @@ resource "alicloud_dms_enterprise_instance" "default" {
 `, name, tfacctest.DefaultRegionToTest)
 }
 
-// lintignore: R001
 func TestUnitAccAlicloudDmsEnterpriseProxy(t *testing.T) {
 	p := sdkv2.Provider().ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_dms_enterprise_proxy"].Schema).Data(nil, nil)

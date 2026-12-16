@@ -72,11 +72,11 @@ func dataSourceAlicloudZonesPolarDBRead(d *schema.ResourceData, meta interface{}
 	}
 	for _, r := range regions.Regions.Region {
 		for _, zone := range r.Zones.Zone {
-			if multi && strings.Contains(zone.ZoneId, MULTI_IZ_SYMBOL) && r.RegionId == string(client.Region) {
+			if multi && strings.Contains(zone.ZoneId, helper.MultiIzSymbol) && r.RegionId == string(client.Region) {
 				zoneIds = append(zoneIds, zone.ZoneId)
 				continue
 			}
-			if !multi && !strings.Contains(zone.ZoneId, MULTI_IZ_SYMBOL) && r.RegionId == string(client.Region) {
+			if !multi && !strings.Contains(zone.ZoneId, helper.MultiIzSymbol) && r.RegionId == string(client.Region) {
 				zoneIds = append(zoneIds, zone.ZoneId)
 				continue
 			}
@@ -102,7 +102,7 @@ func dataSourceAlicloudZonesPolarDBRead(d *schema.ResourceData, meta interface{}
 			s = append(s, mapping)
 		}
 	}
-	d.SetId(dataResourceIdHash(zoneIds))
+	d.SetId(helper.DataResourceIdHash(zoneIds))
 	if err := d.Set("zones", s); err != nil {
 		return errs.WrapError(err)
 	}

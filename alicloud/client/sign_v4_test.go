@@ -58,14 +58,14 @@ func verifyWireV4(t *testing.T, r *http.Request, product, region string) {
 func TestUnitDefaultSignVersionOnWire(t *testing.T) {
 	clearProxyEnv(t)
 	for _, v4 := range []bool{false, true} {
-		for _, path := range []string{"RPC", "context RPC", "ROA", "OpenAPI RPC", "legacy Tea RPC", "legacy Tea ROA"} {
+		for _, path := range []string{"RPC", "context RPC", "ROA", "context ROA", "OpenAPI RPC", "legacy Tea RPC", "legacy Tea ROA"} {
 			t.Run(fmt.Sprintf("%s/v4=%t", path, v4), func(t *testing.T) {
 				const region = "ap-jakarta-idpt-2"
 				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 					switch {
 					case v4 && !strings.HasPrefix(path, "legacy Tea "):
 						verifyWireV4(t, r, "ecs", region)
-					case path == "ROA" || path == "legacy Tea ROA":
+					case path == "ROA" || path == "context ROA" || path == "legacy Tea ROA":
 						if r.Header.Get("x-acs-signature-method") != "HMAC-SHA1" || !strings.HasPrefix(r.Header.Get("Authorization"), "acs ") {
 							t.Error("expected legacy ROA signature")
 						}
@@ -106,6 +106,8 @@ func TestUnitDefaultSignVersionOnWire(t *testing.T) {
 					response, err = c.RpcPostWithContext(context.Background(), "Ecs", "2014-05-26", "DescribeInstances", input, input)
 				case "ROA":
 					response, err = c.RoaPostWithApiName("Ecs", "2014-05-26", "Example", "/test", nil, nil, input, false)
+				case "context ROA":
+					response, err = c.RoaWithContext(context.Background(), "POST", "Ecs", "2024-03-30", "/test", nil, nil, input)
 				case "legacy Tea RPC":
 					conn, initErr := c.NewTeaCommonClient(endpoint)
 					if initErr != nil {

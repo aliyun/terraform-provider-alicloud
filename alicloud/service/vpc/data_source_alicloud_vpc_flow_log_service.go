@@ -4,6 +4,10 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -16,7 +20,7 @@ func DataSourceAliCloudVpcFlowLogService() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Default:      "Off",
-				ValidateFunc: StringInSlice([]string{"On", "Off"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"On", "Off"}, false),
 			},
 			"status": {
 				Type:     schema.TypeString,
@@ -41,13 +45,13 @@ func dataSourceAliCloudVpcFlowLogServiceRead(d *schema.ResourceData, meta interf
 	action := "GetFlowLogServiceStatus"
 	getFlowLogServiceStatusReq := map[string]interface{}{
 		"RegionId":    client.RegionId,
-		"ClientToken": buildClientToken("GetFlowLogServiceStatus"),
+		"ClientToken": helper.BuildClientToken("GetFlowLogServiceStatus"),
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, getFlowLogServiceStatusReq, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -55,10 +59,10 @@ func dataSourceAliCloudVpcFlowLogServiceRead(d *schema.ResourceData, meta interf
 		}
 		return nil
 	})
-	addDebug(action, response, getFlowLogServiceStatusReq)
+	logs.AddDebug(action, response, getFlowLogServiceStatusReq)
 
 	if err != nil {
-		return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_vpc_flow_log_service", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_vpc_flow_log_service", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	if v, ok := response["Enabled"]; ok && v.(bool) {
@@ -71,13 +75,13 @@ func dataSourceAliCloudVpcFlowLogServiceRead(d *schema.ResourceData, meta interf
 	action = "OpenFlowLogService"
 	openFlowLogServiceReq := map[string]interface{}{
 		"RegionId":    client.RegionId,
-		"ClientToken": buildClientToken("OpenFlowLogService"),
+		"ClientToken": helper.BuildClientToken("OpenFlowLogService"),
 	}
 
 	err = retry.Retry(3*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, openFlowLogServiceReq, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -85,16 +89,16 @@ func dataSourceAliCloudVpcFlowLogServiceRead(d *schema.ResourceData, meta interf
 		}
 		return nil
 	})
-	addDebug(action, response, openFlowLogServiceReq)
+	logs.AddDebug(action, response, openFlowLogServiceReq)
 
 	if err != nil {
-		if IsExpectedErrors(err, []string{"OperationFailed.ExceedPurchaseLimit"}) {
+		if errs.IsExpectedErrors(err, []string{"OperationFailed.ExceedPurchaseLimit"}) {
 			d.SetId("VpcFlowLogServiceHasBeenOpened")
 			d.Set("status", "Opened")
 
 			return nil
 		}
-		return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_vpc_flow_log_service", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_vpc_flow_log_service", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId("VpcFlowLogServiceHasBeenOpened")

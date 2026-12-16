@@ -4,6 +4,7 @@ package vpcpeer
 import (
 	"fmt"
 	"log"
+	"strconv"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -36,11 +37,13 @@ func ResourcePeerConnection() *schema.Resource {
 			"accepting_ali_uid": {
 				Type:     schema.TypeInt,
 				Optional: true,
+				Computed: true,
 				ForceNew: true,
 			},
 			"accepting_region_id": {
 				Type:     schema.TypeString,
-				Required: true,
+				Optional: true,
+				Computed: true,
 				ForceNew: true,
 			},
 			"accepting_vpc_id": {
@@ -120,8 +123,31 @@ func resourcePeerConnectionCreate(d *schema.ResourceData, meta interface{}) erro
 	request["ClientToken"] = helper.BuildClientToken(action)
 
 	request["VpcId"] = d.Get("vpc_id")
-	request["AcceptingAliUid"] = d.Get("accepting_ali_uid")
-	request["AcceptingRegionId"] = d.Get("accepting_region_id")
+	if v, ok := d.GetOk("accepting_ali_uid"); ok {
+		request["AcceptingAliUid"] = v
+	} else {
+		// AcceptingAliUid is required by CreateVpcPeerConnection; default it to
+		// the current primary account so a same-account peering connection can
+		// be created without explicitly specifying the owner UID. AccountId()
+		// resolves the STS caller identity once and honors an explicitly
+		// configured account_id.
+		accountId, err := client.AccountId()
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_vpc_peer_connection", "AccountId", errs.AlibabaCloudSdkGoERROR)
+		}
+		uid, err := strconv.ParseInt(accountId, 10, 64)
+		if err != nil {
+			return errs.WrapErrorf(err, "parsing the account ID %q returned by AccountId for alicloud_vpc_peer_connection", accountId)
+		}
+		request["AcceptingAliUid"] = uid
+	}
+	if v, ok := d.GetOk("accepting_region_id"); ok {
+		request["AcceptingRegionId"] = v
+	} else {
+		// AcceptingRegionId is required by CreateVpcPeerConnection; default it
+		// to the region of the requester VPC when omitted.
+		request["AcceptingRegionId"] = client.RegionId
+	}
 	request["AcceptingVpcId"] = d.Get("accepting_vpc_id")
 	if v, ok := d.GetOk("description"); ok {
 		request["Description"] = v
@@ -162,6 +188,11 @@ func resourcePeerConnectionCreate(d *schema.ResourceData, meta interface{}) erro
 	}
 
 	d.SetId(fmt.Sprint(response["InstanceId"]))
+	// Persist the values sent in the create request so the Computed defaults
+	// resolved above are already part of the state, even if a later read-back
+	// cannot populate them.
+	d.Set("accepting_ali_uid", request["AcceptingAliUid"])
+	d.Set("accepting_region_id", request["AcceptingRegionId"])
 
 	vpcPeerServiceV2 := Service{client}
 	stateConf := helper.BuildStateConf([]string{}, []string{"Activated", "Accepting"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, vpcPeerServiceV2.VpcPeerPeerConnectionStateRefreshFunc(d.Id(), "Status", []string{}))

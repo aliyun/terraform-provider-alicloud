@@ -140,5 +140,3 @@ resource "alicloud_pvtz_rule" "default" {
 
 `, name, acctest.DefaultRegionToTest)
 }
-
-// lintignore: R001

@@ -24,7 +24,6 @@ import (
 // local Provider() helper, so they live in the internal package cr test
 // scope (see nlb split-package convention). Bodies are preserved verbatim.
 
-// lintignore: R001
 func TestUnitAlicloudCRChartNamespace(t *testing.T) {
 	p := unitTestProvider().ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_cr_chart_namespace"].Schema).Data(nil, nil)

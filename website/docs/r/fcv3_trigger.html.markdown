@@ -146,7 +146,12 @@ The following arguments are supported:
 * `invocation_role` - (Optional, String) The role required by the event source (such as OSS) to call the function.
 * `qualifier` - (Required, ForceNew, String) The version or alias of the function
 * `source_arn` - (Optional, ForceNew, Computed, String) Trigger Event source ARN
-* `trigger_config` - (Optional, String) Trigger configuration. The configuration varies for different types of triggers.
+* `trigger_config` - (Optional, String) The configuration of the trigger, in JSON format. The keys depend on `trigger_type`:
+  - `http` - The HTTP trigger configuration. The object contains `methods` (the HTTP methods, such as `GET`, `POST`, `PUT` and `DELETE`), `authType` (`anonymous` or `function`) and `disableURLInternet` (whether to disable the public URL).
+  - `timer` - The timer trigger configuration. The object contains `payload` (the event payload), `cronExpression` (the schedule expression, such as `@every 1m`) and `enable` (whether to enable the trigger).
+  - `oss` - The OSS trigger configuration. The object contains `events` (the event types, such as `oss:ObjectCreated:PutObject`) and `filter.key.prefix` and `filter.key.suffix` for filtering object keys.
+
+  For example, an `http` trigger uses `{"methods":["GET","POST"],"authType":"anonymous","disableURLInternet":false}`, and a `timer` trigger uses `{"payload":"hello","cronExpression":"@every 1m","enable":true}`.
 * `trigger_name` - (Optional, ForceNew, Computed, String) Trigger Name
 * `trigger_type` - (Required, ForceNew, String) The type of the trigger. Currently, the supported types include oss, log, http, timer, tablestore, `cdn_events`, `mns_topic` and eventbridge.
 

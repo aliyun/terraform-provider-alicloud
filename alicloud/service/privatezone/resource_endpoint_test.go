@@ -294,5 +294,3 @@ resource "alicloud_vswitch" "default" {
 }
 `, name)
 }
-
-// lintignore: R001

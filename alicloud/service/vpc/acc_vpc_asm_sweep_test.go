@@ -24,6 +24,7 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	sdkerrors "github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -96,7 +97,7 @@ func trackVpcACKOwnership(region, vpcID string, api vpcACKAPI) (vpcACKAPI, func(
 
 func asmExactCode(err error, code string) bool {
 	for {
-		if e, ok := err.(*ComplexError); ok {
+		if e, ok := err.(*errs.ComplexError); ok {
 			err = e.Cause
 			continue
 		}

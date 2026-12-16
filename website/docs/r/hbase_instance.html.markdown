@@ -99,7 +99,7 @@ The following arguments are supported:
 * `password` - (Optional, Sensitive, String, Available in 1.105.0+) The password of the cluster web ui account. Size [0-128].
 * `ip_white` - (Optional, Computed, String, Available in 1.105.0+) The white ip list of the cluster.
 * `security_groups` - (Optional, Computed, Set, Available in 1.105.0+) The security group resource of the cluster.
-* `vpc_id` - (Optional, ForceNew, String, Available in v1.185.0+) The id of the VPC.
+* `vpc_id` - (Optional, ForceNew, Computed, String, Available in v1.185.0+) The id of the VPC. If not specified, the VPC ID of the vswitch is used.
 * `ip_whitelist` - (Optional, Set, Available since v2.5.0) The ip whitelist. See [`ip_whitelist`](#ip_whitelist) below.
 
   -> **NOTE:** Now only instance name can be change. The others(instance_type, disk_size, core_instance_quantity and so on) will be supported in the furture.

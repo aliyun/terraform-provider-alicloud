@@ -766,7 +766,6 @@ func AliCloudMessageServiceQueueSSEDependence(name string) string {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudMessageServiceQueue(t *testing.T) {
 	p := sdkv2.Provider().ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_message_service_queue"].Schema).Data(nil, nil)

@@ -51,7 +51,7 @@ The following arguments are supported:
 
 -> **NOTE:** One of `source_resource_group,source_resources,source_tag` must be specified.
 
-* `description` - (Optional, String) The Description of the Template Scratch.
+* `description` - (Optional, String) The Description of the Template Scratch. The description can be up to 256 characters in length.
 * `execution_mode` - (Optional, String) The execution mode. Valid Values: `Async` or `Sync`.
 * `logical_id_strategy` - (Optional, Computed, String) Logical ID generation strategy. Valid Values: `LongTypePrefixAndIndexSuffix`, `LongTypePrefixAndHashSuffix` and `ShortTypePrefixAndHashSuffix`.
 * `preference_parameters` - (Optional, Computed) Priority parameter. See [`preference_parameters`](#preference_parameters) below.

@@ -9,13 +9,13 @@ description: |-
 
 # alicloud_slb_rule
 
-Provides a Lindorm Instance resource.
+Provides a Classic Load Balancer (SLB) Forwarding Rule resource.
 
 For information about Load Balancer Forwarding Rule and how to use it, see [What is Rule](https://www.alibabacloud.com/help/en/slb/classic-load-balancer/developer-reference/api-slb-2014-05-15-dir-forwarding-rules).
 
 -> **NOTE:** Available since v1.6.0.
 
-A forwarding rule is configured in `HTTP`/`HTTPS` listener and it used to listen a list of backend servers which in one specified virtual backend server group.
+A forwarding rule can only be configured on an `HTTP` or `HTTPS` listener and is used to forward requests to the backend servers in a specified virtual backend server group.
 You can add forwarding rules to a listener to forward requests based on the domain names or the URL in the request.
 
 -> **NOTE:** One virtual backend server group can be attached in multiple forwarding rules.
@@ -23,8 +23,6 @@ You can add forwarding rules to a listener to forward requests based on the doma
 -> **NOTE:** At least one "Domain" or "Url" must be specified when creating a new rule.
 
 -> **NOTE:** Having the same `Domain` and `Url` rule can not be created repeatedly in the one listener.
-
--> **NOTE:** Rule only be created in the `HTTP` or `HTTPS` listener.
 
 -> **NOTE:** Only rule's virtual server group can be modified.
 
@@ -161,8 +159,10 @@ and wildcard characters. The following two domain name formats are supported:
 
   -> **NOTE:** `health_check` is required and takes effect only when `listener_sync` is set to `off`.
 * `health_check_domain` - (Optional, String, Available since v1.51.0) Domain name used for health check. When it used to launch TCP listener, `health_check_type` must be `http`. Its length is limited to 1-80 and only characters such as letters, digits, ‘-‘ and ‘.’ are allowed. When it is not set or empty, Server Load Balancer uses the private network IP address of each backend server as Domain used for health check.
-* `health_check_uri` - (Optional, String, Available since v1.51.0) URI used for health check. When it used to launch TCP listener, `health_check_type` must be `http`. Its length is limited to 1-80 and it must start with /. Only characters such as letters, digits, ‘-’, ‘/’, ‘.’, ‘%’, ‘?’, #’ and ‘&’ are allowed. Default Value: `/`.
-* `health_check_connect_port` - (Optional, Computed, Int, Available since v1.51.0) Port used for health check. Valid values: `1-65535`. Default value: `None` means the backend server port is used.
+* `health_check_uri` - (Optional, String, Available since v1.51.0) URI used for health check. When it used to launch TCP listener, `health_check_type` must be `http`. Its length is limited to 1-80. It can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), ampersands (&), underscores (_), equal signs (=), and other characters that are supported by the console. We recommend that the URI start with a forward slash (/) but not be a single forward slash (/). The value is passed through as is, and a URI that does not start with a forward slash (/) can also be created. Default Value: `/`.
+* `health_check_connect_port` - (Optional, Computed, Int, Available since v1.51.0) Port used for health check. Valid values: `1-65535` and `-520`, where `-520` means the backend server port is used. `0` is not a valid value. Setting `0` fails the provider validation with an error containing `[-520]`. Default value: `None` means the backend server port is used.
+
+  -> **NOTE:** This argument is also `Computed`. When `health_check` is `off`, or the rule inherits the listener settings (the default `listener_sync` is `on`), the state may read back `0`. This `0` means no dedicated health check port is set on the rule; do not write it back to the configuration.
 * `healthy_threshold` - (Optional, Int, Available since v1.51.0) Threshold determining the result of the health check is success. It is required when `health_check` is `on`. Valid values: `1-10` in seconds. Default value: `3`.
 * `unhealthy_threshold` - (Optional, Int, Available since v1.51.0) Threshold determining the result of the health check is fail. It is required when `health_check` is `on`. Valid values: `1-10` in seconds. Default value: `3`.
 * `health_check_timeout` - (Optional, Int, Available since v1.51.0) Maximum timeout of each health check response. It is required when `health_check` is `on`. Valid values: `1-300` in seconds. Default value: `5`. Note: If `health_check_timeout` < `health_check_interval`, its will be replaced by `health_check_interval`.

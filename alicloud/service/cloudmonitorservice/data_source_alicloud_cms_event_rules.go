@@ -198,9 +198,15 @@ func dataSourceAlicloudCmsEventRulesRead(d *schema.ResourceData, meta interface{
 		if err != nil {
 			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.EventRules.EventRule", response)
 		}
-		result, _ := resp.([]interface{})
-		for _, v := range result {
-			item := v.(map[string]interface{})
+		result, ok := resp.([]interface{})
+		if !ok && resp != nil {
+			return errs.WrapError(fmt.Errorf("DescribeEventRuleList response $.EventRules.EventRule has unexpected type %T", resp))
+		}
+		for idx, v := range result {
+			item, ok := v.(map[string]interface{})
+			if !ok {
+				return errs.WrapError(fmt.Errorf("DescribeEventRuleList response $.EventRules.EventRule[%d] has unexpected type %T", idx, v))
+			}
 			if eventRuleNameRegex != nil && !eventRuleNameRegex.MatchString(fmt.Sprint(item["Name"])) {
 				continue
 			}
@@ -209,8 +215,10 @@ func dataSourceAlicloudCmsEventRulesRead(d *schema.ResourceData, meta interface{
 					continue
 				}
 			}
-			if statusOk && status.(string) != "" && status.(string) != item["State"].(string) {
-				continue
+			if statusOk && status.(string) != "" {
+				if state, _ := item["State"].(string); state != status.(string) {
+					continue
+				}
 			}
 			objects = append(objects, item)
 		}
@@ -222,7 +230,7 @@ func dataSourceAlicloudCmsEventRulesRead(d *schema.ResourceData, meta interface{
 	ids := make([]string, 0)
 	names := make([]interface{}, 0)
 	s := make([]map[string]interface{}, 0)
-	for _, object := range objects {
+	for idx, object := range objects {
 		silenceTime, _ := strconv.Atoi(fmt.Sprint(object["SilenceTime"]))
 		mapping := map[string]interface{}{
 			"id":              fmt.Sprint(object["Name"]),
@@ -233,25 +241,22 @@ func dataSourceAlicloudCmsEventRulesRead(d *schema.ResourceData, meta interface{
 			"silence_time":    silenceTime,
 			"status":          object["State"],
 		}
-		if v, ok := object["EventPattern"]; ok {
-			eventPatternMaps := make([]map[string]interface{}, 0)
-			eventPattern := v.(map[string]interface{})
-			eventPatternMap := make(map[string]interface{})
-			eventPatternMap["event_type_list"] = eventPattern["EventTypeList"].(map[string]interface{})["EventTypeList"]
-			eventPatternMap["level_list"] = eventPattern["LevelList"].(map[string]interface{})["LevelList"]
-			eventPatternMap["name_list"] = eventPattern["NameList"].(map[string]interface{})["NameList"]
-			eventPatternMap["product"] = eventPattern["Product"]
-			eventPatternMap["sql_filter"] = eventPattern["SQLFilter"]
-			if keywordFilter, ok := object["KeywordFilter"]; ok {
-				keywordFilterMaps := make([]map[string]interface{}, 0)
-				keywordFilterObject := keywordFilter.(map[string]interface{})
-				keywordFilterMap := make(map[string]interface{})
-				keywordFilterMap["key_words"] = keywordFilterObject["Keywords"]
-				keywordFilterMap["relation"] = keywordFilterObject["Relation"]
-				keywordFilterMaps = append(keywordFilterMaps, keywordFilterMap)
-				eventPatternMap["keyword_filter"] = keywordFilterMaps
+		if v, ok := object["EventPattern"]; ok && v != nil {
+			ruleContext := fmt.Sprintf("event rule %q (index %d)", fmt.Sprint(object["Name"]), idx)
+			eventPatternMap, err := parseCmsEventRulesEventPattern(v)
+			if err != nil {
+				return errs.WrapError(fmt.Errorf("DescribeEventRuleList response %s: %w", ruleContext, err))
 			}
-			eventPatternMaps = append(eventPatternMaps, eventPatternMap)
+			if keywordFilter, ok := object["KeywordFilter"]; ok && keywordFilter != nil {
+				keywordFilterMaps, err := parseCmsEventRulesKeywordFilter(keywordFilter)
+				if err != nil {
+					return errs.WrapError(fmt.Errorf("DescribeEventRuleList response %s: %w", ruleContext, err))
+				}
+				if keywordFilterMaps != nil {
+					eventPatternMap["keyword_filter"] = keywordFilterMaps
+				}
+			}
+			eventPatternMaps := []map[string]interface{}{eventPatternMap}
 			mapping["event_pattern"] = eventPatternMaps
 		}
 		ids = append(ids, fmt.Sprint(mapping["id"]))
@@ -276,4 +281,125 @@ func dataSourceAlicloudCmsEventRulesRead(d *schema.ResourceData, meta interface{
 	}
 
 	return nil
+}
+
+// parseCmsEventRulesEventPattern converts one DescribeEventRuleList EventPattern
+// payload into the data source mapping. The optional list wrappers may be
+// missing, null or empty; a present field with an unexpected type is reported
+// instead of panicking or being silently dropped.
+func parseCmsEventRulesEventPattern(raw interface{}) (map[string]interface{}, error) {
+	eventPattern, ok := raw.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("DescribeEventRuleList response EventPattern has unexpected type %T", raw)
+	}
+	eventPatternMap := make(map[string]interface{})
+	for _, field := range []struct {
+		apiKey    string
+		schemaKey string
+	}{
+		{apiKey: "EventTypeList", schemaKey: "event_type_list"},
+		{apiKey: "LevelList", schemaKey: "level_list"},
+		{apiKey: "NameList", schemaKey: "name_list"},
+	} {
+		values, err := parseCmsEventRulesPatternList(eventPattern, field.apiKey)
+		if err != nil {
+			return nil, err
+		}
+		eventPatternMap[field.schemaKey] = values
+	}
+	eventPatternMap["product"] = eventPattern["Product"]
+	eventPatternMap["sql_filter"] = eventPattern["SQLFilter"]
+	if keywordFilter, ok := eventPattern["KeywordFilter"]; ok && keywordFilter != nil {
+		keywordFilterMaps, err := parseCmsEventRulesKeywordFilter(keywordFilter)
+		if err != nil {
+			return nil, err
+		}
+		if keywordFilterMaps != nil {
+			eventPatternMap["keyword_filter"] = keywordFilterMaps
+		}
+	}
+	return eventPatternMap, nil
+}
+
+func parseCmsEventRulesPatternList(eventPattern map[string]interface{}, key string) ([]interface{}, error) {
+	raw, ok := eventPattern[key]
+	if !ok || raw == nil {
+		return []interface{}{}, nil
+	}
+	wrapper, ok := raw.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("DescribeEventRuleList response EventPattern.%s has unexpected type %T", key, raw)
+	}
+	inner, ok := wrapper[key]
+	if !ok || inner == nil {
+		return []interface{}{}, nil
+	}
+	values, ok := inner.([]interface{})
+	if !ok {
+		return nil, fmt.Errorf("DescribeEventRuleList response EventPattern.%s.%s has unexpected type %T", key, key, inner)
+	}
+	for idx, value := range values {
+		if _, ok := value.(string); !ok {
+			return nil, fmt.Errorf("DescribeEventRuleList response EventPattern.%s.%s[%d] has unexpected type %T", key, key, idx, value)
+		}
+	}
+	return values, nil
+}
+
+func parseCmsEventRulesKeywordFilter(raw interface{}) ([]map[string]interface{}, error) {
+	keywordFilterObject, ok := raw.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("DescribeEventRuleList response KeywordFilter has unexpected type %T", raw)
+	}
+	keyWords := []interface{}{}
+	hasContent := false
+	if keywords, ok := keywordFilterObject["Keywords"]; ok && keywords != nil {
+		values, err := parseCmsEventRulesKeywordList(keywords)
+		if err != nil {
+			return nil, err
+		}
+		keyWords = values
+		if len(keyWords) > 0 {
+			hasContent = true
+		}
+	}
+	relation := ""
+	if value, ok := keywordFilterObject["Relation"]; ok && value != nil {
+		stringValue, ok := value.(string)
+		if !ok {
+			return nil, fmt.Errorf("DescribeEventRuleList response KeywordFilter.Relation has unexpected type %T", value)
+		}
+		relation = stringValue
+	}
+	if !hasContent {
+		return nil, nil
+	}
+	keywordFilterMap := map[string]interface{}{
+		"key_words": keyWords,
+		"relation":  relation,
+	}
+	return []map[string]interface{}{keywordFilterMap}, nil
+}
+
+// parseCmsEventRulesKeywordList accepts both the documented {"Keywords": [...]}
+// wrapper and a bare string list, reporting other shapes instead of letting the
+// later d.Set call fail without field context.
+func parseCmsEventRulesKeywordList(raw interface{}) ([]interface{}, error) {
+	if wrapper, ok := raw.(map[string]interface{}); ok {
+		inner, ok := wrapper["Keywords"]
+		if !ok || inner == nil {
+			return []interface{}{}, nil
+		}
+		raw = inner
+	}
+	values, ok := raw.([]interface{})
+	if !ok {
+		return nil, fmt.Errorf("DescribeEventRuleList response KeywordFilter.Keywords has unexpected type %T", raw)
+	}
+	for idx, value := range values {
+		if _, ok := value.(string); !ok {
+			return nil, fmt.Errorf("DescribeEventRuleList response KeywordFilter.Keywords[%d] has unexpected type %T", idx, value)
+		}
+	}
+	return values, nil
 }

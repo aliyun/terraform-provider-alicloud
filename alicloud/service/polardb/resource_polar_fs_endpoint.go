@@ -102,7 +102,7 @@ func resourcePolarFsEndpointCreate(d *schema.ResourceData, meta interface{}) err
 	}
 	result, err := stateConf.WaitForState()
 	if err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Get("polar_fs_instance_id").(string))
+		return errs.WrapErrorf(err, errs.IdMsg, d.Get("polar_fs_instance_id").(string))
 	}
 	endpoint := result.(map[string]interface{})
 	endpointId := fmt.Sprint(endpoint["DBEndpointId"])
@@ -110,7 +110,6 @@ func resourcePolarFsEndpointCreate(d *schema.ResourceData, meta interface{}) err
 	return resourcePolarFsEndpointRead(d, meta)
 }
 
-// lintignore: R001
 func resourcePolarFsEndpointRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
@@ -181,7 +180,7 @@ func resourcePolarFsEndpointDelete(d *schema.ResourceData, meta interface{}) err
 		},
 	}
 	if _, err = stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, DeleteTimeoutMsg, d.Id(), "DeleteDBClusterEndpoint", errs.ProviderERROR)
+		return errs.WrapErrorf(err, errs.DeleteTimeoutMsg, d.Id(), "DeleteDBClusterEndpoint", errs.ProviderERROR)
 	}
 	d.SetId("")
 	return nil

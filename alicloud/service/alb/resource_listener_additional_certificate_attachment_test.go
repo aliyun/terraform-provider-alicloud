@@ -194,5 +194,3 @@ locals{
 
 `, name, acctest.DefaultRegionToTest, acctest.DefaultRegionToTest)
 }
-
-// lintignore: R001

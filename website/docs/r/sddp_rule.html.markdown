@@ -66,7 +66,7 @@ The following arguments are supported:
   - `2`: Regular expression.
 
   -> **NOTE:** From version 1.222.0, `category` can be modified.
-* `content` - (Required, String) The content of the sensitive data detection rule.
+* `content` - (Required, String) The content of the sensitive data detection rule, in JSON array format. Each element contains a `rule` array of matching conditions and a `ruleRelation` key. Each matching condition contains `operator` (the match operator, such as `contains`), `target` (the matched field) and `value` (the match value). For example, `[{"rule":[{"operator":"contains","target":"content","value":"example-content"}],"ruleRelation":"AND"}]`.
 
   -> **NOTE:** From version 1.222.0, `content` can be modified.
 * `content_category` - (Optional, ForceNew, Computed, String) The type of the content in the sensitive data detection rule.

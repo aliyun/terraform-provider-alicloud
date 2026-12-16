@@ -139,7 +139,7 @@ The following arguments are supported:
 * `oss_ak_id` - (Optional, Sensitive, String) OSS AccessKey ID.
 * `oss_ak_secret` - (Optional, Sensitive, String) OSS  AccessKey Secret.
 * `php_arms_config_location` - (Optional, Computed, String) The PHP application monitors the mount path, and you need to ensure that the PHP server will load the configuration file of this path. You don't need to pay attention to the configuration content, SAE will automatically render the correct configuration file.
-* `php_config` - (Optional, String) PHP configuration file content.
+* `php_config` - (Optional, String) The content of the PHP configuration file that is mounted at `php_config_location`, in `key=value` format. For example, `k1=v1`.
 * `php_config_location` - (Optional, String) PHP application startup configuration mount path, you need to ensure that the PHP server will start using this configuration file.
 * `security_group_id` - (Optional, Computed, String) Security group ID.
 * `termination_grace_period_seconds` - (Optional, Computed, Int) Graceful offline timeout, the default is 30, the unit is seconds. The value range is 1~60. Valid values: `1`, `60`.

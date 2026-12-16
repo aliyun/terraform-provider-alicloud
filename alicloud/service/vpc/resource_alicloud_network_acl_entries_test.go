@@ -6,6 +6,8 @@ import (
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -156,22 +158,22 @@ func testAccCheckNetworkAclEntriesExists(n string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		rs, ok := s.RootModule().Resources[n]
 		if !ok {
-			return WrapError(Error("Not found: %s", n))
+			return errs.WrapError(errs.Error("Not found: %s", n))
 		}
 		if rs.Primary.ID == "" {
-			return WrapError(Error("No Network Acl Entries ID is set"))
+			return errs.WrapError(errs.Error("No Network Acl Entries ID is set"))
 		}
 		client := testAccProvider.Meta().(*connectivity.AliyunClient)
 		vpcService := NewVpcService(client)
 
-		parts, err := ParseResourceId(rs.Primary.ID, 2)
+		parts, err := helper.ParseResourceId(rs.Primary.ID, 2)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		networkAclId := parts[0]
 
 		if err := vpcService.WaitForNetworkAcl(networkAclId, Available, DefaultTimeout); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		return nil
 	}
@@ -186,18 +188,18 @@ func testAccCheckNetworkAclEntriesDestroy(s *terraform.State) error {
 			continue
 		}
 
-		parts, err := ParseResourceId(rs.Primary.ID, 2)
+		parts, err := helper.ParseResourceId(rs.Primary.ID, 2)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		networkAclId := parts[0]
 
 		_, err = vpcService.DescribeNetworkAcl(networkAclId)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				continue
 			}
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	return nil

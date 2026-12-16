@@ -9,7 +9,9 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	listschema "github.com/hashicorp/terraform-plugin-framework/list/schema"
@@ -140,7 +142,7 @@ func describeKeyPairsForList(ctx context.Context, client *connectivity.AliyunCli
 
 	request := map[string]interface{}{
 		"RegionId":   client.RegionId,
-		"PageSize":   PageSizeLarge,
+		"PageSize":   helper.PageSizeLarge,
 		"PageNumber": 1,
 	}
 	if resourceGroupID := config.ResourceGroupID.ValueString(); resourceGroupID != "" {
@@ -158,7 +160,7 @@ func describeKeyPairsForList(ctx context.Context, client *connectivity.AliyunCli
 		response, err := helper.RetryWithPolicy(ctx, 5*time.Minute, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
 			return client.RpcPost("Ecs", "2014-05-26", "DescribeKeyPairs", nil, request, false)
 		})
-		addDebug("DescribeKeyPairs", response, request)
+		logs.AddDebug("DescribeKeyPairs", response, request)
 		if err != nil {
 			return nil, diag.Diagnostics{
 				diag.NewErrorDiagnostic("Listing ECS key pairs", err.Error()),
@@ -209,5 +211,5 @@ func setKeyPairListAttributes(d *schema.ResourceData, object map[string]interfac
 		d.Set("key_name", v)
 	}
 	tagsMaps, _ := jsonpath.Get("$.Tags.Tag", object)
-	d.Set("tags", tagsToMap(tagsMaps))
+	d.Set("tags", tags.TagsToMap(tagsMaps))
 }

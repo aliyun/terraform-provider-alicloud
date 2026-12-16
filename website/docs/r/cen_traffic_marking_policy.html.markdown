@@ -57,7 +57,7 @@ The following arguments are supported:
   - `false` (default value): Before deleting a traffic marking policy, check whether a traffic classification rule exists under the policy. If a flow classification rule exists, deletion is not allowed and the corresponding error is returned.
   - `true`: When you delete a traffic marking policy, all traffic classification rules under the policy are deleted by default.
 * `marking_dscp` - (Required, ForceNew, Int) MarkingDscp
-* `priority` - (Required, ForceNew, Int) Priority
+* `priority` - (Required, ForceNew, Int) The priority of the traffic marking policy. Valid values: `1` to `100`. In a transit router instance, each traffic marking policy must have a unique priority; a smaller value indicates a higher priority.
 * `traffic_marking_policy_name` - (Optional, String) TrafficMarkingPolicyName
 * `traffic_match_rules` - (Optional, Set, Available since v1.230.1) List of stream classification rules.
 You can add up to 50 stream classification rules at a time. See [`traffic_match_rules`](#traffic_match_rules) below.

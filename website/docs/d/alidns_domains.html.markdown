@@ -41,7 +41,9 @@ The following arguments are supported:
 * `group_id` - (Optional, String) Domain group ID, if not filled, the default is all groups.
 * `key_word` - (Optional, String) The keywords are searched according to the `%KeyWord%` mode, which is not case sensitive.
 * `lang` - (Optional, String) User language.
-* `search_mode` - (Optional, String) Search mode, `LIKE` fuzzy search, `EXACT` exact search.
+* `search_mode` - (Optional, String) Search mode. Supported values:
+  - `LIKE`: Fuzzy search.
+  - `EXACT`: Exact search.
 * `starmark` - (Optional, Bool) Whether to query the domain name star.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.

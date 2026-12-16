@@ -17,7 +17,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// lintignore: R001
 func TestUnitAlicloudNlbListener(t *testing.T) {
 	dInit, _ := schema.InternalMap(ResourceListener().Schema).Data(nil, nil)
 	dExisted, _ := schema.InternalMap(ResourceListener().Schema).Data(nil, nil)

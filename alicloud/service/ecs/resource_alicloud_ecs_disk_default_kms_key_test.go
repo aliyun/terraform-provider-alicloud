@@ -10,6 +10,9 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -153,15 +156,15 @@ func testAccEcsManagedDefaultKmsKey(client *connectivity.AliyunClient) (object m
 
 	request := map[string]interface{}{
 		"Filters":    "[{\"Key\":\"AliasName\", \"Values\":[\"acs/ecs\"]}]",
-		"PageSize":   PageSizeLarge,
+		"PageSize":   helper.PageSizeLarge,
 		"PageNumber": 1,
 	}
 
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Kms", "2016-01-20", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -169,15 +172,15 @@ func testAccEcsManagedDefaultKmsKey(client *connectivity.AliyunClient) (object m
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, "alicloud_ecs_disk_default_kms_key", action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_disk_default_kms_key", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	resp, err := jsonpath.Get("$.Keys.Key", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, "alicloud_ecs_disk_default_kms_key", "$.Keys.Key", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, "alicloud_ecs_disk_default_kms_key", "$.Keys.Key", response)
 	}
 
 	object = resp.([]interface{})[0].(map[string]interface{})

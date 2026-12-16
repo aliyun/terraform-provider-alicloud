@@ -11,6 +11,11 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/denverdino/aliyungo/common"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -33,7 +38,7 @@ func dataSourceAliCloudInstanceTypes() *schema.Resource {
 			"instance_type_family": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringMatch(regexp.MustCompile(`^ecs\..*`), "prefix must be 'ecs.'"),
+				ValidateFunc: validators.StringMatch(regexp.MustCompile(`^ecs\..*`), "prefix must be 'ecs.'"),
 			},
 			"cpu_core_count": {
 				Type:     schema.TypeInt,
@@ -56,12 +61,12 @@ func dataSourceAliCloudInstanceTypes() *schema.Resource {
 				Optional: true,
 				Default:  PostPaid,
 				// %q must contain a valid InstanceChargeType, expected common.PrePaid, common.PostPaid
-				ValidateFunc: StringInSlice([]string{string(common.PrePaid), string(common.PostPaid)}, false),
+				ValidateFunc: validators.StringInSlice([]string{string(common.PrePaid), string(common.PostPaid)}, false),
 			},
 			"network_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"Vpc", "Classic"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Vpc", "Classic"}, false),
 			},
 			"instance_type": {
 				Type:     schema.TypeString,
@@ -71,7 +76,7 @@ func dataSourceAliCloudInstanceTypes() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Default:      NoSpot,
-				ValidateFunc: StringInSlice([]string{"NoSpot", "SpotAsPriceGo", "SpotWithPriceLimit"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"NoSpot", "SpotAsPriceGo", "SpotWithPriceLimit"}, false),
 			},
 			"eni_amount": {
 				Type:     schema.TypeInt,
@@ -80,7 +85,7 @@ func dataSourceAliCloudInstanceTypes() *schema.Resource {
 			"kubernetes_node_role": {
 				Type:     schema.TypeString,
 				Optional: true,
-				ValidateFunc: StringInSlice([]string{
+				ValidateFunc: validators.StringInSlice([]string{
 					string(KubernetesNodeMaster),
 					string(KubernetesNodeWorker),
 				}, false),
@@ -92,7 +97,7 @@ func dataSourceAliCloudInstanceTypes() *schema.Resource {
 			"sorted_by": {
 				Type:     schema.TypeString,
 				Optional: true,
-				ValidateFunc: StringInSlice([]string{
+				ValidateFunc: validators.StringInSlice([]string{
 					"CPU",
 					"Memory",
 					"Price",
@@ -101,7 +106,7 @@ func dataSourceAliCloudInstanceTypes() *schema.Resource {
 			"system_disk_category": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"cloud", "ephemeral_ssd", "cloud_essd", "cloud_efficiency", "cloud_ssd", "cloud_essd_entry", "cloud_auto"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"cloud", "ephemeral_ssd", "cloud_essd", "cloud_efficiency", "cloud_ssd", "cloud_essd_entry", "cloud_auto"}, false),
 			},
 			"output_file": {
 				Type:     schema.TypeString,
@@ -312,11 +317,11 @@ func dataSourceAliCloudInstanceTypesRead(d *schema.ResourceData, meta interface{
 
 	for {
 		action := "DescribeInstanceTypes"
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -324,14 +329,14 @@ func dataSourceAliCloudInstanceTypesRead(d *schema.ResourceData, meta interface{
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_instance_types", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_instance_types", action, errs.AlibabaCloudSdkGoERROR)
 		}
 		resp, err := jsonpath.Get("$.InstanceTypes.InstanceType", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.InstanceTypes.InstanceType", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.InstanceTypes.InstanceType", response)
 		}
 		result, _ := resp.([]interface{})
 		for _, v := range result {
@@ -353,11 +358,11 @@ func dataSourceAliCloudInstanceTypesRead(d *schema.ResourceData, meta interface{
 			"RegionId": client.RegionId,
 		}
 		action := "DescribeImageSupportInstanceTypes"
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -365,14 +370,14 @@ func dataSourceAliCloudInstanceTypesRead(d *schema.ResourceData, meta interface{
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_instance_types", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_instance_types", action, errs.AlibabaCloudSdkGoERROR)
 		}
 		resp, err := jsonpath.Get("$.InstanceTypes.InstanceType", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.InstanceTypes.InstanceType", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.InstanceTypes.InstanceType", response)
 		}
 		result, _ := resp.([]interface{})
 		for _, v := range result {
@@ -400,7 +405,7 @@ func dataSourceAliCloudInstanceTypesRead(d *schema.ResourceData, meta interface{
 		}
 
 		if cpu > 0 {
-			cpuCoreCountVal, cpuCoreCountErr := formatInt(object["CpuCoreCount"])
+			cpuCoreCountVal, cpuCoreCountErr := convert.FormatInt(object["CpuCoreCount"])
 			if cpuCoreCountErr != nil {
 				return cpuCoreCountErr
 			}
@@ -410,7 +415,7 @@ func dataSourceAliCloudInstanceTypesRead(d *schema.ResourceData, meta interface{
 		}
 
 		if mem > 0 {
-			memorySizeVal, memorySizeErr := formatFloat64(object["MemorySize"])
+			memorySizeVal, memorySizeErr := convert.FormatFloat64(object["MemorySize"])
 			if memorySizeErr != nil {
 				return memorySizeErr
 			}
@@ -418,7 +423,7 @@ func dataSourceAliCloudInstanceTypesRead(d *schema.ResourceData, meta interface{
 				continue
 			}
 		}
-		eniQuantity, err := formatInt(object["EniQuantity"])
+		eniQuantity, err := convert.FormatInt(object["EniQuantity"])
 		if err != nil {
 			return err
 		}
@@ -426,7 +431,7 @@ func dataSourceAliCloudInstanceTypesRead(d *schema.ResourceData, meta interface{
 			continue
 		}
 		if gpuAmount > 0 {
-			gpuCntVal, gpuCntErr := formatInt(object["GPUAmount"])
+			gpuCntVal, gpuCntErr := convert.FormatInt(object["GPUAmount"])
 			if gpuCntErr != nil {
 				return gpuCntErr
 			}
@@ -440,14 +445,14 @@ func dataSourceAliCloudInstanceTypesRead(d *schema.ResourceData, meta interface{
 			if object["InstanceTypeFamily"].(string) == "ecs.t5" {
 				continue
 			}
-			cpuCoreCount, err := formatInt(object["CpuCoreCount"])
+			cpuCoreCount, err := convert.FormatInt(object["CpuCoreCount"])
 			if err != nil {
 				return err
 			}
 			if cpuCoreCount < 2 {
 				continue
 			}
-			memorySizeVal, memorySizeErr := formatFloat64(object["MemorySize"])
+			memorySizeVal, memorySizeErr := convert.FormatFloat64(object["MemorySize"])
 			if memorySizeErr != nil {
 				return memorySizeErr
 			}
@@ -495,7 +500,7 @@ func dataSourceAliCloudInstanceTypesRead(d *schema.ResourceData, meta interface{
 
 		priceList, err := bssopenapiService.GetInstanceTypePrice("ecs", "", paymentType, modules)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		for i := 0; i < len(instanceTypes); i++ {
@@ -514,7 +519,7 @@ func instanceTypesDescriptionAttributes(d *schema.ResourceData, types []instance
 		switch sortedBy {
 		case "CPU":
 			for i, t := range types {
-				v, err := formatInt(t.InstanceType["CpuCoreCount"])
+				v, err := convert.FormatInt(t.InstanceType["CpuCoreCount"])
 				if err != nil {
 					return err
 				}
@@ -522,7 +527,7 @@ func instanceTypesDescriptionAttributes(d *schema.ResourceData, types []instance
 			}
 		case "Memory":
 			for i, t := range types {
-				v, err := formatFloat64(t.InstanceType["MemorySize"])
+				v, err := convert.FormatFloat64(t.InstanceType["MemorySize"])
 				if err != nil {
 					return err
 				}
@@ -556,11 +561,11 @@ func instanceTypesDescriptionAttributes(d *schema.ResourceData, types []instance
 	var s []map[string]interface{}
 	for _, t := range types {
 
-		cpu_core_countVal, err := formatInt(t.InstanceType["CpuCoreCount"])
+		cpu_core_countVal, err := convert.FormatInt(t.InstanceType["CpuCoreCount"])
 		if err != nil {
 			return err
 		}
-		memory_sizeVal, err := formatFloat64(t.InstanceType["MemorySize"])
+		memory_sizeVal, err := convert.FormatFloat64(t.InstanceType["MemorySize"])
 		if err != nil {
 			return err
 		}
@@ -586,7 +591,7 @@ func instanceTypesDescriptionAttributes(d *schema.ResourceData, types []instance
 		sort.Strings(zoneIds)
 		mapping["availability_zones"] = zoneIds
 
-		tAmount, err := formatInt(t.InstanceType["GPUAmount"])
+		tAmount, err := convert.FormatInt(t.InstanceType["GPUAmount"])
 		if err != nil {
 			return err
 		}
@@ -596,11 +601,11 @@ func instanceTypesDescriptionAttributes(d *schema.ResourceData, types []instance
 		}
 		mapping["gpu"] = []interface{}{gpu}
 
-		initialCredit, err := formatInt(t.InstanceType["InitialCredit"])
+		initialCredit, err := convert.FormatInt(t.InstanceType["InitialCredit"])
 		if err != nil {
 			return err
 		}
-		baselineCredit, err := formatInt(t.InstanceType["BaselineCredit"])
+		baselineCredit, err := convert.FormatInt(t.InstanceType["BaselineCredit"])
 		if err != nil {
 			return err
 		}
@@ -610,7 +615,7 @@ func instanceTypesDescriptionAttributes(d *schema.ResourceData, types []instance
 		}
 		mapping["burstable_instance"] = []interface{}{brust}
 
-		amountValue, err := formatInt(t.InstanceType["LocalStorageAmount"])
+		amountValue, err := convert.FormatInt(t.InstanceType["LocalStorageAmount"])
 		if err != nil {
 			return err
 		}
@@ -629,7 +634,7 @@ func instanceTypesDescriptionAttributes(d *schema.ResourceData, types []instance
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("instance_types", s); err != nil {
 		return err
 	}
@@ -639,7 +644,7 @@ func instanceTypesDescriptionAttributes(d *schema.ResourceData, types []instance
 
 	// create a json file in current directory and write data source to it.
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 	return nil
 }

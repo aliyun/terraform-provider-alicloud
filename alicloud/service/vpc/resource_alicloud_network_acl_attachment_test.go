@@ -17,6 +17,8 @@ import (
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	vpcprovider "github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpc"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -46,7 +48,7 @@ func testSweepNetworkAclAttachment(region string) error {
 	var networkAcls []vpc.NetworkAcl
 	request := vpc.CreateDescribeNetworkAclsRequest()
 	request.RegionId = client.RegionId
-	request.PageSize = requests.NewInteger(PageSizeLarge)
+	request.PageSize = requests.NewInteger(helper.PageSizeLarge)
 	request.PageNumber = requests.NewInteger(1)
 	for {
 		raw, err := client.WithVpcClient(func(vpcClient *vpc.Client) (interface{}, error) {
@@ -61,12 +63,12 @@ func testSweepNetworkAclAttachment(region string) error {
 		}
 		networkAcls = append(networkAcls, response.NetworkAcls.NetworkAcl...)
 
-		if len(response.NetworkAcls.NetworkAcl) < PageSizeLarge {
+		if len(response.NetworkAcls.NetworkAcl) < helper.PageSizeLarge {
 			break
 		}
 
-		if page, err := getNextpageNumber(request.PageNumber); err != nil {
-			return WrapError(err)
+		if page, err := helper.GetNextpageNumber(request.PageNumber); err != nil {
+			return errs.WrapError(err)
 		} else {
 			request.PageNumber = page
 		}
@@ -292,17 +294,17 @@ func testAccCheckNetworkAclAttachmentExists(n string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		rs, ok := s.RootModule().Resources[n]
 		if !ok {
-			return WrapError(Error("Not found: %s", n))
+			return errs.WrapError(errs.Error("Not found: %s", n))
 		}
 		if rs.Primary.ID == "" {
-			return WrapError(Error("No Network Acl Attachment ID is set"))
+			return errs.WrapError(errs.Error("No Network Acl Attachment ID is set"))
 		}
 		client := testAccProvider.Meta().(*connectivity.AliyunClient)
 		vpcService := NewVpcService(client)
 
-		parts, err := ParseResourceId(rs.Primary.ID, 2)
+		parts, err := helper.ParseResourceId(rs.Primary.ID, 2)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		networkAclId := parts[0]
 
@@ -310,10 +312,10 @@ func testAccCheckNetworkAclAttachmentExists(n string) resource.TestCheckFunc {
 		// network acl would not prove that this attachment is still bound.
 		vpcResources := testAccNetworkAclAttachmentResourcesFromState(rs)
 		if len(vpcResources) == 0 {
-			return WrapError(Error("No resources recorded for Network Acl Attachment %s", n))
+			return errs.WrapError(errs.Error("No resources recorded for Network Acl Attachment %s", n))
 		}
 		if _, err := vpcService.DescribeNetworkAclAttachment(context.Background(), networkAclId, vpcResources); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		return nil
 	}
@@ -325,28 +327,28 @@ func testAccCheckNetworkAclBindingAbsent(aclResource, vswitchResource string) re
 	return func(s *terraform.State) error {
 		aclState, ok := s.RootModule().Resources[aclResource]
 		if !ok {
-			return WrapError(Error("Not found: %s", aclResource))
+			return errs.WrapError(errs.Error("Not found: %s", aclResource))
 		}
 		vswitchState, ok := s.RootModule().Resources[vswitchResource]
 		if !ok {
-			return WrapError(Error("Not found: %s", vswitchResource))
+			return errs.WrapError(errs.Error("Not found: %s", vswitchResource))
 		}
 		client := testAccProvider.Meta().(*connectivity.AliyunClient)
 		vpcService := NewVpcService(client)
 		object, err := vpcService.DescribeNetworkAcl(aclState.Primary.ID)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				return nil
 			}
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		expected := []vpc.Resource{{ResourceId: vswitchState.Primary.ID, ResourceType: "VSwitch"}}
 		absent, err := networkAclAttachmentHasNoBinding(object, expected)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		if !absent {
-			return WrapError(Error("Network Acl %s still has a binding record for %s", aclState.Primary.ID, vswitchState.Primary.ID))
+			return errs.WrapError(errs.Error("Network Acl %s still has a binding record for %s", aclState.Primary.ID, vswitchState.Primary.ID))
 		}
 		return nil
 	}
@@ -360,9 +362,9 @@ func testAccCheckNetworkAclAttachmentDestroy(s *terraform.State) error {
 			continue
 		}
 
-		parts, err := ParseResourceId(rs.Primary.ID, 2)
+		parts, err := helper.ParseResourceId(rs.Primary.ID, 2)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		networkAclId := parts[0]
 
@@ -374,17 +376,17 @@ func testAccCheckNetworkAclAttachmentDestroy(s *terraform.State) error {
 		}
 		object, err := vpcService.DescribeNetworkAcl(networkAclId)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				continue
 			}
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		absent, err := networkAclAttachmentHasNoBinding(object, vpcResource)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		if !absent {
-			return WrapError(Error("Network Acl Attachment %s still has binding records after destroy", rs.Primary.ID))
+			return errs.WrapError(errs.Error("Network Acl Attachment %s still has binding records after destroy", rs.Primary.ID))
 		}
 	}
 	return nil

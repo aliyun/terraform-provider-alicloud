@@ -254,10 +254,9 @@ The following arguments are supported:
   - `5`: accepted by this resource.
 
   Values other than `3` and `5` are rejected by this resource. Hardware key management instances can only be enabled in the KMS console; they cannot be created or enabled through the KMS API or Terraform.
-* `renew_period` - (Optional, Int) The auto-renewal period. Unit: month.
+* `renew_period` - (Optional, Int) The auto-renewal period, in months. Valid values: `0` to `36`.
 
   -> **NOTE:**   This parameter is required if the `RenewalStatus` parameter is set to `AutoRenewal`.
-
 * `renew_status` - (Optional, Computed, String) The renewal status of the specified instance. Valid values:
 
   - `AutoRenewal`: The instance is automatically renewed.

@@ -29,7 +29,6 @@ func unitTestProviderResources() map[string]*schema.Resource {
 // newInstanceDiff mirrors the root helper (alicloud/common.go) for the
 // migrated resources, using the package-internal unitTestProviderResources()
 // instead of Provider().ResourcesMap to avoid the acctest import cycle.
-// lintignore: R001
 func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]interface{}, state *terraform.InstanceState) (*terraform.InstanceDiff, error) {
 	p := unitTestProviderResources()
 	dOld, _ := schema.InternalMap(p[resourceName].Schema).Data(state, nil)

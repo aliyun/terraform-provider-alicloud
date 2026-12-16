@@ -6,6 +6,10 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -106,7 +110,7 @@ func dataSourceEcsActivationsRead(d *schema.ResourceData, meta interface{}) erro
 		request["InstanceName"] = v
 	}
 	request["RegionId"] = client.RegionId
-	setPagingRequest(d, request, PageSizeLarge)
+	helper.SetPagingRequest(d, request, helper.PageSizeLarge)
 	var objects []map[string]interface{}
 
 	idsMap := make(map[string]string)
@@ -121,11 +125,11 @@ func dataSourceEcsActivationsRead(d *schema.ResourceData, meta interface{}) erro
 	var response map[string]interface{}
 	var err error
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -133,13 +137,13 @@ func dataSourceEcsActivationsRead(d *schema.ResourceData, meta interface{}) erro
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_ecs_activations", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_ecs_activations", action, errs.AlibabaCloudSdkGoERROR)
 		}
 		resp, err := jsonpath.Get("$.ActivationList", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.ActivationList", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.ActivationList", response)
 		}
 		result, _ := resp.([]interface{})
 		for _, v := range result {
@@ -160,21 +164,21 @@ func dataSourceEcsActivationsRead(d *schema.ResourceData, meta interface{}) erro
 	s := make([]map[string]interface{}, 0)
 	for _, object := range objects {
 
-		deregistered_countVal, err := formatInt(object["DeregisteredCount"])
+		deregistered_countVal, err := convert.FormatInt(object["DeregisteredCount"])
 		if err != nil {
 			return err
 		}
 
-		instance_countVal, err := formatInt(object["InstanceCount"])
+		instance_countVal, err := convert.FormatInt(object["InstanceCount"])
 		if err != nil {
 			return err
 		}
 
-		registered_countVal, err := formatInt(object["RegisteredCount"])
+		registered_countVal, err := convert.FormatInt(object["RegisteredCount"])
 		if err != nil {
 			return err
 		}
-		time_to_live_in_hoursVal, err := formatInt(object["TimeToLiveInHours"])
+		time_to_live_in_hoursVal, err := convert.FormatInt(object["TimeToLiveInHours"])
 		if err != nil {
 			return err
 		}
@@ -195,23 +199,23 @@ func dataSourceEcsActivationsRead(d *schema.ResourceData, meta interface{}) erro
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("ids", ids); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("activations", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
-	total_countVal, err := formatInt(response["TotalCount"])
+	total_countVal, err := convert.FormatInt(response["TotalCount"])
 	if err != nil {
 		return err
 	}
 	if err := d.Set("total_count", total_countVal); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 
 	return nil

@@ -224,7 +224,6 @@ variable "name" {
 `, name)
 }
 
-// lintignore: R001
 func TestAccAliCloudNasAccessGroup_basic12381(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_nas_access_group.default"

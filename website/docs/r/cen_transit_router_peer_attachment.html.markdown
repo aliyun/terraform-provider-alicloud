@@ -123,7 +123,7 @@ This parameter is optional. If you enter a description, it must be 1 to 256 char
 * `transit_router_id` - (Optional, ForceNew, String) The ID of the local Enterprise Edition transit router.
 * `transit_router_peer_attachment_name` - (Optional, Computed, String, Available since v1.247.0) The new name of the inter-region connection.
 The name can be empty or 1 to 128 characters in length, and cannot start with http:// or https://.
-* `resource_type` - (Optional, ForceNew, String) The resource type to attachment. Only support `VR` and default value is `VR`.
+* `resource_type` - (Optional, ForceNew, String) The resource type of the transit router peer attachment. Defaults to `TR`. Valid values: `TR`.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 

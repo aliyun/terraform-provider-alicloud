@@ -245,7 +245,6 @@ func AliCloudCmsDynamicTagGroupBasicDependence0(name string) string {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudCmsDynamicTagGroup(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_cms_dynamic_tag_group"].Schema).Data(nil, nil)

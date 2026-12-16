@@ -80,7 +80,15 @@ The following arguments are supported:
 * `security_group_id` - (Optional, ForceNew, String) The ID of the security group. This parameter is required, if you set `cluster_type` to `ecs` or `aliyun-cs`(ASK instance).
 * `cluster_id` - (Optional, ForceNew, Computed, String) The ID of the Kubernetes cluster. This parameter is required, if you set `cluster_type` to `aliyun-cs`.
 * `cluster_name` - (Optional, ForceNew, Computed, String) The name of the created cluster. This parameter is required, if you set `cluster_type` to `remote-write`, `ecs` or `global-view`.
-* `sub_clusters_json` - (Optional, String) The child instance json string of the globalView instance.
+* `sub_clusters_json` - (Optional, String) The child instance JSON string of the globalView instance. Each element in the JSON array describes a child Prometheus instance:
+  - `clusterId`: The ID of the child Prometheus instance.
+  - `regionId`: The region ID of the child instance.
+  - `sourceName`: The name of the child instance.
+  - `sourceType`: The source type, for example `AlibabaPrometheus`.
+  - `userId`: The ID of the account that owns the child instance.
+  - `dataSource`: The data source of the child instance.
+  - `headers`: The HTTP headers of the child instance, as a JSON object.
+  - `extras`: Extended information of the child instance, as a JSON object.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
 * `duration` - (Optional, Computed, Int, Available since v1.286.0) The data storage duration, in days.
 * `archive_duration` - (Optional, Computed, Int, Available since v1.286.0) The number of days for which data is automatically archived after the storage duration expires. Valid values: `60`, `90`, `180`, `365`. `0` indicates that data is not archived.

@@ -245,7 +245,6 @@ func AliCloudEaisInstanceBasicDependence0(name string) string {
 `, name)
 }
 
-// lintignore: R001
 func SkipTestUnitAliCloudEaisInstance(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	acctest.CheckoutSupportedRegions(t, true, connectivity.EAISSystemSupportRegions)

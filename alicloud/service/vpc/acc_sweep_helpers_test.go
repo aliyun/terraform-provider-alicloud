@@ -21,14 +21,16 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 )
 
 func needSweepVpc(s *VpcService, vpcId, vswitchId string) (bool, error) {
 	if vpcId == "" && vswitchId != "" {
 		object, err := s.DescribeVswitch(vswitchId)
-		if err != nil && !NotFoundError(err) {
-			return false, WrapError(err)
+		if err != nil && !errs.NotFoundError(err) {
+			return false, errs.WrapError(err)
 		}
 		name := strings.ToLower(object["VSwitchName"].(string))
 		if strings.HasPrefix(name, "tf-testacc") || strings.HasPrefix(name, "tf_testacc") {
@@ -40,10 +42,10 @@ func needSweepVpc(s *VpcService, vpcId, vswitchId string) (bool, error) {
 	if vpcId != "" {
 		object, err := s.DescribeVpc(vpcId)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				return false, nil
 			}
-			return false, WrapError(err)
+			return false, errs.WrapError(err)
 		}
 		name := strings.ToLower(object["VpcName"].(string))
 		if strings.HasPrefix(name, "tf-testacc") || strings.HasPrefix(name, "tf_testacc") {
@@ -65,11 +67,11 @@ func sweepVSwitch(client *connectivity.AliyunClient, id string) error {
 		"VSwitchId": id,
 	}
 	request["RegionId"] = client.RegionId
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(10*time.Second, func() *retry.RetryError {
 		_, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -80,7 +82,7 @@ func sweepVSwitch(client *connectivity.AliyunClient, id string) error {
 	if err == nil {
 		time.Sleep(1 * time.Second)
 	}
-	return WrapError(err)
+	return errs.WrapError(err)
 }
 
 func sweepNatGateway(client *connectivity.AliyunClient, id string) error {
@@ -98,7 +100,7 @@ func sweepNatGateway(client *connectivity.AliyunClient, id string) error {
 	if err == nil {
 		time.Sleep(1 * time.Second)
 	}
-	return WrapError(err)
+	return errs.WrapError(err)
 }
 
 // sweepSecurityGroup is transcribed verbatim from the baseline root
@@ -123,5 +125,5 @@ func sweepSecurityGroup(client *connectivity.AliyunClient, id string) error {
 	if err == nil {
 		time.Sleep(1 * time.Second)
 	}
-	return WrapError(err)
+	return errs.WrapError(err)
 }

@@ -159,7 +159,6 @@ func testSweepActiontrailTrail(region string) error {
 	return nil
 }
 
-// lintignore: R001
 func TestUnitAliCloudActiontrailTrail(t *testing.T) {
 	resourceSchema := actiontrail.ResourceTrail()
 	d, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

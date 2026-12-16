@@ -270,7 +270,7 @@ func resourcePrimaryEndpointUpdate(d *schema.ResourceData, meta interface{}) err
 		// wait cluster status change from SSL_MODIFYING to Running
 		stateConf := helper.BuildStateConf([]string{"SSLModifying"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(dbClusterId, []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, dbClusterId)
+			return errs.WrapErrorf(err, errs.IdMsg, dbClusterId)
 		}
 	}
 

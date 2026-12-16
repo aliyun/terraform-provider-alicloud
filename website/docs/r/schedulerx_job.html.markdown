@@ -133,19 +133,41 @@ The following arguments are supported:
 * `group_id` - (Required, ForceNew, String) The application ID, which is obtained from the **application management** page of the console.
 * `job_monitor_info` - (Optional, List) Task monitoring information See [`job_monitor_info`](#job_monitor_info) below.
 * `job_name` - (Required, String) JobName
-* `job_type` - (Required, ForceNew, String) Job Type
+* `job_type` - (Required, ForceNew, String) The job type. Supported values:
+  - `java`: Java job.
+  - `python`: Python job.
+  - `shell`: Shell job.
+  - `go`: Go job.
+  - `http`: HTTP job.
+  - `xxljob`: XXL-JOB job.
+  - `dataworks`: DataWorks job.
+  - `k8s`: Kubernetes job.
+  - `springschedule`: Spring Schedule job.
 * `map_task_xattrs` - (Optional, List) Advanced configuration, limited to parallel computing, memory grid, and grid computing. See [`map_task_xattrs`](#map_task_xattrs) below.
 * `max_attempt` - (Optional, Int) The maximum number of error retries, which is set based on business requirements. The default value is 0.
 * `max_concurrency` - (Optional, String) The maximum number of instances running at the same time. The default value is 1, that is, the last trigger is not completed, and the next trigger will not be performed even at the running time.
 * `namespace` - (Required, ForceNew, String) Namespace, which is obtained on the `Namespace` page of the console.
 * `namespace_source` - (Optional, String) Special third parties are required.
-* `parameters` - (Optional, String) User-defined parameters, which can be obtained at runtime.
+* `parameters` - (Optional, String) User-defined parameters, which can be obtained at runtime. For HTTP jobs, pass parameters in query string format, for example `key1=value1&key2=value2`.
 * `status` - (Optional, Computed, String) Task status. The values are as follows:
   - `Enable`: Enabled and can be triggered normally.
   - `Disable`: Disabled and will not be triggered.
 * `success_notice_enable` - (Optional, Bool) Success Notification Switch
 * `task_dispatch_mode` - (Optional, String) Advanced configuration of parallel grid tasks, push model or pull model
-* `template` - (Optional, String) K8s task type custom task template
+* `template` - (Optional, String) The custom task template for Kubernetes task types, in YAML format and with the structure of a Kubernetes Pod definition. Before the job runs, the `{JOB_ID}` and `{NAMESPACE}` placeholders in the template are replaced with the actual job ID and namespace. For example:
+
+  ```yaml
+  apiVersion: v1
+  kind: Pod
+  metadata:
+    name: example-{JOB_ID}
+    namespace: {NAMESPACE}
+  spec:
+    containers:
+    - name: example
+      image: python
+  ```
+
 * `time_config` - (Required, List) Time configuration information See [`time_config`](#time_config) below.
 * `timezone` - (Optional, String) Time Zone
 * `x_attrs` - (Optional, Computed, String) Task Extension Field

@@ -7,8 +7,9 @@ import (
 // ServicePackage returns the registration declaration of the Realtime Compute
 // service (foasconsole 2021-10-28, ververica 2022-07-18). All
 // migrated types are SDKv2; alicloud_realtime_compute_vvp_namespace,
-// alicloud_realtime_compute_vvp_namespaces and
-// alicloud_realtime_compute_policies are Framework.
+// alicloud_realtime_compute_vvp_namespaces,
+// alicloud_realtime_compute_policies, alicloud_realtime_compute_custom_role
+// and alicloud_realtime_compute_custom_roles are Framework.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name: "RealtimeCompute",
@@ -57,6 +58,10 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_realtime_compute_vvp_namespace",
 				Factory:  NewVvpNamespaceResource,
 			},
+			{
+				TypeName: "alicloud_realtime_compute_custom_role",
+				Factory:  NewCustomRoleResource,
+			},
 		},
 		DataSources: []conns.DataSource{
 			{
@@ -66,6 +71,10 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_realtime_compute_policies",
 				Factory:  NewPoliciesDataSource,
+			},
+			{
+				TypeName: "alicloud_realtime_compute_custom_roles",
+				Factory:  NewCustomRolesDataSource,
 			},
 		},
 	}

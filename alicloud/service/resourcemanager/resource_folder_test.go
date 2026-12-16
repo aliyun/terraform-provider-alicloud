@@ -114,7 +114,6 @@ func testSweepResourceManagerFolder(region string) error {
 	return nil
 }
 
-// lintignore: R001
 func TestUnitAliCloudResourceManagerFolder(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_resource_manager_folder"].Schema).Data(nil, nil)

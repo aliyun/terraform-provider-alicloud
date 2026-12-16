@@ -239,7 +239,6 @@ data "alicloud_resource_manager_resource_groups" "default" {}
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudEipanycastAnycastEipAddress(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	resourceSchema := p["alicloud_eipanycast_anycast_eip_address"]

@@ -7,6 +7,12 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -28,7 +34,7 @@ func dataSourceAliCloudEcsDisks() *schema.Resource {
 			"category": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"cloud", "cloud_efficiency", "cloud_essd", "cloud_ssd", "ephemeral_ssd", "cloud_auto", "cloud_essd_entry", "cloud_regional_disk_auto"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"cloud", "cloud_efficiency", "cloud_essd", "cloud_ssd", "ephemeral_ssd", "cloud_auto", "cloud_essd_entry", "cloud_regional_disk_auto"}, false),
 			},
 			"delete_auto_snapshot": {
 				Type:     schema.TypeBool,
@@ -61,12 +67,12 @@ func dataSourceAliCloudEcsDisks() *schema.Resource {
 			"disk_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"system", "data", "all"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"system", "data", "all"}, false),
 			},
 			"type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"system", "data", "all"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"system", "data", "all"}, false),
 				Deprecated:   "Field 'type' has been deprecated from provider version 1.122.0. New field 'disk_type' instead.",
 			},
 			"dry_run": {
@@ -88,7 +94,7 @@ func dataSourceAliCloudEcsDisks() *schema.Resource {
 			"encrypted": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"on", "off"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"on", "off"}, false),
 			},
 			"instance_id": {
 				Type:     schema.TypeString,
@@ -113,7 +119,7 @@ func dataSourceAliCloudEcsDisks() *schema.Resource {
 			"payment_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"PayAsYouGo", "Subscription"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"PayAsYouGo", "Subscription"}, false),
 			},
 			"portable": {
 				Type:     schema.TypeBool,
@@ -130,9 +136,9 @@ func dataSourceAliCloudEcsDisks() *schema.Resource {
 			"status": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"Attaching", "Available", "Creating", "Detaching", "In_use", "Migrating", "ReIniting", "Transferring"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Attaching", "Available", "Creating", "Detaching", "In_use", "Migrating", "ReIniting", "Transferring"}, false),
 			},
-			"tags": tagsSchema(),
+			"tags": tftags.TagsSchema(),
 			"zone_id": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -365,7 +371,7 @@ func dataSourceAliCloudEcsDisksRead(d *schema.ResourceData, meta interface{}) er
 	action := "DescribeDisks"
 	request := make(map[string]interface{})
 	if v, ok := d.GetOk("additional_attributes"); ok {
-		request["AdditionalAttributes"] = convertListToJsonString(v.(*schema.Set).List())
+		request["AdditionalAttributes"] = convert.ConvertListToJsonString(v.(*schema.Set).List())
 	}
 	if v, ok := d.GetOk("auto_snapshot_policy_id"); ok {
 		request["AutoSnapshotPolicyId"] = v
@@ -463,14 +469,14 @@ func dataSourceAliCloudEcsDisksRead(d *schema.ResourceData, meta interface{}) er
 	if v, ok := d.GetOk("page_size"); ok && v.(int) > 0 {
 		request["PageSize"] = v.(int)
 	} else {
-		request["PageSize"] = PageSizeXLarge
+		request["PageSize"] = helper.PageSizeXLarge
 	}
 	var objects []interface{}
 	var diskNameRegex *regexp.Regexp
 	if v, ok := d.GetOk("name_regex"); ok {
 		r, err := regexp.Compile(v.(string))
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		diskNameRegex = r
 	}
@@ -487,28 +493,28 @@ func dataSourceAliCloudEcsDisksRead(d *schema.ResourceData, meta interface{}) er
 	var response map[string]interface{}
 	var err error
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_ecs_disks", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_ecs_disks", action, errs.AlibabaCloudSdkGoERROR)
 		}
 		resp, err := jsonpath.Get("$.Disks.Disk", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.Disks.Disk", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.Disks.Disk", response)
 		}
 		result, _ := resp.([]interface{})
-		if isPagingRequest(d) {
+		if helper.IsPagingRequest(d) {
 			objects = result
 			break
 		}
@@ -537,25 +543,25 @@ func dataSourceAliCloudEcsDisksRead(d *schema.ResourceData, meta interface{}) er
 	for _, v := range objects {
 		object := v.(map[string]interface{})
 
-		iopsVal, err := formatInt(object["IOPS"])
+		iopsVal, err := convert.FormatInt(object["IOPS"])
 		if err != nil {
 			return err
 		}
-		iops_readVal, err := formatInt(object["IOPSRead"])
+		iops_readVal, err := convert.FormatInt(object["IOPSRead"])
 		if err != nil {
 			return err
 		}
-		iops_writeVal, err := formatInt(object["IOPSWrite"])
-		if err != nil {
-			return err
-		}
-
-		mount_instance_numVal, err := formatInt(object["MountInstanceNum"])
+		iops_writeVal, err := convert.FormatInt(object["IOPSWrite"])
 		if err != nil {
 			return err
 		}
 
-		sizeVal, err := formatInt(object["Size"])
+		mount_instance_numVal, err := convert.FormatInt(object["MountInstanceNum"])
+		if err != nil {
+			return err
+		}
+
+		sizeVal, err := convert.FormatInt(object["Size"])
 		if err != nil {
 			return err
 		}
@@ -639,7 +645,7 @@ func dataSourceAliCloudEcsDisksRead(d *schema.ResourceData, meta interface{}) er
 			for _, t := range t.([]interface{}) {
 				key := t.(map[string]interface{})["TagKey"].(string)
 				value := t.(map[string]interface{})["TagValue"].(string)
-				if !ignoredTags(key, value) {
+				if !tftags.IgnoredTags(key, value) {
 					tags[key] = value
 				}
 			}
@@ -650,28 +656,28 @@ func dataSourceAliCloudEcsDisksRead(d *schema.ResourceData, meta interface{}) er
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("ids", ids); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("names", names); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("disks", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
-	total_countVal, err := formatInt(response["TotalCount"])
+	total_countVal, err := convert.FormatInt(response["TotalCount"])
 	if err != nil {
 		return err
 	}
 	if err := d.Set("total_count", total_countVal); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 
 	return nil

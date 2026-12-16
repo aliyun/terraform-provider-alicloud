@@ -88,7 +88,7 @@ The following arguments are supported:
 * `app_name` - (Optional, String) The name of the application.
 * `tags` - (Optional, String) The tags of the configuration.
 * `type` - (Optional, Computed, String) The format of the configuration. Supported formats include TEXT, JSON, and XML.
-* `content` - (Required, String) The content of the configuration.
+* `content` - (Required, String) The content of the configuration. Its format is specified by `type`, for example `TEXT`, `JSON`, or `XML`. A configuration is uniquely identified by `data_id` and `group` within the specified `namespace_id` and `instance_id`, so `content` must match the format declared for that `type`.
 * `desc` - (Optional, String) The description of the configuration.
 * `beta_ips` - (Optional, Computed, String) The list of IP addresses where the beta release of the configuration is performed.
 

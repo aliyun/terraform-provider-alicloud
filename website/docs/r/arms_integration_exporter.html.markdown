@@ -80,7 +80,16 @@ resource "alicloud_arms_integration_exporter" "default" {
 The following arguments are supported:
 
 * `cluster_id` - (Required, ForceNew, String) The ID of the Prometheus instance.
-* `integration_type` - (Required, ForceNew, String) The type of prometheus integration.
+* `integration_type` - (Required, ForceNew, String) The type of prometheus integration. Supported values:
+  - `kafka`: Kafka integration.
+  - `mysql`: MySQL integration.
+  - `redis`: Redis integration.
+  - `snmp`: SNMP integration.
+  - `emr`: EMR integration.
+  - `nubela`: nubela integration.
+  - `tidb`: TiDB integration.
+
+  -> **NOTE:** The API description lists these integration types with "etc."; additional integration types may be supported.
 * `param` - (Required, String) Exporter configuration parameter json string.
 
 ## Attributes Reference

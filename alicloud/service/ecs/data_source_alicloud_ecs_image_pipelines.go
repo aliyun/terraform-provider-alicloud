@@ -7,6 +7,11 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -114,7 +119,7 @@ func dataSourceEcsImagePipelines() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
-						"tags": tagsSchema(),
+						"tags": tags.TagsSchema(),
 						"add_account": {
 							Type:     schema.TypeList,
 							Computed: true,
@@ -152,13 +157,13 @@ func dataSourceEcsImagePipelinesRead(d *schema.ResourceData, meta interface{}) e
 			count++
 		}
 	}
-	request["MaxResults"] = PageSizeLarge
+	request["MaxResults"] = helper.PageSizeLarge
 	var objects []map[string]interface{}
 	var nameRegex *regexp.Regexp
 	if v, ok := d.GetOk("name_regex"); ok {
 		r, err := regexp.Compile(v.(string))
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		nameRegex = r
 	}
@@ -175,11 +180,11 @@ func dataSourceEcsImagePipelinesRead(d *schema.ResourceData, meta interface{}) e
 	var response map[string]interface{}
 	var err error
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -187,13 +192,13 @@ func dataSourceEcsImagePipelinesRead(d *schema.ResourceData, meta interface{}) e
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_ecs_image_pipelines", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_ecs_image_pipelines", action, errs.AlibabaCloudSdkGoERROR)
 		}
 		resp, err := jsonpath.Get("$.ImagePipeline.ImagePipelineSet", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.ImagePipeline.ImagePipelineSet", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.ImagePipeline.ImagePipelineSet", response)
 		}
 		result, _ := resp.([]interface{})
 		for _, v := range result {
@@ -219,12 +224,12 @@ func dataSourceEcsImagePipelinesRead(d *schema.ResourceData, meta interface{}) e
 	s := make([]map[string]interface{}, 0)
 	for _, object := range objects {
 
-		internet_max_bandwidth_outVal, err := formatInt(object["InternetMaxBandwidthOut"])
+		internet_max_bandwidth_outVal, err := convert.FormatInt(object["InternetMaxBandwidthOut"])
 		if err != nil {
 			return err
 		}
 
-		system_disk_sizeVal, err := formatInt(object["SystemDiskSize"])
+		system_disk_sizeVal, err := convert.FormatInt(object["SystemDiskSize"])
 		if err != nil {
 			return err
 		}
@@ -246,7 +251,7 @@ func dataSourceEcsImagePipelinesRead(d *schema.ResourceData, meta interface{}) e
 			"vswitch_id":                 object["VSwitchId"],
 		}
 		if v, ok := object["Tags"].(map[string]interface{}); ok {
-			mapping["tags"] = tagsToMap(v["Tag"])
+			mapping["tags"] = tags.TagsToMap(v["Tag"])
 		}
 		addAccountsList := make([]string, 0)
 		if addAccounts, ok := object["AddAccounts"]; ok {
@@ -274,20 +279,20 @@ func dataSourceEcsImagePipelinesRead(d *schema.ResourceData, meta interface{}) e
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("ids", ids); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("names", names); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("pipelines", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 
 	return nil

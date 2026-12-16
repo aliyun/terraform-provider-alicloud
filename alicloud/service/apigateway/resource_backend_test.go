@@ -200,7 +200,6 @@ variable "name" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudApiGatewayBackend(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_api_gateway_backend"].Schema).Data(nil, nil)

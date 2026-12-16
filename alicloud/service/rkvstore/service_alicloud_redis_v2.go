@@ -1,7 +1,9 @@
 package rkvstore
 
 import (
+	"context"
 	"fmt"
+	"log"
 	"sort"
 	"strconv"
 	"strings"
@@ -899,4 +901,161 @@ func (s *RedisServiceV2) DescribeTairInstanceDataNodes(id string) (nodes []map[s
 		}
 		return nodes, totalCount, nil
 	})
+}
+
+// DescribeBackupPolicy queries the backup policy of a Tair instance.
+func (s *RedisServiceV2) DescribeBackupPolicy(id string) (object map[string]interface{}, err error) {
+	client := s.client
+	var request map[string]interface{}
+	var response map[string]interface{}
+	var query map[string]interface{}
+	action := "DescribeBackupPolicy"
+	request = make(map[string]interface{})
+	query = make(map[string]interface{})
+	request["InstanceId"] = id
+	request["RegionId"] = client.RegionId
+
+	policy := helper.DefaultReadPolicy()
+	response, err = helper.RetryWithPolicy(context.Background(), 1*time.Minute, policy, func() (map[string]interface{}, error) {
+		return client.RpcPost("R-kvstore", "2015-01-01", action, query, request, false)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"InvalidInstanceId.NotFound", "InvalidDBInstance.NotFound"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("TairInstance", id), errs.NotFoundMsg, response)
+		}
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	return response, nil
+}
+
+// redisTairInstanceBackupPolicyResetObservationTimeout bounds how long the
+// wait keeps distrusting an already-populated backup policy after a spec
+// change. A spec change re-initializes the policy in three phases: the old
+// policy stays readable for a few seconds after the change order completes,
+// then the policy momentarily disappears (InvalidInstanceId.NotFound or an
+// HTTP success whose body carries no PreferredBackupPeriod yet, observed to
+// last 7-11s in ACC 46211), and finally the re-initialized policy appears. A
+// populated probe is therefore only trusted once this observation window
+// elapses without a disappearance, or once a disappearance has been observed
+// and the policy has come back; otherwise the wait would converge on the old
+// policy and let the trailing Read land inside the disappearance gap.
+// ACC 46283 pushed the slowest observed disappearance onset to 12-19s after
+// the order completed, so the window must cover that onset too, with margin:
+// the readiness budget (redisTairInstanceBackupPolicyReadyTimeout, 2m) keeps
+// at least an equal span for the re-initialized policy to come back.
+const redisTairInstanceBackupPolicyResetObservationTimeout = 60 * time.Second
+
+// redisTairInstanceBackupPolicyProbeRetryTimeout bounds how long a single
+// readiness probe may keep retrying transient DescribeBackupPolicy errors
+// (throttling, 5xx blips, transient transport faults) before the wait
+// surfaces the error. The probe runs after the spec change has already been
+// submitted, so failing the whole update on a probe blip would leave the
+// instance modified with an unreferenced state; the plain read path already
+// tolerates the same blips, and this budget (one minute) and policy
+// (DefaultReadPolicy) mirror it exactly. NotFound is not transient:
+// ClassifyRetryError returns it non-retryable, so the probe still sees the
+// reset-gap signal after the first attempt and its semantics are unchanged.
+const redisTairInstanceBackupPolicyProbeRetryTimeout = 1 * time.Minute
+
+// WaitForBackupPolicyReady converges the backup-policy readiness window that
+// follows a spec change (e.g. STAND_ALONE -> MASTER_SLAVE). The wait runs in
+// two phases. First it observes whether the change actually re-initializes
+// the policy: while the old policy may still be readable, a populated
+// response is only trusted after the observation window passes without a
+// reset gap; a NotFound or an empty-body success is the gap itself and moves
+// the wait straight to convergence. The second phase polls with the remaining
+// budget until the re-initialized policy shows up. Transient probe errors
+// (throttling, 5xx) are retried inside each probe with the read path's
+// DefaultReadPolicy before propagating; NotFound is never retried and keeps
+// its reset-gap meaning. A policy that never shows up within the
+// budget returns a nil policy with no error: instance shapes without a backup
+// policy legitimately stay empty forever, and the caller must keep the "no
+// policy" state semantics instead of failing the mutation.
+func (s *RedisServiceV2) WaitForBackupPolicyReady(id string, timeout time.Duration) (object map[string]interface{}, err error) {
+	client := s.client
+	var request map[string]interface{}
+	var response map[string]interface{}
+	var query map[string]interface{}
+	action := "DescribeBackupPolicy"
+	request = make(map[string]interface{})
+	query = make(map[string]interface{})
+	request["InstanceId"] = id
+	request["RegionId"] = client.RegionId
+
+	probe := func() (map[string]interface{}, error, bool) {
+		// A transient error must not fail the whole update: the spec change
+		// has already been submitted, so the probe retries blips with the
+		// read path's policy (F-03). NotFound stays single-shot — it is the
+		// reset-gap signal, not a transient error.
+		response, err = helper.RetryWithPolicy(context.Background(), redisTairInstanceBackupPolicyProbeRetryTimeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPost("R-kvstore", "2015-01-01", action, query, request, false)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			if errs.IsExpectedErrors(err, []string{"InvalidInstanceId.NotFound", "InvalidDBInstance.NotFound"}) {
+				return response, nil, false
+			}
+			return response, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR), false
+		}
+		// Readiness requires the policy to actually be present in the body: an
+		// HTTP success whose PreferredBackupPeriod is missing or empty is the
+		// same transient state as NotFound, not a converged policy.
+		if v, ok := response["PreferredBackupPeriod"]; ok && fmt.Sprint(v) != "" {
+			return response, nil, true
+		}
+		return response, nil, false
+	}
+
+	// Phase 1: observe whether the spec change re-initializes the policy. The
+	// old policy stays readable for a few seconds after the change, so a
+	// populated probe alone cannot be trusted yet.
+	observation := redisTairInstanceBackupPolicyResetObservationTimeout
+	if timeout < observation {
+		observation = timeout
+	}
+	observed := time.Now().Add(observation)
+	deadline := time.Now().Add(timeout)
+	wait := helper.IncrementalWait(2*time.Second, 5*time.Second)
+	for {
+		response, probeErr, populated := probe()
+		if probeErr != nil {
+			return object, probeErr
+		}
+		if !populated {
+			// The policy is momentarily absent: the reset gap the observation
+			// window is waiting for. Convergence below re-waits for the
+			// re-initialized policy.
+			log.Printf("[INFO] The backup policy of Tair instance %s is being re-initialized; waiting for it to come back", id)
+			break
+		}
+		if time.Now().After(observed) {
+			// The policy stayed populated through the whole observation window
+			// without a reset gap, so this is the converged policy. Log it: this
+			// is the only Phase 1 exit besides the reset signal, and the 46283
+			// post-mortem depended on distinguishing it from a silently-truncated
+			// window.
+			log.Printf("[INFO] The backup policy of Tair instance %s stayed populated through the %s observation window; treating it as converged", id, observation)
+			return response, nil
+		}
+		wait()
+	}
+
+	// Phase 2: converge on the re-initialized policy with the remaining budget.
+	wait = helper.IncrementalWait(2*time.Second, 5*time.Second)
+	for {
+		response, probeErr, populated := probe()
+		if probeErr != nil {
+			return object, probeErr
+		}
+		if populated {
+			return response, nil
+		}
+		if time.Now().After(deadline) {
+			log.Printf("[WARN] The backup policy of Tair instance %s is still not present after %s; treating the instance as having no policy", id, timeout)
+			return nil, nil
+		}
+		wait()
+	}
 }

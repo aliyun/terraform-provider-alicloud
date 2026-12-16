@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "existing-service",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "b6a69e3c8fbbda77bc42fe08ebc434a9b107bafb3e2450a81fc85a6b5537492b",
+      "mainTf": "provider \"alicloud\" {\n  region = \"cn-hangzhou\"\n}\n\ndata \"alicloud_nlb_zones\" \"default\" {}\n\nresource \"alicloud_vpc\" \"default\" {\n  vpc_name   = \"tf-example-privatelink-service-zones\"\n  cidr_block = \"10.0.0.0/8\"\n}\n\nresource \"alicloud_vswitch\" \"zone_a\" {\n  vpc_id     = alicloud_vpc.default.id\n  zone_id    = data.alicloud_nlb_zones.default.zones.0.id\n  cidr_block = \"10.1.0.0/16\"\n}\n\nresource \"alicloud_vswitch\" \"zone_b\" {\n  vpc_id     = alicloud_vpc.default.id\n  zone_id    = data.alicloud_nlb_zones.default.zones.1.id\n  cidr_block = \"10.2.0.0/16\"\n}\n\nresource \"alicloud_nlb_load_balancer\" \"default\" {\n  load_balancer_name = \"tf-example-privatelink-service-zones\"\n  vpc_id             = alicloud_vpc.default.id\n  address_type       = \"Intranet\"\n\n  zone_mappings {\n    vswitch_id = alicloud_vswitch.zone_a.id\n    zone_id    = data.alicloud_nlb_zones.default.zones.0.id\n  }\n\n  zone_mappings {\n    vswitch_id = alicloud_vswitch.zone_b.id\n    zone_id    = data.alicloud_nlb_zones.default.zones.1.id\n  }\n}\n\nresource \"alicloud_privatelink_vpc_endpoint_service\" \"default\" {\n  service_description    = \"tf-example-privatelink-service-zones\"\n  service_resource_type  = \"nlb\"\n  auto_accept_connection = true\n\n  resource {\n    resource_id   = alicloud_nlb_load_balancer.default.id\n    resource_type = \"nlb\"\n    zone_id       = data.alicloud_nlb_zones.default.zones.0.id\n  }\n\n  resource {\n    resource_id   = alicloud_nlb_load_balancer.default.id\n    resource_type = \"nlb\"\n    zone_id       = data.alicloud_nlb_zones.default.zones.1.id\n  }\n\n  depends_on = [alicloud_nlb_load_balancer.default]\n}\n\ndata \"alicloud_privatelink_vpc_endpoint_service_zones\" \"example\" {\n  service_id = alicloud_privatelink_vpc_endpoint_service.default.id\n}\n\noutput \"privatelink_vpc_endpoint_service_zones\" {\n  value = data.alicloud_privatelink_vpc_endpoint_service_zones.example.zones\n}\n",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "apply-and-converge",
+          "check": "lifecycle"
+        },
+        {
+          "id": "destroy-and-empty-state",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

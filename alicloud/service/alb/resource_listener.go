@@ -137,10 +137,11 @@ func ResourceListener() *schema.Resource {
 				Computed: true,
 			},
 			"idle_timeout": {
-				Type:         schema.TypeInt,
-				Optional:     true,
-				Computed:     true,
-				ValidateFunc: validators.IntBetween(0, 600),
+				Type:             schema.TypeInt,
+				Optional:         true,
+				Computed:         true,
+				ValidateFunc:     validateAlbListenerIdleTimeout,
+				DiffSuppressFunc: suppressAlbListenerLegacyIdleTimeout,
 			},
 			"listener_description": {
 				Type:     schema.TypeString,
@@ -408,6 +409,26 @@ func ResourceListener() *schema.Resource {
 			},
 		},
 	}
+}
+
+// validateAlbListenerIdleTimeout keeps the API range (1-600) while accepting the legacy
+// idle_timeout = 0 value that earlier provider versions allowed, so existing configurations
+// still validate after the schema tightening.
+func validateAlbListenerIdleTimeout(v interface{}, k string) (ws []string, es []error) {
+	n, ok := v.(int)
+	if !ok {
+		return nil, []error{fmt.Errorf("expected type of %s to be int", k)}
+	}
+	if n == 0 {
+		return []string{fmt.Sprintf("%s = 0 is a legacy value treated as unset and is not sent to the API; new resources use the API default value 15, while existing resources keep their current value", k)}, nil
+	}
+	return validators.IntBetween(1, 600)(v, k)
+}
+
+// suppressAlbListenerLegacyIdleTimeout treats a configured legacy 0 as unset so the
+// API-populated state (default 15) does not produce a perpetual diff.
+func suppressAlbListenerLegacyIdleTimeout(k, old, new string, d *schema.ResourceData) bool {
+	return new == "0"
 }
 
 func resourceListenerCreate(d *schema.ResourceData, meta interface{}) error {
@@ -1066,8 +1087,10 @@ func resourceListenerUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	if !d.IsNewResource() && d.HasChange("idle_timeout") {
-		update = true
-		request["IdleTimeout"] = d.Get("idle_timeout")
+		if v, ok := d.GetOk("idle_timeout"); ok && v.(int) > 0 {
+			update = true
+			request["IdleTimeout"] = v
+		}
 	}
 
 	if !d.IsNewResource() && d.HasChange("ca_enabled") {

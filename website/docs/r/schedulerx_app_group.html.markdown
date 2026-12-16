@@ -63,9 +63,9 @@ resource "alicloud_schedulerx_app_group" "default" {
 The following arguments are supported:
 
 * `app_name` - (Required, ForceNew, String) Application Name
-* `app_type` - (Optional, Int) Application type.
-  - 1, general application.
-  - 2, k8s application.
+* `app_type` - (Optional, Int) Application type. Supported values:
+  - `1`: General application.
+  - `2`: Kubernetes application.
 * `app_version` - (Optional, Computed, String) Application Version, 1: Basic Edition, 2: Professional Edition
 * `delete_jobs` - (Optional, Bool) Whether to delete the task in the application Group. The values are as follows:
   - `true`: Delete.

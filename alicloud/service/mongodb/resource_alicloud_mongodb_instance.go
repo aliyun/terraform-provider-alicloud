@@ -226,6 +226,13 @@ func resourceAliCloudMongoDBInstance() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"backup_id": {
+				Type:          schema.TypeString,
+				Optional:      true,
+				ForceNew:      true,
+				RequiredWith:  []string{"src_db_instance_id"},
+				ConflictsWith: []string{"restore_time"},
+			},
 			"backup_time": {
 				Type:         schema.TypeString,
 				Optional:     true,
@@ -585,6 +592,10 @@ func resourceAliCloudMongoDBInstanceCreate(d *schema.ResourceData, meta interfac
 
 	if v, ok := d.GetOk("restore_time"); ok {
 		request["RestoreTime"] = v
+	}
+
+	if v, ok := d.GetOk("backup_id"); ok {
+		request["BackupId"] = v
 	}
 
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)

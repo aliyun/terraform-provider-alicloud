@@ -35,30 +35,86 @@ provider "alicloud" {
   region = "cn-hangzhou"
 }
 
+data "alicloud_account" "current" {
+}
+
 resource "alicloud_oss_bucket" "CreateBucket" {
   storage_class = "Standard"
 }
 
+resource "alicloud_oss_bucket" "DestinationBucket" {
+  storage_class = "Standard"
+}
+
+resource "alicloud_ram_role" "default" {
+  role_name                   = "${var.name}-inventory"
+  description                 = "The role that OSS assumes to export the inventory manifest."
+  force                       = true
+  assume_role_policy_document = <<EOF
+{
+  "Statement": [
+    {
+      "Action": "sts:AssumeRole",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": [
+          "oss.aliyuncs.com"
+        ]
+      }
+    }
+  ],
+  "Version": "1"
+}
+EOF
+}
+
+resource "alicloud_ram_policy" "default" {
+  policy_name     = "${var.name}-inventory"
+  force           = true
+  policy_document = <<EOF
+{
+  "Statement": [
+    {
+      "Action": ["oss:GetObject", "oss:ListObjects", "oss:PutObject", "oss:AbortMultipartUpload"],
+      "Effect": "Allow",
+      "Resource": [
+        "acs:oss:*:*:${alicloud_oss_bucket.CreateBucket.id}",
+        "acs:oss:*:*:${alicloud_oss_bucket.CreateBucket.id}/*",
+        "acs:oss:*:*:${alicloud_oss_bucket.DestinationBucket.id}/*"
+      ]
+    }
+  ],
+  "Version": "1"
+}
+EOF
+}
+
+resource "alicloud_ram_role_policy_attachment" "default" {
+  policy_name = alicloud_ram_policy.default.policy_name
+  policy_type = alicloud_ram_policy.default.type
+  role_name   = alicloud_ram_role.default.role_name
+}
 
 resource "alicloud_oss_bucket_inventory" "default" {
   destination {
+    oss_bucket_destination {
+      format     = "CSV"
+      account_id = data.alicloud_account.current.id
+      role_arn   = "acs:ram::${data.alicloud_account.current.id}:role/${alicloud_ram_role_policy_attachment.default.role_name}"
+      bucket     = "acs:oss:::${alicloud_oss_bucket.DestinationBucket.id}"
+      prefix     = "inventory/"
+    }
   }
   optional_fields {
     field = ["Size", "LastModifiedDate", "ETag"]
   }
-  bucket = alicloud_oss_bucket.CreateBucket.id
-  filter {
-    prefix           = "Pics/"
-    lower_size_bound = "256"
-    upper_size_bound = "999999"
-    storage_class    = "Standard"
-  }
+  bucket                   = alicloud_oss_bucket.CreateBucket.id
   included_object_versions = "Current"
   schedule {
     frequency = "Daily"
   }
   inventory_id = "report01"
-  is_enabled   = false
+  is_enabled   = true
 }
 ```
 
@@ -72,6 +128,8 @@ The following arguments are supported:
 * `destination` - (Optional, Set) Holds the container that holds the location of the inventory results.
 
   -> **NOTE:** The parameter is immutable after resource creation and the exported storage location cannot be modified without recreating the rule. See [`destination`](#destination) below.
+
+  -> **NOTE:** OSS requires the inventory results to have a storage location, so `destination.oss_bucket_destination` must be configured even though the block is optional in the schema. Omitting it makes `PutBucketInventory` fail with `MalformedXML`. The destination bucket must be in the same region as the source bucket.
 * `filter` - (Optional, Set) Container for inventory filtering rules. See [`filter`](#filter) below.
 * `included_object_versions` - (Optional, String) Whether the Object version information is included in the list. Valid values: `All`: export All version information of the Object. Current: exports the Current version of the Object.
 * `incremental_inventory` - (Optional, Set) Configuration container for incremental inventory.

@@ -76,6 +76,8 @@ The description must be 1 to 256 characters in length, and cannot start with `ht
 
   -> **NOTE:** If you use the `alicloud_vpc_ipv6_cidr_block` resource to add an IPv6 CIDR block to the VPC, you do not need to set `enable_ipv6`.
 
+  -> **NOTE:** Before you set `enable_ipv6` to `false`, make sure IPv6 is already disabled on all vSwitches in the VPC. Alibaba Cloud rejects disabling the IPv6 function of a VPC while any of its vSwitches still has IPv6 enabled. Because `alicloud_vswitch` depends on `alicloud_vpc` through `vpc_id`, Terraform updates the VPC first, so setting `enable_ipv6` to `false` on both the VPC and its vSwitches in a single `apply` fails. Depending on the error code returned by Alibaba Cloud, the VPC update may be retried until the update timeout before the final error is reported. Disable IPv6 in two separate applies: first set `enable_ipv6` to `false` on the `alicloud_vswitch` resources and apply, then set `enable_ipv6` to `false` on the `alicloud_vpc` resource and apply.
+
 * `force_delete` - (Optional, Bool, Available since v1.248.0) Force delete vpc or not.
 * `ipv4_cidr_mask` - (Optional, Int, Available since v1.240.0) Allocate VPC from The IPAM address pool by entering a mask.
 

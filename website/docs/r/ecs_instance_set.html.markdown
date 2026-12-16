@@ -95,7 +95,7 @@ The following arguments are supported:
 * `description` - (Optional, ForceNew, String) The description of the instance, This description can have a string of 2 to 256 characters, It cannot begin with `http://` or `https://`.
 * `security_group_ids` - (Required, ForceNew, Set)  A list of security group ids to associate with.
 * `image_id` - (Required, ForceNew, String) The Image to use for the instance.
-* `instance_type` - (Required, ForceNew, String) The type of instance to start.
+* `instance_type` - (Required, ForceNew, String) The type of instance to start. The value must start with `ecs.`, for example `ecs.g6.large`.
 * `security_enhancement_strategy` - (Optional, ForceNew, String) The security enhancement strategy. Valid values:
   - `Active`: Enable security enhancement strategy, it only works on system images.
   - `Deactive`: Disable security enhancement strategy, it works on all images.

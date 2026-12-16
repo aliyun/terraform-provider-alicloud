@@ -30,7 +30,11 @@ output "first_rds_character_set_names" {
 
 The following arguments are supported:
 
-* `engine` - (Required, String) Database type. Options are `MySQL`, `SQLServer`, `PostgreSQL`, `MariaDB`.
+* `engine` - (Required, String) Database type. Supported values:
+  - `MySQL`: MySQL.
+  - `SQLServer`: SQL Server.
+  - `PostgreSQL`: PostgreSQL.
+  - `MariaDB`: MariaDB.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform apply`).
 
 ## Attributes Reference

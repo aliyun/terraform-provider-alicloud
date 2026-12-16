@@ -113,6 +113,10 @@ func DataSourceInstances() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"db_instance_net_type": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"description": {
 							Type:     schema.TypeString,
 							Computed: true,
@@ -146,6 +150,22 @@ func DataSourceInstances() *schema.Resource {
 							},
 						},
 						"instance_network_type": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"instance_deploy_type": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"lock_mode": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"lock_reason": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"expire_time": {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
@@ -356,6 +376,11 @@ func dataSourceInstancesRead(d *schema.ResourceData, meta interface{}) error {
 			"engine":                object["Engine"],
 			"engine_version":        object["EngineVersion"],
 			"instance_network_type": object["InstanceNetworkType"],
+			"db_instance_net_type":  object["DBInstanceNetType"],
+			"instance_deploy_type":  object["InstanceDeployType"],
+			"lock_mode":             object["LockMode"],
+			"lock_reason":           object["LockReason"],
+			"expire_time":           object["ExpireTime"],
 			"payment_type":          convertDbInstancePaymentTypeResponse(object["PayType"]),
 			"status":                object["DBInstanceStatus"],
 			"vswitch_id":            object["VSwitchId"],

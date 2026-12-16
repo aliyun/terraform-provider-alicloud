@@ -108,21 +108,32 @@ The following arguments are supported:
 For more information about how to obtain the account group ID, see [ListAggregators](~~ 255797 ~~).
 * `config_rule_id` - (Required, ForceNew, String) The rule ID.
 For more information about how to obtain the rule ID, see [ListAggregateConfigRules].
-* `invoke_type` - (Required, String) Correction of execution mode. Value:
-  - NON_EXECUTION: Not executed.
-  - AUTO_EXECUTION: Automatically executed.
-  - MANUAL_EXECUTION: Execute manually.
-  - NOT_CONFIG: Not set.
-* `remediation_origin_params` - (Required, String) Correct the parameters of the settings.
-For more information about how to obtain the parameters of remediation settings, see the `Template definition` parameter in [ListRemediationTemplates](~~ 416781 ~~).
+* `invoke_type` - (Required, String) The execution mode of the remediation. Supported values:
+  - `NON_EXECUTION`: Not executed.
+  - `AUTO_EXECUTION`: Automatically executed.
+  - `MANUAL_EXECUTION`: Execute manually.
+  - `NOT_CONFIG`: Not set.
+* `remediation_origin_params` - (Required, String) The parameters of the remediation settings, as a JSON object. The object contains a `properties` array, and each element describes one template parameter with the following keys:
+  - `name` - (String) The name of the parameter.
+  - `type` - (String) The type of the parameter. Supported values:
+    - `String`: a string.
+    - `Json`: a JSON string.
+    - `ARRAY`: a JSON array string.
+  - `value` - (String) The value of the parameter. For `Json`, the value is a JSON string, for example `"{\"k1\":\"v1\"}"`; for `ARRAY`, a JSON array string, for example `"[\"{resourceId}\"]"`.
+  - `allowedValues` - (List) The values accepted by the parameter. An empty array means that the parameter is not restricted.
+  - `description` - (String) The description of the parameter.
+
+  For example, `{"properties":[{"name":"regionId","type":"String","value":"{regionId}","allowedValues":[],"description":"region ID"}]}`.
+
+  For more information about how to obtain the parameters of remediation settings, see the `Template definition` parameter in [ListRemediationTemplates](~~ 416781 ~~).
 * `remediation_source_type` - (Optional, ForceNew, String) The source of the template to perform the correction. Value:
   - ALIYUN (default): Official website template.
   - CUSTOM: CUSTOM template.
   - NONE: NONE.
 * `remediation_template_id` - (Required, String) The ID of the correction template.
-* `remediation_type` - (Required, ForceNew, String) Remediation type. Value:
-  - OOS: Operation and maintenance orchestration (Template correction).
-  - FC: Function Compute (custom correction).
+* `remediation_type` - (Required, ForceNew, String) Remediation type. Supported values:
+  - `OOS`: Operation and maintenance orchestration (template correction).
+  - `FC`: Function Compute (custom correction).
 
 ## Attributes Reference
 

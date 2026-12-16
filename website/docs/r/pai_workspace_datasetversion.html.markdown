@@ -81,20 +81,23 @@ The following arguments are supported:
 
 * `data_count` - (Optional, Int) Data count.
 * `data_size` - (Optional, Int) Data size.
-* `data_source_type` - (Required, ForceNew, String) The data source type. The following values are supported:
-  - OSS: Alibaba Cloud Object Storage (OSS).
-  - NAS: Alibaba cloud file storage (NAS).
+* `data_source_type` - (Required, ForceNew, String) The data source type. Supported values:
+  - `OSS`: Alibaba Cloud Object Storage (OSS).
+  - `NAS`: Alibaba Cloud File Storage (NAS).
 * `dataset_id` - (Required, ForceNew, String) The first ID of the resource
 * `description` - (Optional, String) Description of dataset version.
 * `labels` - (Optional, ForceNew, List) The tag of the resource See [`labels`](#labels) below.
-* `options` - (Optional, String) The extended field, which is of the JsonString type.
-
-  When DLC uses a dataset, you can specify the default Mount path for the dataset by configuring the mountPath field.
+* `options` - (Optional, String) The extended fields, as a JSON string. To set the default mount path used when DLC mounts the dataset version, set the `mountPath` key, for example `{"mountPath":"/mnt/data/version/"}`.
 * `property` - (Required, ForceNew, String) The properties of the dataset. The following values are supported:
   - `FILE`: FILE.
   - `DIRECTORY`: folder.
 * `source_id` - (Optional, ForceNew, String) The data source ID.
-* `source_type` - (Optional, ForceNew, String) The data source type. The default value is USER.
+* `source_type` - (Optional, ForceNew, String) The data source type. Supported values:
+  - `PAI_PUBLIC_DATASET`: PAI public dataset.
+  - `ITAG`: A dataset generated from iTAG annotation results.
+  - `USER`: A user-registered dataset.
+
+  Default value: `USER`.
 * `uri` - (Required, ForceNew, String) The Uri configuration sample is as follows:
   - The data source type is OSS:'oss:// bucket.endpoint/object'
   - The data source type is NAS:

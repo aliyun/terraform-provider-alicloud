@@ -10,6 +10,11 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/denverdino/aliyungo/common"
 	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -236,7 +241,7 @@ func resourceAliCloudEcsInstanceSet() *schema.Resource {
 				Optional: true,
 				ForceNew: true,
 			},
-			"tags": tagsSchemaWithIgnore(),
+			"tags": tags.TagsSchemaWithIgnore(),
 			"vswitch_id": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -415,7 +420,7 @@ func resourceAliCloudEcsInstanceSetCreate(d *schema.ResourceData, meta interface
 
 	amount := 1
 	if v, ok := d.GetOk("amount"); ok {
-		amountVal, err := formatInt(v)
+		amountVal, err := convert.FormatInt(v)
 		if err != nil {
 			return err
 		}
@@ -428,7 +433,7 @@ func resourceAliCloudEcsInstanceSetCreate(d *schema.ResourceData, meta interface
 	}
 
 	d.Set("instance_ids", instanceIds)
-	d.SetId(encodeToBase64String(instanceIds))
+	d.SetId(convert.EncodeToBase64String(instanceIds))
 	return resourceAliCloudEcsInstanceSetUpdate(d, meta)
 }
 
@@ -596,12 +601,12 @@ func buildEcsInstanceSetRunInstanceRequest(d *schema.ResourceData, meta interfac
 		request["NetworkInterface"] = eniMaps
 	}
 
-	request["ClientToken"] = buildClientToken(action)
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	request["ClientToken"] = helper.BuildClientToken(action)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -609,14 +614,14 @@ func buildEcsInstanceSetRunInstanceRequest(d *schema.ResourceData, meta interfac
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "resource_alicloud_ecs_instance_set", action, AlibabaCloudSdkGoERROR), nil
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "resource_alicloud_ecs_instance_set", action, errs.AlibabaCloudSdkGoERROR), nil
 	}
 
 	resp, err := jsonpath.Get("$.InstanceIdSets.InstanceIdSet", response)
 	if err != nil {
-		return WrapErrorf(err, FailedGetAttributeMsg, "resource_alicloud_ecs_instance_set", "$.InstanceIdSets.InstanceIdSet", response), nil
+		return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, "resource_alicloud_ecs_instance_set", "$.InstanceIdSets.InstanceIdSet", response), nil
 	}
 
 	instanceIds := make([]string, 0)
@@ -628,20 +633,20 @@ func buildEcsInstanceSetRunInstanceRequest(d *schema.ResourceData, meta interfac
 	var instanceHealthCheckFunc retry.StateRefreshFunc
 	//Not check OK. GetOk will take "value" in judgement!
 	if v, _ := d.GetOk("boot_check_os_with_assistant"); v != nil && v.(bool) == true {
-		instanceHealthCheckFunc = ecsService.EcsInstanceSetStateRefreshFunc(encodeToBase64String(instanceIds), []string{"Stopping"})
+		instanceHealthCheckFunc = ecsService.EcsInstanceSetStateRefreshFunc(convert.EncodeToBase64String(instanceIds), []string{"Stopping"})
 	} else {
 		//Default is false.
-		instanceHealthCheckFunc = ecsService.EcsInstanceVmSetStateRefreshFuncWithoutOsCheck(encodeToBase64String(instanceIds), []string{"Stopping"})
+		instanceHealthCheckFunc = ecsService.EcsInstanceVmSetStateRefreshFuncWithoutOsCheck(convert.EncodeToBase64String(instanceIds), []string{"Stopping"})
 	}
-	stateConf := BuildStateConf([]string{"Pending", "Starting", "Stopped"}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, instanceHealthCheckFunc)
+	stateConf := helper.BuildStateConf([]string{"Pending", "Starting", "Stopped"}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, instanceHealthCheckFunc)
 	_, waitStateErr := stateConf.WaitForState()
 
 	// Check the valid number of instances
 	validInstanceIds, checkEventErr := checkEcsInstanceSystemFailureDeleteEvent(d, meta, instanceIds)
 	if waitStateErr != nil || checkEventErr != nil {
 		d.Set("instance_ids", validInstanceIds)
-		d.SetId(encodeToBase64String(validInstanceIds))
-		return WrapErrorf(checkEventErr, IdMsg, d.Id()), nil
+		d.SetId(convert.EncodeToBase64String(validInstanceIds))
+		return errs.WrapErrorf(checkEventErr, errs.IdMsg, d.Id()), nil
 	}
 
 	return nil, instanceIds
@@ -653,17 +658,17 @@ func resourceAliCloudEcsInstanceSetRead(d *schema.ResourceData, meta interface{}
 
 	objects, err := ecsService.DescribeEcsInstanceSet(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_instance ecsService.DescribeInstance Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
 
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	amount := d.Get("amount")
-	expectedAmount, formatErr := formatInt(amount)
+	expectedAmount, formatErr := convert.FormatInt(amount)
 	if formatErr != nil {
 		return formatErr
 	}
@@ -674,7 +679,7 @@ func resourceAliCloudEcsInstanceSetRead(d *schema.ResourceData, meta interface{}
 			instanceIds = append(instanceIds, fmt.Sprint(object["InstanceId"]))
 		}
 		d.Set("instance_ids", instanceIds)
-		d.SetId(encodeToBase64String(instanceIds))
+		d.SetId(convert.EncodeToBase64String(instanceIds))
 	}
 
 	instance := objects[0]
@@ -711,7 +716,7 @@ func resourceAliCloudEcsInstanceSetRead(d *schema.ResourceData, meta interface{}
 
 	if v, ok := instance["Tags"].(map[string]interface{}); ok {
 		if tagList, ok := v["Tag"]; ok {
-			d.Set("tags", tagsToMap(tagList))
+			d.Set("tags", tags.TagsToMap(tagList))
 		}
 	}
 
@@ -719,7 +724,7 @@ func resourceAliCloudEcsInstanceSetRead(d *schema.ResourceData, meta interface{}
 	err = retry.Retry(2*time.Minute, func() *retry.RetryError {
 		disk, err = ecsService.DescribeInstanceSystemDisk(fmt.Sprint(instance["InstanceId"]), fmt.Sprint(instance["ResourceGroupId"]), "")
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -727,7 +732,7 @@ func resourceAliCloudEcsInstanceSetRead(d *schema.ResourceData, meta interface{}
 		return nil
 	})
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("system_disk_category", disk.Category)
@@ -751,7 +756,7 @@ func resourceAliCloudEcsInstanceSetUpdate(d *schema.ResourceData, meta interface
 		}
 
 		if err := ecsService.SetInstanceSetResourceTags(d, "instance", instanceIds); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
@@ -767,7 +772,7 @@ func resourceAliCloudEcsInstanceSetUpdate(d *schema.ResourceData, meta interface
 
 		objects, err := ecsService.DescribeEcsInstanceSet(d.Id())
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		if len(removed) > 0 {
@@ -803,7 +808,7 @@ func resourceAliCloudEcsInstanceSetUpdate(d *schema.ResourceData, meta interface
 			if len(removeInstanceIds) > 0 {
 				err = buildEcsInstanceSetDeleteInstancesRequest(d, meta, removeInstanceIds)
 				if err != nil {
-					return WrapError(err)
+					return errs.WrapError(err)
 				}
 
 				tmpInstanceIds := make([]string, 0)
@@ -862,7 +867,7 @@ func resourceAliCloudEcsInstanceSetUpdate(d *schema.ResourceData, meta interface
 
 		// 更新InstanceIds
 		d.Set("instance_ids", curInstanceIds)
-		d.SetId(encodeToBase64String(curInstanceIds))
+		d.SetId(convert.EncodeToBase64String(curInstanceIds))
 	}
 
 	return resourceAliCloudEcsInstanceSetRead(d, meta)
@@ -870,14 +875,14 @@ func resourceAliCloudEcsInstanceSetUpdate(d *schema.ResourceData, meta interface
 
 func resourceAliCloudEcsInstanceSetDelete(d *schema.ResourceData, meta interface{}) error {
 
-	instanceIds, err := decodeFromBase64String(d.Id())
+	instanceIds, err := convert.DecodeFromBase64String(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	err = buildEcsInstanceSetDeleteInstancesRequest(d, meta, instanceIds)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	return nil
@@ -897,11 +902,11 @@ func buildEcsInstanceSetDeleteInstancesRequest(d *schema.ResourceData, meta inte
 	request["Force"] = true
 	request["RegionId"] = client.RegionId
 	request["ClientToken"] = fmt.Sprint(strings.Trim(uuid.New().String(), "-"))[1:30]
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"IncorrectInstanceStatus", "DependencyViolation.RouteEntry", "IncorrectInstanceStatus.Initializing"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"IncorrectInstanceStatus", "DependencyViolation.RouteEntry", "IncorrectInstanceStatus.Initializing"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -909,12 +914,12 @@ func buildEcsInstanceSetDeleteInstancesRequest(d *schema.ResourceData, meta inte
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidInstanceIds.NotFound"}) {
+		if errs.IsExpectedErrors(err, []string{"InvalidInstanceIds.NotFound"}) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, "resource_alicloud_ecs_instance_set", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "resource_alicloud_ecs_instance_set", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	return nil
@@ -930,11 +935,11 @@ func modifyEcsInstanceRequest(d *schema.ResourceData, meta interface{}, instance
 	request["InstanceId"] = instanceId
 	request["InstanceName"] = instanceName
 	request["RegionId"] = client.RegionId
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -942,9 +947,9 @@ func modifyEcsInstanceRequest(d *schema.ResourceData, meta interface{}, instance
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	return nil
@@ -976,8 +981,8 @@ func checkEcsInstanceSystemFailureDeleteEvent(d *schema.ResourceData, meta inter
 
 	if len(instanceIds) != len(allInstanceIds) {
 		// Exclude instances released due to instance creation failure
-		d.SetId(encodeToBase64String(instanceIds))
-		return instanceIds, WrapErrorf(err, FailedGetAttributeMsg, "resource_alicloud_ecs_instance_set", fmt.Sprintf("[DEBUG] Due to instance creation failure,  %d instances have been released.", len(allInstanceIds)-len(instanceIds)))
+		d.SetId(convert.EncodeToBase64String(instanceIds))
+		return instanceIds, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, "resource_alicloud_ecs_instance_set", fmt.Sprintf("[DEBUG] Due to instance creation failure,  %d instances have been released.", len(allInstanceIds)-len(instanceIds)))
 	}
 
 	return instanceIds, nil

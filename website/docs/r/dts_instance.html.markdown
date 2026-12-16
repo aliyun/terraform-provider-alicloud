@@ -84,6 +84,7 @@ The following arguments are supported:
   - `DB2`: self-built DB2 LUW.
   - `as400`:AS/400.
   - `Tablestore`: Tablestore.
+  - `SelectDB`: ApsaraDB for SelectDB (cloud database SelectDB), only supported as the destination database engine.
 
   -> **NOTE:** The default value is `MySQL`. For more information about the supported source and destination databases, see [Database, Synchronization Initialization Type, and Synchronization Topology](https://www.alibabacloud.com/help/en/data-transmission-service/latest/overview-of-data-synchronization-scenarios-1) and [Supported Database and Migration Type](https://www.alibabacloud.com/help/en/data-transmission-service/latest/overview-of-data-migration-scenarios). This parameter or `job_id` must be passed in.
 * `du` - (Optional, Int) Assign a specified number of DU resources to DTS tasks in the DTS exclusive cluster. Valid values: `1` to `100`.

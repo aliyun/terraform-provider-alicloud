@@ -6,7 +6,9 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 func TestAccAliCloudNASMountTargetDataSource(t *testing.T) {
@@ -121,6 +123,91 @@ func TestAccAliCloudNASMountTargetDataSource(t *testing.T) {
 	mountTargetCheckInfo.DataSourceTestCheck(t, rand, fileSystemIdConf, accessGroupNameConf, typeConf, netWorkTypeConf, mountTargetDomainConf, vpcIdConf, vswitchIdConf, idsConf, statusConf, allConf)
 }
 
+func TestAccAliCloudNASMountTargetDataSource_dualStack(t *testing.T) {
+	rand := tfacctest.RandIntRange(100000, 999999)
+	resourceId := "data.alicloud_nas_mount_targets.default"
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCheckAlicloudMountTargetDataSourceDualStackConfig(rand),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "targets.#", "1"),
+					resource.TestCheckResourceAttr(resourceId, "targets.0.ip_version", "DualStack"),
+					resource.TestCheckResourceAttrSet(resourceId, "targets.0.dual_stack_mount_target_domain"),
+					resource.TestCheckResourceAttrSet(resourceId, "targets.0.mount_target_domain"),
+					resource.TestCheckResourceAttr(resourceId, "targets.0.status", "Active"),
+					resource.TestCheckResourceAttr(resourceId, "ids.#", "1"),
+					resource.TestCheckResourceAttrSet(resourceId, "ids.0"),
+				),
+			},
+		},
+	})
+}
+
+func testAccCheckAlicloudMountTargetDataSourceDualStackConfig(rand int) string {
+	return fmt.Sprintf(`
+variable "name" {
+	default = "tf-testAccNasMountTargetDS-%d"
+}
+data "alicloud_nas_zones" "default" {
+  file_system_type = "extreme"
+}
+locals {
+  count_size = length(data.alicloud_nas_zones.default.zones)
+  zone_id    = data.alicloud_nas_zones.default.zones[local.count_size - 1].zone_id
+}
+resource "alicloud_vpc" "default" {
+  cidr_block  = "192.168.0.0/16"
+  vpc_name    = var.name
+  enable_ipv6 = true
+}
+resource "alicloud_nas_file_system" "default" {
+  description      = "tf-testAccNasMountTargetDS"
+  storage_type     = "advance"
+  zone_id          = local.zone_id
+  encrypt_type     = 0
+  capacity         = 100
+  protocol_type    = "NFS"
+  file_system_type = "extreme"
+}
+resource "alicloud_security_group" "default" {
+  security_group_name = var.name
+  vpc_id              = alicloud_vpc.default.id
+}
+resource "alicloud_nas_access_group" "default" {
+  access_group_type = "Vpc"
+  description       = "tf-testAccNasMountTargetDS"
+  access_group_name = var.name
+  file_system_type  = "extreme"
+}
+resource "alicloud_vswitch" "default" {
+  ipv6_cidr_block_mask = 38
+  vpc_id               = alicloud_vpc.default.id
+  zone_id              = local.zone_id
+  cidr_block           = "192.168.0.0/24"
+  vswitch_name         = var.name
+  enable_ipv6          = true
+}
+resource "alicloud_nas_mount_target" "default" {
+  file_system_id    = alicloud_nas_file_system.default.id
+  access_group_name = alicloud_nas_access_group.default.access_group_name
+  vpc_id            = alicloud_vpc.default.id
+  vswitch_id        = alicloud_vswitch.default.id
+  security_group_id = alicloud_security_group.default.id
+  network_type      = "Vpc"
+  dual_stack        = true
+}
+data "alicloud_nas_mount_targets" "default" {
+	file_system_id = alicloud_nas_file_system.default.id
+	depends_on     = [alicloud_nas_mount_target.default]
+}`, rand)
+}
+
 func testAccCheckAlicloudMountTargetDataSourceConfig(rand int, attrMap map[string]string) string {
 	var pairs []string
 	for k, v := range attrMap {
@@ -152,28 +239,35 @@ resource "alicloud_nas_access_group" "default" {
 			access_group_type = "Vpc"
 			description = "tf-testAccNasConfig"
 }
+resource "alicloud_security_group" "default" {
+			security_group_name = "tf-testAccNasConfigSG-%d"
+			vpc_id = "${data.alicloud_vpcs.default.vpcs.0.id}"
+}
 resource "alicloud_nas_mount_target" "default" {
 			file_system_id = "${alicloud_nas_file_system.default.id}"
 			access_group_name = "${alicloud_nas_access_group.default.access_group_name}"
 			vswitch_id = "${data.alicloud_vpcs.default.vpcs.0.vswitch_ids.0}"
+			security_group_id = "${alicloud_security_group.default.id}"
 }
 data "alicloud_nas_mount_targets" "default" {
 		%s
-}`, rand, strings.Join(pairs, "\n  "))
+}`, rand, rand, strings.Join(pairs, "\n  "))
 	return config
 }
 
 var existMountTargetMapCheck = func(rand int) map[string]string {
 	return map[string]string{
-		"targets.0.type":                "Vpc",
-		"targets.0.network_type":        "Vpc",
-		"targets.0.status":              "Active",
-		"targets.0.vpc_id":              acctest.CHECKSET,
-		"targets.0.mount_target_domain": acctest.CHECKSET,
-		"targets.0.vswitch_id":          acctest.CHECKSET,
-		"targets.0.access_group_name":   fmt.Sprintf("tf-testAccNasConfig-%d", rand),
-		"ids.#":                         "1",
-		"ids.0":                         acctest.CHECKSET,
+		"targets.0.type":                           "Vpc",
+		"targets.0.network_type":                   "Vpc",
+		"targets.0.status":                         "Active",
+		"targets.0.vpc_id":                         acctest.CHECKSET,
+		"targets.0.mount_target_domain":            acctest.CHECKSET,
+		"targets.0.vswitch_id":                     acctest.CHECKSET,
+		"targets.0.access_group_name":              fmt.Sprintf("tf-testAccNasConfig-%d", rand),
+		"targets.0.ip_version":                     "IPv4",
+		"targets.0.dual_stack_mount_target_domain": "",
+		"ids.#": "1",
+		"ids.0": acctest.CHECKSET,
 	}
 }
 

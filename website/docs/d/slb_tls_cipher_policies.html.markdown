@@ -38,7 +38,7 @@ output "slb_tls_cipher_policy_id_2" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of Tls Cipher Policy IDs.
-* `include_listener` - (Optional, Bool) The include listener.
+* `include_listener` - (Optional, Bool) Whether to return the listeners associated with the TLS cipher policies. Valid values: `true`, `false`.
 * `tls_cipher_policy_name` - (Optional, String) TLS policy name. Length is from 2 to 128, or in both the English and Chinese characters must be with an uppercase/lowercase letter or a Chinese character and the beginning, may contain numbers, in dot `.`, underscore `_` or dash `-`.
 * `name_regex` - (Optional, String) A regex string to filter results by Tls Cipher Policy name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

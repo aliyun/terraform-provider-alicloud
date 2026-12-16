@@ -10,6 +10,10 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -114,7 +118,7 @@ func dataSourceImages() *schema.Resource {
 				Optional:     true,
 				ValidateFunc: validation.StringInSlice([]string{"CreateEcs", "CreateOS"}, false),
 			},
-			"tags": tagsSchema(),
+			"tags": tftags.TagsSchema(),
 			// Computed values.
 			"images": {
 				Type:     schema.TypeList,
@@ -232,7 +236,7 @@ func dataSourceImages() *schema.Resource {
 							Computed: true,
 						},
 
-						"tags": tagsSchema(),
+						"tags": tftags.TagsSchema(),
 					},
 				},
 			},
@@ -250,7 +254,7 @@ func dataSourceImagesRead(d *schema.ResourceData, meta interface{}) error {
 
 	request := ecs.CreateDescribeImagesRequest()
 	request.PageNumber = requests.NewInteger(1)
-	request.PageSize = requests.NewInteger(PageSizeXLarge)
+	request.PageSize = requests.NewInteger(helper.PageSizeXLarge)
 
 	if ownersOk {
 		request.ImageOwnerAlias = owners.(string)
@@ -330,22 +334,22 @@ func dataSourceImagesRead(d *schema.ResourceData, meta interface{}) error {
 	var allImages []ecs.Image
 	var response *ecs.DescribeImagesResponse
 	for {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err := retry.Retry(5*time.Minute, func() *retry.RetryError {
 			raw, err := client.EcsSdkRpc(request, ecs.CreateDescribeImagesResponse())
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+			logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 			response, _ = raw.(*ecs.DescribeImagesResponse)
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_images", request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_images", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
 		if response == nil || len(response.Images.Image) < 1 {
 			break
@@ -353,13 +357,13 @@ func dataSourceImagesRead(d *schema.ResourceData, meta interface{}) error {
 
 		allImages = append(allImages, response.Images.Image...)
 
-		if len(response.Images.Image) < PageSizeLarge {
+		if len(response.Images.Image) < helper.PageSizeLarge {
 			break
 		}
 
-		page, err := getNextpageNumber(request.PageNumber)
+		page, err := helper.GetNextpageNumber(request.PageNumber)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		request.PageNumber = page
 	}
@@ -368,7 +372,7 @@ func dataSourceImagesRead(d *schema.ResourceData, meta interface{}) error {
 	if nameRegexOk {
 		r, err := regexp.Compile(nameRegex.(string))
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		for _, image := range allImages {
 			// Check for a very rare case where the response would include no
@@ -436,17 +440,17 @@ func imagesDescriptionAttributes(d *schema.ResourceData, images []ecs.Image, met
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("images", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if err := d.Set("ids", ids); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	// create a json file in current directory and write data source to it.
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 	return nil
 }
@@ -495,7 +499,7 @@ func imageTagsMappings(d *schema.ResourceData, imageId string, meta interface{})
 	client := meta.(*connectivity.AliyunClient)
 	ecsService := Service{client}
 
-	tags, err := ecsService.DescribeTags(imageId, TagResourceImage)
+	tags, err := ecsService.DescribeTags(imageId, tftags.TagResourceImage)
 
 	if err != nil {
 		return nil

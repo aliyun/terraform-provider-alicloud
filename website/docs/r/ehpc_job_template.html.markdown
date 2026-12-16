@@ -47,7 +47,7 @@ The following arguments are supported:
 * `mem` - (Optional, String) A Single Compute Node Maximum Memory.
 * `node` - (Optional, Int) Submit a Task Is Required for Computing the Number of Data Nodes to Be. Possible Values: 1~5000 .
 * `package_path` - (Optional, String) Job Commands the Directory.
-* `priority` - (Optional, Int) The Job Priority.
+* `priority` - (Optional, Int) The job priority. Valid values: `0` to `9`. A larger value indicates a higher priority. Default value: `0`.
 * `queue` - (Optional, String) The Job Queue.
 * `re_runable` - (Optional, Computed, Bool) If the Job Is Support for the Re-Run.
 * `runas_user` - (Optional, String) The name of the user who performed the job.
@@ -55,7 +55,7 @@ The following arguments are supported:
 * `stdout_redirect_path` - (Optional, String) Standard Output Path and.
 * `task` - (Optional, Int) A Single Compute Node Required Number of Tasks. Possible Values: 1~20000 .
 * `thread` - (Optional, Int) A Single Task and the Number of Required Threads.
-* `variables` - (Optional, String) The Job of the Environment Variable.
+* `variables` - (Optional, String) The environment variables of the job, in JSON array format. The variables can be accessed in the job execution file. Each element is an object with the keys `Name` and `Value`. For example, `[{"Name":"ENV_NAME","Value":"ENV_VALUE"}]`.
 
 ## Attributes Reference
 

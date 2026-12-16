@@ -106,5 +106,3 @@ resource "alicloud_cr_chart_namespace" "default" {
 
 `, name)
 }
-
-// lintignore: R001

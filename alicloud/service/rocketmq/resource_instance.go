@@ -253,6 +253,7 @@ func ResourceInstance() *schema.Resource {
 						"auto_scaling": {
 							Type:     schema.TypeBool,
 							Optional: true,
+							Computed: true,
 						},
 						"trace_on": {
 							Type:     schema.TypeBool,

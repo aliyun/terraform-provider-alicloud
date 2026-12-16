@@ -152,7 +152,11 @@ The following arguments are supported:
 * `login_password` - (Optional, Sensitive, String, Available since v1.265.0) Login Password
 * `machine_type` - (Optional, ForceNew, Computed, String, Available since v1.261.0) Model
 * `node_group_id` - (Optional, Computed, String, Available since v1.265.0) node group id
-* `node_type` - (Optional, Computed, String, Available since v1.265.0) node type
+* `node_type` - (Optional, Computed, String, Available since v1.265.0) The node type. Supported values:
+  - `zeroLeni-ebs`: EBS node specification `zeroLeni-ebs`.
+  - `ebs-enhanced`: Enhanced EBS node specification.
+  - `cpfs-enhanced`: Enhanced CPFS node specification.
+  - `zeroLeni-cpfs`: CPFS node specification `zeroLeni-cpfs`.
 * `payment_ratio` - (Optional, String) Down payment ratio
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
@@ -167,10 +171,9 @@ The default is Subscription.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `renew_period` - (Optional, Int) Automatic renewal period, in months.
+* `renew_period` - (Optional, Int) Automatic renewal period, in months. Valid values: `1`, `2`, `3`, `6`, `12`.
 
   -> **NOTE:**  When setting `RenewalStatus` to `AutoRenewal`, it must be set.
-
 * `renewal_status` - (Optional, String) Automatic renewal status, value:
   - `AutoRenewal`: automatic renewal.
   - `ManualRenewal`: manual renewal.
@@ -188,7 +191,7 @@ The default ManualRenewal.
 
 * `status` - (Optional, Computed, String) The status of the resource. Valid values: `Unused`, `Using`.
 * `tags` - (Optional, Map) The tag of the resource
-* `user_data` - (Optional, Computed, String, Available since v1.265.0) Custom Data
+* `user_data` - (Optional, Computed, String, Available since v1.265.0) The custom executable shell script of the node. It must be Base64-encoded, and the original data cannot exceed 16 KB. For example, `ZWNobyBoZWxsbyBlY3Mh` is the Base64 encoding of `echo hello ecs!`.
 * `vswitch_id` - (Optional, Computed, String, Available since v1.265.0) Switch ID
 * `vpc_id` - (Optional, Computed, String, Available since v1.265.0) VPC ID
 * `zone` - (Optional, ForceNew, String) Availability Zone

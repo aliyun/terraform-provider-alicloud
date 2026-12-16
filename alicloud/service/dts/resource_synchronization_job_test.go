@@ -44,8 +44,13 @@ func TestAccAliCloudDTSSynchronizationJob_basic0(t *testing.T) {
 	expectedSynchronizationConfigValue := `[{"module":"03","name":"sink.batch.size.minimum","value":"64"},{"module":"03","name":"sink.task.number","value":"4"}]`
 
 	attrs := map[string]interface{}{
-		"dts_instance_id":                    "${alicloud_dts_synchronization_instance.default.id}",
-		"dts_job_name":                       "tf-testAccCase",
+		"dts_instance_id":   "${alicloud_dts_synchronization_instance.default.id}",
+		"dts_job_name":      "tf-testAccCase",
+		"resource_group_id": "${alicloud_resource_manager_resource_group.default.0.id}",
+		"tags": map[string]string{
+			"Created": "TF",
+			"For":     "acceptance test",
+		},
 		"source_endpoint_instance_type":      "RDS",
 		"source_endpoint_instance_id":        "${alicloud_db_instance.source.id}",
 		"source_endpoint_engine_name":        "MySQL",
@@ -82,6 +87,10 @@ func TestAccAliCloudDTSSynchronizationJob_basic0(t *testing.T) {
 					Config: AliCloudDTSSynchronizationJobBasicDependence0(name) + dtsSynchronizationJobConfig(name, attrs),
 					Check: resource.ComposeTestCheckFunc(
 						resource.TestCheckResourceAttr(dtsSynchronizationJobResourceId, "dts_job_name", "tf-testAccCase"),
+						resource.TestCheckResourceAttrPair(dtsSynchronizationJobResourceId, "resource_group_id", "alicloud_resource_manager_resource_group.default.0", "id"),
+						resource.TestCheckResourceAttr(dtsSynchronizationJobResourceId, "tags.%", "2"),
+						resource.TestCheckResourceAttr(dtsSynchronizationJobResourceId, "tags.Created", "TF"),
+						resource.TestCheckResourceAttr(dtsSynchronizationJobResourceId, "tags.For", "acceptance test"),
 						resource.TestCheckResourceAttr(dtsSynchronizationJobResourceId, "source_endpoint_instance_type", "RDS"),
 						resource.TestCheckResourceAttr(dtsSynchronizationJobResourceId, "source_endpoint_engine_name", "MySQL"),
 						// source_endpoint_region is interpolated from a data source; pin it via a Pair
@@ -118,6 +127,36 @@ func TestAccAliCloudDTSSynchronizationJob_basic0(t *testing.T) {
 					resource.TestCheckResourceAttr(dtsSynchronizationJobResourceId, "source_endpoint_engine_name", "MySQL"),
 					resource.TestCheckResourceAttr(dtsSynchronizationJobResourceId, "destination_endpoint_engine_name", "MySQL"),
 					resource.TestCheckResourceAttrSet(dtsSynchronizationJobResourceId, "status"),
+				),
+			})
+			attrs["resource_group_id"] = "${alicloud_resource_manager_resource_group.default.1.id}"
+			attrs["tags"] = map[string]string{"Created": "TF-update", "For": "test"}
+			steps = append(steps, resource.TestStep{
+				Config: AliCloudDTSSynchronizationJobBasicDependence0(name) + dtsSynchronizationJobConfig(name, attrs),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrPair(dtsSynchronizationJobResourceId, "resource_group_id", "alicloud_resource_manager_resource_group.default.1", "id"),
+					resource.TestCheckResourceAttr(dtsSynchronizationJobResourceId, "tags.%", "2"),
+					resource.TestCheckResourceAttr(dtsSynchronizationJobResourceId, "tags.Created", "TF-update"),
+					resource.TestCheckResourceAttr(dtsSynchronizationJobResourceId, "tags.For", "test"),
+					resource.TestCheckResourceAttrSet(dtsSynchronizationJobResourceId, "status"),
+				),
+			})
+			steps = append(steps, resource.TestStep{
+				ResourceName:            dtsSynchronizationJobResourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"status", "delay_notice", "error_phone", "delay_rule_time", "error_notice", "delay_phone", "reserve", "destination_endpoint_password", "source_endpoint_password", "instance_class"},
+			})
+			// tags is Optional+Computed: omitting it keeps the instance tags reported by the
+			// service, so clearing the tags must be expressed as an explicit empty map.
+			// resource_group_id is computed after creation and has no clear-to-default
+			// transition, so only the tags are cleared here.
+			attrs["tags"] = map[string]string{}
+			steps = append(steps, resource.TestStep{
+				Config: AliCloudDTSSynchronizationJobBasicDependence0(name) + dtsSynchronizationJobConfig(name, attrs),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(dtsSynchronizationJobResourceId, "tags.%", "0"),
+					resource.TestCheckResourceAttrPair(dtsSynchronizationJobResourceId, "resource_group_id", "alicloud_resource_manager_resource_group.default.1", "id"),
 				),
 			})
 			steps = append(steps, resource.TestStep{
@@ -726,6 +765,11 @@ func AliCloudDTSSynchronizationJobSslDependence(name string) string {
 }
 
 func AliCloudDTSSynchronizationJobBasicDependence0(name string) string {
+	// CreateResourceGroup caps the identifier at 50 characters and var.name alone
+	// runs 46+ characters in these tests, so the resource groups below take a short
+	// prefix plus the unique random tail of name (always the trailing 5 digits).
+	rgName := "tf-dts-rg" + name[len(name)-5:]
+
 	return fmt.Sprintf(`
 	variable "name" {
  		default = "%s"
@@ -736,6 +780,12 @@ func AliCloudDTSSynchronizationJobBasicDependence0(name string) string {
 	// before the job under test is ever reached.
 	data "alicloud_regions" "default" {
  		current = true
+	}
+
+	resource "alicloud_resource_manager_resource_group" "default" {
+		count               = 2
+		resource_group_name = "%s${count.index + 1}"
+		display_name        = "%s${count.index + 1}"
 	}
 
 	data "alicloud_db_zones" "default" {
@@ -818,7 +868,7 @@ func AliCloudDTSSynchronizationJobBasicDependence0(name string) string {
  		instance_class                   = "4xlarge"
  		sync_architecture                = "oneway"
 	}
-`, name)
+`, name, rgName, rgName)
 }
 
 func AliCloudDTSSynchronizationJobBasicDependence1(name string) string {
@@ -835,22 +885,26 @@ func AliCloudDTSSynchronizationJobBasicDependence1(name string) string {
 
 	data "alicloud_polardb_zones" "default" {}
 
-	// PolarDB sales zones in the configured region do not always overlap with the
-	// first zone returned by alicloud_db_zones; pick a zone that actually sells
-	// PolarDB so CreateDBCluster does not fail with InvalidZoneID.NotFound. RDS
-	// MySQL HA is available in the same zone, so the db_instance_classes lookup
-	// and the RDS target keep working.
-	locals {
- 		zone_id = data.alicloud_polardb_zones.default.ids[length(data.alicloud_polardb_zones.default.ids)-1]
-	}
-
 	data "alicloud_vpcs" "default" {
  		name_regex =  "^default-NODELETING$"
 	}
 
+	// Every vswitch of the shared default VPC is listed instead of only the ones
+	// of a pre-picked zone: the last PolarDB sales zone of the sorted list does
+	// not always carry a vswitch of that VPC, which left the zone-filtered lookup
+	// empty and failed the plan with an invalid index. The zone below is the
+	// intersection of PolarDB sales zones and the VPC's vswitch zones, so the
+	// cluster, the RDS target and the class lookups all stay on a zone that has
+	// both PolarDB stock and network coverage.
 	data "alicloud_vswitches" "default" {
- 		vpc_id  = data.alicloud_vpcs.default.ids.0
- 		zone_id = local.zone_id
+ 		vpc_id = data.alicloud_vpcs.default.ids.0
+	}
+
+	locals {
+ 		vswitch_zone_ids = [for v in data.alicloud_vswitches.default.vswitches : v.zone_id]
+ 		sellable_zones   = [for z in data.alicloud_polardb_zones.default.ids : z if contains(local.vswitch_zone_ids, z)]
+ 		zone_id          = local.sellable_zones[length(local.sellable_zones)-1]
+ 		vswitch_id       = [for v in data.alicloud_vswitches.default.vswitches : v.id if v.zone_id == local.zone_id][0]
 	}
 
 	data "alicloud_db_instance_classes" "default" {
@@ -876,7 +930,7 @@ func AliCloudDTSSynchronizationJobBasicDependence1(name string) string {
  		pay_type      = "PostPaid"
  		//db_node_class = data.alicloud_polardb_node_classes.default.classes.0.supported_engines.0.available_resources.0.db_node_class
  		db_node_class = "polar.mysql.x4.medium.c"
- 		vswitch_id    = data.alicloud_vswitches.default.ids.0
+ 		vswitch_id    = local.vswitch_id
  		description   = "polardb_cluster_description"
 		encrypt_new_tables = "OFF"
 		// PolarDB Binlog is off by default, and DTS fails precheck for a PolarDB
@@ -910,7 +964,7 @@ func AliCloudDTSSynchronizationJobBasicDependence1(name string) string {
  		engine_version   = "8.0"
  		instance_type    = data.alicloud_db_instance_classes.default.instance_classes.0.instance_class
  		instance_storage = data.alicloud_db_instance_classes.default.instance_classes.0.storage_range.0.min
- 		vswitch_id       = data.alicloud_vswitches.default.ids.0
+ 		vswitch_id       = local.vswitch_id
  		instance_name    = "rds-mysql-target"
 	}
 

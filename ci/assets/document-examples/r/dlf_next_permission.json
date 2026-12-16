@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "basic",
+      "blocks": [1],
+      "originalSha256": "a72f70b74414a7b48d972a5046b050ad5e88a7db1081cf22a9d3e8780ce2acb3",
+      "ready": true,
+      "assertions": [
+        {"id": "lifecycle", "check": "lifecycle"},
+        {"id": "import", "check": "import"},
+        {"id": "cleanup", "check": "cleanup"}
+      ]
+    },
+    {
+      "id": "table-level",
+      "blocks": [2],
+      "originalSha256": "856e8dbb5d8545ccdc4f83fc2ee3c31c6085bbb3f62e0674b79eaddc6364986c",
+      "documentationOnly": "Grants a row-filtered table permission on a pre-existing analytics.events table that Terraform cannot create."
+    },
+    {
+      "id": "column-masking",
+      "blocks": [3],
+      "originalSha256": "7b888b4df4be9e3df1370846f19e39dcce003b7da965838444ab2f6d018a2447",
+      "documentationOnly": "Grants column masking on a pre-existing analytics.events table that Terraform cannot create."
+    }
+  ]
+}

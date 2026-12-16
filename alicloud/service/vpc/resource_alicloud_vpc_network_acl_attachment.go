@@ -7,6 +7,10 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -38,7 +42,7 @@ func ResourceAliCloudVpcNetworkAclAttachment() *schema.Resource {
 				Type:         schema.TypeString,
 				Required:     true,
 				ForceNew:     true,
-				ValidateFunc: StringInSlice([]string{"VSwitch"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"VSwitch"}, false),
 			},
 			"status": {
 				Type:     schema.TypeString,
@@ -67,14 +71,14 @@ func resourceAliCloudVpcNetworkAclAttachmentCreate(d *schema.ResourceData, meta 
 	request["Resource"] = resourceMaps
 
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 
 		if err != nil {
-			if IsExpectedErrors(err, []string{"LastTokenProcessing", "NetworkStatus.Modifying", "OperationConflict", "SystemBusy", "ResourceStatus.Error", "ServiceUnavailable", "OperationDenied.NetworkAclAttachmentInMiddleStatus", "IncorrectStatus"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"LastTokenProcessing", "NetworkStatus.Modifying", "OperationConflict", "SystemBusy", "ResourceStatus.Error", "ServiceUnavailable", "OperationDenied.NetworkAclAttachmentInMiddleStatus", "IncorrectStatus"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -82,18 +86,18 @@ func resourceAliCloudVpcNetworkAclAttachmentCreate(d *schema.ResourceData, meta 
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_vpc_network_acl_attachment", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_vpc_network_acl_attachment", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprintf("%v:%v", request["NetworkAclId"], resourceMap["ResourceId"]))
 
 	vpcServiceV2 := VpcServiceV2{client}
-	stateConf := BuildStateConf([]string{}, []string{"BINDED"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, vpcServiceV2.VpcNetworkAclAttachmentStateRefreshFunc(d.Id(), "Status", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"BINDED"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, vpcServiceV2.VpcNetworkAclAttachmentStateRefreshFunc(d.Id(), "Status", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceAliCloudVpcNetworkAclAttachmentRead(d, meta)
@@ -105,21 +109,21 @@ func resourceAliCloudVpcNetworkAclAttachmentRead(d *schema.ResourceData, meta in
 
 	objectRaw, err := vpcServiceV2.DescribeVpcNetworkAclAttachment(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_vpc_network_acl_attachment DescribeVpcNetworkAclAttachment Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("resource_type", objectRaw["ResourceType"])
 	d.Set("status", objectRaw["Status"])
 	d.Set("resource_id", objectRaw["ResourceId"])
 
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("network_acl_id", parts[0])
@@ -147,13 +151,13 @@ func resourceAliCloudVpcNetworkAclAttachmentDelete(d *schema.ResourceData, meta 
 
 	request["RegionId"] = client.RegionId
 
-	request["ClientToken"] = buildClientToken(action)
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	request["ClientToken"] = helper.BuildClientToken(action)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 
 		if err != nil {
-			if IsExpectedErrors(err, []string{"LastTokenProcessing", "NetworkStatus.Modifying", "OperationConflict", "SystemBusy", "ResourceStatus.Error", "OperationDenied.NetworkAclAttachmentInMiddleStatus", "IncorrectStatus"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"LastTokenProcessing", "NetworkStatus.Modifying", "OperationConflict", "SystemBusy", "ResourceStatus.Error", "OperationDenied.NetworkAclAttachmentInMiddleStatus", "IncorrectStatus"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -161,19 +165,19 @@ func resourceAliCloudVpcNetworkAclAttachmentDelete(d *schema.ResourceData, meta 
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	vpcServiceV2 := VpcServiceV2{client}
-	stateConf := BuildStateConf([]string{}, []string{""}, d.Timeout(schema.TimeoutDelete), 5*time.Second, vpcServiceV2.VpcNetworkAclAttachmentStateRefreshFunc(d.Id(), "Status", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{""}, d.Timeout(schema.TimeoutDelete), 5*time.Second, vpcServiceV2.VpcNetworkAclAttachmentStateRefreshFunc(d.Id(), "Status", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return nil

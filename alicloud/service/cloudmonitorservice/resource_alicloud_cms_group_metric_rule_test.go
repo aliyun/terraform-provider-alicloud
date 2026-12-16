@@ -809,7 +809,6 @@ func TestUnitAliCloudCmsGroupMetricRuleIntervalUpdate(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitAliCloudCmsGroupMetricRule(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_cms_group_metric_rule"].Schema).Data(nil, nil)

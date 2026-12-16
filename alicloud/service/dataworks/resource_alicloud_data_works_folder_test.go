@@ -88,7 +88,6 @@ variable "name" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudDataWorksFolder(t *testing.T) {
 	resourceFolder := dataworks.ResourceFolder()
 	dInit, _ := schema.InternalMap(resourceFolder.Schema).Data(nil, nil)

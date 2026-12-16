@@ -109,7 +109,16 @@ The following arguments are supported:
 * `environment_info` - (Optional) The environment information of the route. See [`environment_info`](#environment_info) below.
 * `http_api_id` - (Required, String) The ID of the HTTP API to which the route belongs.
 * `route_name` - (Optional, String) The name of the route.
-* `status` - (Optional, String) The deployment status of the route.
+* `status` - (Optional, String) The deployment status of the route. Supported values:
+  - `Deploying`: Deploying.
+  - `DeployedWithChanges`: Deployed with changes.
+  - `Undeploying`: Undeploying.
+  - `NotDeployed`: Not deployed.
+  - `Deployed`: Deployed.
+  - `UndeployFailed`: Undeploy failed.
+  - `DeployFailed`: Deploy failed.
+
+  -> **NOTE:** When `status` is used as a filter, it is sent as the `deployStatuses` query parameter; the filter may accept only a subset of the status values returned in the response.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ---

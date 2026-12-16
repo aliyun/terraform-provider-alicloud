@@ -303,7 +303,6 @@ data "alicloud_resource_manager_resource_groups" "default" {}
 `, name, os.Getenv("KUBE_CONFIG"))
 }
 
-// lintignore: R001
 func TestUnitAlicloudEciVirtualNode(t *testing.T) {
 	resourceSchema := eci.ResourceEciVirtualNode()
 	acctest.CheckoutSupportedRegions(t, true, connectivity.EAISSystemSupportRegions)

@@ -122,8 +122,15 @@ func TestAccAliCloudMongoDBShardingInstance_basic0(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMongoDBShardingInstanceBasicDependence1)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
+			// The region is pinned by the PreCheckWithRegions call at the top
+			// of the test function; the fixture zones come from the shared
+			// mongodbTestZone* helpers, which must stay in mongodbTestRegion
+			// (guarded by TestUnitMongoDBTestZoneRegionConsistency). Do not
+			// add another region pin here: a second pin would switch the
+			// provider region while the fixtures keep using zones from
+			// mongodbTestRegion, which breaks CreateVSwitch with
+			// ResourceNotAvailable.
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      nil,
@@ -337,6 +344,17 @@ func TestAccAliCloudMongoDBShardingInstance_basic0(t *testing.T) {
 				),
 			},
 			{
+				// Growing shard_list past the created members issues
+				// CreateNode, which the service rejects for classic
+				// local_ssd shards in mongodbTestRegion with
+				// Resource.NotAvailable (RequestId
+				// 01A23958-67BB-5D84-A748-AE446F935C9A; reproduced by
+				// CreateNode dry runs on local_ssd instances, while the
+				// same dry run on a cloud instance succeeds), so the
+				// shard add coverage lives on the cloud fixture in
+				// basic1. This step keeps the classic shard_list update
+				// path covered with a storage upgrade, which
+				// ModifyNodeSpec accepts.
 				Config: testAccConfig(map[string]interface{}{
 					"shard_list": []map[string]interface{}{
 						{
@@ -345,19 +363,14 @@ func TestAccAliCloudMongoDBShardingInstance_basic0(t *testing.T) {
 						},
 						{
 							"node_class":        "dds.shard.standard",
-							"node_storage":      "20",
+							"node_storage":      "30",
 							"readonly_replicas": "1",
-						},
-						{
-							"node_class":        "dds.shard.standard",
-							"node_storage":      "20",
-							"readonly_replicas": "2",
 						},
 					},
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"shard_list.#": "3",
+						"shard_list.#": "2",
 					}),
 				),
 			},
@@ -513,8 +526,15 @@ func TestAccAliCloudMongoDBShardingInstance_basic0_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMongoDBShardingInstanceBasicDependence1)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
+			// The region is pinned by the PreCheckWithRegions call at the top
+			// of the test function; the fixture zones come from the shared
+			// mongodbTestZone* helpers, which must stay in mongodbTestRegion
+			// (guarded by TestUnitMongoDBTestZoneRegionConsistency). Do not
+			// add another region pin here: a second pin would switch the
+			// provider region while the fixtures keep using zones from
+			// mongodbTestRegion, which breaks CreateVSwitch with
+			// ResourceNotAvailable.
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -624,8 +644,15 @@ func TestAccAliCloudMongoDBShardingInstance_basic1(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMongoDBShardingInstanceBasicDependence1)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
+			// The region is pinned by the PreCheckWithRegions call at the top
+			// of the test function; the fixture zones come from the shared
+			// mongodbTestZone* helpers, which must stay in mongodbTestRegion
+			// (guarded by TestUnitMongoDBTestZoneRegionConsistency). Do not
+			// add another region pin here: a second pin would switch the
+			// provider region while the fixtures keep using zones from
+			// mongodbTestRegion, which breaks CreateVSwitch with
+			// ResourceNotAvailable.
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1018,6 +1045,43 @@ func TestAccAliCloudMongoDBShardingInstance_basic1(t *testing.T) {
 				),
 			},
 			{
+				// Grow shard_list from two to three members: the first
+				// two entries are identical to the previous step, so
+				// the provider only issues CreateNode for the new tail
+				// member (service_alicloud_mongodb.go pairs state and
+				// diff members by index) and no readonly_replicas
+				// update is mixed in. The classic local_ssd fixture in
+				// basic0 cannot cover CreateNode for shards because
+				// the service rejects it in mongodbTestRegion with
+				// Resource.NotAvailable, while a CreateNode dry run
+				// with the same class and readonly_replicas shape
+				// succeeds on a cloud instance.
+				Config: testAccConfig(map[string]interface{}{
+					"shard_list": []map[string]interface{}{
+						{
+							"node_class":        "mdb.shard.8x.xlarge.d",
+							"node_storage":      "100",
+							"readonly_replicas": "2",
+						},
+						{
+							"node_class":        "mdb.shard.8x.xlarge.d",
+							"node_storage":      "100",
+							"readonly_replicas": "2",
+						},
+						{
+							"node_class":        "mdb.shard.8x.xlarge.d",
+							"node_storage":      "100",
+							"readonly_replicas": "2",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"shard_list.#": "3",
+					}),
+				),
+			},
+			{
 				// auto-renewal, KMS-encrypted passwords, order changes and
 				// the clone source (src_db_instance_id/restore_time/
 				// role_arn) need a dedicated KMS/RDS setup that this suite
@@ -1030,7 +1094,10 @@ func TestAccAliCloudMongoDBShardingInstance_basic1(t *testing.T) {
 					"encryptor_name":         "aes-256-cbc",
 					"instance_charge_type":   "PrePaid",
 					"kms_encrypted_password": "kms-tfacc-placeholder",
-					"kms_encryption_context": map[string]string{"for": "tfacc"},
+					// The map key must not be an HCL keyword: testAccConfig renders
+					// map keys unquoted, so `for` would produce an invalid HCL
+					// for-expression and the expected plan error would never surface.
+					"kms_encryption_context": map[string]string{"purpose": "tfacc"},
 					"maintain_start_time":    "01:00Z",
 					"maintain_end_time":      "02:00Z",
 					"order_type":             "UPGRADE",
@@ -1041,6 +1108,38 @@ func TestAccAliCloudMongoDBShardingInstance_basic1(t *testing.T) {
 					"engine_version":         acctest.REMOVEKEY,
 				}),
 				ExpectError: regexp.MustCompile("Missing required argument"),
+			},
+			{
+				// Restore a destroy-valid config after the preceding
+				// ExpectError step: the post-test destroy re-plans the last
+				// written config, so re-adding the required engine_version
+				// (8.0, as last applied) and dropping the PrePaid/KMS/clone
+				// placeholders keeps destroy from failing with
+				// "Missing required argument: engine_version" and leaving
+				// the sharding instance dangling (ACC 45612 destroyed this
+				// way after all steps had passed).
+				Config: testAccConfig(map[string]interface{}{
+					"auto_renew":             acctest.REMOVEKEY,
+					"auto_renew_duration":    acctest.REMOVEKEY,
+					"encryption_key":         acctest.REMOVEKEY,
+					"encryptor_name":         acctest.REMOVEKEY,
+					"instance_charge_type":   acctest.REMOVEKEY,
+					"kms_encrypted_password": acctest.REMOVEKEY,
+					"kms_encryption_context": acctest.REMOVEKEY,
+					"maintain_start_time":    acctest.REMOVEKEY,
+					"maintain_end_time":      acctest.REMOVEKEY,
+					"order_type":             acctest.REMOVEKEY,
+					"period":                 acctest.REMOVEKEY,
+					"restore_time":           acctest.REMOVEKEY,
+					"role_arn":               acctest.REMOVEKEY,
+					"src_db_instance_id":     acctest.REMOVEKEY,
+					"engine_version":         "8.0",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"engine_version": "8.0",
+					}),
+				),
 			},
 			{
 				ResourceName:            resourceId,
@@ -1068,8 +1167,15 @@ func TestAccAliCloudMongoDBShardingInstance_basic1_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMongoDBShardingInstanceBasicDependence1)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
+			// The region is pinned by the PreCheckWithRegions call at the top
+			// of the test function; the fixture zones come from the shared
+			// mongodbTestZone* helpers, which must stay in mongodbTestRegion
+			// (guarded by TestUnitMongoDBTestZoneRegionConsistency). Do not
+			// add another region pin here: a second pin would switch the
+			// provider region while the fixtures keep using zones from
+			// mongodbTestRegion, which breaks CreateVSwitch with
+			// ResourceNotAvailable.
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1310,14 +1416,24 @@ func AliCloudMongoDBShardingInstanceBasicDependence1(name string) string {
 // order, then apply a permutation of the same members and require the
 // post-apply plan to be empty. See scripts/collection-order/README.md.
 func TestAccAliCloudMongoDBShardingInstance_mongoListReorder(t *testing.T) {
+	// Pin the region to mongodbTestRegion so it matches the zones emitted by
+	// the shared mongodbTestZone* helpers in BasicDependence1.
+	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(mongodbTestRegion())})
 	resourceId := "alicloud_mongodb_sharding_instance.default"
 	rand := tfacctest.RandIntRange(1000, 9999)
 	name := fmt.Sprintf("tf-testAccMongoDBShardingInstance%d", rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMongoDBShardingInstanceBasicDependence1)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
+			// The region is pinned by the PreCheckWithRegions call at the top
+			// of the test function; the fixture zones come from the shared
+			// mongodbTestZone* helpers, which must stay in mongodbTestRegion
+			// (guarded by TestUnitMongoDBTestZoneRegionConsistency). Do not
+			// add another region pin here: a second pin would switch the
+			// provider region while the fixtures keep using zones from
+			// mongodbTestRegion, which breaks CreateVSwitch with
+			// ResourceNotAvailable.
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      nil,
@@ -1353,14 +1469,24 @@ func TestAccAliCloudMongoDBShardingInstance_mongoListReorder(t *testing.T) {
 // order, then apply a permutation of the same members and require the
 // post-apply plan to be empty. See scripts/collection-order/README.md.
 func TestAccAliCloudMongoDBShardingInstance_shardListReorder(t *testing.T) {
+	// Pin the region to mongodbTestRegion so it matches the zones emitted by
+	// the shared mongodbTestZone* helpers in BasicDependence1.
+	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(mongodbTestRegion())})
 	resourceId := "alicloud_mongodb_sharding_instance.default"
 	rand := tfacctest.RandIntRange(1000, 9999)
 	name := fmt.Sprintf("tf-testAccMongoDBShardingInstance%d", rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMongoDBShardingInstanceBasicDependence1)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
+			// The region is pinned by the PreCheckWithRegions call at the top
+			// of the test function; the fixture zones come from the shared
+			// mongodbTestZone* helpers, which must stay in mongodbTestRegion
+			// (guarded by TestUnitMongoDBTestZoneRegionConsistency). Do not
+			// add another region pin here: a second pin would switch the
+			// provider region while the fixtures keep using zones from
+			// mongodbTestRegion, which breaks CreateVSwitch with
+			// ResourceNotAvailable.
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      nil,
@@ -1373,16 +1499,27 @@ func TestAccAliCloudMongoDBShardingInstance_shardListReorder(t *testing.T) {
 						{"node_class": "dds.mongos.mid"},
 						{"node_class": "dds.mongos.standard"},
 					},
+					// The shard members must differ only in node_class and share
+					// the same node_storage: the provider pairs state and diff
+					// members by index, so a reorder whose members differ in
+					// storage turns one index into a storage downgrade that
+					// ModifyNodeSpec rejects with DowngradeStorageNotSupported
+					// (RequestId 01A239E2-79B1-54B1-8D0B-9862BA06D30E). Equal
+					// storage keeps the reorder a class-only change on both
+					// indexes, mirroring the passing mongos reorder in
+					// mongoListReorder; dds.shard.standard accepts storage 10
+					// in mongodbTestRegion (DescribeAvailableResource Min=10
+					// Step=10, cn-beijing-l).
 					"shard_list": []map[string]interface{}{
 						{"node_class": "dds.shard.mid", "node_storage": "10"},
-						{"node_class": "dds.shard.standard", "node_storage": "20"},
+						{"node_class": "dds.shard.standard", "node_storage": "10"},
 					},
 				}),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"shard_list": []map[string]interface{}{
-						{"node_class": "dds.shard.standard", "node_storage": "20"},
+						{"node_class": "dds.shard.standard", "node_storage": "10"},
 						{"node_class": "dds.shard.mid", "node_storage": "10"},
 					},
 				}),

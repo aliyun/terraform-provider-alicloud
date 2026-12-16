@@ -137,7 +137,6 @@ func TestAccAliCloudCloudMonitorServiceHybridMonitorFcTask_basic1(t *testing.T) 
 	})
 }
 
-// lintignore: R001
 func TestUnitAccAlicloudCmsHybridMonitorFcTask(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_cms_hybrid_monitor_fc_task"].Schema).Data(nil, nil)

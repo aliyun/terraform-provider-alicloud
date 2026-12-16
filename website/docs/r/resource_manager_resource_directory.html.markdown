@@ -46,7 +46,11 @@ The following arguments are supported:
 * `member_deletion_status` - (Optional, Computed, String) The status of the member deletion feature. Valid values:
   - `Enabled`: The feature is enabled. You can call the DeleteAccount operation to delete members of the resource account type.
   - `Disabled`: The feature is disabled. You cannot delete members of the resource account type.
-* `status` - (Optional, Computed, String, Available since v1.120.0) ScpStatus
+* `status` - (Optional, Computed, String, Available since v1.120.0) The control policy status. Supported values:
+  - `Enabled`: Enabled.
+  - `PendingEnable`: Enabling.
+  - `Disabled`: Disabled.
+  - `PendingDisable`: Disabling.
 
 ## Attributes Reference
 

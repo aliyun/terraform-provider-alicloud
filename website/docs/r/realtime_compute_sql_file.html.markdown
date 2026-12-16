@@ -81,13 +81,17 @@ resource "alicloud_realtime_compute_sql_file" "default" {
 
 The following arguments are supported:
 
-* `batch_mode` - (Optional, Computed, String) Whether the SQL query script runs in batch mode.
+* `batch_mode` - (Optional, Computed, String) Whether the SQL query script runs in batch mode. Supported values:
+  - `true`: The SQL query script runs in batch mode.
+  - `false`: The SQL query script does not run in batch mode.
+
+  -> **NOTE:** The API marks `batchMode` as deprecated.
 * `description` - (Optional, String) The description of the SQL file.
 * `name` - (Required, String) The name of the SQL file.
 * `namespace` - (Required, ForceNew, String) The name of the namespace.
 * `parent_id` - (Optional, Computed, String) The ID of the parent folder of the SQL file. If not specified, the SQL file is created under the root folder of SQL scripts.
 * `session_cluster_name` - (Required, String) The name of the session cluster that runs the SQL query script.
-* `sql_script` - (Required, String) The SQL script content.
+* `sql_script` - (Required, String) The content of the SQL query script that runs in the session cluster, for example `SELECT * FROM orders;` or `SELECT 1;`.
 * `workspace` - (Optional, ForceNew, Computed, String) The ID of the workspace.
 
 ## Attributes Reference

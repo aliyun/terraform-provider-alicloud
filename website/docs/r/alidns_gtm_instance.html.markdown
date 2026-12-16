@@ -70,12 +70,12 @@ The following arguments are supported:
 * `instance_name` - (Required, String) The name of the instance.
 * `lang` - (Optional, String) The lang.
 * `payment_type` - (Required, ForceNew, String) The Payment Type of the resource. Valid value: `Subscription`. Valid values: `Subscription`.
-* `period` - (Required, Int) Creating a pre-paid instance, it must be set, the unit is month, please enter an integer multiple of 12 for annually paid products.
+* `period` - (Required, Int) Creating a pre-paid instance, it must be set, the unit is month, please enter an integer multiple of 12 for annually paid products. This parameter is not returned by the API and must be manually configured after import.
 * `renew_period` - (Optional, ForceNew, Int) Automatic renewal period, the unit is month. When setting `renewal_status` to AutoRenewal, it must be set.
 * `renewal_status` - (Optional, ForceNew, Computed, String) Automatic renewal status. Valid values: `AutoRenewal`, `ManualRenewal`.
 * `package_edition` - (Required, ForceNew, String) Paid package version. Valid values: `ultimate`, `standard`.
-* `health_check_task_count` - (Required, ForceNew, Int) The quota of detection tasks.
-* `sms_notification_count` - (Required, ForceNew, Int) The quota of SMS notifications.
+* `health_check_task_count` - (Required, ForceNew, Int) The quota of detection tasks. This parameter is not returned by the API and must be manually configured after import.
+* `sms_notification_count` - (Optional, ForceNew, Int) The quota of SMS notifications. Valid values: `0` to `100000`; an explicit `0` is a legal quota and is sent as configured. Removing it from the configuration of an existing instance forces replacement. This parameter is not returned by the API and must be manually configured after import. International-site orders do not support this parameter: do not set it when creating an instance with an international account, otherwise the order is rejected with `InvalidParameter: SmsNotificationCount`. Domestic-site orders require the SMS notification module: a domestic order that omits this parameter is rejected with `COMMODITY.INVALID_COMPONENT`.
 * `strategy_mode` - (Optional, Computed, String) The type of the access policy. Valid values: `GEO`, `LATENCY`.
 * `public_cname_mode` - (Optional, Computed, String) The Public Network domain name access method. Valid values: `CUSTOM`, `SYSTEM_ASSIGN`.
 * `public_rr` - (Optional, Computed, String) The CNAME access domain name.

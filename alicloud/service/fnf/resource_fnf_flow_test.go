@@ -310,7 +310,6 @@ resource "alicloud_ram_role" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudFnfFlow(t *testing.T) {
 	resourceSchema := fnf.ResourceFnfFlow()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

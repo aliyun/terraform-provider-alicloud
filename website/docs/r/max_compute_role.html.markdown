@@ -54,8 +54,7 @@ resource "alicloud_max_compute_role" "default" {
 
 The following arguments are supported:
 
-* `policy` - (Optional, String) Policy Authorization
-Refer to [Policy-based access control](https://www.alibabacloud.com/help/en/maxcompute/user-guide/policy-based-access-control-1) and [Authorization practices](https://www.alibabacloud.com/help/en/maxcompute/use-cases/authorization-practices)
+* `policy` - (Optional, String) Policy authorization, as a JSON string. The policy contains a `Version` field (for example `"1"`) and a `Statement` array whose elements support `Effect` (for example `Allow`), `Action` (for example `odps:*` or `odps:Select`) and `Resource` (for example `acs:odps:*:projects/<project>/tables/*`). For example: `{"Version":"1","Statement":[{"Effect":"Allow","Action":["odps:*"],"Resource":["acs:odps:*:projects/project_name/authorization/roles"]}]}`. Refer to [Policy-based access control](https://www.alibabacloud.com/help/en/maxcompute/user-guide/policy-based-access-control-1) and [Authorization practices](https://www.alibabacloud.com/help/en/maxcompute/use-cases/authorization-practices).
 * `project_name` - (Required, ForceNew, String) Project name
 * `role_name` - (Required, ForceNew, String) Role Name
 

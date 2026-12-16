@@ -210,7 +210,6 @@ var scdnDomainConfigBasicMap = map[string]string{
 	"status":    "success",
 }
 
-// lintignore: R001
 func SkipTestUnitAlicloudScdnDomainConfig(t *testing.T) {
 	resourceSchema := scdn.ResourceScdnDomainConfig()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

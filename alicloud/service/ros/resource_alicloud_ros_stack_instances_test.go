@@ -2,11 +2,13 @@ package ros_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ros"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -292,4 +294,65 @@ resource "alicloud_ros_stack_group" "default" {
   description = "test for stack groups service managed"
 }
 `, name)
+}
+
+func TestUnitRosStackInstancesStackGroupNameValidation(t *testing.T) {
+	validateFuncs := map[string]func(interface{}, string) ([]string, []error){}
+	for _, r := range ros.ServicePackage().SDKResources {
+		if r.TypeName == "alicloud_ros_stack_instances" {
+			validateFuncs["resource alicloud_ros_stack_instances"] = r.Factory().Schema["stack_group_name"].ValidateFunc
+			break
+		}
+	}
+	for _, d := range ros.ServicePackage().SDKDataSources {
+		if d.TypeName == "alicloud_ros_stack_instances" {
+			validateFuncs["data source alicloud_ros_stack_instances"] = d.Factory().Schema["stack_group_name"].ValidateFunc
+			break
+		}
+	}
+	if len(validateFuncs) != 2 {
+		t.Fatalf("expected resource and data source alicloud_ros_stack_instances, got %d", len(validateFuncs))
+	}
+
+	// Contract: up to 255 characters, starting with a digit or letter,
+	// containing digits, letters, hyphens (-) and underscores (_).
+	testCases := []struct {
+		name    string
+		value   string
+		wantErr bool
+	}{
+		{"single digit-leading character", "1", false},
+		{"single letter-leading character", "a", false},
+		{"digit-leading with all allowed characters", "1aB3-cd_ef", false},
+		{"letter-leading 255 characters", strings.Repeat("a", 255), false},
+		{"digit-leading 255 characters", "1" + strings.Repeat("a", 254), false},
+		{"256 characters", "1" + strings.Repeat("a", 255), true},
+		{"256 letter-leading characters", strings.Repeat("a", 256), true},
+		{"contains space", "1abc def", true},
+		{"contains Chinese character", "1abc-中", true},
+		{"hyphen-leading", "-abc", true},
+		{"underscore-leading", "_abc", true},
+		{"empty", "", true},
+	}
+	for entity, validate := range validateFuncs {
+		if validate == nil {
+			t.Fatalf("%s stack_group_name has no ValidateFunc", entity)
+		}
+		for _, tc := range testCases {
+			t.Run(entity+" "+tc.name, func(t *testing.T) {
+				_, errs := validate(tc.value, "stack_group_name")
+				if tc.wantErr && len(errs) == 0 {
+					t.Fatalf("%s value %q should be rejected", entity, tc.value)
+				}
+				if !tc.wantErr && len(errs) > 0 {
+					t.Fatalf("%s value %q should be accepted, got %v", entity, tc.value, errs)
+				}
+				if len(errs) > 0 {
+					if !strings.Contains(errs[0].Error(), "It must start with a digit or letter") {
+						t.Fatalf("unexpected error message: %v", errs[0])
+					}
+				}
+			})
+		}
+	}
 }

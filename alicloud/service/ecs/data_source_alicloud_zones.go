@@ -18,6 +18,9 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
 	"github.com/aliyun/fc-go-sdk"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/denverdino/aliyungo/common"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -184,23 +187,23 @@ func dataSourceZonesRead(d *schema.ResourceData, meta interface{}) error {
 	adbZones := make(map[string]string)
 	instanceChargeType := d.Get("instance_charge_type").(string)
 
-	if strings.ToLower(Trim(resType)) == strings.ToLower(string(ResourceTypePolarDB)) {
+	if strings.ToLower(helper.Trim(resType)) == strings.ToLower(string(ResourceTypePolarDB)) {
 		request := polardb.CreateDescribeRegionsRequest()
 		request.RegionId = client.RegionId
 		raw, err := client.WithPolarDBClient(func(polarDBClient *polardb.Client) (interface{}, error) {
 			return polarDBClient.DescribeRegions(request)
 		})
 		if err != nil {
-			return WrapError(fmt.Errorf("[ERROR] DescribeRegions got an error: %#v", err))
+			return errs.WrapError(fmt.Errorf("[ERROR] DescribeRegions got an error: %#v", err))
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		regions, _ := raw.(*polardb.DescribeRegionsResponse)
 		if len(regions.Regions.Region) <= 0 {
-			return WrapError(fmt.Errorf("[ERROR] There is no available region for PolarDB."))
+			return errs.WrapError(fmt.Errorf("[ERROR] There is no available region for PolarDB."))
 		}
 		for _, r := range regions.Regions.Region {
 			for _, zone := range r.Zones.Zone {
-				if multi && strings.Contains(zone.ZoneId, MULTI_IZ_SYMBOL) && r.RegionId == string(client.Region) {
+				if multi && strings.Contains(zone.ZoneId, helper.MultiIzSymbol) && r.RegionId == string(client.Region) {
 					zoneIds = append(zoneIds, zone.ZoneId)
 					continue
 				}
@@ -208,7 +211,7 @@ func dataSourceZonesRead(d *schema.ResourceData, meta interface{}) error {
 			}
 		}
 	}
-	if strings.ToLower(Trim(resType)) == strings.ToLower(string(ResourceTypeRkv)) {
+	if strings.ToLower(helper.Trim(resType)) == strings.ToLower(string(ResourceTypeRkv)) {
 		request := r_kvstore.CreateDescribeAvailableResourceRequest()
 		request.RegionId = client.RegionId
 		request.InstanceChargeType = instanceChargeType
@@ -216,38 +219,38 @@ func dataSourceZonesRead(d *schema.ResourceData, meta interface{}) error {
 			return rkvClient.DescribeAvailableResource(request)
 		})
 		if err != nil {
-			return WrapError(fmt.Errorf("[ERROR] DescribeAvailableResource got an error: %#v", err))
+			return errs.WrapError(fmt.Errorf("[ERROR] DescribeAvailableResource got an error: %#v", err))
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		zones, _ := raw.(*r_kvstore.DescribeAvailableResourceResponse)
 		if len(zones.AvailableZones.AvailableZone) <= 0 {
-			return WrapError(fmt.Errorf("[ERROR] There is no available zones for KVStore"))
+			return errs.WrapError(fmt.Errorf("[ERROR] There is no available zones for KVStore"))
 		}
 		for _, zone := range zones.AvailableZones.AvailableZone {
-			if multi && strings.Contains(zone.ZoneId, MULTI_IZ_SYMBOL) {
+			if multi && strings.Contains(zone.ZoneId, helper.MultiIzSymbol) {
 				zoneIds = append(zoneIds, zone.ZoneId)
 				continue
 			}
 			rkvZones[zone.ZoneId] = zone.RegionId
 		}
 	}
-	if strings.ToLower(Trim(resType)) == strings.ToLower(string(ResourceTypeMongoDB)) {
+	if strings.ToLower(helper.Trim(resType)) == strings.ToLower(string(ResourceTypeMongoDB)) {
 		request := dds.CreateDescribeRegionsRequest()
 		request.RegionId = client.RegionId
 		raw, err := client.WithDdsClient(func(ddsClient *dds.Client) (interface{}, error) {
 			return ddsClient.DescribeRegions(request)
 		})
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_zones", request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_zones", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		regions, _ := raw.(*dds.DescribeRegionsResponse)
 		if len(regions.Regions.DdsRegion) <= 0 {
-			return WrapError(fmt.Errorf("[ERROR] There is no available region for MongoDB."))
+			return errs.WrapError(fmt.Errorf("[ERROR] There is no available region for MongoDB."))
 		}
 		for _, r := range regions.Regions.DdsRegion {
 			for _, zonid := range r.Zones.Zone {
-				if multi && strings.Contains(zonid.ZoneId, MULTI_IZ_SYMBOL) && r.RegionId == string(client.Region) {
+				if multi && strings.Contains(zonid.ZoneId, helper.MultiIzSymbol) && r.RegionId == string(client.Region) {
 					zoneIds = append(zoneIds, zonid.ZoneId)
 					continue
 				}
@@ -255,19 +258,19 @@ func dataSourceZonesRead(d *schema.ResourceData, meta interface{}) error {
 			}
 		}
 	}
-	if strings.ToLower(Trim(resType)) == strings.ToLower(string(ResourceTypeHBase)) {
+	if strings.ToLower(helper.Trim(resType)) == strings.ToLower(string(ResourceTypeHBase)) {
 		request := hbase.CreateDescribeRegionsRequest()
 		request.RegionId = client.RegionId
 		raw, err := client.WithHbaseClient(func(hbaseClient *hbase.Client) (interface{}, error) {
 			return hbaseClient.DescribeRegions(request)
 		})
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_zones", request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_zones", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		regions, _ := raw.(*hbase.DescribeRegionsResponse)
 		if len(regions.Regions.Region) <= 0 {
-			return WrapError(fmt.Errorf("[ERROR] There is no available region for HBase."))
+			return errs.WrapError(fmt.Errorf("[ERROR] There is no available region for HBase."))
 		}
 		for _, r := range regions.Regions.Region {
 			for _, zonid := range r.Zones.Zone {
@@ -277,23 +280,23 @@ func dataSourceZonesRead(d *schema.ResourceData, meta interface{}) error {
 			}
 		}
 	}
-	if strings.ToLower(Trim(resType)) == strings.ToLower(string(ResourceTypeAdb)) {
+	if strings.ToLower(helper.Trim(resType)) == strings.ToLower(string(ResourceTypeAdb)) {
 		request := adb.CreateDescribeRegionsRequest()
 		request.RegionId = client.RegionId
 		raw, err := client.WithAdbClient(func(adbClient *adb.Client) (interface{}, error) {
 			return adbClient.DescribeRegions(request)
 		})
 		if err != nil {
-			return WrapError(fmt.Errorf("[ERROR] DescribeRegions got an error: %#v", err))
+			return errs.WrapError(fmt.Errorf("[ERROR] DescribeRegions got an error: %#v", err))
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		regions, _ := raw.(*adb.DescribeRegionsResponse)
 		if len(regions.Regions.Region) <= 0 {
-			return WrapError(fmt.Errorf("[ERROR] There is no available region for adb."))
+			return errs.WrapError(fmt.Errorf("[ERROR] There is no available region for adb."))
 		}
 		for _, r := range regions.Regions.Region {
 			for _, zone := range r.Zones.Zone {
-				if multi && strings.Contains(zone.ZoneId, MULTI_IZ_SYMBOL) && r.RegionId == string(client.Region) {
+				if multi && strings.Contains(zone.ZoneId, helper.MultiIzSymbol) && r.RegionId == string(client.Region) {
 					zoneIds = append(zoneIds, zone.ZoneId)
 					continue
 				}
@@ -301,23 +304,23 @@ func dataSourceZonesRead(d *schema.ResourceData, meta interface{}) error {
 			}
 		}
 	}
-	if strings.ToLower(Trim(resType)) == strings.ToLower(string(ResourceTypeGpdb)) {
+	if strings.ToLower(helper.Trim(resType)) == strings.ToLower(string(ResourceTypeGpdb)) {
 		request := gpdb.CreateDescribeRegionsRequest()
 		request.RegionId = client.RegionId
 		raw, err := client.WithGpdbClient(func(gpdbClient *gpdb.Client) (interface{}, error) {
 			return gpdbClient.DescribeRegions(request)
 		})
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_zones", request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_zones", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ := raw.(*gpdb.DescribeRegionsResponse)
 		if len(response.Regions.Region) <= 0 {
-			return WrapError(fmt.Errorf("[ERROR] There is no available region for gpdb."))
+			return errs.WrapError(fmt.Errorf("[ERROR] There is no available region for gpdb."))
 		}
 		for _, r := range response.Regions.Region {
 			for _, zoneId := range r.Zones.Zone {
-				if multi && strings.Contains(zoneId.ZoneId, MULTI_IZ_SYMBOL) && r.RegionId == string(client.Region) {
+				if multi && strings.Contains(zoneId.ZoneId, helper.MultiIzSymbol) && r.RegionId == string(client.Region) {
 					zoneIds = append(zoneIds, zoneId.ZoneId)
 					continue
 				}
@@ -326,7 +329,7 @@ func dataSourceZonesRead(d *schema.ResourceData, meta interface{}) error {
 		}
 	}
 	elasticsearchZones := make(map[string]string)
-	if strings.ToLower(Trim(resType)) == strings.ToLower(string(ResourceTypeElasticsearch)) {
+	if strings.ToLower(helper.Trim(resType)) == strings.ToLower(string(ResourceTypeElasticsearch)) {
 		request := elasticsearch.CreateGetRegionConfigurationRequest()
 		request.RegionId = client.RegionId
 		raw, err := client.WithElasticsearchClient(func(elasticsearchClient *elasticsearch.Client) (interface{}, error) {
@@ -334,12 +337,12 @@ func dataSourceZonesRead(d *schema.ResourceData, meta interface{}) error {
 		})
 
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_zones", request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_zones", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(request.GetActionName(), raw, request.GetActionName(), request)
+		logs.AddDebug(request.GetActionName(), raw, request.GetActionName(), request)
 		zones, _ := raw.(*elasticsearch.GetRegionConfigurationResponse)
 		for _, zoneID := range zones.Result.Zones {
-			if multi && strings.Contains(zoneID, MULTI_IZ_SYMBOL) {
+			if multi && strings.Contains(zoneID, helper.MultiIzSymbol) {
 				zoneIds = append(zoneIds, zoneID)
 				continue
 			}
@@ -354,7 +357,7 @@ func dataSourceZonesRead(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	// Retrieving available zones for VPC-FC
-	if strings.ToLower(Trim(resType)) == strings.ToLower(string(ResourceTypeFC)) {
+	if strings.ToLower(helper.Trim(resType)) == strings.ToLower(string(ResourceTypeFC)) {
 		var clientInfo *fc.Client
 		raw, err := client.WithFcClient(func(fcClient *fc.Client) (interface{}, error) {
 			clientInfo = fcClient
@@ -363,7 +366,7 @@ func dataSourceZonesRead(d *schema.ResourceData, meta interface{}) error {
 		if err != nil {
 			return fmt.Errorf("[API ERROR] FC GetAccountSettings: %#v", err)
 		}
-		addDebug("GetAccountSettings", raw, clientInfo)
+		logs.AddDebug("GetAccountSettings", raw, clientInfo)
 		out, _ := raw.(*fc.GetAccountSettingsOutput)
 		if out != nil && len(out.AvailableAZs) > 0 {
 			sort.Strings(out.AvailableAZs)
@@ -373,7 +376,7 @@ func dataSourceZonesRead(d *schema.ResourceData, meta interface{}) error {
 
 	// Retrieving available zones for SLB
 	slaveZones := make(map[string][]string)
-	if strings.ToLower(Trim(resType)) == strings.ToLower(string(ResourceTypeSlb)) {
+	if strings.ToLower(helper.Trim(resType)) == strings.ToLower(string(ResourceTypeSlb)) {
 		request := slb.CreateDescribeAvailableResourceRequest()
 		request.RegionId = client.RegionId
 		if ipVersion, ok := d.GetOk("available_slb_address_ip_version"); ok {
@@ -386,9 +389,9 @@ func dataSourceZonesRead(d *schema.ResourceData, meta interface{}) error {
 			return slbClient.DescribeAvailableResource(request)
 		})
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_zones", request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_zones", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ := raw.(*slb.DescribeAvailableResourceResponse)
 		for _, resource := range response.AvailableResources.AvailableResource {
 			slaveIds := slaveZones[resource.MasterZoneId]
@@ -416,7 +419,7 @@ func dataSourceZonesRead(d *schema.ResourceData, meta interface{}) error {
 	if err != nil {
 		return fmt.Errorf("DescribeZones got an error: %w", err)
 	}
-	addDebug(req.GetActionName(), raw, req.RpcRequest, req)
+	logs.AddDebug(req.GetActionName(), raw, req.RpcRequest, req)
 	resp, _ := raw.(*ecs.DescribeZonesResponse)
 	if resp == nil || len(resp.Zones.Zone) < 1 {
 		return fmt.Errorf("There are no availability zones in the region: %#v.", client.Region)
@@ -512,7 +515,7 @@ func dataSourceZonesRead(d *schema.ResourceData, meta interface{}) error {
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(zoneIds))
+	d.SetId(helper.DataResourceIdHash(zoneIds))
 	if err := d.Set("zones", s); err != nil {
 		return err
 	}
@@ -523,7 +526,7 @@ func dataSourceZonesRead(d *schema.ResourceData, meta interface{}) error {
 
 	// create a json file in current directory and write data source to it.
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 
 	return nil
@@ -547,23 +550,23 @@ func zoneIdsDescriptionAttributes(d *schema.ResourceData, zones []string) error 
 	for _, t := range zones {
 		mapping := map[string]interface{}{
 			"id":             t,
-			"multi_zone_ids": splitMultiZoneId(t),
+			"multi_zone_ids": helper.SplitMultiZoneId(t),
 		}
 		s = append(s, mapping)
 		zoneIds = append(zoneIds, t)
 	}
 
-	d.SetId(dataResourceIdHash(zones))
+	d.SetId(helper.DataResourceIdHash(zones))
 	if err := d.Set("zones", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("ids", zoneIds); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	// create a json file in current directory and write data source to it.
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 
 	return nil

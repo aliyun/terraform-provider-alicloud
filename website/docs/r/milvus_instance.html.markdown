@@ -100,7 +100,14 @@ The following arguments are supported:
   - Standard Edition: The configuration is different according to the 2.5 version and 2.6 version.
 2.5: proxy ,mix_coordinator,data,query,index
 2.6 need to configure: proxy,mix_coordinator,data,query,streaming See [`components`](#components) below.
-* `configuration` - (Optional, String) User-defined configuration
+* `configuration` - (Optional, String) The user-defined configuration of the instance, in YAML format. For example:
+
+  ```yaml
+  rootCoord:
+      maxDatabaseNum: 64 # Maximum number of database
+      maxPartitionNum: 4096
+  ```
+
 * `db_admin_password` - (Optional, Sensitive, String) DB administrator password, which can be used to log in to attu.
 * `db_version` - (Required, ForceNew, String) Milvus kernel version. Supported versions: 2.4, 2.5, 2.6.
 * `encrypted` - (Optional, ForceNew, Bool) Whether to use kms encryption. After enabling, you need to configure KmsKeyId. The default is false.
@@ -109,9 +116,9 @@ The following arguments are supported:
 * `is_multi_az_storage` - (Optional, ForceNew, Bool, Available since v1.294.0) Whether multi-zone storage is enabled when the instance is created.
 * `kms_key_id` - (Optional, ForceNew, String) Kms Key encryption id, need to be encrypted set to true.
 * `load_replicas` - (Optional, ForceNew, Int, Available since v1.294.0) The number of load replicas configured when the instance is created.
-* `multi_zone_mode` - (Optional, ForceNew, String) Availability Zone mode. The default Single.
-  - Single: Single zone.
-  - Two: Dual Availability Zones.
+* `multi_zone_mode` - (Optional, ForceNew, String) Availability zone mode. Supported values:
+  - `Single`: Single zone (default).
+  - `Two`: Dual availability zones.
 * `payment_duration` - (Optional, Int) Instance Payment Duration
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
@@ -122,9 +129,9 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `payment_type` - (Required, ForceNew, String) Payment Type ,Enumeration value:
-  - PayAsYouGo: Pay by volume
-  - Subscription: Package year package month
+* `payment_type` - (Required, ForceNew, String) Payment type. Supported values:
+  - `PayAsYouGo`: Pay-as-you-go.
+  - `Subscription`: Subscription (monthly or yearly).
 * `promotion_no` - (Optional, ForceNew, String, Available since v1.294.0) The promotion code used to create the instance.
 * `resource_group_id` - (Optional, Computed, String) Resource Group ID
 * `tags` - (Optional, Map) User Defined Label

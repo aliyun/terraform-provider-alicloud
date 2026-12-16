@@ -7,6 +7,11 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -46,7 +51,7 @@ func dataSourceEcsCapacityReservations() *schema.Resource {
 				Type:         schema.TypeString,
 				ValidateFunc: validation.StringInSlice([]string{"All", "Pending", "Preparing", "Prepared", "Active", "Released"}, false),
 			},
-			"tags": tagsSchema(),
+			"tags": tftags.TagsSchema(),
 			"ids": {
 				Optional: true,
 				Computed: true,
@@ -132,7 +137,7 @@ func dataSourceEcsCapacityReservations() *schema.Resource {
 							Computed: true,
 							Type:     schema.TypeString,
 						},
-						"tags": tagsSchema(),
+						"tags": tftags.TagsSchema(),
 						"time_slot": {
 							Computed: true,
 							Type:     schema.TypeString,
@@ -163,7 +168,7 @@ func dataSourceEcsCapacityReservationsRead(d *schema.ResourceData, meta interfac
 	}
 
 	if v, ok := d.GetOk("capacity_reservation_ids"); ok {
-		request["PrivatePoolOptions.Ids"] = convertListToJsonString(v.([]interface{}))
+		request["PrivatePoolOptions.Ids"] = convert.ConvertListToJsonString(v.([]interface{}))
 	}
 	if v, ok := d.GetOk("instance_type"); ok {
 		request["InstanceType"] = v
@@ -190,7 +195,7 @@ func dataSourceEcsCapacityReservationsRead(d *schema.ResourceData, meta interfac
 		}
 		request["Tag"] = tags
 	}
-	request["MaxResults"] = PageSizeLarge
+	request["MaxResults"] = helper.PageSizeLarge
 
 	idsMap := make(map[string]string)
 	if v, ok := d.GetOk("ids"); ok {
@@ -206,7 +211,7 @@ func dataSourceEcsCapacityReservationsRead(d *schema.ResourceData, meta interfac
 	if v, ok := d.GetOk("name_regex"); ok {
 		r, err := regexp.Compile(v.(string))
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		capacityReservationNameRegex = r
 	}
@@ -217,26 +222,26 @@ func dataSourceEcsCapacityReservationsRead(d *schema.ResourceData, meta interfac
 
 	for {
 		action := "DescribeCapacityReservations"
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			resp, err := client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
 			response = resp
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_ecs_capacity_reservations", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_ecs_capacity_reservations", action, errs.AlibabaCloudSdkGoERROR)
 		}
 		resp, err := jsonpath.Get("$.CapacityReservationSet.CapacityReservationItem", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.CapacityReservationSet.CapacityReservationItem", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.CapacityReservationSet.CapacityReservationItem", response)
 		}
 		result, _ := resp.([]interface{})
 		for _, v := range result {
@@ -288,7 +293,7 @@ func dataSourceEcsCapacityReservationsRead(d *schema.ResourceData, meta interfac
 				tags := value0.(map[string]interface{})
 				key := tags["TagKey"].(string)
 				value := tags["TagValue"]
-				if !ignoredTags(key, value) {
+				if !tftags.IgnoredTags(key, value) {
 					tagsMap[key] = value
 				}
 			}
@@ -312,19 +317,19 @@ func dataSourceEcsCapacityReservationsRead(d *schema.ResourceData, meta interfac
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("ids", ids); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if err := d.Set("names", names); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("reservations", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 	return nil
 }

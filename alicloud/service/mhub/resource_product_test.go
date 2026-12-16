@@ -173,7 +173,6 @@ variable "name" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudMHUBProduct(t *testing.T) {
 	acctest.CheckoutSupportedRegions(t, true, connectivity.MHUBSupportRegions)
 	resourceSchema := mhub.ResourceProduct()

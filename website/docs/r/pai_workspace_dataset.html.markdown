@@ -79,9 +79,7 @@ The following arguments are supported:
   - 1~127 characters in length.
 * `description` - (Optional, String) Custom descriptions of datasets to distinguish between different datasets.
 * `labels` - (Optional, List) Labels added to the dataset See [`labels`](#labels) below.
-* `options` - (Optional, String) The extended field, which is of the JsonString type.
-
-  When DLC uses a dataset, you can specify the default Mount path for the dataset by configuring the mountPath field.
+* `options` - (Optional, String) The extended fields, as a JSON string. To set the default mount path used when DLC mounts the dataset, set the `mountPath` key, for example `{"mountPath":"/mnt/data/"}`.
 * `property` - (Required, ForceNew, String) The properties of the dataset. The following values are supported:
   - `FILE`: FILE.
   - `DIRECTORY`: folder.

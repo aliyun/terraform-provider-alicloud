@@ -22,7 +22,7 @@ func dataSourceAlicloudCenTransitRouterRouteTableAssociations() *schema.Resource
 			"status": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: validation.StringInSlice([]string{"Active", "Creating", "Deleting"}, false),
+				ValidateFunc: validation.StringInSlice([]string{"Active", "Creating", "Deleting", "Associating", "Dissociating"}, false),
 			},
 			"ids": {
 				Type:     schema.TypeList,

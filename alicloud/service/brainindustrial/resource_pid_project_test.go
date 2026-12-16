@@ -228,7 +228,6 @@ func AliCloudBrainIndustrialPidProjectBasicDependence(name string) string {
 	}`, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudBrainIndustrialPidProject(t *testing.T) {
 	resourceSchema := brainindustrial.ResourcePidProject()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

@@ -221,7 +221,7 @@ Terraform cannot destroy resource `alicloud_eflo_invocation`. Terraform will rem
 
 The following arguments are supported:
 
-* `command_content` - (Optional, String) The command content. You need to pay attention:
+* `command_content` - (Optional, String) The command content. You can pass the script as plain text or as a Base64-encoded string, and set `content_encoding` to match; it defaults to `PlainText`. For example, `ZWNobyAxMjM=` is the Base64 encoding of `echo 123`. You need to pay attention:
   - Specify the parameter 'EnableParameter = true' to enable the custom parameter feature in the command content.
   - Define custom parameters in the form of {{}} inclusion, and spaces and line breaks before and after the parameter name in '{{}}' are ignored.
   - The number of custom parameters cannot exceed 20.

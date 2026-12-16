@@ -5,6 +5,11 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -191,7 +196,7 @@ func resourceAlicloudDBBackupPolicy() *schema.Resource {
 			"backup_priority": {
 				Type:         schema.TypeInt,
 				Optional:     true,
-				ValidateFunc: IntBetween(1, 2),
+				ValidateFunc: validators.IntBetween(1, 2),
 			},
 
 			"enable_increment_data_backup": {
@@ -202,14 +207,14 @@ func resourceAlicloudDBBackupPolicy() *schema.Resource {
 			"log_backup_local_retention_number": {
 				Type:         schema.TypeInt,
 				Computed:     true,
-				ValidateFunc: validation.Any(IntBetween(6, 100), IntInSlice([]int{-1})),
+				ValidateFunc: validation.Any(validators.IntBetween(6, 100), validators.IntInSlice([]int{-1})),
 				Optional:     true,
 			},
 			"backup_method": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"Physical", "Snapshot"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Physical", "Snapshot"}, false),
 			},
 		},
 	}
@@ -227,45 +232,45 @@ func resourceAlicloudDBBackupPolicyRead(d *schema.ResourceData, meta interface{}
 	rdsService := RdsService{client}
 	object, err := rdsService.DescribeBackupPolicy(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("instance_id", d.Id())
 	d.Set("backup_time", object["PreferredBackupTime"])
 	d.Set("backup_period", strings.Split(object["PreferredBackupPeriod"].(string), ","))
-	retention_periodVal, err := formatInt(object["BackupRetentionPeriod"])
+	retention_periodVal, err := convert.FormatInt(object["BackupRetentionPeriod"])
 	if err != nil {
 		return err
 	}
 	d.Set("retention_period", retention_periodVal)
 	d.Set("preferred_backup_time", object["PreferredBackupTime"])
 	d.Set("preferred_backup_period", strings.Split(object["PreferredBackupPeriod"].(string), ","))
-	backup_retention_periodVal, err := formatInt(object["BackupRetentionPeriod"])
+	backup_retention_periodVal, err := convert.FormatInt(object["BackupRetentionPeriod"])
 	if err != nil {
 		return err
 	}
 	d.Set("backup_retention_period", backup_retention_periodVal)
 	d.Set("log_backup", object["BackupLog"] == "Enable")
 	d.Set("enable_backup_log", object["EnableBackupLog"] == "1")
-	log_retention_periodVal, err := formatInt(object["LogBackupRetentionPeriod"])
+	log_retention_periodVal, err := convert.FormatInt(object["LogBackupRetentionPeriod"])
 	if err != nil {
 		return err
 	}
 	d.Set("log_retention_period", log_retention_periodVal)
-	log_backup_retention_periodVal, err := formatInt(object["LogBackupRetentionPeriod"])
+	log_backup_retention_periodVal, err := convert.FormatInt(object["LogBackupRetentionPeriod"])
 	if err != nil {
 		return err
 	}
 	d.Set("log_backup_retention_period", log_backup_retention_periodVal)
-	local_log_retention_hoursVal, err := formatInt(object["LocalLogRetentionHours"])
+	local_log_retention_hoursVal, err := convert.FormatInt(object["LocalLogRetentionHours"])
 	if err != nil {
 		return err
 	}
 	d.Set("local_log_retention_hours", local_log_retention_hoursVal)
-	local_log_retention_spaceVal, err := formatInt(object["LocalLogRetentionSpace"])
+	local_log_retention_spaceVal, err := convert.FormatInt(object["LocalLogRetentionSpace"])
 	if err != nil {
 		return err
 	}
@@ -276,11 +281,11 @@ func resourceAlicloudDBBackupPolicyRead(d *schema.ResourceData, meta interface{}
 	d.Set("log_backup_local_retention_number", object["LogBackupLocalRetentionNumber"])
 	instance, err := rdsService.DescribeDBInstance(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	// At present, the sql server database does not support setting high_space_usage_protection and it`s has default value
 	if instance["Engine"] == "SQLServer" {
@@ -291,7 +296,7 @@ func resourceAlicloudDBBackupPolicyRead(d *schema.ResourceData, meta interface{}
 		d.Set("backup_interval", object["BackupInterval"])
 	}
 	if instance["Engine"] == "SQLServer" && instance["Category"] == "AlwaysOn" {
-		backup_priorityVal, err := formatInt(object["BackupPriority"])
+		backup_priorityVal, err := convert.FormatInt(object["BackupPriority"])
 		if err != nil {
 			return err
 		}
@@ -299,12 +304,12 @@ func resourceAlicloudDBBackupPolicyRead(d *schema.ResourceData, meta interface{}
 	}
 	d.Set("log_backup_frequency", object["LogBackupFrequency"])
 	d.Set("compress_type", object["CompressType"])
-	archive_backup_retention_periodVal, err := formatInt(object["ArchiveBackupRetentionPeriod"])
+	archive_backup_retention_periodVal, err := convert.FormatInt(object["ArchiveBackupRetentionPeriod"])
 	if err != nil {
 		return err
 	}
 	d.Set("archive_backup_retention_period", archive_backup_retention_periodVal)
-	archive_backup_keep_countVal, err := formatInt(object["ArchiveBackupKeepCount"])
+	archive_backup_keep_countVal, err := convert.FormatInt(object["ArchiveBackupKeepCount"])
 	if err != nil {
 		return err
 	}
@@ -345,18 +350,18 @@ func resourceAlicloudDBBackupPolicyUpdate(d *schema.ResourceData, meta interface
 	if updateForData || updateForLog {
 		// wait instance running before modifying
 		if err := rdsService.WaitForDBInstance(d.Id(), Running, DefaultTimeoutMedium); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		if err := retry.Retry(5*time.Minute, func() *retry.RetryError {
 			if err := rdsService.ModifyDBBackupPolicy(d, updateForData, updateForLog); err != nil {
-				if IsExpectedErrors(err, OperationDeniedDBStatus) || NeedRetry(err) {
+				if errs.IsExpectedErrors(err, errs.OperationDeniedDBStatus) || helper.NeedRetry(err) {
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
 			return nil
 		}); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
@@ -367,9 +372,9 @@ func resourceAlicloudDBBackupPolicyDelete(d *schema.ResourceData, meta interface
 	client := meta.(*connectivity.AliyunClient)
 	rdsService := RdsService{client}
 
-	stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 60*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 60*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	var err error
@@ -385,10 +390,10 @@ func resourceAlicloudDBBackupPolicyDelete(d *schema.ResourceData, meta interface
 	}
 	instance, err := rdsService.DescribeDBInstance(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if instance["Engine"] != "SQLServer" {
 		request["LogBackupRetentionPeriod"] = "7"
@@ -400,8 +405,8 @@ func resourceAlicloudDBBackupPolicyDelete(d *schema.ResourceData, meta interface
 	}
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	return rdsService.WaitForDBInstance(d.Id(), Running, DefaultTimeoutMedium)
 }

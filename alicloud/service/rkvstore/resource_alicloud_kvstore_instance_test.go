@@ -109,6 +109,215 @@ func TestAccAliCloudKVStoreRedisInstance_coverage(t *testing.T) {
 	})
 }
 
+// TestAccAliCloudKVStoreRedisInstance_privateConnectionUnchanged guards the
+// InvalidConnectionStringOrPort.Duplicate failure reported for instances whose
+// private connection already carries the configured values: an update that
+// does not actually change the private connection must not re-send
+// ModifyDBInstanceConnectionString.
+func TestAccAliCloudKVStoreRedisInstance_privateConnectionUnchanged(t *testing.T) {
+	var v r_kvstore.DBInstanceAttribute
+	resourceId := "alicloud_kvstore_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudKVStoreMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeKvstoreInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testAccKvstoreRedisInstancePrivateConn%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKVStoreRedisInstanceVpcBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+		},
+		Providers:    acctest.SDKProviders,
+		CheckDestroy: rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				// The chained update after create used to re-send the default port
+				// together with the new prefix and fail with InvalidConnectionStringOrPort.Duplicate.
+				Config: testAccConfig(map[string]interface{}{
+					"instance_class":            "redis.shard.with.proxy.small.ce",
+					"db_instance_name":          name,
+					"instance_type":             "Redis",
+					"engine_version":            "6.0",
+					"shard_count":               "2",
+					"payment_type":              "PostPaid",
+					"zone_id":                   "${data.alicloud_kvstore_zones.default.zones.0.id}",
+					"vswitch_id":                "${data.alicloud_vswitches.default.ids.0}",
+					"private_connection_prefix": fmt.Sprintf("privateprefix%d", rand),
+					"private_connection_port":   "6379",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"instance_class":            "redis.shard.with.proxy.small.ce",
+						"db_instance_name":          name,
+						"instance_type":             "Redis",
+						"engine_version":            "6.0",
+						"shard_count":               "2",
+						"zone_id":                   acctest.CHECKSET,
+						"vswitch_id":                acctest.CHECKSET,
+						"private_connection_prefix": fmt.Sprintf("privateprefix%d", rand),
+						"private_connection_port":   "6379",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run", "business_info", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "order_type", "password", "period", "enable_public", "security_ip_group_attribute", "enable_backup_log"},
+			},
+			{
+				// Only an unrelated attribute changes; the private connection keeps
+				// its configured values and the apply must not fail with Duplicate.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_name": fmt.Sprintf("%s-update", name),
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_instance_name":          fmt.Sprintf("%s-update", name),
+						"private_connection_prefix": fmt.Sprintf("privateprefix%d", rand),
+						"private_connection_port":   "6379",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run", "business_info", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "order_type", "password", "period", "enable_public", "security_ip_group_attribute", "enable_backup_log"},
+			},
+			{
+				// A real private connection change still takes effect.
+				Config: testAccConfig(map[string]interface{}{
+					"private_connection_prefix": fmt.Sprintf("privateprefixupdate%d", rand),
+					"private_connection_port":   "4012",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"private_connection_prefix": fmt.Sprintf("privateprefixupdate%d", rand),
+						"private_connection_port":   "4012",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run", "business_info", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "order_type", "password", "period", "enable_public", "security_ip_group_attribute", "enable_backup_log"},
+			},
+			{
+				// Removing the private connection attributes from the configuration
+				// keeps the live endpoint: the computed values are refreshed from the
+				// instance, the apply is a no-op and the connection is not reset.
+				Config: testAccConfig(map[string]interface{}{
+					"private_connection_prefix": acctest.REMOVEKEY,
+					"private_connection_port":   acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"private_connection_prefix": fmt.Sprintf("privateprefixupdate%d", rand),
+						"private_connection_port":   "4012",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run", "business_info", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "order_type", "password", "period", "enable_public", "security_ip_group_attribute", "enable_backup_log"},
+			},
+		},
+	})
+}
+
+// TestAccAliCloudKVStoreRedisInstance_privateConnectionPrefixConflict guards
+// the conflict half of InvalidConnectionStringOrPort.Duplicate: when the
+// requested prefix is already taken by another instance, the modify call fails,
+// the live endpoint does not converge to the configuration, and the apply must
+// surface the error instead of tolerating it as an unchanged connection.
+func TestAccAliCloudKVStoreRedisInstance_privateConnectionPrefixConflict(t *testing.T) {
+	var v r_kvstore.DBInstanceAttribute
+	resourceId := "alicloud_kvstore_instance.default"
+	conflictResourceId := "alicloud_kvstore_instance.conflict"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudKVStoreMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeKvstoreInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testAccKvstoreRedisInstancePcConflict%d", rand)
+	occupiedPrefix := fmt.Sprintf("occupied%d", rand)
+	conflictConfig := func(conflictPrefix string) string {
+		conflictConnection := ""
+		if conflictPrefix != "" {
+			conflictConnection = fmt.Sprintf("  private_connection_prefix = %q\n", conflictPrefix)
+		}
+		return AliCloudKVStoreRedisInstanceVpcBasicDependence0(name) + fmt.Sprintf(`
+resource "alicloud_kvstore_instance" "default" {
+  instance_class            = "redis.shard.with.proxy.small.ce"
+  db_instance_name          = %q
+  instance_type             = "Redis"
+  engine_version            = "6.0"
+  shard_count               = "2"
+  payment_type              = "PostPaid"
+  zone_id                   = data.alicloud_kvstore_zones.default.zones.0.id
+  vswitch_id                = data.alicloud_vswitches.default.ids.0
+  private_connection_prefix = %q
+  private_connection_port   = "6379"
+}
+
+resource "alicloud_kvstore_instance" "conflict" {
+  instance_class   = "redis.shard.with.proxy.small.ce"
+  db_instance_name = %q
+  instance_type    = "Redis"
+  engine_version   = "6.0"
+  shard_count      = "2"
+  payment_type     = "PostPaid"
+  zone_id          = data.alicloud_kvstore_zones.default.zones.0.id
+  vswitch_id       = data.alicloud_vswitches.default.ids.0
+%s}
+`, name, occupiedPrefix, fmt.Sprintf("%s-conflict", name), conflictConnection)
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+		},
+		Providers:    acctest.SDKProviders,
+		CheckDestroy: rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				// The default instance takes the occupied prefix; the conflict
+				// instance keeps its auto-generated private endpoint.
+				Config: conflictConfig(""),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"private_connection_prefix": occupiedPrefix,
+						"private_connection_port":   "6379",
+					}),
+					resource.TestCheckResourceAttr(conflictResourceId, "private_connection_port", "6379"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run", "business_info", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "order_type", "password", "period", "enable_public", "security_ip_group_attribute", "enable_backup_log"},
+			},
+			{
+				// The prefix is held by the default instance, so the modify call on the
+				// conflict instance fails with InvalidConnectionStringOrPort.Duplicate
+				// and its live endpoint keeps the auto-generated prefix: the error must
+				// surface instead of being swallowed as a converged connection.
+				Config:      conflictConfig(occupiedPrefix),
+				ExpectError: regexp.MustCompile(`InvalidConnectionStringOrPort\.Duplicate`),
+			},
+		},
+	})
+}
+
 func testSweepKVStoreInstances(region string) error {
 	rawClient, err := sweep.SharedClientForRegion(region)
 	if err != nil {
@@ -547,7 +756,7 @@ func TestAccAliCloudKVStoreRedisInstance_6_0(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 	name := fmt.Sprintf("tf-testAccKvstoreRedisInstance6_0-%d", rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKVStoreRedisInstanceVpcBasicDependence0)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKVStoreRedisInstanceVpcOwnedDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -569,7 +778,7 @@ func TestAccAliCloudKVStoreRedisInstance_6_0(t *testing.T) {
 					},
 					"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.ids.1}",
 					"zone_id":           "${data.alicloud_kvstore_zones.default.zones.0.id}",
-					"vswitch_id":        "${data.alicloud_vswitches.default.ids.0}",
+					"vswitch_id":        "${alicloud_vswitch.default.id}",
 					"secondary_zone_id": "${data.alicloud_kvstore_zones.default.zones.1.id}",
 					"timeouts": []map[string]interface{}{
 						{
@@ -696,7 +905,7 @@ func TestAccAliCloudKVStoreRedisInstance_6_0(t *testing.T) {
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"zone_id":           "${data.alicloud_kvstore_zones.default.zones.1.id}",
-					"vswitch_id":        "${data.alicloud_vswitches.update.ids.0}",
+					"vswitch_id":        "${alicloud_vswitch.update.id}",
 					"secondary_zone_id": "${data.alicloud_kvstore_zones.default.zones.0.id}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -837,7 +1046,7 @@ func TestAccAliCloudKVStoreRedisInstance_6_0(t *testing.T) {
 						"For":     "acceptance test",
 					},
 					"zone_id":           "${data.alicloud_kvstore_zones.default.zones.0.id}",
-					"vswitch_id":        "${data.alicloud_vswitches.default.ids.0}",
+					"vswitch_id":        "${alicloud_vswitch.default.id}",
 					"secondary_zone_id": acctest.REMOVEKEY,
 					// There is an OpenAPI bug in eu-central-1
 					//"maintain_start_time": "04:00Z",
@@ -923,6 +1132,189 @@ func TestAccAliCloudKVStoreRedisInstance_6_0(t *testing.T) {
 			},
 		},
 	})
+}
+
+func TestAccAliCloudKVStoreRedisInstance_enableBackupLog(t *testing.T) {
+	// EnableBackupLog only applies to Tair (enterprise) classic instances, so
+	// the test creates redis.amber.master.small.multithread (engine 5.0)
+	// instead of a community edition class. Step 2 first enables AOF, which
+	// ModifyBackupPolicy requires together with EnableBackupLog, then steps 3
+	// and 4 change enable_backup_log standalone in both directions.
+	var v r_kvstore.DBInstanceAttribute
+	resourceId := "alicloud_kvstore_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudKVStoreMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeKvstoreInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testAccKvstoreEnableBackupLog%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKVStoreRedisInstanceVpcBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		Providers:    acctest.SDKProviders,
+		CheckDestroy: rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"instance_class":   "redis.amber.master.small.multithread",
+					"db_instance_name": name,
+					"instance_type":    "Redis",
+					"engine_version":   "5.0",
+					"payment_type":     "PostPaid",
+					"zone_id":          "${data.alicloud_kvstore_zones.default.zones.0.id}",
+					"vswitch_id":       "${data.alicloud_vswitches.default.ids.0}",
+					"timeouts": []map[string]interface{}{
+						{
+							"update": "1h",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"instance_class":    "redis.amber.master.small.multithread",
+						"db_instance_name":  name,
+						"instance_type":     "Redis",
+						"engine_version":    "5.0",
+						"payment_type":      "PostPaid",
+						"enable_backup_log": "0",
+					}),
+					testAccCheckKVStoreInstanceBackupLogFromApi(resourceId, "0"),
+				),
+			},
+			{
+				// Enable AOF first: ModifyBackupPolicy rejects EnableBackupLog=1
+				// while appendonly is not yes. The config block carries over to
+				// the following steps, so appendonly stays yes there.
+				Config: testAccConfig(map[string]interface{}{
+					"config": map[string]string{
+						"appendonly": "yes",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"config.%":          "1",
+						"config.appendonly": "yes",
+						"enable_backup_log": "0",
+					}),
+					testAccCheckKVStoreInstanceBackupLogFromApi(resourceId, "0"),
+				),
+			},
+			{
+				// Standalone 0 -> 1 change: only enable_backup_log differs, so
+				// Update must call ModifyBackupPolicy and carry the configured 1.
+				Config: testAccConfig(map[string]interface{}{
+					"enable_backup_log": "1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"enable_backup_log": "1",
+					}),
+					testAccCheckKVStoreInstanceBackupLogFromApi(resourceId, "1"),
+				),
+			},
+			{
+				// Standalone 1 -> 0 change: GetOk drops the explicit 0, the
+				// request must still carry it to switch the log backup off.
+				Config: testAccConfig(map[string]interface{}{
+					"enable_backup_log": "0",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"enable_backup_log": "0",
+					}),
+					testAccCheckKVStoreInstanceBackupLogFromApi(resourceId, "0"),
+				),
+			},
+		},
+	})
+}
+
+func TestAccAliCloudKVStoreRedisInstance_enableBackupLogCreate(t *testing.T) {
+	// CreateInstance does not take enable_backup_log, so an explicitly
+	// configured flag must reach ModifyBackupPolicy through the update the
+	// create path reuses. This step creates the Tair instance with AOF already
+	// on and the flag set to 1, and omits backup_period/backup_time so that
+	// call has to read the effective schedule itself. Each test step is
+	// followed by the framework's default empty-plan check, which covers the
+	// "next plan is empty" part.
+	var v r_kvstore.DBInstanceAttribute
+	resourceId := "alicloud_kvstore_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudKVStoreMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeKvstoreInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testAccKvstoreEnableBackupLogCreate%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKVStoreRedisInstanceVpcBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		Providers:    acctest.SDKProviders,
+		CheckDestroy: rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"instance_class":   "redis.amber.master.small.multithread",
+					"db_instance_name": name,
+					"instance_type":    "Redis",
+					"engine_version":   "5.0",
+					"payment_type":     "PostPaid",
+					"config": map[string]string{
+						"appendonly": "yes",
+					},
+					"enable_backup_log": "1",
+					"zone_id":           "${data.alicloud_kvstore_zones.default.zones.0.id}",
+					"vswitch_id":        "${data.alicloud_vswitches.default.ids.0}",
+					"timeouts": []map[string]interface{}{
+						{
+							"update": "1h",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"instance_class":    "redis.amber.master.small.multithread",
+						"db_instance_name":  name,
+						"instance_type":     "Redis",
+						"engine_version":    "5.0",
+						"payment_type":      "PostPaid",
+						"config.%":          "1",
+						"config.appendonly": "yes",
+						"enable_backup_log": "1",
+					}),
+					testAccCheckKVStoreInstanceBackupLogFromApi(resourceId, "1"),
+				),
+			},
+		},
+	})
+}
+
+// testAccCheckKVStoreInstanceBackupLogFromApi verifies the server-side
+// EnableBackupLog of DescribeBackupPolicy, so a change that only reaches the
+// local state cannot pass the check.
+func testAccCheckKVStoreInstanceBackupLogFromApi(resourceId string, expected string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("can't find resource by id: %s", resourceId)
+		}
+		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		object, err := rkvstore.NewR_kvstoreService(client).DescribeBackupPolicy(rs.Primary.ID)
+		if err != nil {
+			return err
+		}
+		if got := fmt.Sprintf("%v", object.EnableBackupLog); got != expected {
+			return fmt.Errorf("expected server-side EnableBackupLog %s, got %s", expected, got)
+		}
+		return nil
+	}
 }
 
 func TestAccAliCloudKVStoreRedisInstance_7_0(t *testing.T) {
@@ -1337,7 +1729,7 @@ func TestAccAliCloudKVStoreRedisInstance_7_0_with_proxy_class(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 	name := fmt.Sprintf("tf-testAccKvstoreRedisInstance7_0_with_proxy-%d", rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKVStoreRedisInstanceVpcBasicDependence0)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKVStoreRedisInstanceVpcOwnedDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -1360,7 +1752,7 @@ func TestAccAliCloudKVStoreRedisInstance_7_0_with_proxy_class(t *testing.T) {
 					},
 					"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.ids.1}",
 					"zone_id":           "${data.alicloud_kvstore_zones.default.zones.0.id}",
-					"vswitch_id":        "${data.alicloud_vswitches.default.ids.0}",
+					"vswitch_id":        "${alicloud_vswitch.default.id}",
 					"secondary_zone_id": "${data.alicloud_kvstore_zones.default.zones.1.id}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -1495,7 +1887,7 @@ func TestAccAliCloudKVStoreRedisInstance_7_0_with_proxy_class(t *testing.T) {
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"zone_id":           "${data.alicloud_kvstore_zones.default.zones.1.id}",
-					"vswitch_id":        "${data.alicloud_vswitches.update.ids.0}",
+					"vswitch_id":        "${alicloud_vswitch.update.id}",
 					"secondary_zone_id": "${data.alicloud_kvstore_zones.default.zones.0.id}",
 					"timeouts": []map[string]interface{}{
 						{
@@ -1609,7 +2001,7 @@ func TestAccAliCloudKVStoreRedisInstance_7_0_with_proxy_class(t *testing.T) {
 						"For":     "acceptance test",
 					},
 					"zone_id":           "${data.alicloud_kvstore_zones.default.zones.0.id}",
-					"vswitch_id":        "${data.alicloud_vswitches.default.ids.0}",
+					"vswitch_id":        "${alicloud_vswitch.default.id}",
 					"secondary_zone_id": "${data.alicloud_kvstore_zones.default.zones.1.id}",
 					// There is an OpenAPI bug in eu-central-1
 					//"maintain_start_time": "04:00Z",
@@ -2781,6 +3173,19 @@ func TestAccAliCloudKVStoreRedisInstance_5_0_memory_classic_standard(t *testing.
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"dry_run", "business_info", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "order_type", "password", "period", "enable_public", "security_ip_group_attribute", "enable_backup_log"},
+			},
+			// ModifyDBInstanceAutoUpgrade applies asynchronously: this step
+			// regresses the update path by flipping the flag and asserting the
+			// post-apply Read persists the sent value, not the stale one.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"is_auto_upgrade_open": "0",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"is_auto_upgrade_open": "0",
+					}),
+				),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -3987,6 +4392,50 @@ resource "alicloud_redis_global_security_ip_group" "default" {
   global_ip_list       = "192.168.0.1,10.10.10.10,172.16.0.1"
 }
 	`)
+}
+
+// AliCloudKVStoreRedisInstanceVpcOwnedDependence0 is a drop-in replacement
+// for AliCloudKVStoreRedisInstanceVpcBasicDependence0 for tests that migrate
+// the instance to another zone: it owns the VPC and both vswitches instead
+// of looking up the shared default-NODELETING VPC, whose vswitch inventory
+// in the second zone fluctuates over time and has made
+// data.alicloud_vswitches.update.ids come back empty during test runs.
+func AliCloudKVStoreRedisInstanceVpcOwnedDependence0(name string) string {
+	return fmt.Sprintf(`
+data "alicloud_resource_manager_resource_groups" "default" {
+  status = "OK"
+}
+
+data "alicloud_kvstore_zones" "default" {
+  instance_charge_type = "PostPaid"
+  product_type         = "OnECS"
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = %q
+  cidr_block = "192.168.0.0/16"
+}
+
+resource "alicloud_vswitch" "default" {
+  vswitch_name = %q
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "192.168.0.0/24"
+  zone_id      = data.alicloud_kvstore_zones.default.zones.0.id
+}
+
+resource "alicloud_vswitch" "update" {
+  vswitch_name = %q
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "192.168.1.0/24"
+  zone_id      = data.alicloud_kvstore_zones.default.zones.1.id
+}
+
+resource "alicloud_redis_global_security_ip_group" "default" {
+  count                = 3
+  global_ip_group_name = "tfacc${count.index}"
+  global_ip_list       = "192.168.0.1,10.10.10.10,172.16.0.1"
+}
+`, name, name, name+"-update")
 }
 
 func AliCloudKVStoreRedisInstanceVpcSecurityGroupDependence0(name string) string {

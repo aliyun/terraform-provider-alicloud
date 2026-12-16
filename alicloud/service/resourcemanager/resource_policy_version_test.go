@@ -88,7 +88,6 @@ func ResourceManagerPolicyVersionBasicdependence(name string) string {
 	`, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudResourceManagerPolicyVersion(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_resource_manager_policy_version"].Schema).Data(nil, nil)

@@ -143,7 +143,7 @@ func resourceDatabaseCreate(d *schema.ResourceData, meta interface{}) error {
 	polarDbServiceV2 := PolarDbServiceV2{client}
 	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 10*time.Second, polarDbServiceV2.PolarDbDatabaseStateRefreshFunc(d.Id(), "DBStatus", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceDatabaseRead(d, meta)
@@ -299,7 +299,7 @@ func resourceDatabaseDelete(d *schema.ResourceData, meta interface{}) error {
 	polarDbServiceV2 := PolarDbServiceV2{client}
 	stateConf := helper.BuildStateConf([]string{}, []string{""}, d.Timeout(schema.TimeoutDelete), 5*time.Second, polarDbServiceV2.PolarDbDatabaseStateRefreshFunc(d.Id(), "DBStatus", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return nil

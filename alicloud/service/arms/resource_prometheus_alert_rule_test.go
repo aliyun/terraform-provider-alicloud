@@ -720,7 +720,6 @@ resource "alicloud_arms_dispatch_rule" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudARMSPrometheusAlertRule(t *testing.T) {
 	p := unitTestProviderResources()
 	rand := tfacctest.RandIntRange(10000, 99999)

@@ -1,6 +1,7 @@
 package alb
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"regexp"
@@ -749,8 +750,8 @@ func resourceRuleCreate(d *schema.ResourceData, meta interface{}) error {
 		responseHeaderConfigMap := map[string]interface{}{}
 		for _, headerConfig := range ruleConditionsArg["response_header_config"].(*schema.Set).List() {
 			headerConfigArg := headerConfig.(map[string]interface{})
-			headerConfigMap["Key"] = headerConfigArg["key"]
-			headerConfigMap["Values"] = headerConfigArg["values"].(*schema.Set).List()
+			responseHeaderConfigMap["Key"] = headerConfigArg["key"]
+			responseHeaderConfigMap["Values"] = headerConfigArg["values"].(*schema.Set).List()
 			ruleConditionsMap["ResponseHeaderConfig"] = responseHeaderConfigMap
 		}
 
@@ -1526,8 +1527,6 @@ func resourceRuleUpdate(d *schema.ResourceData, meta interface{}) error {
 func resourceRuleDelete(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	action := "DeleteRule"
-	var response map[string]interface{}
-	var err error
 
 	request := map[string]interface{}{
 		"ClientToken": helper.BuildClientToken("DeleteRule"),
@@ -1538,18 +1537,27 @@ func resourceRuleDelete(d *schema.ResourceData, meta interface{}) error {
 		request["DryRun"] = v
 	}
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), func() *retry.RetryError {
-		response, err = client.RpcPost("Alb", "2020-06-16", action, nil, request, true)
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"IdempotenceProcessing", "IncorrectStatus.Rule", "SystemBusy", "-21013", "ResourceInConfiguring.Listener"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
-	})
+	// Deleting a Rule reconfigures its parent Listener, so the service can
+	// return the transient VIP-config status code -22031
+	// (VipConfigStatusNotSupport) that DeleteListener already retries. Keep it
+	// and the legacy conflict codes retryable as policy extra codes within the
+	// delete timeout; autoRetry=false keeps helper.RetryWithPolicy the single
+	// retry owner.
+	response, err := helper.RetryWithPolicy(
+		context.Background(),
+		client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)),
+		helper.DefaultWritePolicy().WithExtraCodes(
+			"IdempotenceProcessing",
+			"IncorrectStatus.Rule",
+			"SystemBusy",
+			"-21013",
+			"ResourceInConfiguring.Listener",
+			"-22031",
+		),
+		func() (map[string]interface{}, error) {
+			return client.RpcPost("Alb", "2020-06-16", action, nil, request, false)
+		},
+	)
 	logs.AddDebug(action, response, request)
 
 	if err != nil {

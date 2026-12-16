@@ -16,6 +16,8 @@ For information about Config Delivery and how to use it, see [What is Delivery](
 
 -> **NOTE:** Available since v1.171.0.
 
+-> **NOTE:** Before you create a delivery channel, the destination must already exist: the OSS bucket, the Log Service project and Logstore, or the MNS topic. Cloud Config must be enabled, and it writes to the destination through the service-linked role `AliyunServiceRoleForConfig`, which is created automatically when you enable Cloud Config or add a member account to an account group. A single account can create up to 5 delivery channels. After a delivery channel is created, it is enabled by default and starts delivering the selected events to the destination.
+
 ## Example Usage
 
 Basic Usage
@@ -53,6 +55,37 @@ resource "alicloud_config_delivery" "default" {
 }
 ```
 
+### OSS Usage
+
+The following example shows how to create a delivery channel that delivers resource change logs and scheduled resource snapshots to an OSS bucket.
+
+```terraform
+variable "name" {
+  default = "tf-example-oss"
+}
+
+data "alicloud_account" "this" {}
+
+locals {
+  region = replace(alicloud_oss_bucket.default.location, "oss-", "")
+  uid    = data.alicloud_account.this.id
+}
+
+resource "alicloud_oss_bucket" "default" {
+  bucket        = var.name
+  force_destroy = true
+}
+
+resource "alicloud_config_delivery" "default" {
+  configuration_item_change_notification = true
+  configuration_snapshot                 = true
+  delivery_channel_name                  = var.name
+  delivery_channel_target_arn            = "acs:oss:${local.region}:${local.uid}:${alicloud_oss_bucket.default.bucket}"
+  delivery_channel_type                  = "OSS"
+  description                            = var.name
+}
+```
+
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_config_delivery&spm=docs.r.config_delivery.example&intl_lang=EN_US)
 
 ## Argument Reference
@@ -86,9 +119,9 @@ The following arguments are supported:
   Examples:[{"filterType":"ResourceType","values":["ACS::ActionTrail::Trail","ACS::CBWP::CommonBandwidthPackage","ACS::CDN::Domain","ACS::CEN::CenBandwidthPackage","ACS::CEN::CenInstance","ACS::CEN::Flowlog","ACS::DdosCoo::Instance"],"multiple":true}].
 * `delivery_channel_name` - (Optional, String) The name of the delivery channel.
 * `delivery_channel_target_arn` - (Required, String) The ARN of the delivery destination.
-  - If the value of the DeliveryChannelType parameter is OSS, the value of this parameter is the ARN of the destination OSS bucket.
-  - If the value of the DeliveryChannelType parameter is MNS, the value of this parameter is the ARN of the destination MNS topic.
-  - If the value of the DeliveryChannelType parameter is SLS, the value of this parameter is the ARN of the destination Log Service Logstore.
+  - If the value of the `delivery_channel_type` parameter is `OSS`, the value of this parameter is the ARN of the destination OSS bucket, in the format `acs:oss:{RegionId}:{accountId}:{bucketName}`. `RegionId` is the region ID of the OSS bucket (for example, `cn-shanghai`), `accountId` is the ID of the Alibaba Cloud account, and `bucketName` is the name of the OSS bucket. For example, `acs:oss:cn-shanghai:100931896542****:new-bucket`. Do not add an `oss://` prefix, and do not omit the `RegionId` or `accountId` segment: an ARN such as `acs:oss:::bucketName` is invalid and is rejected by the server with `Invalid.DeliveryChannelTargetArn.Format`.
+  - If the value of the `delivery_channel_type` parameter is `MNS`, the value of this parameter is the ARN of the destination MNS topic, in the format `acs:mns:{RegionId}:{accountId}:/topics/{topicName}`.
+  - If the value of the `delivery_channel_type` parameter is `SLS`, the value of this parameter is the ARN of the destination Log Service Logstore, in the format `acs:log:{RegionId}:{accountId}:project/{projectName}/logstore/{logstoreName}`.
 * `delivery_channel_type` - (Required, ForceNew, String) The type of the delivery channel. Valid values:
   - OSS: Object Storage Service (OSS)
   - MNS: Message Service (MNS)
@@ -97,10 +130,10 @@ The following arguments are supported:
 * `non_compliant_notification` - (Optional, Bool) Indicates whether the specified destination receives resource non-compliance events. If the value of this parameter is true, Cloud Config delivers resource non-compliance events to Log Service or MNS when resources are evaluated as non-compliant. Valid values:
   - true: The specified destination receives resource non-compliance events.
   - false: The specified destination does not receive resource non-compliance events.
-* `oversized_data_oss_target_arn` - (Optional, String) The oss ARN of the delivery channel when the value data oversized limit.  The value must be in one of the following formats:  acs:oss:{RegionId}:{Aliuid}:{bucketName} if your delivery destination is an Object Storage Service (OSS) bucket.
+* `oversized_data_oss_target_arn` - (Optional, String) The OSS ARN of the destination bucket that stores oversized data. When the delivered data exceeds the size limit of the delivery channel, Cloud Config stores the oversized data in the specified OSS bucket. The value must be in the following format: `acs:oss:{RegionId}:{accountId}:{bucketName}`. This parameter is only supported for the `SLS` and `MNS` delivery channels: the size limit is 1 MB for `SLS` and 64 KB for `MNS`. If this parameter is not specified, Cloud Config delivers only the summary information. This parameter is not the regular target of an `OSS` delivery channel; use `delivery_channel_target_arn` to specify the OSS bucket for an `OSS` delivery channel.
 * `status` - (Optional, Computed, Int) The status of the delivery channel. Valid values:
-  - 0: The delivery channel is disabled.
-  - 1: The delivery channel is enabled.
+  - `0`: The delivery channel is disabled. The most recent delivery configuration is retained, but the resource data is no longer delivered.
+  - `1`: The delivery channel is enabled. Default value: `1`. After a delivery channel is created, it is enabled by default and starts delivering the selected events to the destination.
 
 ## Attributes Reference
 

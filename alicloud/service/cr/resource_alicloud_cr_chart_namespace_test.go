@@ -109,5 +109,3 @@ data "alicloud_cr_ee_instances" "default" {}
 
 `, name)
 }
-
-// lintignore: R001

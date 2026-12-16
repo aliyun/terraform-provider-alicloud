@@ -1,4 +1,3 @@
-// lintignore: S013
 package slb
 
 import (

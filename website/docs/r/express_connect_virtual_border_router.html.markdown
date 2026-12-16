@@ -87,7 +87,13 @@ Valid values: `3` to `10`.
 * `physical_connection_id` - (Required, ForceNew, String) The ID of the physical connection to which the VBR belongs.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.263.0) The ID of the resource group
 * `sitelink_enable` - (Optional, Bool, Available since v1.263.0) Whether to allow inter-IDC communication
-* `status` - (Optional, Computed, String) Status of the VBR
+* `status` - (Optional, Computed, String) The status of the VBR. Supported values:
+  - `unconfirmed`: Waiting for confirmation.
+  - `active`: Active.
+  - `terminating`: Terminating.
+  - `terminated`: Terminated.
+  - `recovering`: Recovering.
+  - `deleting`: Deleting.
 * `tags` - (Optional, Map, Available since v1.263.0) The tag of the resource
 * `vbr_owner_id` - (Optional, String) The account ID of the VBR instance owner.
 The default value is the logon Alibaba Cloud account ID.

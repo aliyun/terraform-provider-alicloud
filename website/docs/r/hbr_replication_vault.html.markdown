@@ -75,7 +75,10 @@ The following arguments are supported:
 * `replication_source_region_id` - (Required, ForceNew, String) The region ID of the source backup vault.
 * `replication_source_vault_id` - (Required, ForceNew, String) The vault ID of the source backup vault.
 * `vault_name` - (Required, String) The name of the backup vault.
-* `vault_storage_class` - (Optional, ForceNew, Computed, String) Backup Vault Storage Class
+* `vault_storage_class` - (Optional, ForceNew, Computed, String) The storage class of the backup vault. Supported values:
+  - `STANDARD`: Standard storage.
+
+  -> **NOTE:** The API description states that `STANDARD` is the only supported storage class.
 
 ## Attributes Reference
 

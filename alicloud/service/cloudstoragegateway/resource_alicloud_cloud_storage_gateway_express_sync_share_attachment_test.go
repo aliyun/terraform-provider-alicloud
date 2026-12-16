@@ -141,5 +141,3 @@ resource "alicloud_cloud_storage_gateway_express_sync" "default" {
 }
 `, name, acctest.DefaultRegionToTest)
 }
-
-// lintignore: R001

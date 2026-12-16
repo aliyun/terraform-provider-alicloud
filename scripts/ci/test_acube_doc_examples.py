@@ -164,6 +164,52 @@ class DocumentExamplesTest(unittest.TestCase):
                 result = Repository({}, {DOC: page(CONFIG + source)}).plan()
                 self.assertIn('unsupported example block: import', result['blocked'][0])
 
+    def documentation_scene(self, *blocks, selections=None):
+        files = {DOC: page(*blocks)}
+        contract(files, selections)
+        return files, docs.extract(DOC, files[DOC])
+
+    def test_documentation_only_scene_is_validated_without_a_lifecycle_task(self):
+        external = RESOURCE.replace('"test"', '"external"')
+        files, blocks = self.documentation_scene(CONFIG, external, selections=[('basic', [1])])
+        manifest = json.loads(files[docs.manifest_path(DOC)])
+        manifest['cases'].append(dict(id='external-table', blocks=[2], originalSha256=blocks[1]['sha256'],
+                                      documentationOnly='Needs a table that Terraform cannot create'))
+        files[docs.manifest_path(DOC)] = json.dumps(manifest)
+        result = Repository({}, files).plan()
+        self.assertEqual(result['blocked'], [])
+        self.assertEqual([case['id'] for case in result['examples']], ['basic'])
+        self.assertEqual(result['documentationOnly'], [
+            dict(document=DOC, scene=DOC + '#external-table',
+                 reason='Needs a table that Terraform cannot create')])
+
+    def test_documentation_only_scene_still_rejects_invalid_hcl(self):
+        broken = 'module "external" {\n  source = "./external"\n}\n'
+        files, blocks = self.documentation_scene(CONFIG, broken, selections=[('basic', [1])])
+        manifest = json.loads(files[docs.manifest_path(DOC)])
+        manifest['cases'].append(dict(id='external-table', blocks=[2], originalSha256=blocks[1]['sha256'],
+                                      documentationOnly='External table'))
+        files[docs.manifest_path(DOC)] = json.dumps(manifest)
+        result = Repository({}, files).plan()
+        self.assertEqual([case['id'] for case in result['examples']], ['basic'])
+        self.assertTrue(result['blocked'])
+        self.assertIn('Fix the invalid configuration in the source document', result['blocked'][0])
+
+    def test_documentation_only_scene_requires_a_reason_and_no_execution_copy(self):
+        external = RESOURCE.replace('"test"', '"external"')
+        files, blocks = self.documentation_scene(CONFIG, external, selections=[('basic', [1])])
+        manifest = json.loads(files[docs.manifest_path(DOC)])
+        for spec, message in (
+                (dict(documentationOnly=' '), 'Require a documentationOnly reason'),
+                (dict(documentationOnly='External table', mainTf=CONFIG),
+                 'A documentationOnly scene executes no copy')):
+            with self.subTest(message=message):
+                manifest['cases'] = [json.loads(json.dumps(manifest['cases'][0])),
+                                     dict(id='external-table', blocks=[2],
+                                          originalSha256=blocks[1]['sha256'], **spec)]
+                files[docs.manifest_path(DOC)] = json.dumps(manifest)
+                self.assertIn(message, Repository({}, files).plan()['blocked'][0])
+
     def test_historical_incomplete_scene_is_reported_and_changed_scene_blocks(self):
         incomplete = CONFIG.replace('name = "one"', 'name = var.missing')
         before = {DOC: page(incomplete, CONFIG)}

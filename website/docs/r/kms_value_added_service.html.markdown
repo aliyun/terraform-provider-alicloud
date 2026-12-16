@@ -54,14 +54,13 @@ resource "alicloud_kms_value_added_service" "default" {
 The following arguments are supported:
 
 * `payment_type` - (Required, ForceNew, String) The payment type of the resource. Valid values: `Subscription`, `PayAsYouGo`.
-* `period` - (Optional, Int) Prepaid cycle. Unit for year
+* `period` - (Optional, Int) Prepaid cycle. Unit for year. Valid values: `0` to `3`.
 
   -> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `renew_period` - (Optional, Int) Automatic renewal period, in years.
+* `renew_period` - (Optional, Int) Automatic renewal period, in years. Valid values: `0` to `3`.
 
   -> **NOTE:**  When setting `RenewalStatus` to `AutoRenewal`, it must be set.
-
 * `renew_status` - (Optional, String) The renewal status of the specified instance. Valid values:
 
   - AutoRenewal: The instance is automatically renewed.

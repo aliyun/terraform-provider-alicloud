@@ -184,7 +184,6 @@ resource "alicloud_ecd_simple_office_site" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudECDNasFileSystem(t *testing.T) {
 	p := ecd.ResourceNasFileSystem()
 	d, _ := schema.InternalMap(p.Schema).Data(nil, nil)

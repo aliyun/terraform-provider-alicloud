@@ -10,6 +10,12 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/id"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -52,14 +58,14 @@ func resourceAliCloudEcsKeyPair() *schema.Resource {
 				Computed:      true,
 				ForceNew:      true,
 				ConflictsWith: []string{"key_name"},
-				ValidateFunc:  StringLenBetween(2, 128),
+				ValidateFunc:  validators.StringLenBetween(2, 128),
 			},
 			"key_name_prefix": {
 				Type:          schema.TypeString,
 				Optional:      true,
 				ForceNew:      true,
 				ConflictsWith: []string{"key_pair_name", "key_name"},
-				ValidateFunc:  StringLenBetween(0, 100),
+				ValidateFunc:  validators.StringLenBetween(0, 100),
 			},
 			"public_key": {
 				Type:     schema.TypeString,
@@ -78,7 +84,7 @@ func resourceAliCloudEcsKeyPair() *schema.Resource {
 				Optional: true,
 				Computed: true,
 			},
-			"tags": tagsSchema(),
+			"tags": tags.TagsSchema(),
 			"key_file": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -122,19 +128,19 @@ func resourceAliCloudEcsKeyPairCreate(d *schema.ResourceData, meta interface{}) 
 	}
 
 	if v, ok := d.GetOk("tags"); ok {
-		tagsMap := ConvertTags(v.(map[string]interface{}))
-		request = expandTagsToMap(request, tagsMap)
+		tagsMap := tags.ConvertTags(v.(map[string]interface{}))
+		request = tags.ExpandTagsToMap(request, tagsMap)
 	}
 	if publicKey, ok := d.GetOk("public_key"); ok {
 		action = "ImportKeyPair"
 		request["PublicKeyBody"] = publicKey
 	}
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -142,10 +148,10 @@ func resourceAliCloudEcsKeyPairCreate(d *schema.ResourceData, meta interface{}) 
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_ecs_key_pair", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_key_pair", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprint(response["KeyPairName"]))
@@ -154,11 +160,11 @@ func resourceAliCloudEcsKeyPairCreate(d *schema.ResourceData, meta interface{}) 
 		if v, exist := response["PrivateKeyBody"]; exist {
 			err := ioutil.WriteFile(file.(string), []byte(v.(string)), 0600)
 			if err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 			err = os.Chmod(file.(string), 0400)
 			if err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 	}
@@ -172,12 +178,12 @@ func resourceAliCloudEcsKeyPairRead(d *schema.ResourceData, meta interface{}) er
 
 	objectRaw, err := ecsServiceV2.DescribeEcsKeyPair(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_ecs_key_pair DescribeEcsKeyPair Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if objectRaw["KeyPairFingerPrint"] != nil {
@@ -195,14 +201,14 @@ func resourceAliCloudEcsKeyPairRead(d *schema.ResourceData, meta interface{}) er
 	}
 
 	tagsMaps, _ := jsonpath.Get("$.Tags.Tag", objectRaw)
-	d.Set("tags", tagsToMap(tagsMaps))
+	d.Set("tags", tags.TagsToMap(tagsMaps))
 
 	identity, err := d.Identity()
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if err := identity.Set("key_pair_name", d.Id()); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	return nil
@@ -230,11 +236,11 @@ func resourceAliCloudEcsKeyPairUpdate(d *schema.ResourceData, meta interface{}) 
 	}
 	request["ResourceType"] = "keypair"
 	if update {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -242,16 +248,16 @@ func resourceAliCloudEcsKeyPairUpdate(d *schema.ResourceData, meta interface{}) 
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
 	if d.HasChange("tags") {
 		ecsServiceV2 := ServiceV2{client}
 		if err := ecsServiceV2.SetResourceTags(d, "keypair"); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	d.Partial(false)
@@ -267,15 +273,15 @@ func resourceAliCloudEcsKeyPairDelete(d *schema.ResourceData, meta interface{}) 
 	query := make(map[string]interface{})
 	var err error
 	request = make(map[string]interface{})
-	request["KeyPairNames"] = convertListToJsonString(convertListStringToListInterface([]string{d.Id()}))
+	request["KeyPairNames"] = convert.ConvertListToJsonString(convert.ConvertListStringToListInterface([]string{d.Id()}))
 	request["RegionId"] = client.RegionId
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 
 		if err != nil {
-			if IsExpectedErrors(err, []string{"ServiceUnavailable", "InvalidParameter.KeypairAlreadyAttachedInstance"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"ServiceUnavailable", "InvalidParameter.KeypairAlreadyAttachedInstance"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -283,13 +289,13 @@ func resourceAliCloudEcsKeyPairDelete(d *schema.ResourceData, meta interface{}) 
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	return nil

@@ -131,8 +131,8 @@ The following arguments are supported:
   - `true` (default): yes
   - `false`: no
 * `cen_id` - (Optional, ForceNew, Computed, String) The ID of the Cloud Enterprise Network (CEN) instance.
-* `charge_type` - (Optional, ForceNew, Computed, String, Available since v1.246.0) The billing method.
-Set the value to `POSTPAY`, which is the default value and specifies the pay-as-you-go billing method.
+* `charge_type` - (Optional, ForceNew, Computed, String, Available since v1.246.0) The billing method. Supported values:
+  - `POSTPAY`: Pay-as-you-go billing method (default).
 * `order_type` - (Optional, Computed, String, Available since v1.276.0) The entity that pays the fees of the network instance. Valid values:
 
   - `PayByCenOwner`: the Alibaba Cloud account that owns the CEN instance.

@@ -1102,8 +1102,6 @@ func (f *wafv3DomainWireFixture) count(action string) int {
 // TestUnitWafv3DomainBackendPortsWire drives the public resource Create/Update/Read
 // through the real client bound to a local HTTP fixture, asserting the serialized
 // Redirect.BackendPorts on the wire and the state read back through Read.
-//
-// lintignore: R001
 func TestUnitWafv3DomainBackendPortsWire(t *testing.T) {
 	fixture := newWafv3DomainWireFixture(t)
 	defer fixture.server.Close()

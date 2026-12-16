@@ -89,6 +89,10 @@ func dataSourceAlicloudCenTransitRouters() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"region_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"type": {
 							Type:     schema.TypeString,
 							Computed: true,
@@ -210,6 +214,7 @@ func dataSourceAlicloudCenTransitRoutersRead(d *schema.ResourceData, meta interf
 			"id":                         fmt.Sprint(object["CenId"], ":", object["TransitRouterId"]),
 			"transit_router_id":          fmt.Sprint(object["TransitRouterId"]),
 			"transit_router_name":        object["TransitRouterName"],
+			"region_id":                  object["RegionId"],
 			"type":                       object["Type"],
 			"xgw_vip":                    object["XgwVip"],
 		}

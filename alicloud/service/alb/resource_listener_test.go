@@ -6,15 +6,361 @@ package alb_test
 // collection-order: bypass default_actions.forward_group_config.server_group_tuples -- pre-existing TypeList attribute; pure directory migration relocates the file into alicloud/service/alb without changing schema, CRUD or list-order handling — stock attribute not added or changed by this PR
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"sync"
 	"testing"
+	"time"
 
+	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alb"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
+
+func TestUnitAlicloudAlbListenerIdleTimeout(t *testing.T) {
+	idleTimeoutSchema := alb.ResourceListener().Schema["idle_timeout"]
+	if idleTimeoutSchema.ValidateFunc == nil {
+		t.Fatal("expected idle_timeout to have a ValidateFunc")
+	}
+	for _, value := range []int{1, 15, 600} {
+		if _, errors := idleTimeoutSchema.ValidateFunc(value, "idle_timeout"); len(errors) > 0 {
+			t.Fatalf("expected idle_timeout=%d to be valid, got: %v", value, errors)
+		}
+	}
+	for _, value := range []int{-1, 601} {
+		if _, errors := idleTimeoutSchema.ValidateFunc(value, "idle_timeout"); len(errors) == 0 {
+			t.Fatalf("expected idle_timeout=%d to be rejected", value)
+		}
+	}
+	warnings, errors := idleTimeoutSchema.ValidateFunc(0, "idle_timeout")
+	if len(errors) > 0 {
+		t.Fatalf("expected legacy idle_timeout=0 to stay valid for existing configurations, got: %v", errors)
+	}
+	if len(warnings) == 0 {
+		t.Fatal("expected legacy idle_timeout=0 to emit a warning")
+	}
+	if idleTimeoutSchema.DiffSuppressFunc == nil {
+		t.Fatal("expected idle_timeout to have a DiffSuppressFunc")
+	}
+	testCases := []struct {
+		oldValue string
+		newValue string
+		expected bool
+	}{
+		{oldValue: "15", newValue: "0", expected: true},
+		{oldValue: "", newValue: "0", expected: true},
+		{oldValue: "15", newValue: "20", expected: false},
+		{oldValue: "15", newValue: "", expected: false},
+	}
+	for _, testCase := range testCases {
+		if actual := idleTimeoutSchema.DiffSuppressFunc("idle_timeout", testCase.oldValue, testCase.newValue, nil); actual != testCase.expected {
+			t.Fatalf("expected idle_timeout diff suppress for old=%q new=%q to be %v, got %v", testCase.oldValue, testCase.newValue, testCase.expected, actual)
+		}
+	}
+}
+
+func TestUnitAlicloudAlbListenerIdleTimeoutRequestLifecycle(t *testing.T) {
+	type recordedRequest struct {
+		action string
+		form   map[string]string
+	}
+	var mu sync.Mutex
+	var requests []recordedRequest
+	currentIdleTimeout := "15"
+	currentDescription := ""
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parsing request form: %v", err)
+			return
+		}
+		form := map[string]string{}
+		for key, values := range r.Form {
+			if len(values) > 0 {
+				form[key] = values[0]
+			}
+		}
+		action := form["Action"]
+		mu.Lock()
+		requests = append(requests, recordedRequest{action: action, form: form})
+		response := map[string]interface{}{}
+		switch action {
+		case "CreateListener":
+			if v, ok := form["IdleTimeout"]; ok {
+				currentIdleTimeout = v
+			} else {
+				currentIdleTimeout = "15"
+			}
+			if v, ok := form["ListenerDescription"]; ok {
+				currentDescription = v
+			} else {
+				currentDescription = ""
+			}
+			response["ListenerId"] = "lsn-test"
+			response["JobId"] = "job-create"
+		case "UpdateListenerAttribute":
+			if v, ok := form["IdleTimeout"]; ok {
+				currentIdleTimeout = v
+			}
+			if v, ok := form["ListenerDescription"]; ok {
+				currentDescription = v
+			}
+			response["JobId"] = "job-update"
+		case "ListAsynJobs":
+			response["Jobs"] = []interface{}{map[string]interface{}{"Status": "Succeeded"}}
+		case "GetListenerAttribute":
+			idle, err := strconv.Atoi(currentIdleTimeout)
+			if err != nil {
+				t.Errorf("invalid current idle timeout %q: %v", currentIdleTimeout, err)
+			}
+			response["IdleTimeout"] = idle
+			response["ListenerPort"] = 80
+			response["ListenerProtocol"] = "HTTP"
+			response["LoadBalancerId"] = "alb-test"
+			if currentDescription != "" {
+				response["ListenerDescription"] = currentDescription
+			}
+			response["DefaultActions"] = []interface{}{map[string]interface{}{
+				"Type": "Forward",
+				"ForwardGroupConfig": map[string]interface{}{
+					"ServerGroupTuples": []interface{}{map[string]interface{}{"ServerGroupId": "sgp-test"}},
+				},
+			}}
+		default:
+			response["JobId"] = "job-other"
+		}
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(response); err != nil {
+			t.Errorf("writing response: %v", err)
+		}
+	}))
+	t.Cleanup(server.Close)
+	endpoint := strings.TrimPrefix(server.URL, "http://")
+	t.Setenv("NO_PROXY", endpoint)
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints := new(sync.Map)
+	config := &connectivity.Config{
+		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
+		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+	}
+	client, err := connectivity.NewClient(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints.Store("alb", endpoint)
+
+	listener := alb.ResourceListener()
+	listener.Timeouts = &schema.ResourceTimeout{
+		Create: schema.DefaultTimeout(time.Minute),
+		Update: schema.DefaultTimeout(time.Minute),
+		Read:   schema.DefaultTimeout(time.Minute),
+		Delete: schema.DefaultTimeout(time.Minute),
+	}
+
+	takeRequests := func() []recordedRequest {
+		mu.Lock()
+		defer mu.Unlock()
+		copied := append([]recordedRequest(nil), requests...)
+		requests = nil
+		return copied
+	}
+	requestsForAction := func(recorded []recordedRequest, action string) []recordedRequest {
+		var matched []recordedRequest
+		for _, request := range recorded {
+			if request.action == action {
+				matched = append(matched, request)
+			}
+		}
+		return matched
+	}
+	baseConfig := func(extras map[string]interface{}) map[string]interface{} {
+		cfg := map[string]interface{}{
+			"load_balancer_id":  "alb-test",
+			"listener_port":     80,
+			"listener_protocol": "HTTP",
+			"default_actions": []interface{}{map[string]interface{}{
+				"type": "Forward",
+				"forward_group_config": []interface{}{map[string]interface{}{
+					"server_group_tuples": []interface{}{map[string]interface{}{"server_group_id": "sgp-test"}},
+				}},
+			}},
+		}
+		for key, value := range extras {
+			cfg[key] = value
+		}
+		return cfg
+	}
+
+	t.Run("create without idle_timeout omits the request field and reads the API default", func(t *testing.T) {
+		takeRequests()
+		cfg := baseConfig(nil)
+		diff, err := listener.Diff(context.Background(), nil, sdktf.NewResourceConfigRaw(cfg), client)
+		if err != nil || diff == nil {
+			t.Fatalf("diff for create without idle_timeout failed: %v", err)
+		}
+		state, diags := listener.Apply(context.Background(), nil, diff, client)
+		if diags.HasError() {
+			t.Fatalf("create without idle_timeout failed: %v", diags)
+		}
+		creates := requestsForAction(takeRequests(), "CreateListener")
+		if len(creates) != 1 {
+			t.Fatalf("expected one CreateListener request, got %d", len(creates))
+		}
+		if value, ok := creates[0].form["IdleTimeout"]; ok {
+			t.Fatalf("expected IdleTimeout to be absent for an omitted configuration, got %q", value)
+		}
+		if got := state.Attributes["idle_timeout"]; got != "15" {
+			t.Fatalf("expected state idle_timeout to read the API default 15, got %q", got)
+		}
+	})
+
+	t.Run("legacy zero is suppressed, not sent, and reads the API default on create", func(t *testing.T) {
+		takeRequests()
+		cfg := baseConfig(map[string]interface{}{"idle_timeout": 0})
+		diff, err := listener.Diff(context.Background(), nil, sdktf.NewResourceConfigRaw(cfg), client)
+		if err != nil || diff == nil {
+			t.Fatalf("diff for create with legacy idle_timeout=0 failed: %v", err)
+		}
+		if attr, ok := diff.Attributes["idle_timeout"]; ok {
+			t.Fatalf("expected legacy idle_timeout=0 to be suppressed in plan, got %#v", attr)
+		}
+		state, diags := listener.Apply(context.Background(), nil, diff, client)
+		if diags.HasError() {
+			t.Fatalf("create with legacy idle_timeout=0 failed: %v", diags)
+		}
+		creates := requestsForAction(takeRequests(), "CreateListener")
+		if len(creates) != 1 {
+			t.Fatalf("expected one CreateListener request, got %d", len(creates))
+		}
+		if value, ok := creates[0].form["IdleTimeout"]; ok {
+			t.Fatalf("expected legacy idle_timeout=0 not to be sent, got %q", value)
+		}
+		if got := state.Attributes["idle_timeout"]; got != "15" {
+			t.Fatalf("expected state idle_timeout to read the API default 15, got %q", got)
+		}
+		replan, err := listener.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(cfg), client)
+		if err != nil {
+			t.Fatalf("replan with legacy idle_timeout=0 failed: %v", err)
+		}
+		if replan != nil {
+			if attr, ok := replan.Attributes["idle_timeout"]; ok {
+				t.Fatalf("expected legacy idle_timeout=0 not to produce a permanent diff, got %#v", attr)
+			}
+		}
+	})
+
+	t.Run("explicit values, unrelated update, update to 1, legacy zero on existing, and removal", func(t *testing.T) {
+		takeRequests()
+		ctx := context.Background()
+		createCfg := baseConfig(map[string]interface{}{"idle_timeout": 600, "listener_description": "desc-a"})
+		diff, err := listener.Diff(ctx, nil, sdktf.NewResourceConfigRaw(createCfg), client)
+		if err != nil || diff == nil {
+			t.Fatalf("diff for create with idle_timeout=600 failed: %v", err)
+		}
+		state, diags := listener.Apply(ctx, nil, diff, client)
+		if diags.HasError() {
+			t.Fatalf("create with idle_timeout=600 failed: %v", diags)
+		}
+		creates := requestsForAction(takeRequests(), "CreateListener")
+		if len(creates) != 1 || creates[0].form["IdleTimeout"] != "600" {
+			t.Fatalf("expected CreateListener to carry IdleTimeout=600, got %#v", creates)
+		}
+		if got := state.Attributes["idle_timeout"]; got != "600" {
+			t.Fatalf("expected state idle_timeout=600, got %q", got)
+		}
+
+		descCfg := baseConfig(map[string]interface{}{"idle_timeout": 600, "listener_description": "desc-b"})
+		diff, err = listener.Diff(ctx, state, sdktf.NewResourceConfigRaw(descCfg), client)
+		if err != nil || diff == nil {
+			t.Fatalf("diff for listener_description update failed: %v", err)
+		}
+		state, diags = listener.Apply(ctx, state, diff, client)
+		if diags.HasError() {
+			t.Fatalf("listener_description update failed: %v", diags)
+		}
+		updates := requestsForAction(takeRequests(), "UpdateListenerAttribute")
+		if len(updates) == 0 {
+			t.Fatalf("expected UpdateListenerAttribute for listener_description change")
+		}
+		for _, update := range updates {
+			if value, ok := update.form["IdleTimeout"]; ok {
+				t.Fatalf("expected unrelated update not to send IdleTimeout, got %q", value)
+			}
+		}
+		if updates[len(updates)-1].form["ListenerDescription"] != "desc-b" {
+			t.Fatalf("expected listener_description=desc-b in update request, got %#v", updates)
+		}
+
+		boundaryCfg := baseConfig(map[string]interface{}{"idle_timeout": 1, "listener_description": "desc-b"})
+		diff, err = listener.Diff(ctx, state, sdktf.NewResourceConfigRaw(boundaryCfg), client)
+		if err != nil || diff == nil {
+			t.Fatalf("diff for idle_timeout=1 update failed: %v", err)
+		}
+		state, diags = listener.Apply(ctx, state, diff, client)
+		if diags.HasError() {
+			t.Fatalf("idle_timeout=1 update failed: %v", diags)
+		}
+		updates = requestsForAction(takeRequests(), "UpdateListenerAttribute")
+		if len(updates) == 0 || updates[len(updates)-1].form["IdleTimeout"] != "1" {
+			t.Fatalf("expected UpdateListenerAttribute to carry IdleTimeout=1, got %#v", updates)
+		}
+		if got := state.Attributes["idle_timeout"]; got != "1" {
+			t.Fatalf("expected state idle_timeout=1, got %q", got)
+		}
+
+		legacyZeroCfg := baseConfig(map[string]interface{}{"idle_timeout": 0, "listener_description": "desc-b"})
+		diff, err = listener.Diff(ctx, state, sdktf.NewResourceConfigRaw(legacyZeroCfg), client)
+		if err != nil {
+			t.Fatalf("diff for legacy idle_timeout=0 on existing resource failed: %v", err)
+		}
+		if diff != nil {
+			if attr, ok := diff.Attributes["idle_timeout"]; ok {
+				t.Fatalf("expected legacy 0 on an existing resource to keep the current value without a diff, got %#v", attr)
+			}
+			if len(diff.Attributes) > 0 {
+				state, diags = listener.Apply(ctx, state, diff, client)
+				if diags.HasError() {
+					t.Fatalf("apply with legacy idle_timeout=0 failed: %v", diags)
+				}
+				for _, update := range requestsForAction(takeRequests(), "UpdateListenerAttribute") {
+					if value, ok := update.form["IdleTimeout"]; ok {
+						t.Fatalf("expected legacy idle_timeout=0 not to be sent, got %q", value)
+					}
+				}
+			}
+		}
+		if got := state.Attributes["idle_timeout"]; got != "1" {
+			t.Fatalf("expected existing idle_timeout to keep 1 after legacy 0, got %q", got)
+		}
+
+		removedCfg := baseConfig(map[string]interface{}{"listener_description": "desc-b"})
+		diff, err = listener.Diff(ctx, state, sdktf.NewResourceConfigRaw(removedCfg), client)
+		if err != nil {
+			t.Fatalf("diff for removing idle_timeout failed: %v", err)
+		}
+		if diff != nil {
+			if attr, ok := diff.Attributes["idle_timeout"]; ok {
+				t.Fatalf("expected removing idle_timeout to keep the current value without a diff, got %#v", attr)
+			}
+		}
+	})
+}
 
 func TestAccAliCloudALBListener_basic0(t *testing.T) {
 	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
@@ -981,11 +1327,11 @@ func AliCloudALBListenerBasicDependence0(name string) string {
 	}
 
 	variable "ca_certificate_id" {
-  		default = "1efd3cac-e8c1-611d-b971-f96e5e432aba"
+		default = "1efd3cac-e8c1-611d-b971-f96e5e432aba"
 	}
 
 	variable "ca_certificate_id_update" {
-  		default = "1efd3caf-3cc7-6f42-be33-29ca9cecdfd3"
+		default = "1efd3caf-3cc7-6f42-be33-29ca9cecdfd3"
 	}
 
 	data "alicloud_resource_manager_resource_groups" "default" {

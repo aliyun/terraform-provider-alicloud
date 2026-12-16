@@ -10,7 +10,7 @@ description: |-
 
 This data source provides the Bss Open Api Report Definitions of the current Alibaba Cloud account. A report definition is a bill subscription that delivers bill files to an OSS bucket, a MaxCompute table, or by email.
 
-For information about Bss Open Api Report Definition and how to use it, see [What is ReportDefinition](https://www.alibabacloud.com/help/en/boa/latest/api-bssopenapi-2023-09-30-listreportdefinitions).
+For information about Bss Open Api Report Definition and how to use it, see [What is ReportDefinition](https://www.alibabacloud.com/help/en/user-center/developer-reference/api-bssopenapi-2023-09-30-listreportdefinitions).
 
 -> **NOTE:** Available since v2.5.0.
 

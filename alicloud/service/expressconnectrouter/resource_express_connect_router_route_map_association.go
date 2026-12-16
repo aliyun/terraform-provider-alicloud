@@ -145,10 +145,16 @@ func (r *routeMapAssociationResource) Create(ctx context.Context, req resource.C
 		// The write may already be in effect: the server can process the
 		// request before a transport failure, or report a duplicate with
 		// ResourceAlreadyExist. Reconcile so the association stays manageable
-		// instead of being orphaned with no id in state.
+		// instead of being orphaned with no id in state. A deterministic
+		// rejection is known not to have been written, so it is reported
+		// without the reconciliation query.
+		hint := ""
+		if routeMapAssociationCreateOutcomeUnknown(err) {
+			hint = r.reconcileUnknownCreate(ctx, resp, ecrId, routeMapId)
+		}
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: calling CreateRouteMapAssociation", routeMapAssociationTypeName),
-			errs.WrapErrorf(err, errs.DefaultErrorMsg, routeMapAssociationTypeName, action, errs.AlibabaCloudSdkGoERROR).Error()+r.reconcileUnknownCreate(ctx, resp, ecrId, routeMapId),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, routeMapAssociationTypeName, action, errs.AlibabaCloudSdkGoERROR).Error()+hint,
 		)
 		return
 	}

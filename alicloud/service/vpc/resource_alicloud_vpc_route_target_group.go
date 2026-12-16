@@ -6,6 +6,12 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -29,7 +35,7 @@ func ResourceAliCloudVpcRouteTargetGroup() *schema.Resource {
 				Type:         schema.TypeString,
 				Required:     true,
 				ForceNew:     true,
-				ValidateFunc: StringInSlice([]string{"Active-Standby"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Active-Standby"}, false),
 			},
 			"create_time": {
 				Type:     schema.TypeString,
@@ -60,7 +66,7 @@ func ResourceAliCloudVpcRouteTargetGroup() *schema.Resource {
 						"member_type": {
 							Type:         schema.TypeString,
 							Required:     true,
-							ValidateFunc: StringInSlice([]string{"GatewayLoadBalancerEndpoint"}, false),
+							ValidateFunc: validators.StringInSlice([]string{"GatewayLoadBalancerEndpoint"}, false),
 						},
 						"enable_status": {
 							Type:     schema.TypeString,
@@ -81,7 +87,7 @@ func ResourceAliCloudVpcRouteTargetGroup() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
-			"tags": tagsSchema(),
+			"tags": tags.TagsSchema(),
 			"vpc_id": {
 				Type:     schema.TypeString,
 				Required: true,
@@ -102,14 +108,14 @@ func resourceAliCloudVpcRouteTargetGroupCreate(d *schema.ResourceData, meta inte
 	var err error
 	request = make(map[string]interface{})
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 
 	if v, ok := d.GetOk("route_target_group_name"); ok {
 		request["RouteTargetGroupName"] = v
 	}
 	if v, ok := d.GetOk("route_target_member_list"); ok {
 		routeTargetMemberListMapsArray := make([]interface{}, 0)
-		for _, dataLoop := range convertToInterfaceArray(v) {
+		for _, dataLoop := range convert.ConvertToInterfaceArray(v) {
 			dataLoopTmp := dataLoop.(map[string]interface{})
 			dataLoopMap := make(map[string]interface{})
 			dataLoopMap["Weight"] = dataLoopTmp["weight"]
@@ -121,7 +127,7 @@ func resourceAliCloudVpcRouteTargetGroupCreate(d *schema.ResourceData, meta inte
 	}
 
 	if v, ok := d.GetOk("tags"); ok {
-		tagsMap := ConvertTags(v.(map[string]interface{}))
+		tagsMap := tags.ConvertTags(v.(map[string]interface{}))
 		request["Tags"] = tagsMap
 	}
 
@@ -133,7 +139,7 @@ func resourceAliCloudVpcRouteTargetGroupCreate(d *schema.ResourceData, meta inte
 	}
 	request["VpcId"] = d.Get("vpc_id")
 	request["ConfigMode"] = d.Get("config_mode")
-	wait := incrementalWait(5*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(5*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
 		if err != nil {
@@ -142,7 +148,7 @@ func resourceAliCloudVpcRouteTargetGroupCreate(d *schema.ResourceData, meta inte
 			// but not yet propagated to the VPC RouteTargetGroup backend's
 			// endpoint registry (cross-service eventual consistency). Retry to
 			// give the backend time to register the freshly-created endpoint.
-			if IsExpectedErrors(err, []string{"TaskConflict", "ResourceNotFound.GatewayLoadBalancerEndpoint"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"TaskConflict", "ResourceNotFound.GatewayLoadBalancerEndpoint"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -150,18 +156,18 @@ func resourceAliCloudVpcRouteTargetGroupCreate(d *schema.ResourceData, meta inte
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_vpc_route_target_group", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_vpc_route_target_group", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprint(response["RouteTargetGroupId"]))
 
 	vpcServiceV2 := VpcServiceV2{client}
-	stateConf := BuildStateConf([]string{}, []string{"Available", "Switched", "Unavailable", "Abnormal"}, d.Timeout(schema.TimeoutCreate), 10*time.Second, vpcServiceV2.VpcRouteTargetGroupStateRefreshFunc(d.Id(), "Status", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Available", "Switched", "Unavailable", "Abnormal"}, d.Timeout(schema.TimeoutCreate), 10*time.Second, vpcServiceV2.VpcRouteTargetGroupStateRefreshFunc(d.Id(), "Status", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	// GetRouteTargetGroup does not return Tags (confirmed via ACC tf-debug),
@@ -174,7 +180,7 @@ func resourceAliCloudVpcRouteTargetGroupCreate(d *schema.ResourceData, meta inte
 	// used by alb/alidns/arms resources in this provider.
 	if d.HasChange("tags") {
 		if err := vpcServiceV2.SetResourceTags(d, "ROUTETARGETGROUP"); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
@@ -187,12 +193,12 @@ func resourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta interf
 
 	objectRaw, err := vpcServiceV2.DescribeVpcRouteTargetGroup(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_vpc_route_target_group DescribeVpcRouteTargetGroup Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("config_mode", objectRaw["ConfigMode"])
@@ -206,7 +212,7 @@ func resourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta interf
 	routeTargetMemberListRaw := objectRaw["RouteTargetMemberList"]
 	routeTargetMemberListMaps := make([]map[string]interface{}, 0)
 	if routeTargetMemberListRaw != nil {
-		for _, routeTargetMemberListChildRaw := range convertToInterfaceArray(routeTargetMemberListRaw) {
+		for _, routeTargetMemberListChildRaw := range convert.ConvertToInterfaceArray(routeTargetMemberListRaw) {
 			routeTargetMemberListMap := make(map[string]interface{})
 			routeTargetMemberListChildRaw := routeTargetMemberListChildRaw.(map[string]interface{})
 			routeTargetMemberListMap["enable_status"] = routeTargetMemberListChildRaw["EnableStatus"]
@@ -232,9 +238,9 @@ func resourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta interf
 	// resource.
 	tagsMaps, err := vpcServiceV2.ListTagResources(d.Id(), "ROUTETARGETGROUP")
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
-	d.Set("tags", tagsToMap(tagsMaps))
+	d.Set("tags", tags.TagsToMap(tagsMaps))
 
 	return nil
 }
@@ -252,7 +258,7 @@ func resourceAliCloudVpcRouteTargetGroupUpdate(d *schema.ResourceData, meta inte
 	query = make(map[string]interface{})
 	request["RouteTargetGroupId"] = d.Id()
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 	if d.HasChange("route_target_group_name") {
 		update = true
 		request["RouteTargetGroupName"] = d.Get("route_target_group_name")
@@ -268,7 +274,7 @@ func resourceAliCloudVpcRouteTargetGroupUpdate(d *schema.ResourceData, meta inte
 	if d.HasChange("route_target_member_list") {
 		update = true
 		routeTargetMemberListMapsArray := make([]interface{}, 0)
-		for _, dataLoop := range convertToInterfaceArray(d.Get("route_target_member_list")) {
+		for _, dataLoop := range convert.ConvertToInterfaceArray(d.Get("route_target_member_list")) {
 			dataLoopTmp := dataLoop.(map[string]interface{})
 			dataLoopMap := make(map[string]interface{})
 			dataLoopMap["Weight"] = dataLoopTmp["weight"]
@@ -285,7 +291,7 @@ func resourceAliCloudVpcRouteTargetGroupUpdate(d *schema.ResourceData, meta inte
 	}
 
 	if update {
-		wait := incrementalWait(5*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(5*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
 			if err != nil {
@@ -294,7 +300,7 @@ func resourceAliCloudVpcRouteTargetGroupUpdate(d *schema.ResourceData, meta inte
 				// (see CreateRouteTargetGroup): a referenced GWLB endpoint may be
 				// Active in Privatelink but not yet registered in the RouteTargetGroup
 				// backend. Retry to let the backend catch up.
-				if IsExpectedErrors(err, []string{"TaskConflict", "ResourceNotFound.GatewayLoadBalancerEndpoint"}) || NeedRetry(err) {
+				if errs.IsExpectedErrors(err, []string{"TaskConflict", "ResourceNotFound.GatewayLoadBalancerEndpoint"}) || helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -302,14 +308,14 @@ func resourceAliCloudVpcRouteTargetGroupUpdate(d *schema.ResourceData, meta inte
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 		vpcServiceV2 := VpcServiceV2{client}
-		stateConf := BuildStateConf([]string{}, []string{"Available", "Switched", "Unavailable", "Abnormal"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, vpcServiceV2.VpcRouteTargetGroupStateRefreshFunc(d.Id(), "Status", []string{}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Available", "Switched", "Unavailable", "Abnormal"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, vpcServiceV2.VpcRouteTargetGroupStateRefreshFunc(d.Id(), "Status", []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	update = false
@@ -324,11 +330,11 @@ func resourceAliCloudVpcRouteTargetGroupUpdate(d *schema.ResourceData, meta inte
 	request["NewResourceGroupId"] = d.Get("resource_group_id")
 	request["ResourceType"] = "ROUTETARGETGROUP"
 	if update {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -336,16 +342,16 @@ func resourceAliCloudVpcRouteTargetGroupUpdate(d *schema.ResourceData, meta inte
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
 	if d.HasChange("tags") {
 		vpcServiceV2 := VpcServiceV2{client}
 		if err := vpcServiceV2.SetResourceTags(d, "ROUTETARGETGROUP"); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	return resourceAliCloudVpcRouteTargetGroupRead(d, meta)
@@ -362,18 +368,18 @@ func resourceAliCloudVpcRouteTargetGroupDelete(d *schema.ResourceData, meta inte
 	request = make(map[string]interface{})
 	request["RouteTargetGroupId"] = d.Id()
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 
 	if v, ok := d.GetOk("tags"); ok {
-		tagsMap := ConvertTags(v.(map[string]interface{}))
-		request = expandTagsToMap(request, tagsMap)
+		tagsMap := tags.ConvertTags(v.(map[string]interface{}))
+		request = tags.ExpandTagsToMap(request, tagsMap)
 	}
 
-	wait := incrementalWait(5*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(5*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"TaskConflict"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"TaskConflict"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -381,19 +387,19 @@ func resourceAliCloudVpcRouteTargetGroupDelete(d *schema.ResourceData, meta inte
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		if IsExpectedErrors(err, []string{"ResourceNotFound.RouteTargetGroup"}) || NotFoundError(err) {
+		if errs.IsExpectedErrors(err, []string{"ResourceNotFound.RouteTargetGroup"}) || errs.NotFoundError(err) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	vpcServiceV2 := VpcServiceV2{client}
-	stateConf := BuildStateConf([]string{}, []string{""}, d.Timeout(schema.TimeoutDelete), 5*time.Second, vpcServiceV2.VpcRouteTargetGroupStateRefreshFunc(d.Id(), "$.RouteTargetGroupId", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{""}, d.Timeout(schema.TimeoutDelete), 5*time.Second, vpcServiceV2.VpcRouteTargetGroupStateRefreshFunc(d.Id(), "$.RouteTargetGroupId", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return nil

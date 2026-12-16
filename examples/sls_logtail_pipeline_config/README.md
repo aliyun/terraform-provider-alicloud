@@ -89,7 +89,7 @@ resource "alicloud_sls_logtail_pipeline_config" "example" {
   inputs = [
     {
       Type                     = "input_file"
-      FilePaths                = "[\\\"/home/*.log\\\"]"
+      FilePaths                = "[\"/home/*.log\"]"
       EnableContainerDiscovery = false
       MaxDirSearchDepth        = 0
       FileEncoding             = "utf8"
@@ -102,7 +102,7 @@ resource "alicloud_sls_logtail_pipeline_config" "example" {
       Type      = "processor_parse_regex_native"
       SourceKey = "content"
       Regex     = ".*"
-      Keys      = "[\\\"key1\\\",\\\"key2\\\"]"
+      Keys      = "[\"key1\",\"key2\"]"
     }
   ]
 
@@ -173,7 +173,7 @@ resource "alicloud_sls_logtail_pipeline_config" "advanced" {
   inputs = [
     {
       Type      = "input_file"
-      FilePaths = "[\\\"/var/log/nginx/*.log\\\",\\\"/var/log/app/*.log\\\"]"
+      FilePaths = "[\"/var/log/nginx/*.log\",\"/var/log/app/*.log\"]"
       EnableContainerDiscovery = false
       MaxDirSearchDepth        = 0
       FileEncoding             = "utf8"
@@ -186,7 +186,7 @@ resource "alicloud_sls_logtail_pipeline_config" "advanced" {
       Type      = "processor_parse_regex_native"
       SourceKey = "content"
       Regex     = "([\\\\d\\\\.]+) \\\\S+ \\\\S+ \\\\[(\\\\S+) \\\\S+\\\\] \\\\\"(\\\\S+) (\\\\S+) (\\\\S+)\\\\\" ([\\\\d]+) ([\\\\d]+)"
-      Keys      = "[\\\"ip\\\",\\\"time\\\",\\\"method\\\",\\\"path\\\",\\\"protocol\\\",\\\"status\\\",\\\"size\\\"]"
+      Keys      = "[\"ip\",\"time\",\"method\",\"path\",\"protocol\",\"status\",\"size\"]"
     }
   ]
 
@@ -217,7 +217,7 @@ output "advanced_pipeline_config_id" {
 - **字符串**：直接写，如 `Type = "input_file"`
 - **布尔值**：写 `true` 或 `false`（会自动转换）
 - **数字**：写数字（会自动转换），如 `MaxDirSearchDepth = 0`
-- **数组**：写 JSON 字符串，注意转义双引号，如 `FilePaths = "[\\\"/home/*.log\\\"]"`
+- **数组**：写 JSON 字符串，注意转义双引号，如 `FilePaths = "[\"/home/*.log\"]"`
 
 ## 常见问题
 
@@ -226,7 +226,7 @@ output "advanced_pipeline_config_id" {
 修改 `inputs` 中的 `FilePaths`：
 
 ```hcl
-FilePaths = "[\\\"/var/log/app/*.log\\\",\\\"/var/log/nginx/*.log\\\"]"
+FilePaths = "[\"/var/log/app/*.log\",\"/var/log/nginx/*.log\"]"
 ```
 
 ### Q2: 如何添加更多处理器？

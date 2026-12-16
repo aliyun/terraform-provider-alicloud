@@ -388,5 +388,3 @@ resource "alicloud_nlb_server_group" "default" {
 }
 `, name)
 }
-
-// lintignore: R001

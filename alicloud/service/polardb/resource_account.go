@@ -192,7 +192,7 @@ func resourceAccountCreate(d *schema.ResourceData, meta interface{}) error {
 	polarDbServiceV2 := PolarDbServiceV2{client}
 	stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, polarDbServiceV2.PolarDbAccountStateRefreshFunc(d.Id(), "AccountStatus", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceAccountUpdate(d, meta)
@@ -401,7 +401,7 @@ func resourceAccountDelete(d *schema.ResourceData, meta interface{}) error {
 	polarDbServiceV2 := PolarDbServiceV2{client}
 	stateConf := helper.BuildStateConf([]string{}, []string{""}, d.Timeout(schema.TimeoutDelete), 5*time.Second, polarDbServiceV2.PolarDbAccountStateRefreshFunc(d.Id(), "AccountStatus", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return nil

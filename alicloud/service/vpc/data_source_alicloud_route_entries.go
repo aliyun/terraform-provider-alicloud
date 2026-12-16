@@ -4,6 +4,9 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -73,12 +76,12 @@ func dataSourceAlicloudRouteEntriesRead(d *schema.ResourceData, meta interface{}
 	client := meta.(*connectivity.AliyunClient)
 	request := vpc.CreateDescribeRouteTablesRequest()
 	request.RegionId = string(client.Region)
-	request.PageSize = requests.NewInteger(PageSizeLarge)
+	request.PageSize = requests.NewInteger(helper.PageSizeLarge)
 	request.PageNumber = requests.NewInteger(1)
 	request.RouteTableId = d.Get("route_table_id").(string)
 
 	var allRouteEntries []vpc.RouteEntry
-	invoker := NewInvoker()
+	invoker := helper.NewInvoker()
 	for {
 		var raw interface{}
 		if err := invoker.Run(func() error {
@@ -86,9 +89,9 @@ func dataSourceAlicloudRouteEntriesRead(d *schema.ResourceData, meta interface{}
 			raw = response
 			return err
 		}); err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_route_entries", request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_route_entries", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ := raw.(*vpc.DescribeRouteTablesResponse)
 		if len(response.RouteTables.RouteTable) < 1 {
 			break
@@ -107,12 +110,12 @@ func dataSourceAlicloudRouteEntriesRead(d *schema.ResourceData, meta interface{}
 			allRouteEntries = append(allRouteEntries, entries)
 		}
 
-		if len(response.RouteTables.RouteTable) < PageSizeLarge {
+		if len(response.RouteTables.RouteTable) < helper.PageSizeLarge {
 			break
 		}
 
-		if page, err := getNextpageNumber(request.PageNumber); err != nil {
-			return WrapError(err)
+		if page, err := helper.GetNextpageNumber(request.PageNumber); err != nil {
+			return errs.WrapError(err)
 		} else {
 			request.PageNumber = page
 		}
@@ -137,14 +140,14 @@ func RouteEntriesDecriptionAttributes(d *schema.ResourceData, entries []vpc.Rout
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("entries", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	// create a json file in current directory and write data source to it.
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 	return nil
 

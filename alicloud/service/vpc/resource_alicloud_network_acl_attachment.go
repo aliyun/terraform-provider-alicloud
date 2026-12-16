@@ -6,6 +6,9 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/id"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -61,7 +64,7 @@ func networkAclAttachmentRetry(ctx context.Context, deadline time.Time, f func()
 		if err == nil {
 			return nil
 		}
-		if IsExpectedErrors(err, transientCodes) || NeedRetry(err) {
+		if errs.IsExpectedErrors(err, transientCodes) || helper.NeedRetry(err) {
 			return retry.RetryableError(err)
 		}
 		return retry.NonRetryableError(err)
@@ -69,7 +72,7 @@ func networkAclAttachmentRetry(ctx context.Context, deadline time.Time, f func()
 }
 
 func networkAclAttachmentDeleteIdempotent(err error) bool {
-	return IsExpectedErrors(err, []string{"InvalidNetworkAcl.NotFound", "InvalidResource.NotBinding", "InvalidResource.NotFound", "Mismatch.NetworkAclAndVSwitch"})
+	return errs.IsExpectedErrors(err, []string{"InvalidNetworkAcl.NotFound", "InvalidResource.NotBinding", "InvalidResource.NotFound", "Mismatch.NetworkAclAndVSwitch"})
 }
 
 func resourceAliyunNetworkAclAttachmentCreate(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
@@ -81,9 +84,9 @@ func resourceAliyunNetworkAclAttachmentCreate(ctx context.Context, d *schema.Res
 func resourceAliyunNetworkAclAttachmentRead(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
 	client := meta.(*connectivity.AliyunClient)
 	vpcService := VpcService{client}
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return diag.FromErr(WrapError(err))
+		return diag.FromErr(errs.WrapError(err))
 	}
 	networkAclId := parts[0]
 	vpcResource := []vpc.Resource{}
@@ -97,11 +100,11 @@ func resourceAliyunNetworkAclAttachmentRead(ctx context.Context, d *schema.Resou
 	}
 	vpcResource, err = vpcService.DescribeNetworkAclAttachment(ctx, networkAclId, vpcResource)
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return diag.FromErr(WrapError(err))
+		return diag.FromErr(errs.WrapError(err))
 	}
 	d.Set("network_acl_id", networkAclId)
 
@@ -126,9 +129,9 @@ func resourceAliyunNetworkAclAttachmentUpdateWithDeadline(ctx context.Context, d
 	client := meta.(*connectivity.AliyunClient)
 	vpcService := VpcService{client}
 
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return diag.FromErr(WrapError(err))
+		return diag.FromErr(errs.WrapError(err))
 	}
 	networkAclId := parts[0]
 	if d.HasChange("resources") {
@@ -142,7 +145,7 @@ func resourceAliyunNetworkAclAttachmentUpdateWithDeadline(ctx context.Context, d
 			request := vpc.CreateUnassociateNetworkAclRequest()
 			request.RegionId = client.RegionId
 			request.NetworkAclId = networkAclId
-			request.ClientToken = buildClientToken(request.GetActionName())
+			request.ClientToken = helper.BuildClientToken(request.GetActionName())
 			var resources []vpc.UnassociateNetworkAclResource
 			removed := make([]vpc.Resource, 0, len(remove))
 			for _, t := range remove {
@@ -166,14 +169,14 @@ func resourceAliyunNetworkAclAttachmentUpdateWithDeadline(ctx context.Context, d
 			request.Resource = &resources
 			err = networkAclAttachmentRetry(ctx, deadline, func() error {
 				raw, err := client.VpcSdkRpc(request, vpc.CreateUnassociateNetworkAclResponse())
-				addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+				logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 				return err
 			})
 			if err != nil && !networkAclAttachmentDeleteIdempotent(err) {
-				return diag.FromErr(WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR))
+				return diag.FromErr(errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR))
 			}
 			if err := vpcService.WaitForNetworkAclAttachment(ctx, request.NetworkAclId, removed, Deleted, deadline); err != nil {
-				return diag.FromErr(WrapError(err))
+				return diag.FromErr(errs.WrapError(err))
 			}
 		}
 
@@ -181,7 +184,7 @@ func resourceAliyunNetworkAclAttachmentUpdateWithDeadline(ctx context.Context, d
 			request := vpc.CreateAssociateNetworkAclRequest()
 			request.RegionId = client.RegionId
 			request.NetworkAclId = networkAclId
-			request.ClientToken = buildClientToken(request.GetActionName())
+			request.ClientToken = helper.BuildClientToken(request.GetActionName())
 			var resources []vpc.AssociateNetworkAclResource
 			for _, t := range create {
 				s := t.(map[string]interface{})
@@ -200,11 +203,11 @@ func resourceAliyunNetworkAclAttachmentUpdateWithDeadline(ctx context.Context, d
 			request.Resource = &resources
 			err = networkAclAttachmentRetry(ctx, deadline, func() error {
 				raw, err := client.VpcSdkRpc(request, vpc.CreateAssociateNetworkAclResponse())
-				addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+				logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 				return err
 			})
 			if err != nil {
-				return diag.FromErr(WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR))
+				return diag.FromErr(errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR))
 			}
 			desired := make([]vpc.Resource, 0)
 			for _, t := range n.List() {
@@ -217,7 +220,7 @@ func resourceAliyunNetworkAclAttachmentUpdateWithDeadline(ctx context.Context, d
 				})
 			}
 			if err := vpcService.WaitForNetworkAclAttachment(ctx, request.NetworkAclId, desired, Available, deadline); err != nil {
-				return diag.FromErr(WrapError(err))
+				return diag.FromErr(errs.WrapError(err))
 			}
 		}
 	}
@@ -232,9 +235,9 @@ func resourceAliyunNetworkAclAttachmentDelete(ctx context.Context, d *schema.Res
 	ctx, cancel := context.WithDeadline(ctx, deadline)
 	defer cancel()
 
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return diag.FromErr(WrapError(err))
+		return diag.FromErr(errs.WrapError(err))
 	}
 	networkAclId := parts[0]
 
@@ -251,8 +254,8 @@ func resourceAliyunNetworkAclAttachmentDelete(ctx context.Context, d *schema.Res
 
 	object, err := vpcService.DescribeNetworkAclWithContext(ctx, networkAclId)
 	if err != nil {
-		if !NotFoundError(err) {
-			return diag.FromErr(WrapError(err))
+		if !errs.NotFoundError(err) {
+			return diag.FromErr(errs.WrapError(err))
 		}
 		object = nil
 	}
@@ -262,21 +265,21 @@ func resourceAliyunNetworkAclAttachmentDelete(ctx context.Context, d *schema.Res
 	// the bindings that belong to the sibling attachments.
 	resources, err := networkAclAttachmentResourcesToUnbind(object, vpcResource)
 	if err != nil {
-		return diag.FromErr(WrapError(err))
+		return diag.FromErr(errs.WrapError(err))
 	}
 	if len(resources) > 0 {
 		request := vpc.CreateUnassociateNetworkAclRequest()
 		request.RegionId = client.RegionId
 		request.NetworkAclId = networkAclId
-		request.ClientToken = buildClientToken(request.GetActionName())
+		request.ClientToken = helper.BuildClientToken(request.GetActionName())
 		request.Resource = &resources
 		err = networkAclAttachmentRetry(ctx, deadline, func() error {
 			raw, err := client.VpcSdkRpc(request, vpc.CreateUnassociateNetworkAclResponse())
-			addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+			logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 			return err
 		}, "TaskConflict")
 		if err != nil && !networkAclAttachmentDeleteIdempotent(err) {
-			return diag.FromErr(WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR))
+			return diag.FromErr(errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR))
 		}
 	}
 

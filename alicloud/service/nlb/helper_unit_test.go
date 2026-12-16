@@ -27,7 +27,6 @@ func unitTestProviderResources() map[string]*schema.Resource {
 // newInstanceDiff mirrors the root helper of the same name so the migrated
 // unit tests can build an InstanceDiff without depending on the unexported
 // root symbol. It follows the ecs split-package convention verbatim.
-// lintignore: R001
 func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]interface{}, state *terraform.InstanceState) (*terraform.InstanceDiff, error) {
 	p := unitTestProviderResources()
 	dOld, _ := schema.InternalMap(p[resourceName].Schema).Data(state, nil)

@@ -79,7 +79,7 @@ The following arguments are supported:
 * `period` - (Optional, ForceNew) The subscription period, in months, of the Tair AI gateway instance. Required by the server when `charge_type` is not `PostPaid`.
 * `auto_pay` - (Optional, ForceNew) Whether to pay automatically for the order of the instance. Set it to `true` to enable automatic payment.
 * `auto_renew` - (Optional, ForceNew) Whether to enable auto renewal for the instance.
-* `auto_renew_period` - (Optional, ForceNew) The auto renewal period, in months.
+* `auto_renew_period` - (Optional, ForceNew) The auto renewal period, in months. Currently only the pay-as-you-go billing method is supported and this parameter is ignored. Valid values: `1`, `2`, `3`, `6`, `12`. Default value: `1`.
 * `resource_group_id` - (Optional, ForceNew) The ID of the resource group to which the Tair AI gateway instance belongs.
 * `business_info` - (Optional, ForceNew) The business information of the order, reserved for internal activities.
 * `coupon_no` - (Optional, ForceNew) The coupon number used to pay for the instance.

@@ -9,6 +9,10 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -37,23 +41,23 @@ func (s *VpcService) DescribeNatGateway(id string) (object map[string]interface{
 	}
 	response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidNatGatewayId.NotFound", "InvalidRegionId.NotFound"}) {
-			err = WrapErrorf(NotFoundErr("NatGateway", id), NotFoundMsg, ProviderERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidNatGatewayId.NotFound", "InvalidRegionId.NotFound"}) {
+			err = errs.WrapErrorf(errs.NotFoundErr("NatGateway", id), errs.NotFoundMsg, errs.ProviderERROR)
 			return object, err
 		}
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		return object, err
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.NatGateways.NatGateway", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.NatGateways.NatGateway", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.NatGateways.NatGateway", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["NatGatewayId"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -70,23 +74,23 @@ func (s *VpcService) DescribeVpc(id string) (object map[string]interface{}, err 
 	}
 	response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"Forbidden.VpcNotFound", "InvalidVpcID.NotFound"}) {
-			err = WrapErrorf(NotFoundErr("Vpc", id), NotFoundMsg, ProviderERROR)
+		if errs.IsExpectedErrors(err, []string{"Forbidden.VpcNotFound", "InvalidVpcID.NotFound"}) {
+			err = errs.WrapErrorf(errs.NotFoundErr("Vpc", id), errs.NotFoundMsg, errs.ProviderERROR)
 			return object, err
 		}
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		return object, err
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.Vpcs.Vpc", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Vpcs.Vpc", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Vpcs.Vpc", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["VpcId"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -105,20 +109,20 @@ func (s *VpcService) ListTagResources(id string, resourceType string) (object in
 	var response map[string]interface{}
 
 	for {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err := client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			v, err := jsonpath.Get("$.TagResources.TagResource", response)
 			if err != nil {
-				return retry.NonRetryableError(WrapErrorf(err, FailedGetAttributeMsg, id, "$.TagResources.TagResource", response))
+				return retry.NonRetryableError(errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.TagResources.TagResource", response))
 			}
 			if v != nil {
 				tags = append(tags, v.([]interface{})...)
@@ -126,7 +130,7 @@ func (s *VpcService) ListTagResources(id string, resourceType string) (object in
 			return nil
 		})
 		if err != nil {
-			err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 			return
 		}
 		if response["NextToken"] == nil {
@@ -143,19 +147,19 @@ func (s *VpcService) DescribeVSwitch(id string) (v vpc.DescribeVSwitchAttributes
 	request.RegionId = s.client.RegionId
 	request.VSwitchId = id
 
-	invoker := NewInvoker()
+	invoker := helper.NewInvoker()
 	err = invoker.Run(func() error {
 		raw, err := s.client.VpcSdkRpc(request, vpc.CreateDescribeVSwitchAttributesResponse())
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InvalidVswitchID.NotFound"}) {
-				return WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+			if errs.IsExpectedErrors(err, []string{"InvalidVswitchID.NotFound"}) {
+				return errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 			}
-			return WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ := raw.(*vpc.DescribeVSwitchAttributesResponse)
 		if response.VSwitchId != id {
-			return WrapErrorf(NotFoundErr("vswitch", id), NotFoundMsg, ProviderERROR)
+			return errs.WrapErrorf(errs.NotFoundErr("vswitch", id), errs.NotFoundMsg, errs.ProviderERROR)
 		}
 		v = *response
 		return nil
@@ -173,14 +177,14 @@ func (s *VpcService) DescribeVSwitchWithTeadsl(id string) (object map[string]int
 
 	response, err := client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidVswitchID.NotFound"}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidVswitchID.NotFound"}) {
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if v, ok := response["VSwitchId"].(string); ok && v != id {
-		return nil, WrapErrorf(NotFoundErr("vswitch", id), NotFoundMsg, ProviderERROR)
+		return nil, errs.WrapErrorf(errs.NotFoundErr("vswitch", id), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 	return response, nil
 }
@@ -189,9 +193,9 @@ func (s *VpcService) DescribeForwardEntry(id string) (object map[string]interfac
 	var response map[string]interface{}
 	client := s.client
 	action := "DescribeForwardTableEntries"
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		err = WrapError(err)
+		err = errs.WrapError(err)
 		return
 	}
 	request := map[string]interface{}{
@@ -201,23 +205,23 @@ func (s *VpcService) DescribeForwardEntry(id string) (object map[string]interfac
 	}
 	response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidForwardEntryId.NotFound", "InvalidForwardTableId.NotFound", "InvalidRegionId.NotFound"}) {
-			err = WrapErrorf(NotFoundErr("ForwardEntry", id), NotFoundMsg, ProviderERROR)
+		if errs.IsExpectedErrors(err, []string{"InvalidForwardEntryId.NotFound", "InvalidForwardTableId.NotFound", "InvalidRegionId.NotFound"}) {
+			err = errs.WrapErrorf(errs.NotFoundErr("ForwardEntry", id), errs.NotFoundMsg, errs.ProviderERROR)
 			return object, err
 		}
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		return object, err
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.ForwardTableEntries.ForwardTableEntry", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.ForwardTableEntries.ForwardTableEntry", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.ForwardTableEntries.ForwardTableEntry", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["ForwardEntryId"].(string) != parts[1] {
-			return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -228,21 +232,21 @@ func (s *VpcService) QueryRouteTableById(routeTableId string) (rt vpc.RouteTable
 	request := vpc.CreateDescribeRouteTablesRequest()
 	request.RegionId = s.client.RegionId
 	request.RouteTableId = routeTableId
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		raw, err := s.client.VpcSdkRpc(request, vpc.CreateDescribeRouteTablesResponse())
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ := raw.(*vpc.DescribeRouteTablesResponse)
 		if len(response.RouteTables.RouteTable) == 0 ||
 			response.RouteTables.RouteTable[0].RouteTableId != routeTableId {
-			return retry.NonRetryableError(WrapErrorf(NotFoundErr("RouteTable", routeTableId), NotFoundMsg, ProviderERROR))
+			return retry.NonRetryableError(errs.WrapErrorf(errs.NotFoundErr("RouteTable", routeTableId), errs.NotFoundMsg, errs.ProviderERROR))
 		}
 		rt = response.RouteTables.RouteTable[0]
 		return nil
@@ -252,9 +256,9 @@ func (s *VpcService) QueryRouteTableById(routeTableId string) (rt vpc.RouteTable
 
 func (s *VpcService) DescribeRouteEntry(id string) (*vpc.RouteEntry, error) {
 	v := &vpc.RouteEntry{}
-	parts, err := ParseResourceId(id, 5)
+	parts, err := helper.ParseResourceId(id, 5)
 	if err != nil {
-		return v, WrapError(err)
+		return v, errs.WrapError(err)
 	}
 
 	rtId, cidr, nexthop_type, nexthop_id := parts[0], parts[2], parts[3], parts[4]
@@ -269,11 +273,11 @@ func (s *VpcService) DescribeRouteEntry(id string) (*vpc.RouteEntry, error) {
 
 	for {
 		var raw interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			raw, err = s.client.VpcSdkRpc(request, vpc.CreateDescribeRouteTablesResponse())
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -281,15 +285,15 @@ func (s *VpcService) DescribeRouteEntry(id string) (*vpc.RouteEntry, error) {
 			}
 			return nil
 		})
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 		if err != nil {
-			return v, WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return v, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
 
 		response, _ := raw.(*vpc.DescribeRouteTablesResponse)
 		if len(response.RouteTables.RouteTable) < 1 {
-			return v, WrapErrorf(NotFoundErr("RouteEntry", id), NotFoundWithResponse, response)
+			return v, errs.WrapErrorf(errs.NotFoundErr("RouteEntry", id), errs.NotFoundWithResponse, response)
 		}
 
 		for _, table := range response.RouteTables.RouteTable {
@@ -300,18 +304,18 @@ func (s *VpcService) DescribeRouteEntry(id string) (*vpc.RouteEntry, error) {
 			}
 		}
 
-		if len(response.RouteTables.RouteTable) < PageSizeLarge {
+		if len(response.RouteTables.RouteTable) < helper.PageSizeLarge {
 			break
 		}
 
-		if page, err := getNextpageNumber(request.PageNumber); err != nil {
-			return v, WrapError(err)
+		if page, err := helper.GetNextpageNumber(request.PageNumber); err != nil {
+			return v, errs.WrapError(err)
 		} else {
 			request.PageNumber = page
 		}
 	}
 
-	return v, WrapErrorf(NotFoundErr("RouteEntry", id), NotFoundMsg, ProviderERROR)
+	return v, errs.WrapErrorf(errs.NotFoundErr("RouteEntry", id), errs.NotFoundMsg, errs.ProviderERROR)
 }
 
 func (s *VpcService) DescribeRouterInterface(id, regionId string) (ri vpc.RouterInterfaceType, err error) {
@@ -325,17 +329,17 @@ func (s *VpcService) DescribeRouterInterface(id, regionId string) (ri vpc.Router
 		},
 	}
 	request.Filter = &filter
-	invoker := NewInvoker()
+	invoker := helper.NewInvoker()
 	err = invoker.Run(func() error {
 		raw, err := s.client.VpcSdkRpc(request, vpc.CreateDescribeRouterInterfacesResponse())
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ := raw.(*vpc.DescribeRouterInterfacesResponse)
 		if len(response.RouterInterfaceSet.RouterInterfaceType) <= 0 ||
 			response.RouterInterfaceSet.RouterInterfaceType[0].RouterInterfaceId != id {
-			return WrapErrorf(NotFoundErr("RouterInterface", id), NotFoundMsg, ProviderERROR)
+			return errs.WrapErrorf(errs.NotFoundErr("RouterInterface", id), errs.NotFoundMsg, errs.ProviderERROR)
 		}
 		ri = response.RouterInterfaceSet.RouterInterfaceType[0]
 		return nil
@@ -346,12 +350,12 @@ func (s *VpcService) DescribeRouterInterface(id, regionId string) (ri vpc.Router
 func (s *VpcService) DescribeRouterInterfaceConnection(id, regionId string) (ri vpc.RouterInterfaceType, err error) {
 	ri, err = s.DescribeRouterInterface(id, regionId)
 	if err != nil {
-		return ri, WrapError(err)
+		return ri, errs.WrapError(err)
 	}
 
 	if ri.OppositeInterfaceId == "" || ri.OppositeRouterType == "" ||
 		ri.OppositeRouterId == "" || ri.OppositeInterfaceOwnerId == "" {
-		return ri, WrapErrorf(NotFoundErr("RouterInterface", id), NotFoundMsg, ProviderERROR)
+		return ri, errs.WrapErrorf(errs.NotFoundErr("RouterInterface", id), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 	return ri, nil
 }
@@ -366,19 +370,19 @@ func (s *VpcService) DescribeRouteTable(id string) (object map[string]interface{
 	}
 	response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 	if err != nil {
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		return
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.RouterTableList.RouterTableListType", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.RouterTableList.RouterTableListType", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.RouterTableList.RouterTableListType", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 	} else {
 		if v.([]interface{})[0].(map[string]interface{})["RouteTableId"].(string) != id {
-			return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -386,18 +390,18 @@ func (s *VpcService) DescribeRouteTable(id string) (object map[string]interface{
 }
 
 func (s *VpcService) DescribeRouteTableAttachment(id string) (v map[string]interface{}, err error) {
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		return v, WrapError(err)
+		return v, errs.WrapError(err)
 	}
-	invoker := NewInvoker()
+	invoker := helper.NewInvoker()
 	routeTableId := parts[0]
 	vSwitchId := parts[1]
 
 	err = invoker.Run(func() error {
 		object, err := s.DescribeRouteTable(routeTableId)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		if val, ok := object["VSwitchIds"].(map[string]interface{}); ok {
@@ -411,9 +415,9 @@ func (s *VpcService) DescribeRouteTableAttachment(id string) (v map[string]inter
 			}
 		}
 
-		return WrapErrorf(NotFoundErr("RouteTableAttachment", id), NotFoundMsg, ProviderERROR)
+		return errs.WrapErrorf(errs.NotFoundErr("RouteTableAttachment", id), errs.NotFoundMsg, errs.ProviderERROR)
 	})
-	return v, WrapError(err)
+	return v, errs.WrapError(err)
 }
 
 func (s *VpcService) WaitForRouteEntry(id string, status Status, timeout int) error {
@@ -421,21 +425,21 @@ func (s *VpcService) WaitForRouteEntry(id string, status Status, timeout int) er
 	for {
 		object, err := s.DescribeRouteEntry(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				if status == Deleted {
 					return nil
 				}
 			} else {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 		if object.Status == string(status) {
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, object.Status, status, ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.Status, status, errs.ProviderERROR)
 		}
-		time.Sleep(DefaultIntervalShort * time.Second)
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
 }
 
@@ -444,7 +448,7 @@ func (s *VpcService) WaitForAllRouteEntriesAvailable(routeTableId string, timeou
 	for {
 		table, err := s.QueryRouteTableById(routeTableId)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		success := true
 		for _, routeEntry := range table.RouteEntrys.RouteEntry {
@@ -457,9 +461,9 @@ func (s *VpcService) WaitForAllRouteEntriesAvailable(routeTableId string, timeou
 			break
 		}
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, routeTableId, GetFunc(1), timeout, Available, Null, ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, routeTableId, helper.GetFunc(1), timeout, Available, Null, errs.ProviderERROR)
 		}
-		time.Sleep(DefaultIntervalShort * time.Second)
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
 	return nil
 }
@@ -469,21 +473,21 @@ func (s *VpcService) WaitForRouterInterface(id, regionId string, status Status, 
 	for {
 		object, err := s.DescribeRouterInterface(id, regionId)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				if status == Deleted {
 					return nil
 				}
 			} else {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 		if object.Status == string(status) {
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, object.Status, string(status), ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.Status, string(status), errs.ProviderERROR)
 		}
-		time.Sleep(DefaultIntervalShort * time.Second)
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
 }
 
@@ -492,21 +496,21 @@ func (s *VpcService) WaitForRouterInterfaceConnection(id, regionId string, statu
 	for {
 		object, err := s.DescribeRouterInterfaceConnection(id, regionId)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				if status == Deleted {
 					return nil
 				}
 			} else {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 		if object.Status == string(status) {
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, object.Status, string(status), ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.Status, string(status), errs.ProviderERROR)
 		}
-		time.Sleep(DefaultIntervalShort * time.Second)
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
 }
 
@@ -516,9 +520,9 @@ func (s *VpcService) DeactivateRouterInterface(interfaceId string) error {
 	request.RouterInterfaceId = interfaceId
 	raw, err := s.client.VpcSdkRpc(request, vpc.CreateDeactivateRouterInterfaceResponse())
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "RouterInterface", request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "RouterInterface", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	return nil
 }
 
@@ -528,9 +532,9 @@ func (s *VpcService) ActivateRouterInterface(interfaceId string) error {
 	request.RouterInterfaceId = interfaceId
 	raw, err := s.client.VpcSdkRpc(request, vpc.CreateActivateRouterInterfaceResponse())
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "RouterInterface", request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "RouterInterface", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	return nil
 }
 
@@ -542,11 +546,11 @@ func (s *VpcService) DescribeNetworkAcl(id string) (object map[string]interface{
 		"RegionId":     s.client.RegionId,
 		"NetworkAclId": id,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -554,16 +558,16 @@ func (s *VpcService) DescribeNetworkAcl(id string) (object map[string]interface{
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidNetworkAcl.NotFound"}) {
-			return object, WrapErrorf(NotFoundErr("VPC:NetworkAcl", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+		if errs.IsExpectedErrors(err, []string{"InvalidNetworkAcl.NotFound"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC:NetworkAcl", id), errs.NotFoundMsg, errs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 		}
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.NetworkAclAttribute", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.NetworkAclAttribute", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.NetworkAclAttribute", response)
 	}
 	object = v.(map[string]interface{})
 	return object, nil
@@ -583,47 +587,47 @@ func (s *VpcService) DescribeNetworkAclWithContext(ctx context.Context, id strin
 	err = retry.RetryContext(ctx, timeout, func() *retry.RetryError {
 		response, err = s.client.RpcPostWithContext(ctx, "Vpc", "2016-04-28", action, nil, request)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidNetworkAcl.NotFound"}) {
-			return object, WrapErrorf(NotFoundErr("VPC:NetworkAcl", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+		if errs.IsExpectedErrors(err, []string{"InvalidNetworkAcl.NotFound"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC:NetworkAcl", id), errs.NotFoundMsg, errs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 		}
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.NetworkAclAttribute", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.NetworkAclAttribute", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.NetworkAclAttribute", response)
 	}
 	object, ok := v.(map[string]interface{})
 	if !ok {
-		return nil, WrapErrorf(fmt.Errorf("unexpected network acl attribute shape"), FailedGetAttributeMsg, id, "$.NetworkAclAttribute", response)
+		return nil, errs.WrapErrorf(fmt.Errorf("unexpected network acl attribute shape"), errs.FailedGetAttributeMsg, id, "$.NetworkAclAttribute", response)
 	}
 	return object, nil
 }
 
 func (s *VpcService) DescribeNetworkAclAttachment(ctx context.Context, id string, vpcResources []vpc.Resource) (present []vpc.Resource, err error) {
-	invoker := NewInvoker()
+	invoker := helper.NewInvoker()
 	err = invoker.Run(func() error {
 		object, err := s.DescribeNetworkAclWithContext(ctx, id)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		if len(vpcResources) < 1 {
-			return WrapErrorf(NotFoundErr("Network Acl Attachment", id), NotFoundMsg, ProviderERROR)
+			return errs.WrapErrorf(errs.NotFoundErr("Network Acl Attachment", id), errs.NotFoundMsg, errs.ProviderERROR)
 		}
 		present, err = networkAclAttachmentPresentResources(object, vpcResources)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		if len(present) < 1 {
-			return WrapErrorf(NotFoundErr("Network Acl Attachment", id), NotFoundMsg, ProviderERROR)
+			return errs.WrapErrorf(errs.NotFoundErr("Network Acl Attachment", id), errs.NotFoundMsg, errs.ProviderERROR)
 		}
 		return nil
 	})
@@ -635,12 +639,12 @@ func (s *VpcService) WaitForNetworkAcl(networkAclId string, status Status, timeo
 	for {
 		object, err := s.DescribeNetworkAcl(networkAclId)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				if status == Deleted {
 					return nil
 				}
 			} else {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 		success := true
@@ -656,9 +660,9 @@ func (s *VpcService) WaitForNetworkAcl(networkAclId string, status Status, timeo
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return WrapErrorf(err, WaitTimeoutMsg, networkAclId, GetFunc(1), timeout, fmt.Sprint(object["Status"]), string(status), ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, networkAclId, helper.GetFunc(1), timeout, fmt.Sprint(object["Status"]), string(status), errs.ProviderERROR)
 		}
-		time.Sleep(DefaultIntervalShort * time.Second)
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
 }
 
@@ -777,14 +781,14 @@ func networkAclAttachmentResourcesToUnbind(object map[string]interface{}, expect
 func (s *VpcService) networkAclAttachmentBound(ctx context.Context, id string, resource []vpc.Resource, status Status) (bool, error) {
 	object, err := s.DescribeNetworkAclWithContext(ctx, id)
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return false, nil
 		}
-		return false, WrapError(err)
+		return false, errs.WrapError(err)
 	}
 	ready, err := networkAclAttachmentAllBound(object, resource, status)
 	if err != nil {
-		return false, WrapError(err)
+		return false, errs.WrapError(err)
 	}
 	return ready, nil
 }
@@ -792,14 +796,14 @@ func (s *VpcService) networkAclAttachmentBound(ctx context.Context, id string, r
 func (s *VpcService) networkAclAttachmentUnbound(ctx context.Context, id string, resource []vpc.Resource) (bool, error) {
 	object, err := s.DescribeNetworkAclWithContext(ctx, id)
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return true, nil
 		}
-		return false, WrapError(err)
+		return false, errs.WrapError(err)
 	}
 	ready, err := networkAclAttachmentHasNoBinding(object, resource)
 	if err != nil {
-		return false, WrapError(err)
+		return false, errs.WrapError(err)
 	}
 	return ready, nil
 }
@@ -808,7 +812,7 @@ func (s *VpcService) WaitForNetworkAclAttachment(ctx context.Context, id string,
 	timeout := int(time.Until(deadline).Seconds())
 	for {
 		if err := ctx.Err(); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		var ready bool
 		var err error
@@ -821,7 +825,7 @@ func (s *VpcService) WaitForNetworkAclAttachment(ctx context.Context, id string,
 			ready, err = s.networkAclAttachmentBound(ctx, id, resource, status)
 		}
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		if ready {
 			return nil
@@ -831,12 +835,12 @@ func (s *VpcService) WaitForNetworkAclAttachment(ctx context.Context, id string,
 			if status == Deleted {
 				actual = "binding records still present"
 			}
-			return WrapErrorf(nil, WaitTimeoutMsg, id, GetFunc(1), timeout, actual, string(status), ProviderERROR)
+			return errs.WrapErrorf(nil, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, actual, string(status), errs.ProviderERROR)
 		}
 		select {
 		case <-ctx.Done():
-			return WrapError(ctx.Err())
-		case <-time.After(DefaultIntervalShort * time.Second):
+			return errs.WrapError(ctx.Err())
+		case <-time.After(helper.DefaultIntervalShort * time.Second):
 		}
 	}
 }
@@ -848,29 +852,29 @@ func (s *VpcService) DescribeRouteTableList(id string) (object map[string]interf
 	request := map[string]interface{}{
 		"RegionId":   s.client.RegionId,
 		"VpcId":      id,
-		"PageSize":   PageSizeLarge,
+		"PageSize":   helper.PageSizeLarge,
 		"PageNumber": 1,
 	}
 	for {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err := retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			return nil
 		})
 		if err != nil {
-			return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
 		v, err := jsonpath.Get("$.RouterTableList.RouterTableListType", response)
 		if err != nil {
-			return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.RouterTableList.RouterTableListType", response)
+			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.RouterTableList.RouterTableListType", response)
 		}
 		result, _ := v.([]interface{})
 		for _, v := range result {
@@ -880,7 +884,7 @@ func (s *VpcService) DescribeRouteTableList(id string) (object map[string]interf
 				return object, nil
 			}
 		}
-		if len(result) < PageSizeLarge {
+		if len(result) < helper.PageSizeLarge {
 			break
 		}
 		request["PageNumber"] = request["PageNumber"].(int) + 1
@@ -898,21 +902,21 @@ func (s *VpcService) DescribeVswitch(id string) (object map[string]interface{}, 
 	}
 	response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidVSwitchId.NotFound", "InvalidVswitchID.NotFound"}) {
-			err = WrapErrorf(NotFoundErr("Vswitch", id), NotFoundWithError, err)
+		if errs.IsExpectedErrors(err, []string{"InvalidVSwitchId.NotFound", "InvalidVswitchID.NotFound"}) {
+			err = errs.WrapErrorf(errs.NotFoundErr("Vswitch", id), errs.NotFoundWithError, err)
 			return object, err
 		}
-		err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		return object, err
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$", response)
 	}
 	object = v.(map[string]interface{})
 	if fmt.Sprint(object["VSwitchId"]) != id {
-		return object, WrapErrorf(NotFoundErr("vswitch", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("vswitch", id), errs.NotFoundWithResponse, response)
 	}
 	return object, nil
 }
@@ -921,16 +925,16 @@ func (s *VpcService) ForwardEntryStateRefreshFunc(id string, failStates []string
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeForwardEntry(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if object["Status"].(string) == failState {
-				return object, object["Status"].(string), WrapError(Error(FailedToReachTargetStatus, object["Status"].(string)))
+				return object, object["Status"].(string), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object["Status"].(string)))
 			}
 		}
 		return object, object["Status"].(string), nil
@@ -949,21 +953,21 @@ func (s *VpcService) DescribeHavip(id string) (object map[string]interface{}, er
 	for {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InvalidFilterKey.ValueNotSupported", "InvalidHaVipId.NotFound", "InvalidRegionId.NotFound"}) {
-				err = WrapErrorf(NotFoundErr("Havip", id), NotFoundMsg, ProviderERROR)
+			if errs.IsExpectedErrors(err, []string{"InvalidFilterKey.ValueNotSupported", "InvalidHaVipId.NotFound", "InvalidRegionId.NotFound"}) {
+				err = errs.WrapErrorf(errs.NotFoundErr("Havip", id), errs.NotFoundMsg, errs.ProviderERROR)
 				return object, err
 			}
-			err = WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 			return object, err
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		v, err := jsonpath.Get("$.HaVips.HaVip", response)
 		if err != nil {
-			return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.HaVips.HaVip", response)
+			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.HaVips.HaVip", response)
 		}
 		result, _ := v.([]interface{})
 		if len(result) < 1 {
-			return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 		}
 		for _, v := range result {
 			if v.(map[string]interface{})["HaVipId"].(string) == id {
@@ -975,23 +979,23 @@ func (s *VpcService) DescribeHavip(id string) (object map[string]interface{}, er
 		}
 		request["PageNumber"] = request["PageNumber"].(int) + 1
 	}
-	return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+	return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 }
 
 func (s *VpcService) HavipStateRefreshFunc(id string, failStates []string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeHavip(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if object["Status"].(string) == failState {
-				return object, object["Status"].(string), WrapError(Error(FailedToReachTargetStatus, object["Status"].(string)))
+				return object, object["Status"].(string), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object["Status"].(string)))
 			}
 		}
 		return object, object["Status"].(string), nil
@@ -1002,16 +1006,16 @@ func (s *VpcService) NatGatewayStateRefreshFunc(id string, failStates []string) 
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeNatGateway(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if object["Status"].(string) == failState {
-				return object, object["Status"].(string), WrapError(Error(FailedToReachTargetStatus, object["Status"].(string)))
+				return object, object["Status"].(string), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object["Status"].(string)))
 			}
 		}
 		return object, object["Status"].(string), nil
@@ -1022,16 +1026,16 @@ func (s *VpcService) NetworkAclStateRefreshFunc(id string, failStates []string) 
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeNetworkAcl(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 		return object, fmt.Sprint(object["Status"]), nil
@@ -1041,12 +1045,12 @@ func (s *VpcService) NetworkAclStateRefreshFunc(id string, failStates []string) 
 func (s *VpcService) DeleteAclResources(id string) (object map[string]interface{}, err error) {
 	acl, err := s.DescribeNetworkAcl(id)
 	if err != nil {
-		return object, WrapError(err)
+		return object, errs.WrapError(err)
 	}
 	deleteResources := make([]map[string]interface{}, 0)
 	res, err := jsonpath.Get("$.Resources.Resource", acl)
 	if err != nil {
-		return object, WrapError(err)
+		return object, errs.WrapError(err)
 	}
 	resources, _ := res.([]interface{})
 	if resources != nil && len(resources) < 1 {
@@ -1075,12 +1079,12 @@ func (s *VpcService) DeleteAclResources(id string) (object map[string]interface{
 	}
 	action := "UnassociateNetworkAcl"
 	client := s.client
-	request["ClientToken"] = buildClientToken("UnassociateNetworkAcl")
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	request["ClientToken"] = helper.BuildClientToken("UnassociateNetworkAcl")
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(10*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"IncorrectStatus.Vpc", "OperationConflict", "IncorrectStatus", "ServiceUnavailable", "LastTokenProcessing", "SystemBusy", "ResourceStatus.Error"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"IncorrectStatus.Vpc", "OperationConflict", "IncorrectStatus", "ServiceUnavailable", "LastTokenProcessing", "SystemBusy", "ResourceStatus.Error"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -1088,16 +1092,16 @@ func (s *VpcService) DeleteAclResources(id string) (object map[string]interface{
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidResource.NotBinding"}) {
+		if errs.IsExpectedErrors(err, []string{"InvalidResource.NotBinding"}) {
 			return object, nil
 		}
-		return response, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return response, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	stateConf := BuildStateConf([]string{}, []string{"Available"}, 10*time.Minute, 5*time.Second, s.NetworkAclStateRefreshFunc(id, []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, 10*time.Minute, 5*time.Second, s.NetworkAclStateRefreshFunc(id, []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return response, WrapErrorf(err, IdMsg, id)
+		return response, errs.WrapErrorf(err, errs.IdMsg, id)
 	}
 	return object, nil
 }
@@ -1110,7 +1114,7 @@ func (s *VpcService) DescribeExpressConnectPhysicalConnection(id string) (object
 
 	request := map[string]interface{}{
 		"RegionId":   s.client.RegionId,
-		"PageSize":   PageSizeLarge,
+		"PageSize":   helper.PageSizeLarge,
 		"PageNumber": 1,
 	}
 
@@ -1123,11 +1127,11 @@ func (s *VpcService) DescribeExpressConnectPhysicalConnection(id string) (object
 
 	idExist := false
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1135,19 +1139,19 @@ func (s *VpcService) DescribeExpressConnectPhysicalConnection(id string) (object
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
 
 		resp, err := jsonpath.Get("$.PhysicalConnectionSet.PhysicalConnectionType", response)
 		if err != nil {
-			return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.PhysicalConnectionSet.PhysicalConnectionType", response)
+			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.PhysicalConnectionSet.PhysicalConnectionType", response)
 		}
 
 		if v, ok := resp.([]interface{}); !ok || len(v) < 1 {
-			return object, WrapErrorf(NotFoundErr("ExpressConnect:PhysicalConnection", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnect:PhysicalConnection", id), errs.NotFoundWithResponse, response)
 		}
 
 		for _, v := range resp.([]interface{}) {
@@ -1165,7 +1169,7 @@ func (s *VpcService) DescribeExpressConnectPhysicalConnection(id string) (object
 	}
 
 	if !idExist {
-		return object, WrapErrorf(NotFoundErr("ExpressConnect:PhysicalConnection", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnect:PhysicalConnection", id), errs.NotFoundWithResponse, response)
 	}
 
 	return object, nil
@@ -1175,16 +1179,16 @@ func (s *VpcService) ExpressConnectPhysicalConnectionStateRefreshFunc(id string,
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeExpressConnectPhysicalConnection(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 
@@ -1204,11 +1208,11 @@ func (s *VpcService) DescribeExpressConnectVirtualBorderRouter(id string, includ
 	}
 	idExist := false
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1216,16 +1220,16 @@ func (s *VpcService) DescribeExpressConnectVirtualBorderRouter(id string, includ
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
 		v, err := jsonpath.Get("$.VirtualBorderRouterSet.VirtualBorderRouterType", response)
 		if err != nil {
-			return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.VirtualBorderRouterSet.VirtualBorderRouterType", response)
+			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.VirtualBorderRouterSet.VirtualBorderRouterType", response)
 		}
 		if len(v.([]interface{})) < 1 {
-			return object, WrapErrorf(NotFoundErr("ExpressConnect", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnect", id), errs.NotFoundWithResponse, response)
 		}
 		for _, v := range v.([]interface{}) {
 			if fmt.Sprint(v.(map[string]interface{})["VbrId"]) == id {
@@ -1239,7 +1243,7 @@ func (s *VpcService) DescribeExpressConnectVirtualBorderRouter(id string, includ
 		request["PageNumber"] = request["PageNumber"].(int) + 1
 	}
 	if !idExist {
-		return object, WrapErrorf(NotFoundErr("ExpressConnect", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnect", id), errs.NotFoundWithResponse, response)
 	}
 	return
 }
@@ -1248,16 +1252,16 @@ func (s *VpcService) ExpressConnectVirtualBorderRouterStateRefreshFunc(id string
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeExpressConnectVirtualBorderRouter(id, includeCrossAccountVbr)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 		return object, fmt.Sprint(object["Status"]), nil
@@ -1272,11 +1276,11 @@ func (s *VpcService) DescribeVpcDhcpOptionsSet(id string) (object map[string]int
 		"RegionId":         s.client.RegionId,
 		"DhcpOptionsSetId": id,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -1284,20 +1288,20 @@ func (s *VpcService) DescribeVpcDhcpOptionsSet(id string) (object map[string]int
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidRegionId.NotFound", "InvalidDhcpOptionsSetId.NotFound"}) {
-			return object, WrapErrorf(NotFoundErr("VPC:DhcpOptionsSet", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+		if errs.IsExpectedErrors(err, []string{"InvalidRegionId.NotFound", "InvalidDhcpOptionsSetId.NotFound"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC:DhcpOptionsSet", id), errs.NotFoundMsg, errs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 		}
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$", response)
 	}
 	object = v.(map[string]interface{})
 	if _, ok := object["DhcpOptionsSetId"]; !ok {
-		return object, WrapErrorf(NotFoundErr("VPC:DhcpOptionsSet", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+		return object, errs.WrapErrorf(errs.NotFoundErr("VPC:DhcpOptionsSet", id), errs.NotFoundMsg, errs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 	}
 
 	return object, nil
@@ -1307,16 +1311,16 @@ func (s *VpcService) VpcDhcpOptionsSetStateRefreshFunc(id string, failStates []s
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeVpcDhcpOptionsSet(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 		return object, fmt.Sprint(object["Status"]), nil
@@ -1324,30 +1328,30 @@ func (s *VpcService) VpcDhcpOptionsSetStateRefreshFunc(id string, failStates []s
 }
 
 func (s *VpcService) DescribeVpcDhcpOptionsSetAttachment(id string) (object map[string]interface{}, err error) {
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		return object, WrapError(err)
+		return object, errs.WrapError(err)
 	}
 	object, err = s.DescribeVpcDhcpOptionsSet(parts[1])
 	if err != nil {
-		return object, WrapError(err)
+		return object, errs.WrapError(err)
 	}
 	return object, nil
 }
 
 func (s *VpcService) DescribeVpcDhcpOptionsSetAttachmentStateRefreshFunc(id string, failStates []string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
-		parts, err := ParseResourceId(id, 2)
+		parts, err := helper.ParseResourceId(id, 2)
 		if err != nil {
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 		object, err := s.DescribeVpcDhcpOptionsSetAttachment(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 		status := ""
 		if associateVpcsList, ok := object["AssociateVpcs"]; ok {
@@ -1364,7 +1368,7 @@ func (s *VpcService) DescribeVpcDhcpOptionsSetAttachmentStateRefreshFunc(id stri
 
 		for _, failState := range failStates {
 			if status == failState {
-				return object, fmt.Sprint(object["AssociateStatus"]), WrapError(Error(FailedToReachTargetStatus, status))
+				return object, fmt.Sprint(object["AssociateStatus"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, status))
 			}
 		}
 		return object, status, nil
@@ -1393,9 +1397,9 @@ func (s *VpcService) DescribeVpcNatIpCidr(id string) (object map[string]interfac
 	var response map[string]interface{}
 	client := s.client
 	action := "ListNatIpCidrs"
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		err = WrapError(err)
+		err = errs.WrapError(err)
 		return
 	}
 	request := map[string]interface{}{
@@ -1403,12 +1407,12 @@ func (s *VpcService) DescribeVpcNatIpCidr(id string) (object map[string]interfac
 		"NatGatewayId": parts[0],
 		"NatIpCidr":    parts[1],
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-		request["ClientToken"] = buildClientToken("ListNatIpCidrs")
+		request["ClientToken"] = helper.BuildClientToken("ListNatIpCidrs")
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -1416,19 +1420,19 @@ func (s *VpcService) DescribeVpcNatIpCidr(id string) (object map[string]interfac
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.NatIpCidrs", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.NatIpCidrs", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.NatIpCidrs", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 	} else {
 		if fmt.Sprint(v.([]interface{})[0].(map[string]interface{})["NatIpCidr"]) != parts[1] {
-			return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -1439,9 +1443,9 @@ func (s *VpcService) DescribeVpcNatIp(id string) (object map[string]interface{},
 	var response map[string]interface{}
 	client := s.client
 
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		return nil, WrapError(err)
+		return nil, errs.WrapError(err)
 	}
 	action := "ListNatIps"
 	request := map[string]interface{}{
@@ -1449,12 +1453,12 @@ func (s *VpcService) DescribeVpcNatIp(id string) (object map[string]interface{},
 		"NatGatewayId": parts[0],
 		"NatIpIds":     []string{parts[1]},
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-		request["ClientToken"] = buildClientToken("ListNatIps")
+		request["ClientToken"] = helper.BuildClientToken("ListNatIps")
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -1462,19 +1466,19 @@ func (s *VpcService) DescribeVpcNatIp(id string) (object map[string]interface{},
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.NatIps", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.NatIps", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.NatIps", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 	} else {
 		if fmt.Sprint(v.([]interface{})[0].(map[string]interface{})["NatIpId"]) != parts[1] {
-			return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -1485,15 +1489,15 @@ func (s *VpcService) VpcNatIpStateRefreshFunc(id string, failStates []string) re
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeVpcNatIp(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 		for _, failState := range failStates {
 			if fmt.Sprint(object["NatIpStatus"]) == failState {
-				return object, fmt.Sprint(object["NatIpStatus"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["NatIpStatus"])))
+				return object, fmt.Sprint(object["NatIpStatus"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, fmt.Sprint(object["NatIpStatus"])))
 			}
 		}
 		return object, fmt.Sprint(object["NatIpStatus"]), nil
@@ -1508,11 +1512,11 @@ func (s *VpcService) DescribeVpcBgpGroup(id string) (object map[string]interface
 		"RegionId":   s.client.RegionId,
 		"BgpGroupId": id,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -1520,19 +1524,19 @@ func (s *VpcService) DescribeVpcBgpGroup(id string) (object map[string]interface
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.BgpGroups.BgpGroup", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.BgpGroups.BgpGroup", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.BgpGroups.BgpGroup", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 	} else {
 		if fmt.Sprint(v.([]interface{})[0].(map[string]interface{})["BgpGroupId"]) != id {
-			return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -1543,16 +1547,16 @@ func (s *VpcService) VpcBgpGroupStateRefreshFunc(id string, failStates []string)
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeVpcBgpGroup(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 		return object, fmt.Sprint(object["Status"]), nil
@@ -1567,12 +1571,12 @@ func (s *VpcService) DescribeVpcVbrHa(id string) (object map[string]interface{},
 		"RegionId": s.client.RegionId,
 		"VbrHaId":  id,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-		request["ClientToken"] = buildClientToken("DescribeVbrHa")
+		request["ClientToken"] = helper.BuildClientToken("DescribeVbrHa")
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -1580,17 +1584,17 @@ func (s *VpcService) DescribeVpcVbrHa(id string) (object map[string]interface{},
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$", response)
 	}
 	object = v.(map[string]interface{})
 	if vbrHaId, ok := object["VbrHaId"]; !ok || fmt.Sprint(vbrHaId) == "" {
-		return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 	}
 	return object, nil
 }
@@ -1599,16 +1603,16 @@ func (s *VpcService) VpcVbrHaStateRefreshFunc(id string, failStates []string) re
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeVpcVbrHa(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 		return object, fmt.Sprint(object["Status"]), nil
@@ -1619,24 +1623,24 @@ func (s *VpcService) DescribeVpcBgpNetwork(id string) (object map[string]interfa
 	var response map[string]interface{}
 	client := s.client
 	action := "DescribeBgpNetworks"
-	parts, err := ParseResourceId(id, 2)
+	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		err = WrapError(err)
+		err = errs.WrapError(err)
 		return
 	}
 	request := map[string]interface{}{
 		"RegionId":   s.client.RegionId,
 		"RouterId":   parts[0],
 		"PageNumber": 1,
-		"PageSize":   PageSizeMedium,
+		"PageSize":   helper.PageSizeMedium,
 	}
 	idExist := false
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1644,16 +1648,16 @@ func (s *VpcService) DescribeVpcBgpNetwork(id string) (object map[string]interfa
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
 		v, err := jsonpath.Get("$.BgpNetworks.BgpNetwork", response)
 		if err != nil {
-			return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.BgpNetworks.BgpNetwork", response)
+			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.BgpNetworks.BgpNetwork", response)
 		}
 		if len(v.([]interface{})) < 1 {
-			return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 		}
 		for _, v := range v.([]interface{}) {
 			if fmt.Sprint(v.(map[string]interface{})["DstCidrBlock"]) == parts[1] {
@@ -1667,7 +1671,7 @@ func (s *VpcService) DescribeVpcBgpNetwork(id string) (object map[string]interfa
 		request["PageNumber"] = request["PageNumber"].(int) + 1
 	}
 	if !idExist {
-		return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 	}
 	return
 }
@@ -1676,16 +1680,16 @@ func (s *VpcService) VpcBgpNetworkStateRefreshFunc(id string, failStates []strin
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeVpcBgpNetwork(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), WrapError(Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 		return object, fmt.Sprint(object["Status"]), nil
@@ -1696,23 +1700,23 @@ func (s *VpcService) DescribeVpnRouteEntry(id string) (object map[string]interfa
 	var response map[string]interface{}
 	client := s.client
 	action := "DescribeVpnRouteEntries"
-	parts, err := ParseResourceId(id, 3)
+	parts, err := helper.ParseResourceId(id, 3)
 	if err != nil {
-		return object, WrapError(err)
+		return object, errs.WrapError(err)
 	}
 	request := map[string]interface{}{
 		"RegionId":     s.client.RegionId,
 		"VpnGatewayId": parts[0],
 		"PageNumber":   1,
-		"PageSize":     PageSizeMedium,
+		"PageSize":     helper.PageSizeMedium,
 	}
 	idExist := false
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1720,16 +1724,16 @@ func (s *VpcService) DescribeVpnRouteEntry(id string) (object map[string]interfa
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
 		v, err := jsonpath.Get("$.VpnRouteEntries.VpnRouteEntry", response)
 		if err != nil {
-			return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.VpnRouteEntries.VpnRouteEntry", response)
+			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.VpnRouteEntries.VpnRouteEntry", response)
 		}
 		if len(v.([]interface{})) < 1 {
-			return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 		}
 		for _, v := range v.([]interface{}) {
 			if fmt.Sprint(v.(map[string]interface{})["NextHop"]) == parts[1] && fmt.Sprint(v.(map[string]interface{})["RouteDest"]) == parts[2] {
@@ -1743,7 +1747,7 @@ func (s *VpcService) DescribeVpnRouteEntry(id string) (object map[string]interfa
 		request["PageNumber"] = request["PageNumber"].(int) + 1
 	}
 	if !idExist {
-		return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 	}
 	return
 }
@@ -1752,16 +1756,16 @@ func (s *VpcService) VpnRouteEntryStateRefreshFunc(id string, failStates []strin
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeVpnRouteEntry(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if object["State"].(string) == failState {
-				return object, object["State"].(string), WrapError(Error(FailedToReachTargetStatus, object["State"].(string)))
+				return object, object["State"].(string), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object["State"].(string)))
 			}
 		}
 		return object, object["State"].(string), nil
@@ -1776,11 +1780,11 @@ func (s *VpcService) DescribeVpnIpsecServer(id string) (object map[string]interf
 		"RegionId":      s.client.RegionId,
 		"IpsecServerId": []string{id},
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -1788,19 +1792,19 @@ func (s *VpcService) DescribeVpnIpsecServer(id string) (object map[string]interf
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.IpsecServers", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.IpsecServers", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.IpsecServers", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 	} else {
 		if fmt.Sprint(v.([]interface{})[0].(map[string]interface{})["IpsecServerId"]) != id {
-			return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
@@ -1811,23 +1815,23 @@ func (s *VpcService) DescribeVpnPbrRouteEntry(id string) (object map[string]inte
 	var response map[string]interface{}
 	client := s.client
 	action := "DescribeVpnPbrRouteEntries"
-	parts, err := ParseResourceId(id, 4)
+	parts, err := helper.ParseResourceId(id, 4)
 	if err != nil {
-		return object, WrapError(err)
+		return object, errs.WrapError(err)
 	}
 	request := map[string]interface{}{
 		"RegionId":     s.client.RegionId,
 		"VpnGatewayId": parts[0],
 		"PageNumber":   1,
-		"PageSize":     PageSizeMedium,
+		"PageSize":     helper.PageSizeMedium,
 	}
 	idExist := false
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1835,16 +1839,16 @@ func (s *VpcService) DescribeVpnPbrRouteEntry(id string) (object map[string]inte
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
 		v, err := jsonpath.Get("$.VpnPbrRouteEntries.VpnPbrRouteEntry", response)
 		if err != nil {
-			return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.VpnPbrRouteEntries.VpnPbrRouteEntry", response)
+			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.VpnPbrRouteEntries.VpnPbrRouteEntry", response)
 		}
 		if len(v.([]interface{})) < 1 {
-			return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 		}
 		for _, v := range v.([]interface{}) {
 			if fmt.Sprint(v.(map[string]interface{})["NextHop"]) == parts[1] && fmt.Sprint(v.(map[string]interface{})["RouteSource"]) == parts[2] && fmt.Sprint(v.(map[string]interface{})["RouteDest"]) == parts[3] {
@@ -1858,7 +1862,7 @@ func (s *VpcService) DescribeVpnPbrRouteEntry(id string) (object map[string]inte
 		request["PageNumber"] = request["PageNumber"].(int) + 1
 	}
 	if !idExist {
-		return object, WrapErrorf(NotFoundErr("VPC", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("VPC", id), errs.NotFoundWithResponse, response)
 	}
 	return
 }
@@ -1867,16 +1871,16 @@ func (s *VpcService) VpnPbrRouteEntryStateRefreshFunc(id string, failStates []st
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeVpnPbrRouteEntry(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if object["State"].(string) == failState {
-				return object, object["State"].(string), WrapError(Error(FailedToReachTargetStatus, object["State"].(string)))
+				return object, object["State"].(string), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object["State"].(string)))
 			}
 		}
 		return object, object["State"].(string), nil
@@ -1891,11 +1895,11 @@ func (s *VpcService) DescribeVpnGatewayVpnAttachment(id string) (object map[stri
 		"RegionId":        s.client.RegionId,
 		"VpnConnectionId": id,
 	}
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -1903,16 +1907,16 @@ func (s *VpcService) DescribeVpnGatewayVpnAttachment(id string) (object map[stri
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		if IsExpectedErrors(err, []string{"InvalidVpnConnectionInstanceId.NotFound"}) {
-			return object, WrapErrorf(NotFoundErr("VpnConnection", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+		if errs.IsExpectedErrors(err, []string{"InvalidVpnConnectionInstanceId.NotFound"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("VpnConnection", id), errs.NotFoundMsg, errs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 		}
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$", response)
 	}
 	object = v.(map[string]interface{})
 	return object, nil
@@ -1922,16 +1926,16 @@ func (s *VpcService) VpnGatewayVpnAttachmentStateRefreshFunc(id string, failStat
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeVpnGatewayVpnAttachment(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		for _, failState := range failStates {
 			if object["State"].(string) == failState {
-				return object, object["State"].(string), WrapError(Error(FailedToReachTargetStatus, object["State"].(string)))
+				return object, object["State"].(string), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object["State"].(string)))
 			}
 		}
 		return object, object["State"].(string), nil
@@ -1947,11 +1951,11 @@ func (s *VpcService) GetVpcPrefixListEntries(id string) (objects []map[string]in
 		"PrefixListId": id,
 	}
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1959,11 +1963,11 @@ func (s *VpcService) GetVpcPrefixListEntries(id string) (objects []map[string]in
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return objects, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return objects, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
-		totalCount, err := formatInt(response["TotalCount"])
+		totalCount, err := convert.FormatInt(response["TotalCount"])
 		if err != nil {
 			return nil, err
 		}
@@ -1972,7 +1976,7 @@ func (s *VpcService) GetVpcPrefixListEntries(id string) (objects []map[string]in
 		}
 		resp, err := jsonpath.Get("$.PrefixListEntry", response)
 		if err != nil {
-			return objects, WrapErrorf(err, FailedGetAttributeMsg, id, "$", response)
+			return objects, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$", response)
 		}
 		result, _ := resp.([]interface{})
 		for _, v := range result {
@@ -1993,24 +1997,24 @@ func (s *VpcService) DescribeVpnGatewayVcoRoute(id string) (object map[string]in
 	var response map[string]interface{}
 	client := s.client
 	action := "DescribeVcoRouteEntries"
-	parts, err := ParseResourceId(id, 4)
+	parts, err := helper.ParseResourceId(id, 4)
 	if err != nil {
-		err = WrapError(err)
+		err = errs.WrapError(err)
 		return
 	}
 	request := map[string]interface{}{
 		"RegionId":        s.client.RegionId,
 		"VpnConnectionId": parts[0],
 		"PageNumber":      1,
-		"PageSize":        PageSizeMedium,
+		"PageSize":        helper.PageSizeMedium,
 	}
 	idExist := false
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2018,19 +2022,19 @@ func (s *VpcService) DescribeVpnGatewayVcoRoute(id string) (object map[string]in
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"UnknownError"}) {
-				return object, WrapErrorf(NotFoundErr("VPC:VPNGateway", id), NotFoundMsg, ProviderERROR, fmt.Sprint(response["RequestId"]))
+			if errs.IsExpectedErrors(err, []string{"UnknownError"}) {
+				return object, errs.WrapErrorf(errs.NotFoundErr("VPC:VPNGateway", id), errs.NotFoundMsg, errs.ProviderERROR, fmt.Sprint(response["RequestId"]))
 			}
-			return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
 		v, err := jsonpath.Get("$.VcoRouteEntries", response)
 		if err != nil {
-			return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.VcoRouteEntries", response)
+			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.VcoRouteEntries", response)
 		}
 		if len(v.([]interface{})) < 1 {
-			return object, WrapErrorf(NotFoundErr("VPNGateway", id), NotFoundWithResponse, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("VPNGateway", id), errs.NotFoundWithResponse, response)
 		}
 		for _, v := range v.([]interface{}) {
 			item := v.(map[string]interface{})
@@ -2045,7 +2049,7 @@ func (s *VpcService) DescribeVpnGatewayVcoRoute(id string) (object map[string]in
 		request["PageNumber"] = request["PageNumber"].(int) + 1
 	}
 	if !idExist {
-		return object, WrapErrorf(NotFoundErr("VPNGateway", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("VPNGateway", id), errs.NotFoundWithResponse, response)
 	}
 	return object, nil
 }
@@ -2054,16 +2058,16 @@ func (s *VpcService) VpnGatewayVcoRouteStateRefreshFunc(id string, failStates []
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeVpnGatewayVcoRoute(id)
 		if err != nil {
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				return nil, "", nil
 			}
-			return nil, "", WrapError(err)
+			return nil, "", errs.WrapError(err)
 		}
 
 		state := fmt.Sprint(object["State"])
 		for _, failState := range failStates {
 			if state == failState {
-				return object, state, WrapError(Error(FailedToReachTargetStatus, state))
+				return object, state, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, state))
 			}
 		}
 		return object, state, nil
@@ -2076,24 +2080,24 @@ func (s *VpcService) DescribeExpressConnectGrantRuleToCen(id string) (object map
 
 	client := s.client
 
-	parts, err := ParseResourceId(id, 3)
+	parts, err := helper.ParseResourceId(id, 3)
 	if err != nil {
-		return nil, WrapError(err)
+		return nil, errs.WrapError(err)
 	}
 
 	request := map[string]interface{}{
 		"RegionId":     s.client.RegionId,
-		"ClientToken":  buildClientToken("DescribeGrantRulesToCen"),
+		"ClientToken":  helper.BuildClientToken("DescribeGrantRulesToCen"),
 		"InstanceId":   parts[2],
 		"InstanceType": "VBR",
 	}
 
 	idExist := false
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2101,19 +2105,19 @@ func (s *VpcService) DescribeExpressConnectGrantRuleToCen(id string) (object map
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	resp, err := jsonpath.Get("$.CenGrantRules.CbnGrantRule", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.CenGrantRules.CbnGrantRule", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.CenGrantRules.CbnGrantRule", response)
 	}
 
 	if v, ok := resp.([]interface{}); !ok || len(v) < 1 {
-		return object, WrapErrorf(NotFoundErr("ExpressConnect:GrantRuleToCen", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnect:GrantRuleToCen", id), errs.NotFoundWithResponse, response)
 	}
 
 	for _, v := range resp.([]interface{}) {
@@ -2124,7 +2128,7 @@ func (s *VpcService) DescribeExpressConnectGrantRuleToCen(id string) (object map
 	}
 
 	if !idExist {
-		return object, WrapErrorf(NotFoundErr("ExpressConnect:GrantRuleToCen", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnect:GrantRuleToCen", id), errs.NotFoundWithResponse, response)
 	}
 
 	return object, nil
@@ -2141,29 +2145,29 @@ func (s *VpcService) DescribeExpressConnectRouterInterface(id string) (object ma
 
 	var response map[string]interface{}
 	action := "DescribeRouterInterfaces"
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		resp, err := client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
 		response = resp
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.RouterInterfaceSet.RouterInterfaceType", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.RouterInterfaceSet.RouterInterfaceType", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.RouterInterfaceSet.RouterInterfaceType", response)
 	}
 	if len(v.([]interface{})) < 1 {
-		return object, WrapErrorf(NotFoundErr("RouterInterface", id), NotFoundWithResponse, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("RouterInterface", id), errs.NotFoundWithResponse, response)
 	}
 	return v.([]interface{})[0].(map[string]interface{}), nil
 }
@@ -2178,15 +2182,15 @@ func (s *VpcService) ModifyExpressConnectPhysicalConnectionStatus(d *schema.Reso
 
 		confirmedReq := map[string]interface{}{
 			"RegionId":             s.client.RegionId,
-			"ClientToken":          buildClientToken("ConfirmPhysicalConnection"),
+			"ClientToken":          helper.BuildClientToken("ConfirmPhysicalConnection"),
 			"PhysicalConnectionId": d.Id(),
 		}
 
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(20*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, confirmedReq, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2194,22 +2198,22 @@ func (s *VpcService) ModifyExpressConnectPhysicalConnectionStatus(d *schema.Reso
 			}
 			return nil
 		})
-		addDebug(action, response, confirmedReq)
+		logs.AddDebug(action, response, confirmedReq)
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		stateConf := BuildStateConf([]string{}, []string{"Confirmed"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, s.ExpressConnectPhysicalConnectionStateRefreshFunc(d.Id(), []string{}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Confirmed"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, s.ExpressConnectPhysicalConnectionStateRefreshFunc(d.Id(), []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	case "Enabled":
 		action := "CreatePhysicalConnectionOccupancyOrder"
 
 		createPhysicalConnectionOccupancyOrderReq := map[string]interface{}{
 			"RegionId":             s.client.RegionId,
-			"ClientToken":          buildClientToken("CreatePhysicalConnectionOccupancyOrder"),
+			"ClientToken":          helper.BuildClientToken("CreatePhysicalConnectionOccupancyOrder"),
 			"PhysicalConnectionId": d.Id(),
 			"InstanceChargeType":   "PrePaid",
 			"AutoPay":              true,
@@ -2223,11 +2227,11 @@ func (s *VpcService) ModifyExpressConnectPhysicalConnectionStatus(d *schema.Reso
 			createPhysicalConnectionOccupancyOrderReq["PricingCycle"] = v
 		}
 
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(20*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, createPhysicalConnectionOccupancyOrderReq, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2235,37 +2239,37 @@ func (s *VpcService) ModifyExpressConnectPhysicalConnectionStatus(d *schema.Reso
 			}
 			return nil
 		})
-		addDebug(action, response, createPhysicalConnectionOccupancyOrderReq)
+		logs.AddDebug(action, response, createPhysicalConnectionOccupancyOrderReq)
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
 		if resp, err := jsonpath.Get("$.Data", response); err != nil || resp == nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, d.Id(), "$.Data", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, d.Id(), "$.Data", response)
 		} else {
 			orderId := resp.(map[string]interface{})["OrderId"]
 			d.Set("order_id", orderId)
 		}
 
-		stateConf := BuildStateConf([]string{}, []string{"Enabled"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, s.ExpressConnectPhysicalConnectionStateRefreshFunc(d.Id(), []string{}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Enabled"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, s.ExpressConnectPhysicalConnectionStateRefreshFunc(d.Id(), []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	case "Canceled":
 		action := "CancelPhysicalConnection"
 
 		canceledReq := map[string]interface{}{
 			"RegionId":             s.client.RegionId,
-			"ClientToken":          buildClientToken("CancelPhysicalConnection"),
+			"ClientToken":          helper.BuildClientToken("CancelPhysicalConnection"),
 			"PhysicalConnectionId": d.Id(),
 		}
 
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(20*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, canceledReq, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2273,30 +2277,30 @@ func (s *VpcService) ModifyExpressConnectPhysicalConnectionStatus(d *schema.Reso
 			}
 			return nil
 		})
-		addDebug(action, response, canceledReq)
+		logs.AddDebug(action, response, canceledReq)
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		stateConf := BuildStateConf([]string{}, []string{"Canceled"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, s.ExpressConnectPhysicalConnectionStateRefreshFunc(d.Id(), []string{}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Canceled"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, s.ExpressConnectPhysicalConnectionStateRefreshFunc(d.Id(), []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	case "Terminated":
 		action := "TerminatePhysicalConnection"
 
 		terminatedReq := map[string]interface{}{
 			"RegionId":             s.client.RegionId,
-			"ClientToken":          buildClientToken("TerminatePhysicalConnection"),
+			"ClientToken":          helper.BuildClientToken("TerminatePhysicalConnection"),
 			"PhysicalConnectionId": d.Id(),
 		}
 
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(20*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, terminatedReq, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2304,15 +2308,15 @@ func (s *VpcService) ModifyExpressConnectPhysicalConnectionStatus(d *schema.Reso
 			}
 			return nil
 		})
-		addDebug(action, response, terminatedReq)
+		logs.AddDebug(action, response, terminatedReq)
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		stateConf := BuildStateConf([]string{}, []string{"Terminated"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, s.ExpressConnectPhysicalConnectionStateRefreshFunc(d.Id(), []string{}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Terminated"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, s.ExpressConnectPhysicalConnectionStateRefreshFunc(d.Id(), []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 

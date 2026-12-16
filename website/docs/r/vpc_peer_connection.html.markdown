@@ -71,17 +71,19 @@ resource "alicloud_vpc_peer_connection" "default" {
 
 The following arguments are supported:
 
-* `accepting_ali_uid` - (Optional, ForceNew, Int) The ID of the Alibaba Cloud account to which the accepter VPC belongs.
+* `accepting_ali_uid` - (Optional, Computed, ForceNew, Int) The ID of the Alibaba Cloud account to which the accepter VPC belongs.
 
 * To create a VPC peering connection within your Alibaba Cloud account, enter the ID of your Alibaba Cloud account.
 * To create a VPC peering connection between your Alibaba Cloud account and another Alibaba Cloud account, enter the ID of the peer Alibaba Cloud account.
 
-  -> **NOTE:**   If the accepter is a RAM user, set `AcceptingAliUid` to the ID of the Alibaba Cloud account that created the RAM user.
+  -> **NOTE:**   If you omit `accepting_ali_uid`, the provider automatically uses the ID of the current Alibaba Cloud account, which is queried by using STS `GetCallerIdentity`. If the accepter is a RAM user, the ID of the Alibaba Cloud account that created the RAM user is used.
 
-* `accepting_region_id` - (Required, ForceNew, String) The region ID of the accepter VPC of the VPC peering connection that you want to create.
+* `accepting_region_id` - (Optional, Computed, ForceNew, String) The region ID of the accepter VPC of the VPC peering connection that you want to create.
 
   - To create an intra-region VPC peering connection, enter a region ID that is the same as that of the requester VPC.
   - To create an inter-region VPC peering connection, enter a region ID that is different from that of the requester VPC.
+
+  -> **NOTE:**   If you omit `accepting_region_id`, the provider automatically uses the region of the requester VPC, which is the region configured on the provider.
 * `accepting_vpc_id` - (Required, ForceNew, String) The ID of the accepter VPC.
 * `bandwidth` - (Optional, Computed, Int) The bandwidth of the VPC peering connection. Unit: Mbit/s. The value must be an integer greater than 0. Before you specify this parameter, make sure that you create an inter-region VPC peering connection.
 * `description` - (Optional, Computed, String) The description of the VPC peering connection.
@@ -108,7 +110,17 @@ The name must be 2 to 128 characters in length, and can contain digits, undersco
 
   -> **NOTE:**   You can use resource groups to manage resources within your Alibaba Cloud account by group. This helps you resolve issues such as resource grouping and permission management for your Alibaba Cloud account. For more information, see [What is resource management?](https://www.alibabacloud.com/help/en/doc-detail/94475.html)
 
-* `status` - (Optional, Computed, String) The status of the resource
+* `status` - (Optional, Computed, String) The status of the VPC peering connection. Supported values:
+  - `Creating`: Creating.
+  - `Accepting`: Accepting.
+  - `Updating`: Updating.
+  - `Rejected`: Rejected.
+  - `Expired`: Expired.
+  - `Activated`: Activated.
+  - `Deleting`: Deleting.
+  - `Deleted`: Deleted.
+
+  -> **NOTE:** When `status` is updated, `Activated` accepts the VPC peering connection and `Rejected` rejects it.
 * `tags` - (Optional, Map) The tags of VpcPeer.
 * `vpc_id` - (Required, ForceNew, String) The ID of the requester VPC or accepter VPC of the VPC peering connection that you want to query.
 

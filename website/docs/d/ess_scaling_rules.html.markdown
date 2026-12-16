@@ -78,7 +78,11 @@ output "first_scaling_rule" {
 The following arguments are supported:
 
 * `scaling_group_id` - (Optional, String) Scaling group id the scaling rules belong to.
-* `type` - (Optional, String) Type of scaling rule.
+* `type` - (Optional, String) The type of the scaling rule. Supported values:
+  - `SimpleScalingRule`: Simple scaling rule.
+  - `TargetTrackingScalingRule`: Target tracking scaling rule.
+  - `StepScalingRule`: Step scaling rule.
+  - `PredictiveScalingRule`: Predictive scaling rule.
 * `name_regex` - (Optional, String) A regex string to filter resulting scaling rules by name.
 * `ids` - (Optional, Computed, List) A list of scaling rule IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

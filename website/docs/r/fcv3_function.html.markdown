@@ -136,7 +136,10 @@ The following arguments are supported:
 * `handler` - (Required, String) Function Handler: the call entry for the function compute system to run your function.
 * `idle_timeout` - (Optional, ForceNew, Int, Available since v1.266.0) Destroy an instance when the instance no-request duration exceeds this attribute. - 1 means that the threshold is cleared and the system default behavior is used.
 * `instance_concurrency` - (Optional, Computed, Int) Maximum instance concurrency.
-* `instance_isolation_mode` - (Optional, Computed, String, Available since v1.256.0) Instance isolation mode
+* `instance_isolation_mode` - (Optional, Computed, String, Available since v1.256.0) The instance isolation mode. Supported values:
+  - `SHARE`: Shared isolation mode.
+  - `REQUEST_EXCLUSIVE`: Request-exclusive isolation mode.
+  - `SESSION_EXCLUSIVE`: Session-exclusive isolation mode.
 * `instance_lifecycle_config` - (Optional, List) Instance lifecycle callback method configuration. See [`instance_lifecycle_config`](#instance_lifecycle_config) below.
 * `internet_access` - (Optional, Computed, Bool) Allow function to access public network
 * `invocation_restriction` - (Optional, List, Available since v1.255.0) Invocation Restriction Detail See [`invocation_restriction`](#invocation_restriction) below.

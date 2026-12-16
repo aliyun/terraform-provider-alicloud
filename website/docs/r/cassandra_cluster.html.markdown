@@ -67,7 +67,7 @@ The following arguments are supported:
 * `auto_renew_period` - (Optional, ForceNew, Int) Period of dataCenter-1 auto renew, if auto renew is `true`, one of `1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 24, 36, 60`, valid when `pay_type` = Subscription. Unit: month.
 * `vswitch_id` - (Required, ForceNew, String) The `vswitch_id` of dataCenter-1, can not empty.
 * `password` - (Optional, Sensitive, String) The password of the cluster account.
-* `period` - (Optional, Int) The purchase period of the cluster. Valid when `pay_type` = Subscription.
+* `period` - (Optional, Int) The purchase period of the cluster, in months. Valid when `pay_type` is `Subscription`. Valid values: `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `12`, `24`, `36`.
 * `period_unit` - (Optional, ForceNew, String) The unit of the purchase period. Valid values are `Month`, `Year`. Valid when `pay_type` = Subscription.
 * `enable_public` - (Optional, Bool) Whether to enable public access. System default to `false`.
 * `maintain_start_time` - (Optional, String) The start time of the operation and maintenance time period of the cluster, in the format of HH:mmZ (UTC time).

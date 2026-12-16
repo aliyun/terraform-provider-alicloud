@@ -6,6 +6,9 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/id"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -129,18 +132,18 @@ func resourceAliyunNetworkAclEntriesRead(d *schema.ResourceData, meta interface{
 	client := meta.(*connectivity.AliyunClient)
 	vpcService := VpcService{client}
 
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	object, err := vpcService.DescribeNetworkAcl(parts[0])
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	var ingress []map[string]interface{}
@@ -189,9 +192,9 @@ func resourceAliyunNetworkAclEntriesRead(d *schema.ResourceData, meta interface{
 func resourceAliyunNetworkAclEntriesUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	vpcService := VpcService{client}
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	networkAclId := parts[0]
 	request := vpc.CreateUpdateNetworkAclEntriesRequest()
@@ -232,21 +235,21 @@ func resourceAliyunNetworkAclEntriesUpdate(d *schema.ResourceData, meta interfac
 	}
 	// Check the network acl status.
 	if err := vpcService.WaitForNetworkAcl(networkAclId, Available, DefaultTimeout); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		raw, err := client.VpcSdkRpc(request, vpc.CreateUpdateNetworkAclEntriesResponse())
 		//Waiting for deleting the network acl entries
 		if err != nil {
-			if IsExpectedErrors(err, []string{"TaskConflict"}) {
+			if errs.IsExpectedErrors(err, []string{"TaskConflict"}) {
 				return retry.RetryableError(err)
 			}
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		return nil
 	})
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 	return vpcService.WaitForNetworkAcl(networkAclId, Available, DefaultTimeout)
 }
@@ -254,9 +257,9 @@ func resourceAliyunNetworkAclEntriesUpdate(d *schema.ResourceData, meta interfac
 func resourceAliyunNetworkAclEntriesDelete(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	vpcService := VpcService{client}
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	networkAclId := parts[0]
 
@@ -271,21 +274,21 @@ func resourceAliyunNetworkAclEntriesDelete(d *schema.ResourceData, meta interfac
 	request.UpdateEgressAclEntries = requests.NewBoolean(true)
 	// Check the network acl status.
 	if err := vpcService.WaitForNetworkAcl(networkAclId, Available, DefaultTimeout); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		raw, err := client.VpcSdkRpc(request, vpc.CreateUpdateNetworkAclEntriesResponse())
 		//Waiting for deleting the network acl entries
 		if err != nil {
-			if IsExpectedErrors(err, []string{"TaskConflict"}) {
+			if errs.IsExpectedErrors(err, []string{"TaskConflict"}) {
 				return retry.RetryableError(err)
 			}
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		return nil
 	})
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 	return vpcService.WaitForNetworkAcl(networkAclId, Available, DefaultTimeout)
 }

@@ -108,7 +108,8 @@ The following arguments are support:
   * `startTime` Backup start time, UNIX time seconds.
   * `interval` ISO8601 time interval. E.g: `PT1H` means one hour apart. `P1D` means one day apart.
 * `disabled` - (Optional, Computed, Bool) Whether to disable the backup task. Valid values: `true`, `false`.
-* `options` - (Optional, String) Windows operating system with application consistency using VSS, e.g: `{\"UseVSS\":false}`.
+* `options` - (Optional, String) Windows operating system with application consistency using VSS, for example `{"UseVSS":false}`.
+  - `UseVSS`: Specifies whether to use VSS to define backup paths for Windows ECS instances. Set it to `true` when application consistency is required. After VSS is enabled, multiple backup directories cannot be backed up at the same time.
 * `speed_limit` - (Optional, String) Flow control. The format is: `{start}|{end}|{bandwidth}`. Use `|` to separate multiple flow control configurations, multiple flow control configurations not allowed to have overlapping times.
   * `start` starting hour
   * `end` end hour

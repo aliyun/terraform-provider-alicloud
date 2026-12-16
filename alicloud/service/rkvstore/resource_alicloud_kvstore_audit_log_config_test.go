@@ -136,7 +136,6 @@ func KvstoreAuditLogConfigBasicdependence(name string) string {
 	`, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudKVStoreAuditLogConfig(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_kvstore_audit_log_config"].Schema).Data(nil, nil)

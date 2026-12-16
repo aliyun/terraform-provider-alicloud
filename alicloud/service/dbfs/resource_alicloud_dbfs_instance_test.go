@@ -399,11 +399,11 @@ func TestAccAliCloudDbfsDbfsInstance_basic5069(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"used_scene": "PostgreSQL ",
+					"used_scene": "PostgreSQL",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"used_scene": "PostgreSQL ",
+						"used_scene": "PostgreSQL",
 					}),
 				),
 			},
@@ -534,7 +534,7 @@ func TestAccAliCloudDbfsDbfsInstance_basic5069_twin(t *testing.T) {
 					"size":                    "960",
 					"performance_level":       "PL2",
 					"fs_name":                 "rmc-new-name",
-					"used_scene":              "PostgreSQL ",
+					"used_scene":              "PostgreSQL",
 					"instance_type":           "dbfs.medium",
 					"raid_stripe_unit_number": "2",
 					"advanced_features":       "{\\\"memorySize\\\":512,\\\"pageCacheSize\\\":128,\\\"cpuCoreCount\\\":0.5}",
@@ -551,7 +551,7 @@ func TestAccAliCloudDbfsDbfsInstance_basic5069_twin(t *testing.T) {
 						"size":                    "960",
 						"performance_level":       "PL2",
 						"fs_name":                 "rmc-new-name",
-						"used_scene":              "PostgreSQL ",
+						"used_scene":              "PostgreSQL",
 						"instance_type":           "dbfs.medium",
 						"raid_stripe_unit_number": "2",
 						"advanced_features":       "{\"memorySize\":512,\"pageCacheSize\":128,\"cpuCoreCount\":0.5}",
@@ -571,6 +571,29 @@ func TestAccAliCloudDbfsDbfsInstance_basic5069_twin(t *testing.T) {
 			},
 		},
 	})
+}
+
+func TestUnitAliCloudDBFSInstanceEnumValues(t *testing.T) {
+	resourceSchema := dbfs.ResourceInstance().Schema
+	tests := []struct {
+		name    string
+		field   string
+		value   string
+		wantErr bool
+	}{
+		{name: "clean instance type", field: "instance_type", value: "dbfs.large"},
+		{name: "instance type with trailing space", field: "instance_type", value: "dbfs.large ", wantErr: true},
+		{name: "clean used scene", field: "used_scene", value: "PostgreSQL"},
+		{name: "used scene with trailing space", field: "used_scene", value: "PostgreSQL ", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, errs := resourceSchema[tt.field].ValidateFunc(tt.value, tt.field)
+			if gotErr := len(errs) > 0; gotErr != tt.wantErr {
+				t.Fatalf("ValidateFunc(%q) error = %v, wantErr %t", tt.value, errs, tt.wantErr)
+			}
+		})
+	}
 }
 
 // Test Dbfs DbfsInstance. <<< Resource test cases, automatically generated.

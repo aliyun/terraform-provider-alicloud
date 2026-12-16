@@ -121,7 +121,7 @@ func testSweepDBDdrInstances(region string) error {
 			if err := retry.Retry(2*time.Minute, func() *retry.RetryError {
 				response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 				if err != nil {
-					if errs.IsExpectedErrors(err, rds.OperationDeniedDBStatus) || helper.NeedRetry(err) {
+					if errs.IsExpectedErrors(err, errs.OperationDeniedDBStatus) || helper.NeedRetry(err) {
 						return retry.RetryableError(err)
 					}
 					if errs.NotFoundError(err) || errs.IsExpectedErrors(err, []string{"InvalidRwSplitNetType.NotFound"}) {

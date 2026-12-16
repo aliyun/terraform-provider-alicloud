@@ -8,6 +8,11 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -34,7 +39,7 @@ func ResourceAliCloudVpcNetworkAcl() *schema.Resource {
 			"description": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringLenBetween(2, 256),
+				ValidateFunc: validators.StringLenBetween(2, 256),
 			},
 			"egress_acl_entries": {
 				Type:     schema.TypeList,
@@ -45,7 +50,7 @@ func ResourceAliCloudVpcNetworkAcl() *schema.Resource {
 						"policy": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: StringInSlice([]string{"accept", "drop"}, false),
+							ValidateFunc: validators.StringInSlice([]string{"accept", "drop"}, false),
 						},
 						"destination_cidr_ip": {
 							Type:     schema.TypeString,
@@ -54,7 +59,7 @@ func ResourceAliCloudVpcNetworkAcl() *schema.Resource {
 						"description": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: StringLenBetween(1, 256),
+							ValidateFunc: validators.StringLenBetween(1, 256),
 						},
 						"entry_type": {
 							Type:     schema.TypeString,
@@ -73,12 +78,12 @@ func ResourceAliCloudVpcNetworkAcl() *schema.Resource {
 						"protocol": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: StringInSlice([]string{"icmp", "gre", "tcp", "udp", "all", "icmpv6"}, false),
+							ValidateFunc: validators.StringInSlice([]string{"icmp", "gre", "tcp", "udp", "all", "icmpv6"}, false),
 						},
 						"network_acl_entry_name": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: StringLenBetween(1, 128),
+							ValidateFunc: validators.StringLenBetween(1, 128),
 						},
 					},
 				},
@@ -92,12 +97,12 @@ func ResourceAliCloudVpcNetworkAcl() *schema.Resource {
 						"policy": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: StringInSlice([]string{"accept", "drop"}, false),
+							ValidateFunc: validators.StringInSlice([]string{"accept", "drop"}, false),
 						},
 						"description": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: StringLenBetween(1, 256),
+							ValidateFunc: validators.StringLenBetween(1, 256),
 						},
 						"entry_type": {
 							Type:     schema.TypeString,
@@ -120,12 +125,12 @@ func ResourceAliCloudVpcNetworkAcl() *schema.Resource {
 						"protocol": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: StringInSlice([]string{"icmp", "gre", "tcp", "udp", "all", "icmpv6"}, true),
+							ValidateFunc: validators.StringInSlice([]string{"icmp", "gre", "tcp", "udp", "all", "icmpv6"}, true),
 						},
 						"network_acl_entry_name": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: StringLenBetween(1, 128),
+							ValidateFunc: validators.StringLenBetween(1, 128),
 						},
 					},
 				},
@@ -135,7 +140,7 @@ func ResourceAliCloudVpcNetworkAcl() *schema.Resource {
 				Optional:      true,
 				ConflictsWith: []string{"name"},
 				Computed:      true,
-				ValidateFunc:  StringLenBetween(2, 128),
+				ValidateFunc:  validators.StringLenBetween(2, 128),
 			},
 			"resources": {
 				Type:     schema.TypeSet,
@@ -166,7 +171,7 @@ func ResourceAliCloudVpcNetworkAcl() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
-			"tags": tagsSchema(),
+			"tags": tags.TagsSchema(),
 			"vpc_id": {
 				Type:     schema.TypeString,
 				Required: true,
@@ -177,7 +182,7 @@ func ResourceAliCloudVpcNetworkAcl() *schema.Resource {
 				Optional:     true,
 				Computed:     true,
 				Deprecated:   "Field 'name' has been deprecated since provider version 1.122.0. New field 'network_acl_name' instead.",
-				ValidateFunc: StringLenBetween(2, 128),
+				ValidateFunc: validators.StringLenBetween(2, 128),
 			},
 		},
 	}
@@ -194,7 +199,7 @@ func resourceAliCloudVpcNetworkAclCreate(d *schema.ResourceData, meta interface{
 	var err error
 	request = make(map[string]interface{})
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 
 	request["VpcId"] = d.Get("vpc_id")
 	if v, ok := d.GetOk("name"); ok {
@@ -208,17 +213,17 @@ func resourceAliCloudVpcNetworkAclCreate(d *schema.ResourceData, meta interface{
 		request["Description"] = v
 	}
 	if v, ok := d.GetOk("tags"); ok {
-		tagsMap := ConvertTags(v.(map[string]interface{}))
+		tagsMap := tags.ConvertTags(v.(map[string]interface{}))
 		request["Tags"] = tagsMap
 	}
 
 	runtime := util.RuntimeOptions{}
 	runtime.SetAutoretry(true)
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"LastTokenProcessing", "OperationConflict", "SystemBusy", "ServiceUnavailable", "IncorrectStatus.Vpc", "IncorrectStatus"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"LastTokenProcessing", "OperationConflict", "SystemBusy", "ServiceUnavailable", "IncorrectStatus.Vpc", "IncorrectStatus"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -226,19 +231,19 @@ func resourceAliCloudVpcNetworkAclCreate(d *schema.ResourceData, meta interface{
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_network_acl", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_network_acl", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	id, _ := jsonpath.Get("$.NetworkAclAttribute.NetworkAclId", response)
 	d.SetId(fmt.Sprint(id))
 
 	vpcServiceV2 := VpcServiceV2{client}
-	stateConf := BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, vpcServiceV2.VpcNetworkAclStateRefreshFunc(d.Id(), "Status", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, vpcServiceV2.VpcNetworkAclStateRefreshFunc(d.Id(), "Status", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceAliCloudVpcNetworkAclUpdate(d, meta)
@@ -250,12 +255,12 @@ func resourceAliCloudVpcNetworkAclRead(d *schema.ResourceData, meta interface{})
 
 	objectRaw, err := vpcServiceV2.DescribeVpcNetworkAcl(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_network_acl DescribeVpcNetworkAcl Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("create_time", objectRaw["CreationTime"])
@@ -323,7 +328,7 @@ func resourceAliCloudVpcNetworkAclRead(d *schema.ResourceData, meta interface{})
 	}
 	d.Set("resources", resourcesMaps)
 	tagsMaps, _ := jsonpath.Get("$.Tags.Tag", objectRaw)
-	d.Set("tags", tagsToMap(tagsMaps))
+	d.Set("tags", tags.TagsToMap(tagsMaps))
 
 	d.Set("name", d.Get("network_acl_name"))
 	return nil
@@ -343,7 +348,7 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 	query = make(map[string]interface{})
 	request["NetworkAclId"] = d.Id()
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 	if !d.IsNewResource() && d.HasChange("name") {
 		update = true
 		request["NetworkAclName"] = d.Get("name")
@@ -360,11 +365,11 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 	}
 
 	if update {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
 			if err != nil {
-				if IsExpectedErrors(err, []string{"LastTokenProcessing", "OperationConflict", "SystemBusy", "ServiceUnavailable", "IncorrectStatus.Vpc", "IncorrectStatus"}) || NeedRetry(err) {
+				if errs.IsExpectedErrors(err, []string{"LastTokenProcessing", "OperationConflict", "SystemBusy", "ServiceUnavailable", "IncorrectStatus.Vpc", "IncorrectStatus"}) || helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -372,14 +377,14 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 		vpcServiceV2 := VpcServiceV2{client}
-		stateConf := BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, vpcServiceV2.VpcNetworkAclStateRefreshFunc(d.Id(), "Status", []string{}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, vpcServiceV2.VpcNetworkAclStateRefreshFunc(d.Id(), "Status", []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	update = false
@@ -388,7 +393,7 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 	query = make(map[string]interface{})
 	request["NetworkAclId"] = d.Id()
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 	if d.HasChange("ingress_acl_entries") {
 		request["UpdateIngressAclEntries"] = "true"
 		update = true
@@ -402,7 +407,11 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 				dataLoopMap["SourceCidrIp"] = dataLoopTmp["source_cidr_ip"]
 				dataLoopMap["Protocol"] = dataLoopTmp["protocol"]
 				dataLoopMap["Port"] = dataLoopTmp["port"]
-				dataLoopMap["Description"] = dataLoopTmp["description"]
+				// The Description of acl entry is optional, and the API limits its length to 1~256 characters.
+				// Passing an empty string is rejected, so only send it when it is set.
+				if desc, isStr := dataLoopTmp["description"].(string); isStr && desc != "" {
+					dataLoopMap["Description"] = desc
+				}
 				dataLoopMap["IpVersion"] = dataLoopTmp["ip_version"]
 				dataLoopMap["EntryType"] = dataLoopTmp["entry_type"]
 				ingressAclEntriesMaps = append(ingressAclEntriesMaps, dataLoopMap)
@@ -421,7 +430,11 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 				dataLoop1Map := make(map[string]interface{})
 				dataLoop1Map["Policy"] = dataLoop1Tmp["policy"]
 				dataLoop1Map["NetworkAclEntryName"] = dataLoop1Tmp["network_acl_entry_name"]
-				dataLoop1Map["Description"] = dataLoop1Tmp["description"]
+				// The Description of acl entry is optional, and the API limits its length to 1~256 characters.
+				// Passing an empty string is rejected, so only send it when it is set.
+				if desc, isStr := dataLoop1Tmp["description"].(string); isStr && desc != "" {
+					dataLoop1Map["Description"] = desc
+				}
 				dataLoop1Map["Protocol"] = dataLoop1Tmp["protocol"]
 				dataLoop1Map["DestinationCidrIp"] = dataLoop1Tmp["destination_cidr_ip"]
 				dataLoop1Map["Port"] = dataLoop1Tmp["port"]
@@ -434,11 +447,11 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 	}
 
 	if update {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
 			if err != nil {
-				if IsExpectedErrors(err, []string{"LastTokenProcessing", "OperationConflict", "SystemBusy", "NetworkAclExistBinding", "ServiceUnavailable", "IncorrectStatus.Vpc", "IncorrectStatus"}) || NeedRetry(err) {
+				if errs.IsExpectedErrors(err, []string{"LastTokenProcessing", "OperationConflict", "SystemBusy", "NetworkAclExistBinding", "ServiceUnavailable", "IncorrectStatus.Vpc", "IncorrectStatus"}) || helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -446,14 +459,14 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 		vpcServiceV2 := VpcServiceV2{client}
-		stateConf := BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, vpcServiceV2.VpcNetworkAclStateRefreshFunc(d.Id(), "Status", []string{}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, vpcServiceV2.VpcNetworkAclStateRefreshFunc(d.Id(), "Status", []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	update = false
@@ -462,17 +475,17 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 	query = make(map[string]interface{})
 	request["NetworkAclId"] = d.Id()
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 	if v, ok := d.GetOk("source_network_acl_id"); ok && d.HasChange("source_network_acl_id") {
 		update = true
 		request["SourceNetworkAclId"] = v
 	}
 	if update {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
 			if err != nil {
-				if IsExpectedErrors(err, []string{"LastTokenProcessing", "OperationConflict", "SystemBusy", "ServiceUnavailable", "IncorrectStatus.Vpc", "IncorrectStatus"}) || NeedRetry(err) {
+				if errs.IsExpectedErrors(err, []string{"LastTokenProcessing", "OperationConflict", "SystemBusy", "ServiceUnavailable", "IncorrectStatus.Vpc", "IncorrectStatus"}) || helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -480,14 +493,14 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 		vpcServiceV2 := VpcServiceV2{client}
-		stateConf := BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, vpcServiceV2.VpcNetworkAclStateRefreshFunc(d.Id(), "Status", []string{}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, vpcServiceV2.VpcNetworkAclStateRefreshFunc(d.Id(), "Status", []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -504,7 +517,7 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 			query = make(map[string]interface{})
 			request["NetworkAclId"] = d.Id()
 			request["RegionId"] = client.RegionId
-			request["ClientToken"] = buildClientToken(action)
+			request["ClientToken"] = helper.BuildClientToken(action)
 			localData := removed.List()
 			resourceMapsArray := make([]interface{}, 0)
 			for _, dataLoop := range localData {
@@ -516,11 +529,11 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 			}
 			request["Resource"] = resourceMapsArray
 
-			wait := incrementalWait(3*time.Second, 5*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 				response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
 				if err != nil {
-					if IsExpectedErrors(err, []string{"LastTokenProcessing", "OperationConflict", "SystemBusy", "ResourceStatus.Error", "ServiceUnavailable", "OperationDenied.NetworkAclAttachmentInMiddleStatus", "IncorrectStatus.Vpc", "IncorrectStatus"}) || NeedRetry(err) {
+					if errs.IsExpectedErrors(err, []string{"LastTokenProcessing", "OperationConflict", "SystemBusy", "ResourceStatus.Error", "ServiceUnavailable", "OperationDenied.NetworkAclAttachmentInMiddleStatus", "IncorrectStatus.Vpc", "IncorrectStatus"}) || helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -528,14 +541,14 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 				}
 				return nil
 			})
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 			vpcServiceV2 := VpcServiceV2{client}
-			stateConf := BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, vpcServiceV2.VpcNetworkAclStateRefreshFunc(d.Id(), "Status", []string{}))
+			stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, vpcServiceV2.VpcNetworkAclStateRefreshFunc(d.Id(), "Status", []string{}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 
 		}
@@ -546,7 +559,7 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 			query = make(map[string]interface{})
 			request["NetworkAclId"] = d.Id()
 			request["RegionId"] = client.RegionId
-			request["ClientToken"] = buildClientToken(action)
+			request["ClientToken"] = helper.BuildClientToken(action)
 			localData := added.List()
 			resourceMapsArray := make([]interface{}, 0)
 			for _, dataLoop := range localData {
@@ -558,11 +571,11 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 			}
 			request["Resource"] = resourceMapsArray
 
-			wait := incrementalWait(3*time.Second, 5*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 				response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
 				if err != nil {
-					if IsExpectedErrors(err, []string{"LastTokenProcessing", "OperationConflict", "SystemBusy", "ServiceUnavailable", "OperationDenied.NetworkAclAttachmentInMiddleStatus", "IncorrectStatus.Vpc", "IncorrectStatus", "ResourceStatus.Error"}) || NeedRetry(err) {
+					if errs.IsExpectedErrors(err, []string{"LastTokenProcessing", "OperationConflict", "SystemBusy", "ServiceUnavailable", "OperationDenied.NetworkAclAttachmentInMiddleStatus", "IncorrectStatus.Vpc", "IncorrectStatus", "ResourceStatus.Error"}) || helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -570,14 +583,14 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 				}
 				return nil
 			})
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 			vpcServiceV2 := VpcServiceV2{client}
-			stateConf := BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, vpcServiceV2.VpcNetworkAclStateRefreshFunc(d.Id(), "Status", []string{}))
+			stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, vpcServiceV2.VpcNetworkAclStateRefreshFunc(d.Id(), "Status", []string{}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 
 		}
@@ -586,7 +599,7 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 	if d.HasChange("tags") {
 		vpcServiceV2 := VpcServiceV2{client}
 		if err := vpcServiceV2.SetResourceTags(d, "NETWORKACL"); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	d.Partial(false)
@@ -597,7 +610,7 @@ func resourceAliCloudVpcNetworkAclDelete(d *schema.ResourceData, meta interface{
 	vpcService := VpcService{meta.(*connectivity.AliyunClient)}
 	_, err := vpcService.DeleteAclResources(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	client := meta.(*connectivity.AliyunClient)
@@ -608,13 +621,13 @@ func resourceAliCloudVpcNetworkAclDelete(d *schema.ResourceData, meta interface{
 	request = make(map[string]interface{})
 	request["NetworkAclId"] = d.Id()
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"LastTokenProcessing", "OperationConflict", "SystemBusy", "ServiceUnavailable", "OperationDenied.NetworkAclAttachmentInMiddleStatus", "IncorrectStatus.Vpc", "IncorrectStatus"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"LastTokenProcessing", "OperationConflict", "SystemBusy", "ServiceUnavailable", "OperationDenied.NetworkAclAttachmentInMiddleStatus", "IncorrectStatus.Vpc", "IncorrectStatus"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -622,19 +635,19 @@ func resourceAliCloudVpcNetworkAclDelete(d *schema.ResourceData, meta interface{
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	vpcServiceV2 := VpcServiceV2{client}
-	stateConf := BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 5*time.Second, vpcServiceV2.VpcNetworkAclStateRefreshFunc(d.Id(), "Status", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 5*time.Second, vpcServiceV2.VpcNetworkAclStateRefreshFunc(d.Id(), "Status", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return nil

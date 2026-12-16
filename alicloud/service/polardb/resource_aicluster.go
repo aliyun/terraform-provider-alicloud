@@ -257,7 +257,7 @@ func resourceAIClusterCreate(d *schema.ResourceData, meta interface{}) error {
 	// Wait for the AI cluster to become activated
 	stateConf := helper.BuildStateConf([]string{"Creating"}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 30*time.Second, polarDBService.PolarDBAIClusterStateRefreshFunc(d.Id(), []string{"Deleting"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceAIClusterRead(d, meta)
@@ -385,7 +385,7 @@ func resourceAIClusterDelete(d *schema.ResourceData, meta interface{}) error {
 			d.SetId("")
 			return nil
 		}
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	d.SetId("")
 	return nil

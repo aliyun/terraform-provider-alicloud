@@ -265,7 +265,6 @@ resource "alicloud_fnf_flow" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudFnfSchedule(t *testing.T) {
 	resourceSchema := fnf.ResourceFnfSchedule()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

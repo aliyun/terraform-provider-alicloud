@@ -18,6 +18,8 @@ import (
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -86,7 +88,6 @@ resource "alicloud_vpc_dhcp_options_set" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudVPCDhcpOptionsSetAttachment(t *testing.T) {
 	p := Provider().ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_vpc_dhcp_options_set_attachment"].Schema).Data(nil, nil)
@@ -125,17 +126,17 @@ func TestUnitAlicloudVPCDhcpOptionsSetAttachment(t *testing.T) {
 	responseMock := map[string]func(errorCode string) (map[string]interface{}, error){
 		"RetryError": func(errorCode string) (map[string]interface{}, error) {
 			return nil, &tea.SDKError{
-				Code:       String(errorCode),
-				Data:       String(errorCode),
-				Message:    String(errorCode),
+				Code:       helper.String(errorCode),
+				Data:       helper.String(errorCode),
+				Message:    helper.String(errorCode),
 				StatusCode: tea.Int(400),
 			}
 		},
 		"NoRetryError": func(errorCode string) (map[string]interface{}, error) {
 			return nil, &tea.SDKError{
-				Code:       String(errorCode),
-				Data:       String(errorCode),
-				Message:    String(errorCode),
+				Code:       helper.String(errorCode),
+				Data:       helper.String(errorCode),
+				Message:    helper.String(errorCode),
 				StatusCode: tea.Int(400),
 			}
 		},
@@ -153,7 +154,7 @@ func TestUnitAlicloudVPCDhcpOptionsSetAttachment(t *testing.T) {
 			return result, nil
 		},
 		"NotFoundError": func(errorCode string) (map[string]interface{}, error) {
-			return nil, GetNotFoundErrorFromString(GetNotFoundMessage("alicloud_vpc_dhcp_options_set_attachment", "vpc_id:dhcp_options_set_id"))
+			return nil, errs.GetNotFoundErrorFromString(errs.GetNotFoundMessage("alicloud_vpc_dhcp_options_set_attachment", "vpc_id:dhcp_options_set_id"))
 		},
 		"ReadNormal": func(errorCode string) (map[string]interface{}, error) {
 			result := ReadMockResponse
@@ -164,9 +165,9 @@ func TestUnitAlicloudVPCDhcpOptionsSetAttachment(t *testing.T) {
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
 		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
-				Code:       String("loadEndpoint error"),
-				Data:       String("loadEndpoint error"),
-				Message:    String("loadEndpoint error"),
+				Code:       helper.String("loadEndpoint error"),
+				Data:       helper.String("loadEndpoint error"),
+				Message:    helper.String("loadEndpoint error"),
 				StatusCode: tea.Int(400),
 			}
 		})
@@ -234,9 +235,9 @@ func TestUnitAlicloudVPCDhcpOptionsSetAttachment(t *testing.T) {
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
 		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
-				Code:       String("loadEndpoint error"),
-				Data:       String("loadEndpoint error"),
-				Message:    String("loadEndpoint error"),
+				Code:       helper.String("loadEndpoint error"),
+				Data:       helper.String("loadEndpoint error"),
+				Message:    helper.String("loadEndpoint error"),
 				StatusCode: tea.Int(400),
 			}
 		})
@@ -634,7 +635,7 @@ func sweepVpcDHCPAttachments(region, vpcID string, rpc vpcSweepRPC, pause func(t
 		if !present {
 			continue
 		}
-		request := map[string]interface{}{"DhcpOptionsSetId": id, "RegionId": region, "VpcId": vpcID, "ClientToken": buildClientToken("DetachDhcpOptionsSetFromVpc")}
+		request := map[string]interface{}{"DhcpOptionsSetId": id, "RegionId": region, "VpcId": vpcID, "ClientToken": helper.BuildClientToken("DetachDhcpOptionsSetFromVpc")}
 		detached := false
 		for attempt := 0; attempt < attempts; attempt++ {
 			_, err = rpc("Vpc", "2016-04-28", "DetachDhcpOptionsSetFromVpc", nil, request, true)
@@ -642,7 +643,7 @@ func sweepVpcDHCPAttachments(region, vpcID string, rpc vpcSweepRPC, pause func(t
 				detached = true
 				break
 			}
-			if !(NeedRetry(err) || rdsErrorHasCode(err, "IncorrectStatus.DhcpOptionsSet")) {
+			if !(helper.NeedRetry(err) || rdsErrorHasCode(err, "IncorrectStatus.DhcpOptionsSet")) {
 				break
 			}
 			if attempt+1 < attempts {

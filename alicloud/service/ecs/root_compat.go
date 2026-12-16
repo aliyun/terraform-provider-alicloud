@@ -13,6 +13,10 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -157,33 +161,33 @@ func ecsTagIgnored(t ecs.Tag) bool {
 	return false
 }
 
-func setVolumeTags(client *connectivity.AliyunClient, resourceType TagResourceType, d *schema.ResourceData) error {
+func setVolumeTags(client *connectivity.AliyunClient, resourceType tftags.TagResourceType, d *schema.ResourceData) error {
 	ecsService := Service{client}
 	if d.HasChange("volume_tags") {
 		request := ecs.CreateDescribeDisksRequest()
 		request.InstanceId = d.Id()
 		var response *ecs.DescribeDisksResponse
-		wait := incrementalWait(1*time.Second, 1*time.Second)
+		wait := helper.IncrementalWait(1*time.Second, 1*time.Second)
 		err := retry.Retry(10*time.Minute, func() *retry.RetryError {
 			raw, err := client.EcsSdkRpc(request, ecs.CreateDescribeDisksResponse())
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+			logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 			response, _ = raw.(*ecs.DescribeDisksResponse)
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
 
 		if len(response.Disks.Disk) == 0 {
-			return WrapError(fmt.Errorf("the system disk cannot be queried in this instance %s. Please check whether you have permission to access the API DescribeDisks. Last response is: %v", d.Id(), response))
+			return errs.WrapError(fmt.Errorf("the system disk cannot be queried in this instance %s. Please check whether you have permission to access the API DescribeDisks. Last response is: %v", d.Id(), response))
 		}
 
 		var ids []string
@@ -203,7 +207,7 @@ func setVolumeTags(client *connectivity.AliyunClient, resourceType TagResourceTy
 		if d.IsNewResource() {
 			oraw = systemDiskTag
 		}
-		return updateTags(client, ids, resourceType, oraw, nraw)
+		return tftags.UpdateTags(client, ids, resourceType, oraw, nraw)
 	}
 
 	return nil

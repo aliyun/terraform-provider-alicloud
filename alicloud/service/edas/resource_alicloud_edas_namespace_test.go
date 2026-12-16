@@ -200,7 +200,6 @@ variable "logical_id" {
 `, name, acctest.DefaultRegionToTest, name)
 }
 
-// lintignore: R001
 func TestUnitAccAlicloudEDASNamespace(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_edas_namespace"].Schema).Data(nil, nil)

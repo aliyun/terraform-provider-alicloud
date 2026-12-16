@@ -98,7 +98,6 @@ func unitTestSharedClientForRegion(region string) (interface{}, error) {
 }
 
 // newInstanceDiff mirrors the root helper for the migrated resources.
-// lintignore: R001
 func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]interface{}, state *terraform.InstanceState) (*terraform.InstanceDiff, error) {
 	p := unitTestProviderResources()
 	dOld, _ := schema.InternalMap(p[resourceName].Schema).Data(state, nil)
@@ -166,7 +165,6 @@ func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]
 	return diff, nil
 }
 
-// lintignore: R001
 func TestUnitAlicloudMSECluster(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_mse_cluster"].Schema).Data(nil, nil)
@@ -490,7 +488,6 @@ func TestUnitAlicloudMSECluster(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitAlicloudMSEEngineNamespace(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_mse_engine_namespace"].Schema).Data(nil, nil)
@@ -752,7 +749,6 @@ func TestUnitAlicloudMSEEngineNamespace(t *testing.T) {
 	}
 }
 
-// lintignore: R001
 func TestUnitAlicloudMSEGateway(t *testing.T) {
 	p := unitTestProviderResources()
 	d, _ := schema.InternalMap(p["alicloud_mse_gateway"].Schema).Data(nil, nil)
@@ -1224,7 +1220,6 @@ func TestUnitAlicloudMSEGateway(t *testing.T) {
 	})
 }
 
-// lintignore: R001
 func TestUnitAlicloudMSEZnode(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_mse_znode"].Schema).Data(nil, nil)

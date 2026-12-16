@@ -341,7 +341,6 @@ func AliCloudResourceManagerSharedResourceIpamResourceDiscoveryDependence0(name 
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudResourceManagerSharedResource(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_resource_manager_shared_resource"].Schema).Data(nil, nil)

@@ -53,9 +53,20 @@ Terraform cannot destroy resource `alicloud_threat_detection_asset_selection_con
 
 The following arguments are supported:
 
-* `business_type` - (Required, ForceNew, String) The first ID of the resource
+* `business_type` - (Required, ForceNew, String) The business type of the asset selection. Supported values:
+  - `VIRUS_SCAN_CYCLE_CONFIG`: Virus scan configuration.
+  - `VIRUS_SCAN_ONCE_TASK`: One-time virus scan task.
+  - `AGENTLESS_MALICIOUS_WHITE_LIST_[ID]`: Agentless detection malicious alert whitelist rule.
+  - `AGENTLESS_VUL_WHITE_LIST_[ID]`: Agentless detection vulnerability whitelist rule.
+  - `FILE_PROTECT_RULE_SWITCH_TYPE_[ID]`: Core file protection.
+
+  For the values ending with `[ID]`, replace `[ID]` with the rule ID.
 * `platform` - (Optional, ForceNew, String) The operating system type. Valid values: `all`.
-* `target_type` - (Required, ForceNew, String) Target object type.
+* `target_type` - (Required, ForceNew, String) The target asset type. Supported values:
+  - `all_instance`: All servers.
+  - `instance`: Select by server.
+  - `group`: Select by group.
+  - `vpc`: Select by VPC.
 
 ## Attributes Reference
 

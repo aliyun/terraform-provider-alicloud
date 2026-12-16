@@ -195,7 +195,7 @@ func resourceGatewayCreate(d *schema.ResourceData, meta interface{}) error {
 
 	stateConf := helper.BuildStateConf([]string{"CREATE", "CREATING"}, []string{"ACTIVATION"}, d.Timeout(schema.TimeoutCreate), 30*time.Second, service.PolarDBGatewayStateRefreshFunc(d.Id(), []string{}))
 	if _, err = stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return resourceGatewayRead(d, meta)
 }
@@ -329,7 +329,7 @@ func resourceGatewayDelete(d *schema.ResourceData, meta interface{}) error {
 
 	stateConf := helper.BuildStateConf([]string{"CREATE", "ACTIVATION", "DELETING"}, []string{"DELETED"}, d.Timeout(schema.TimeoutDelete), 10*time.Second, service.PolarDBGatewayStateRefreshFunc(d.Id(), []string{}))
 	if _, err = stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	d.SetId("")
 	return nil

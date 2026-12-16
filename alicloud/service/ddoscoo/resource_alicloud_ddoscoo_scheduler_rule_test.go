@@ -131,7 +131,6 @@ data "alicloud_resource_manager_resource_groups" "defaults" {
 `
 }
 
-// lintignore: R001
 func TestUnitAlicloudDdoscooSchedulerRule(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_ddoscoo_scheduler_rule"].Schema).Data(nil, nil)

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -270,7 +271,7 @@ func resourceAliCloudNatGatewayCreate(d *schema.ResourceData, meta interface{}) 
 			}
 		}
 
-		accessModeJson, err := convertMaptoJsonString(accessModeMap)
+		accessModeJson, err := convert.ConvertMaptoJsonString(accessModeMap)
 		if err != nil {
 			return errs.WrapError(err)
 		}

@@ -7,6 +7,11 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -182,7 +187,7 @@ func dataSourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta inte
 	if v, ok := d.GetOk("name_regex"); ok {
 		r, err := regexp.Compile(v.(string))
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		nameRegex = r
 	}
@@ -205,7 +210,7 @@ func dataSourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta inte
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 	if v, ok := d.GetOk("route_target_group_id"); ok {
 		request["RouteTargetGroupIds.1"] = v
 	}
@@ -214,34 +219,34 @@ func dataSourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta inte
 	}
 	routeTargetMemberListMemberIdJsonPath, err := jsonpath.Get("$.member_id", d.Get("route_target_member_list"))
 	if err == nil {
-		request["MemberId"] = convertToInterfaceArray(routeTargetMemberListMemberIdJsonPath)
+		request["MemberId"] = convert.ConvertToInterfaceArray(routeTargetMemberListMemberIdJsonPath)
 	}
 
 	if v, ok := d.GetOk("tags"); ok {
-		tagsMap := ConvertTags(v.(map[string]interface{}))
+		tagsMap := tags.ConvertTags(v.(map[string]interface{}))
 		request["Tags"] = tagsMap
 	}
 
 	request["VpcId"] = d.Get("vpc_id")
-	request["MaxResults"] = PageSizeLarge
+	request["MaxResults"] = helper.PageSizeLarge
 	for {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
-			request["ClientToken"] = buildClientToken(action)
+			request["ClientToken"] = helper.BuildClientToken(action)
 
 			if err != nil {
-				if IsExpectedErrors(err, []string{"TaskConflict"}) || NeedRetry(err) {
+				if errs.IsExpectedErrors(err, []string{"TaskConflict"}) || helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
 		resp, _ := jsonpath.Get("$.RouteTargetGroups[*]", response)
@@ -292,7 +297,7 @@ func dataSourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta inte
 		routeTargetMemberListRaw := objectRaw["RouteTargetMemberList"]
 		routeTargetMemberListMaps := make([]map[string]interface{}, 0)
 		if routeTargetMemberListRaw != nil {
-			for _, routeTargetMemberListChildRaw := range convertToInterfaceArray(routeTargetMemberListRaw) {
+			for _, routeTargetMemberListChildRaw := range convert.ConvertToInterfaceArray(routeTargetMemberListRaw) {
 				routeTargetMemberListMap := make(map[string]interface{})
 				routeTargetMemberListChildRaw := routeTargetMemberListChildRaw.(map[string]interface{})
 				routeTargetMemberListMap["enable_status"] = routeTargetMemberListChildRaw["EnableStatus"]
@@ -306,27 +311,27 @@ func dataSourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta inte
 		}
 		mapping["route_target_member_list"] = routeTargetMemberListMaps
 		tagsMaps := objectRaw["Tags"]
-		mapping["tags"] = tagsToMap(tagsMaps)
+		mapping["tags"] = tags.TagsToMap(tagsMaps)
 
 		ids = append(ids, fmt.Sprint(mapping["id"]))
 		names = append(names, objectRaw["RouteTargetGroupName"])
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("ids", ids); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("names", names); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if err := d.Set("groups", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 	return nil
 }

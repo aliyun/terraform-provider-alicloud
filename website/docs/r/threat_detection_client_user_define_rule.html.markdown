@@ -55,9 +55,9 @@ resource "alicloud_threat_detection_client_user_define_rule" "default" {
 
 The following arguments are supported:
 
-* `action_type` - (Required, Int) The operation type. Value:
-  - **0**: plus White
-  - **1**: Plus Black.
+* `action_type` - (Required, Int) The operation type. Supported values:
+  - `0`: Whitelist.
+  - `1`: Blacklist.
 * `client_user_define_rule_name` - (Required, String) The custom rule name.
 * `cmdline` - (Optional, String) Command line. When the value of the Type attribute is 2, 3, 4, 5, 6, or 7, the command line field is required.
 * `file_path` - (Optional, String) The file path. When the value of the Type attribute is 4 or 6, 7, the FilePath field is required.
@@ -74,14 +74,14 @@ The following arguments are supported:
 * `proc_path` - (Optional, String) The process path. When the Type attribute is set to 2, 3, 4, 5, 6, or 7, the ProcPath attribute is required.
 * `registry_content` - (Optional, String) The registry value. When the value of the Type attribute is 5, the RegistryKey attribute is required.
 * `registry_key` - (Optional, String) The registry key. When the value of the Type attribute is 5, the RegistryKey attribute is required.
-* `type` - (Required, ForceNew, Int) The rule type. Value:
-  - **1**: Process hash
-  - **2**: command line
-  - **3**: Process network
-  - **4**: File reading and writing
-  - **5**: Operate the registry
-  - **6**: Load Dynamic Link Library
-  - **7**: File Rename.
+* `type` - (Required, ForceNew, Int) The rule type. Supported values:
+  - `1`: Process hash.
+  - `2`: Command line.
+  - `3`: Process network.
+  - `4`: File reading and writing.
+  - `5`: Operate the registry.
+  - `6`: Load dynamic link library.
+  - `7`: File rename.
 
 ## Attributes Reference
 

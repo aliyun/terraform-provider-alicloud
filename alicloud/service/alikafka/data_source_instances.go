@@ -326,18 +326,18 @@ func dataSourceInstancesRead(d *schema.ResourceData, meta interface{}) error {
 			"ssl_domain_endpoint":  object["SslDomainEndpoint"],
 			"sasl_domain_endpoint": object["SaslDomainEndpoint"],
 		}
-		tags := make(map[string]interface{})
+		tagMap := make(map[string]interface{})
 		t, _ := jsonpath.Get("$.Tags.TagVO", object)
 		if t != nil {
 			for _, t := range t.([]interface{}) {
 				key := t.(map[string]interface{})["Key"].(string)
 				value := t.(map[string]interface{})["Value"].(string)
-				if !ignoredTags(key, value) {
-					tags[key] = value
+				if !tags.IgnoredTags(key, value) {
+					tagMap[key] = value
 				}
 			}
 		}
-		mapping["tags"] = tags
+		mapping["tags"] = tagMap
 
 		DetailInfoMaps := make([]map[string]interface{}, 0)
 		if _, ok := object["UpgradeServiceDetailInfo"].(map[string]interface{}); ok {
@@ -402,7 +402,7 @@ func dataSourceInstancesRead(d *schema.ResourceData, meta interface{}) error {
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("ids", ids); err != nil {
 		return errs.WrapError(err)
 	}

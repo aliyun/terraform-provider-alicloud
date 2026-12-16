@@ -204,7 +204,6 @@ resource "alicloud_mongodb_sharding_instance" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudMongodbShardingAuditFilter(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_mongodb_sharding_audit_filter"].Schema).Data(nil, nil)

@@ -156,7 +156,7 @@ func alikafkaConsumerGroupsDecriptionAttributes(d *schema.ResourceData, consumer
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 
 	if err := d.Set("ids", ids); err != nil {
 		return errs.WrapError(err)

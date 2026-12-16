@@ -23,7 +23,6 @@ import (
 // local Provider() helper, so they live in the internal package cr test
 // scope (see nlb split-package convention). Bodies are preserved verbatim.
 
-// lintignore: R001
 func TestUnitAlicloudCREndpointAclPolicy(t *testing.T) {
 	p := unitTestProvider().ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_cr_endpoint_acl_policy"].Schema).Data(nil, nil)

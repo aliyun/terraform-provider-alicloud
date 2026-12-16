@@ -18,8 +18,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// lintignore: R001
-
 func TestUnitAliCloudNasFileSystem(t *testing.T) {
 	p := unitTestProviderResources
 	d, _ := schema.InternalMap(p["alicloud_nas_file_system"].Schema).Data(nil, nil)
@@ -386,8 +384,6 @@ func TestUnitAliCloudNasFileSystem(t *testing.T) {
 		assert.NotNil(t, err)
 	})
 }
-
-// lintignore: R001
 
 func TestUnitAliCloudNasFileSystemAgenticStorageType(t *testing.T) {
 	resourceSchema := resourceAliCloudNasFileSystem()

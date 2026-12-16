@@ -73,7 +73,14 @@ The following arguments are supported:
 
 * `db_instance_id` - (Required, ForceNew, String) The InstanceId of DBInstance for DBCluster. Every DBCluster requires one DBInstance to rely on.
 * `payment_type` - (Required, ForceNew, String) The payment type of the resource. Valid values: `PayAsYouGo`,`Subscription`.
-* `db_cluster_class` - (Required, String) The DBCluster class. `db_cluster_class` has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
+* `db_cluster_class` - (Required, String) The DBCluster class. Supported values:
+  - `selectdb.xlarge`: 4 vCPU and 32 GB.
+  - `selectdb.2xlarge`: 8 vCPU and 64 GB.
+  - `selectdb.4xlarge`: 16 vCPU and 128 GB.
+  - `selectdb.8xlarge`: 32 vCPU and 256 GB.
+  - `selectdb.16xlarge`: 64 vCPU and 512 GB.
+  - `selectdb.24xlarge`: 96 vCPU and 768 GB.
+  - `selectdb.32xlarge`: 128 vCPU and 1024 GB.
 * `cache_size` - (Required, Int) The desired cache size on creating cluster. The number should be divided by 100.
 * `db_cluster_description` - (Required, String) The DBCluster description.
 * `desired_status` - (Optional, String) The desired status for the resource. Valid values: `STOPPING`, `STARTING`, `RESTART`.

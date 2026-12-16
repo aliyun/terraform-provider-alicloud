@@ -277,7 +277,6 @@ resource "alicloud_nas_access_group" "example1" {
 `, name, name)
 }
 
-// lintignore: R001
 func TestAccAliCloudNASMountTargettest_extreme_MountTarget(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_nas_mount_target.default"

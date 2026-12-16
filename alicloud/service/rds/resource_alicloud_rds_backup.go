@@ -8,7 +8,9 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -102,7 +104,7 @@ func resourceAliCloudRdsBackupCreate(d *schema.ResourceData, meta interface{}) e
 	// leave an orphan backup set behind.
 	if v, ok := d.GetOk("expect_expire_time"); ok && v.(string) != "" {
 		if _, ok := d.GetOk("backup_retention_period"); !ok {
-			return WrapError(fmt.Errorf("expect_expire_time requires backup_retention_period to be set on the same backup set. Remove expect_expire_time, or set backup_retention_period (7 to 730 days, or -1 for permanent retention) so the backup set is eligible for an extended expire time"))
+			return errs.WrapError(fmt.Errorf("expect_expire_time requires backup_retention_period to be set on the same backup set. Remove expect_expire_time, or set backup_retention_period (7 to 730 days, or -1 for permanent retention) so the backup set is eligible for an extended expire time"))
 		}
 	}
 	action := "CreateBackup"
@@ -129,11 +131,11 @@ func resourceAliCloudRdsBackupCreate(d *schema.ResourceData, meta interface{}) e
 	if v, ok := d.GetOk("db_name"); ok {
 		request["DBName"] = v
 	}
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, query, request, true)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"BackupJobExists"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"BackupJobExists"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -141,27 +143,27 @@ func resourceAliCloudRdsBackupCreate(d *schema.ResourceData, meta interface{}) e
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_rds_backup", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_rds_backup", action, errs.AlibabaCloudSdkGoERROR)
 	}
-	stateConf := BuildStateConf([]string{}, []string{"Finished"}, d.Timeout(schema.TimeoutCreate), 20*time.Second, rdsService.RdsBackupStateRefreshFunc(d.Get("db_instance_id").(string), response["BackupJobId"].(string), []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Finished"}, d.Timeout(schema.TimeoutCreate), 20*time.Second, rdsService.RdsBackupStateRefreshFunc(d.Get("db_instance_id").(string), response["BackupJobId"].(string), []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	// Wait one minute because the query API(DescribeBackups) has not been synchronized when the backup status is Finished
 	time.Sleep(1 * time.Minute)
 	object, err := rdsService.DescribeBackupTasks(d.Get("db_instance_id").(string), response["BackupJobId"].(string))
 	d.SetId(fmt.Sprint(request["DBInstanceId"], ":", object["BackupId"].(string)))
 	if err := d.Set("backup_job_id", response["BackupJobId"].(string)); err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_rds_backup", "SetBackupJobId", AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_rds_backup", "SetBackupJobId", errs.AlibabaCloudSdkGoERROR)
 	}
 	if v, ok := d.GetOk("expect_expire_time"); ok {
 		if err := modifyRdsBackupSetExpireTime(d, meta, d.Timeout(schema.TimeoutCreate), request["DBInstanceId"].(string), fmt.Sprint(object["BackupId"]), v.(string)); err != nil {
 			// The backup set has already been created and is not persisted to state on
 			// failure; tell the user how to adopt it instead of creating a duplicate.
-			return WrapErrorf(err, "the backup set %s has already been created, but setting expect_expire_time failed; import it with `terraform import alicloud_rds_backup.<name> %s` to adopt it, or wait for the retention period to clean it up", d.Id(), d.Id())
+			return errs.WrapErrorf(err, "the backup set %s has already been created, but setting expect_expire_time failed; import it with `terraform import alicloud_rds_backup.<name> %s` to adopt it, or wait for the retention period to clean it up", d.Id(), d.Id())
 		}
 		// DescribeBackups does not return ExpectExpireTime for every applicable
 		// backup set (observed on cn-hangzhou), and Read keeps the state value
@@ -180,12 +182,12 @@ func resourceAliCloudRdsBackupRead(d *schema.ResourceData, meta interface{}) err
 
 	objectRaw, err := rdsServiceV2.DescribeRdsBackup(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_rds_backup DescribeRdsBackup Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("backup_method", objectRaw["BackupMethod"])
@@ -215,13 +217,13 @@ func resourceAliCloudRdsBackupUpdate(d *schema.ResourceData, meta interface{}) e
 		// empty value to a required parameter.
 		oldValue, newValue := d.GetChange("expect_expire_time")
 		if oldValue != "" && newValue == "" {
-			return WrapError(fmt.Errorf("expect_expire_time cannot be removed once set. ModifyBackupSetExpireTime only extends the expire time; set a later UTC time point (yyyy-MM-ddTHH:mmZ) instead"))
+			return errs.WrapError(fmt.Errorf("expect_expire_time cannot be removed once set. ModifyBackupSetExpireTime only extends the expire time; set a later UTC time point (yyyy-MM-ddTHH:mmZ) instead"))
 		}
 		// The resource ID is a composite "DBInstanceId:BackupId"; ModifyBackupSetExpireTime
 		// needs both parts.
-		parts, err := ParseResourceId(d.Id(), 2)
+		parts, err := helper.ParseResourceId(d.Id(), 2)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		if err := modifyRdsBackupSetExpireTime(d, meta, d.Timeout(schema.TimeoutUpdate), parts[0], parts[1], newValue.(string)); err != nil {
 			return err
@@ -303,10 +305,10 @@ func modifyRdsBackupSetExpireTime(d *schema.ResourceData, meta interface{}, time
 	response, err = helper.RetryWithPolicy(context.Background(), timeout, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
 		return client.RpcPost("Rds", "2014-08-15", action, query, request, false)
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return nil
 }
@@ -317,7 +319,7 @@ func resourceAliCloudRdsBackupDelete(d *schema.ResourceData, meta interface{}) e
 	action := "DeleteBackup"
 	if d.Get("store_status").(string) == "Disabled" {
 		if !d.Get("remove_from_state").(bool) {
-			return WrapError(Error("the resource can not be deleted at this time and you can set remove_from_state to true to remove it."))
+			return errs.WrapError(errs.Error("the resource can not be deleted at this time and you can set remove_from_state to true to remove it."))
 		} else {
 			return nil
 		}
@@ -327,20 +329,20 @@ func resourceAliCloudRdsBackupDelete(d *schema.ResourceData, meta interface{}) e
 	query := make(map[string]interface{})
 	// The resource ID is a composite "DBInstanceId:BackupId"; DeleteBackup only
 	// accepts the bare backup set ID.
-	parts, err := ParseResourceId(d.Id(), 2)
+	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	request = make(map[string]interface{})
 	request["BackupId"] = parts[1]
 	request["RegionId"] = client.RegionId
 
 	request["DBInstanceId"] = d.Get("db_instance_id")
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
 		response, err = client.RpcPost("Rds", "2014-08-15", action, query, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -348,13 +350,13 @@ func resourceAliCloudRdsBackupDelete(d *schema.ResourceData, meta interface{}) e
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	return nil

@@ -21,7 +21,7 @@ data "alicloud_cen_bandwidth_limits" "bwl" {
 }
 
 output "first_cen_bandwidth_limits_local_region_id" {
-  value = "${data.alicloud_cen_bandwidth_limits.bwl.limits.0.local_region_id}"
+  value = try(data.alicloud_cen_bandwidth_limits.bwl.limits[0].local_region_id, null)
 }
 ```
 
@@ -49,3 +49,6 @@ The limits supports the following attributes:
 * `opposite_region_id` - (String) ID of opposite region.
 * `status` - (String) Status of the CEN Bandwidth Limit, including "Active" and "Modifying".
 * `bandwidth_limit` - (Int) The bandwidth limit configured for the interconnected regions communication.
+* `transit_router_attachment_id` - (String) The ID of the transit router attachment associated with the bandwidth limit.
+* `bandwidth_package_id` - (String) The ID of the bandwidth package that provides the bandwidth for the cross-region connection.
+* `geographic_span_id` - (String) The ID of the geographic span of the cross-region bandwidth, such as `China-North-America`.

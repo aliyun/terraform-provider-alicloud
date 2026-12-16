@@ -44,32 +44,38 @@ func (s *Service) ListTagResources(id string, resourceType string) (object inter
 	for {
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-			response, err := client.RpcPost("Dts", "2020-01-01", action, nil, request, false)
-			if err != nil {
-				if errs.IsExpectedErrors(err, []string{errs.Throttling}) {
+			// The call result must be written back to the outer response after a
+			// successful call; declaring it with := inside the closure would shadow
+			// the outer variable and leave the NextToken pagination check below
+			// reading a nil map, so the loop would stop after the first page.
+			resp, callErr := client.RpcPost("Dts", "2020-01-01", action, nil, request, false)
+			if callErr != nil {
+				if errs.IsExpectedErrors(callErr, []string{errs.Throttling}) {
 					wait()
-					return retry.RetryableError(err)
+					return retry.RetryableError(callErr)
 				}
-				return retry.NonRetryableError(err)
+				return retry.NonRetryableError(callErr)
 			}
-			logs.AddDebug(action, response, request)
-			v, err := jsonpath.Get("$.TagResources.TagResource", response)
-			if err != nil {
-				return retry.NonRetryableError(errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.TagResources.TagResource", response))
+			logs.AddDebug(action, resp, request)
+			v, getErr := jsonpath.Get("$.TagResources.TagResource", resp)
+			if getErr != nil {
+				return retry.NonRetryableError(errs.WrapErrorf(getErr, errs.FailedGetAttributeMsg, id, "$.TagResources.TagResource", resp))
 			}
 			if v != nil {
 				tags = append(tags, v.([]interface{})...)
 			}
+			response = resp
 			return nil
 		})
 		if err != nil {
 			err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 			return
 		}
-		if response["NextToken"] == nil {
+		nextToken, _ := response["NextToken"].(string)
+		if nextToken == "" {
 			break
 		}
-		request["NextToken"] = response["NextToken"]
+		request["NextToken"] = nextToken
 	}
 
 	return tags, nil
@@ -95,8 +101,12 @@ func (s *Service) SetResourceTags(d *schema.ResourceData, resourceType string) e
 			}
 
 			if resourceType == "ALIYUN::DTS::INSTANCE:JOB" {
+				instanceId, _ := d.Get("dts_instance_id").(string)
+				if instanceId == "" {
+					return fmt.Errorf("cannot %s tags without a known DTS instance id for %s", action, d.Id())
+				}
 				request["ResourceType"] = "ALIYUN::DTS::INSTANCE"
-				request["ResourceId.1"] = d.Get("dts_instance_id")
+				request["ResourceId.1"] = instanceId
 			}
 
 			for i, key := range removedTagKeys {
@@ -129,8 +139,12 @@ func (s *Service) SetResourceTags(d *schema.ResourceData, resourceType string) e
 			}
 
 			if resourceType == "ALIYUN::DTS::INSTANCE:JOB" {
+				instanceId, _ := d.Get("dts_instance_id").(string)
+				if instanceId == "" {
+					return fmt.Errorf("cannot %s tags without a known DTS instance id for %s", action, d.Id())
+				}
 				request["ResourceType"] = "ALIYUN::DTS::INSTANCE"
-				request["ResourceId.1"] = d.Get("dts_instance_id")
+				request["ResourceId.1"] = instanceId
 			}
 
 			count := 1

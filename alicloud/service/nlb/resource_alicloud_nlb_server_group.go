@@ -62,7 +62,7 @@ func ResourceServerGroup() *schema.Resource {
 				Type:         schema.TypeInt,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: validators.IntBetween(10, 900),
+				ValidateFunc: validators.IntBetween(10, 3600),
 			},
 			"health_check": {
 				Type:     schema.TypeList,

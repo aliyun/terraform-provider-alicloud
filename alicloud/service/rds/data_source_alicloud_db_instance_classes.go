@@ -7,6 +7,10 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -23,7 +27,7 @@ func dataSourceAliCloudDBInstanceClasses() *schema.Resource {
 			"engine": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"MySQL", "SQLServer", "PostgreSQL", "PPAS", "MariaDB"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"MySQL", "SQLServer", "PostgreSQL", "PPAS", "MariaDB"}, false),
 			},
 			"engine_version": {
 				Type:     schema.TypeString,
@@ -32,13 +36,13 @@ func dataSourceAliCloudDBInstanceClasses() *schema.Resource {
 			"sorted_by": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"Price"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Price"}, false),
 			},
 			"instance_charge_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Default:      PostPaid,
-				ValidateFunc: StringInSlice([]string{string(PostPaid), string(PrePaid), string(Serverless)}, false),
+				ValidateFunc: validators.StringInSlice([]string{string(PostPaid), string(PrePaid), string(Serverless)}, false),
 			},
 			"db_instance_class": {
 				Type:     schema.TypeString,
@@ -47,22 +51,22 @@ func dataSourceAliCloudDBInstanceClasses() *schema.Resource {
 			"category": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"Basic", "HighAvailability", "AlwaysOn", "Finance", "serverless_basic", "serverless_standard", "serverless_ha", "cluster"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Basic", "HighAvailability", "AlwaysOn", "Finance", "serverless_basic", "serverless_standard", "serverless_ha", "cluster"}, false),
 			},
 			"storage_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"cloud_ssd", "local_ssd", "cloud_essd", "cloud_essd2", "cloud_essd3", "general_essd"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"cloud_ssd", "local_ssd", "cloud_essd", "cloud_essd2", "cloud_essd3", "general_essd"}, false),
 			},
 			"db_instance_storage_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"cloud_ssd", "local_ssd", "cloud_essd", "cloud_essd2", "cloud_essd3", "general_essd"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"cloud_ssd", "local_ssd", "cloud_essd", "cloud_essd2", "cloud_essd3", "general_essd"}, false),
 			},
 			"commodity_code": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"bards", "rds", "rords", "rds_rordspre_public_cn", "bards_intl", "rds_intl", "rords_intl", "rds_rordspre_public_intl", "rds_serverless_public_cn", "rds_serverless_public_intl"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"bards", "rds", "rords", "rds_rordspre_public_cn", "bards_intl", "rds_intl", "rords_intl", "rds_rordspre_public_intl", "rds_serverless_public_cn", "rds_serverless_public_intl"}, false),
 			},
 			"db_instance_id": {
 				Type:     schema.TypeString,
@@ -182,11 +186,11 @@ func dataSourceAliCloudDBInstanceClassesRead(d *schema.ResourceData, meta interf
 			}
 		}
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -194,34 +198,34 @@ func dataSourceAliCloudDBInstanceClassesRead(d *schema.ResourceData, meta interf
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InvalidCondition.NotFound"}) {
+			if errs.IsExpectedErrors(err, []string{"InvalidCondition.NotFound"}) {
 				d.SetId("DescribeAvailableClasses")
 
 				if err := d.Set("ids", ids); err != nil {
-					return WrapError(err)
+					return errs.WrapError(err)
 				}
 
 				if err := d.Set("instance_classes", s); err != nil {
-					return WrapError(err)
+					return errs.WrapError(err)
 				}
 
 				if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-					writeToFile(output.(string), s)
+					helper.WriteToFile(output.(string), s)
 				}
 				return nil
 			}
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_db_instance_classes", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_db_instance_classes", action, errs.AlibabaCloudSdkGoERROR)
 		}
 		resp, err := jsonpath.Get("$.DBInstanceClasses", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.DBInstanceClasses", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.DBInstanceClasses", response)
 		}
 		zoneIds := make([]map[string]interface{}, 0)
 		zoneIds = append(zoneIds, map[string]interface{}{
 			"id":           zoneId,
-			"sub_zone_ids": splitMultiZoneId(zoneId.(string)),
+			"sub_zone_ids": helper.SplitMultiZoneId(zoneId.(string)),
 		})
 		for _, r := range resp.([]interface{}) {
 			instanceClassItem := r.(map[string]interface{})
@@ -288,11 +292,11 @@ func dataSourceAliCloudDBInstanceClassesRead(d *schema.ResourceData, meta interf
 
 		for _, engine := range engines {
 			request["Engine"] = engine
-			wait := incrementalWait(3*time.Second, 3*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 			err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 				response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -300,20 +304,20 @@ func dataSourceAliCloudDBInstanceClassesRead(d *schema.ResourceData, meta interf
 				}
 				return nil
 			})
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			if err != nil {
-				return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_db_zones", action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_db_zones", action, errs.AlibabaCloudSdkGoERROR)
 			}
 			resp, err := jsonpath.Get("$.AvailableZones", response)
 			if err != nil {
-				return WrapErrorf(err, FailedGetAttributeMsg, action, "$.AvailableZones", response)
+				return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.AvailableZones", response)
 			}
 
 			for _, r := range resp.([]interface{}) {
 				availableZoneItem := r.(map[string]interface{})
 
 				zoneId := fmt.Sprint(availableZoneItem["ZoneId"])
-				if (multiZone && !strings.Contains(zoneId, MULTI_IZ_SYMBOL)) || (!multiZone && strings.Contains(zoneId, MULTI_IZ_SYMBOL)) {
+				if (multiZone && !strings.Contains(zoneId, helper.MultiIzSymbol)) || (!multiZone && strings.Contains(zoneId, helper.MultiIzSymbol)) {
 					continue
 				}
 
@@ -361,7 +365,7 @@ func dataSourceAliCloudDBInstanceClassesRead(d *schema.ResourceData, meta interf
 			zoneIds := make([]map[string]interface{}, 0)
 			zoneIds = append(zoneIds, map[string]interface{}{
 				"id":           fmt.Sprint(availableZone["ZoneId"]),
-				"sub_zone_ids": splitMultiZoneId(fmt.Sprint(availableZone["ZoneId"])),
+				"sub_zone_ids": helper.SplitMultiZoneId(fmt.Sprint(availableZone["ZoneId"])),
 			})
 			for _, r := range availableZone["SupportedEngines"].([]interface{}) {
 				supportedEngineItem := r.(map[string]interface{})
@@ -382,11 +386,11 @@ func dataSourceAliCloudDBInstanceClassesRead(d *schema.ResourceData, meta interf
 								}
 							}
 							var response map[string]interface{}
-							wait := incrementalWait(3*time.Second, 3*time.Second)
+							wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 							err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 								response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 								if err != nil {
-									if NeedRetry(err) {
+									if helper.NeedRetry(err) {
 										wait()
 										return retry.RetryableError(err)
 									}
@@ -394,29 +398,29 @@ func dataSourceAliCloudDBInstanceClassesRead(d *schema.ResourceData, meta interf
 								}
 								return nil
 							})
-							addDebug(action, response, request)
+							logs.AddDebug(action, response, request)
 							if err != nil {
-								if IsExpectedErrors(err, []string{"InvalidCondition.NotFound"}) {
+								if errs.IsExpectedErrors(err, []string{"InvalidCondition.NotFound"}) {
 									d.SetId("DescribeAvailableClasses")
 
 									if err := d.Set("ids", ids); err != nil {
-										return WrapError(err)
+										return errs.WrapError(err)
 									}
 
 									if err := d.Set("instance_classes", s); err != nil {
-										return WrapError(err)
+										return errs.WrapError(err)
 									}
 
 									if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-										writeToFile(output.(string), s)
+										helper.WriteToFile(output.(string), s)
 									}
 									return nil
 								}
-								return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_db_instance_classes", action, AlibabaCloudSdkGoERROR)
+								return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_db_instance_classes", action, errs.AlibabaCloudSdkGoERROR)
 							}
 							resp, err := jsonpath.Get("$.DBInstanceClasses", response)
 							if err != nil {
-								return WrapErrorf(err, FailedGetAttributeMsg, action, "$.DBInstanceClasses", response)
+								return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.DBInstanceClasses", response)
 							}
 							for _, r := range resp.([]interface{}) {
 								instanceClassItem := r.(map[string]interface{})
@@ -444,16 +448,16 @@ func dataSourceAliCloudDBInstanceClassesRead(d *schema.ResourceData, meta interf
 		}
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	err = d.Set("instance_classes", s)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("ids", ids)
 	if output, ok := d.GetOk("output_file"); ok {
-		err = writeToFile(output.(string), s)
+		err = helper.WriteToFile(output.(string), s)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	return nil

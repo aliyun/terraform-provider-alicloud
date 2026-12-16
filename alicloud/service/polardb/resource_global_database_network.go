@@ -79,7 +79,7 @@ func resourceGlobalDatabaseNetworkCreate(d *schema.ResourceData, meta interface{
 
 	stateConf := helper.BuildStateConf([]string{"creating"}, []string{"active"}, d.Timeout(schema.TimeoutCreate), 5*time.Minute, polarDBService.PolarDBGlobalDatabaseNetworkRefreshFunc(d.Id(), []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceGlobalDatabaseNetworkRead(d, meta)
@@ -172,7 +172,7 @@ func resourceGlobalDatabaseNetworkDelete(d *schema.ResourceData, meta interface{
 
 	stateConf := helper.BuildStateConf([]string{"deleting"}, []string{}, d.Timeout(schema.TimeoutDelete), 3*time.Minute, polarDBService.PolarDBGlobalDatabaseNetworkRefreshFunc(d.Id(), []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return nil

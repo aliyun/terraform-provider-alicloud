@@ -16,6 +16,8 @@ For information about Application Load Balancer (ALB) Load Balancer and how to u
 
 -> **NOTE:** Available since v1.132.0.
 
+-> **NOTE:** Since February 25, 2025, new ALB instances are created as upgraded instances regardless of the mode specified, and upgraded instances no longer differ by IP mode.
+
 ## Example Usage
 
 Basic Usage
@@ -83,13 +85,74 @@ resource "alicloud_alb_load_balancer" "default" {
 }
 ```
 
+Enable WAF Protection
+
+Create an ALB instance with the WAF-enhanced edition, or upgrade an existing `Basic`/`Standard` instance to `StandardWithWaf`:
+
+```terraform
+variable "name" {
+  type    = string
+  default = "terraform-example"
+}
+data "alicloud_resource_manager_resource_groups" "default" {
+}
+
+data "alicloud_alb_zones" "default" {
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "10.4.0.0/16"
+}
+
+resource "alicloud_vswitch" "default1" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "10.4.1.0/24"
+  zone_id      = data.alicloud_alb_zones.default.zones.0.id
+  vswitch_name = "${var.name}_1"
+}
+
+resource "alicloud_vswitch" "default2" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "10.4.2.0/24"
+  zone_id      = data.alicloud_alb_zones.default.zones.1.id
+  vswitch_name = "${var.name}_2"
+}
+
+resource "alicloud_alb_load_balancer" "default" {
+  load_balancer_edition  = "StandardWithWaf"
+  address_type           = "Internet"
+  vpc_id                 = alicloud_vpc.default.id
+  address_allocated_mode = "Fixed"
+  resource_group_id      = data.alicloud_resource_manager_resource_groups.default.groups.0.id
+  load_balancer_name     = var.name
+  load_balancer_billing_config {
+    pay_type = "PayAsYouGo"
+  }
+  modification_protection_config {
+    status = "NonProtection"
+  }
+  zone_mappings {
+    vswitch_id = alicloud_vswitch.default1.id
+    zone_id    = data.alicloud_alb_zones.default.zones.0.id
+  }
+  zone_mappings {
+    vswitch_id = alicloud_vswitch.default2.id
+    zone_id    = data.alicloud_alb_zones.default.zones.1.id
+  }
+  tags = {
+    Created = "TF"
+  }
+}
+```
+
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_alb_load_balancer&spm=docs.r.alb_load_balancer.example&intl_lang=EN_US)
 
 ## Argument Reference
 
 The following arguments are supported:
 
-* `address_allocated_mode` - (Optional, ForceNew, String) The method in which IP addresses are assigned. Valid values:  `Dynamic`, `Fixed`. Dynamic (default): An IP address is dynamically assigned to each zone of the ALB instance.
+* `address_allocated_mode` - (Optional, ForceNew, String) The method in which IP addresses are assigned. Valid values: `Fixed`, `Dynamic`. `Fixed`: A fixed IP address is allocated to each zone of the ALB instance. `Dynamic`: An IP address is dynamically assigned to each zone of the ALB instance. If you do not specify this parameter, the API default value `Fixed` is used and the provider records the returned value in state; set this parameter explicitly to `Fixed` or `Dynamic` because omitting or removing it can force a replacement of the ALB instance on subsequent plans. Changing this parameter also forces the creation of a new ALB instance.
 * `address_ip_version` - (Optional, ForceNew, Computed, String) The protocol version. Value:
   - `IPv4`:IPv4 type.
   - `DualStack`: the dual-stack type.
@@ -101,7 +164,10 @@ The following arguments are supported:
   - `false` (default): Sends a normal request, returns the HTTP_2xx status code after the check, and directly performs the operation.
 * `ipv6_address_type` - (Optional, Computed, String, Available since v1.211.2) The address type of Ipv6
 * `load_balancer_billing_config` - (Required, ForceNew, List) The configuration of the billing method. See [`load_balancer_billing_config`](#load_balancer_billing_config) below.
-* `load_balancer_edition` - (Required, String) The edition of the ALB instance.
+* `load_balancer_edition` - (Required, String) The edition of the ALB instance. Valid values:
+  - `Basic`: the basic edition.
+  - `Standard`: the standard edition.
+  - `StandardWithWaf`: the WAF-enhanced edition, which enables the built-in WAF 3.0 protection for the ALB instance. You can upgrade an existing `Basic` or `Standard` instance to `StandardWithWaf` by changing this field.
 * `load_balancer_name` - (Optional, String) The name of the resource
 * `modification_protection_config` - (Optional, Computed, List) Modify the Protection Configuration See [`modification_protection_config`](#modification_protection_config) below.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group

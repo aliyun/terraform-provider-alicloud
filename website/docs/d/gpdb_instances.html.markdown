@@ -33,11 +33,16 @@ The following arguments are supported:
 * `availability_zone` - (Optional, String) Instance availability zone.
 * `vswitch_id` - (Optional, String) Used to retrieve instances belong to specified `vswitch` resources.
 * `db_instance_categories` - (Optional, String) The db instance categories.
-* `db_instance_modes` - (Optional, String) The db instance modes.
+* `db_instance_modes` - (Optional, String) The DB instance modes. Supported values:
+  - `serverless`: Serverless version.
+  - `storageelastic`: Storage elastic mode.
+  - `classic`: Storage reserved mode.
 * `description` - (Optional, String) The description of the instance.
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `ids` - (Optional, Computed, List)  A list of DB Instance IDs.
-* `instance_network_type` - (Optional, String) The network type of the instance.
+* `instance_network_type` - (Optional, String) The network type of the instance. Supported values:
+  - `VPC`: Virtual Private Cloud.
+  - `Classic`: Classic network.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `resource_group_id` - (Optional, String) The ID of the enterprise resource group to which the instance belongs.
 * `status` - (Optional, String) The status of the instance. Valid values: `Creating`, `DBInstanceClassChanging`, `DBInstanceNetTypeChanging`, `Deleting`, `EngineVersionUpgrading`, `GuardDBInstanceCreating`, `GuardSwitching`, `Importing`, `ImportingFromOtherInstance`, `Rebooting`, `Restoring`, `Running`, `Transfering`, `TransferingToOtherInstance`.
@@ -66,11 +71,16 @@ The instances supports the following attributes:
 * `db_instance_class` - (String) The db instance class.
 * `db_instance_id` - (String) The db instance id.
 * `db_instance_mode` - (String) The db instance mode. Valid values: `StorageElastic`, `Serverless`, `Classic`.
+* `db_instance_net_type` - (String) The network interface type of the instance. Valid values: `0` (public network), `1` (internal network), `2` (VPC).
 * `description` - (String) The description of the instance.
 * `engine` - (String) The database engine used by the instance.
 * `engine_version` - (String) The version of the database engine used by the instance.
+* `expire_time` - (String) The expiration time of the instance. The time is in the YYYY-MM-DDThh:mm:ssZ format. This parameter is empty for pay-as-you-go instances.
 * `id` - (String) The ID of the db Instance.
 * `instance_network_type` - (String) The network type of the instance.
+* `instance_deploy_type` - (String) The deployment type of the instance.
+* `lock_mode` - (String) The lock mode of the instance. Valid values: `Unlock`, `ManualLock`, `LockByExpiration`, `LockByRestoration`, `LockByDiskQuota`, `LockReadInstanceByDiskQuota`.
+* `lock_reason` - (String) The reason why the instance is locked.
 * `ip_whitelist` - The ip whitelist.
 * `maintain_end_time` - (String) The end time of the maintenance window for the instance.
 * `maintain_start_time` - (String) The start time of the maintenance window for the instance.

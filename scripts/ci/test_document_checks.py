@@ -910,6 +910,15 @@ class LocalQuickFormalGateParityTest(unittest.TestCase):
         # only the latest commit or the working tree.
         self.assertIn('echo "$GATE_FILES" | grep -q "website/docs"', self.code)
 
+    def test_document_checks_run_the_doc_value_gate(self):
+        self.assertEqual(checks.GROUPS['doc-value'], ('doc-value',))
+        self.assertIn('run-document-checks.py" --group doc-value', self.code)
+        self.assertIn('doc_value_gate.py', checks.COMMANDS['doc-value'])
+        self.assertIn('test_doc_value_gate.py', checks.COMMANDS['doc-value'])
+        # Same trigger range as the inline-code gate: docs changes anywhere in
+        # the comparison range, not only the latest commit or the working tree.
+        self.assertIn('echo "$GATE_FILES" | grep -q "website/docs"', self.code)
+
     def test_untracked_doc_increment_is_checked_through_snapshot(self):
         if shutil.which('go') is None:
             self.skipTest('go toolchain is not available')
@@ -984,6 +993,36 @@ class LocalQuickFormalGateParityTest(unittest.TestCase):
             good = self.run_group(root, bad_head, good_head)
             self.assertEqual(good.returncode, 0, good.stdout + good.stderr)
 
+    def test_doc_value_group_rejects_bad_increment_and_accepts_fixed_one(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'scripts/ci').mkdir(parents=True)
+            for name in ('run-document-checks.py', 'check_scope.py',
+                         'doc_value_gate.py', 'test_doc_value_gate.py'):
+                shutil.copy2(Path(__file__).with_name(name), root / 'scripts/ci' / name)
+            doc = root / 'website/docs/r/demo.html.markdown'
+            doc.parent.mkdir(parents=True)
+            doc.write_text('# alicloud_demo\n\n## Argument Reference\n')
+            self.git(root, 'init', '-q', '-b', 'master')
+            self.git(root, 'config', 'core.hooksPath', '/dev/null')
+            self.git(root, 'config', 'user.name', 'Doc Value Test')
+            self.git(root, 'config', 'user.email', 'ci@example.invalid')
+            base = self.commit(root)
+
+            doc.write_text('# alicloud_demo\n\n## Argument Reference\n\n'
+                           '* `status` - (Optional, String) The status of the instance.\n')
+            bad_head = self.commit(root)
+            bad = self.run_named_group(root, base, bad_head, 'doc-value')
+            self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
+            self.assertIn('`status`', bad.stdout)
+
+            doc.write_text('# alicloud_demo\n\n## Argument Reference\n\n'
+                           '* `status` - (Optional, String) The status of the instance. '
+                           'Valid values: `Running`, `Stopped`.\n')
+            good_head = self.commit(root)
+            good = self.run_named_group(root, bad_head, good_head, 'doc-value')
+            self.assertEqual(good.returncode, 0, good.stdout + good.stderr)
+
     @staticmethod
     def git(root, *args):
         subprocess.run(['git', *args], cwd=root, check=True,
@@ -995,8 +1034,11 @@ class LocalQuickFormalGateParityTest(unittest.TestCase):
         return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
 
     def run_group(self, root, base, head):
+        return self.run_named_group(root, base, head, 'inline-code')
+
+    def run_named_group(self, root, base, head, group):
         return subprocess.run(
-            [sys.executable, 'scripts/ci/run-document-checks.py', '--group', 'inline-code'],
+            [sys.executable, 'scripts/ci/run-document-checks.py', '--group', group],
             cwd=root, capture_output=True, text=True,
             env=dict(os.environ, DIFF_BASE=base, DIFF_HEAD=head),
         )

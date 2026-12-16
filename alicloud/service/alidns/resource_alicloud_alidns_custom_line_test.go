@@ -121,5 +121,3 @@ variable "domain_name" {
 }
 `, name, os.Getenv("ALICLOUD_ICP_DOMAIN_NAME"))
 }
-
-// lintignore: R001

@@ -19,7 +19,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// lintignore: R001
 func TestUnitAlicloudSDDPConfig(t *testing.T) {
 	r := ResourceSddpConfig()
 	d, _ := schema.InternalMap(r.Schema).Data(nil, nil)

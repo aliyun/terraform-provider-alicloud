@@ -22,7 +22,7 @@ data "alicloud_ecs_invocations" "ids" {
   ids = ["example-id"]
 }
 output "ecs_invocation_id_1" {
-  value = data.alicloud_ecs_invocations.ids.invocations.0.id
+  value = try(data.alicloud_ecs_invocations.ids.invocations.0.id, null)
 }
 ```
 
@@ -32,7 +32,7 @@ The following arguments are supported:
 
 * `command_id` - (Optional, String) The execution ID of the command.
 * `content_encoding` - (Optional, String) The encoding mode of the CommandContent and Output response parameters. Valid values: `PlainText`, `Base64`.
-* `ids` - (Optional, Computed, List)  A list of Invocation IDs.
+* `ids` - (Optional, Computed, List)  A list of Invocation IDs. When `ids` is specified, each invocation is queried one by one to fetch its command output, and the returned invocations follow the order of the given `ids`; `page_number` has no effect in this case.
 * `invoke_status` - (Optional, String) The overall execution state of the command. The value of this parameter depends on the execution states on all the involved instances. Valid values: `Running`, `Finished`, `Failed`, `PartialFailed`, `Stopped`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
@@ -79,6 +79,8 @@ The invoke_instances supports the following attributes:
 * `repeats` - (Int) The number of times that the command is run on the instance.
 * `instance_id` - (String) The ID of the instance.
 * `output` - (String) The output of the command.
+
+  -> **NOTE:** The command output is returned only when the `ids` argument is specified. If you do not specify `ids`, the value of `output` is empty, because the ECS `DescribeInvocations` API returns the command output only for a query that specifies an `InvokeId`.
 * `dropped` - (Int) The size of truncated and discarded text when the value of the Output response parameter exceeds 24 KB in size.
 * `stop_time` - (String) The time when the command stopped being run on the instance. If you call the StopInvocation operation to manually stop the execution, the value is the time when you call the operation.
 * `exit_code` - (Int) The exit code of the execution.

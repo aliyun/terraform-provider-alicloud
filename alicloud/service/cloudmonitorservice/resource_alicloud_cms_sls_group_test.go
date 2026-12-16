@@ -204,7 +204,6 @@ data "alicloud_account" "this" {}
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudCloudMonitorServiceSlsGroup(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_cms_sls_group"].Schema).Data(nil, nil)

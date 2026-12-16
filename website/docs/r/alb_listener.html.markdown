@@ -25,6 +25,12 @@ Basic Usage
 </div></div>
 
 ```terraform
+# The example's zones, IP-type backend and listener are verified in this
+# region, so the region is pinned to keep the example deterministic.
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
 variable "name" {
   default = "tf_example"
 }
@@ -33,17 +39,6 @@ data "alicloud_alb_zones" "default" {
 }
 
 data "alicloud_resource_manager_resource_groups" "default" {
-}
-
-data "alicloud_instance_types" "default" {
-  availability_zone = data.alicloud_alb_zones.default.zones.0.id
-  cpu_core_count    = 1
-  memory_size       = 2
-}
-
-data "alicloud_images" "default" {
-  name_regex = "^ubuntu_18.*64"
-  owners     = "system"
 }
 
 resource "alicloud_vpc" "default" {
@@ -57,12 +52,6 @@ resource "alicloud_vswitch" "default" {
   cidr_block   = format("10.4.%d.0/24", count.index + 1)
   zone_id      = data.alicloud_alb_zones.default.zones[count.index].id
   vswitch_name = format("${var.name}_%d", count.index + 1)
-}
-
-resource "alicloud_security_group" "default" {
-  security_group_name = var.name
-  description         = var.name
-  vpc_id              = alicloud_vpc.default.id
 }
 
 resource "alicloud_alb_load_balancer" "default" {
@@ -91,17 +80,9 @@ resource "alicloud_alb_load_balancer" "default" {
   }
 }
 
-resource "alicloud_instance" "default" {
-  availability_zone = data.alicloud_alb_zones.default.zones.0.id
-  instance_name     = var.name
-  image_id          = data.alicloud_images.default.images.0.id
-  instance_type     = data.alicloud_instance_types.default.instance_types.0.id
-  security_groups   = [alicloud_security_group.default.id]
-  vswitch_id        = alicloud_vswitch.default.0.id
-}
-
 resource "alicloud_alb_server_group" "default" {
   protocol          = "HTTP"
+  server_group_type = "Ip"
   vpc_id            = alicloud_vpc.default.id
   server_group_name = var.name
   resource_group_id = data.alicloud_resource_manager_resource_groups.default.groups.0.id
@@ -127,9 +108,11 @@ resource "alicloud_alb_server_group" "default" {
   servers {
     description = var.name
     port        = 80
-    server_id   = alicloud_instance.default.id
-    server_ip   = alicloud_instance.default.private_ip
-    server_type = "Ecs"
+    # The server group type is Ip, so the backend is addressed by an IP
+    # address inside the VPC directly, without any ECS instance dependency.
+    server_id   = cidrhost(alicloud_vswitch.default[0].cidr_block, 2)
+    server_ip   = cidrhost(alicloud_vswitch.default[0].cidr_block, 2)
+    server_type = "Ip"
     weight      = 10
   }
 }
@@ -172,7 +155,7 @@ The following arguments are supported:
   - `false` (default): Sends a normal request, returns the 'HTTP 2xx' status code after passing the check, and performs the operation directly.
 * `gzip_enabled` - (Optional, Computed, Bool) Whether to Enable Gzip Compression, as a Specific File Type on a Compression. Valid Values: `True` Or False. Default Value: `TRUE`.
 * `http2_enabled` - (Optional, Computed, Bool) Whether to Enable HTTP/2 Features. Valid Values: `True` Or False. Default Value: `TRUE`.
-* `idle_timeout` - (Optional, Computed, Int) Specify the Connection Idle Timeout Value: 0~600 Seconds.
+* `idle_timeout` - (Optional, Computed, Int) Specify the Connection Idle Timeout Value in seconds. Valid values: `1` to `600`. If you do not specify this parameter when creating the resource, the API default value `15` is used. For backward compatibility, `0` is accepted as a legacy value with a warning and is treated as unset: it is not sent to the API and produces no plan change. For an existing resource, omitting this parameter or setting the legacy value `0` keeps the current value rather than resetting it to `15`.
 * `listener_description` - (Optional, String) Set the IP Address of the Listened Description. Length Is from 2 to 256 Characters.
 * `listener_port` - (Required, ForceNew, Int) The SLB Instance Front-End, and Those of the Ports Used. Value: 1~65535.
 * `listener_protocol` - (Required, ForceNew, String) Snooping Protocols. Valid Values: `HTTP`, `HTTPS`, `QUIC`.
@@ -180,7 +163,13 @@ The following arguments are supported:
 * `quic_config` - (Optional, Computed, List) Configuration Associated with the QuIC Listening See [`quic_config`](#quic_config) below.
 * `request_timeout` - (Optional, Computed, Int) The Specified Request Timeout Time. Value: 0~600 Seconds. Default Value: `60` seconds. If the Timeout Time Within the Back-End Server Has Not Answered the SLB Will Give up Waiting, the Client Returns the HTTP 504 Error Code.
 * `security_policy_id` - (Optional, Computed, String) Security Policy
-* `status` - (Optional, Computed, String) The Current IP Address of the Listened State
+* `status` - (Optional, Computed, String) The current status of the listener. Supported values:
+  - `Provisioning`: Provisioning.
+  - `Running`: Running.
+  - `Configuring`: Configuring.
+  - `Stopped`: Stopped.
+
+  -> **NOTE:** When `status` is updated, `Running` starts the listener and `Stopped` stops the listener.
 * `tags` - (Optional, Map, Available since v1.215.0) The tag of the resource
 * `x_forwarded_for_config` - (Optional, Computed, List, Available since v1.161.0) xforwardfor Related Attribute Configuration See [`x_forwarded_for_config`](#x_forwarded_for_config) below.
 * `xforwarded_for_config` - (Optional, Deprecated since v1.161.0) xforwardfor Related Attribute Configuration. See [`xforwarded_for_config`](#xforwarded_for_config) below for details. This parameter conflicts with `x_forwarded_for_config`.

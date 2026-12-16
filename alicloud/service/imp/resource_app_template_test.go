@@ -194,7 +194,6 @@ func unitTestProviderResources() map[string]*schema.Resource {
 	}
 }
 
-// lintignore: R001
 func TestUnitAlicloudImpAppTemplate(t *testing.T) {
 	p := unitTestProviderResources()
 	resourceSchema := p["alicloud_imp_app_template"]

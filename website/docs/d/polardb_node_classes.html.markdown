@@ -36,9 +36,12 @@ output "polardb_available_zone_id" {
 The following arguments are supported:
 
 * `pay_type` - (Required, String) Filter the results by charge type. Valid values: `PrePaid` and `PostPaid`.
-* `db_type` - (Optional, String) Database type. Options are `MySQL`, `PostgreSQL`, `Oracle`. If `db_type` is set, `db_version` also needs to be set.
+* `db_type` - (Optional, String) Database type. If `db_type` is set, `db_version` also needs to be set. Supported values:
+  - `MySQL`: PolarDB for MySQL.
+  - `PostgreSQL`: PolarDB for PostgreSQL.
+  - `Oracle`: PolarDB for Oracle.
 * `db_version` - (Optional, String) Database version required by the user. Value options can refer to the latest docs [detail info](https://www.alibabacloud.com/help/doc-detail/98169.htm) `DBVersion`. If `db_version` is set, `db_type` also needs to be set.
-* `db_node_class` - (Optional, String) The PolarDB node class type by the user.
+* `db_node_class` - (Optional, String) The PolarDB node class. The available specifications vary by region, zone, engine, and engine version. Refer to `DescribeDBClusterAvailableResources` and its `AvailableZones[].SupportedEngines[].AvailableResources[].DBNodeClass` field for the supported values; this data source returns them in `classes`.
 * `category` - (Optional, String) The PolarDB node cluster series. Valid values: `Normal`, `Basic`, `ArchiveNormal`, `NormalMultimaster`, `SENormal`.
 * `region_id` - (Optional, String) The Region to launch the PolarDB cluster.
 * `zone_id` - (Optional, String) The Zone to launch the PolarDB cluster.

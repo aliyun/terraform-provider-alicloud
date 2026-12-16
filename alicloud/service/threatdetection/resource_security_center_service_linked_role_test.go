@@ -49,5 +49,3 @@ var AlicloudSecurityCenterServiceLinkedRoleMap0 = map[string]string{}
 func testAccCheckAlicloudSecurityCenterServiceLinkedRoleDependence(name string) string {
 	return ""
 }
-
-// lintignore: R001

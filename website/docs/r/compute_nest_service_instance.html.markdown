@@ -113,7 +113,7 @@ The following arguments are supported:
 * `service_id` - (Required, ForceNew, String) The ID of the service.
 * `service_version` - (Required, ForceNew, String) The version of the service.
 * `service_instance_name` - (Optional, ForceNew, Computed, String) The name of the Service Instance.
-* `parameters` - (Optional, String) The parameters entered by the deployment service instance.
+* `parameters` - (Optional, String) The deployment parameters of the service instance, in JSON format. The keys are the parameters defined by the service template, such as `RegionId`, `VpcId`, `VSwitchId`, `SecurityGroupId`, `ZoneId`, `InstanceType`, `SystemDiskSize`, `DataDiskSize`, `Count` and `Password`. If the service instance contains deployment region information, set `RegionId` in the parameters. For example, `{"RegionId":"cn-hangzhou","ZoneId":"cn-hangzhou-i","VpcId":"vpc-xxx","VSwitchId":"vsw-xxx","SecurityGroupId":"sg-xxx","InstanceType":"ecs.g6.large","SystemDiskSize":40,"Count":2}`.
 * `enable_instance_ops` - (Optional, ForceNew, Computed, Bool) Whether the service instance has the O&M function. Default value: `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.

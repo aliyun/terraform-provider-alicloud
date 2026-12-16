@@ -80,7 +80,9 @@ The following arguments are supported:
 
 * `portfolio_id` - (Required, ForceNew, String) Product Portfolio ID
 * `principal_id` - (Required, ForceNew, String) RAM entity ID
-* `principal_type` - (Required, ForceNew, String) RAM entity type
+* `principal_type` - (Required, ForceNew, String) The RAM entity type. Supported values:
+  - `RamUser`: RAM user.
+  - `RamRole`: RAM role.
 
 ## Attributes Reference
 

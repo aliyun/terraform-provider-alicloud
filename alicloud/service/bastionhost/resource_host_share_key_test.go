@@ -185,7 +185,6 @@ func AliCloudBastionhostHostShareKeyBasicDependence0(name string) string {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudBastionhostHostShareKey(t *testing.T) {
 	resourceSchema := bastionhost.ResourceHostShareKey()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

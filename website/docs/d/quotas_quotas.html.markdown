@@ -20,7 +20,7 @@ Basic Usage
 ```terraform
 data "alicloud_quotas_quotas" "example" {
   product_code = "ecs"
-  name_regex   = "专有宿主机总数量上限"
+  name_regex   = "Maximum.*"
 }
 
 output "first_quotas_quota_id" {

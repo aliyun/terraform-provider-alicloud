@@ -5,18 +5,17 @@ import (
 	ecs "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 )
 
-// Bare enum/alias identifiers used by ECS acceptance and unit tests that were
+// Bare enum identifiers used by ECS acceptance and unit tests that were
 // in-package under the flat root layout (root alicloud/common.go Running,
-// PostPaid; extension_ecs.go NoSpot; the helper.String alias exposed as
-// String). In this split package those declarations live in package ecs; these
-// package-level aliases restore bare-name visibility for ecs_test so the
-// original test sources read verbatim, mirroring their root-layout
-// availability. Values are the identical ecs declarations, not redefinitions.
+// PostPaid; extension_ecs.go NoSpot). In this split package those declarations
+// live in package ecs; these package-level aliases restore bare-name visibility
+// for ecs_test so the original test sources read verbatim, mirroring their
+// root-layout availability. Values are the identical ecs declarations, not
+// redefinitions.
 var (
 	Running  = ecs.Running
 	PostPaid = ecs.PostPaid
 	NoSpot   = ecs.NoSpot
-	String   = ecs.String
 
 	// ECS acceptance tests also reference these root-layout enums by bare name:
 	// common.go DomesticSite / PayByBandwidth and extension_ecs.go

@@ -12,7 +12,12 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/go-uuid"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/id"
@@ -95,13 +100,13 @@ func resourceAliCloudDBInstance() *schema.Resource {
 
 			"instance_charge_type": {
 				Type:         schema.TypeString,
-				ValidateFunc: StringInSlice([]string{string(Postpaid), string(Prepaid), string(Serverless)}, false),
+				ValidateFunc: validators.StringInSlice([]string{string(Postpaid), string(Prepaid), string(Serverless)}, false),
 				Optional:     true,
 				Default:      Postpaid,
 			},
 			"period": {
 				Type:             schema.TypeInt,
-				ValidateFunc:     IntInSlice([]int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 24, 36}),
+				ValidateFunc:     validators.IntInSlice([]int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 24, 36}),
 				Optional:         true,
 				DiffSuppressFunc: PostPaidDiffSuppressFunc,
 			},
@@ -112,7 +117,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			},
 			"monitoring_period": {
 				Type:         schema.TypeInt,
-				ValidateFunc: IntInSlice([]int{5, 10, 60, 300}),
+				ValidateFunc: validators.IntInSlice([]int{5, 10, 60, 300}),
 				Optional:     true,
 				Computed:     true,
 			},
@@ -124,7 +129,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			},
 			"auto_renew_period": {
 				Type:             schema.TypeInt,
-				ValidateFunc:     IntBetween(1, 12),
+				ValidateFunc:     validators.IntBetween(1, 12),
 				Optional:         true,
 				Default:          1,
 				DiffSuppressFunc: PostPaidAndRenewDiffSuppressFunc,
@@ -132,7 +137,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			"force": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"Yes", "No"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Yes", "No"}, false),
 			},
 			"node_id": {
 				Type:     schema.TypeString,
@@ -174,7 +179,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			"instance_name": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringLenBetween(2, 256),
+				ValidateFunc: validators.StringLenBetween(2, 256),
 			},
 
 			"connection_string": {
@@ -214,7 +219,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 						"name": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: StringLenBetween(1, 64),
+							ValidateFunc: validators.StringLenBetween(1, 64),
 						},
 						"security_ips": {
 							Type:     schema.TypeSet,
@@ -258,13 +263,13 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			"whitelist_network_type": {
 				Type:             schema.TypeString,
 				Optional:         true,
-				ValidateFunc:     StringInSlice([]string{"Classic", "VPC", "MIX"}, false),
+				ValidateFunc:     validators.StringInSlice([]string{"Classic", "VPC", "MIX"}, false),
 				DiffSuppressFunc: securityIpsDiffSuppressFunc,
 			},
 			"modify_mode": {
 				Type:             schema.TypeString,
 				Optional:         true,
-				ValidateFunc:     StringInSlice([]string{"Cover", "Append", "Delete"}, false),
+				ValidateFunc:     validators.StringInSlice([]string{"Cover", "Append", "Delete"}, false),
 				DiffSuppressFunc: securityIpsDiffSuppressFunc,
 			},
 			"security_group_id": {
@@ -282,7 +287,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			},
 			"security_ip_mode": {
 				Type:         schema.TypeString,
-				ValidateFunc: StringInSlice([]string{NormalMode, SafetyMode}, false),
+				ValidateFunc: validators.StringInSlice([]string{NormalMode, SafetyMode}, false),
 				Optional:     true,
 				Default:      NormalMode,
 			},
@@ -357,7 +362,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 				Optional: true,
 				Default:  false,
 			},
-			"tags": tagsSchema(),
+			"tags": tftags.TagsSchema(),
 			"babelfish_config": {
 				Type: schema.TypeSet,
 				Elem: &schema.Resource{
@@ -371,7 +376,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 							Type:         schema.TypeString,
 							Required:     true,
 							ForceNew:     true,
-							ValidateFunc: StringInSlice([]string{"single-db", "multi-db"}, false),
+							ValidateFunc: validators.StringInSlice([]string{"single-db", "multi-db"}, false),
 						},
 						"master_username": {
 							Type:     schema.TypeString,
@@ -405,7 +410,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"Auto", "Manual"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Auto", "Manual"}, false),
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 					return d.Get("engine").(string) != "MySQL" && d.Get("engine").(string) != "PostgreSQL"
 				},
@@ -414,18 +419,18 @@ func resourceAliCloudDBInstance() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"local_ssd", "cloud_ssd", "cloud_essd", "cloud_essd2", "cloud_essd3", "general_essd"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"local_ssd", "cloud_ssd", "cloud_essd", "cloud_essd2", "cloud_essd3", "general_essd"}, false),
 			},
 			"sql_collector_status": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"Enabled", "Disabled"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Enabled", "Disabled"}, false),
 				Computed:     true,
 			},
 			"sql_collector_config_value": {
 				Type:         schema.TypeInt,
 				Optional:     true,
-				ValidateFunc: IntInSlice([]int{30, 180, 365, 1095, 1825}),
+				ValidateFunc: validators.IntInSlice([]int{30, 180, 365, 1095, 1825}),
 				Default:      30,
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 					if v, ok := d.GetOk("sql_collector_status"); ok && strings.ToLower(v.(string)) == "enabled" {
@@ -441,7 +446,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			},
 			"ssl_action": {
 				Type:         schema.TypeString,
-				ValidateFunc: StringInSlice([]string{"Open", "Close", "Update"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Open", "Close", "Update"}, false),
 				Optional:     true,
 				Computed:     true,
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
@@ -457,7 +462,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			},
 			"tde_status": {
 				Type:         schema.TypeString,
-				ValidateFunc: StringInSlice([]string{"Enabled", "Disabled"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Enabled", "Disabled"}, false),
 				Optional:     true,
 				Computed:     true,
 			},
@@ -555,7 +560,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			"upgrade_time": {
 				Type:             schema.TypeString,
 				Optional:         true,
-				ValidateFunc:     StringInSlice([]string{"Immediate", "MaintainTime", "SpecifyTime"}, false),
+				ValidateFunc:     validators.StringInSlice([]string{"Immediate", "MaintainTime", "SpecifyTime"}, false),
 				DiffSuppressFunc: kernelSmallVersionDiffSuppressFunc,
 			},
 			"switch_time": {
@@ -574,18 +579,18 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			},
 			"storage_auto_scale": {
 				Type:         schema.TypeString,
-				ValidateFunc: StringInSlice([]string{"Enable", "Disable"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Enable", "Disable"}, false),
 				Optional:     true,
 			},
 			"storage_threshold": {
 				Type:             schema.TypeInt,
-				ValidateFunc:     IntInSlice([]int{0, 10, 20, 30, 40, 50}),
+				ValidateFunc:     validators.IntInSlice([]int{0, 10, 20, 30, 40, 50}),
 				DiffSuppressFunc: StorageAutoScaleDiffSuppressFunc,
 				Optional:         true,
 			},
 			"storage_upper_bound": {
 				Type:             schema.TypeInt,
-				ValidateFunc:     IntAtLeast(0),
+				ValidateFunc:     validators.IntAtLeast(0),
 				DiffSuppressFunc: StorageAutoScaleDiffSuppressFunc,
 				Optional:         true,
 			},
@@ -593,7 +598,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"Auto", "Manual"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Auto", "Manual"}, false),
 			},
 			"manual_ha_time": {
 				Type:     schema.TypeString,
@@ -608,7 +613,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			"released_keep_policy": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"None", "Lastest", "All"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"None", "Lastest", "All"}, false),
 			},
 			"fresh_white_list_readins": {
 				Type:     schema.TypeString,
@@ -628,7 +633,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"SHORT", "LONG"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"SHORT", "LONG"}, false),
 			},
 			"vpc_id": {
 				Type:     schema.TypeString,
@@ -640,12 +645,12 @@ func resourceAliCloudDBInstance() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"Basic", "HighAvailability", "AlwaysOn", "Finance", "cluster", "serverless_basic", "serverless_standard", "serverless_ha"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Basic", "HighAvailability", "AlwaysOn", "Finance", "cluster", "serverless_basic", "serverless_standard", "serverless_ha"}, false),
 			},
 			"effective_time": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"Immediate", "MaintainTime"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Immediate", "MaintainTime"}, false),
 			},
 			"status": {
 				Type:     schema.TypeString,
@@ -694,7 +699,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			"direction": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"Up", "Down", "TempUpgrade", "Serverless"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Up", "Down", "TempUpgrade", "Serverless"}, false),
 			},
 			"pg_bouncer_enabled": {
 				Type:     schema.TypeBool,
@@ -719,7 +724,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"optimized", "none"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"optimized", "none"}, false),
 			},
 			"template_id_list": {
 				Type:          schema.TypeList,
@@ -740,7 +745,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			"collect_stat_mode": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"Before", "After"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Before", "After"}, false),
 			},
 			"time_zone": {
 				Type:     schema.TypeString,
@@ -757,7 +762,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 				Type:         schema.TypeInt,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: IntInSlice([]int{0, 1}),
+				ValidateFunc: validators.IntInSlice([]int{0, 1}),
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 					engine := d.Get("engine").(string)
 					// ForceEncryption is supported by MySQL, PostgreSQL and SQL Server.
@@ -810,19 +815,19 @@ func resourceAliCloudDBInstanceCreate(d *schema.ResourceData, meta interface{}) 
 	action := "CreateDBInstance"
 	request, err := buildDBCreateRequest(d, meta)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	d.SetId(response["DBInstanceId"].(string))
 
 	// wait instance status change from Creating to running
-	stateConf := BuildStateConf([]string{"Creating"}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 3*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+	stateConf := helper.BuildStateConf([]string{"Creating"}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 3*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceAliCloudDBInstanceUpdate(d, meta)
@@ -836,11 +841,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	groups, _ := d.Get("db_instance_ip_arrays").(*schema.Set)
 	managed := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
 	if err := validateDBInstanceIpArraysEngine(d.Get("engine").(string), groups, managed); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if d.HasChange("db_instance_ip_arrays") || d.HasChange("template_id_list") {
 		if err := validateDBInstanceIpArraysTemplateCoexistence(groups, managed, d.Get("template_id_list").([]interface{})); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
@@ -858,39 +863,39 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	// write of the whole update.
 	if d.HasChange("db_instance_ip_arrays") {
 		if err := precheckDBInstanceIpArraysOwnership(d, meta, ipArraysDeadline); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
-	stateConf := BuildStateConf([]string{"DBInstanceClassChanging", "DBInstanceNetTypeChanging", "CONFIG_ENCRYPTING", "SSL_MODIFYING", "TDE_MODIFYING"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 60*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+	stateConf := helper.BuildStateConf([]string{"DBInstanceClassChanging", "DBInstanceNetTypeChanging", "CONFIG_ENCRYPTING", "SSL_MODIFYING", "TDE_MODIFYING"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 60*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 	if d.HasChange("parameters") {
 		if err := rdsService.ModifyParameters(d, "parameters"); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
 	if d.HasChange("deletion_protection") && (d.Get("instance_charge_type") == string(Postpaid) || d.Get("instance_charge_type") == string(Serverless)) {
 		err := rdsService.ModifyDBInstanceDeletionProtection(d, "deletion_protection")
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
 	if d.HasChange("tcp_connection_type") {
 		err := rdsService.ModifyHADiagnoseConfig(d, "tcp_connection_type")
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
 	if err := rdsService.setInstanceTags(d); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	var err error
 
 	if d.HasChanges("storage_auto_scale", "storage_threshold", "storage_upper_bound") {
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
 		action := "ModifyDasInstanceConfig"
@@ -911,11 +916,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationDenied.DBInstanceStatus"}) {
+				if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"OperationDenied.DBInstanceStatus"}) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -925,14 +930,14 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		})
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
-		stateConf = BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		stateConf = helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		// wait instance status is running after modifying
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -956,13 +961,13 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		// wait instance status change from Creating to running
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
 	}
@@ -983,27 +988,27 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		request["Duration"] = strconv.Itoa(d.Get("auto_renew_period").(int))
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		logs.AddDebug(action, response, request)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
 	if d.HasChange("security_group_ids") || d.HasChange("security_group_id") {
 		groupIds := d.Get("security_group_id").(string)
 		if d.HasChange("security_group_ids") {
-			groupIds = strings.Join(expandStringList(d.Get("security_group_ids").(*schema.Set).List())[:], COMMA_SEPARATED)
+			groupIds = strings.Join(convert.ExpandStringList(d.Get("security_group_ids").(*schema.Set).List())[:], helper.CommaSeparated)
 		}
 		err := rdsService.ModifySecurityGroupConfiguration(d.Id(), groupIds)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1019,7 +1024,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		applyTemplateChanges := func(action string, ids []int) error {
 			for _, id := range ids {
 				if err := templateCtx.Err(); err != nil {
-					return WrapErrorf(fmt.Errorf("update timeout budget is exhausted before %s: %v", action, err), IdMsg, d.Id())
+					return errs.WrapErrorf(fmt.Errorf("update timeout budget is exhausted before %s: %v", action, err), errs.IdMsg, d.Id())
 				}
 				request := map[string]interface{}{
 					"RegionId":   client.RegionId,
@@ -1028,15 +1033,15 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 				}
 				response, err := client.RpcPostWithContext(templateCtx, "Rds", "2014-08-15", action, nil, request)
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 
 				budget, ok := remainingLifecycleBudget(ipArraysDeadline)
 				if !ok {
-					return WrapErrorf(fmt.Errorf("update timeout budget is exhausted after %s", action), IdMsg, d.Id())
+					return errs.WrapErrorf(fmt.Errorf("update timeout budget is exhausted after %s", action), errs.IdMsg, d.Id())
 				}
-				stateConf := BuildStateConf(
+				stateConf := helper.BuildStateConf(
 					[]string{},
 					[]string{"Running"},
 					budget,
@@ -1044,7 +1049,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 					rdsService.dbInstanceStateRefreshFuncWithContext(templateCtx, d.Id(), []string{"Deleting"}, ipArraysDeadline),
 				)
 				if _, err := stateConf.WaitForStateContext(templateCtx); err != nil {
-					return WrapErrorf(err, IdMsg, d.Id())
+					return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 				}
 			}
 			return nil
@@ -1068,12 +1073,12 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		logs.AddDebug(action, response, request)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1083,17 +1088,17 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			"RegionId":     client.RegionId,
 			"DBInstanceId": d.Id(),
 			"MaintainTime": d.Get("maintain_time"),
-			"ClientToken":  buildClientToken(action),
+			"ClientToken":  helper.BuildClientToken(action),
 			"SourceIp":     client.SourceIp,
 		}
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		logs.AddDebug(action, response, request)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	if d.HasChange("auto_upgrade_minor_version") {
@@ -1102,17 +1107,17 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			"RegionId":                client.SourceIp,
 			"DBInstanceId":            d.Id(),
 			"AutoUpgradeMinorVersion": d.Get("auto_upgrade_minor_version"),
-			"ClientToken":             buildClientToken(action),
+			"ClientToken":             helper.BuildClientToken(action),
 			"SourceIp":                client.SourceIp,
 		}
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		logs.AddDebug(action, response, request)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1123,15 +1128,15 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			"DBInstanceId":  d.Id(),
 			"EngineVersion": d.Get("engine_version"),
 			"EffectiveTime": d.Get("effective_time"),
-			"ClientToken":   buildClientToken(action),
+			"ClientToken":   helper.BuildClientToken(action),
 			"SourceIp":      client.SourceIp,
 		}
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1140,12 +1145,12 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		logs.AddDebug(action, response, request)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1158,18 +1163,18 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			"EngineVersion":            d.Get("engine_version"),
 			"DBInstanceClass":          d.Get("instance_type"),
 			"AllowMajorVersionUpgrade": true,
-			"ClientToken":              buildClientToken(action),
+			"ClientToken":              helper.BuildClientToken(action),
 			"SourceIp":                 client.SourceIp,
 		}
 		if v, ok := d.GetOk("effective_time"); ok && v.(string) != "" {
 			request["EffectiveTime"] = v
 		}
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1178,12 +1183,12 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		logs.AddDebug(action, response, request)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1198,11 +1203,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			request["TargetMajorVersion"] = v
 		}
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1211,20 +1216,20 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
-		taskId, formatErr := formatInt(response["TaskId"])
+		logs.AddDebug(action, response, request)
+		taskId, formatErr := convert.FormatInt(response["TaskId"])
 		if formatErr != nil {
 			return formatErr
 		}
-		stateConf := BuildStateConf([]string{}, []string{"Success"}, d.Timeout(schema.TimeoutUpdate), 3*time.Second, rdsService.RdsUpgradeMajorVersionRefreshFunc(d.Id(), taskId, []string{"Failed"}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Success"}, d.Timeout(schema.TimeoutUpdate), 3*time.Second, rdsService.RdsUpgradeMajorVersionRefreshFunc(d.Id(), taskId, []string{"Failed"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
-		stateConf = BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 3*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		stateConf = helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 3*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 		action = "UpgradeDBInstanceMajorVersion"
 		request = map[string]interface{}{
@@ -1253,11 +1258,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 				request["Period"] = Year
 			}
 		}
-		wait = incrementalWait(3*time.Second, 5*time.Second)
+		wait = helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) || IsExpectedErrors(err, []string{"IncorrectDBInstanceState"}) {
+				if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"IncorrectDBInstanceState"}) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1265,13 +1270,13 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, "alicloud_rds_upgrade_db_instance", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_rds_upgrade_db_instance", action, errs.AlibabaCloudSdkGoERROR)
 		}
-		stateConf = BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 3*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		stateConf = helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 3*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1284,12 +1289,12 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		logs.AddDebug(action, response, request)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1307,13 +1312,13 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		// wait instance status is running after modifying
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 0, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 0, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1327,12 +1332,12 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 0, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		logs.AddDebug(action, response, request)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 0, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1374,13 +1379,13 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 
 		if oldStr == "" && newStr != "" {
 			if v, ok := d.GetOk("tde_certificate"); !ok || v.(string) == "" {
-				return WrapError(fmt.Errorf("tde_certificate is required when tde_db_name changes from empty to non-empty"))
+				return errs.WrapError(fmt.Errorf("tde_certificate is required when tde_db_name changes from empty to non-empty"))
 			}
 			if v, ok := d.GetOk("tde_private_key"); !ok || v.(string) == "" {
-				return WrapError(fmt.Errorf("tde_private_key is required when tde_db_name changes from empty to non-empty"))
+				return errs.WrapError(fmt.Errorf("tde_private_key is required when tde_db_name changes from empty to non-empty"))
 			}
 			if v, ok := d.GetOk("tde_password"); !ok || v.(string) == "" {
-				return WrapError(fmt.Errorf("tde_password is required when tde_db_name changes from empty to non-empty"))
+				return errs.WrapError(fmt.Errorf("tde_password is required when tde_db_name changes from empty to non-empty"))
 			}
 		}
 
@@ -1395,12 +1400,12 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			}
 			response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
-			addDebug(action, response, request)
-			stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 0, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+			logs.AddDebug(action, response, request)
+			stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 0, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 
@@ -1424,12 +1429,12 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			}
 			response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
-			addDebug(action, response, request)
-			stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 0, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+			logs.AddDebug(action, response, request)
+			stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 0, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 	}
@@ -1452,7 +1457,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 				if ro, ok := request["RoleARN"].(string); !ok || ro == "" {
 					roleArn, err := findKmsRoleArn(client, v.(string))
 					if err != nil {
-						return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+						return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 					}
 					request["RoleARN"] = roleArn
 				}
@@ -1461,13 +1466,13 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		// wait instance status is running after modifying
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	if d.HasChanges("node_id") {
@@ -1485,11 +1490,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			request["EffectiveTime"] = v
 		}
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1498,19 +1503,19 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		// wait instance status is running after modifying
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 		nodeId := d.Get("node_id").(string)
-		stateConfNodeId := BuildStateConf([]string{}, []string{nodeId}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceNodeIdRefreshFunc(d.Id()))
+		stateConfNodeId := helper.BuildStateConf([]string{}, []string{nodeId}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceNodeIdRefreshFunc(d.Id()))
 		if _, err := stateConfNodeId.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	if d.HasChanges("ha_config", "manual_ha_time") {
@@ -1527,11 +1532,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			request["ManualHATime"] = v
 		}
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1541,13 +1546,13 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		})
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		logs.AddDebug(action, response, request)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		// wait instance status is running after modifying
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1586,11 +1591,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 		if connectUpdate {
 			var response map[string]interface{}
-			wait := incrementalWait(3*time.Second, 3*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 				response, err = client.RpcPost("Rds", "2014-08-15", connectAction, nil, connectRequest, true)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -1600,13 +1605,13 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			})
 
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), connectAction, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), connectAction, errs.AlibabaCloudSdkGoERROR)
 			}
-			addDebug(connectAction, response, connectRequest)
+			logs.AddDebug(connectAction, response, connectRequest)
 			// wait instance status is running after modifying
-			stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 1*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+			stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 1*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 	}
@@ -1635,7 +1640,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 
 		instance, err := rdsService.DescribeDBInstance(d.Id())
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		if d.Get("engine").(string) == "PostgreSQL" {
@@ -1730,11 +1735,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) || IsExpectedErrors(err, []string{"InternalError"}) {
+				if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"InternalError"}) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1744,30 +1749,30 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		})
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		logs.AddDebug(action, response, request)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 		// wait instance status is running after modifying
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
 	if d.HasChange("pg_hba_conf") {
 		err := rdsService.ModifyPgHbaConfig(d, "pg_hba_conf")
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
 	if d.IsNewResource() {
 		if d.HasChange("db_instance_ip_arrays") {
 			if err := modifyDBInstanceIpArrays(d, meta, ipArraysDeadline); err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 		d.Partial(false)
@@ -1784,12 +1789,12 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 0, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		logs.AddDebug(action, response, request)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 0, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1799,14 +1804,14 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		securityIpsChanged = !legacySecurityIpsStateIsLocalhost(d)
 	}
 	if securityIpsChanged {
-		ipList := expandStringList(d.Get("security_ips").(*schema.Set).List())
+		ipList := convert.ExpandStringList(d.Get("security_ips").(*schema.Set).List())
 		// On the first nonempty-to-empty transition the value is planned as
 		// computed, so resource data still reports the previous addresses here.
 		if securityIpsConfiguredEmpty {
 			ipList = nil
 		}
 
-		ipstr := strings.Join(ipList[:], COMMA_SEPARATED)
+		ipstr := strings.Join(ipList[:], helper.CommaSeparated)
 		// default disable connect from outside
 		if ipstr == "" {
 			ipstr = LOCAL_HOST_IP
@@ -1837,7 +1842,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			request["FreshWhiteListReadins"] = v
 		}
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
@@ -1851,12 +1856,12 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		})
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 1*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		logs.AddDebug(action, response, request)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 1*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	if !d.IsNewResource() && d.HasChange("resource_group_id") {
@@ -1864,17 +1869,17 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		request := map[string]interface{}{
 			"DBInstanceId":    d.Id(),
 			"ResourceGroupId": d.Get("resource_group_id"),
-			"ClientToken":     buildClientToken(action),
+			"ClientToken":     helper.BuildClientToken(action),
 			"SourceIp":        client.SourceIp,
 		}
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 0, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		logs.AddDebug(action, response, request)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 0, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	update := false
@@ -1925,7 +1930,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 					v["switch_force"].(bool),
 				})
 				if err != nil {
-					return WrapError(err)
+					return errs.WrapError(err)
 				}
 				request["ServerlessConfiguration"] = string(serverlessConfig)
 				if category, ok := d.GetOk("category"); ok {
@@ -1941,7 +1946,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 					v["min_capacity"].(float64),
 				})
 				if err != nil {
-					return WrapError(err)
+					return errs.WrapError(err)
 				}
 				request["ServerlessConfiguration"] = string(serverlessConfig)
 				if category, ok := d.GetOk("category"); ok {
@@ -1973,28 +1978,28 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	if update {
 		// wait instance status is running before modifying
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 		err := retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if IsExpectedErrors(err, []string{"InvalidOrderTask.NotSupport"}) || NeedRetry(err) {
+				if errs.IsExpectedErrors(err, []string{"InvalidOrderTask.NotSupport"}) || helper.NeedRetry(err) {
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			return nil
 		})
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
 		// wait instance status is running after modifying
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
 		if d.HasChange("optimized_writes") {
@@ -2005,7 +2010,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 				Refresh: func() (interface{}, string, error) {
 					object, err := rdsService.DescribeDBInstance(d.Id())
 					if err != nil {
-						return nil, "", WrapError(err)
+						return nil, "", errs.WrapError(err)
 					}
 					actual := ""
 					if v, ok := object["OptimizedWritesInfo"]; ok && v != nil {
@@ -2018,7 +2023,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 				MinTimeout: 3 * time.Second,
 			}
 			if _, err := stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 	}
@@ -2041,7 +2046,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		v := d.Get("vswitch_id").(string)
 		vsw, err := vpcService.DescribeVSwitch(v)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		netRequest["VPCId"] = vsw.VpcId
 		netRequest["VSwitchId"] = v
@@ -2049,11 +2054,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			netRequest["PrivateIpAddress"] = v
 		}
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", netAction, nil, netRequest, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2063,17 +2068,17 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		})
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), netAction, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), netAction, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(netAction, response, netRequest)
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		logs.AddDebug(netAction, response, netRequest)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
 		// wait instance status is running after modifying
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -2086,11 +2091,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			"ConfigValue":  configValue,
 		}
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2099,13 +2104,13 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 		return nil
 	}
@@ -2141,9 +2146,9 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	}
 
 	if d.HasChange("time_zone") || d.HasChange("collation") {
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
 		action := "ModifyCollationTimeZone"
@@ -2161,11 +2166,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2175,13 +2180,13 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		})
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
-		stateConf = BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		stateConf = helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -2202,11 +2207,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			request["TargetMinorVersion"] = v
 		}
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2216,16 +2221,16 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		})
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		logs.AddDebug(action, response, request)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 		// wait instance status is running after modifying
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -2238,7 +2243,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	// so the retry does not adopt orphans.
 	if d.HasChange("db_instance_ip_arrays") {
 		if err := modifyDBInstanceIpArrays(d, meta, ipArraysDeadline); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
@@ -2281,11 +2286,11 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 
 	instance, err := rdsService.DescribeDBInstance(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	dbInstanceIpArrayName := DefaultDBInstanceIpArrayName
@@ -2296,40 +2301,40 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	managedIpArrays := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
 	apiIpArrays, err := readDBInstanceIpArraysForState(&rdsService, d.Id(), managedIpArrays, d.Timeout(schema.TimeoutRead))
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if err := validateManagedDBInstanceIpArrayAttributes(apiIpArrays, managedIpArrays); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	tags, err := rdsService.describeTags(d)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("tags", rdsService.tagsToMap(tags))
 
 	monitoringPeriod, err := rdsService.DescribeDbInstanceMonitor(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	sqlCollectorPolicy, err := rdsService.DescribeSQLCollectorPolicy(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	sqlCollectorRetention, err := rdsService.DescribeSQLCollectorRetention(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	netInfoResponse, err := rdsService.DescribeDBInstanceNetInfo(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if "PostgreSQL" == instance["Engine"] {
 		DBInstanceEncryptionKey, err := rdsService.DescribeDBInstanceEncryptionKey(d.Id())
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		d.Set("encryption_key", "")
 		if DBInstanceEncryptionKey["EncryptionKey"] != "" {
@@ -2349,7 +2354,7 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 		}
 	}
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	var privateIpAddress string
@@ -2379,7 +2384,7 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	trackedIpArrays, record := filterDBInstanceIpArraysByManaged(ipArrays, managedIpArrays)
 	d.Set("db_instance_ip_arrays", trackedIpArrays)
 	if err := setDBInstanceIpArraysManaged(d, record); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("db_instance_ip_array_name", d.Get("db_instance_ip_array_name"))
 	d.Set("db_instance_ip_array_attribute", d.Get("db_instance_ip_array_attribute"))
@@ -2442,7 +2447,7 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 		d.Set("connection_string_prefix", strings.Split(fmt.Sprint(instance["ConnectionString"]), ".")[0])
 		connection, err := rdsService.DescribeDBConnection(d.Id() + ":" + strings.Split(fmt.Sprint(instance["ConnectionString"]), ".")[0])
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		if connection["BabelfishPort"] != nil {
 			d.Set("babelfish_port", connection["BabelfishPort"])
@@ -2471,22 +2476,22 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	}
 	configValue, err := strconv.Atoi(sqlCollectorRetention["ConfigValue"].(string))
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if sqlCollectorRetentionValueValid(configValue) {
 		d.Set("sql_collector_config_value", configValue)
 	}
 
 	if err = rdsService.RefreshParameters(d, "parameters"); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if instance["Engine"].(string) == string(PostgreSQL) && instance["DBInstanceStorageType"].(string) != "local_ssd" {
 		if err = rdsService.RefreshPgHbaConf(d, "pg_hba_conf"); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	if err = rdsService.SetTimeZone(d); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if v, ok := instance["TimeZone"]; ok && v != nil && v != "" {
 		d.Set("time_zone", v)
@@ -2502,21 +2507,21 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 			"SourceIp":     client.SourceIp,
 		}
 		var response map[string]interface{}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 		items := response["Items"].(map[string]interface{})["Item"].([]interface{})
 		if response != nil && len(items) > 0 {
@@ -2555,16 +2560,16 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 
 	groups, err := rdsService.DescribeSecurityGroupConfiguration(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("security_group_ids", groups)
 	if len(groups) > 0 {
-		d.Set("security_group_id", strings.Join(groups, COMMA_SEPARATED))
+		d.Set("security_group_id", strings.Join(groups, helper.CommaSeparated))
 	}
 
 	sslAction, err := rdsService.DescribeDBInstanceSSL(d.Id())
-	if err != nil && !IsExpectedErrors(err, []string{"InvaildEngineInRegion.ValueNotSupported", "InstanceEngineType.NotSupport", "OperationDenied.DBInstanceType"}) {
-		return WrapError(err)
+	if err != nil && !errs.IsExpectedErrors(err, []string{"InvaildEngineInRegion.ValueNotSupported", "InstanceEngineType.NotSupport", "OperationDenied.DBInstanceType"}) {
+		return errs.WrapError(err)
 	}
 	d.Set("ssl_status", sslAction["RequireUpdate"])
 	d.Set("ssl_action", convertRdsInstanceSslActionResponse(sslAction["SSLEnabled"], d.Get("ssl_action")))
@@ -2581,7 +2586,7 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	if v, ok := sslAction["ForceEncryption"]; ok && v != nil {
 		forceEncryptionEnabled, err := strconv.ParseBool(v.(string))
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		if forceEncryptionEnabled {
 			d.Set("force_encryption", 1)
@@ -2593,8 +2598,8 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	//When the instance schema is docker on ECS, TDE encryption is not supported, so the query is not executed.
 	if kindCode, ok := instance["kindCode"]; ok && kindCode != "3" {
 		tdeInfo, err := rdsService.DescribeRdsTDEInfo(d.Id())
-		if err != nil && !IsExpectedErrors(err, DBInstanceTDEErrors) {
-			return WrapError(err)
+		if err != nil && !errs.IsExpectedErrors(err, errs.DBInstanceTDEErrors) {
+			return errs.WrapError(err)
 		}
 		d.Set("tde_status", tdeInfo["TDEStatus"])
 		if databases, ok := tdeInfo["Databases"]; ok && databases != nil {
@@ -2616,20 +2621,20 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	}
 	res, err := rdsService.DescribeHASwitchConfig(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("ha_config", res["HAConfig"])
 	d.Set("manual_ha_time", res["ManualHATime"])
 
 	res, err = rdsService.DescribeHADiagnoseConfig(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("tcp_connection_type", res["TcpConnectionType"])
 
 	response, err := rdsService.DescribeParameters(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if paramGroupId, ok := parseDBInstanceParamGroupId(response); ok {
 		d.Set("db_param_group_id", paramGroupId)
@@ -2637,11 +2642,11 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 
 	WhitelistTemplate, err := rdsService.DescribeInstanceLinkedWhitelistTemplate(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if templateIds, ok := WhitelistTemplate["TemplateIds"].([]int); ok {
 		d.Set("template_id_list", templateIds)
@@ -2676,13 +2681,13 @@ func transformDBInstancePayTypeForDelete(d *schema.ResourceData, meta interface{
 	}
 	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	// Wait for instance status to recover to Running after the transform.
-	stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	// Verify PayType has converged to Postpaid before deletion.
 	if err := retry.Retry(5*time.Minute, func() *retry.RetryError {
@@ -2693,9 +2698,9 @@ func transformDBInstancePayTypeForDelete(d *schema.ResourceData, meta interface{
 		if PayType(instance["PayType"].(string)) == Postpaid {
 			return nil
 		}
-		return retry.RetryableError(Error("Waiting for RDS instance %s PayType to become Postpaid.", d.Id()))
+		return retry.RetryableError(errs.Error("Waiting for RDS instance %s PayType to become Postpaid.", d.Id()))
 	}); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	return nil
 }
@@ -2706,18 +2711,18 @@ func resourceAliCloudDBInstanceDelete(d *schema.ResourceData, meta interface{}) 
 
 	instance, err := rdsService.DescribeDBInstance(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if PayType(instance["PayType"].(string)) == Prepaid {
 		force := d.Get("force_delete").(bool)
 		if !force {
-			return WrapError(Error("'PrePaid' instance cannot be destroyed: please convert it to 'PostPaid' (set instance_charge_type = \"PostPaid\" and re-apply), or set 'force_delete' to true to convert it to 'PostPaid' before deletion. To remove it from the state only, run 'terraform state rm'."))
+			return errs.WrapError(errs.Error("'PrePaid' instance cannot be destroyed: please convert it to 'PostPaid' (set instance_charge_type = \"PostPaid\" and re-apply), or set 'force_delete' to true to convert it to 'PostPaid' before deletion. To remove it from the state only, run 'terraform state rm'."))
 		}
 		if err := transformDBInstancePayTypeForDelete(d, meta); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	action := "DeleteDBInstance"
@@ -2731,22 +2736,22 @@ func resourceAliCloudDBInstanceDelete(d *schema.ResourceData, meta interface{}) 
 	}
 	err = retry.Retry(10*time.Minute, func() *retry.RetryError {
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
-		if err != nil && !NotFoundError(err) {
-			if IsExpectedErrors(err, []string{"OperationDenied.DBInstanceStatus", "OperationDenied.ReadDBInstanceStatus", "IncorrectDBInstanceState", "EngineMigration.ActionDisabled", "InvalideStatus.Format"}) || NeedRetry(err) {
+		if err != nil && !errs.NotFoundError(err) {
+			if errs.IsExpectedErrors(err, []string{"OperationDenied.DBInstanceStatus", "OperationDenied.ReadDBInstanceStatus", "IncorrectDBInstanceState", "EngineMigration.ActionDisabled", "InvalideStatus.Format"}) || helper.NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	})
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	if err := waitForDBInstanceDeleted(&rdsService, d.Id(), d.Timeout(schema.TimeoutDelete)); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
 }
@@ -2756,10 +2761,10 @@ func buildDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[string]
 	vpcService := VpcService{client}
 	request := map[string]interface{}{
 		"RegionId":              client.RegionId,
-		"EngineVersion":         Trim(d.Get("engine_version").(string)),
-		"Engine":                Trim(d.Get("engine").(string)),
+		"EngineVersion":         helper.Trim(d.Get("engine_version").(string)),
+		"Engine":                helper.Trim(d.Get("engine").(string)),
 		"DBInstanceStorage":     d.Get("instance_storage"),
-		"DBInstanceClass":       Trim(d.Get("instance_type").(string)),
+		"DBInstanceClass":       helper.Trim(d.Get("instance_type").(string)),
 		"DBInstanceNetType":     Intranet,
 		"DBInstanceDescription": d.Get("instance_name"),
 		"SourceIp":              client.SourceIp,
@@ -2809,8 +2814,8 @@ func buildDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[string]
 		}
 	}
 
-	if zone, ok := d.GetOk("zone_id"); ok && Trim(zone.(string)) != "" {
-		request["ZoneId"] = Trim(zone.(string))
+	if zone, ok := d.GetOk("zone_id"); ok && helper.Trim(zone.(string)) != "" {
+		request["ZoneId"] = helper.Trim(zone.(string))
 	}
 
 	if v, ok := d.GetOk("vpc_id"); ok {
@@ -2825,12 +2830,12 @@ func buildDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[string]
 	if request["VSwitchId"] != nil {
 		request["InstanceNetworkType"] = strings.ToUpper(string(Vpc))
 		// check vswitchId in zone
-		v := strings.Split(request["VSwitchId"].(string), COMMA_SEPARATED)[0]
+		v := strings.Split(request["VSwitchId"].(string), helper.CommaSeparated)[0]
 		if request["ZoneId"] == nil || request["VPCId"] == nil {
 
 			vsw, err := vpcService.DescribeVSwitch(v)
 			if err != nil {
-				return nil, WrapError(err)
+				return nil, errs.WrapError(err)
 			}
 
 			if v, ok := request["VPCId"].(string); !ok || v == "" {
@@ -2850,7 +2855,7 @@ func buildDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[string]
 		}
 	}
 
-	request["PayType"] = Trim(d.Get("instance_charge_type").(string))
+	request["PayType"] = helper.Trim(d.Get("instance_charge_type").(string))
 
 	// if charge type is postpaid, the commodity code must set to bards
 	//args.CommodityCode = rds.Bards
@@ -2870,7 +2875,7 @@ func buildDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[string]
 
 	request["SecurityIPList"] = LOCAL_HOST_IP
 	if len(d.Get("security_ips").(*schema.Set).List()) > 0 {
-		request["SecurityIPList"] = strings.Join(expandStringList(d.Get("security_ips").(*schema.Set).List())[:], COMMA_SEPARATED)
+		request["SecurityIPList"] = strings.Join(convert.ExpandStringList(d.Get("security_ips").(*schema.Set).List())[:], helper.CommaSeparated)
 	}
 
 	if v, ok := d.GetOk("zone_id_slave_a"); ok {
@@ -2932,7 +2937,7 @@ func buildDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[string]
 					v["switch_force"].(bool),
 				})
 				if err != nil {
-					return nil, WrapError(err)
+					return nil, errs.WrapError(err)
 				}
 				request["ServerlessConfig"] = string(serverlessConfig)
 			} else if string(SQLServer) == request["Engine"] {
@@ -2944,7 +2949,7 @@ func buildDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[string]
 					v["min_capacity"].(float64),
 				})
 				if err != nil {
-					return nil, WrapError(err)
+					return nil, errs.WrapError(err)
 				}
 				request["ServerlessConfig"] = string(serverlessConfig)
 			}
@@ -2966,11 +2971,11 @@ func findKmsRoleArn(client *connectivity.AliyunClient, k string) (string, error)
 	var err error
 	request := make(map[string]interface{})
 	request["KeyId"] = k
-	wait := incrementalWait(3*time.Second, 3*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("Kms", "2016-01-20", action, nil, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -2978,13 +2983,13 @@ func findKmsRoleArn(client *connectivity.AliyunClient, k string) (string, error)
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
-		return "", WrapErrorf(err, DataDefaultErrorMsg, k, action, AlibabaCloudSdkGoERROR)
+		return "", errs.WrapErrorf(err, errs.DataDefaultErrorMsg, k, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	resp, err := jsonpath.Get("$.KeyMetadata.Creator", response)
 	if err != nil {
-		return "", WrapErrorf(err, FailedGetAttributeMsg, action, "$.VersionIds.VersionId", response)
+		return "", errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.VersionIds.VersionId", response)
 	}
 	return strings.Join([]string{"acs:ram::", fmt.Sprint(resp), ":role/aliyunrdsinstanceencryptiondefaultrole"}, ""), nil
 }
@@ -3076,23 +3081,23 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 
 	timeout, err := remainingUpdateTime()
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	apiIpArrays, err := readDBInstanceIpArraysConsistently(func(timeout time.Duration) ([]interface{}, error) {
 		return loadDBInstanceIpArraysWithinBudget(rdsService, d.Id(), timeout)
 	}, expectedDBInstanceIpArrays(newSet, managedBefore), timeout)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if dbInstanceIpArraysResponseIncomplete(apiIpArrays, managedBefore) {
-		return WrapErrorf(fmt.Errorf("describe did not return every previously managed group in a nonempty response; the response is incomplete and no group is claimed, deleted or written"), DefaultErrorMsg, d.Id(), "DescribeDBInstanceIPArrayList", AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(fmt.Errorf("describe did not return every previously managed group in a nonempty response; the response is incomplete and no group is claimed, deleted or written"), errs.DefaultErrorMsg, d.Id(), "DescribeDBInstanceIPArrayList", errs.AlibabaCloudSdkGoERROR)
 	}
 
 	// Re-check ownership before the first write. The plan may not have known the
 	// instance id, the legacy group name or the group names, and the cloud may
 	// have changed since then.
 	if err := checkDBInstanceIpArraysOwnership(newSet, managedBefore, apiIpArrays, legacyGroupName); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	names := sortedDBInstanceIpArrayNames(newGroups)
@@ -3138,12 +3143,12 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 			continue
 		}
 		if attribute, _ := existing["DBInstanceIPArrayAttribute"].(string); attribute != "" {
-			return WrapError(fmt.Errorf("managed whitelist group %q now has nonempty attribute %q; refusing to modify or delete a protected group", name, attribute))
+			return errs.WrapError(fmt.Errorf("managed whitelist group %q now has nonempty attribute %q; refusing to modify or delete a protected group", name, attribute))
 		}
 		currentIps, _ := existing["SecurityIPList"].(string)
 		timeout, err := remainingUpdateTime()
 		if err != nil {
-			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(err))
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, errs.WrapError(err))
 		}
 		confirmedAbsent, deleteErr := rdsService.DeleteDBSecurityIpsGroup(d.Id(), name, currentIps, timeout)
 		if confirmedAbsent {
@@ -3151,23 +3156,23 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 			delete(confirmed, name)
 		}
 		if deleteErr != nil {
-			cause := WrapErrorf(deleteErr, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR)
+			cause := errs.WrapErrorf(deleteErr, errs.DefaultErrorMsg, d.Id(), "ModifySecurityIps", errs.AlibabaCloudSdkGoERROR)
 			if !confirmedAbsent {
 				left, budgetErr := remainingUpdateTime()
 				if budgetErr != nil {
-					return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(fmt.Errorf("%v; the removal outcome for group %q is unknown and must be checked outside Terraform: %v", cause, name, budgetErr)))
+					return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, errs.WrapError(fmt.Errorf("%v; the removal outcome for group %q is unknown and must be checked outside Terraform: %v", cause, name, budgetErr)))
 				}
 				currentArrays, readErr := rdsService.DescribeDBSecurityIpsWithTimeout(d.Id(), left)
 				if readErr != nil {
-					return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(fmt.Errorf("%v; reading group %q after the removal error also failed: %v; check the group outside Terraform", cause, name, readErr)))
+					return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, errs.WrapError(fmt.Errorf("%v; reading group %q after the removal error also failed: %v; check the group outside Terraform", cause, name, readErr)))
 				}
 				existing, found := findDBInstanceIpArray(currentArrays, name)
 				if !found {
-					return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(fmt.Errorf("%v; the group list response after the removal error does not contain previously managed group %q, so the removal outcome is unknown; check the group outside Terraform", cause, name)))
+					return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, errs.WrapError(fmt.Errorf("%v; the group list response after the removal error does not contain previously managed group %q, so the removal outcome is unknown; check the group outside Terraform", cause, name)))
 				}
 				if attribute, _ := existing["DBInstanceIPArrayAttribute"].(string); attribute != "" {
 					delete(confirmed, name)
-					return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(fmt.Errorf("%v; group %q acquired nonempty attribute %q during removal; refusing to restore or delete a protected group", cause, name, attribute)))
+					return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, errs.WrapError(fmt.Errorf("%v; group %q acquired nonempty attribute %q during removal; refusing to restore or delete a protected group", cause, name, attribute)))
 				}
 				observedIps, _ := existing["SecurityIPList"].(string)
 				confirmed[name] = observedIps
@@ -3183,14 +3188,14 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 	// Every such error is reconciled against a real read-back, and the record
 	// advances only for groups whose desired content is observed.
 	for _, name := range names {
-		ips := strings.Join(expandStringList(newGroups[name]["security_ips"].(*schema.Set).List()), COMMA_SEPARATED)
+		ips := strings.Join(convert.ExpandStringList(newGroups[name]["security_ips"].(*schema.Set).List()), helper.CommaSeparated)
 		before, existedBefore := beforeIps[name]
 		timeout, err := remainingUpdateTime()
 		if err != nil {
-			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(err))
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, errs.WrapError(err))
 		}
 		if err := rdsService.ModifyDBSecurityIpsGroup(d.Id(), name, ips, timeout); err != nil {
-			cause := WrapErrorf(err, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR)
+			cause := errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "ModifySecurityIps", errs.AlibabaCloudSdkGoERROR)
 			confirmedIps, written, resolveErr := resolveDBInstanceIpArrayWrite(rdsService, d.Id(), name, ips, before, existedBefore, updateDeadline, cause)
 			if written {
 				confirmed[name] = confirmedIps
@@ -3212,7 +3217,7 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 	}
 
 	if err := setDBInstanceIpArraysManaged(d, confirmed); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	return nil
 }
@@ -3294,7 +3299,7 @@ func rollbackNewDBInstanceIpArrays(d *schema.ResourceData, rdsService ipArrayWri
 		}
 	}
 	if len(residual) > 0 {
-		return WrapError(fmt.Errorf("%v; the previous whitelist state could not be restored for groups %s; check them outside Terraform", cause, strings.Join(residual, ", ")))
+		return errs.WrapError(fmt.Errorf("%v; the previous whitelist state could not be restored for groups %s; check them outside Terraform", cause, strings.Join(residual, ", ")))
 	}
 	return cause
 }
@@ -3323,23 +3328,23 @@ type ipArrayWriteService interface {
 func resolveDBInstanceIpArrayWrite(rdsService ipArrayWriteService, instanceId, name, wantIps, beforeIps string, existedBefore bool, deadline time.Time, cause error) (string, bool, error) {
 	left := time.Until(deadline)
 	if left <= 0 {
-		return "", false, WrapError(fmt.Errorf("%v; the update budget is exhausted, so the result of writing group %q is unknown and the group must be checked outside Terraform", cause, name))
+		return "", false, errs.WrapError(fmt.Errorf("%v; the update budget is exhausted, so the result of writing group %q is unknown and the group must be checked outside Terraform", cause, name))
 	}
 	ipArrays, err := readDBInstanceIpArraysConsistently(func(timeout time.Duration) ([]interface{}, error) {
 		return rdsService.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
 	}, map[string]string{name: ""}, left)
 	if err != nil {
-		return "", false, WrapError(fmt.Errorf("%v; reading group %q back to decide whether the write was applied also failed: %v; must be checked outside Terraform before the next apply", cause, name, err))
+		return "", false, errs.WrapError(fmt.Errorf("%v; reading group %q back to decide whether the write was applied also failed: %v; must be checked outside Terraform before the next apply", cause, name, err))
 	}
 	existing, found := findDBInstanceIpArray(ipArrays, name)
 	if !found && existedBefore {
-		return "", false, WrapError(fmt.Errorf("%v; the nonempty group list response does not contain previously managed group %q, so the write result is unknown and the group must be checked outside Terraform", cause, name))
+		return "", false, errs.WrapError(fmt.Errorf("%v; the nonempty group list response does not contain previously managed group %q, so the write result is unknown and the group must be checked outside Terraform", cause, name))
 	}
 	currentIps := ""
 	if found {
 		currentIps, _ = existing["SecurityIPList"].(string)
 		if dbInstanceIpArrayIPSetsEqual(dbInstanceIpArrayIPSet(currentIps), dbInstanceIpArrayIPSet(wantIps)) {
-			return strings.Join(sortedDBInstanceIpArrayIPList(dbInstanceIpArrayIPSet(wantIps)), COMMA_SEPARATED), true, cause
+			return strings.Join(sortedDBInstanceIpArrayIPList(dbInstanceIpArrayIPSet(wantIps)), helper.CommaSeparated), true, cause
 		}
 		if existedBefore && dbInstanceIpArrayIPSetsEqual(dbInstanceIpArrayIPSet(currentIps), dbInstanceIpArrayIPSet(beforeIps)) {
 			return "", false, cause
@@ -3394,37 +3399,37 @@ func readUnprotectedDBInstanceIpArrayForCompensation(reader securityIpsGroupRead
 func compensateDBInstanceIpArrayWrite(instanceId string, rdsService ipArrayWriteCompensator, name, beforeIps string, existedBefore bool, writtenIps string, deadline time.Time, cause error) error {
 	left := time.Until(deadline)
 	if left <= 0 {
-		return WrapError(fmt.Errorf("%v; the update budget is exhausted, so group %q may remain and must be checked outside Terraform", cause, name))
+		return errs.WrapError(fmt.Errorf("%v; the update budget is exhausted, so group %q may remain and must be checked outside Terraform", cause, name))
 	}
 	if existedBefore && beforeIps == "" {
 		return cause
 	}
 	current, checkErr := readUnprotectedDBInstanceIpArrayForCompensation(rdsService, instanceId, name, deadline, false)
 	if checkErr != nil {
-		return WrapError(fmt.Errorf("%v; %v; check the group outside Terraform", cause, checkErr))
+		return errs.WrapError(fmt.Errorf("%v; %v; check the group outside Terraform", cause, checkErr))
 	}
 	if existedBefore {
 		left = time.Until(deadline)
 		if left <= 0 {
-			return WrapError(fmt.Errorf("%v; the update budget is exhausted, so group %q may remain and must be checked outside Terraform", cause, name))
+			return errs.WrapError(fmt.Errorf("%v; the update budget is exhausted, so group %q may remain and must be checked outside Terraform", cause, name))
 		}
 		modifyErr := rdsService.ModifyDBSecurityIpsGroup(instanceId, name, beforeIps, left)
 		_, confirmErr := confirmDBInstanceIpArrayWritten(rdsService, instanceId, name, beforeIps, deadline)
 		if confirmErr != nil {
-			return WrapError(fmt.Errorf("%v; restoring the previous content of group %q returned write error %v and read-back error %v; check the group outside Terraform", cause, name, modifyErr, confirmErr))
+			return errs.WrapError(fmt.Errorf("%v; restoring the previous content of group %q returned write error %v and read-back error %v; check the group outside Terraform", cause, name, modifyErr, confirmErr))
 		}
 		return cause
 	}
 	left = time.Until(deadline)
 	if left <= 0 {
-		return WrapError(fmt.Errorf("%v; the update budget is exhausted, so group %q may remain and must be checked outside Terraform", cause, name))
+		return errs.WrapError(fmt.Errorf("%v; the update budget is exhausted, so group %q may remain and must be checked outside Terraform", cause, name))
 	}
 	currentIps, _ := current["SecurityIPList"].(string)
 	confirmedAbsent, deleteErr := rdsService.DeleteDBSecurityIpsGroup(instanceId, name, currentIps, left)
 	if confirmedAbsent {
 		return cause
 	}
-	return WrapError(fmt.Errorf("%v; removing group %q whose write could not be read back did not confirm absence (write/read-back error: %v); check the group outside Terraform", cause, name, deleteErr))
+	return errs.WrapError(fmt.Errorf("%v; removing group %q whose write could not be read back did not confirm absence (write/read-back error: %v); check the group outside Terraform", cause, name, deleteErr))
 }
 
 const dbInstanceIpArraysManagedKeyPrefix = "v1:"
@@ -3613,34 +3618,34 @@ func precheckDBInstanceIpArraysOwnershipWithReader(reader dbInstanceIpArraysAppl
 	}
 	left, ok := remainingLifecycleBudget(deadline)
 	if !ok {
-		return WrapError(fmt.Errorf("update timeout budget is exhausted before the db_instance_ip_arrays ownership precheck, so no read or write was issued"))
+		return errs.WrapError(fmt.Errorf("update timeout budget is exhausted before the db_instance_ip_arrays ownership precheck, so no read or write was issued"))
 	}
 	apiIpArrays, err := readDBInstanceIpArraysConsistently(func(timeout time.Duration) ([]interface{}, error) {
 		return reader.DescribeDBSecurityIpsWithTimeout(d.Id(), timeout)
 	}, expectedDBInstanceIpArrays(groups, managed), left)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if dbInstanceIpArraysResponseIncomplete(apiIpArrays, managed) {
-		return WrapError(fmt.Errorf("the ownership precheck read is incomplete: it did not return every previously managed group in a nonempty response; the update is refused before any write"))
+		return errs.WrapError(fmt.Errorf("the ownership precheck read is incomplete: it did not return every previously managed group in a nonempty response; the update is refused before any write"))
 	}
 	if err := checkDBInstanceIpArraysOwnership(groups, managed, apiIpArrays, legacyGroupName); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	left, ok = remainingLifecycleBudget(deadline)
 	if !ok {
-		return WrapError(fmt.Errorf("update timeout budget is exhausted before the linked whitelist template precheck, so no write was issued"))
+		return errs.WrapError(fmt.Errorf("update timeout budget is exhausted before the linked whitelist template precheck, so no write was issued"))
 	}
 	linked, err := reader.DescribeInstanceLinkedWhitelistTemplateWithTimeout(d.Id(), left)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	templates, ok := linked["Templates"].([]interface{})
 	if !ok {
-		return WrapError(fmt.Errorf("linked whitelist template response has an invalid Templates value; refusing direct group writes"))
+		return errs.WrapError(fmt.Errorf("linked whitelist template response has an invalid Templates value; refusing direct group writes"))
 	}
 	if len(templates) > 0 {
-		return WrapError(fmt.Errorf("db_instance_ip_arrays cannot be changed while an external whitelist template is linked to the instance; detach the template before managing direct groups"))
+		return errs.WrapError(fmt.Errorf("db_instance_ip_arrays cannot be changed while an external whitelist template is linked to the instance; detach the template before managing direct groups"))
 	}
 	return nil
 }
@@ -3651,7 +3656,7 @@ func precheckDBInstanceIpArraysOwnershipWithReader(reader dbInstanceIpArraysAppl
 // continuing in the background after the caller returned.
 func describeDBSecurityIpsWithinContext(ctx context.Context, reader securityIpsGroupContextReader, instanceId string, timeout time.Duration) ([]interface{}, error) {
 	if err := ctx.Err(); err != nil {
-		return nil, WrapError(fmt.Errorf("the plan was cancelled before reading whitelist groups: %v", err))
+		return nil, errs.WrapError(fmt.Errorf("the plan was cancelled before reading whitelist groups: %v", err))
 	}
 	type readResult struct {
 		ipArrays []interface{}
@@ -3664,7 +3669,7 @@ func describeDBSecurityIpsWithinContext(ctx context.Context, reader securityIpsG
 	}()
 	select {
 	case <-ctx.Done():
-		return nil, WrapError(fmt.Errorf("the plan was cancelled while reading whitelist groups: %v", ctx.Err()))
+		return nil, errs.WrapError(fmt.Errorf("the plan was cancelled while reading whitelist groups: %v", ctx.Err()))
 	case result := <-done:
 		return result.ipArrays, result.err
 	}
@@ -3694,24 +3699,24 @@ func validateDBInstanceIpArraysOwnership(ctx context.Context, d *schema.Resource
 		return describeDBSecurityIpsWithinContext(ctx, &rdsService, d.Id(), timeout)
 	}, expectedDBInstanceIpArrays(groups, managed), 5*time.Minute)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if dbInstanceIpArraysResponseIncomplete(apiIpArrays, managed) {
-		return WrapError(fmt.Errorf("the plan-time ownership read did not return every previously managed group in a nonempty response; the plan is refused"))
+		return errs.WrapError(fmt.Errorf("the plan-time ownership read did not return every previously managed group in a nonempty response; the plan is refused"))
 	}
 	if err := checkDBInstanceIpArraysOwnership(groups, managed, apiIpArrays, legacyGroupName); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	linked, err := rdsService.DescribeInstanceLinkedWhitelistTemplateWithContext(ctx, d.Id(), 5*time.Minute)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	templates, ok := linked["Templates"].([]interface{})
 	if !ok {
-		return WrapError(fmt.Errorf("linked whitelist template response has an invalid Templates value; refusing direct group changes"))
+		return errs.WrapError(fmt.Errorf("linked whitelist template response has an invalid Templates value; refusing direct group changes"))
 	}
 	if len(templates) > 0 {
-		return WrapError(fmt.Errorf("db_instance_ip_arrays cannot be changed while an external whitelist template is linked to the instance; detach the template before managing direct groups"))
+		return errs.WrapError(fmt.Errorf("db_instance_ip_arrays cannot be changed while an external whitelist template is linked to the instance; detach the template before managing direct groups"))
 	}
 	return nil
 }
@@ -3728,16 +3733,16 @@ func confirmDBInstanceIpArrayWritten(reader securityIpsGroupReader, instanceId, 
 	for {
 		left := time.Until(deadline)
 		if left <= 0 {
-			return "", WrapErrorf(fmt.Errorf("whitelist group %q was written but could not be read back before the update budget was exhausted", name), DefaultErrorMsg, instanceId, "DescribeDBInstanceIPArrayList", AlibabaCloudSdkGoERROR)
+			return "", errs.WrapErrorf(fmt.Errorf("whitelist group %q was written but could not be read back before the update budget was exhausted", name), errs.DefaultErrorMsg, instanceId, "DescribeDBInstanceIPArrayList", errs.AlibabaCloudSdkGoERROR)
 		}
 		ipArrays, err := reader.DescribeDBSecurityIpsWithTimeout(instanceId, left)
 		if err != nil {
-			return "", WrapError(err)
+			return "", errs.WrapError(err)
 		}
 		if existing, ok := findDBInstanceIpArray(ipArrays, name); ok {
 			got, _ := existing["SecurityIPList"].(string)
 			if dbInstanceIpArrayIPSetsEqual(dbInstanceIpArrayIPSet(got), want) {
-				return strings.Join(sortedDBInstanceIpArrayIPList(want), COMMA_SEPARATED), nil
+				return strings.Join(sortedDBInstanceIpArrayIPList(want), helper.CommaSeparated), nil
 			}
 		}
 		pause := dbSecurityIpsConfirmPollInterval
@@ -3750,7 +3755,7 @@ func confirmDBInstanceIpArrayWritten(reader securityIpsGroupReader, instanceId, 
 
 func dbInstanceIpArrayIPSet(raw string) map[string]bool {
 	set := make(map[string]bool)
-	for _, ip := range strings.Split(raw, COMMA_SEPARATED) {
+	for _, ip := range strings.Split(raw, helper.CommaSeparated) {
 		if ip = strings.TrimSpace(ip); ip != "" {
 			set[ip] = true
 		}
@@ -3912,7 +3917,7 @@ func validateDBInstanceIpArrays(d *schema.ResourceDiff) error {
 			return fmt.Errorf("db_instance_ip_arrays contains duplicate group %q: group names are compared case-insensitively and %q names the same group", name, first)
 		}
 		seen = append(seen, name)
-		if len(expandStringList(group["security_ips"].(*schema.Set).List())) == 0 {
+		if len(convert.ExpandStringList(group["security_ips"].(*schema.Set).List())) == 0 {
 			return fmt.Errorf("db_instance_ip_arrays group %q requires at least one security_ips entry", name)
 		}
 	}
@@ -3995,7 +4000,7 @@ func validateDBInstanceIpArraySecurityIpsEntry(i interface{}, k string) (warning
 	if len(errors) > 0 {
 		return warnings, errors
 	}
-	if strings.Contains(i.(string), COMMA_SEPARATED) {
+	if strings.Contains(i.(string), helper.CommaSeparated) {
 		errors = append(errors, fmt.Errorf("%s must contain one IP address or CIDR block per element; use separate security_ips elements instead of a comma-separated list", k))
 	}
 	return warnings, errors
@@ -4043,7 +4048,7 @@ func flattenDBInstanceIpArrays(ipArrays []interface{}, excludeName string) []map
 		}
 		ipList := make([]string, 0)
 		if v, ok := ipArray["SecurityIPList"].(string); ok && v != "" {
-			ipList = strings.Split(v, COMMA_SEPARATED)
+			ipList = strings.Split(v, helper.CommaSeparated)
 		}
 		result = append(result, map[string]interface{}{
 			"name":         name,
@@ -4070,7 +4075,7 @@ func filterDBInstanceIpArraysByManaged(ipArrays []map[string]interface{}, manage
 		}
 		tracked = append(tracked, group)
 		ips, _ := group["security_ips"].([]string)
-		record[name] = strings.Join(ips, COMMA_SEPARATED)
+		record[name] = strings.Join(ips, helper.CommaSeparated)
 	}
 	return tracked, record
 }
@@ -4108,27 +4113,27 @@ func readDBInstanceIpArraysConsistently(read dbInstanceIpArraysReadFunc, managed
 	deadline := time.Now().Add(timeout)
 	first, err := read(timeout)
 	if err != nil {
-		return nil, WrapError(err)
+		return nil, errs.WrapError(err)
 	}
 	if !dbInstanceIpArraysResponseIncomplete(first, managed) {
 		return first, nil
 	}
 	left := time.Until(deadline)
 	if left <= 0 {
-		return nil, WrapError(fmt.Errorf("whitelist response is incomplete and no read budget remains"))
+		return nil, errs.WrapError(fmt.Errorf("whitelist response is incomplete and no read budget remains"))
 	}
 	second, err := read(left)
 	if err != nil {
-		return nil, WrapError(fmt.Errorf("confirming an incomplete whitelist response failed: %v", err))
+		return nil, errs.WrapError(fmt.Errorf("confirming an incomplete whitelist response failed: %v", err))
 	}
 	if !dbInstanceIpArraysResponseIncomplete(second, managed) {
 		return second, nil
 	}
 	if dbInstanceIpArraysResponseIncomplete(second, nil) {
-		return nil, WrapError(fmt.Errorf("whitelist response is empty or incomplete"))
+		return nil, errs.WrapError(fmt.Errorf("whitelist response is empty or incomplete"))
 	}
 	if !dbInstanceIpArraysResponsesEqual(first, second) {
-		return nil, WrapError(fmt.Errorf("two whitelist responses disagree about expected groups"))
+		return nil, errs.WrapError(fmt.Errorf("two whitelist responses disagree about expected groups"))
 	}
 	return second, nil
 }
@@ -4138,7 +4143,7 @@ func readDBInstanceIpArraysForState(reader securityIpsGroupReader, instanceId st
 		return reader.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
 	}, managed, timeout)
 	if err != nil {
-		return nil, WrapError(fmt.Errorf("%v; preserving the previous state", err))
+		return nil, errs.WrapError(fmt.Errorf("%v; preserving the previous state", err))
 	}
 	return ipArrays, nil
 }
@@ -4154,7 +4159,7 @@ func dbInstanceIpArraysResponsesEqual(first, second []interface{}) bool {
 			name, _ := group["DBInstanceIPArrayName"].(string)
 			ips, _ := group["SecurityIPList"].(string)
 			attribute, _ := group["DBInstanceIPArrayAttribute"].(string)
-			groups = append(groups, fmt.Sprintf("%q:%q:%q", name, attribute, strings.Join(sortedDBInstanceIpArrayIPList(dbInstanceIpArrayIPSet(ips)), COMMA_SEPARATED)))
+			groups = append(groups, fmt.Sprintf("%q:%q:%q", name, attribute, strings.Join(sortedDBInstanceIpArrayIPList(dbInstanceIpArrayIPSet(ips)), helper.CommaSeparated)))
 		}
 		sort.Strings(groups)
 		return groups

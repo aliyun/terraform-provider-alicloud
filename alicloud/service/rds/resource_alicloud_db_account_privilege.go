@@ -7,6 +7,9 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -62,7 +65,7 @@ func resourceAlicloudDBAccountPrivilegeCreate(d *schema.ResourceData, meta inter
 	dbList := d.Get("db_names").(*schema.Set).List()
 	// wait instance running before granting
 	if err := rdsService.WaitForDBInstance(instanceId, Running, DefaultLongTimeout); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.SetId(fmt.Sprintf("%s%s%s%s%s", instanceId, COLON_SEPARATED, account, COLON_SEPARATED, privilege))
 
@@ -70,14 +73,14 @@ func resourceAlicloudDBAccountPrivilegeCreate(d *schema.ResourceData, meta inter
 		for _, db := range dbList {
 			if err := retry.Retry(10*time.Minute, func() *retry.RetryError {
 				if err := rdsService.GrantAccountPrivilege(d.Id(), db.(string)); err != nil {
-					if IsExpectedErrors(err, OperationDeniedDBStatus) || NeedRetry(err) {
+					if errs.IsExpectedErrors(err, errs.OperationDeniedDBStatus) || helper.NeedRetry(err) {
 						return retry.RetryableError(err)
 					}
 					return retry.NonRetryableError(err)
 				}
 				return nil
 			}); err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 	}
@@ -88,9 +91,9 @@ func resourceAlicloudDBAccountPrivilegeCreate(d *schema.ResourceData, meta inter
 func resourceAlicloudDBAccountPrivilegeRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	rsdService := RdsService{client}
-	parts, err := ParseResourceId(d.Id(), 3)
+	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if !d.IsNewResource() && len(d.Get("db_names").(*schema.Set).List()) < 0 {
 		log.Println("[WARN] Resource alicloud_db_account_privilege has no any databaces in this state.")
@@ -98,11 +101,11 @@ func resourceAlicloudDBAccountPrivilegeRead(d *schema.ResourceData, meta interfa
 	}
 	object, err := rsdService.DescribeDBAccountPrivilege(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("instance_id", object["DBInstanceId"])
@@ -136,18 +139,18 @@ func resourceAlicloudDBAccountPrivilegeRead(d *schema.ResourceData, meta interfa
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if IsExpectedErrors(err, []string{"OperationDenied.DBInstanceStatus", "OperationDenied.ReadDBInstanceStatus"}) {
+				if errs.IsExpectedErrors(err, []string{"OperationDenied.DBInstanceStatus", "OperationDenied.ReadDBInstanceStatus"}) {
 					return retry.NonRetryableError(rsdService.confirmRdsChildError(parts[0], err))
 				}
 				if rdsErrorHasCode(err, "InvalidDBInstanceId.NotFound") {
-					return retry.NonRetryableError(WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR))
+					return retry.NonRetryableError(errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR))
 				}
-				if IsExpectedErrors(err, []string{"InternalError"}) {
-					return retry.RetryableError(WrapErrorf(err, DefaultErrorMsg, object["DBInstanceId"], action, AlibabaCloudSdkGoERROR))
+				if errs.IsExpectedErrors(err, []string{"InternalError"}) {
+					return retry.RetryableError(errs.WrapErrorf(err, errs.DefaultErrorMsg, object["DBInstanceId"], action, errs.AlibabaCloudSdkGoERROR))
 				}
-				return retry.NonRetryableError(WrapErrorf(err, DefaultErrorMsg, object["DBInstanceId"], action, AlibabaCloudSdkGoERROR))
+				return retry.NonRetryableError(errs.WrapErrorf(err, errs.DefaultErrorMsg, object["DBInstanceId"], action, errs.AlibabaCloudSdkGoERROR))
 			}
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			dataBases := response["Databases"].(map[string]interface{})["Database"].([]interface{})
 			for _, db := range dataBases {
 				db := db.(map[string]interface{})
@@ -162,11 +165,11 @@ func resourceAlicloudDBAccountPrivilegeRead(d *schema.ResourceData, meta interfa
 			return nil
 		})
 		if err != nil {
-			if !d.IsNewResource() && NotFoundError(err) {
+			if !d.IsNewResource() && errs.NotFoundError(err) {
 				d.SetId("")
 				return nil
 			}
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
@@ -191,15 +194,15 @@ func resourceAlicloudDBAccountPrivilegeUpdate(d *schema.ResourceData, meta inter
 
 		if len(remove) > 0 {
 			if strings.HasPrefix(d.Id(), "pgm-") {
-				return WrapError(fmt.Errorf("At present, the PostgreSql database does not support revoking the current privilege."))
+				return errs.WrapError(fmt.Errorf("At present, the PostgreSql database does not support revoking the current privilege."))
 			}
 			// wait instance running before revoking
 			if err := rdsService.WaitForDBInstance(parts[0], Running, DefaultTimeoutMedium); err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 			for _, db := range remove {
 				if err := rdsService.RevokeAccountPrivilege(d.Id(), db.(string)); err != nil {
-					return WrapError(err)
+					return errs.WrapError(err)
 				}
 			}
 		}
@@ -207,11 +210,11 @@ func resourceAlicloudDBAccountPrivilegeUpdate(d *schema.ResourceData, meta inter
 		if len(add) > 0 {
 			// wait instance running before granting
 			if err := rdsService.WaitForDBInstance(parts[0], Running, DefaultTimeoutMedium); err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 			for _, db := range add {
 				if err := rdsService.GrantAccountPrivilege(d.Id(), db.(string)); err != nil {
-					return WrapError(err)
+					return errs.WrapError(err)
 				}
 			}
 		}
@@ -224,22 +227,22 @@ func resourceAlicloudDBAccountPrivilegeUpdate(d *schema.ResourceData, meta inter
 func resourceAlicloudDBAccountPrivilegeDelete(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	rdsService := RdsService{client}
-	parts, err := ParseResourceId(d.Id(), 3)
+	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if _, e := rdsService.describeRdsParentInstance(parts[0], 5*time.Minute); e != nil {
-		if NotFoundError(e) {
+		if errs.NotFoundError(e) {
 			return nil
 		}
-		return WrapError(e)
+		return errs.WrapError(e)
 	}
 	object, err := rdsService.DescribeDBAccountPrivilege(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if strings.HasPrefix(d.Id(), "pgm-") {
 		return nil
@@ -254,7 +257,7 @@ func resourceAlicloudDBAccountPrivilegeDelete(d *schema.ResourceData, meta inter
 				for _, name := range d.Get("db_names").(*schema.Set).List() {
 					if dbName == name.(string) {
 						if err := rdsService.RevokeAccountPrivilege(d.Id(), dbName); err != nil {
-							return WrapError(err)
+							return errs.WrapError(err)
 						}
 						dbNames = append(dbNames, dbName)
 						break
@@ -266,7 +269,7 @@ func resourceAlicloudDBAccountPrivilegeDelete(d *schema.ResourceData, meta inter
 
 	for _, dbName := range dbNames {
 		if err := rdsService.WaitForAccountPrivilege(d.Id(), dbName, Deleted, DefaultTimeoutMedium); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	return nil

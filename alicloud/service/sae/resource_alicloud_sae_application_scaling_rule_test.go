@@ -590,7 +590,6 @@ var AlicloudSAEApplicationScalingRuleMap0 = map[string]string{
 	"app_id": acctest.CHECKSET,
 }
 
-// lintignore: R001
 func TestUnitAlicloudSAEApplicationScalingRule(t *testing.T) {
 	resourceSchema := sae.ResourceAlicloudSaeApplicationScalingRule()
 	d, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

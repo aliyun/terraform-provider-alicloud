@@ -26,13 +26,35 @@ Basic Usage
 
 ```terraform
 variable "name" {
-  default = "terraform-example"
+  default = "terraform-example-cms-notify-policy"
+}
+
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
 }
 
 provider "alicloud" {
   region = "cn-hangzhou"
 }
 
+resource "alicloud_log_project" "default" {
+  project_name = var.name
+}
+
+resource "alicloud_cms_workspace" "default" {
+  workspace_name = var.name
+  sls_project    = alicloud_log_project.default.project_name
+}
+
+resource "alicloud_cms_alert_webhook" "default" {
+  name      = "${var.name}-receiver"
+  url       = "https://example.invalid/cms-events"
+  workspace = alicloud_cms_workspace.default.workspace_name
+}
 
 resource "alicloud_cms_event_notify_policy" "default" {
   description = "Event notification policy managed by Terraform"
@@ -59,10 +81,10 @@ resource "alicloud_cms_event_notify_policy" "default" {
         end_time_in_minute   = "1439"
         day_in_week          = ["1", "2", "3", "4", "5"]
       }
+
       channels {
-        receivers            = ["tf-example-group"]
-        channel_type         = "DING"
-        enabled_sub_channels = []
+        channel_type = "WEBHOOK"
+        receivers    = [alicloud_cms_alert_webhook.default.id]
       }
     }
   }
@@ -77,8 +99,107 @@ resource "alicloud_cms_event_notify_policy" "default" {
       }
     }
   }
-  workspace = "default-workspace-cn-hangzhou"
-  name      = "tf-list-enp-0716a"
+  workspace = alicloud_cms_workspace.default.id
+  name      = var.name
+}
+
+output "response_plan_id" {
+  value = alicloud_cms_event_notify_policy.default.response_plan_id
+}
+```
+
+A notification policy needs at least one route channel with a non-empty
+`receivers` list, so the example creates a Cms 2.0 webhook with
+`alicloud_cms_alert_webhook` and references its ID directly. The CMS 1.0
+`alicloud_cms_alarm_contact` and `alicloud_cms_alarm_contact_group` resources
+manage CMS 1.0 contact objects and do not provide the CMS 2.0 receiver IDs used
+here. See [`notify_strategy-routes-channels`](#notify_strategy-routes-channels)
+for the other receiver types and for optional workspace filtering.
+
+### Subscription Referencing the Response Plan
+
+The response plan is a sub-entity of the notification policy. The policy exports the plan id as the computed `response_plan_id` attribute, and the subscription references that attribute directly through `pushing_setting.response_plan_id`, so Terraform creates the policy before the subscription and destroys the subscription before the policy. Both resources must belong to the same workspace; the example creates them from the same `alicloud_cms_workspace.default`.
+
+```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
+variable "name" {
+  default = "terraform-example-cms-policy-response-plan"
+}
+
+resource "alicloud_log_project" "default" {
+  project_name = var.name
+}
+
+resource "alicloud_cms_workspace" "default" {
+  workspace_name = var.name
+  sls_project    = alicloud_log_project.default.project_name
+}
+
+resource "alicloud_cms_alert_webhook" "default" {
+  name      = "${var.name}-receiver"
+  url       = "https://example.invalid/cms-events"
+  workspace = alicloud_cms_workspace.default.workspace_name
+}
+
+resource "alicloud_cms_event_notify_policy" "default" {
+  workspace   = alicloud_cms_workspace.default.workspace_name
+  name        = var.name
+  description = "Response plan managed by Terraform"
+
+  response_plan {
+    repeat_notify_setting {
+      end_incident_state = "resolved"
+      repeat_interval    = "30"
+    }
+    auto_recover_seconds = "600"
+  }
+
+  notify_strategy {
+    description                  = "Notify strategy for the response plan"
+    ignore_restored_notification = false
+
+    grouping_setting {
+      grouping_keys = ["severity"]
+      period_min    = "5"
+      times         = "1"
+      silence_sec   = "300"
+    }
+
+    routes {
+      effect_time_range {
+        time_zone            = "Asia/Shanghai"
+        start_time_in_minute = "0"
+        end_time_in_minute   = "1439"
+        day_in_week          = ["1", "2", "3", "4", "5"]
+      }
+
+      channels {
+        channel_type = "WEBHOOK"
+        receivers    = [alicloud_cms_alert_webhook.default.id]
+      }
+    }
+  }
+}
+
+resource "alicloud_cms_subscription" "default" {
+  subscription_name = var.name
+  workspace         = alicloud_cms_workspace.default.workspace_name
+  description       = "Event subscription that references the response plan"
+
+  pushing_setting {
+    response_plan_id = alicloud_cms_event_notify_policy.default.response_plan_id
+  }
 }
 ```
 
@@ -145,9 +266,9 @@ The notify_strategy-routes supports the following:
 
 The notify_strategy-routes-channels supports the following:
 
-* `channel_type` - (Optional, String) The channel type. Valid values: `DING`, `WEIXIN`, `FEISHU`, `SLACK`, `TEAMS`, `CONTACT`, `GROUP`, `DUTY`, `DING_COOL_APP`.
+* `channel_type` - (Optional, String) The channel type. Valid values: `WEBHOOK`, `DING`, `WEIXIN`, `FEISHU`, `SLACK`, `TEAMS`, `CONTACT`, `GROUP`, `DUTY`, `DING_COOL_APP`.
 * `enabled_sub_channels` - (Optional, Set) The enabled notification methods. It is required only when `channel_type` is `CONTACT`, `GROUP` or `DUTY`. Valid values: `EMAIL`, `SMS`, `VOICE`, `DING`, `WEIXIN`, `FEISHU`, `WEBHOOK`.
-* `receivers` - (Optional, List) The list of recipient identifiers for the channel. At least one item is required. For a webhook channel it is the webhook UUID, for a robot channel it is the robot UUID, and for `CONTACT` it is the contact ID.
+* `receivers` - (Optional, List) The list of recipient identifiers for the channel. At least one item is required. `ListAlertWebhooks` and `ListAlertRobots` accept a `workspace` filter when you need to list receivers visible in a particular workspace. The CMS 1.0 `alicloud_cms_alarm_contact` and `alicloud_cms_alarm_contact_group` resources manage CMS 1.0 contact objects and do not provide the CMS 2.0 identifiers used here. Obtain the value from the Cms 2.0 OpenAPI or console: `WEBHOOK` uses the `id` of an `alicloud_cms_alert_webhook` resource, or the `webhookId` of an existing webhook listed by `ListAlertWebhooks`; `DING`, `WEIXIN`, `FEISHU`, `SLACK` and `DING_COOL_APP` use the `robotId` of a robot listed by `ListAlertRobots` (the `types` filter of that action accepts exactly these channel types); `TEAMS` uses the `alertRobotId` returned by `CreateAlertRobot` with `type=TEAMS`; the `types` filter of `ListAlertRobots` does not accept `TEAMS`, so do not use that filter to look up the ID; `CONTACT` uses the contact ID listed by `ListContacts`, `GROUP` uses the contact group ID listed by `ListContactGroups`, and `DUTY` uses the `oncallScheduleId` of an on-call schedule listed by `ListOncallSchedules`, which accepts an optional `workspace` filter.
 
 ---
 
@@ -272,8 +393,9 @@ The subscription-filter_setting-conditions supports the following:
 
 The following attributes are exported:
 
-* `id` - The ID of the resource supplied above. The value is formulated as `<uuid>:<workspace>`.
+* `id` - The ID of the resource supplied above. The value is formulated as `<uuid>:<workspace>`. The uuid is server-generated and never contains a colon, so a workspace name that itself contains colons (for example `team:prod`) stays whole after the first colon.
 * `uuid` - (String) The unique identifier of the notification policy, which is generated by the server on creation.
+* `response_plan_id` - (Computed, String, Available since v2.7.0) The ID of the response plan defined by the notification policy. The response plan is created and deleted together with the notification policy and shares the notification policy UUID, so the value equals `uuid` when `response_plan` is present. The value is empty when the policy has no response plan. Use a non-empty value wherever a Cms 2.0 API requires the response plan ID, for example the `pushingSetting.responsePlanId` field of an event subscription.
 * `create_time` - (String) The creation time.
 * `update_time` - (String) The update time.
 * `user_id` - (String) The user ID.

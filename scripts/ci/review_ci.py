@@ -340,7 +340,8 @@ def publish(report, url, label, head):
     Path(os.environ.get('AONE_CI_SUMMARY_MD', 'review-summary.md')).write_text(md, encoding='utf-8')
     summary = os.environ.get('AONE_CI_SUMMARY')
     if summary:
-        record = {'name': '查看 ACube 评审报告 →', 'value': label, 'url': url}
+        target = url + '&' + urllib.parse.urlencode({'taskId': report['taskId']}) if report.get('taskId') else url
+        record = {'name': '查看 ACube 评审报告 →', 'value': label, 'url': target}
         Path(summary).write_text('CUSTOM=' + json.dumps(record, ensure_ascii=False) + '\n', encoding='utf-8')
     Path('review-report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
 
@@ -416,7 +417,7 @@ def main():
     if kind not in ('formal', 'ai') or not re.fullmatch(r'[1-9][0-9]*', mr) or not re.fullmatch(r'[0-9a-f]{40}', head) or not re.fullmatch(r'[0-9]{1,32}', run):
         raise RuntimeError('Missing or invalid MR CI context')
     label = 'ACube 形式化评审' if kind == 'formal' else 'ACube AI 评审'
-    url = ORIGIN + '/buc/#/terraform/resource-review?mr=' + mr + '&view=' + kind
+    url = ORIGIN + '/buc/terraform/resource-review?mr=' + mr + '&view=' + kind
     report = {'status': 'pending'}
     publish(report, url, label, head)
     try:

@@ -243,7 +243,6 @@ locals{
 `, name, "openapiautomation@test.aliyunid.com")
 }
 
-// lintignore: R001
 func TestUnitAlicloudQuickBIUser(t *testing.T) {
 	resourceSchema := quickbi.ResourceQuickBiUser()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

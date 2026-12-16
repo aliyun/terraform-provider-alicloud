@@ -41,7 +41,12 @@ The following arguments are supported:
 * `category` - (Optional, Int) Sensitive Data Identification Rules for the Type of. Valid values:
   * `0`: Keyword.
   * `2`: Regular expression.
-* `content_category` - (Optional, String) The Content Classification.
+* `content_category` - (Optional, String) The content category. Supported values:
+  - `1`: SQL injection exploitation attempt.
+  - `2`: SQL injection bypass attempt.
+  - `3`: Stored procedure abuse.
+  - `4`: Buffer overflow.
+  - `5`: Error-based SQL injection.
 * `custom_type` - (Optional, Int)  Sensitive Data Identification Rules of Type. Valid values:
   * `0`: the Built-in.
   * `1`: The User-Defined.
@@ -59,7 +64,7 @@ The following arguments are supported:
   * `3`:S2, Medium Risk Level.
   * `4`:S3 High Risk Level.
   * `5`:S4, the Highest Risk Level.
-* `rule_type` - (Optional, Int) Rule Type.
+* `rule_type` - (Optional, Int) The rule type. Valid values: `1`, `2`, `3`.
 * `status` - (Optional, String) Sensitive Data Identification Rules Detection State of. Valid values: `0`, `1`.
 * `warn_level` - (Optional, Int) The Level of Risk. Valid values:
   * `1`: Weak warn Level.

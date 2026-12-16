@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [1],
+      "originalSha256": "215f19217b5a319f928b8ca1137d47570f73f34851428ab2d7fd224aaa86d488",
+      "ready": true,
+      "assertions": [
+        {"id": "lifecycle", "check": "lifecycle"},
+        {"id": "import", "check": "import"},
+        {"id": "cleanup", "check": "cleanup"}
+      ]
+    },
+    {
+      "id": "domain-owner-verify-record",
+      "blocks": [2],
+      "originalSha256": "8c48de8d687597f810040809f03d6a7bce2052ad5277fbaa693fea9191d902d2",
+      "documentationOnly": "The verification TXT record targets an account-specific root domain and carries per-account verifyKey/verifyCode values that a generic example cannot provision."
+    }
+  ]
+}

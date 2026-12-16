@@ -584,6 +584,57 @@ func TestAccOtherInPackage(t *testing.T) {}`,
 	}
 }
 
+func TestUnitFixtureSweeperScope(t *testing.T) {
+	const dir = "alicloud/service/foo"
+	const file = dir + "/bar_fixture_test.go"
+	files := map[string]string{
+		dir + "/register.go":              `package foo; func ServicePackage() conns.ServicePackage { return conns.ServicePackage{SDKResources: []conns.SDKResource{{TypeName:"alicloud_foo_bar",Factory: NewBar}}} }`,
+		dir + "/resource_foo_bar.go":      `package foo; func NewBar() *Resource { return nil }`,
+		dir + "/resource_foo_bar_test.go": `package foo_test; func TestAccBar(t *testing.T) {}`,
+		dir + "/resource_other_test.go":   `package foo_test; func TestAccOther(t *testing.T) {}`,
+	}
+	before := fixture(t, files)
+	for _, address := range []string{"alicloud_foo_bar", "alicloud_missing"} {
+		files[file] = strings.ReplaceAll(`package foo_test
+import res "github.com/hashicorp/terraform-plugin-testing/helper/resource"
+func init() { res.AddTestSweepers("ADDRESS", &res.Sweeper{Name:"ADDRESS", F:sweepBar}) }
+func sweepBar() {}`, "ADDRESS", address)
+		s := selectScope(before, fixture(t, files), []string{file})
+		want := []string{"TestAccBar"}
+		if address == "alicloud_missing" {
+			want = append(want, "TestAccOther")
+		}
+		if len(s.Blocked) != 0 || (len(s.FullPackages) > 0) != (address == "alicloud_missing") || !reflect.DeepEqual(s.Packages[dir], want) {
+			t.Fatalf("%s: %+v", address, s)
+		}
+	}
+}
+
+func TestUnitAccScopeTestPlanCheckConsumers(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	for _, use := range []string{"runPlanChecks(explicitProxyInstanceNoopPlan{})", ""} {
+		files := map[string]string{file: `package demo_test
+type explicitProxyInstanceNoopPlan struct{}
+func (c explicitProxyInstanceNoopPlan) CheckPlan(ctx context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	explicitProxyInstancePlanAttrs()
+}
+func explicitProxyInstancePlanAttrs() { old() }
+func TestAccProxy(t *testing.T) { ` + use + ` }
+func TestAccOther(t *testing.T) {}`}
+		before := fixture(t, files)
+		files[file] = strings.Replace(files[file], "old()", "changed()", 1)
+		s := selectScope(before, fixture(t, files), []string{file})
+		if use == "" {
+			if len(s.FullPackages[dir]) == 0 {
+				t.Fatalf("orphan callback must expand: %+v", s)
+			}
+		} else if len(s.Blocked) != 0 || len(s.FullPackages) != 0 || !reflect.DeepEqual(s.Packages[dir], []string{"TestAccProxy"}) {
+			t.Fatalf("unexpected callback scope: %+v", s)
+		}
+	}
+}
+
 func TestResourceSweeperDoesNotConnectOtherInitializers(t *testing.T) {
 	const dir = "alicloud/service/demo/"
 	const svc = dir + "service.go"
@@ -796,8 +847,8 @@ func TestUnitAccountCallback(t *testing.T) {
 			sibling: func(cbType, construct string) string {
 				return "package demo_test\n\nfunc TestAccFramework(t *testing.T) { runPlanChecks(" + construct + ", nil) }"
 			},
-			full:      true,
-			wantCases: []string{"TestAccExisting", "TestAccFramework"},
+			full:      false,
+			wantCases: []string{"TestAccFramework"},
 		},
 		{
 			name: "callback escapes to a package variable",

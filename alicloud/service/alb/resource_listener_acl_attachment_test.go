@@ -184,7 +184,6 @@ func unitTestProviderResources() map[string]*schema.Resource {
 	}
 }
 
-// lintignore: R001
 func TestUnitAlicloudAlbListenerAclAttachment(t *testing.T) {
 	p := unitTestProviderResources()
 	resourceSchema := p["alicloud_alb_listener_acl_attachment"]

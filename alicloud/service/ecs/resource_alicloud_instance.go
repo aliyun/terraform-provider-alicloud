@@ -12,6 +12,12 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/denverdino/aliyungo/common"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -49,7 +55,7 @@ func resourceAliCloudInstance() *schema.Resource {
 			"instance_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringMatch(regexp.MustCompile(`^ecs\..*`), "prefix must be 'ecs.'"),
+				ValidateFunc: validators.StringMatch(regexp.MustCompile(`^ecs\..*`), "prefix must be 'ecs.'"),
 				AtLeastOneOf: []string{"instance_type", "launch_template_id", "launch_template_name"},
 				Computed:     true,
 			},
@@ -64,7 +70,7 @@ func resourceAliCloudInstance() *schema.Resource {
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 					return d.Id() != "" && old == ""
 				},
-				ValidateFunc: StringInSlice([]string{
+				ValidateFunc: validators.StringInSlice([]string{
 					string(CreditSpecificationStandard),
 					string(CreditSpecificationUnlimited),
 				}, false),
@@ -84,7 +90,7 @@ func resourceAliCloudInstance() *schema.Resource {
 			"instance_name": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringLenBetween(2, 128),
+				ValidateFunc: validators.StringLenBetween(2, 128),
 				Computed:     true,
 			},
 			"resource_group_id": {
@@ -95,13 +101,13 @@ func resourceAliCloudInstance() *schema.Resource {
 			"description": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringLenBetween(2, 256),
+				ValidateFunc: validators.StringLenBetween(2, 256),
 				Computed:     true,
 			},
 			"internet_charge_type": {
 				Type:             schema.TypeString,
 				Optional:         true,
-				ValidateFunc:     StringInSlice([]string{"PayByBandwidth", "PayByTraffic"}, false),
+				ValidateFunc:     validators.StringInSlice([]string{"PayByBandwidth", "PayByTraffic"}, false),
 				DiffSuppressFunc: ecsInternetDiffSuppressFunc,
 				Computed:         true,
 			},
@@ -146,19 +152,19 @@ func resourceAliCloudInstance() *schema.Resource {
 				Optional:     true,
 				ForceNew:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"all", "cloud", "ephemeral_ssd", "cloud_essd", "cloud_efficiency", "cloud_ssd", "local_disk", "cloud_auto", "cloud_essd_entry", "cloud_essd_xc0", "cloud_essd_xc1"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"all", "cloud", "ephemeral_ssd", "cloud_essd", "cloud_efficiency", "cloud_ssd", "local_disk", "cloud_auto", "cloud_essd_entry", "cloud_essd_xc0", "cloud_essd_xc1"}, false),
 			},
 			"system_disk_name": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringLenBetween(2, 128),
+				ValidateFunc: validators.StringLenBetween(2, 128),
 			},
 			"system_disk_description": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringLenBetween(2, 256),
+				ValidateFunc: validators.StringLenBetween(2, 256),
 			},
 			"system_disk_size": {
 				Type:     schema.TypeInt,
@@ -170,7 +176,7 @@ func resourceAliCloudInstance() *schema.Resource {
 				Optional:         true,
 				Computed:         true,
 				DiffSuppressFunc: ecsSystemDiskPerformanceLevelSuppressFunc,
-				ValidateFunc:     StringInSlice([]string{"PL0", "PL1", "PL2", "PL3"}, false),
+				ValidateFunc:     validators.StringInSlice([]string{"PL0", "PL1", "PL2", "PL3"}, false),
 			},
 			"system_disk_auto_snapshot_policy_id": {
 				Type:     schema.TypeString,
@@ -216,7 +222,7 @@ func resourceAliCloudInstance() *schema.Resource {
 				Optional:     true,
 				ForceNew:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"Standard", "HighPerformance"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Standard", "HighPerformance"}, false),
 			},
 			"network_card_index": {
 				Type:     schema.TypeInt,
@@ -247,7 +253,7 @@ func resourceAliCloudInstance() *schema.Resource {
 							Type:         schema.TypeString,
 							Optional:     true,
 							ForceNew:     true,
-							ValidateFunc: StringLenBetween(2, 128),
+							ValidateFunc: validators.StringLenBetween(2, 128),
 						},
 						"size": {
 							Type:     schema.TypeInt,
@@ -257,7 +263,7 @@ func resourceAliCloudInstance() *schema.Resource {
 						"category": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: StringInSlice([]string{"all", "cloud", "ephemeral_ssd", "cloud_essd", "cloud_efficiency", "cloud_ssd", "local_disk", "cloud_auto", "cloud_essd_entry", "cloud_essd_xc0", "cloud_essd_xc1", "cloud_regional_disk_auto", "elastic_ephemeral_disk_standard", "elastic_ephemeral_disk_premium"}, false),
+							ValidateFunc: validators.StringInSlice([]string{"all", "cloud", "ephemeral_ssd", "cloud_essd", "cloud_efficiency", "cloud_ssd", "local_disk", "cloud_auto", "cloud_essd_entry", "cloud_essd_xc0", "cloud_essd_xc1", "cloud_regional_disk_auto", "elastic_ephemeral_disk_standard", "elastic_ephemeral_disk_premium"}, false),
 							Default:      DiskCloudEfficiency,
 							ForceNew:     true,
 						},
@@ -291,13 +297,13 @@ func resourceAliCloudInstance() *schema.Resource {
 							Type:         schema.TypeString,
 							Optional:     true,
 							ForceNew:     true,
-							ValidateFunc: StringLenBetween(2, 256),
+							ValidateFunc: validators.StringLenBetween(2, 256),
 						},
 						"performance_level": {
 							Type:         schema.TypeString,
 							Optional:     true,
 							Computed:     true,
-							ValidateFunc: StringInSlice([]string{"PL0", "PL1", "PL2", "PL3"}, false),
+							ValidateFunc: validators.StringInSlice([]string{"PL0", "PL1", "PL2", "PL3"}, false),
 						},
 						"device": {
 							Type:     schema.TypeString,
@@ -340,7 +346,7 @@ func resourceAliCloudInstance() *schema.Resource {
 							Optional:     true,
 							ForceNew:     true,
 							Computed:     true,
-							ValidateFunc: StringInSlice([]string{"Standard", "HighPerformance"}, false),
+							ValidateFunc: validators.StringInSlice([]string{"Standard", "HighPerformance"}, false),
 						},
 						"network_card_index": {
 							Type:     schema.TypeInt,
@@ -390,29 +396,29 @@ func resourceAliCloudInstance() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{string(common.PrePaid), string(common.PostPaid)}, false),
+				ValidateFunc: validators.StringInSlice([]string{string(common.PrePaid), string(common.PostPaid)}, false),
 			},
 			"period": {
 				Type:     schema.TypeInt,
 				Optional: true,
 				Computed: true,
 				ValidateFunc: validation.Any(
-					IntBetween(1, 9),
-					IntInSlice([]int{12, 24, 36, 48, 60})),
+					validators.IntBetween(1, 9),
+					validators.IntInSlice([]int{12, 24, 36, 48, 60})),
 				DiffSuppressFunc: PostPaidDiffSuppressFunc,
 			},
 			"period_unit": {
 				Type:             schema.TypeString,
 				Optional:         true,
 				Default:          Month,
-				ValidateFunc:     StringInSlice([]string{"Week", "Month"}, false),
+				ValidateFunc:     validators.StringInSlice([]string{"Week", "Month"}, false),
 				DiffSuppressFunc: PostPaidDiffSuppressFunc,
 			},
 			"renewal_status": {
 				Type:     schema.TypeString,
 				Optional: true,
 				Default:  RenewNormal,
-				ValidateFunc: StringInSlice([]string{
+				ValidateFunc: validators.StringInSlice([]string{
 					string(RenewAutoRenewal),
 					string(RenewNormal),
 					string(RenewNotRenewal)}, false),
@@ -422,7 +428,7 @@ func resourceAliCloudInstance() *schema.Resource {
 				Type:             schema.TypeInt,
 				Optional:         true,
 				Default:          1,
-				ValidateFunc:     IntInSlice([]int{1, 2, 3, 6, 12}),
+				ValidateFunc:     validators.IntInSlice([]int{1, 2, 3, 6, 12}),
 				DiffSuppressFunc: ecsNotAutoRenewDiffSuppressFunc,
 			},
 			"include_data_disks": {
@@ -443,7 +449,7 @@ func resourceAliCloudInstance() *schema.Resource {
 			"status": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"Running", "Stopped"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Running", "Stopped"}, false),
 				Computed:     true,
 			},
 			"user_data": {
@@ -467,7 +473,7 @@ func resourceAliCloudInstance() *schema.Resource {
 				Optional:         true,
 				Computed:         true,
 				ForceNew:         true,
-				ValidateFunc:     StringInSlice([]string{"NoSpot", "SpotAsPriceGo", "SpotWithPriceLimit"}, false),
+				ValidateFunc:     validators.StringInSlice([]string{"NoSpot", "SpotAsPriceGo", "SpotWithPriceLimit"}, false),
 				DiffSuppressFunc: ecsSpotStrategyDiffSuppressFunc,
 			},
 			"spot_price_limit": {
@@ -501,13 +507,13 @@ func resourceAliCloudInstance() *schema.Resource {
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 					return d.Id() != "" && old == ""
 				},
-				ValidateFunc: StringInSlice([]string{
+				ValidateFunc: validators.StringInSlice([]string{
 					string(ActiveSecurityEnhancementStrategy),
 					string(DeactiveSecurityEnhancementStrategy),
 				}, false),
 			},
-			"tags":        tagsSchemaWithIgnore(),
-			"volume_tags": tagsSchemaComputed(),
+			"tags":        tags.TagsSchemaWithIgnore(),
+			"volume_tags": tags.TagsSchemaComputed(),
 			"auto_release_time": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -561,13 +567,13 @@ func resourceAliCloudInstance() *schema.Resource {
 			"operator_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"upgrade", "downgrade"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"upgrade", "downgrade"}, false),
 			},
 			"stopped_mode": {
 				Type:         schema.TypeString,
 				Computed:     true,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"StopCharging", "KeepCharging", "Not-applicable"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"StopCharging", "KeepCharging", "Not-applicable"}, false),
 			},
 			// lintignore: S018
 			"maintenance_time": {
@@ -591,7 +597,7 @@ func resourceAliCloudInstance() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"Stop", "AutoRecover", "AutoRedeploy"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Stop", "AutoRecover", "AutoRedeploy"}, false),
 			},
 			"maintenance_notify": {
 				Type:     schema.TypeBool,
@@ -601,46 +607,46 @@ func resourceAliCloudInstance() *schema.Resource {
 				Type:         schema.TypeInt,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: IntBetween(0, 6),
+				ValidateFunc: validators.IntBetween(0, 6),
 			},
 			"spot_interruption_behavior": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				ForceNew:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"Terminate", "Stop"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Terminate", "Stop"}, false),
 			},
 			"http_tokens": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"optional", "required"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"optional", "required"}, false),
 			},
 			"http_endpoint": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"enabled", "disabled"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"enabled", "disabled"}, false),
 			},
 			"http_put_response_hop_limit": {
 				Type:         schema.TypeInt,
 				ForceNew:     true,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: IntBetween(1, 64),
+				ValidateFunc: validators.IntBetween(1, 64),
 			},
 			"instance_metadata_tags": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"enabled", "disabled"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"enabled", "disabled"}, false),
 			},
 			"ipv6_address_count": {
 				Type:          schema.TypeInt,
 				Optional:      true,
 				Computed:      true,
 				ForceNew:      true,
-				ValidateFunc:  IntBetween(1, 10),
+				ValidateFunc:  validators.IntBetween(1, 10),
 				ConflictsWith: []string{"ipv6_addresses"},
 			},
 			"ipv6_addresses": {
@@ -722,7 +728,7 @@ func resourceAliCloudInstance() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"Open", "Target", "None"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Open", "Target", "None"}, false),
 			},
 			"private_pool_options_id": {
 				Type:     schema.TypeString,
@@ -825,7 +831,7 @@ func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) er
 	var err error
 
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 
 	if v, ok := d.GetOk("instance_type"); ok {
 		request["InstanceType"] = v
@@ -937,7 +943,7 @@ func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) er
 		kmsService := KmsService{client}
 		decryptResp, err := kmsService.Decrypt(v.(string), d.Get("kms_encryption_context").(map[string]interface{}))
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		request["Password"] = decryptResp
 	}
@@ -1096,7 +1102,7 @@ func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) er
 		} else {
 			if v, ok := d.GetOk("security_groups"); ok {
 				// At present, the classic network instance does not support multi sg in runInstances
-				sgs := expandStringList(v.(*schema.Set).List())
+				sgs := convert.ExpandStringList(v.(*schema.Set).List())
 				if d.Get("vswitch_id").(string) == "" && len(sgs) > 0 {
 					primaryNetworkInterfacesMap["SecurityGroupId"] = sgs[0]
 				} else {
@@ -1149,7 +1155,7 @@ func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) er
 
 		if v, ok := d.GetOk("security_groups"); ok {
 			// At present, the classic network instance does not support multi sg in runInstances
-			sgs := expandStringList(v.(*schema.Set).List())
+			sgs := convert.ExpandStringList(v.(*schema.Set).List())
 			if d.Get("vswitch_id").(string) == "" && len(sgs) > 0 {
 				request["SecurityGroupId"] = sgs[0]
 			} else {
@@ -1186,7 +1192,7 @@ func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) er
 
 				isSupported, err := ecsService.isSupportedNetworkCardIndex(fmt.Sprint(request["InstanceType"]))
 				if err != nil {
-					return WrapError(err)
+					return errs.WrapError(err)
 				}
 
 				if networkCardIndex, ok := secondaryNetworkInterfacesArg["network_card_index"]; ok && isSupported {
@@ -1307,11 +1313,11 @@ func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) er
 		}
 	}
 
-	wait := incrementalWait(1*time.Second, 1*time.Second)
+	wait := helper.IncrementalWait(1*time.Second, 1*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 		if err != nil {
-			if NeedRetry(err) || IsExpectedErrors(err, []string{"IncorrectVSwitchStatus"}) {
+			if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"IncorrectVSwitchStatus"}) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -1319,25 +1325,25 @@ func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) er
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_instance", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_instance", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	if instanceIdSets, ok := response["InstanceIdSets"].(map[string]interface{}); ok {
 		if instanceIdSet, ok := instanceIdSets["InstanceIdSet"].([]interface{}); ok && len(instanceIdSet) > 0 {
 			d.SetId(fmt.Sprint(instanceIdSet[0]))
 		} else {
-			return WrapErrorf(err, IdMsg, "alicloud_instance")
+			return errs.WrapErrorf(err, errs.IdMsg, "alicloud_instance")
 		}
 	} else {
-		return WrapErrorf(err, IdMsg, "alicloud_instance")
+		return errs.WrapErrorf(err, errs.IdMsg, "alicloud_instance")
 	}
 
-	stateConf := BuildStateConf([]string{"Pending", "Starting", "Stopped"}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 10*time.Second, ecsService.InstanceStateRefreshFunc(d.Id(), []string{"Stopping"}))
+	stateConf := helper.BuildStateConf([]string{"Pending", "Starting", "Stopped"}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 10*time.Second, ecsService.InstanceStateRefreshFunc(d.Id(), []string{"Stopping"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceAliCloudInstanceUpdate(d, meta)
@@ -1348,7 +1354,7 @@ func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) er
 // the default attribute set.
 func instanceDescribeAdditionalAttributes(d *schema.ResourceData) []string {
 	if v, ok := d.GetOk("additional_attributes"); ok {
-		return expandStringList(v.(*schema.Set).List())
+		return convert.ExpandStringList(v.(*schema.Set).List())
 	}
 	return nil
 }
@@ -1359,22 +1365,22 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 
 	instance, err := ecsService.DescribeInstance(d.Id(), instanceDescribeAdditionalAttributes(d)...)
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_instance ecsService.DescribeInstance Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
 
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	sysDisk, err := ecsService.DescribeEcsSystemDisk(d.Id())
 	if err != nil {
 		// if old resource happens a not found error, the system disk my have been detached
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[WARNING] describing instance %s system disk failed. Error: %v", d.Id(), err)
 		} else {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	} else {
 		d.Set("system_disk_category", sysDisk["Category"])
@@ -1394,7 +1400,7 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 		}
 
 		if v, ok := sysDisk["Tags"].(map[string]interface{}); ok {
-			d.Set("volume_tags", tagsToMap(v["Tag"]))
+			d.Set("volume_tags", tags.TagsToMap(v["Tag"]))
 		}
 	}
 	d.Set("instance_name", instance.InstanceName)
@@ -1465,7 +1471,7 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 		sgs = append(sgs, sg)
 	}
 	if err := d.Set("security_groups", sgs); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	dataRequest := ecs.CreateDescribeUserDataRequest()
@@ -1474,9 +1480,9 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 	raw, err := client.EcsSdkRpc(dataRequest, ecs.CreateDescribeUserDataResponse())
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), dataRequest.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), dataRequest.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(dataRequest.GetActionName(), raw, dataRequest.RpcRequest, dataRequest)
+	logs.AddDebug(dataRequest.GetActionName(), raw, dataRequest.RpcRequest, dataRequest)
 	userDataResponse, _ := raw.(*ecs.DescribeUserDataResponse)
 	if userDataResponse.UserData != "" {
 		if v, ok := d.GetOk("user_data"); ok {
@@ -1484,7 +1490,7 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 			if base64DecodeError == nil {
 				d.Set("user_data", userDataResponse.UserData)
 			} else {
-				d.Set("user_data", userDataHashSum(userDataResponse.UserData))
+				d.Set("user_data", helper.UserDataHashSum(userDataResponse.UserData))
 			}
 		} else {
 			d.Set("user_data", userDataResponse.UserData)
@@ -1496,12 +1502,12 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 	if len(instance.VpcAttributes.VSwitchId) > 0 && (!d.IsNewResource() || d.HasChange("role_name")) {
 		request := ecs.CreateDescribeInstanceRamRoleRequest()
 		request.RegionId = client.RegionId
-		request.InstanceIds = convertListToJsonString([]interface{}{d.Id()})
+		request.InstanceIds = convert.ConvertListToJsonString([]interface{}{d.Id()})
 		raw, err := client.EcsSdkRpc(request, ecs.CreateDescribeInstanceRamRoleResponse())
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ := raw.(*ecs.DescribeInstanceRamRoleResponse)
 		if len(response.InstanceRamRoleSets.InstanceRamRoleSet) >= 1 {
 			d.Set("role_name", response.InstanceRamRoleSets.InstanceRamRoleSet[0].RamRoleName)
@@ -1515,7 +1521,7 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 			networkInterfaceId = obj.NetworkInterfaceId
 			object, err := ecsService.DescribeEcsNetworkInterface(obj.NetworkInterfaceId)
 			if err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 
 			d.Set("primary_ip_address", obj.PrimaryIpAddress)
@@ -1536,7 +1542,7 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 
 			object, err := ecsService.DescribeEcsNetworkInterface(obj.NetworkInterfaceId)
 			if err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 
 			networkInterfaceMap["vswitch_id"] = object["VSwitchId"]
@@ -1571,7 +1577,7 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 
 		object, err := ecsService.DescribeEcsNetworkInterface(networkInterfaceId)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		if privateIpSets, ok := object["PrivateIpSets"].(map[string]interface{}); ok {
@@ -1608,7 +1614,7 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 
 	maintenanceAttribute, err := ecsService.DescribeInstanceMaintenanceAttribute(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if maintenanceWindows, ok := maintenanceAttribute["MaintenanceWindows"].(map[string]interface{}); ok {
@@ -1640,7 +1646,7 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 
 	instanceAttribute, err := ecsService.DescribeInstanceAttribute(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	enableJumboFrame := instanceAttribute["EnableJumboFrame"]
@@ -1648,14 +1654,14 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 		enableJumboFrame = false
 	}
 	if err := d.Set("enable_jumbo_frame", enableJumboFrame); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if value := instanceAttribute["EnableNetworkEncryption"]; value != nil {
 		if err := d.Set("enable_network_encryption", value); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	} else if d.Get("enable_network_encryption").(bool) {
-		return WrapError(fmt.Errorf("DescribeInstanceAttribute omitted EnableNetworkEncryption; cannot verify the enabled network encryption state"))
+		return errs.WrapError(fmt.Errorf("DescribeInstanceAttribute omitted EnableNetworkEncryption; cannot verify the enabled network encryption state"))
 	}
 
 	// move the DescribeInstanceAutoRenewAttributeRequest to final to void the unexpected error InvalidParameter
@@ -1666,11 +1672,11 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 
 		var raw interface{}
 		var err error
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			raw, err = client.EcsSdkRpc(request, ecs.CreateDescribeInstanceAutoRenewAttributeResponse())
 			if err != nil {
-				if NeedRetry(err) || IsExpectedErrors(err, []string{"InvalidParameter"}) {
+				if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"InvalidParameter"}) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -1678,10 +1684,10 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 			}
 			return nil
 		})
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
 
 		response, _ := raw.(*ecs.DescribeInstanceAutoRenewAttributeResponse)
@@ -1720,7 +1726,7 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 
 	instanceAttachmentAttribute, err := ecsService.DescribeInstanceAttachmentAttribute(d.Id())
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("private_pool_options_match_criteria", instanceAttachmentAttribute["PrivatePoolOptionsMatchCriteria"])
@@ -1728,7 +1734,7 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 
 	ecsInstanceAttribute, err := ecsService.DescribeEcsInstance(d.Id(), instanceDescribeAdditionalAttributes(d))
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("spot_interruption_behavior", ecsInstanceAttribute["SpotInterruptionBehavior"])
@@ -1792,8 +1798,8 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 	d.Partial(true)
 
 	if !d.IsNewResource() {
-		if err := setTags(client, TagResourceInstance, d); err != nil {
-			return WrapError(err)
+		if err := tags.SetTags(client, tags.TagResourceInstance, d); err != nil {
+			return errs.WrapError(err)
 		}
 	}
 
@@ -1807,13 +1813,13 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 		}
 		response, err := client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 	}
 
-	if err := setVolumeTags(client, TagResourceDisk, d); err != nil {
-		return WrapError(err)
+	if err := setVolumeTags(client, tags.TagResourceDisk, d); err != nil {
+		return errs.WrapError(err)
 	}
 
 	if !d.IsNewResource() && !d.HasChange("vpc_id") && d.HasChange("security_groups") {
@@ -1822,20 +1828,20 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 			os := o.(*schema.Set)
 			ns := n.(*schema.Set)
 
-			rl := expandStringList(os.Difference(ns).List())
-			al := expandStringList(ns.Difference(os).List())
+			rl := convert.ExpandStringList(os.Difference(ns).List())
+			al := convert.ExpandStringList(ns.Difference(os).List())
 
 			if len(rl) > 0 {
 				err := ecsService.LeaveSecurityGroups(d.Id(), rl)
 				if err != nil {
-					return WrapError(err)
+					return errs.WrapError(err)
 				}
 			}
 
 			if len(al) > 0 {
 				err := ecsService.JoinSecurityGroups(d.Id(), al)
 				if err != nil {
-					return WrapError(err)
+					return errs.WrapError(err)
 				}
 			}
 
@@ -1846,7 +1852,7 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 		d.HasChange("system_disk_description") || d.HasChange("system_disk_performance_level") || d.HasChange("system_disk_provisioned_iops") || d.HasChange("system_disk_bursting_enabled")) {
 		disk, err := ecsService.DescribeEcsSystemDisk(d.Id())
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		if d.HasChange("system_disk_performance_level") || d.HasChange("system_disk_provisioned_iops") {
@@ -1865,11 +1871,11 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 					request["ProvisionedIops"] = v
 				}
 			}
-			wait := incrementalWait(3*time.Second, 3*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 				if err != nil {
-					if IsExpectedErrors(err, []string{"ServiceUnavailable", "Throttling.ConcurrentLimitExceeded"}) || NeedRetry(err) {
+					if errs.IsExpectedErrors(err, []string{"ServiceUnavailable", "Throttling.ConcurrentLimitExceeded"}) || helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -1877,21 +1883,21 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 				}
 				return nil
 			})
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 
-			stateConf := BuildStateConf([]string{}, []string{"Available", "In_use"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, ecsService.EcsDiskStateRefreshFunc(disk["DiskId"].(string), []string{}))
+			stateConf := helper.BuildStateConf([]string{}, []string{"Available", "In_use"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, ecsService.EcsDiskStateRefreshFunc(disk["DiskId"].(string), []string{}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 
 		if d.HasChange("system_disk_size") {
 			instance, errDesc := ecsService.DescribeInstance(d.Id(), instanceDescribeAdditionalAttributes(d)...)
 			if errDesc != nil {
-				return WrapError(errDesc)
+				return errs.WrapError(errDesc)
 			}
 
 			request := ecs.CreateResizeDiskRequest()
@@ -1904,9 +1910,9 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 			request.DiskId = disk["DiskId"].(string)
 			raw, err := client.EcsSdkRpc(request, ecs.CreateResizeDiskResponse())
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 			}
-			addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+			logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		}
 
 		if d.HasChange("system_disk_auto_snapshot_policy_id") {
@@ -1916,12 +1922,12 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 				"RegionId": client.RegionId,
 			}
 			request["autoSnapshotPolicyId"] = d.Get("system_disk_auto_snapshot_policy_id")
-			request["diskIds"] = convertListToJsonString([]interface{}{disk["DiskId"]})
-			wait := incrementalWait(3*time.Second, 3*time.Second)
+			request["diskIds"] = convert.ConvertListToJsonString([]interface{}{disk["DiskId"]})
+			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -1929,9 +1935,9 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 				}
 				return nil
 			})
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 
@@ -1948,21 +1954,21 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 				}
 			}
 			action := "ModifyDiskAttribute"
-			wait := incrementalWait(3*time.Second, 3*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, modifyDiskAttributeReq, false)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
 					return retry.NonRetryableError(err)
 				}
-				addDebug(action, response, modifyDiskAttributeReq)
+				logs.AddDebug(action, response, modifyDiskAttributeReq)
 				return nil
 			})
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 	}
@@ -1970,17 +1976,17 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 	run := false
 	imageUpdate, err := modifyInstanceImage(d, meta, run)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	vpcUpdate, err := modifyVpcAttribute(d, meta, run)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	passwordUpdate, err := modifyInstanceAttribute(d, meta)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if !d.IsNewResource() && d.HasChange("auto_release_time") {
@@ -1990,22 +1996,22 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 		request.AutoReleaseTime = d.Get("auto_release_time").(string)
 		_, err := client.EcsSdkRpc(request, ecs.CreateModifyInstanceAutoReleaseTimeResponse())
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
 	typeUpdate, err := modifyInstanceType(d, meta, run)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	cpuOptionsUpdate, err := modifyInstanceAttributeNeedStopped(d, meta, run)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := modifyInstanceChargeType(d, meta, false); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	target, targetExist := d.GetOk("status")
@@ -2017,7 +2023,7 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 		run = true
 		instance, errDesc := ecsService.DescribeInstance(d.Id(), instanceDescribeAdditionalAttributes(d)...)
 		if errDesc != nil {
-			return WrapError(errDesc)
+			return errs.WrapError(errDesc)
 		}
 		if statusUpdate && targetExist && target == string(Stopped) || instance.Status == string(Running) {
 			stopRequest := ecs.CreateStopInstanceRequest()
@@ -2030,38 +2036,38 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 			err := retry.Retry(5*time.Minute, func() *retry.RetryError {
 				raw, err := client.EcsSdkRpc(stopRequest, ecs.CreateStopInstanceResponse())
 				if err != nil {
-					if IsExpectedErrors(err, []string{"IncorrectInstanceStatus"}) {
+					if errs.IsExpectedErrors(err, []string{"IncorrectInstanceStatus"}) {
 						time.Sleep(time.Second)
 						return retry.RetryableError(err)
 					}
 					return retry.NonRetryableError(err)
 				}
-				addDebug(stopRequest.GetActionName(), raw)
+				logs.AddDebug(stopRequest.GetActionName(), raw)
 				return nil
 			})
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), stopRequest.GetActionName(), AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), stopRequest.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 			}
-			stateConf := BuildStateConf([]string{"Pending", "Running", "Stopping"}, []string{"Stopped"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, ecsService.InstanceStateRefreshFunc(d.Id(), []string{}))
+			stateConf := helper.BuildStateConf([]string{"Pending", "Running", "Stopping"}, []string{"Stopped"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, ecsService.InstanceStateRefreshFunc(d.Id(), []string{}))
 
 			if _, err = stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 		if _, err := modifyInstanceImage(d, meta, run); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		if _, err := modifyVpcAttribute(d, meta, run); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		if _, err := modifyInstanceType(d, meta, run); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		if _, err := modifyInstanceAttributeNeedStopped(d, meta, run); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		if targetExist && target == string(Running) {
@@ -2071,18 +2077,18 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 			err := retry.Retry(5*time.Minute, func() *retry.RetryError {
 				raw, err := client.EcsSdkRpc(startRequest, ecs.CreateStartInstanceResponse())
 				if err != nil {
-					if IsExpectedErrors(err, []string{"IncorrectInstanceStatus", "InvalidOperation.Conflict"}) || NeedRetry(err) {
+					if errs.IsExpectedErrors(err, []string{"IncorrectInstanceStatus", "InvalidOperation.Conflict"}) || helper.NeedRetry(err) {
 						time.Sleep(time.Second)
 						return retry.RetryableError(err)
 					}
 					return retry.NonRetryableError(err)
 				}
-				addDebug(startRequest.GetActionName(), raw)
+				logs.AddDebug(startRequest.GetActionName(), raw)
 				return nil
 			})
 
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), startRequest.GetActionName(), AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), startRequest.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 			}
 			// Start instance sometimes costs more than 8 minutes when os type is centos.
 			stateConf := &retry.StateChangeConf{
@@ -2095,13 +2101,13 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 			}
 
 			if _, err = stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 	}
 
 	if err := modifyInstanceNetworkSpec(d, meta); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	// Only PrePaid instance can support modifying renewal attribute
@@ -2120,21 +2126,21 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 		// The instance charge type may not have fully taken effect on the billing/renewal
 		// subsystem right after ModifyInstanceChargeType returns, so the auto renew call
 		// can transiently fail; retry until the change is accepted.
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err := retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			raw, err := client.EcsSdkRpc(request, ecs.CreateModifyInstanceAutoRenewAttributeResponse())
 			if err != nil {
-				if NeedRetry(err) || IsExpectedErrors(err, []string{"ChargeTypeViolation", "IncorrectInstanceStatus"}) {
+				if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"ChargeTypeViolation", "IncorrectInstanceStatus"}) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+			logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 			return nil
 		})
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
@@ -2142,7 +2148,7 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 		var response map[string]interface{}
 		instance, err := ecsService.DescribeInstance(d.Id(), instanceDescribeAdditionalAttributes(d)...)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		networkInterfaceId := ""
 		for _, obj := range instance.NetworkInterfaces.NetworkInterface {
@@ -2159,18 +2165,18 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 			request := map[string]interface{}{
 				"RegionId":           client.RegionId,
 				"NetworkInterfaceId": networkInterfaceId,
-				"ClientToken":        buildClientToken(action),
+				"ClientToken":        helper.BuildClientToken(action),
 			}
 
 			for index, val := range remove {
 				request[fmt.Sprintf("PrivateIpAddress.%d", index+1)] = val
 			}
 
-			wait := incrementalWait(3*time.Second, 3*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 				if err != nil {
-					if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict", "Operation.Conflict"}) {
+					if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"OperationConflict", "Operation.Conflict"}) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -2178,27 +2184,27 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 				}
 				return nil
 			})
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 		}
 		if len(create) > 0 {
 			action := "AssignPrivateIpAddresses"
 			request := map[string]interface{}{
 				"RegionId":           client.RegionId,
 				"NetworkInterfaceId": networkInterfaceId,
-				"ClientToken":        buildClientToken(action),
+				"ClientToken":        helper.BuildClientToken(action),
 			}
 			for index, val := range create {
 				request[fmt.Sprintf("PrivateIpAddress.%d", index+1)] = val
 			}
-			wait := incrementalWait(3*time.Second, 3*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 			err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 				if err != nil {
-					if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict", "Operation.Conflict"}) {
+					if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"OperationConflict", "Operation.Conflict"}) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -2206,9 +2212,9 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 				}
 				return nil
 			})
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 
@@ -2218,7 +2224,7 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 		var response map[string]interface{}
 		instance, err := ecsService.DescribeInstance(d.Id(), instanceDescribeAdditionalAttributes(d)...)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		// query for the Primary NetworkInterfaceId
 		networkInterfaceId := ""
@@ -2228,7 +2234,7 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 				break
 			}
 		}
-		privateIpList := expandStringList(d.Get("secondary_private_ips").(*schema.Set).List())
+		privateIpList := convert.ExpandStringList(d.Get("secondary_private_ips").(*schema.Set).List())
 		oldIpsCount, newIpsCount := d.GetChange("secondary_private_ip_address_count")
 		if oldIpsCount != nil && newIpsCount != nil && newIpsCount != len(privateIpList) {
 			diff := newIpsCount.(int) - oldIpsCount.(int)
@@ -2237,14 +2243,14 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 				request := map[string]interface{}{
 					"RegionId":                       client.RegionId,
 					"NetworkInterfaceId":             networkInterfaceId,
-					"ClientToken":                    buildClientToken(action),
+					"ClientToken":                    helper.BuildClientToken(action),
 					"SecondaryPrivateIpAddressCount": diff,
 				}
-				wait := incrementalWait(3*time.Second, 3*time.Second)
+				wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 				err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 					if err != nil {
-						if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict"}) {
+						if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"OperationConflict"}) {
 							wait()
 							return retry.RetryableError(err)
 						}
@@ -2252,9 +2258,9 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 					}
 					return nil
 				})
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
 			}
 			if diff < 0 {
@@ -2263,16 +2269,16 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 				request := map[string]interface{}{
 					"RegionId":           client.RegionId,
 					"NetworkInterfaceId": networkInterfaceId,
-					"ClientToken":        buildClientToken(action),
+					"ClientToken":        helper.BuildClientToken(action),
 				}
 				for index, val := range privateIpList[:diff] {
 					request[fmt.Sprintf("PrivateIpAddress.%d", index+1)] = val
 				}
-				wait := incrementalWait(3*time.Second, 3*time.Second)
+				wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 				err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 					if err != nil {
-						if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict"}) {
+						if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"OperationConflict"}) {
 							wait()
 							return retry.RetryableError(err)
 						}
@@ -2280,11 +2286,11 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 					}
 					return nil
 				})
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 				if err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
-				addDebug(action, response, request)
+				logs.AddDebug(action, response, request)
 			}
 		}
 	}
@@ -2295,7 +2301,7 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 		request := map[string]interface{}{
 			"RegionId":    client.RegionId,
 			"InstanceId":  d.Id(),
-			"ClientToken": buildClientToken(action),
+			"ClientToken": helper.BuildClientToken(action),
 		}
 		if v, ok := d.GetOk("deployment_set_id"); ok {
 			request["DeploymentSetId"] = v
@@ -2305,11 +2311,11 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 			request["DeploymentSetId"] = oldDeploymentSetId
 			request["RemoveFromDeploymentSet"] = true
 		}
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2317,9 +2323,9 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
@@ -2354,11 +2360,11 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 			request["NotifyOnMaintenance"] = v
 		}
 
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2366,9 +2372,9 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
 	}
@@ -2393,11 +2399,11 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 			request["InstanceMetadataTags"] = v
 		}
 
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2405,9 +2411,9 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
 	}
@@ -2416,7 +2422,7 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 		var response map[string]interface{}
 		instance, err := ecsService.DescribeInstance(d.Id(), instanceDescribeAdditionalAttributes(d)...)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		networkInterfaceId := ""
@@ -2436,16 +2442,16 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 
 			unassignIpv6AddressesReq := map[string]interface{}{
 				"RegionId":           client.RegionId,
-				"ClientToken":        buildClientToken("UnassignIpv6Addresses"),
+				"ClientToken":        helper.BuildClientToken("UnassignIpv6Addresses"),
 				"NetworkInterfaceId": networkInterfaceId,
 				"Ipv6Address":        removed,
 			}
 
-			wait := incrementalWait(3*time.Second, 5*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 			err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, unassignIpv6AddressesReq, true)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -2453,10 +2459,10 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 				}
 				return nil
 			})
-			addDebug(action, response, unassignIpv6AddressesReq)
+			logs.AddDebug(action, response, unassignIpv6AddressesReq)
 
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 
@@ -2465,16 +2471,16 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 
 			assignIpv6AddressesReq := map[string]interface{}{
 				"RegionId":           client.RegionId,
-				"ClientToken":        buildClientToken("AssignIpv6Addresses"),
+				"ClientToken":        helper.BuildClientToken("AssignIpv6Addresses"),
 				"NetworkInterfaceId": networkInterfaceId,
 				"Ipv6Address":        added,
 			}
 
-			wait := incrementalWait(3*time.Second, 5*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 			err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, assignIpv6AddressesReq, true)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -2482,10 +2488,10 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 				}
 				return nil
 			})
-			addDebug(action, response, assignIpv6AddressesReq)
+			logs.AddDebug(action, response, assignIpv6AddressesReq)
 
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 
@@ -2495,7 +2501,7 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 		var response map[string]interface{}
 		instance, err := ecsService.DescribeInstance(d.Id(), instanceDescribeAdditionalAttributes(d)...)
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		oldEntry, newEntry := d.GetChange("key_name")
@@ -2507,15 +2513,15 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 
 			detachKeyPairReq := map[string]interface{}{
 				"RegionId":    client.RegionId,
-				"InstanceIds": convertListToJsonString([]interface{}{d.Id()}),
+				"InstanceIds": convert.ConvertListToJsonString([]interface{}{d.Id()}),
 				"KeyPairName": oldKeyName,
 			}
 
-			wait := incrementalWait(3*time.Second, 5*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 			err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, detachKeyPairReq, true)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -2523,10 +2529,10 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 				}
 				return nil
 			})
-			addDebug(action, response, detachKeyPairReq)
+			logs.AddDebug(action, response, detachKeyPairReq)
 
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 
@@ -2535,15 +2541,15 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 
 			attachKeyPairReq := map[string]interface{}{
 				"RegionId":    client.RegionId,
-				"InstanceIds": convertListToJsonString([]interface{}{d.Id()}),
+				"InstanceIds": convert.ConvertListToJsonString([]interface{}{d.Id()}),
 				"KeyPairName": newKeyName,
 			}
 
-			wait := incrementalWait(3*time.Second, 5*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 			err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, attachKeyPairReq, true)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -2551,30 +2557,30 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 				}
 				return nil
 			})
-			addDebug(action, response, attachKeyPairReq)
+			logs.AddDebug(action, response, attachKeyPairReq)
 
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 
 		if instance.Status == "Stopped" {
 			err := ecsService.StartEcsInstance(d.Id())
 			if err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 
 		if instance.Status == "Running" {
 			err := ecsService.RebootEcsInstance(d.Id())
 			if err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 		}
 
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, ecsService.InstanceStateRefreshFunc(d.Id(), []string{}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, ecsService.InstanceStateRefreshFunc(d.Id(), []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
 	}
@@ -2602,11 +2608,11 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 
 	if update {
 		action := "ModifyInstanceAttachmentAttributes"
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, modifyInstanceAttachmentAttributesReq, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2614,10 +2620,10 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 			}
 			return nil
 		})
-		addDebug(action, response, modifyInstanceAttachmentAttributesReq)
+		logs.AddDebug(action, response, modifyInstanceAttachmentAttributesReq)
 
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
 	}
@@ -2634,15 +2640,15 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 
 			detachInstanceRamRoleReq := map[string]interface{}{
 				"RegionId":    client.RegionId,
-				"InstanceIds": convertListToJsonString([]interface{}{d.Id()}),
+				"InstanceIds": convert.ConvertListToJsonString([]interface{}{d.Id()}),
 				"RamRoleName": oldRoleName,
 			}
 
-			wait := incrementalWait(3*time.Second, 5*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 			err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, detachInstanceRamRoleReq, true)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -2650,10 +2656,10 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 				}
 				return nil
 			})
-			addDebug(action, response, detachInstanceRamRoleReq)
+			logs.AddDebug(action, response, detachInstanceRamRoleReq)
 
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 
@@ -2662,15 +2668,15 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 
 			attachInstanceRamRoleReq := map[string]interface{}{
 				"RegionId":    client.RegionId,
-				"InstanceIds": convertListToJsonString([]interface{}{d.Id()}),
+				"InstanceIds": convert.ConvertListToJsonString([]interface{}{d.Id()}),
 				"RamRoleName": newRoleName,
 			}
 
-			wait := incrementalWait(3*time.Second, 5*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 			err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, attachInstanceRamRoleReq, true)
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -2678,16 +2684,16 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 				}
 				return nil
 			})
-			addDebug(action, response, attachInstanceRamRoleReq)
+			logs.AddDebug(action, response, attachInstanceRamRoleReq)
 
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 
-		stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, ecsService.InstanceStateRefreshFunc(d.Id(), []string{}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, ecsService.InstanceStateRefreshFunc(d.Id(), []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
 	}
@@ -2704,9 +2710,9 @@ func resourceAliCloudInstanceDelete(d *schema.ResourceData, meta interface{}) er
 	if d.Get("instance_charge_type").(string) == string(PrePaid) {
 		force := d.Get("force_delete").(bool)
 		if !force {
-			return WrapError(Error("Please convert 'PrePaid' instance to 'PostPaid' or set 'force_delete' as true before deleting 'PrePaid' instance."))
+			return errs.WrapError(errs.Error("Please convert 'PrePaid' instance to 'PostPaid' or set 'force_delete' as true before deleting 'PrePaid' instance."))
 		} else if err := modifyInstanceChargeType(d, meta, force); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	stopRequest := ecs.CreateStopInstanceRequest()
@@ -2717,33 +2723,33 @@ func resourceAliCloudInstanceDelete(d *schema.ResourceData, meta interface{}) er
 	deleteRequest.InstanceId = d.Id()
 	deleteRequest.Force = requests.NewBoolean(true)
 
-	wait := incrementalWait(1*time.Second, 1*time.Second)
+	wait := helper.IncrementalWait(1*time.Second, 1*time.Second)
 	err := retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
 		raw, err := client.EcsSdkRpc(deleteRequest, ecs.CreateDeleteInstanceResponse())
 		if err != nil {
-			if IsExpectedErrors(err, []string{"IncorrectInstanceStatus", "DependencyViolation.RouteEntry", "IncorrectInstanceStatus.Initializing"}) {
+			if errs.IsExpectedErrors(err, []string{"IncorrectInstanceStatus", "DependencyViolation.RouteEntry", "IncorrectInstanceStatus.Initializing"}) {
 				return retry.RetryableError(err)
 			}
-			if IsExpectedErrors(err, []string{Throttling, "LastTokenProcessing"}) {
+			if errs.IsExpectedErrors(err, []string{errs.Throttling, "LastTokenProcessing"}) {
 				wait()
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(deleteRequest.GetActionName(), raw)
+		logs.AddDebug(deleteRequest.GetActionName(), raw)
 		return nil
 	})
 	if err != nil {
-		if IsExpectedErrors(err, EcsNotFound) {
+		if errs.IsExpectedErrors(err, errs.EcsNotFound) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), deleteRequest.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), deleteRequest.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 
-	stateConf := BuildStateConf([]string{"Pending", "Running", "Stopped", "Stopping"}, []string{}, d.Timeout(schema.TimeoutDelete), 10*time.Second, ecsService.InstanceStateRefreshFunc(d.Id(), []string{}))
+	stateConf := helper.BuildStateConf([]string{"Pending", "Running", "Stopped", "Stopping"}, []string{}, d.Timeout(schema.TimeoutDelete), 10*time.Second, ecsService.InstanceStateRefreshFunc(d.Id(), []string{}))
 
 	if _, err = stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
 }
@@ -2757,7 +2763,7 @@ func resourceAliCloudInstanceCustomizeDiff(ctx context.Context, diff *schema.Res
 	// The provider always merges the defaults into the query, so the user budget
 	// is what remains of the 10 items DescribeInstances accepts.
 	if v, ok := diff.GetOk("additional_attributes"); ok {
-		merged := unionInstanceAdditionalAttributes(expandStringList(v.(*schema.Set).List()))
+		merged := unionInstanceAdditionalAttributes(convert.ExpandStringList(v.(*schema.Set).List()))
 		if len(merged) > 10 {
 			return fmt.Errorf("additional_attributes: merged with the provider defaults the request would carry %d AdditionalAttributes items %v, but DescribeInstances accepts at most 10, so at most 5 values outside the defaults can be configured", len(merged), merged)
 		}
@@ -2803,11 +2809,11 @@ func modifyInstanceChargeType(d *schema.ResourceData, meta interface{}, forceDel
 			chargeType = string(PostPaid)
 		}
 		request := ecs.CreateModifyInstanceChargeTypeRequest()
-		request.InstanceIds = convertListToJsonString(append(make([]interface{}, 0, 1), d.Id()))
+		request.InstanceIds = convert.ConvertListToJsonString(append(make([]interface{}, 0, 1), d.Id()))
 		request.IncludeDataDisks = requests.NewBoolean(d.Get("include_data_disks").(bool))
 		request.AutoPay = requests.NewBoolean(true)
 		request.DryRun = requests.NewBoolean(d.Get("dry_run").(bool))
-		request.ClientToken = buildClientToken(request.GetActionName())
+		request.ClientToken = helper.BuildClientToken(request.GetActionName())
 		if chargeType == string(PrePaid) {
 			if v, ok := d.GetOk("period"); ok {
 				request.Period = requests.NewInteger(v.(int))
@@ -2818,16 +2824,16 @@ func modifyInstanceChargeType(d *schema.ResourceData, meta interface{}, forceDel
 		if err := retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			raw, err := client.EcsSdkRpc(request, ecs.CreateModifyInstanceChargeTypeResponse())
 			if err != nil {
-				if NeedRetry(err) || IsExpectedErrors(err, []string{"InternalError"}) {
+				if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"InternalError"}) {
 					time.Sleep(3 * time.Second)
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+			logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 			return nil
 		}); err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
 		// Wait for instance charge type has been changed
 		if err := retry.Retry(5*time.Minute, func() *retry.RetryError {
@@ -2836,9 +2842,9 @@ func modifyInstanceChargeType(d *schema.ResourceData, meta interface{}, forceDel
 			} else if instance.InstanceChargeType == chargeType {
 				return nil
 			}
-			return retry.RetryableError(Error("Waitting for instance %s to be %s timeout.", d.Id(), chargeType))
+			return retry.RetryableError(errs.Error("Waitting for instance %s to be %s timeout.", d.Id(), chargeType))
 		}); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		return nil
@@ -2862,7 +2868,7 @@ func modifyInstanceImage(d *schema.ResourceData, meta interface{}, run bool) (bo
 		}
 		instance, err := ecsService.DescribeInstance(d.Id(), instanceDescribeAdditionalAttributes(d)...)
 		if err != nil {
-			return update, WrapError(err)
+			return update, errs.WrapError(err)
 		}
 		keyPairName := instance.KeyPairName
 		request := ecs.CreateReplaceSystemDiskRequest()
@@ -2887,41 +2893,41 @@ func modifyInstanceImage(d *schema.ResourceData, meta interface{}, run bool) (bo
 		if v, ok := d.GetOk("system_disk_kms_key_id"); ok {
 			request.KMSKeyId = v.(string)
 		}
-		request.ClientToken = buildClientToken(request.GetActionName())
+		request.ClientToken = helper.BuildClientToken(request.GetActionName())
 		raw, err := client.EcsSdkRpc(request, ecs.CreateReplaceSystemDiskResponse())
 		if err != nil {
-			return update, WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return update, errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
 		response, _ := raw.(*ecs.ReplaceSystemDiskResponse)
 		d.Set("system_disk_id", response.DiskId)
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		// Ensure instance's image has been replaced successfully.
 		timeout := DefaultTimeoutMedium
 		for {
 			instance, errDesc := ecsService.DescribeInstance(d.Id(), instanceDescribeAdditionalAttributes(d)...)
 			if errDesc != nil {
-				return update, WrapError(errDesc)
+				return update, errs.WrapError(errDesc)
 			}
 			disk, err := ecsService.DescribeInstanceSystemDisk(d.Id(), "", d.Get("system_disk_id").(string))
 			if err != nil {
-				return update, WrapError(err)
+				return update, errs.WrapError(err)
 			}
 
 			if instance.ImageId == d.Get("image_id") && disk.Size == d.Get("system_disk_size").(int) {
 				break
 			}
-			time.Sleep(DefaultIntervalShort * time.Second)
+			time.Sleep(helper.DefaultIntervalShort * time.Second)
 
-			timeout = timeout - DefaultIntervalShort
+			timeout = timeout - helper.DefaultIntervalShort
 			if timeout <= 0 {
-				return update, WrapError(GetTimeErrorFromString(fmt.Sprintf("Replacing instance %s system disk timeout.", d.Id())))
+				return update, errs.WrapError(errs.GetTimeErrorFromString(fmt.Sprintf("Replacing instance %s system disk timeout.", d.Id())))
 			}
 		}
 
 		// After updating image, it need to re-attach key pair
 		if keyPairName != "" {
 			if err := ecsService.AttachKeyPair(keyPairName, []interface{}{d.Id()}); err != nil {
-				return update, WrapError(err)
+				return update, errs.WrapError(err)
 			}
 		}
 	}
@@ -2943,7 +2949,7 @@ func modifyInstanceAttribute(d *schema.ResourceData, meta interface{}) (bool, er
 	var err error
 
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 
 	request["InstanceId"] = d.Id()
 
@@ -2986,7 +2992,7 @@ func modifyInstanceAttribute(d *schema.ResourceData, meta interface{}) (bool, er
 			kmsService := KmsService{meta.(*connectivity.AliyunClient)}
 			decryptResp, err := kmsService.Decrypt(v, d.Get("kms_encryption_context").(map[string]interface{}))
 			if err != nil {
-				return reboot, WrapError(err)
+				return reboot, errs.WrapError(err)
 			}
 			request["Password"] = decryptResp
 			update = true
@@ -3026,11 +3032,11 @@ func modifyInstanceAttribute(d *schema.ResourceData, meta interface{}) (bool, er
 	}
 
 	if update {
-		wait := incrementalWait(1*time.Minute, 1*time.Minute)
+		wait := helper.IncrementalWait(1*time.Minute, 1*time.Minute)
 		err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) || IsExpectedErrors(err, []string{"InvalidChargeType.ValueNotSupported"}) {
+				if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"InvalidChargeType.ValueNotSupported"}) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -3038,10 +3044,10 @@ func modifyInstanceAttribute(d *schema.ResourceData, meta interface{}) (bool, er
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return reboot, WrapErrorf(err, DefaultErrorMsg, "alicloud_instance", action, AlibabaCloudSdkGoERROR)
+			return reboot, errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_instance", action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
@@ -3062,7 +3068,7 @@ func modifyVpcAttribute(d *schema.ResourceData, meta interface{}, run bool) (boo
 	if d.HasChange("vswitch_id") {
 		update = true
 		if d.Get("vswitch_id").(string) == "" {
-			return update, WrapError(Error("Field 'vswitch_id' is required when modifying the instance VPC attribute."))
+			return update, errs.WrapError(errs.Error("Field 'vswitch_id' is required when modifying the instance VPC attribute."))
 		}
 	}
 
@@ -3079,7 +3085,7 @@ func modifyVpcAttribute(d *schema.ResourceData, meta interface{}, run bool) (boo
 		}
 
 		if v, ok := d.GetOk("security_groups"); ok {
-			securityGroupIds := expandStringList(v.(*schema.Set).List())
+			securityGroupIds := convert.ExpandStringList(v.(*schema.Set).List())
 			if len(securityGroupIds) > 0 {
 				request.SecurityGroupId = &securityGroupIds
 			}
@@ -3095,22 +3101,22 @@ func modifyVpcAttribute(d *schema.ResourceData, meta interface{}, run bool) (boo
 		err := retry.Retry(1*time.Minute, func() *retry.RetryError {
 			raw, err := client.EcsSdkRpc(request, ecs.CreateModifyInstanceVpcAttributeResponse())
 			if err != nil {
-				if IsExpectedErrors(err, []string{"OperationConflict"}) {
+				if errs.IsExpectedErrors(err, []string{"OperationConflict"}) {
 					time.Sleep(1 * time.Second)
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+			logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 			return nil
 		})
 
 		if err != nil {
-			return update, WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return update, errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
 		ecsService := Service{client}
 		if err := ecsService.WaitForVpcAttributesChanged(d.Id(), request.VSwitchId, request.PrivateIpAddress); err != nil {
-			return update, WrapError(err)
+			return update, errs.WrapError(err)
 		}
 
 	}
@@ -3153,40 +3159,40 @@ func modifyInstanceType(d *schema.ResourceData, meta interface{}, run bool) (boo
 			err := retry.Retry(6*time.Minute, func() *retry.RetryError {
 				raw, err := client.EcsSdkRpc(request, ecs.CreateModifyPrepayInstanceSpecResponse())
 				if err != nil {
-					if IsExpectedErrors(err, []string{Throttling}) {
+					if errs.IsExpectedErrors(err, []string{errs.Throttling}) {
 						time.Sleep(5 * time.Second)
 						return retry.RetryableError(err)
 					}
 					return retry.NonRetryableError(err)
 				}
-				addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+				logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 				return nil
 			})
 			if err != nil {
-				return update, WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+				return update, errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 			}
 		} else {
 			//An instance that was successfully modified once cannot be modified again within 5 minutes.
 			request := ecs.CreateModifyInstanceSpecRequest()
 			request.InstanceId = d.Id()
 			request.InstanceType = d.Get("instance_type").(string)
-			request.ClientToken = buildClientToken(request.GetActionName())
+			request.ClientToken = helper.BuildClientToken(request.GetActionName())
 
 			err := retry.Retry(6*time.Minute, func() *retry.RetryError {
 				args := *request
 				raw, err := client.EcsSdkRpc(&args, ecs.CreateModifyInstanceSpecResponse())
 				if err != nil {
-					if IsExpectedErrors(err, []string{Throttling}) {
+					if errs.IsExpectedErrors(err, []string{errs.Throttling}) {
 						time.Sleep(10 * time.Second)
 						return retry.RetryableError(err)
 					}
 					return retry.NonRetryableError(err)
 				}
-				addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+				logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 				return nil
 			})
 			if err != nil {
-				return update, WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+				return update, errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 			}
 		}
 
@@ -3196,19 +3202,19 @@ func modifyInstanceType(d *schema.ResourceData, meta interface{}, run bool) (boo
 			instance, err := ecsService.DescribeInstance(d.Id(), instanceDescribeAdditionalAttributes(d)...)
 
 			if err != nil {
-				return update, WrapError(err)
+				return update, errs.WrapError(err)
 			}
 
 			if instance.InstanceType == d.Get("instance_type").(string) {
 				break
 			}
 
-			timeout = timeout - DefaultIntervalShort
+			timeout = timeout - helper.DefaultIntervalShort
 			if timeout <= 0 {
-				return update, WrapErrorf(err, WaitTimeoutMsg, d.Id(), GetFunc(1), timeout, instance.InstanceType, d.Get("instance_type"), ProviderERROR)
+				return update, errs.WrapErrorf(err, errs.WaitTimeoutMsg, d.Id(), helper.GetFunc(1), timeout, instance.InstanceType, d.Get("instance_type"), errs.ProviderERROR)
 			}
 
-			time.Sleep(DefaultIntervalShort * time.Second)
+			time.Sleep(helper.DefaultIntervalShort * time.Second)
 		}
 	}
 	return update, nil
@@ -3229,7 +3235,7 @@ func modifyInstanceAttributeNeedStopped(d *schema.ResourceData, meta interface{}
 	var err error
 
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 
 	request["InstanceId"] = d.Id()
 
@@ -3260,11 +3266,11 @@ func modifyInstanceAttributeNeedStopped(d *schema.ResourceData, meta interface{}
 	}
 
 	if update {
-		wait := incrementalWait(1*time.Minute, 1*time.Minute)
+		wait := helper.IncrementalWait(1*time.Minute, 1*time.Minute)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) || IsExpectedErrors(err, []string{"InvalidChargeType.ValueNotSupported"}) {
+				if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"InvalidChargeType.ValueNotSupported"}) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -3272,10 +3278,10 @@ func modifyInstanceAttributeNeedStopped(d *schema.ResourceData, meta interface{}
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return reboot, WrapErrorf(err, DefaultErrorMsg, "alicloud_instance", action, AlibabaCloudSdkGoERROR)
+			return reboot, errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_instance", action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
@@ -3292,7 +3298,7 @@ func modifyInstanceNetworkSpec(d *schema.ResourceData, meta interface{}) error {
 	update := false
 	request := ecs.CreateModifyInstanceNetworkSpecRequest()
 	request.InstanceId = d.Id()
-	request.ClientToken = buildClientToken(request.GetActionName())
+	request.ClientToken = helper.BuildClientToken(request.GetActionName())
 
 	if d.HasChange("internet_charge_type") {
 		request.NetworkChargeType = d.Get("internet_charge_type").(string)
@@ -3314,26 +3320,26 @@ func modifyInstanceNetworkSpec(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	//An instance that was successfully modified once cannot be modified again within 5 minutes.
-	wait := incrementalWait(2*time.Second, 2*time.Second)
+	wait := helper.IncrementalWait(2*time.Second, 2*time.Second)
 	client := meta.(*connectivity.AliyunClient)
 	if update {
 		if err := retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			raw, err := client.EcsSdkRpc(request, ecs.CreateModifyInstanceNetworkSpecResponse())
 			if err != nil {
-				if IsExpectedErrors(err, []string{Throttling, "LastOrderProcessing", "LastRequestProcessing", "LastTokenProcessing"}) {
+				if errs.IsExpectedErrors(err, []string{errs.Throttling, "LastOrderProcessing", "LastRequestProcessing", "LastTokenProcessing"}) {
 					wait()
 					return retry.RetryableError(err)
 				}
-				if IsExpectedErrors(err, []string{"InternalError", "UnknownError"}) {
+				if errs.IsExpectedErrors(err, []string{"InternalError", "UnknownError"}) {
 					wait()
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+			logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 			return nil
 		}); err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
 		ecsService := Service{client: client}
 
@@ -3341,7 +3347,7 @@ func modifyInstanceNetworkSpec(d *schema.ResourceData, meta interface{}) error {
 		for {
 			instance, err := ecsService.DescribeInstance(d.Id(), instanceDescribeAdditionalAttributes(d)...)
 			if err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 
 			if instance.InternetMaxBandwidthOut == d.Get("internet_max_bandwidth_out").(int) &&
@@ -3350,7 +3356,7 @@ func modifyInstanceNetworkSpec(d *schema.ResourceData, meta interface{}) error {
 			}
 
 			if time.Now().After(deadline) {
-				return WrapError(Error(`Wait for internet update timeout! Expected internet_charge_type value %s, get %s
+				return errs.WrapError(errs.Error(`Wait for internet update timeout! Expected internet_charge_type value %s, get %s
 					expect internet_max_bandwidth_out value %d, get %d`,
 					d.Get("internet_charge_type").(string), instance.InternetChargeType, d.Get("internet_max_bandwidth_out").(int),
 					instance.InternetMaxBandwidthOut))
@@ -3365,7 +3371,7 @@ func modifyInstanceNetworkSpec(d *schema.ResourceData, meta interface{}) error {
 			for {
 				instance, err := ecsService.DescribeInstance(d.Id(), instanceDescribeAdditionalAttributes(d)...)
 				if err != nil {
-					return WrapError(err)
+					return errs.WrapError(err)
 				}
 
 				if len(instance.PublicIpAddress.IpAddress) > 0 {
@@ -3373,7 +3379,7 @@ func modifyInstanceNetworkSpec(d *schema.ResourceData, meta interface{}) error {
 				}
 
 				if time.Now().After(deadline) {
-					return WrapError(Error(`Wait for PrePaid internet update timeout! Expected public_ip's length %d, got %d`, 1, len(instance.PublicIpAddress.IpAddress)))
+					return errs.WrapError(errs.Error(`Wait for PrePaid internet update timeout! Expected public_ip's length %d, got %d`, 1, len(instance.PublicIpAddress.IpAddress)))
 				}
 
 				time.Sleep(1 * time.Second)
@@ -3389,9 +3395,9 @@ func modifyInstanceNetworkSpec(d *schema.ResourceData, meta interface{}) error {
 			request.InstanceId = d.Id()
 			raw, err := client.EcsSdkRpc(request, ecs.CreateAllocatePublicIpAddressResponse())
 			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 			}
-			addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+			logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		}
 	}
 	return nil

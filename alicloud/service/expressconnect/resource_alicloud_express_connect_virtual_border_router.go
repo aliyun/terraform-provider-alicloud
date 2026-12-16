@@ -12,6 +12,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -79,7 +80,7 @@ func resourceAliCloudExpressConnectVirtualBorderRouter() *schema.Resource {
 				Type:         schema.TypeInt,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: IntInSlice([]int{0, 1500, 8500}),
+				ValidateFunc: validators.IntInSlice([]int{0, 1500, 8500}),
 			},
 			"peer_gateway_ip": {
 				Type:     schema.TypeString,
@@ -120,7 +121,7 @@ func resourceAliCloudExpressConnectVirtualBorderRouter() *schema.Resource {
 				Optional: true,
 				Computed: true,
 			},
-			"tags": tagsSchema(),
+			"tags": tags.TagsSchema(),
 			"vbr_owner_id": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -288,7 +289,7 @@ func resourceAliCloudExpressConnectVirtualBorderRouterRead(d *schema.ResourceDat
 	d.Set("vlan_id", vlan_idVal)
 
 	tagsMaps, _ := jsonpath.Get("$.Tags.Tags", objectRaw)
-	d.Set("tags", tagsToMap(tagsMaps))
+	d.Set("tags", tags.TagsToMap(tagsMaps))
 
 	return nil
 }

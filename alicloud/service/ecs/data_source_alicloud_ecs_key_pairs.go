@@ -7,6 +7,10 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -35,7 +39,7 @@ func dataSourceAliCloudEcsKeyPairs() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
-			"tags": tagsSchemaForceNew(),
+			"tags": tags.TagsSchemaForceNew(),
 			"output_file": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -132,7 +136,7 @@ func dataSourceAliCloudEcsKeyPairsRead(d *schema.ResourceData, meta interface{})
 	action := "DescribeKeyPairs"
 	request := make(map[string]interface{})
 	request["RegionId"] = client.RegionId
-	request["PageSize"] = PageSizeLarge
+	request["PageSize"] = helper.PageSizeLarge
 	request["PageNumber"] = 1
 
 	if v, ok := d.GetOk("finger_print"); ok {
@@ -144,8 +148,8 @@ func dataSourceAliCloudEcsKeyPairsRead(d *schema.ResourceData, meta interface{})
 	}
 
 	if v, ok := d.GetOk("tags"); ok {
-		tagsMap := ConvertTags(v.(map[string]interface{}))
-		request = expandTagsToMap(request, tagsMap)
+		tagsMap := tags.ConvertTags(v.(map[string]interface{}))
+		request = tags.ExpandTagsToMap(request, tagsMap)
 	}
 
 	var objects []map[string]interface{}
@@ -163,7 +167,7 @@ func dataSourceAliCloudEcsKeyPairsRead(d *schema.ResourceData, meta interface{})
 	if v, ok := d.GetOk("name_regex"); ok {
 		r, err := regexp.Compile(v.(string))
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 		keyPairNameRegex = r
 	}
@@ -172,11 +176,11 @@ func dataSourceAliCloudEcsKeyPairsRead(d *schema.ResourceData, meta interface{})
 	var err error
 
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -184,15 +188,15 @@ func dataSourceAliCloudEcsKeyPairsRead(d *schema.ResourceData, meta interface{})
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_ecs_key_pairs", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_ecs_key_pairs", action, errs.AlibabaCloudSdkGoERROR)
 		}
 
 		resp, err := jsonpath.Get("$.KeyPairs.KeyPair", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.KeyPairs.KeyPair", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.KeyPairs.KeyPair", response)
 		}
 
 		result, _ := resp.([]interface{})
@@ -230,7 +234,7 @@ func dataSourceAliCloudEcsKeyPairsRead(d *schema.ResourceData, meta interface{})
 			"key_name":          fmt.Sprint(object["KeyPairName"]),
 			"finger_print":      object["KeyPairFingerPrint"],
 			"resource_group_id": object["ResourceGroupId"],
-			"tags":              tagsToMap(object["Tags"].(map[string]interface{})["Tag"]),
+			"tags":              tags.TagsToMap(object["Tags"].(map[string]interface{})["Tag"]),
 		}
 
 		ids = append(ids, fmt.Sprint(mapping["id"]))
@@ -238,7 +242,7 @@ func dataSourceAliCloudEcsKeyPairsRead(d *schema.ResourceData, meta interface{})
 
 		instancesMaps, err := getInstances(client, fmt.Sprint(mapping["id"]))
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		mapping["instances"] = instancesMaps
@@ -246,26 +250,26 @@ func dataSourceAliCloudEcsKeyPairsRead(d *schema.ResourceData, meta interface{})
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 
 	if err := d.Set("ids", ids); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("names", names); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("pairs", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("key_pairs", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 
 	return nil
@@ -278,15 +282,15 @@ func getInstances(client *connectivity.AliyunClient, id string) (instances []map
 	request := map[string]interface{}{
 		"RegionId":    client.RegionId,
 		"KeyPairName": id,
-		"MaxResults":  PageSizeLarge,
+		"MaxResults":  helper.PageSizeLarge,
 	}
 
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -294,15 +298,15 @@ func getInstances(client *connectivity.AliyunClient, id string) (instances []map
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return instances, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+			return instances, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
 
 		resp, err := jsonpath.Get("$.Instances.Instance", response)
 		if err != nil {
-			return instances, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Instances.Instance", response)
+			return instances, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Instances.Instance", response)
 		}
 
 		if v, ok := resp.([]interface{}); !ok || len(v) < 1 {

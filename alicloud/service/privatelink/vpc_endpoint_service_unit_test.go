@@ -80,7 +80,6 @@ func TestUnitVpcEndpointServiceConnectBandwidthReadByResourceType(t *testing.T) 
 	}
 }
 
-// lintignore: R001
 func TestUnitAlicloudPrivatelinkVpcEndpointService(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_privatelink_vpc_endpoint_service"].Schema).Data(nil, nil)

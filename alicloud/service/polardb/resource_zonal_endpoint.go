@@ -249,7 +249,7 @@ func resourceZonalEndpointCreate(d *schema.ResourceData, meta interface{}) error
 
 	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, polarDbServiceV2.PolarDbZonalClusterStateRefreshFunc(clusterId, []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceZonalEndpointUpdate(d, meta)
@@ -417,7 +417,7 @@ func resourceZonalEndpointUpdate(d *schema.ResourceData, meta interface{}) error
 
 		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, polarDBServiceV2.PolarDbZonalClusterStateRefreshFunc(dbClusterId, []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -464,12 +464,12 @@ func resourceZonalEndpointDelete(d *schema.ResourceData, meta interface{}) error
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "DeleteDBClusterEndpointZonal", errs.AlibabaCloudSdkGoERROR)
 	}
 	if _, err := polarDBServiceV2.WaitForPolarDBEndpoints(d, Deleted, nil, object.EndpointType, DefaultTimeoutMedium); err != nil {
-		return errs.WrapErrorf(err, DeleteTimeoutMsg, d.Id(), "DeleteDBClusterEndpointZonal", errs.ProviderERROR)
+		return errs.WrapErrorf(err, errs.DeleteTimeoutMsg, d.Id(), "DeleteDBClusterEndpointZonal", errs.ProviderERROR)
 	}
 
 	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, polarDBServiceV2.PolarDbZonalClusterStateRefreshFunc(DBClusterId, []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
 }

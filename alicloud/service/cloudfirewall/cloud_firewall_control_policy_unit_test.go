@@ -19,7 +19,6 @@ import (
 	assert "github.com/stretchr/testify/assert"
 )
 
-// lintignore: R001
 func TestUnitAliCloudCloudFirewallControlPolicy(t *testing.T) {
 	p := unitTestProviderResources()
 	d, _ := schema.InternalMap(p["alicloud_cloud_firewall_control_policy"].Schema).Data(nil, nil)

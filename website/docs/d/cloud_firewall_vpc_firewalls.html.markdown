@@ -35,7 +35,11 @@ The following arguments are supported:
 * `lang` - (Optional, String) The language type of the requested and received messages. Value:-**zh** (default): Chinese.-**en**: English.
 * `member_uid` - (Optional, String) The UID of the Alibaba Cloud member account.
 * `region_no` - (Optional, String) The region ID.
-* `status` - (Optional, String) The status of the resource
+* `status` - (Optional, String) The status of the VPC firewall. Supported values:
+  - `opened`: The VPC firewall is enabled.
+  - `closed`: The VPC firewall is disabled.
+  - `notconfigured`: The VPC firewall is not configured.
+  - `configured`: The VPC firewall is configured.
 * `vpc_firewall_id` - (Optional, String) The ID of the VPC firewall instance.
 * `vpc_firewall_name` - (Optional, String) The name of the VPC firewall instance.
 * `vpc_id` - (Optional, String) The ID of the VPC instance.

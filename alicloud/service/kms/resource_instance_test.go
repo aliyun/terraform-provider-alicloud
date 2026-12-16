@@ -937,6 +937,101 @@ func TestAccAliCloudKmsInstance_basic4048_intl(t *testing.T) {
 	})
 }
 
+// TestAccAliCloudKmsInstance_basic4048_intl_two_vswitches covers the customer
+// scenario: on the intl site, two zones with two
+// positionally paired vswitches (zone_ids[i] must match vswitch_ids[i] for
+// ConnectKmsInstance, Kms 2016-01-20). The intl ACC account only exposes
+// ap-southeast-1 (connectivity.KmsInstanceIntlSupportRegions), so the same
+// 2:2 pairing contract is exercised on ap-southeast-1a/1b instead of the
+// customer's eu-central-1a/1b.
+func TestAccAliCloudKmsInstance_basic4048_intl_two_vswitches(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_kms_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudKmsInstanceMap4048)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeKmsInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%skmsinstance%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudKmsInstanceBasicDependence4048_intl)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, connectivity.KmsInstanceIntlSupportRegions)
+			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"vpc_num":             "2",
+					"key_num":             "1000",
+					"secret_num":          "1000",
+					"spec":                "1000",
+					"renew_status":        "ManualRenewal",
+					"product_version":     "3",
+					"vpc_id":              "${alicloud_vpc.default.id}",
+					"deletion_protection": "true",
+					"zone_ids": []string{
+						"ap-southeast-1a", "ap-southeast-1b"},
+					"vswitch_ids": []string{
+						"${alicloud_vswitch.vswitch.id}", "${alicloud_vswitch.vswitch-j.id}"},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"vpc_num":             "2",
+						"key_num":             "1000",
+						"secret_num":          "1000",
+						"spec":                "1000",
+						"renew_status":        "ManualRenewal",
+						"product_version":     "3",
+						"vpc_id":              acctest.CHECKSET,
+						"deletion_protection": "true",
+						"zone_ids.#":          "2",
+						"vswitch_ids.#":       "2",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit"},
+			},
+			{
+				// Reordering zone_ids must not plan a replacement in the 2:2 case either.
+				Config: testAccConfig(map[string]interface{}{
+					"zone_ids": []string{
+						"ap-southeast-1b", "ap-southeast-1a"},
+				}),
+				PlanOnly: true,
+				Check:    resource.ComposeTestCheckFunc(),
+			},
+			{
+				// Turn deletion protection back off so teardown can release the
+				// prepaid instance, matching the other basic4048 tests.
+				Config: testAccConfig(map[string]interface{}{
+					"deletion_protection": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"deletion_protection": "false",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit"},
+			},
+		},
+	})
+}
+
 // Test Kms Instance. >>> Resource test cases, automatically generated.
 // Case 国际站小规格日志——国际账号 5405
 func TestAccAliCloudKmsInstance_basic5405(t *testing.T) {

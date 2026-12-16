@@ -66,6 +66,7 @@ type declaration struct {
 	assets                      []string
 	test                        bool
 	isFunc                      bool
+	namedType                   bool
 	acc, unit                   bool
 	assertedTypes               []string
 	privateTestFunc             bool
@@ -850,6 +851,7 @@ func parseSource(s *snapshot, file string, data []byte) error {
 				}
 			}
 		case *ast.TypeSpec:
+			d.namedType = !decl.Assign.IsValid()
 			switch typ := decl.Type.(type) {
 			case *ast.InterfaceType:
 				d.interfaceMethods = []string{}
@@ -1606,6 +1608,7 @@ func service(d *declaration) bool {
 
 type edge struct {
 	caller, ambiguity string
+	viaTestType       bool
 }
 
 func reverseGraph(s *snapshot) map[string][]edge {
@@ -1699,6 +1702,14 @@ func reverseGraph(s *snapshot) map[string][]edge {
 	}
 	graph := map[string][]edge{}
 	for id, d := range s.decls {
+		// Frameworks can invoke test methods through interfaces at construction sites.
+		if d.test && d.receiver != "" {
+			for _, typ := range index[d.pkg+":"+d.receiver] {
+				if s.decls[typ].test && s.decls[typ].namedType {
+					graph[id] = append(graph[id], edge{caller: typ, viaTestType: true})
+				}
+			}
+		}
 		for _, ref := range d.refs {
 			externalPointer := false
 			if ref.factory {
@@ -2098,8 +2109,19 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			selectResource(owner, reason)
 			return
 		}
-		if d.sweeperAddress != "" && path.Dir(d.file) == "alicloud/sweep" {
-			return
+		if d.sweeperAddress != "" {
+			matches := map[string]bool{}
+			for file, addresses := range entryAddresses {
+				if path.Dir(file) == path.Dir(d.file) && addresses[d.sweeperAddress] {
+					matches[file] = true
+				}
+			}
+			for _, file := range sortedKeys(matches) {
+				selectResource(file, reason)
+			}
+			if len(matches) > 0 || path.Dir(d.file) == "alicloud/sweep" {
+				return
+			}
 		}
 		packageWide[path.Dir(d.file)] = true
 		expand(d.file, "test package initialization depends on "+reason)
@@ -2268,9 +2290,16 @@ func selectScope(before, after *snapshot, files []string) accScope {
 	impact := func(seed, reason, sourceFile string) (bool, bool) {
 		seen := map[string]bool{}
 		queue := []string{seed}
+		var indirect []string
+		viaType := false
 		covered := false
 		unit := false
-		for len(queue) > 0 {
+		for len(queue) > 0 || len(indirect) > 0 {
+			// Type references can identify AccTests, but cannot certify unit-only
+			// usage. Finish explicit paths first so unitTestMethod keeps that proof.
+			if len(queue) == 0 {
+				queue, indirect, viaType = indirect, nil, true
+			}
 			id := queue[0]
 			queue = queue[1:]
 			if moved := relocated[id]; moved != nil {
@@ -2284,7 +2313,10 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			if d == nil {
 				d = before.decls[id]
 			}
-			if d != nil && d.test && d.receiver != "" && unitTestMethod(before.decls[id], after.decls[id]) {
+			if viaType && d != nil && (d.unit || !d.isFunc && !d.namedType) {
+				continue // Unit callers and package storage still require explicit evidence.
+			}
+			if !viaType && d != nil && d.test && d.receiver != "" && unitTestMethod(before.decls[id], after.decls[id]) {
 				unit = true
 				continue
 			}
@@ -2314,6 +2346,12 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			}
 			for i, graph := range graphs {
 				for _, e := range graph[id] {
+					if e.viaTestType {
+						if strings.HasSuffix(sourceFile, "_test.go") {
+							indirect = append(indirect, e.caller)
+						}
+						continue
+					}
 					if e.ambiguity != "" {
 						// A possible call from a unit test to a private test mock
 						// is bounded by that unit function. Keep walking in case

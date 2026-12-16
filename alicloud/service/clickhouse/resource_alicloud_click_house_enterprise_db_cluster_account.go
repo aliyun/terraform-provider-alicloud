@@ -15,7 +15,14 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
+
+// clickHouseEnterpriseDBClusterAccountDefaultDeletionPolicy is the schema
+// default of `deletion_policy`. The policy is provider-local and never
+// returned by the API, so Import and Read seed the default instead of
+// leaving it empty and planning a spurious update after an import.
+const clickHouseEnterpriseDBClusterAccountDefaultDeletionPolicy = "DELETE"
 
 func ResourceClickHouseEnterpriseDBClusterAccount() *schema.Resource {
 	return &schema.Resource{
@@ -24,7 +31,15 @@ func ResourceClickHouseEnterpriseDBClusterAccount() *schema.Resource {
 		Update: resourceAliCloudClickHouseEnterpriseDBClusterAccountUpdate,
 		Delete: resourceAliCloudClickHouseEnterpriseDBClusterAccountDelete,
 		Importer: &schema.ResourceImporter{
-			State: schema.ImportStatePassthrough,
+			State: func(d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
+				// `deletion_policy` only rides the provider-local delete
+				// decision; seed the default so the post-import plan stays
+				// clean even before the first Read refresh.
+				if err := d.Set("deletion_policy", clickHouseEnterpriseDBClusterAccountDefaultDeletionPolicy); err != nil {
+					return nil, err
+				}
+				return []*schema.ResourceData{d}, nil
+			},
 		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
@@ -46,6 +61,12 @@ func ResourceClickHouseEnterpriseDBClusterAccount() *schema.Resource {
 				Type:     schema.TypeString,
 				Required: true,
 				ForceNew: true,
+			},
+			"deletion_policy": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Default:      clickHouseEnterpriseDBClusterAccountDefaultDeletionPolicy,
+				ValidateFunc: validation.StringInSlice([]string{clickHouseEnterpriseDBClusterAccountDefaultDeletionPolicy, "ABANDON"}, false),
 			},
 			"description": {
 				Type:     schema.TypeString,
@@ -209,6 +230,14 @@ func resourceAliCloudClickHouseEnterpriseDBClusterAccountRead(d *schema.Resource
 	parts := strings.Split(d.Id(), ":")
 	d.Set("db_instance_id", parts[0])
 
+	// `deletion_policy` is provider-local and never returned by the API; seed
+	// the default so states created or imported before it was tracked keep a
+	// clean plan too. An explicit value in the state, including ABANDON, is
+	// preserved untouched so the delete-side opt-out survives refreshes.
+	if d.Get("deletion_policy").(string) == "" {
+		d.Set("deletion_policy", clickHouseEnterpriseDBClusterAccountDefaultDeletionPolicy)
+	}
+
 	return nil
 }
 
@@ -342,6 +371,13 @@ func resourceAliCloudClickHouseEnterpriseDBClusterAccountUpdate(d *schema.Resour
 }
 
 func resourceAliCloudClickHouseEnterpriseDBClusterAccountDelete(d *schema.ResourceData, meta interface{}) error {
+	// The provider-local deletion_policy is checked before anything else so
+	// that an explicit ABANDON recorded in the prior state never reaches the
+	// DeleteAccount request. See clickHouseEnterpriseDBClusterAccountAbandonDelete
+	// for the contract.
+	if clickHouseEnterpriseDBClusterAccountAbandonDelete(d) {
+		return nil
+	}
 
 	client := meta.(*connectivity.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
@@ -374,10 +410,66 @@ func resourceAliCloudClickHouseEnterpriseDBClusterAccountDelete(d *schema.Resour
 		if errs.NotFoundError(err) {
 			return nil
 		}
+		if clickHouseEnterpriseDBClusterAccountCollectedWithCluster(fmt.Sprint(d.Get("account_type")), err) {
+			return clickHouseEnterpriseDBClusterAccountStandaloneDeleteRejected(parts, err)
+		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	return nil
+}
+
+// clickHouseEnterpriseDBClusterAccountAbandonDelete reports whether the
+// account is opted out of the DeleteAccount call through the provider-local
+// deletion_policy. Only an explicit ABANDON recorded in the prior state
+// abandons the account: Delete then returns success before calling
+// DeleteAccount, which removes the account from the Terraform state while the
+// cloud account keeps existing. The policy is never sent to the cloud side
+// and changing it on an existing account only updates the state in place
+// without any account mutation API, so a customer applies ABANDON once (or
+// declares it at creation) and a later removal of the resource block, or a
+// whole-stack terraform destroy, skips the account delete; the privileged
+// account is then collected together with its cluster once the cluster is
+// released, and it stays live and untracked if only the account block is
+// removed or the cluster release fails. The default DELETE, including a
+// missing value in state written before the field existed, keeps calling
+// DeleteAccount and keeps the standalone-delete protection of a SuperAccount.
+func clickHouseEnterpriseDBClusterAccountAbandonDelete(d *schema.ResourceData) bool {
+	return d.Get("deletion_policy") == "ABANDON"
+}
+
+// clickHouseEnterpriseDBClusterAccountStandaloneDeleteRejected turns a
+// DeleteAccount call that the cloud side rejected with IncorrectAccountType
+// for a SuperAccount into an explicit delete failure. A SuperAccount cannot
+// be deleted on its own: the cloud side only collects it together with its
+// cluster, so a delete while the cluster is retained is a rejection, not a
+// completed deletion. Per the governance ruling the
+// rejected delete is reported as a failed delete with recovery guidance
+// instead of silently detaching the resource from the Terraform state:
+// returning the error keeps the resource in the state, which matches the
+// cloud side where the account still exists, and the original 403 rejection
+// with its RequestId stays the error cause. Releasing the cluster, either
+// by destroying the alicloud_click_house_enterprise_db_cluster resource or
+// out of band, removes the account on the cloud side, and the next refresh
+// then removes the resource from the state through the regular not-found
+// path of the account read.
+func clickHouseEnterpriseDBClusterAccountStandaloneDeleteRejected(parts []string, deleteErr error) error {
+	return errs.WrapErrorf(deleteErr, "the SuperAccount %s on cluster %s cannot be deleted on its own: the cloud side only collects it together with its cluster, so the delete failed and the account is kept in the Terraform state. Release the cluster first (destroy the alicloud_click_house_enterprise_db_cluster resource or release the cluster out of band) and refresh the state: once the cluster is released the account is removed on the cloud side and the resource is removed from the state through the regular not-found path", parts[1], parts[0])
+}
+
+// clickHouseEnterpriseDBClusterAccountCollectedWithCluster reports whether a
+// failed DeleteAccount call means the account is collected together with its
+// cluster instead of being deletable on its own. The cloud side rejects
+// deleting a SuperAccount on its own (403 IncorrectAccountType) and
+// cascade-cleans it when the cluster is deleted. Only a SuperAccount whose
+// DeleteAccount error code matches IncorrectAccountType exactly is classified
+// as such; other 403 or error codes keep failing, and NormalAccount deletion
+// is unchanged.
+func clickHouseEnterpriseDBClusterAccountCollectedWithCluster(accountType string, err error) bool {
+	if accountType != "SuperAccount" {
+		return false
+	}
+	return errs.IsExpectedErrors(err, []string{"IncorrectAccountType"})
 }
 
 func convertClickHouseEnterpriseDBClusterAccountDataAccountsAccountTypeResponse(source interface{}) interface{} {

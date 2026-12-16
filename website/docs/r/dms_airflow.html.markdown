@@ -85,7 +85,12 @@ resource "alicloud_dms_airflow" "default" {
 The following arguments are supported:
 
 * `airflow_name` - (Required, String) Name of the Airflow instance
-* `app_spec` - (Required, String) Airflow instance specifications
+* `app_spec` - (Required, String) Airflow instance specifications. Supported values:
+  - `SMALL`: Small specification.
+  - `MEDIUM`: Medium specification.
+  - `LARGE`: Large specification.
+  - `XLARGE`: Extra large specification.
+  - `X2LARGE`: Double extra large specification.
 * `dags_dir` - (Optional, String) Dag scan path
 * `description` - (Required, String) Description of the airflow instance
 * `oss_bucket_name` - (Required, ForceNew, String) OSS bucket name

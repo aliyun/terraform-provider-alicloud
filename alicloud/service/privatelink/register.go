@@ -2,7 +2,8 @@ package privatelink
 
 import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 
-// ServicePackage registers the privatelink service's SDK v2 resources and data sources.
+// ServicePackage registers the privatelink service's SDK v2 resources and
+// data sources plus its Framework data sources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name: "Privatelink",
@@ -22,6 +23,9 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_privatelink_vpc_endpoint_service_resources", Factory: DataSourceVpcEndpointServiceResources},
 			{TypeName: "alicloud_privatelink_vpc_endpoint_service_users", Factory: DataSourceVpcEndpointServiceUsers},
 			{TypeName: "alicloud_privatelink_vpc_endpoint_zones", Factory: DataSourceVpcEndpointZones},
+		},
+		DataSources: []conns.DataSource{
+			{TypeName: "alicloud_privatelink_vpc_endpoint_service_zones", Factory: NewVpcEndpointServiceZonesDataSource},
 		},
 	}
 }

@@ -63,9 +63,9 @@ The following arguments are supported:
 * `quota_dimensions` - (Optional, ForceNew) The Quota Dimensions. See [`quota_dimensions`](#quota_dimensions) below.
 * `threshold` - (Optional, Float) The threshold of Quota Alarm.
 * `threshold_percent` - (Optional, Float) The threshold percent of Quota Alarm. Exactly one of `threshold_percent` and `threshold` must be specified.
-* `threshold_type` - (Optional, Computed, String, Available in v1.206.0+) Quota alarm type. Value:
-  - used: Quota used alarm.
-  - usable: alarm for the remaining available quota.
+* `threshold_type` - (Optional, Computed, String, Available in v1.206.0+) Quota alarm type. Supported values:
+  - `used`: Quota used alarm.
+  - `usable`: Alarm for the remaining available quota.
 * `web_hook` - (Optional, String) The WebHook of Quota Alarm.
 
 ---

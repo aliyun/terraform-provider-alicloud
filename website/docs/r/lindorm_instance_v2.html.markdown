@@ -147,10 +147,11 @@ Enumeration value:
 - `PREPAY`: Prepaid mode
 - `POSTPAY`: Postpay mode
 
-* `pricing_cycle` - (Optional, String, Available since v1.262.0) Purchase duration unit: Month, Year
+* `pricing_cycle` - (Optional, String, Available since v1.262.0) Purchase duration unit. Supported values:
+  - `Month`: Month.
+  - `Year`: Year.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
-
 * `primary_vswitch_id` - (Optional, ForceNew, String) Primary zone VswitchId
 * `primary_zone_id` - (Optional, ForceNew, String) Primary zone ZoneID
 * `standby_vswitch_id` - (Optional, ForceNew, String) Standby zone VswitchId

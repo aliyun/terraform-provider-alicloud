@@ -140,6 +140,189 @@ func TestUnitPolarDBClusterEncryptNewTablesSchema(t *testing.T) {
 	}
 }
 
+func TestUnitPolarDBClusterDbMinorVersionSchema(t *testing.T) {
+	field := ResourceCluster().Schema["db_minor_version"]
+	if field == nil {
+		t.Fatal("db_minor_version must be defined in alicloud_polardb_cluster schema")
+	}
+	// DescribeDBClusterVersion reports the engine's own versioning (for example
+	// "8.0.1" for MySQL or "v2.0.16.15.22.1#20261123" once a cluster moved to
+	// revision versioning), so the schema must not restrict the value space;
+	// creation input is validated in the resource's CustomizeDiff instead.
+	if field.ValidateFunc != nil {
+		t.Fatal("db_minor_version must not validate at the schema level, read-back values would be rejected")
+	}
+	if !field.Optional || !field.Computed || !field.ForceNew {
+		t.Fatalf("db_minor_version must be Optional, Computed and ForceNew, got Optional=%v Computed=%v ForceNew=%v", field.Optional, field.Computed, field.ForceNew)
+	}
+	if field.DiffSuppressFunc == nil {
+		t.Fatal("db_minor_version must suppress diffs against read-back kernel version strings")
+	}
+}
+
+func TestUnitPolarDBClusterDbMinorVersionDiffSuppress(t *testing.T) {
+	// Once the service reports a value outside the creation-input space, the
+	// creation input cannot express it and a replacement would never converge,
+	// so the diff is suppressed; creation input changes and invalid config
+	// values stay visible, and suppression must not depend on the exact
+	// read-back string format the service happens to report.
+	cases := []struct {
+		name         string
+		old          string
+		new          string
+		wantSuppress bool
+	}{
+		{"read-back kernel version keeps the configured input quiet", "v2.0.16.15.22.1#20261123", "8.0.1", true},
+		{"read-back kernel version stays quiet when the input is removed", "v2.0.16.15.22.1#20261123", "", true},
+		{"read-back without the date suffix is still recognized", "v2.0.16.15.22.1", "8.0.1", true},
+		{"future read-back minor version is still recognized", "8.0.3", "8.0.1", true},
+		{"invalid config values are never suppressed", "v2.0.16.15.22.1#20261123", "8.0.3", false},
+		{"creation input change still replaces", "8.0.1", "8.0.2", false},
+		{"creation input drift still replaces", "8.0.1", "v2.0.16.15.22.1#20261123", false},
+		{"plain read-back values still replace on input change", "8.0.2", "8.0.1", false},
+		// The empty prior value is the initial creation diff, not a read-back:
+		// suppressing there would drop DBMinorVersion from the plan and the
+		// CreateDBCluster request.
+		{"empty prior keeps the configured creation input", "", "8.0.1", false},
+		{"empty prior keeps the other creation input", "", "8.0.2", false},
+		{"empty prior never suppresses", "", "v2.0.16.15.22.1#20261123", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			d := schema.TestResourceDataRaw(t, ResourceCluster().Schema, map[string]interface{}{})
+			if got := polarDBClusterDbMinorVersionDiffSuppress("db_minor_version", tc.old, tc.new, d); got != tc.wantSuppress {
+				t.Fatalf("DiffSuppress(old=%q, new=%q) = %v, want %v", tc.old, tc.new, got, tc.wantSuppress)
+			}
+		})
+	}
+}
+
+func TestUnitPolarDBClusterDbMinorVersionCreateInputValidation(t *testing.T) {
+	for _, value := range []string{"8.0.1", "8.0.2"} {
+		if err := validatePolarDBClusterDbMinorVersionInput(value); err != nil {
+			t.Fatalf("creation input %q must be accepted: %s", value, err)
+		}
+	}
+	// Invalid values are rejected by the CustomizeDiff validation at plan time;
+	// the create request only sends values this list accepts.
+	for _, value := range []string{"8.0.3", "v2.0.16.15.22.1#20261123", "latest"} {
+		if err := validatePolarDBClusterDbMinorVersionInput(value); err == nil {
+			t.Fatalf("creation input %q must be rejected", value)
+		}
+	}
+}
+
+func TestUnitPolarDBClusterDbMinorVersionPlanAcceptsReadBackValue(t *testing.T) {
+	// Regression for the import round-trip: the configuration generated from a
+	// cluster whose db_minor_version read back as a kernel version string must
+	// plan without a schema error and without a db_minor_version replacement.
+	clusterResource := ResourceCluster()
+	config := func(minor string) map[string]interface{} {
+		return map[string]interface{}{
+			"db_type":          "MySQL",
+			"db_version":       "8.0",
+			"db_node_class":    "polar.mysql.x4.large",
+			"db_node_count":    "2",
+			"vswitch_id":       "vsw-db-minor-unit",
+			"db_minor_version": minor,
+		}
+	}
+	readBack := schema.TestResourceDataRaw(t, clusterResource.Schema, config("v2.0.16.15.22.1#20261123"))
+	readBack.SetId("pc-db-minor-unit")
+	state := readBack.State()
+
+	// Same value in configuration and state: no diff at all.
+	diff, err := clusterResource.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config("v2.0.16.15.22.1#20261123")), nil)
+	if err != nil {
+		t.Fatalf("planning a read-back db_minor_version must not fail schema validation: %s", err)
+	}
+	if attr := diff.Attributes["db_minor_version"]; attr != nil {
+		t.Fatalf("expected no db_minor_version diff for an unchanged read-back value, got %#v", attr)
+	}
+
+	// Configuration keeps its creation input while the state carries the
+	// read-back kernel version: suppressed instead of a replacement loop.
+	diff, err = clusterResource.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config("8.0.1")), nil)
+	if err != nil {
+		t.Fatalf("diff against a read-back db_minor_version must not fail: %s", err)
+	}
+	if attr := diff.Attributes["db_minor_version"]; attr != nil && !attr.NewComputed {
+		t.Fatalf("read-back db_minor_version must not plan a replacement, got %#v", attr)
+	}
+
+	// Editing the creation input after the state moved to the read-back value is
+	// indistinguishable from an unchanged input, so it is suppressed as well;
+	// revision upgrades are owned by target_db_revision_version_code.
+	diff, err = clusterResource.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config("8.0.2")), nil)
+	if err != nil {
+		t.Fatalf("diff of an edited creation input must not fail: %s", err)
+	}
+	if attr := diff.Attributes["db_minor_version"]; attr != nil && !attr.NewComputed {
+		t.Fatalf("edited creation input against a read-back value must not plan a replacement, got %#v", attr)
+	}
+}
+
+func TestUnitPolarDBClusterDbMinorVersionPlanRejectsInvalidInput(t *testing.T) {
+	// The schema-level ValidateFunc is gone so read-back kernel versions stay
+	// acceptable in state; invalid creation input must fail the plan instead,
+	// before a ForceNew replacement destroys the running cluster and the
+	// create-side backstop can no longer recover it.
+	clusterResource := ResourceCluster()
+	config := func(minor string) map[string]interface{} {
+		return map[string]interface{}{
+			"db_type":          "MySQL",
+			"db_version":       "8.0",
+			"db_node_class":    "polar.mysql.x4.large",
+			"db_node_count":    "2",
+			"vswitch_id":       "vsw-db-minor-unit",
+			"db_minor_version": minor,
+		}
+	}
+	readBack := schema.TestResourceDataRaw(t, clusterResource.Schema, config("v2.0.16.15.22.1#20261123"))
+	readBack.SetId("pc-db-minor-unit")
+	state := readBack.State()
+
+	for _, invalid := range []string{"8.0.3", "latest"} {
+		if _, err := clusterResource.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config(invalid)), nil); err == nil {
+			t.Fatalf("planning db_minor_version = %q must fail the CustomizeDiff validation", invalid)
+		}
+	}
+}
+
+func TestUnitPolarDBClusterDbMinorVersionPlanKeepsCreateInput(t *testing.T) {
+	// Regression for the initial creation: the empty prior value is not a
+	// service read-back, so a configured creation input must stay in the plan
+	// as a known value and reach the CreateDBCluster request instead of being
+	// suppressed to unknown.
+	clusterResource := ResourceCluster()
+	config := func(minor string) map[string]interface{} {
+		return map[string]interface{}{
+			"db_type":          "MySQL",
+			"db_version":       "8.0",
+			"db_node_class":    "polar.mysql.x4.large",
+			"db_node_count":    "2",
+			"vswitch_id":       "vsw-db-minor-unit",
+			"db_minor_version": minor,
+		}
+	}
+	empty := schema.TestResourceDataRaw(t, clusterResource.Schema, map[string]interface{}{})
+	state := empty.State()
+
+	for _, minor := range []string{"8.0.1", "8.0.2"} {
+		diff, err := clusterResource.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config(minor)), nil)
+		if err != nil {
+			t.Fatalf("planning the initial creation with db_minor_version = %q must not fail: %s", minor, err)
+		}
+		attr := diff.Attributes["db_minor_version"]
+		if attr == nil {
+			t.Fatalf("db_minor_version = %q must stay in the create diff so DBMinorVersion is sent", minor)
+		}
+		if attr.NewComputed || attr.New != minor {
+			t.Fatalf("create diff must keep the configured db_minor_version %q as a known value, got %#v", minor, attr)
+		}
+	}
+}
+
 // polarDBClusterTDEHTTPClient returns a client whose polardb endpoint is a local server. The server
 // records the serialized ModifyDBClusterTDE request and rejects it, so the update returns before the
 // provider's hardcoded three minute TDE state wait; assertions run on the request that was sent.

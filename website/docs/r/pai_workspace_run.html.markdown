@@ -65,7 +65,11 @@ The following arguments are supported:
 * `experiment_id` - (Required, ForceNew, String) Resource attribute field of the experiment ID to which Run belongs
 * `run_name` - (Optional, String) The name of the resource
 * `source_id` - (Optional, ForceNew, String) Attribute Resource field representing the source task ID
-* `source_type` - (Optional, ForceNew, String) Resource attribute fields representing the source type
+* `source_type` - (Optional, ForceNew, String) The source type of the PAI workload associated with the run. Supported values:
+  - `TrainingService`: PAI TrainingService.
+  - `DLC`: Data Lake Compute (DLC).
+
+  -> **NOTE:** The default is empty (not set).
 
 ## Attributes Reference
 

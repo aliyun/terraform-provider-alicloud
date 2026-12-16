@@ -137,6 +137,8 @@ func TestAccAliCloudCmsMetricRuleTemplate_basic0(t *testing.T) {
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"metric_rule_template_name": name,
+					"group_id":                  "${alicloud_cms_monitor_group.default.id}",
+					"append_mode":               "all",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -147,10 +149,25 @@ func TestAccAliCloudCmsMetricRuleTemplate_basic0(t *testing.T) {
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"description": name,
+					"group_id":    "${alicloud_cms_monitor_group.default.id}",
+					"append_mode": "append",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"description": name,
+					}),
+				),
+			},
+			{
+				// Removing append_mode re-applies the template in the server
+				// default `all` mode (full rebuild, see the doc NOTE) and must
+				// clear the write-only value from the state.
+				Config: testAccConfig(map[string]interface{}{
+					"append_mode": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"append_mode": "",
 					}),
 				),
 			},
@@ -293,7 +310,7 @@ func TestAccAliCloudCmsMetricRuleTemplate_basic0(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"group_id", "apply_mode", "notify_level", "silence_time", "webhook", "enable_start_time", "enable_end_time"},
+				ImportStateVerifyIgnore: []string{"group_id", "apply_mode", "append_mode", "notify_level", "silence_time", "webhook", "enable_start_time", "enable_end_time"},
 			},
 		},
 	})
@@ -324,6 +341,7 @@ func TestAccAliCloudCmsMetricRuleTemplate_basic0_twin(t *testing.T) {
 					"description":               name,
 					"group_id":                  "${alicloud_cms_monitor_group.default.id}",
 					"apply_mode":                "GROUP_INSTANCE_FIRST",
+					"append_mode":               "append",
 					"notify_level":              "2",
 					"silence_time":              "80000",
 					"webhook":                   "https://www.aliyun.com",
@@ -379,7 +397,7 @@ func TestAccAliCloudCmsMetricRuleTemplate_basic0_twin(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"group_id", "apply_mode", "notify_level", "silence_time", "webhook", "enable_start_time", "enable_end_time"},
+				ImportStateVerifyIgnore: []string{"group_id", "apply_mode", "append_mode", "notify_level", "silence_time", "webhook", "enable_start_time", "enable_end_time"},
 			},
 		},
 	})
@@ -408,7 +426,6 @@ func AliCloudCmsMetricRuleTemplateBasicDependence0(name string) string {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudCmsMetricRuleTemplate(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_cms_metric_rule_template"].Schema).Data(nil, nil)
@@ -608,10 +625,29 @@ func TestUnitAliCloudCmsMetricRuleTemplate(t *testing.T) {
 	err = p["alicloud_cms_metric_rule_template"].Update(dExisted, rawClient)
 	patches.Reset()
 	assert.NotNil(t, err)
+	// ApplyMetricRuleTemplate without group_id
+	// NewInstanceDiff writes the diff values into the attributes map in place,
+	// so the guard case works on a copy to keep the shared map clean for the
+	// success path below.
+	guardAttributes := make(map[string]interface{}, len(attributes))
+	for key, value := range attributes {
+		guardAttributes[key] = value
+	}
+	guardDiff, err := acctest.NewInstanceDiff("alicloud_cms_metric_rule_template", guardAttributes, map[string]interface{}{
+		"append_mode": "append",
+	}, dInit.State())
+	if err != nil {
+		t.Error(err)
+	}
+	dExisted, _ = schema.InternalMap(p["alicloud_cms_metric_rule_template"].Schema).Data(dInit.State(), guardDiff)
+	err = p["alicloud_cms_metric_rule_template"].Update(dExisted, rawClient)
+	assert.NotNil(t, err)
+	assert.Contains(t, err.Error(), "group_id")
 	// ApplyMetricRuleTemplate
 	attributesDiff := map[string]interface{}{
 		"group_id":          "ApplyMetricRuleTemplateValue",
 		"apply_mode":        "ApplyMetricRuleTemplateValue",
+		"append_mode":       "append",
 		"enable_end_time":   "ApplyMetricRuleTemplateValue",
 		"enable_start_time": "ApplyMetricRuleTemplateValue",
 		"notify_level":      "ApplyMetricRuleTemplateValue",
@@ -628,6 +664,7 @@ func TestUnitAliCloudCmsMetricRuleTemplate(t *testing.T) {
 		"Resource": map[string]interface{}{
 			"GroupId":         "ApplyMetricRuleTemplateValue",
 			"ApplyMode":       "ApplyMetricRuleTemplateValue",
+			"AppendMode":      "append",
 			"EnableEndTime":   "ApplyMetricRuleTemplateValue",
 			"EnableStartTime": "ApplyMetricRuleTemplateValue",
 			"NotifyLevel":     "ApplyMetricRuleTemplateValue",

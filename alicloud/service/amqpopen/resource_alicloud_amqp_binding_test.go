@@ -265,7 +265,6 @@ func AliCloudAmqpBindingBasicDependence0(name string) string {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudAmqpBinding(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_amqp_binding"].Schema).Data(nil, nil)

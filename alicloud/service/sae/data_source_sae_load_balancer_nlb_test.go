@@ -249,7 +249,6 @@ func saeLoadBalancerNlbUnitDataSourceInstances(t *testing.T, resp *datasource.Re
 	return instances
 }
 
-// lintignore: R001
 func TestUnitSaeLoadBalancerNlbDataSourceResponseValidation(t *testing.T) {
 	for _, test := range []struct {
 		name      string

@@ -87,14 +87,17 @@ The following arguments are supported:
 * `auto_propagate` - (Optional, Bool) Specifies whether to automatically propagate BGP routes to the VPC
 * `description` - (Optional, String) The description of the VPN gateway.
 * `disaster_recovery_vswitch_id` - (Optional, ForceNew, String) The ID of the backup VSwitch to which the VPN gateway is attached.
-* `gateway_type` - (Required, ForceNew, String) VPN gateway type
-* `network_type` - (Optional, ForceNew, String) Type of Gateway
+* `gateway_type` - (Required, ForceNew, String) The VPN gateway type. Supported values:
+  - `Enhanced.SiteToSite`: Enhanced site-to-site VPN gateway, which supports IPsec-VPN only.
+* `network_type` - (Optional, ForceNew, String) The network type of the VPN gateway. Supported values:
+  - `public`: Public VPN gateway (default).
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group to which the VPN gateway belongs. If not specified, the default resource group is used. Changing this parameter migrates the gateway to the new resource group in place via `MoveVpnResourceGroup`; the instance ID is preserved and the resource groups of the associated IPsec connections are updated together. Available since v2.5.0.
 * `tags` - (Optional, Map) The Tag of
 * `vswitch_id` - (Optional, ForceNew, String) The ID of the VSwitch to which the VPN gateway is attached.
 * `vpc_id` - (Required, ForceNew, String) The ID of the VPC to which the VPN gateway belongs.
 * `vpn_gateway_name` - (Optional, String) The name of the VPN gateway.
-* `vpn_type` - (Optional, ForceNew, String) The Type of Vpn
+* `vpn_type` - (Optional, ForceNew, String) The type of the enhanced VPN gateway. Supported values:
+  - `Normal`: Normal type (default).
 
 ## Attributes Reference
 

@@ -40,14 +40,23 @@ The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of OOS Template ids. Each element in the list is same as `template_name`.
 * `name_regex` - (Optional, String) A regex string to filter the results by the `template_name`.
-* `category` - (Optional, String) The category of template.
+* `category` - (Optional, String) The category of template. Supported values:
+  - `TimerTrigger`: Timer trigger template.
+  - `EventTrigger`: Event trigger template.
+  - `AlarmTrigger`: Alarm trigger template.
+  - `Other`: Other template.
+
+  -> **NOTE:** The API description lists these categories with "etc."; additional categories may be supported.
 * `created_by` - (Optional, String) The creator of the template.
 * `created_date` - (Optional, String) The template whose creation time is less than or equal to the specified time. The format is: YYYY-MM-DDThh:mm::ssZ.
 * `has_trigger` - (Optional, Bool) Is it triggered successfully.
 * `share_type` - (Optional, String) The sharing type of the template. Valid values: `Private`, `Public`.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 * `template_format` - (Optional, String) The format of the template. Valid values: `JSON`, `YAML`.
-* `template_type` - (Optional, String) The type of OOS Template.
+* `template_type` - (Optional, String) The type of OOS template. Supported values:
+  - `Automation`: Automation template.
+  - `State`: Configuration list (State) template.
+  - `Package`: Package template.
 * `sort_field` - (Optional, String) Sort field. Valid values: `TotalExecutionCount`, `Popularity`, `TemplateName` and `CreatedDate`. Default to `TotalExecutionCount`.
 * `sort_order` - (Optional, String) Sort order. Valid values: `Ascending`, `Descending`. Default to `Descending`
 * `created_date_after` - (Optional, String) Create a template whose time is greater than or equal to the specified time. The format is: YYYY-MM-DDThh:mm:ssZ.

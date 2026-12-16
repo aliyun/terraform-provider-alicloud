@@ -178,7 +178,12 @@ The following arguments are supported:
   -> **NOTE:** This parameter is available only when the instance runs SQL Server 2019 SE or an Enterprise Edition of SQL Server.
 * `port` - (Optional, Computed, String) The port.
 * `private_key` - (Optional, String) The file that contains the private key used for TDE.
-* `released_keep_policy` - (Optional, String) The released keep policy.
+* `released_keep_policy` - (Optional, String) The retention policy for archived backups after the instance is released. Supported values:
+  - `None`: Does not retain any archived backup.
+  - `Lastest`: Retains the last archived backup.
+  - `All`: Retains all archived backups.
+
+  Only RDS MySQL instances that use high-performance local disks support this parameter.
 * `replication_acl` - (Optional, Computed, String) This parameter is only supported by the RDS PostgreSQL cloud disk version, indicating the authentication method of the replication permission. It is only allowed when the public key of the client certificate authority is enabled. Valid values: `cert`, `perfer`, `verify-ca`, `verify-full`.
 * `resource_group_id` - (Optional, String) The resource group id.
 * `role_arn` - (Optional, String) The Alibaba Cloud Resource Name (ARN) of a RAM role. A RAM role is a virtual RAM identity that you can create within your Alibaba Cloud account.
@@ -213,7 +218,11 @@ The following arguments are supported:
 * `zone_id_slave_b`- (Optional, Computed, ForceNew, String, Available since v1.207.0) The region ID of the log instance if you create a log instance. If you set this parameter to the same value as the ZoneId parameter, the instance is deployed in a single zone. Otherwise, the instance is deployed in multiple zones.
 
   -> **NOTE:** The default value of this parameter is the ID of the zone to which the original instance belongs.
-* `engine` - (Optional, Computed, ForceNew, String) Database type. Value options: MySQL, SQLServer, PostgreSQL, MariaDB.
+* `engine` - (Optional, Computed, ForceNew, String) Database type. Supported values:
+  - `MySQL`: MySQL.
+  - `SQLServer`: SQL Server.
+  - `PostgreSQL`: PostgreSQL.
+  - `MariaDB`: MariaDB.
 * `parameters` - (Optional, Computed) Set of parameters needs to be set after DB instance was launched. Available parameters can refer to the latest docs [View database parameter templates](https://www.alibabacloud.com/help/doc-detail/26284.htm).See [`parameters`](#parameters) below.
 * `force_restart` - (Optional, Bool) Set it to true to make some parameter efficient when modifying them. Default to `false`.
 * `tcp_connection_type` - (Optional, Computed, String, Available since v1.171.0) The availability check method of the instance. Valid values:

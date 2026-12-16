@@ -33,13 +33,13 @@ data "alicloud_hbr_restore_jobs" "default" {
 
 The following arguments are supported:
 
-* `restore_type` - (Required, String) The Recovery Destination Types. Valid values: `ECS_FILE`, `NAS`, `OSS`,`OTS_TABLE`, `UDM_ECS_ROLLBACK`.
+* `restore_type` - (Required, String) The Recovery Destination Types. Valid values: `ECS_FILE`, `NAS`, `OSS`, `OTS_TABLE`, `UDM_ECS_ROLLBACK`, `CPFS`.
 * `restore_id` - (Optional, List) The list of restore job IDs.
 * `vault_id` - (Optional, List) The list of backup vault IDs.
-* `source_type` - (Optional, List) The list of data source types. Valid values: `ECS_FILE`, `NAS`, `OSS`, `OTS_TABLE`,`UDM_ECS_ROLLBACK`.
+* `source_type` - (Optional, List) The list of data source types. Valid values: `ECS_FILE`, `NAS`, `OSS`, `OTS_TABLE`, `UDM_ECS`, `CPFS`, `COMMON_FILE_SYSTEM`.
 * `status` - (Optional, String) The status of restore job. Valid values: `CANCELED`, `CANCELING`, `COMPLETE`, `CREATED`, `EXPIRED`, `FAILED`, `PARTIAL_COMPLETE`, `QUEUED`, `RUNNING`.
 * `target_bucket` - (Optional, List) The name of target OSS bucket.
-* `target_file_system_id` - (Optional, List) Valid while `source_type` equals `NAS`. The list of destination File System IDs.
+* `target_file_system_id` - (Optional, List) Valid while `source_type` equals `NAS` or `CPFS`. The list of destination File System IDs.
 * `target_instance_id` - (Optional, List) The ID of target ECS instance.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
@@ -61,8 +61,8 @@ The jobs supports the following attributes:
 * `restore_job_id` - (String) The ID of restore job.
 * `snapshot_id` - (String) The ID of Snapshot.
 * `snapshot_hash` - (String) The hashcode of Snapshot.
-* `restore_type` - (String) The type of recovery destination. Valid Values: `ECS_FILE`, `OSS`, `NAS`.
-* `source_type` - (String) The type of data source. Valid values: `ECS_FILE`, `NAS`, `OSS`, `OTS_TABLE`, `UDM_ECS_ROLLBACK`.
+* `restore_type` - (String) The type of recovery destination. Valid Values: `ECS_FILE`, `OSS`, `NAS`, `OTS_TABLE`, `UDM_ECS_ROLLBACK`, `CPFS`.
+* `source_type` - (String) The type of data source. Valid values: `ECS_FILE`, `NAS`, `OSS`, `OTS_TABLE`, `UDM_ECS`, `CPFS`, `COMMON_FILE_SYSTEM`.
 * `create_time` - (String) The creation time of restore job.
 * `start_time` - (String) The start time of restore job. Unix Time in Seconds.
 * `updated_time` - (String) The update Time of restore job. Unix Time in Seconds.

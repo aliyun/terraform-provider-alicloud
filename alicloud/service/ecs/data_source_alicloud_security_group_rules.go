@@ -6,6 +6,9 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -35,11 +38,11 @@ func dataSourceSecurityGroupRules() *schema.Resource {
 				Optional: true,
 				// must be one of Tcp, Udp, Icmp, Gre, All
 				ValidateFunc: validation.StringInSlice([]string{
-					string(Tcp),
-					string(Udp),
-					string(Icmp),
-					string(Gre),
-					string(All),
+					string(helper.Tcp),
+					string(helper.Udp),
+					string(helper.Icmp),
+					string(helper.Gre),
+					string(helper.All),
 				}, false),
 			},
 			"policy": {
@@ -133,9 +136,9 @@ func dataSourceSecurityGroupRulesRead(d *schema.ResourceData, meta interface{}) 
 	req.Direction = d.Get("direction").(string)
 	raw, err := client.EcsSdkRpc(req, ecs.CreateDescribeSecurityGroupAttributeResponse())
 	if err != nil {
-		return WrapErrorf(err, DataDefaultErrorMsg, "security_group_rules", req.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "security_group_rules", req.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(req.GetActionName(), raw, req.RpcRequest, req)
+	logs.AddDebug(req.GetActionName(), raw, req.RpcRequest, req)
 	attr, _ := raw.(*ecs.DescribeSecurityGroupAttributeResponse)
 	var rules []map[string]interface{}
 
@@ -166,29 +169,29 @@ func dataSourceSecurityGroupRulesRead(d *schema.ResourceData, meta interface{}) 
 
 			pri, err := strconv.Atoi(item.Priority)
 			if err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 			mapping["priority"] = pri
 			rules = append(rules, mapping)
 		}
 
 		if err := d.Set("group_name", attr.SecurityGroupName); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		if err := d.Set("group_desc", attr.Description); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 
 	d.SetId(d.Get("group_id").(string))
 
 	if err := d.Set("rules", rules); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), rules)
+		helper.WriteToFile(output.(string), rules)
 	}
 	return nil
 }

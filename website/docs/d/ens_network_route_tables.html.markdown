@@ -51,8 +51,12 @@ The following arguments are supported:
 * `route_table_id` - (Optional, String) The ID of the routing table.
 * `route_table_name` - (Optional, String) The name of the routing table.
 * `network_id` - (Optional, String) The network ID.
-* `associate_type` - (Optional, String) The binding type of the routing table. Value: `VSwitch`, `Gateway`.
-* `route_table_type` - (Optional, String) The type of the routing table. Value: `Custom`, `System`.
+* `associate_type` - (Optional, String) The binding type of the routing table. Supported values:
+  - `VSwitch`: VSwitch.
+  - `Gateway`: Gateway.
+* `route_table_type` - (Optional, String) The type of the routing table. Supported values:
+  - `Custom`: Custom.
+  - `System`: System.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

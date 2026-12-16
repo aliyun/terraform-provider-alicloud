@@ -26,7 +26,10 @@ data "alicloud_polardb_polar_fs_instances" "example" {
 * `ids` - (Optional, List, Available since v2.1.0) A list of PolarFS instance IDs.
 * `description` - (Optional, String, Available since v2.1.0) The instance description.
 * `relative_db_cluster_id` - (Optional, String, Available since v2.1.0) The associated PolarDB cluster ID.
-* `polar_fs_type` - (Optional, String, Available since v2.1.0) The PolarFS type.
+* `polar_fs_type` - (Optional, String, Available since v2.1.0) The PolarFS type filter. Supported values:
+  - `PolarFS 2.0`: Matches PolarFS 2.0 instances.
+  - `PolarFS 1.0`: Matches PolarFS 1.0 instances.
+  - `all`: Matches instances of all PolarFS types.
 * `db_cluster_id` - (Optional, String, Available since v2.1.0) The cluster ID used by the API filter.
 * `tags` - (Optional, Map, Available since v2.1.0) A mapping of tags to assign to the query.
 

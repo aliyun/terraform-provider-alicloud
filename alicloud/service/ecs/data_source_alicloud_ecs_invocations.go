@@ -1,11 +1,17 @@
 package ecs
 
 import (
+	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -46,7 +52,7 @@ func dataSourceEcsInvocations() *schema.Resource {
 			"page_size": {
 				Type:     schema.TypeInt,
 				Optional: true,
-				Default:  PageSizeLarge,
+				Default:  helper.PageSizeLarge,
 			},
 			"invocations": {
 				Type:     schema.TypeList,
@@ -207,27 +213,92 @@ func dataSourceEcsInvocationsRead(d *schema.ResourceData, meta interface{}) erro
 	if v, ok := d.GetOk("page_size"); ok && v.(int) > 0 {
 		request["PageSize"] = v.(int)
 	} else {
-		request["PageSize"] = PageSizeLarge
+		request["PageSize"] = helper.PageSizeLarge
 	}
 	var objects []map[string]interface{}
 
-	idsMap := make(map[string]string)
+	idsMap := make(map[string]struct{})
+	var invokeIds []string
+	// Whether the ids argument was set at all, even to a list of blank ids:
+	// blank ids match no invocation, so an all-blank list must keep the old
+	// behavior of returning an empty result instead of a full listing.
+	idsSpecified := false
 	if v, ok := d.GetOk("ids"); ok {
+		idsSpecified = true
 		for _, vv := range v.([]interface{}) {
 			if vv == nil {
 				continue
 			}
-			idsMap[vv.(string)] = vv.(string)
+			// deduplicate the specified ids and skip blank ones, so that an
+			// empty InvokeId never turns the per-id query into a full listing
+			id := strings.TrimSpace(vv.(string))
+			if _, ok := idsMap[id]; ok {
+				continue
+			}
+			if id == "" {
+				continue
+			}
+			idsMap[id] = struct{}{}
+			invokeIds = append(invokeIds, id)
 		}
 	}
 	var response map[string]interface{}
 	var err error
-	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+	// The command output is returned only when IncludeOutput is true, and
+	// IncludeOutput requires a specific InvokeId or InstanceId, so query each
+	// specified invocation one by one to fetch its output.
+	if len(invokeIds) > 0 {
+		for _, invokeId := range invokeIds {
+			invokeRequest := make(map[string]interface{})
+			for k, v := range request {
+				invokeRequest[k] = v
+			}
+			invokeRequest["InvokeId"] = invokeId
+			invokeRequest["IncludeOutput"] = true
+			// A per-invocation query returns at most one invocation, so always
+			// read the first page regardless of the page_number argument.
+			invokeRequest["PageNumber"] = 1
+			response, err = helper.RetryWithPolicy(context.Background(), 5*time.Minute, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+				return client.RpcPost("Ecs", "2014-05-26", action, nil, invokeRequest, false)
+			})
+			logs.AddDebug(action, response, invokeRequest)
+
+			if err != nil {
+				return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_ecs_invocations", action, errs.AlibabaCloudSdkGoERROR)
+			}
+
+			resp, err := jsonpath.Get("$.Invocations.Invocation", response)
+			if err != nil {
+				// Distinguish "no invocation matched this id" — the
+				// Invocations node exists but carries no Invocation entries —
+				// from a malformed response where the node itself is missing;
+				// only the latter is a real error.
+				if _, exists := response["Invocations"]; exists {
+					continue
+				}
+				return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.Invocations.Invocation", response)
+			}
+			result, _ := resp.([]interface{})
+			for _, v := range result {
+				item := v.(map[string]interface{})
+				// An InvokeId query returns at most one invocation; skip
+				// records that do not match the requested id, in case the
+				// service ignores the filter.
+				if fmt.Sprint(item["InvokeId"]) != invokeId {
+					continue
+				}
+				objects = append(objects, item)
+			}
+		}
+	}
+	// The listing query below only runs when no ids are specified; when ids
+	// are specified, the invocations were already fetched one by one above.
+	for !idsSpecified {
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -235,27 +306,21 @@ func dataSourceEcsInvocationsRead(d *schema.ResourceData, meta interface{}) erro
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_ecs_invocations", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_ecs_invocations", action, errs.AlibabaCloudSdkGoERROR)
 		}
 
 		resp, err := jsonpath.Get("$.Invocations.Invocation", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.Invocations.Invocation", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.Invocations.Invocation", response)
 		}
 		result, _ := resp.([]interface{})
 		for _, v := range result {
-			item := v.(map[string]interface{})
-			if len(idsMap) > 0 {
-				if _, ok := idsMap[fmt.Sprint(item["InvokeId"])]; !ok {
-					continue
-				}
-			}
-			objects = append(objects, item)
+			objects = append(objects, v.(map[string]interface{}))
 		}
-		if len(result) < PageSizeLarge {
+		if len(result) < helper.PageSizeLarge {
 			break
 		}
 		request["PageNumber"] = request["PageNumber"].(int) + 1
@@ -285,17 +350,17 @@ func dataSourceEcsInvocationsRead(d *schema.ResourceData, meta interface{}) erro
 				for _, invokeInstanceItem := range invokeInstance.([]interface{}) {
 					item := invokeInstanceItem.(map[string]interface{})
 
-					repeatsVal, err := formatInt(item["Repeats"])
+					repeatsVal, err := convert.FormatInt(item["Repeats"])
 					if err != nil {
 						return err
 					}
 
-					droppedVal, err := formatInt(item["Dropped"])
+					droppedVal, err := convert.FormatInt(item["Dropped"])
 					if err != nil {
 						return err
 					}
 
-					exit_codeVal, err := formatInt(item["ExitCode"])
+					exit_codeVal, err := convert.FormatInt(item["ExitCode"])
 					if err != nil {
 						return err
 					}
@@ -325,16 +390,16 @@ func dataSourceEcsInvocationsRead(d *schema.ResourceData, meta interface{}) erro
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("ids", ids); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("invocations", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 
 	return nil

@@ -57,24 +57,24 @@ Terraform cannot destroy resource `alicloud_cloud_firewall_ips_config`. Terrafor
 ## Argument Reference
 
 The following arguments are supported:
-* `basic_rules` - (Optional, Int) Basic rule switch. Value:
-  - 1: Open.
-  - 0: Closed (Default).
-* `cti_rules` - (Optional, Int) Threat intelligence. Value:
-  - 1: Open.
-  - 0: Closed (Default).
+* `basic_rules` - (Optional, Int) Basic rule switch. Valid values:
+  - `1`: Open.
+  - `0`: Closed (Default).
+* `cti_rules` - (Optional, Int) Threat intelligence. Valid values:
+  - `1`: Open.
+  - `0`: Closed (Default).
 * `lang` - (Optional, String) Language
 * `max_sdl` - (Optional, Int) Sensitive data detection Daily detection traffic limit. Defaults to `0`.
-* `patch_rules` - (Optional, Int) Virtual patch switch. Value:
-  - 1: Open.
-  - 0: Closed (Default).
-* `rule_class` - (Optional, Int) The IPS rule Group. Value:
-  - 1: loose rule Group.
-  - 2: Medium rule Group.
-  - 3: Strict rule groups.
-* `run_mode` - (Optional, Int) IPS defense mode. Value:
-  - 1: Intercept mode.
-  - 0: Observation mode (Default).
+* `patch_rules` - (Optional, Int) Virtual patch switch. Valid values:
+  - `1`: Open.
+  - `0`: Closed (Default).
+* `rule_class` - (Optional, Int) The IPS rule group. Supported values:
+  - `1`: Loose rule group.
+  - `2`: Medium rule group.
+  - `3`: Strict rule group.
+* `run_mode` - (Optional, Int) The IPS defense mode. Supported values:
+  - `1`: Intercept mode.
+  - `0`: Observation mode (default).
 
 ## Attributes Reference
 

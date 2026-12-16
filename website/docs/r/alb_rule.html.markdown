@@ -15,8 +15,6 @@ For information about Application Load Balancer (ALB) Rule and how to use it, se
 
 -> **NOTE:** Available since v1.133.0.
 
--> **NOTE:** This version only supports forwarding rules in the request direction.
-
 ## Example Usage
 
 Basic Usage

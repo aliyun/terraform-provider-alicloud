@@ -8,6 +8,12 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -75,12 +81,12 @@ func resourceAliCloudEcsElasticityAssurance() *schema.Resource {
 			"period": {
 				Type:         schema.TypeInt,
 				Optional:     true,
-				ValidateFunc: IntInSlice([]int{1, 2, 3, 4, 5, 6, 7, 8, 9}),
+				ValidateFunc: validators.IntInSlice([]int{1, 2, 3, 4, 5, 6, 7, 8, 9}),
 			},
 			"period_unit": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: StringInSlice([]string{"Month", "Year"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Month", "Year"}, false),
 			},
 			"private_pool_options_match_criteria": {
 				Type:     schema.TypeString,
@@ -120,7 +126,7 @@ func resourceAliCloudEcsElasticityAssurance() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
-			"tags": tagsSchema(),
+			"tags": tags.TagsSchema(),
 			"used_assurance_times": {
 				Type:     schema.TypeInt,
 				Computed: true,
@@ -146,7 +152,7 @@ func resourceAliCloudEcsElasticityAssuranceCreate(d *schema.ResourceData, meta i
 	var err error
 	request = make(map[string]interface{})
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 
 	if v, ok := d.GetOk("instance_type"); ok {
 		instanceTypeMapsArray := v.([]interface{})
@@ -163,8 +169,8 @@ func resourceAliCloudEcsElasticityAssuranceCreate(d *schema.ResourceData, meta i
 		request["ResourceGroupId"] = v
 	}
 	if v, ok := d.GetOk("tags"); ok {
-		tagsMap := ConvertTags(v.(map[string]interface{}))
-		request = expandTagsToMap(request, tagsMap)
+		tagsMap := tags.ConvertTags(v.(map[string]interface{}))
+		request = tags.ExpandTagsToMap(request, tagsMap)
 	}
 
 	if v, ok := d.GetOk("private_pool_options_name"); ok {
@@ -196,11 +202,11 @@ func resourceAliCloudEcsElasticityAssuranceCreate(d *schema.ResourceData, meta i
 		request["ZoneId"] = zoneIdMapsArray
 	}
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 		if err != nil {
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
@@ -208,18 +214,18 @@ func resourceAliCloudEcsElasticityAssuranceCreate(d *schema.ResourceData, meta i
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		return WrapErrorf(err, DefaultErrorMsg, "alicloud_ecs_elasticity_assurance", action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_elasticity_assurance", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprint(response["PrivatePoolOptionsId"]))
 
 	ecsServiceV2 := ServiceV2{client}
-	stateConf := BuildStateConf([]string{}, []string{"Active", "Prepared"}, d.Timeout(schema.TimeoutCreate), 20*time.Second, ecsServiceV2.EcsElasticityAssuranceStateRefreshFunc(d.Id(), "Status", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Active", "Prepared"}, d.Timeout(schema.TimeoutCreate), 20*time.Second, ecsServiceV2.EcsElasticityAssuranceStateRefreshFunc(d.Id(), "Status", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceAliCloudEcsElasticityAssuranceUpdate(d, meta)
@@ -231,12 +237,12 @@ func resourceAliCloudEcsElasticityAssuranceRead(d *schema.ResourceData, meta int
 
 	objectRaw, err := ecsServiceV2.DescribeEcsElasticityAssurance(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && NotFoundError(err) {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_ecs_elasticity_assurance DescribeEcsElasticityAssurance Failed!!! %s", err)
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	d.Set("assurance_times", objectRaw["TotalAssuranceTimes"])
@@ -254,7 +260,7 @@ func resourceAliCloudEcsElasticityAssuranceRead(d *schema.ResourceData, meta int
 	d.Set("start_time", objectRaw["StartTime"])
 
 	if v, ok := objectRaw["Tags"].(map[string]interface{}); ok {
-		d.Set("tags", tagsToMap(v["Tag"]))
+		d.Set("tags", tags.TagsToMap(v["Tag"]))
 	}
 
 	if v, ok := objectRaw["AllocatedResources"]; ok {
@@ -268,11 +274,11 @@ func resourceAliCloudEcsElasticityAssuranceRead(d *schema.ResourceData, meta int
 	}
 
 	objectRaw, err = ecsServiceV2.DescribeElasticityAssuranceDescribeElasticityAssuranceAutoRenewAttribute(d.Id())
-	if err != nil && !NotFoundError(err) {
-		return WrapError(err)
+	if err != nil && !errs.NotFoundError(err) {
+		return errs.WrapError(err)
 	}
 
-	auto_renewVal, err := formatBool(convertEcsElasticityAssuranceElasticityAssuranceRenewAttributesElasticityAssuranceRenewAttributeRenewalStatusResponse(objectRaw["RenewalStatus"]))
+	auto_renewVal, err := convert.FormatBool(convertEcsElasticityAssuranceElasticityAssuranceRenewAttributesElasticityAssuranceRenewAttributeRenewalStatusResponse(objectRaw["RenewalStatus"]))
 	if err != nil {
 		return err
 	}
@@ -298,7 +304,7 @@ func resourceAliCloudEcsElasticityAssuranceUpdate(d *schema.ResourceData, meta i
 	query = make(map[string]interface{})
 	request["PrivatePoolOptions.Id"] = d.Id()
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 	if !d.IsNewResource() && d.HasChange("private_pool_options_name") {
 		update = true
 		request["PrivatePoolOptions.Name"] = d.Get("private_pool_options_name")
@@ -315,11 +321,11 @@ func resourceAliCloudEcsElasticityAssuranceUpdate(d *schema.ResourceData, meta i
 	}
 
 	if update {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -327,16 +333,16 @@ func resourceAliCloudEcsElasticityAssuranceUpdate(d *schema.ResourceData, meta i
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 		ecsServiceV2 := ServiceV2{client}
 
 		if d.HasChange("instance_amount") {
-			stateConf := BuildStateConf([]string{}, []string{fmt.Sprint(d.Get("instance_amount"))}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, ecsServiceV2.EcsElasticityAssuranceStateRefreshFunc(d.Id(), "InstanceAmount", []string{}))
+			stateConf := helper.BuildStateConf([]string{}, []string{fmt.Sprint(d.Get("instance_amount"))}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, ecsServiceV2.EcsElasticityAssuranceStateRefreshFunc(d.Id(), "InstanceAmount", []string{}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 	}
@@ -364,11 +370,11 @@ func resourceAliCloudEcsElasticityAssuranceUpdate(d *schema.ResourceData, meta i
 	request["Period"] = d.Get("auto_renew_period")
 
 	if update {
-		wait := incrementalWait(3*time.Second, 5*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -376,16 +382,16 @@ func resourceAliCloudEcsElasticityAssuranceUpdate(d *schema.ResourceData, meta i
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 
 	if d.HasChange("tags") {
 		ecsServiceV2 := ServiceV2{client}
 		if err := ecsServiceV2.SetResourceTags(d, "ELASTICITYASSURANCE"); err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 	}
 	d.Partial(false)
@@ -403,22 +409,22 @@ func resourceAliCloudEcsElasticityAssuranceDelete(d *schema.ResourceData, meta i
 	request = make(map[string]interface{})
 	request["InstanceId"] = d.Id()
 
-	request["ClientToken"] = buildClientToken(action)
+	request["ClientToken"] = helper.BuildClientToken(action)
 
 	request["ProductCode"] = "ecsrep"
 	request["ImmediatelyRelease"] = "1"
 	var endpoint string
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
 		response, err = client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, query, request, true, endpoint)
-		request["ClientToken"] = buildClientToken(action)
+		request["ClientToken"] = helper.BuildClientToken(action)
 
 		if err != nil {
-			if IsExpectedErrors(err, []string{"ServiceUnavailable"}) || NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"ServiceUnavailable"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
-			if !client.IsInternationalAccount() && IsExpectedErrors(err, []string{""}) {
+			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{""}) {
 				endpoint = connectivity.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
@@ -426,19 +432,19 @@ func resourceAliCloudEcsElasticityAssuranceDelete(d *schema.ResourceData, meta i
 		}
 		return nil
 	})
-	addDebug(action, response, request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	ecsServiceV2 := ServiceV2{client}
-	stateConf := BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 5*time.Second, ecsServiceV2.EcsElasticityAssuranceStateRefreshFunc(d.Id(), "Status", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 5*time.Second, ecsServiceV2.EcsElasticityAssuranceStateRefreshFunc(d.Id(), "Status", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return nil

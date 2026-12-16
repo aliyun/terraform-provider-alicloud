@@ -121,8 +121,24 @@ The following arguments are supported:
   - `PayAsYouGo`: Pay-as-you-go.
   - `Subscription`: Subscription.
 * `resource_group_id` - (Optional, Computed, String) The ID of the destination resource group.
-* `spec` - (Optional, ForceNew, String) Gateway specification:
-  - apigw.small.x1: Small specification.
+* `spec` - (Optional, ForceNew, String) Gateway specification. Supported values:
+  - `apigw.small.x1`: Small specification.
+  - `apigw.small.x2`: Small specification 2.
+  - `apigw.small.x4`: Small specification 4.
+  - `apigw.medium.x1`: Medium specification.
+  - `apigw.medium.x2`: Medium specification 2.
+  - `apigw.medium.x3`: Medium specification 3.
+  - `apigw.large.x1`: Large specification.
+  - `apigw.large.x2`: Large specification 2.
+  - `apigw.large.x3`: Large specification 3.
+  - `apigw.large.x4`: Large specification 4.
+  - `apigw.dev.x1`: Developer specification.
+  - `apigw.serverless.v2`: API multi-tenant Serverless V2 specification.
+  - `aigw.serverless.v2`: General V2 transition specification for AI Serverless.
+  - `aigw.serverless.v2.standard`: AI multi-tenant V2 standard specification.
+  - `aigw.serverless.v2.enterprise`: AI multi-tenant V2 enterprise specification.
+
+  -> **NOTE:** `spec` is required when `gateway_edition` is `Serverless` or `MultiTenantServerless`. `apigw.serverless.v2` is allowed only with the API `gateway_type`; `aigw.serverless.v2` is a transitional V2 input that must be normalized by `gatewayMode` or the request is rejected.
 * `tags` - (Optional, Map) The tag of the resource
 * `vswitch` - (Optional, ForceNew, Set) The vSwitch associated with the gateway. See [`vswitch`](#vswitch) below.
 * `vpc` - (Optional, ForceNew, Set) The Virtual Private Cloud (VPC) associated with the gateway. See [`vpc`](#vpc) below.

@@ -75,7 +75,7 @@ The following arguments are supported:
   - off: off
 * `route_name` - (Required, String) The route name.
 * `routine_name` - (Required, ForceNew, String) The edge function Routine name.
-* `rule` - (Required, String) The rule content.
+* `rule` - (Required, String) The rule content, written as a conditional expression that matches incoming requests. For example, `(http.host eq "video.example.com")` matches requests whose host is `video.example.com`; conditions can be combined with `and`/`or`, as in `(http.request.method eq "GET" and http.host eq "video.example.com")`.
 * `sequence` - (Optional, Computed, Int) Rule execution order.
 * `site_id` - (Required, ForceNew, String) Site Id
 

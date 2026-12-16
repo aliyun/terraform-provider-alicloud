@@ -15,6 +15,8 @@ For information about ROS Change Set and how to use it, see [What is Change Set]
 
 -> **NOTE:** Available since v1.105.0.
 
+-> **NOTE:** One of the input parameters `template_body`, `template_url` should be specified.
+
 ## Example Usage
 
 Basic Usage
@@ -46,18 +48,18 @@ resource "alicloud_ros_change_set" "example" {
 
 The following arguments are supported:
 
-* `change_set_name` - (Required, ForceNew, String) The name of the change set.  The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter.
+* `change_set_name` - (Required, ForceNew, String) The name of the change set.  The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a letter.
 * `change_set_type` - (Optional, ForceNew, String) The type of the change set. Valid values:  `CREATE`: creates a change set for a new stack. UPDATE: creates a change set for an existing stack. IMPORT: creates a change set for a new stack or an existing stack to import non-ROS-managed resources. If you create a change set for a new stack, ROS creates a stack that has a unique stack ID. The stack is in the REVIEW_IN_PROGRESS state until you execute the change set.  You cannot use the UPDATE type to create a change set for a new stack or the CREATE type to create a change set for an existing stack. Default Value: `UPDATE`.
 * `description` - (Optional, ForceNew, String) The description of the change set. The description can be up to 1,024 bytes in length.
 * `disable_rollback` - (Optional, ForceNew, Bool) Specifies whether to disable rollback on stack creation failure. Default value: `false`.  Valid values:  `true`: disables rollback on stack creation failure. false: enables rollback on stack creation failure. Note This parameter takes effect only when ChangeSetType is set to CREATE or IMPORT.
 * `notification_urls` - (Optional, ForceNew, Set) The notification urls.
 * `parameters` - (Optional, ForceNew, Computed) Parameters. See [`parameters`](#parameters) below.
 * `ram_role_name` - (Optional, ForceNew, String) The ram role name.
-* `replacement_option` - (Optional, ForceNew, String) The replacement option.
+* `replacement_option` - (Optional, ForceNew, String) Specifies whether to allow replacement updates. Valid values: `Enabled`: allows replacement updates. `Disabled`: disallows replacement updates. Default value: `Disabled`. Note Modification updates take precedence over replacement updates. This parameter takes effect only when ChangeSetType is set to UPDATE.
 * `stack_id` - (Optional, ForceNew, Computed, String) The ID of the stack for which you want to create the change set. ROS generates the change set by comparing the stack information with the information that you submit, such as a modified template or different inputs.
 * `stack_name` - (Optional, ForceNew, String) The name of the stack for which you want to create the change set.  The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter.  Note This parameter takes effect only when ChangeSetType is set to CREATE or IMPORT.
-* `stack_policy_body` - (Optional, ForceNew, String) The stack policy body.
-* `stack_policy_during_update_body` - (Optional, ForceNew, String) The stack policy during update body.
+* `stack_policy_body` - (Optional, ForceNew, String) The stack policy body, as a JSON string of 1 to 16,384 bytes. The policy contains a `Statement` array whose elements support `Effect` (for example `Allow`), `Action` (for example `Update:*`), `Resource` (logical resource IDs or `*`) and `Principal` (for example `*`). For example: `{"Statement":[{"Effect":"Allow","Action":"Update:*","Principal":"*","Resource":"*"}]}`.
+* `stack_policy_during_update_body` - (Optional, ForceNew, String) The temporary stack policy that overrides the current stack policy during a stack update, as a JSON string of 1 to 16,384 bytes. It uses the same `Statement` structure as `stack_policy_body`, with `Effect`, `Action`, `Resource` and `Principal` fields. This parameter takes effect only when the change set type is `UPDATE`. For example: `{"Statement":[{"Effect":"Allow","Action":"Update:*","Principal":"*","Resource":"*"}]}`.
 * `stack_policy_during_update_url` - (Optional, ForceNew, String) The stack policy during update url.
 * `stack_policy_url` - (Optional, ForceNew, String) The stack policy url.
 * `template_body` - (Optional, ForceNew, String) The structure that contains the template body. The template body must be 1 to 524,288 bytes in length.  If the length of the template body is longer than required, we recommend that you add parameters to the HTTP POST request body to avoid request failures due to excessive length of URLs.  You can specify one of TemplateBody or TemplateURL parameters, but you cannot specify both of them.

@@ -9,8 +9,8 @@ package vpc_test
 // package vpc_test, which cannot see root-package helpers. The cluster is
 // re-hosted here verbatim so the migrated sweep graph's hologram branch
 // (vpcHologramSweeper(client.RegionId, id, nativeVpcHologramAPI(client))) and
-// its four TestUnitVpcHologram* tests resolve. ComplexError resolves via
-// aliases_test.go. The root copy is removed: no remaining root file references
+// its four TestUnitVpcHologram* tests resolve. ComplexError resolves via the
+// errs package. The root copy is removed: no remaining root file references
 // these symbols (root resource_alicloud_vpc_test.go was migrated).
 
 import (
@@ -23,6 +23,7 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	sdkerrors "github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -220,7 +221,7 @@ func hologramExclusiveVpc(instance map[string]interface{}, vpcID string) (bool, 
 
 func hologramExactNotFound(err error) bool {
 	for {
-		if wrapped, ok := err.(*ComplexError); ok {
+		if wrapped, ok := err.(*errs.ComplexError); ok {
 			err = wrapped.Cause
 			continue
 		}

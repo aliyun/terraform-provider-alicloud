@@ -224,7 +224,7 @@ func resourceApplicationCreate(d *schema.ResourceData, meta interface{}) error {
 	// wait application status change from Creating to running
 	stateConf := helper.BuildStateConf([]string{"Creating"}, []string{"Activated"}, d.Timeout(schema.TimeoutCreate), 10*time.Second, polarDBService.PolarDBApplicationStateRefreshFunc(d.Id(), []string{"Deleting"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceApplicationRead(d, meta)
@@ -255,7 +255,7 @@ func resourceApplicationUpdate(d *schema.ResourceData, meta interface{}) error {
 		}
 		stateConf := helper.BuildStateConf([]string{"MinorVersionUpgrading"}, []string{"Activated"}, d.Timeout(schema.TimeoutUpdate), 30*time.Second, polarDBService.PolarDBApplicationStateRefreshFunc(d.Id(), []string{""}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	if d.HasChanges("parameters") {
@@ -295,7 +295,7 @@ func resourceApplicationUpdate(d *schema.ResourceData, meta interface{}) error {
 		// wait application status change from ClassChanging to running
 		stateConf := helper.BuildStateConf([]string{"ClassChanging", "Restarting"}, []string{"Activated"}, d.Timeout(schema.TimeoutUpdate), 30*time.Second, polarDBService.PolarDBApplicationStateRefreshFunc(d.Id(), []string{""}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -425,7 +425,7 @@ func resourceApplicationDelete(d *schema.ResourceData, meta interface{}) error {
 			d.SetId("")
 			return nil
 		}
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	d.SetId("")
 	return nil
@@ -436,10 +436,10 @@ func buildApplicationCreateRequest(d *schema.ResourceData, meta interface{}) (ma
 	vpcService := VpcService{client}
 
 	request := map[string]interface{}{
-		"RegionId":        Trim(d.Get("region_id").(string)),
-		"Description":     Trim(d.Get("description").(string)),
-		"ApplicationType": Trim(d.Get("application_type").(string)),
-		"Architecture":    Trim(d.Get("architecture").(string)),
+		"RegionId":        helper.Trim(d.Get("region_id").(string)),
+		"Description":     helper.Trim(d.Get("description").(string)),
+		"ApplicationType": helper.Trim(d.Get("application_type").(string)),
+		"Architecture":    helper.Trim(d.Get("architecture").(string)),
 		"ClientToken":     helper.BuildClientToken("CreateApplication"),
 	}
 
@@ -451,8 +451,8 @@ func buildApplicationCreateRequest(d *schema.ResourceData, meta interface{}) (ma
 		request["ResourceGroupId"] = v.(string)
 	}
 
-	if zone, ok := d.GetOk("zone_id"); ok && Trim(zone.(string)) != "" {
-		request["ZoneId"] = Trim(zone.(string))
+	if zone, ok := d.GetOk("zone_id"); ok && helper.Trim(zone.(string)) != "" {
+		request["ZoneId"] = helper.Trim(zone.(string))
 	}
 
 	if v, ok := d.GetOk("vswitch_id"); ok {
@@ -498,7 +498,7 @@ func buildApplicationCreateRequest(d *schema.ResourceData, meta interface{}) (ma
 		request["Components"] = string(jsonData)
 	}
 
-	payType := Trim(d.Get("pay_type").(string))
+	payType := helper.Trim(d.Get("pay_type").(string))
 	request["PayType"] = string(Postpaid)
 	if payType == string(PrePaid) {
 		request["PayType"] = string(Prepaid)

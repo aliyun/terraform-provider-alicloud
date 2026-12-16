@@ -13,6 +13,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -1105,7 +1107,7 @@ func TestAccAliCloudRouteEntry_stateGapRecoveryVbr(t *testing.T) {
 						return vpcClient.CreateRouteEntry(request)
 					}); err == nil {
 						t.Fatalf("expected Duplicated.VpcNextHop when creating the same VBR route entry twice, got nil")
-					} else if !IsExpectedErrors(err, []string{"Duplicated.VpcNextHop"}) {
+					} else if !errs.IsExpectedErrors(err, []string{"Duplicated.VpcNextHop"}) {
 						t.Fatalf("expected Duplicated.VpcNextHop when creating the same VBR route entry twice, got: %s", err)
 					}
 				},
@@ -1180,7 +1182,7 @@ func verifyVpcRouteTable(rpc vpcSweepRPC, region, vpcID, tableID string) error {
 }
 
 func listVpcRouteEntries(rpc vpcSweepRPC, region, tableID string) ([]map[string]interface{}, error) {
-	request := map[string]interface{}{"RegionId": region, "RouteTableId": tableID, "MaxResult": PageSizeLarge}
+	request := map[string]interface{}{"RegionId": region, "RouteTableId": tableID, "MaxResult": helper.PageSizeLarge}
 	seen := map[string]bool{}
 	var all []map[string]interface{}
 	for page := 0; page < 10000; page++ {
@@ -1288,7 +1290,7 @@ func sweepVpcRouteTableEntries(region, vpcID, tableID string, rpc vpcSweepRPC, p
 				deleted = true
 				break
 			}
-			if !(NeedRetry(err) || rdsErrorHasCode(err, "IncorrectInstanceStatus", "IncorrectRouteEntryStatus", "SystemBusy", "InvalidVBRStatus", "LastTokenProcessing", "IncorrectStatus.Ipv6Address", "IncorrectStatus", "OperationFailed.DistibuteLock", "ServiceUnavailable", "IncorrectStatus.RouteTableStatus", "IncorrectStatus.MultiScopeRiRouteEntry", "IncorrectVpcStatus", "IncorrectHaVipStatus", "OperationConflict", "TaskConflict", "IncorrectStatus.Ipv4Gateway", "IncorrectStatus.VpcPeer", "IncorrectStatus.PrefixList", "InternalError")) {
+			if !(helper.NeedRetry(err) || rdsErrorHasCode(err, "IncorrectInstanceStatus", "IncorrectRouteEntryStatus", "SystemBusy", "InvalidVBRStatus", "LastTokenProcessing", "IncorrectStatus.Ipv6Address", "IncorrectStatus", "OperationFailed.DistibuteLock", "ServiceUnavailable", "IncorrectStatus.RouteTableStatus", "IncorrectStatus.MultiScopeRiRouteEntry", "IncorrectVpcStatus", "IncorrectHaVipStatus", "OperationConflict", "TaskConflict", "IncorrectStatus.Ipv4Gateway", "IncorrectStatus.VpcPeer", "IncorrectStatus.PrefixList", "InternalError")) {
 				break
 			}
 			if attempt+1 < attempts {
@@ -1360,7 +1362,7 @@ func TestUnitVpcSweepRouteEntrySystemTableCustomRouteAndProtectedBoundary(t *tes
 			}
 			return vpcRouteSweepTables(target, map[string]interface{}{"RouteTableId": "table-protected", "VpcId": "vpc-protected"}), nil
 		case "DescribeRouteEntryList":
-			if request["RouteTableId"] != "table-target" || request["MaxResult"] != PageSizeLarge {
+			if request["RouteTableId"] != "table-target" || request["MaxResult"] != helper.PageSizeLarge {
 				t.Fatalf("unscoped or wrong pagination: %v", request)
 			}
 			if deleted > 0 && request["NextToken"] == nil {

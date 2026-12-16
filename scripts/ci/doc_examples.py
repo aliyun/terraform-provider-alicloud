@@ -410,8 +410,8 @@ def _inventory(ref, doc, read, *, strict=True):
     if text is None:
         return None
     blocks = extract(doc, text, strict=strict)
-    documentation_only = {block['index'] for block in blocks if identity_import_only(block['content'])}
-    runnable_blocks = [block for block in blocks if block['index'] not in documentation_only]
+    import_only_blocks = {block['index'] for block in blocks if identity_import_only(block['content'])}
+    runnable_blocks = [block for block in blocks if block['index'] not in import_only_blocks]
     metadata = read(ref, manifest_path(doc))
     if metadata is None:
         if not runnable_blocks or linked_sources(doc, text):
@@ -436,10 +436,11 @@ def _inventory(ref, doc, read, *, strict=True):
         specs = manifest.get('cases')
         if not isinstance(specs, list) or not specs:
             raise ValueError('Require a complete cases inventory in ' + manifest_path(doc))
-    cases, covered = {}, set(documentation_only)
+    cases, covered = {}, set(import_only_blocks)
     for spec in specs:
         if not isinstance(spec, dict) or set(spec) - {
-                'id', 'blocks', 'sourceFiles', 'fixtures', 'mainTf', 'originalSha256', 'ready', 'assertions'}:
+                'id', 'blocks', 'sourceFiles', 'fixtures', 'mainTf', 'originalSha256', 'ready', 'assertions',
+                'documentationOnly'}:
             raise ValueError('Unsupported scenario fields in ' + manifest_path(doc))
         identifier, indices = spec.get('id'), spec.get('blocks', [])
         if (not isinstance(identifier, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', identifier)
@@ -447,6 +448,13 @@ def _inventory(ref, doc, read, *, strict=True):
                 or any(type(index) is not int or not 1 <= index <= len(blocks) for index in indices)
                 or len(set(indices)) != len(indices)):
             raise ValueError('Invalid/duplicate scenario or block selection in ' + manifest_path(doc))
+        doc_only_reason = spec.get('documentationOnly')
+        if doc_only_reason is not None and (not isinstance(doc_only_reason, str)
+                                            or not doc_only_reason.strip()):
+            raise ValueError('Require a documentationOnly reason in ' + manifest_path(doc))
+        if doc_only_reason and set(spec) & {'sourceFiles', 'fixtures', 'mainTf', 'assertions'}:
+            raise ValueError('A documentationOnly scene executes no copy; remove execution fields in '
+                             + manifest_path(doc))
         fragments = [blocks[index-1] for index in indices]
         covered.update(indices)
         sources, fixtures = [], []
@@ -483,9 +491,11 @@ def _inventory(ref, doc, read, *, strict=True):
                     sources=[{key:source[key] for key in ('path', 'sha256')} for source in sources],
                     fixtures=[{key:fixture[key] for key in ('path', 'sha256')} for fixture in fixtures],
                     assertions=spec.get('assertions'), ready=spec.get('ready'),
+                    documentationOnly=doc_only_reason,
                     expectedOriginalSha256=spec.get('originalSha256'))
         case['fingerprint'] = sha(json.dumps({key:case[key] for key in (
-            'originalSha256', 'expectedOriginalSha256', 'mainTfSha256', 'sources', 'fixtures', 'assertions', 'ready')},
+            'originalSha256', 'expectedOriginalSha256', 'mainTfSha256', 'sources', 'fixtures', 'assertions',
+            'ready', 'documentationOnly')},
             sort_keys=True, separators=(',', ':')))
         cases[identifier] = case
     if covered != set(range(1, len(blocks)+1)):
@@ -529,6 +539,14 @@ def validate_standalone_dependencies(text):
 def validate_case(case):
     if case['originalSha256'] != case['expectedOriginalSha256']:
         raise ValueError('Source scenario changed; refresh its reviewed originalSha256: ' + case['name'])
+    if case.get('documentationOnly'):
+        # The scene documents inputs that the provider cannot create (external tables, pre-existing
+        # accounts, ...). Keep it syntax-checked and visible, but never submit it as a lifecycle task.
+        try:
+            validate_configuration(case['originalMainTf'], snapshot=False)
+        except ValueError as error:
+            raise ValueError('Fix the invalid configuration in the source document: ' + str(error)) from error
+        return
     if case['ready'] is not True:
         raise ValueError('Review scene dependencies, inputs and authorization: ' + case['name'])
     assertions = case['assertions']
@@ -578,7 +596,8 @@ def plan(base, head, full_docs, git, read):
             if doc.endswith('.html.markdown') and linked_sources(doc, read(head, doc)) & changed:
                 dependencies.add(doc)
         docs.update(dependencies)
-    result = dict(examples=[], blocked=[], blockedCases=[], proseReview=[], notApplicable=[], unverified=[])
+    result = dict(examples=[], blocked=[], blockedCases=[], proseReview=[], notApplicable=[], unverified=[],
+                  documentationOnly=[])
     for doc in sorted(docs):
         manifest = manifest_path(doc)
         direct = doc in changed or doc in dependencies or manifest in changed
@@ -634,6 +653,10 @@ def plan(base, head, full_docs, git, read):
                     result['blocked'].append(reason)
                     continue
                 case['selectionReason'] = 'affected implementation/service' if doc in full_docs else 'changed scene/input/assertion'
+                if case.get('documentationOnly'):
+                    result['documentationOnly'].append(dict(document=doc, scene=case['name'],
+                                                             reason=case['documentationOnly']))
+                    continue
                 result['examples'].append(case)
         except (ValueError, KeyError, TypeError) as error:
             reason = doc + ': ' + str(error)

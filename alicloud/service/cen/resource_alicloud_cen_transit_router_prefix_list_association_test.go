@@ -108,7 +108,6 @@ func AlicloudCenTransitRouterPrefixListAssociationBasicDependence0(name string) 
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudCenTransitRouterPrefixListAssociation(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_cen_transit_router_prefix_list_association"].Schema).Data(nil, nil)

@@ -154,5 +154,3 @@ variable "name" {
 }
 `, name)
 }
-
-// lintignore: R001

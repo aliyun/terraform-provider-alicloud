@@ -436,8 +436,6 @@ var AlicloudNLBLoadBalancerMap1 = map[string]string{
 	"load_balancer_name": acctest.CHECKSET,
 }
 
-// lintignore: R001
-
 func TestAccAliCloudNlbLoadBalancer_basic3678(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_nlb_load_balancer.default"

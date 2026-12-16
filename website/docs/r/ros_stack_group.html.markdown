@@ -49,13 +49,13 @@ The following arguments are supported:
 This parameter is required only if the PermissionModel is SERVICE_MANAGED. See [`auto_deployment`](#auto_deployment) below.
 * `capabilities` - (Optional, List, Available since v1.257.0) The list of resource stack group options. The maximum length is 1.
 * `description` - (Optional, String) The description of the stack group.
-* `execution_role_name` - (Optional, Computed, String) The name of the RAM role that you specify for the execution account when you create the self-managed stack group. You can use the administrator role AliyunROSStackGroupAdministrationRole to assume the execution role. If you do not specify this parameter, the default value AliyunROSStackGroupExecutionRole is used. You can use this role in ROS to perform operations on the stacks that correspond to stack instances in the stack group.
+* `execution_role_name` - (Optional, Computed, String) The name of the RAM role that you specify for the execution account when you create the self-managed stack group. The name must be 1 to 64 characters in length and can contain letters, digits, and hyphens (-). This parameter is required when `permission_model` is set to `SELF_MANAGED`. You can use the administrator role AliyunROSStackGroupAdministrationRole to assume the execution role. If you do not specify this parameter, the default value AliyunROSStackGroupExecutionRole is used. You can use this role in ROS to perform operations on the stacks that correspond to stack instances in the stack group.
 * `parameters` - (Optional, List) Parameters See [`parameters`](#parameters) below.
 * `permission_model` - (Optional, Computed, String, Available since v1.257.0) The permission model. Valid values: `SELF_MANAGED`, `SERVICE_MANAGED`.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.257.0) The ID of the resource group.
 * `stack_group_name` - (Required, ForceNew, String) StackGroupName
 * `tags` - (Optional, Map, Available since v1.257.0) The label of the resource stack group.
-* `template_body` - (Optional, Computed, String) The template body.
+* `template_body` - (Optional, Computed, String) The body of the ROS template, in JSON format. The template has a top-level `ROSTemplateFormatVersion` key, for example `{"ROSTemplateFormatVersion":"2015-09-01"}`. The body must be 1 to 524,288 bytes in length. You must and can specify only one of `template_body`, `template_url` and `template_id`.
 * `template_id` - (Optional, String, Available since v1.257.0) The ID of the template.
 * `template_url` - (Optional, String) The location of the file that contains the template body. The URL must point to the template (1 to 524,288 bytes) located in the HTTP Web server (HTTP or HTTPS) or Alibaba Cloud OSS bucket. The URL of the OSS bucket, such as oss:// ros/template/demo or oss:// ros/template/demo? RegionId = cn-hangzhou. If the OSS region is not specified, the RegionId of the interface is the same by default.
 

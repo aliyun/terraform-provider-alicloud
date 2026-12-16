@@ -66,8 +66,9 @@ The following arguments are supported:
 * `message` - (Required, ForceNew, String) The message of the alert notification.
 * `notify_type` - (Optional, Computed, String) The method of sending the alert notification. Valid values: `ALERT_MANAGER`, `DISPATCH_RULE`.
 * `prometheus_alert_rule_name` - (Required, ForceNew, String) The name of the resource.
-* `type` - (Optional, ForceNew, Computed, String) The type of the alert rule.
-
+* `type` - (Optional, ForceNew, Computed, String) The type of the alert rule. Supported values:
+  - `99`: Custom alert.
+  - `101`: Prometheus alert.
 ---
 
 ### `labels`

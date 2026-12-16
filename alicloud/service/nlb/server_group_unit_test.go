@@ -7,6 +7,7 @@ import (
 	"os"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
+	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -110,7 +112,6 @@ func testSweepNlbServerGroup(region string) error {
 	return nil
 }
 
-// lintignore: R001
 func TestUnitAccAliCloudNlbServerGroup(t *testing.T) {
 	dInit, _ := schema.InternalMap(ResourceServerGroup().Schema).Data(nil, nil)
 	dExisted, _ := schema.InternalMap(ResourceServerGroup().Schema).Data(nil, nil)
@@ -701,6 +702,142 @@ func testNlbServerGroupHealthCheckHttpCodeConfig(new string) map[string]interfac
 				"health_check_http_code": values,
 			},
 		},
+	}
+}
+
+func TestUnitNlbServerGroupConnectionDrainTimeoutValidation(t *testing.T) {
+	validate := ResourceServerGroup().Schema["connection_drain_timeout"].ValidateFunc
+	if validate == nil {
+		t.Fatal("connection_drain_timeout has no ValidateFunc")
+	}
+	for _, value := range []int{10, 900, 901, 3600} {
+		_, errors := validate(value, "connection_drain_timeout")
+		if len(errors) != 0 {
+			t.Errorf("connection_drain_timeout value %d should be accepted, got: %v", value, errors)
+		}
+	}
+	for _, value := range []int{9, 3601} {
+		_, errors := validate(value, "connection_drain_timeout")
+		if len(errors) == 0 {
+			t.Errorf("connection_drain_timeout value %d should be rejected", value)
+		}
+	}
+}
+
+func TestUnitNlbServerGroupConnectionDrainTimeoutRequests(t *testing.T) {
+	resourceSchema := ResourceServerGroup().Schema
+	attributes := map[string]interface{}{
+		"server_group_name":        "tf-testacc-timeout",
+		"server_group_type":        "Instance",
+		"vpc_id":                   "vpc-test",
+		"protocol":                 "TCP",
+		"connection_drain_timeout": 3600,
+	}
+	dInit, _ := schema.InternalMap(resourceSchema).Data(nil, nil)
+	dInit.MarkNewResource()
+	for key, value := range attributes {
+		if err := dInit.Set(key, value); err != nil {
+			t.Fatalf("set %s: %v", key, err)
+		}
+	}
+
+	readTimeout := 3600
+	var createRequest, updateRequest map[string]interface{}
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, body map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+		switch *action {
+		case "CreateServerGroup":
+			createRequest = body
+			return map[string]interface{}{"ServerGroupId": "sg-test"}, nil
+		case "UpdateServerGroupAttribute":
+			updateRequest = body
+			readTimeout = 901
+			return map[string]interface{}{}, nil
+		case "ListServerGroups":
+			return map[string]interface{}{
+				"ServerGroups": []interface{}{
+					map[string]interface{}{
+						"ServerGroupId":          "sg-test",
+						"ServerGroupName":        "tf-testacc-timeout",
+						"ServerGroupType":        "Instance",
+						"VpcId":                  "vpc-test",
+						"Protocol":               "TCP",
+						"ServerGroupStatus":      "Available",
+						"ConnectionDrainTimeout": readTimeout,
+					},
+				},
+			}, nil
+		default:
+			return map[string]interface{}{}, nil
+		}
+	})
+	defer patches.Reset()
+
+	endpoints := &sync.Map{}
+	endpoints.Store("nlb", "nlb.cn-hangzhou.aliyuncs.com")
+	credentialConfig := new(credentials.Config).
+		SetType("access_key").
+		SetAccessKeyId("unit-test-ak").
+		SetAccessKeySecret("unit-test-sk")
+	credential, err := credentials.NewCredential(credentialConfig)
+	if err != nil {
+		t.Fatalf("build credential: %v", err)
+	}
+	rawClient, err := connectivity.NewClient(&connectivity.Config{
+		Region:      connectivity.Region("cn-hangzhou"),
+		RegionId:    "cn-hangzhou",
+		AccessKey:   "unit-test-ak",
+		SecretKey:   "unit-test-sk",
+		Protocol:    "HTTPS",
+		AccountType: "Domestic",
+		Endpoints:   endpoints,
+		SignVersion: &sync.Map{},
+		Credential:  credential,
+	})
+	if err != nil {
+		t.Fatalf("build client: %v", err)
+	}
+
+	if err := resourceServerGroupCreate(dInit, rawClient); err != nil {
+		t.Fatalf("create failed: %v", err)
+	}
+	if createRequest == nil {
+		t.Fatal("CreateServerGroup request was not captured")
+	}
+	if timeout, ok := createRequest["ConnectionDrainTimeout"].(int); !ok || timeout != 3600 {
+		t.Fatalf("CreateServerGroup ConnectionDrainTimeout = %#v, want 3600", createRequest["ConnectionDrainTimeout"])
+	}
+	if got := dInit.Get("connection_drain_timeout"); got != 3600 {
+		t.Fatalf("state connection_drain_timeout = %v, want 3600", got)
+	}
+
+	attributesDiff := map[string]interface{}{"connection_drain_timeout": 901}
+	diff, err := newInstanceDiff("alicloud_nlb_server_group", attributes, attributesDiff, dInit.State())
+	if err != nil {
+		t.Fatalf("build diff: %v", err)
+	}
+	dUpdate, _ := schema.InternalMap(resourceSchema).Data(dInit.State(), diff)
+	dUpdate.SetId("sg-test")
+	if err := resourceServerGroupUpdate(dUpdate, rawClient); err != nil {
+		t.Fatalf("update failed: %v", err)
+	}
+	if updateRequest == nil {
+		t.Fatal("UpdateServerGroupAttribute request was not captured")
+	}
+	if timeout, ok := updateRequest["ConnectionDrainTimeout"].(int); !ok || timeout != 901 {
+		t.Fatalf("UpdateServerGroupAttribute ConnectionDrainTimeout = %#v, want 901", updateRequest["ConnectionDrainTimeout"])
+	}
+	if got := dUpdate.Get("connection_drain_timeout"); got != 901 {
+		t.Fatalf("state connection_drain_timeout after update = %v, want 901", got)
+	}
+
+	readTimeout = 1800
+	dRead, _ := schema.InternalMap(resourceSchema).Data(nil, nil)
+	dRead.SetId("sg-test")
+	if err := resourceServerGroupRead(dRead, rawClient); err != nil {
+		t.Fatalf("read failed: %v", err)
+	}
+	if got := dRead.Get("connection_drain_timeout"); got != 1800 {
+		t.Fatalf("read backfilled connection_drain_timeout = %v, want 1800", got)
 	}
 }
 

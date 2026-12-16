@@ -162,7 +162,7 @@ The following arguments are supported:
 * `data_source_id` - (Required, ForceNew, String) The data source ID.
 * `dest_columns` - (Optional, List) Target Field
 * `dest_database` - (Optional, String) The name of the destination database.
-* `dest_schema` - (Optional, String) Target Schema
+* `dest_schema` - (Optional, String) Target schema name, for example `public`.
 * `dest_table` - (Optional, String) The name of the destination table.
 * `error_limit_count` - (Optional, Int) The number of allowed error rows. Write failures occur when Kafka data does not match the destination table in AnalyticDB for PostgreSQL. If the specified value is exceeded, the job fails.
 * `fallback_offset` - (Optional, String) Automatic offset reset

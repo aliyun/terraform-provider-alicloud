@@ -203,6 +203,86 @@ func TestAccAliCloudAlidnsGtmInstance_basic0(t *testing.T) {
 
 var AlicloudAlidnsGtmInstanceMap0 = map[string]string{}
 
+// TestAccAliCloudAlidnsGtmInstance_InternationalWithoutSmsNotificationCount covers the
+// international-site creation path: international orders reject the SmsNotificationCount
+// parameter, so a config that leaves sms_notification_count unset must create the
+// instance without sending it. Run this case with an international test account
+// (account site intl). sms_notice is false because the API reports SmsNotice=false for
+// international instances even when the create request sends true, so a true value
+// would never converge.
+func TestAccAliCloudAlidnsGtmInstance_InternationalWithoutSmsNotificationCount(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_alidns_gtm_instance.default"
+	acctest.CheckoutSupportedRegions(t, true, connectivity.AlidnsSupportRegions)
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlidnsGtmInstanceMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return alidns.NewAlidnsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeAlidnsGtmInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%salidnsgtminstance%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAlidnsGtmInstanceInternationalDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      nil,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"instance_name":           name,
+					"payment_type":            "Subscription",
+					"period":                  "1",
+					"renewal_status":          "ManualRenewal",
+					"package_edition":         "standard",
+					"health_check_task_count": "100",
+					"cname_type":              "PUBLIC",
+					"public_cname_mode":       "SYSTEM_ASSIGN",
+					"ttl":                     "60",
+					"resource_group_id":       "${data.alicloud_resource_manager_resource_groups.default.groups.0.id}",
+					"alert_group":             []string{"${alicloud_cms_alarm_contact_group.default.alarm_contact_group_name}"},
+					"alert_config": []map[string]interface{}{
+						{
+							"sms_notice":      "false",
+							"notice_type":     "ADDR_ALERT",
+							"email_notice":    "true",
+							"dingtalk_notice": "true",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"instance_name":     name,
+						"ttl":               "60",
+						"resource_group_id": acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"lang", "force_update", "health_check_task_count", "period", "renewal_status"},
+			},
+		},
+	})
+}
+
+func AlicloudAlidnsGtmInstanceInternationalDependence0(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+data "alicloud_resource_manager_resource_groups" "default" {}
+resource "alicloud_cms_alarm_contact_group" "default" {
+  alarm_contact_group_name = var.name
+}
+`, name)
+}
+
 func AlicloudAlidnsGtmInstanceBasicDependence0(name string) string {
 	return fmt.Sprintf(` 
 variable "name" {
@@ -218,5 +298,3 @@ resource "alicloud_cms_alarm_contact_group" "default" {
 }
 `, name, os.Getenv("ALICLOUD_ICP_DOMAIN_NAME"))
 }
-
-// lintignore: R001

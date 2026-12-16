@@ -4,6 +4,10 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -91,17 +95,17 @@ func resourceAlicloudRdsInstanceCrossBackupPolicyRead(d *schema.ResourceData, me
 	rdsService := RdsService{client}
 	object, err := rdsService.DescribeInstanceCrossBackupPolicy(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	d.Set("instance_id", d.Id())
 	d.Set("backup_enabled", object["BackupEnabled"])
 	d.Set("log_backup_enabled", object["LogBackupEnabled"])
 	d.Set("cross_backup_region", object["CrossBackupRegion"])
-	retentionVal, err := formatInt(object["Retention"])
+	retentionVal, err := convert.FormatInt(object["Retention"])
 	if err != nil {
 		return err
 	}
@@ -144,15 +148,15 @@ func resourceAlicloudRdsInstanceCrossBackupPolicyUpdate(d *schema.ResourceData, 
 		if err := retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
 			response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
 			}
-			addDebug(action, response, request)
+			logs.AddDebug(action, response, request)
 			return nil
 		}); err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 	return resourceAlicloudRdsInstanceCrossBackupPolicyRead(d, meta)
@@ -165,7 +169,7 @@ func resourceAlicloudRdsInstanceCrossBackupPolicyDelete(d *schema.ResourceData, 
 	// Check if DB instance exists - if not, the policy is already gone
 	_, err := rdsService.DescribeDBInstance(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return nil
 		}
 	}
@@ -173,13 +177,13 @@ func resourceAlicloudRdsInstanceCrossBackupPolicyDelete(d *schema.ResourceData, 
 	// Check if cross backup policy exists and is enabled
 	object, err := rdsService.DescribeInstanceCrossBackupPolicy(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return nil
 		}
-		if IsExpectedErrors(err, []string{"InternalError"}) {
+		if errs.IsExpectedErrors(err, []string{"InternalError"}) {
 			return nil
 		}
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	// Check if backup is already disabled
@@ -195,12 +199,12 @@ func resourceAlicloudRdsInstanceCrossBackupPolicyDelete(d *schema.ResourceData, 
 	}
 
 	// Wait for DB instance to be in Running state before attempting to disable
-	stateConf := BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutDelete), 10*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting", "Released"}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutDelete), 10*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting", "Released"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return nil
 		}
-		return WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	// Disable the cross backup policy
@@ -219,10 +223,10 @@ func resourceAlicloudRdsInstanceCrossBackupPolicyDelete(d *schema.ResourceData, 
 	if err := retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), func() *retry.RetryError {
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
-			if IsExpectedErrors(err, []string{"InternalError"}) {
+			if errs.IsExpectedErrors(err, []string{"InternalError"}) {
 				// Re-check if the policy is now disabled
 				checkObject, checkErr := rdsService.DescribeInstanceCrossBackupPolicy(d.Id())
-				if checkErr != nil && NotFoundError(checkErr) {
+				if checkErr != nil && errs.NotFoundError(checkErr) {
 					return nil
 				}
 				if checkObject != nil {
@@ -234,21 +238,21 @@ func resourceAlicloudRdsInstanceCrossBackupPolicyDelete(d *schema.ResourceData, 
 				}
 				return retry.RetryableError(err)
 			}
-			if NeedRetry(err) {
+			if helper.NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
-			if NotFoundError(err) {
+			if errs.NotFoundError(err) {
 				return nil
 			}
 			return retry.NonRetryableError(err)
 		}
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		return nil
 	}); err != nil {
-		if NotFoundError(err) {
+		if errs.NotFoundError(err) {
 			return nil
 		}
-		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return nil
 }

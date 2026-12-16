@@ -70,7 +70,7 @@ The following arguments are supported:
 
 * `content` - (Optional, Computed) Configuration Content See [`content`](#content) below.
 * `policy_name` - (Required, String) The name of the resource
-* `type` - (Required, ForceNew, String) Type
+* `type` - (Required, ForceNew, String) The type of the policy, for example `l4`.
 
 ---
 

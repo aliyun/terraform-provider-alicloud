@@ -54,6 +54,7 @@ data "alicloud_db_instance_classes" "example" {
   instance_charge_type     = "PostPaid"
   category                 = "Basic"
   db_instance_storage_type = "cloud_essd"
+  db_instance_class        = "mysql.n2.medium.1"
 }
 
 resource "alicloud_vpc" "example" {
@@ -78,7 +79,7 @@ resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
   instance_name            = format("%s_%d", var.name, count.index + 1)
   vswitch_id               = alicloud_vswitch.example.id
@@ -95,9 +96,9 @@ resource "alicloud_rds_account" "example" {
 }
 
 resource "alicloud_db_database" "example" {
-  count       = 2
-  instance_id = alicloud_db_instance.example[count.index].id
-  name        = format("%s_%d", var.name, count.index + 1)
+  count          = 2
+  instance_id    = alicloud_db_instance.example[count.index].id
+  data_base_name = format("%s_%d", var.name, count.index + 1)
 }
 
 resource "alicloud_db_account_privilege" "example" {
@@ -105,7 +106,7 @@ resource "alicloud_db_account_privilege" "example" {
   instance_id  = alicloud_db_instance.example[count.index].id
   account_name = alicloud_rds_account.example[count.index].account_name
   privilege    = "ReadWrite"
-  db_names     = [alicloud_db_database.example[count.index].name]
+  db_names     = [alicloud_db_database.example[count.index].data_base_name]
 }
 
 resource "alicloud_dts_synchronization_instance" "example" {
@@ -135,13 +136,12 @@ resource "alicloud_dts_synchronization_job" "example" {
   destination_endpoint_password      = alicloud_rds_account.example.1.account_password
   db_list = jsonencode(
     {
-      "${alicloud_db_database.example.0.name}" = { name = alicloud_db_database.example.1.name, all = true }
+      "${alicloud_db_database.example.0.data_base_name}" = { name = alicloud_db_database.example.1.data_base_name, all = true }
     }
   )
   structure_initialization = true
   data_initialization      = true
   data_synchronization     = true
-  status                   = "Synchronizing"
 }
 ```
 
@@ -153,6 +153,10 @@ The following arguments supported:
 
 * `dts_instance_id` - (Required, ForceNew, String) The ID of synchronization instance, it must be an ID of `alicloud_dts_synchronization_instance`.
 * `dts_job_name` - (Required, String) The name of synchronization job.
+* `resource_group_id` - (Optional, Computed, String, Available since v2.7.0) The ID of the resource group to which the synchronization job belongs, for example `rg-acfmzawhxxc****`. The resource group belongs to the DTS instance identified by `dts_instance_id`, so all jobs that share the instance resolve to the same resource group. If it is not specified on creation, the instance uses the default resource group of the account and the actual value is returned after creation. Specifying it on creation moves the shared instance into the specified resource group once the job is configured, and changing this value later moves the instance in place; removing the argument from the configuration keeps the current resource group and does not move the instance back.
+* `tags` - (Optional, Computed, Map, Available since v2.7.0) A mapping of tags to assign to the synchronization job. The tags are bound to the DTS instance identified by `dts_instance_id`, so all jobs that share the instance have the same tags. If `tags` is not configured, the tags currently set on the instance are returned.
+
+  -> **NOTE:** Do not manage the tags of the same DTS instance with both this resource and `alicloud_dts_instance`, or with more than one `alicloud_dts_synchronization_job` that shares the instance. The last applied configuration overwrites the others, and setting `tags` to an empty map removes all tags from the shared instance.
 * `data_initialization` - (Required, ForceNew, Bool) Whether to perform full data migration or full data initialization. Valid values: `true`, `false`.
 * `data_synchronization` - (Required, ForceNew, Bool) Whether to perform incremental data migration or synchronization. Valid values: `true`, `false`.
 * `structure_initialization` - (Required, ForceNew, Bool) Whether to perform library table structure migration or initialization. Valid values: `true`, `false`.

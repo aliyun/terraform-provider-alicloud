@@ -205,5 +205,3 @@ variable "name" {
 data "alicloud_resource_manager_resource_groups" "default" {}
 `, name)
 }
-
-// lintignore: R001

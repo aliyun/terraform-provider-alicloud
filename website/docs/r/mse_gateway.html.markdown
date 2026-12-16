@@ -66,9 +66,21 @@ The following arguments are supported:
 * `backup_vswitch_id` - (Optional, ForceNew, String) The backup vswitch id.
 * `enterprise_security_group` - (Optional, Bool) Whether the enterprise security group type.
 * `gateway_name` - (Optional, String) The name of the Gateway .
-* `internet_slb_spec` - (Optional, String) Public network SLB specifications.
+* `internet_slb_spec` - (Optional, String) The public network SLB specification, applicable to traditional gateways. Supported values:
+  - `slb.s1.small`: Simplified.
+  - `slb.s2.small`: Standard 1.
+  - `slb.s2.medium`: Standard 2.
+  - `slb.s3.small`: Advanced 1.
+  - `slb.s3.medium`: Advanced 2.
+  - `slb.s3.large`: Ultra-large.
 * `replica` - (Required, ForceNew, Int) Number of Gateway Nodes.
-* `slb_spec` - (Optional, String) Private network SLB specifications.
+* `slb_spec` - (Optional, String) The private network SLB specification, applicable to traditional gateways. Supported values:
+  - `slb.s1.small`: Simplified.
+  - `slb.s2.small`: Standard 1.
+  - `slb.s2.medium`: Standard 2.
+  - `slb.s3.small`: Advanced 1.
+  - `slb.s3.medium`: Advanced 2.
+  - `slb.s3.large`: Ultra-large.
 * `spec` - (Required, ForceNew, String) Gateway Node Specifications. Valid values: `MSE_GTW_2_4_200_c`, `MSE_GTW_4_8_200_c`, `MSE_GTW_8_16_200_c`, `MSE_GTW_16_32_200_c`.
 * `vswitch_id` - (Required, ForceNew, String) The ID of the vswitch.
 * `vpc_id` - (Required, ForceNew, String) The ID of the vpc.

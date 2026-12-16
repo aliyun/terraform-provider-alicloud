@@ -297,7 +297,6 @@ resource "alicloud_service_catalog_portfolio" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudResourceManagerResourceShare(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_resource_manager_resource_share"].Schema).Data(nil, nil)

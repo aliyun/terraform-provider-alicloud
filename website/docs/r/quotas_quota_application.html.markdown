@@ -29,6 +29,10 @@ variable "name" {
   default = "terraform-example"
 }
 
+data "alicloud_quotas_quotas" "default" {
+  product_code      = "gws"
+  quota_action_code = "q_desktop-count"
+}
 
 resource "alicloud_quotas_quota_application" "default" {
   quota_action_code = "q_desktop-count"
@@ -39,8 +43,8 @@ resource "alicloud_quotas_quota_application" "default" {
     key   = "regionId"
     value = "cn-hangzhou"
   }
-  desire_value = 1001
-  reason       = "测试"
+  desire_value = data.alicloud_quotas_quotas.default.quotas.0.applicable_range.0
+  reason       = "test"
   env_language = "zh"
 }
 ```

@@ -20,7 +20,6 @@ import (
 // collection-order: bypass application_name_list -- pre-existing list unchanged by this PR; fixes cover scalar release fixtures and order updates only
 // collection-order: bypass repeat_days -- pre-existing list unchanged by this PR; fixes cover scalar release fixtures and order updates only
 
-// lintignore: R001
 func TestUnitAliCloudCloudFirewallVpcFirewallControlPolicy(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_cloud_firewall_vpc_firewall_control_policy"].Schema).Data(nil, nil)

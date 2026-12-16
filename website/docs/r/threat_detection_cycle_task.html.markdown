@@ -60,7 +60,7 @@ The following arguments are supported:
   - `1`: On
   - `0`: Closed
 * `first_date_str` - (Required, Int) First execution time.
-* `interval_period` - (Required, Int) Interval period.
+* `interval_period` - (Required, Int) The interval between consecutive scan cycles. The unit is determined by `period_unit` (`day` or `hour`).
 * `param` - (Optional, String) Extended information field.
 * `period_unit` - (Required, String) Unit of scan cycle, value:
   - `day`: day.
@@ -69,13 +69,10 @@ The following arguments are supported:
 * `target_end_time` - (Required, Int) Task end time (hours).
 * `target_start_time` - (Required, Int) Task start time (hours).
 * `task_name` - (Required, ForceNew, String) The task name.
-  - **VIRUS_VUL_SCHEDULE_SCAN**: scans for viruses.
-  - **IMAGE_SCAN**: Image scan.
-  - **EMG_VUL_SCHEDULE_SCAN**: Emergency vulnerability scanning.
-* `task_type` - (Required, ForceNew, String) The task type.
-  - **VIRUS_VUL_SCHEDULE_SCAN**: scans for viruses.
-  - **IMAGE_SCAN**: Image scan.
-  - **EMG_VUL_SCHEDULE_SCAN**: Emergency vulnerability scanning.
+* `task_type` - (Required, ForceNew, String) The task type. Supported values:
+  - `VIRUS_VUL_SCHEDULE_SCAN`: Scans for viruses.
+  - `IMAGE_SCAN`: Image scan.
+  - `EMG_VUL_SCHEDULE_SCAN`: Emergency vulnerability scanning.
 
 ## Attributes Reference
 

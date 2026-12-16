@@ -10,6 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -40,13 +41,13 @@ func resourceAliCloudExpressConnectEcFailoverTestJob() *schema.Resource {
 			"job_duration": {
 				Type:         schema.TypeInt,
 				Required:     true,
-				ValidateFunc: IntBetween(0, 4320),
+				ValidateFunc: validators.IntBetween(0, 4320),
 			},
 			"job_type": {
 				Type:         schema.TypeString,
 				Required:     true,
 				ForceNew:     true,
-				ValidateFunc: StringInSlice([]string{"StartNow", "StartLater"}, true),
+				ValidateFunc: validators.StringInSlice([]string{"StartNow", "StartLater"}, true),
 			},
 			"resource_id": {
 				Type:     schema.TypeSet,
@@ -57,13 +58,13 @@ func resourceAliCloudExpressConnectEcFailoverTestJob() *schema.Resource {
 				Type:         schema.TypeString,
 				Required:     true,
 				ForceNew:     true,
-				ValidateFunc: StringInSlice([]string{"PHYSICALCONNECTION"}, true),
+				ValidateFunc: validators.StringInSlice([]string{"PHYSICALCONNECTION"}, true),
 			},
 			"status": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"Init", "Starting", "Testing", "Stopping", "Stopped", "Deleted"}, true),
+				ValidateFunc: validators.StringInSlice([]string{"Init", "Starting", "Testing", "Stopping", "Stopped", "Deleted"}, true),
 			},
 		},
 	}

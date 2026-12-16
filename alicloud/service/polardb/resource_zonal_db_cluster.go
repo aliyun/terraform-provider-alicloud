@@ -329,7 +329,7 @@ func resourceZonalClusterCreate(d *schema.ResourceData, meta interface{}) error 
 	request["DBVersion"] = d.Get("db_version")
 	request["CloudProvider"] = "ENS"
 
-	payType := Trim(d.Get("pay_type").(string))
+	payType := helper.Trim(d.Get("pay_type").(string))
 	request["PayType"] = string(Postpaid)
 	if payType == string(PrePaid) {
 		request["PayType"] = string(Prepaid)
@@ -372,7 +372,7 @@ func resourceZonalClusterCreate(d *schema.ResourceData, meta interface{}) error 
 	polarDbServiceV2 := PolarDbServiceV2{client}
 	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 10*time.Second, polarDbServiceV2.PolarDbZonalClusterStateRefreshFunc(d.Id(), []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceZonalClusterUpdate(d, meta)
@@ -600,7 +600,7 @@ func resourceZonalClusterUpdate(d *schema.ResourceData, meta interface{}) error 
 		// wait cluster status change from StorageExpanding to running
 		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, polarDbServiceV2.PolarDbZonalClusterStateRefreshFunc(d.Id(), []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -627,7 +627,7 @@ func resourceZonalClusterUpdate(d *schema.ResourceData, meta interface{}) error 
 		// wait cluster status change from StorageExpanding to running
 		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, polarDbServiceV2.PolarDbZonalClusterStateRefreshFunc(d.Id(), []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -746,7 +746,7 @@ func createDBNodes(d *schema.ResourceData, meta interface{}, addNodeList []Pair,
 	logs.AddDebug("CreateDBNodes", nodeAttributesId)
 	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, polarDbServiceV2.PolarDbZonalClusterStateRefreshFunc(d.Id(), []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return nil, errs.WrapErrorf(err, IdMsg, d.Id())
+		return nil, errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nodeAttributesId, nil
 }
@@ -774,7 +774,7 @@ func createDBNodesSerial(d *schema.ResourceData, meta interface{}, addNodeList [
 		nodeAttributesId[addNodeList[i].idx] = dbNodeId[0].(string)
 		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 10*time.Second, polarDbServiceV2.PolarDbZonalClusterStateRefreshFunc(d.Id(), []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return nil, errs.WrapErrorf(err, IdMsg, d.Id())
+			return nil, errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	return nodeAttributesId, nil
@@ -805,7 +805,7 @@ func deleteDBNodes(d *schema.ResourceData, nodeAttributes map[string]DBNodeAttri
 	}
 	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutDelete), 10*time.Second, polarDbServiceV2.PolarDbZonalClusterStateRefreshFunc(d.Id(), []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
 }
@@ -827,7 +827,7 @@ func deleteDBNodesSerial(d *schema.ResourceData, meta interface{}, removeNodeLis
 		}
 		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutDelete), 10*time.Second, polarDbServiceV2.PolarDbZonalClusterStateRefreshFunc(d.Id(), []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	return nil
@@ -846,7 +846,7 @@ func modifyDBNodesClass(d *schema.ResourceData, meta interface{}, modifyNodeClas
 	}
 	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, polarDbServiceV2.PolarDbZonalClusterStateRefreshFunc(d.Id(), []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
 }
@@ -864,7 +864,7 @@ func modifyDBNodesRole(d *schema.ResourceData, meta interface{}, pair *Pair) err
 	}
 	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, polarDbServiceV2.PolarDbZonalClusterStateRefreshFunc(d.Id(), []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
 }

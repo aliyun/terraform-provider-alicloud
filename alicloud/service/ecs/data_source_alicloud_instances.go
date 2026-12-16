@@ -8,6 +8,11 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -70,7 +75,7 @@ func dataSourceInstances() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
-			"tags": tagsSchemaForceNew(),
+			"tags": tftags.TagsSchemaForceNew(),
 
 			"output_file": {
 				Type:     schema.TypeString,
@@ -246,7 +251,7 @@ func dataSourceInstancesRead(d *schema.ResourceData, meta interface{}) error {
 	request.Status = d.Get("status").(string)
 
 	if v, ok := d.GetOk("ids"); ok && len(v.([]interface{})) > 0 {
-		request.InstanceIds = convertListToJsonString(v.([]interface{}))
+		request.InstanceIds = convert.ConvertListToJsonString(v.([]interface{}))
 	}
 	if v, ok := d.GetOk("vpc_id"); ok && v.(string) != "" {
 		request.VpcId = v.(string)
@@ -285,17 +290,17 @@ func dataSourceInstancesRead(d *schema.ResourceData, meta interface{}) error {
 	if v, ok := d.GetOk("page_size"); ok && v.(int) > 0 {
 		request.PageSize = requests.NewInteger(v.(int))
 	} else {
-		request.PageSize = requests.NewInteger(PageSizeXLarge)
+		request.PageSize = requests.NewInteger(helper.PageSizeXLarge)
 	}
 	var response *ecs.DescribeInstancesResponse
 	for {
 		var raw interface{}
 		var err error
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			raw, err = client.EcsSdkRpc(request, ecs.CreateDescribeInstancesResponse())
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -303,14 +308,14 @@ func dataSourceInstancesRead(d *schema.ResourceData, meta interface{}) error {
 			}
 			return nil
 		})
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_instances", request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_instances", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
 
 		response, _ = raw.(*ecs.DescribeInstancesResponse)
-		if isPagingRequest(d) {
+		if helper.IsPagingRequest(d) {
 			allInstances = response.Instances.Instance
 			break
 		}
@@ -321,15 +326,15 @@ func dataSourceInstancesRead(d *schema.ResourceData, meta interface{}) error {
 		allInstances = append(allInstances, response.Instances.Instance...)
 		pageSize, err := strconv.Atoi(string(request.PageSize))
 		if err != nil {
-			return WrapError(err)
+			return errs.WrapError(err)
 		}
 
 		if len(response.Instances.Instance) < pageSize {
 			break
 		}
 
-		if page, err := getNextpageNumber(request.PageNumber); err != nil {
-			return WrapError(err)
+		if page, err := helper.GetNextpageNumber(request.PageNumber); err != nil {
+			return errs.WrapError(err)
 		} else {
 			request.PageNumber = page
 		}
@@ -344,7 +349,7 @@ func dataSourceInstancesRead(d *schema.ResourceData, meta interface{}) error {
 		if nameRegex != "" {
 			r, err := regexp.Compile(nameRegex.(string))
 			if err != nil {
-				return WrapError(err)
+				return errs.WrapError(err)
 			}
 			instanceNameRegex = r
 		}
@@ -375,18 +380,18 @@ func dataSourceInstancesRead(d *schema.ResourceData, meta interface{}) error {
 	for index := 0; index < len(instanceIds); index += 100 {
 		// DescribeInstanceRamRole parameter InstanceIds supports at most 100 items once
 		request := ecs.CreateDescribeInstanceRamRoleRequest()
-		request.InstanceIds = convertListToJsonString(convertListStringToListInterface(instanceIds[index:IntMin(index+100, len(instanceIds))]))
+		request.InstanceIds = convert.ConvertListToJsonString(convert.ConvertListStringToListInterface(instanceIds[index:helper.IntMin(index+100, len(instanceIds))]))
 		request.RamRoleName = d.Get("ram_role_name").(string)
-		request.PageSize = requests.NewInteger(PageSizeLarge)
+		request.PageSize = requests.NewInteger(helper.PageSizeLarge)
 		request.PageNumber = requests.NewInteger(1)
 		for {
 			var raw interface{}
 			var err error
-			wait := incrementalWait(3*time.Second, 3*time.Second)
+			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 			err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 				raw, err = client.EcsSdkRpc(request, ecs.CreateDescribeInstanceRamRoleResponse())
 				if err != nil {
-					if NeedRetry(err) {
+					if helper.NeedRetry(err) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -394,10 +399,10 @@ func dataSourceInstancesRead(d *schema.ResourceData, meta interface{}) error {
 				}
 				return nil
 			})
-			addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+			logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 			if err != nil {
-				return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_instances", request.GetActionName(), AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_instances", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 			}
 
 			response, _ := raw.(*ecs.DescribeInstanceRamRoleResponse)
@@ -408,12 +413,12 @@ func dataSourceInstancesRead(d *schema.ResourceData, meta interface{}) error {
 				instanceRoleNameMap[role.InstanceId] = role.RamRoleName
 			}
 
-			if len(response.InstanceRamRoleSets.InstanceRamRoleSet) < PageSizeLarge {
+			if len(response.InstanceRamRoleSets.InstanceRamRoleSet) < helper.PageSizeLarge {
 				break
 			}
 
-			if page, err := getNextpageNumber(request.PageNumber); err != nil {
-				return WrapError(err)
+			if page, err := helper.GetNextpageNumber(request.PageNumber); err != nil {
+				return errs.WrapError(err)
 			} else {
 				request.PageNumber = page
 			}
@@ -421,7 +426,7 @@ func dataSourceInstancesRead(d *schema.ResourceData, meta interface{}) error {
 	}
 	instanceDiskMappings, err := getInstanceDisksMappings(instanceRoleNameMap, meta)
 	if err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	return instancessDescriptionAttributes(d, filteredInstancesTemp, instanceRoleNameMap, instanceDiskMappings, meta, response.TotalCount)
@@ -486,18 +491,18 @@ func instancessDescriptionAttributes(d *schema.ResourceData, instances []ecs.Ins
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	d.Set("ids", ids)
 	d.Set("names", names)
 	if err := d.Set("instances", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if err := d.Set("total_count", totalCount); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	// create a json file in current directory and write data source to it.
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 	return nil
 }
@@ -506,18 +511,18 @@ func instancessDescriptionAttributes(d *schema.ResourceData, instances []ecs.Ins
 func getInstanceDisksMappings(instanceMap map[string]string, meta interface{}) (map[string][]map[string]interface{}, error) {
 	client := meta.(*connectivity.AliyunClient)
 	request := ecs.CreateDescribeDisksRequest()
-	request.PageSize = requests.NewInteger(PageSizeXLarge)
+	request.PageSize = requests.NewInteger(helper.PageSizeXLarge)
 	request.PageNumber = requests.NewInteger(1)
 	instanceDisks := make(map[string][]map[string]interface{})
 	var allDisks []ecs.Disk
 	for {
 		var raw interface{}
 		var err error
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			raw, err = client.EcsSdkRpc(request, ecs.CreateDescribeDisksResponse())
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -525,10 +530,10 @@ func getInstanceDisksMappings(instanceMap map[string]string, meta interface{}) (
 			}
 			return nil
 		})
-		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 		if err != nil {
-			return instanceDisks, WrapErrorf(err, DataDefaultErrorMsg, "alicloud_instances", request.GetActionName(), AlibabaCloudSdkGoERROR)
+			return instanceDisks, errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_instances", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
 
 		response, _ := raw.(*ecs.DescribeDisksResponse)
@@ -539,13 +544,13 @@ func getInstanceDisksMappings(instanceMap map[string]string, meta interface{}) (
 
 		allDisks = append(allDisks, response.Disks.Disk...)
 
-		if len(response.Disks.Disk) < PageSizeXLarge {
+		if len(response.Disks.Disk) < helper.PageSizeXLarge {
 			break
 		}
 
-		page, err := getNextpageNumber(request.PageNumber)
+		page, err := helper.GetNextpageNumber(request.PageNumber)
 		if err != nil {
-			return instanceDisks, WrapError(err)
+			return instanceDisks, errs.WrapError(err)
 		}
 		request.PageNumber = page
 	}

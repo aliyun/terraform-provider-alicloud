@@ -121,7 +121,6 @@ func AliCloudDbfsInstanceAttachmentBasicDependence0(name string) string {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudDbfsInstanceAttachment(t *testing.T) {
 	resourceSchema := dbfs.ResourceInstanceAttachment()
 	d, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

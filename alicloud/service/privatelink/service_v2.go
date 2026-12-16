@@ -1,6 +1,7 @@
 package privatelink
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -285,19 +286,43 @@ func (s *PrivateLinkServiceV2) SetResourceTags(d *schema.ResourceData, resourceT
 // DescribePrivateLinkVpcEndpointServiceUser <<< Encapsulated get interface for PrivateLink VpcEndpointServiceUser.
 
 func (s *PrivateLinkServiceV2) DescribePrivateLinkVpcEndpointServiceUser(id string) (object map[string]interface{}, err error) {
+	// The id is <service_id>:<user_id> or <service_id>:<user_id>:<user_arn>;
+	// the middle segment is empty for pure ARN entries such as "*".
+	parts := strings.SplitN(id, ":", 3)
+	if len(parts) < 2 {
+		err = errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length >= %d, got %d", id, 2, len(parts)))
+		return object, err
+	}
+	serviceId, userId, userArn := parts[0], parts[1], ""
+	if len(parts) == 3 {
+		userArn = parts[2]
+	}
+	if userId == "" && userArn == "" {
+		err = errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected a user_id or user_arn segment", id))
+		return object, err
+	}
+	if userId != "" {
+		object, err = s.listVpcEndpointServiceUserByUserId(id, serviceId, userId)
+		if err == nil || userArn == "" || !errs.NotFoundError(err) {
+			return object, err
+		}
+		// Account-level ARNs are normalized to UserId entries, but pure ARN
+		// entries (e.g. "*") only exist in the UserARNs view: fall back to it
+		// before reporting NotFound.
+	}
+	return s.listVpcEndpointServiceUserByUserARN(id, serviceId, userArn)
+}
+
+func (s *PrivateLinkServiceV2) listVpcEndpointServiceUserByUserId(id, serviceId, userId string) (object map[string]interface{}, err error) {
 	client := s.client
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
-	parts := strings.Split(id, ":")
-	if len(parts) != 2 {
-		err = errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 2, len(parts)))
-	}
 	action := "ListVpcEndpointServiceUsers"
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
-	query["ServiceId"] = parts[0]
-	query["UserId"] = parts[1]
+	query["ServiceId"] = serviceId
+	query["UserId"] = userId
 	query["RegionId"] = client.RegionId
 
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
@@ -336,6 +361,53 @@ func (s *PrivateLinkServiceV2) DescribePrivateLinkVpcEndpointServiceUser(id stri
 	}
 
 	return v.([]interface{})[0].(map[string]interface{}), nil
+}
+
+func (s *PrivateLinkServiceV2) listVpcEndpointServiceUserByUserARN(id, serviceId, userArn string) (object map[string]interface{}, err error) {
+	client := s.client
+	var response map[string]interface{}
+	action := "ListVpcEndpointServiceUsers"
+	request := make(map[string]interface{})
+	// The UserARN filter only takes effect with UserListType=UserARNs and
+	// works as a point query; entries are still matched exactly to be safe.
+	query := map[string]interface{}{
+		"ServiceId":    serviceId,
+		"RegionId":     client.RegionId,
+		"UserListType": "UserARNs",
+		"UserARN":      userArn,
+		"MaxResults":   helper.PageSizeLarge,
+	}
+
+	for {
+		response, err = helper.RetryWithPolicy(context.Background(), 1*time.Minute, helper.DefaultReadPolicy(),
+			func() (map[string]interface{}, error) {
+				return client.RpcPost("Privatelink", "2020-04-15", action, query, request, false)
+			})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			if errs.IsExpectedErrors(err, []string{"EndpointServiceNotFound"}) {
+				return object, errs.WrapErrorf(errs.NotFoundErr("VpcEndpointServiceUser", id), errs.NotFoundMsg, response)
+			}
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		}
+
+		v, err := jsonpath.Get("$.UserARNs[*]", response)
+		if err != nil {
+			return object, errs.WrapErrorf(errs.NotFoundErr("VpcEndpointServiceUser", id), errs.NotFoundMsg, response)
+		}
+		for _, raw := range v.([]interface{}) {
+			if item, ok := raw.(map[string]interface{}); ok && fmt.Sprint(item["UserARN"]) == userArn {
+				return item, nil
+			}
+		}
+		if nextToken, ok := response["NextToken"].(string); ok && nextToken != "" {
+			query["NextToken"] = nextToken
+		} else {
+			break
+		}
+	}
+
+	return object, errs.WrapErrorf(errs.NotFoundErr("VpcEndpointServiceUser", id), errs.NotFoundWithResponse, response)
 }
 
 func (s *PrivateLinkServiceV2) PrivateLinkVpcEndpointServiceUserStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {

@@ -138,9 +138,9 @@ If you specify the `SnapshotId` parameter, the `SnapshotId` parameter and the `S
   - If the snapshot capacity corresponding to the `SnapshotId` parameter is less than the set `Size` parameter value, the size of the cloud disk created is the specified `Size` parameter value.
   - Snapshots are not supported for creating elastic temporary disks.
 * `tags` - (Optional, Map, Available since v1.283.0) The list of tags.
-* `type` - (Optional, String) The method of expanding the disk. Value range:
-offline (default): offline expansion. After the expansion, the instance must be restarted to take effect.
-online: online expansion, which can be completed without restarting the instance.
+* `type` - (Optional, String) The method of expanding the disk. Supported values:
+  - `offline`: Offline expansion (default). After the expansion, the instance must be restarted to take effect.
+  - `online`: Online expansion, which can be completed without restarting the instance.
 * `zone_id` - (Required, ForceNew, String) The zone ID.
 * `period` - (Deprecated since v1.283.0, Int) Field `period` has been deprecated from provider version 1.283.0.
 * `period_unit` - (Deprecated since v1.283.0, String) Field `period_unit` has been deprecated from provider version 1.283.0.

@@ -20,7 +20,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// lintignore: R001
 func TestUnitAccAlicloudSmsShortUrl(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_sms_short_url"].Schema).Data(nil, nil)
@@ -230,7 +229,6 @@ func unitTestSharedClientForRegion(region string) (interface{}, error) {
 // newInstanceDiff mirrors the root helper for the migrated resource, so the
 // unit test stays in the internal sms package (acctest import would
 // create a cycle) while still exercising the SDKv2 diff machinery.
-// lintignore: R001
 func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]interface{}, state *terraform.InstanceState) (*terraform.InstanceDiff, error) {
 	p := unitTestProviderResources()
 	dOld, _ := schema.InternalMap(p[resourceName].Schema).Data(state, nil)

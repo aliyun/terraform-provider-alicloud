@@ -134,7 +134,7 @@ func dataSourceAccountsRead(d *schema.ResourceData, meta interface{}) error {
 		}
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("accounts", accounts); err != nil {
 		return errs.WrapError(err)
 	}

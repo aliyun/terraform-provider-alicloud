@@ -191,7 +191,7 @@ Must be consistent with the parent resource cluster engine attributes.
 
   -> **NOTE:**  If the default password of the image is used, the **OSPassword** parameter is not required.
 * `payment_type` - (Required, ForceNew, String) The Payment type. Currently, only **Subscription** is supported. Valid values: `Subscription`.
-* `period` - (Optional, String) Duration of purchase.
+* `period` - (Optional, String) Duration of purchase. Default value: `1`.
 * `period_type` - (Optional, String) The subscription type. Currently, only **Monthly** (subscription) is supported. Valid values: `Monthly`.
 * `resource_group_id` - (Optional, ForceNew, Computed, String, Available since v1.215.0) The ID of the resource group.
 * `security_group_id` - (Required, ForceNew, String) The ID of the security group.

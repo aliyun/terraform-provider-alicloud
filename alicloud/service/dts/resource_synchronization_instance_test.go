@@ -195,7 +195,6 @@ data "alicloud_regions" "default" {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudDTSSynchronizationInstance(t *testing.T) {
 	resourceSchema := dts.ResourceSynchronizationInstance()
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)

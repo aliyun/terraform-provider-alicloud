@@ -12,6 +12,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -138,7 +139,7 @@ func resourceAliCloudExpressConnectRouterInterface() *schema.Resource {
 				Optional:     true,
 				Computed:     true,
 				ForceNew:     true,
-				ValidateFunc: StringInSlice([]string{"VBR", "VRouter"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"VBR", "VRouter"}, false),
 			},
 			"opposite_vpc_instance_id": {
 				Type:     schema.TypeString,
@@ -149,7 +150,7 @@ func resourceAliCloudExpressConnectRouterInterface() *schema.Resource {
 				Optional:     true,
 				Computed:     true,
 				ForceNew:     true,
-				ValidateFunc: StringInSlice([]string{"PayAsYouGo", "Subscription"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"PayAsYouGo", "Subscription"}, false),
 			},
 			"period": {
 				Type:     schema.TypeInt,
@@ -184,7 +185,7 @@ func resourceAliCloudExpressConnectRouterInterface() *schema.Resource {
 				Type:         schema.TypeString,
 				Required:     true,
 				ForceNew:     true,
-				ValidateFunc: StringInSlice([]string{"InitiatingSide", "AcceptingSide"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"InitiatingSide", "AcceptingSide"}, false),
 			},
 			"router_id": {
 				Type:     schema.TypeString,
@@ -203,20 +204,20 @@ func resourceAliCloudExpressConnectRouterInterface() *schema.Resource {
 				Type:         schema.TypeString,
 				Required:     true,
 				ForceNew:     true,
-				ValidateFunc: StringInSlice([]string{"VBR", "VRouter"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"VBR", "VRouter"}, false),
 			},
 			"spec": {
 				Type:         schema.TypeString,
 				Required:     true,
-				ValidateFunc: StringInSlice([]string{"Mini.2", "Mini.5", "Small.1", "Small.2", "Small.5", "Middle.1", "Middle.2", "Middle.5", "Large.1", "Large.2", "Large.5", "Xlarge.1", "Negative"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Mini.2", "Mini.5", "Small.1", "Small.2", "Small.5", "Middle.1", "Middle.2", "Middle.5", "Large.1", "Large.2", "Large.5", "Xlarge.1", "Negative"}, false),
 			},
 			"status": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: StringInSlice([]string{"Idle", "Connecting", "AcceptingConnecting", "Activating", "Active", "Modifying", "Deactivating", "Inactive", "Deleting", "Deleted"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"Idle", "Connecting", "AcceptingConnecting", "Activating", "Active", "Modifying", "Deactivating", "Inactive", "Deleting", "Deleted"}, false),
 			},
-			"tags": tagsSchema(),
+			"tags": tags.TagsSchema(),
 			"vpc_instance_id": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -401,7 +402,7 @@ func resourceAliCloudExpressConnectRouterInterfaceRead(d *schema.ResourceData, m
 	d.Set("opposite_interface_id", objectRaw["OppositeInterfaceId"])
 
 	tagsMaps, _ := jsonpath.Get("$.Tags.Tags", objectRaw)
-	d.Set("tags", tagsToMap(tagsMaps))
+	d.Set("tags", tags.TagsToMap(tagsMaps))
 
 	return nil
 }

@@ -319,7 +319,6 @@ resource "alicloud_config_aggregator" "default" {
 `, name, acctest.DefaultRegionToTest)
 }
 
-// lintignore: R001
 func TestUnitAlicloudConfigAggregateDelivery(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_config_aggregate_delivery"].Schema).Data(nil, nil)

@@ -274,5 +274,3 @@ resource "alicloud_cloud_storage_gateway_gateway_file_share" "default" {
 
 `, name, acctest.DefaultRegionToTest)
 }
-
-// lintignore: R001

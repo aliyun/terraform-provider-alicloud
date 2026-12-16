@@ -99,7 +99,10 @@ The following arguments are supported:
 
 * `data_source_description` - (Optional, String) Data Source Description
 * `data_source_name` - (Optional, ForceNew, String) Data Source Name
-* `data_source_type` - (Optional, String) Data Source Type
+* `data_source_type` - (Optional, String) The data source type. Supported values:
+  - `mysql`: MySQL.
+  - `postgresql`: PostgreSQL.
+  - `sqlserver`: SQL Server.
 * `db_instance_id` - (Required, ForceNew, String) The instance ID.
 * `jdbc_connection_string` - (Optional, String) The JDBC connection string.
 * `jdbc_password` - (Optional, String) The password of the database account.

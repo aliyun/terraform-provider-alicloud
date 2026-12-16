@@ -16,6 +16,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -44,62 +45,62 @@ type DBNode struct {
 
 type DescribeDBClusterAttributeResponse struct {
 	*responses.BaseResponse
-	DeletionLock              int      `json:"DeletionLock" xml:"DeletionLock"`
-	Category                  string   `json:"Category" xml:"Category"`
-	ResourceGroupId           string   `json:"ResourceGroupId" xml:"ResourceGroupId"`
-	DataLevel1BackupChainSize int64    `json:"DataLevel1BackupChainSize" xml:"DataLevel1BackupChainSize"`
-	DBClusterId               string   `json:"DBClusterId" xml:"DBClusterId"`
-	DBType                    string   `json:"DBType" xml:"DBType"`
-	DBClusterNetworkType      string   `json:"DBClusterNetworkType" xml:"DBClusterNetworkType"`
-	IsLatestVersion           bool     `json:"IsLatestVersion" xml:"IsLatestVersion"`
-	HasCompleteStandbyRes     bool     `json:"HasCompleteStandbyRes" xml:"HasCompleteStandbyRes"`
-	HotStandbyCluster         string   `json:"HotStandbyCluster" xml:"HotStandbyCluster"`
-	DataSyncMode              string   `json:"DataSyncMode" xml:"DataSyncMode"`
-	StandbyHAMode             string   `json:"StandbyHAMode" xml:"StandbyHAMode"`
-	CompressStorageMode       string   `json:"CompressStorageMode" xml:"CompressStorageMode"`
-	StorageMax                int64    `json:"StorageMax" xml:"StorageMax"`
-	DBVersion                 string   `json:"DBVersion" xml:"DBVersion"`
-	ZoneIds                   string   `json:"ZoneIds" xml:"ZoneIds"`
-	MaintainTime              string   `json:"MaintainTime" xml:"MaintainTime"`
-	Engine                    string   `json:"Engine" xml:"Engine"`
-	RequestId                 string   `json:"RequestId" xml:"RequestId"`
-	VPCId                     string   `json:"VPCId" xml:"VPCId"`
-	DBClusterStatus           string   `json:"DBClusterStatus" xml:"DBClusterStatus"`
-	VSwitchId                 string   `json:"VSwitchId" xml:"VSwitchId"`
-	DBClusterDescription      string   `json:"DBClusterDescription" xml:"DBClusterDescription"`
-	Expired                   string   `json:"Expired" xml:"Expired"`
-	PayType                   string   `json:"PayType" xml:"PayType"`
-	StoragePayType            string   `json:"StoragePayType" xml:"StoragePayType"`
-	LockMode                  string   `json:"LockMode" xml:"LockMode"`
-	StorageUsed               int64    `json:"StorageUsed" xml:"StorageUsed"`
-	CompressStorageUsed       int64    `json:"CompressStorageUsed" xml:"CompressStorageUsed"`
-	StorageSpace              int64    `json:"StorageSpace" xml:"StorageSpace"`
-	DBVersionStatus           string   `json:"DBVersionStatus" xml:"DBVersionStatus"`
-	CreationTime              string   `json:"CreationTime" xml:"CreationTime"`
-	SQLSize                   int64    `json:"SQLSize" xml:"SQLSize"`
-	InodeTotal                int64    `json:"InodeTotal" xml:"InodeTotal"`
-	InodeUsed                 int64    `json:"InodeUsed" xml:"InodeUsed"`
-	BlktagTotal               int64    `json:"BlktagTotal" xml:"BlktagTotal"`
-	BlktagUsed                int64    `json:"BlktagUsed" xml:"BlktagUsed"`
-	RegionId                  string   `json:"RegionId" xml:"RegionId"`
-	ExpireTime                string   `json:"ExpireTime" xml:"ExpireTime"`
-	SubCategory               string   `json:"SubCategory" xml:"SubCategory"`
-	DeployUnit                string   `json:"DeployUnit" xml:"DeployUnit"`
-	IsProxyLatestVersion      bool     `json:"IsProxyLatestVersion" xml:"IsProxyLatestVersion"`
-	StorageType               string   `json:"StorageType" xml:"StorageType"`
-	ServerlessType            string   `json:"ServerlessType" xml:"ServerlessType"`
-	StrictConsistency         string   `json:"StrictConsistency" xml:"StrictConsistency"`
-	ProxyCpuCores             string   `json:"ProxyCpuCores" xml:"ProxyCpuCores"`
-	ProxyStandardCpuCores     string   `json:"ProxyStandardCpuCores" xml:"ProxyStandardCpuCores"`
-	ProxyType                 string   `json:"ProxyType" xml:"ProxyType"`
-	ProxyStatus               string   `json:"ProxyStatus" xml:"ProxyStatus"`
-	FeatureHTAPSupported      string   `json:"FeatureHTAPSupported" xml:"FeatureHTAPSupported"`
-	ProxyServerlessType       string   `json:"ProxyServerlessType" xml:"ProxyServerlessType"`
-	Architecture              string   `json:"Architecture" xml:"Architecture"`
-	AiType                    string   `json:"AiType" xml:"AiType"`
-	DBNodes                   []DBNode `json:"DBNodes" xml:"DBNodes"`
-	Tags                      []Tag    `json:"Tags" xml:"Tags"`
-	DBClusterClass            string   `json:"DBClusterClass" xml:"DBClusterClass"`
+	DeletionLock              int        `json:"DeletionLock" xml:"DeletionLock"`
+	Category                  string     `json:"Category" xml:"Category"`
+	ResourceGroupId           string     `json:"ResourceGroupId" xml:"ResourceGroupId"`
+	DataLevel1BackupChainSize int64      `json:"DataLevel1BackupChainSize" xml:"DataLevel1BackupChainSize"`
+	DBClusterId               string     `json:"DBClusterId" xml:"DBClusterId"`
+	DBType                    string     `json:"DBType" xml:"DBType"`
+	DBClusterNetworkType      string     `json:"DBClusterNetworkType" xml:"DBClusterNetworkType"`
+	IsLatestVersion           bool       `json:"IsLatestVersion" xml:"IsLatestVersion"`
+	HasCompleteStandbyRes     bool       `json:"HasCompleteStandbyRes" xml:"HasCompleteStandbyRes"`
+	HotStandbyCluster         string     `json:"HotStandbyCluster" xml:"HotStandbyCluster"`
+	DataSyncMode              string     `json:"DataSyncMode" xml:"DataSyncMode"`
+	StandbyHAMode             string     `json:"StandbyHAMode" xml:"StandbyHAMode"`
+	CompressStorageMode       string     `json:"CompressStorageMode" xml:"CompressStorageMode"`
+	StorageMax                int64      `json:"StorageMax" xml:"StorageMax"`
+	DBVersion                 string     `json:"DBVersion" xml:"DBVersion"`
+	ZoneIds                   string     `json:"ZoneIds" xml:"ZoneIds"`
+	MaintainTime              string     `json:"MaintainTime" xml:"MaintainTime"`
+	Engine                    string     `json:"Engine" xml:"Engine"`
+	RequestId                 string     `json:"RequestId" xml:"RequestId"`
+	VPCId                     string     `json:"VPCId" xml:"VPCId"`
+	DBClusterStatus           string     `json:"DBClusterStatus" xml:"DBClusterStatus"`
+	VSwitchId                 string     `json:"VSwitchId" xml:"VSwitchId"`
+	DBClusterDescription      string     `json:"DBClusterDescription" xml:"DBClusterDescription"`
+	Expired                   string     `json:"Expired" xml:"Expired"`
+	PayType                   string     `json:"PayType" xml:"PayType"`
+	StoragePayType            string     `json:"StoragePayType" xml:"StoragePayType"`
+	LockMode                  string     `json:"LockMode" xml:"LockMode"`
+	StorageUsed               int64      `json:"StorageUsed" xml:"StorageUsed"`
+	CompressStorageUsed       int64      `json:"CompressStorageUsed" xml:"CompressStorageUsed"`
+	StorageSpace              int64      `json:"StorageSpace" xml:"StorageSpace"`
+	DBVersionStatus           string     `json:"DBVersionStatus" xml:"DBVersionStatus"`
+	CreationTime              string     `json:"CreationTime" xml:"CreationTime"`
+	SQLSize                   int64      `json:"SQLSize" xml:"SQLSize"`
+	InodeTotal                int64      `json:"InodeTotal" xml:"InodeTotal"`
+	InodeUsed                 int64      `json:"InodeUsed" xml:"InodeUsed"`
+	BlktagTotal               int64      `json:"BlktagTotal" xml:"BlktagTotal"`
+	BlktagUsed                int64      `json:"BlktagUsed" xml:"BlktagUsed"`
+	RegionId                  string     `json:"RegionId" xml:"RegionId"`
+	ExpireTime                string     `json:"ExpireTime" xml:"ExpireTime"`
+	SubCategory               string     `json:"SubCategory" xml:"SubCategory"`
+	DeployUnit                string     `json:"DeployUnit" xml:"DeployUnit"`
+	IsProxyLatestVersion      bool       `json:"IsProxyLatestVersion" xml:"IsProxyLatestVersion"`
+	StorageType               string     `json:"StorageType" xml:"StorageType"`
+	ServerlessType            string     `json:"ServerlessType" xml:"ServerlessType"`
+	StrictConsistency         string     `json:"StrictConsistency" xml:"StrictConsistency"`
+	ProxyCpuCores             string     `json:"ProxyCpuCores" xml:"ProxyCpuCores"`
+	ProxyStandardCpuCores     string     `json:"ProxyStandardCpuCores" xml:"ProxyStandardCpuCores"`
+	ProxyType                 string     `json:"ProxyType" xml:"ProxyType"`
+	ProxyStatus               string     `json:"ProxyStatus" xml:"ProxyStatus"`
+	FeatureHTAPSupported      string     `json:"FeatureHTAPSupported" xml:"FeatureHTAPSupported"`
+	ProxyServerlessType       string     `json:"ProxyServerlessType" xml:"ProxyServerlessType"`
+	Architecture              string     `json:"Architecture" xml:"Architecture"`
+	AiType                    string     `json:"AiType" xml:"AiType"`
+	DBNodes                   []DBNode   `json:"DBNodes" xml:"DBNodes"`
+	Tags                      []tags.Tag `json:"Tags" xml:"Tags"`
+	DBClusterClass            string     `json:"DBClusterClass" xml:"DBClusterClass"`
 }
 
 // DescribePolarDbZonalCluster <<< Encapsulated get interface for PolarDb ZonalCluster.
@@ -131,7 +132,7 @@ func (s *PolarDbServiceV2) DescribePolarDbZonalCluster(id string) (object *Descr
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", id), NotFoundMsg, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", id), errs.NotFoundMsg, response)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -171,7 +172,7 @@ func (s *PolarDbServiceV2) DescribeZonalClusterDescribeDBClusterVersionZonal(id 
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", id), NotFoundMsg, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", id), errs.NotFoundMsg, response)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -214,7 +215,7 @@ func (s *PolarDbServiceV2) DescribeZonalClusterDescribeAutoRenewAttribute(id str
 	}
 
 	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", id), NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", id), errs.NotFoundMsg, response)
 	}
 
 	return v.([]interface{})[0].(map[string]interface{}), nil
@@ -232,7 +233,7 @@ func (s *PolarDbServiceV2) PolarDbZonalClusterStateRefreshFunc(id string, failSt
 
 		for _, failState := range failStates {
 			if object.DBClusterStatus == failState {
-				return object, object.DBClusterStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, object.DBClusterStatus))
+				return object, object.DBClusterStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object.DBClusterStatus))
 			}
 		}
 		return object, object.DBClusterStatus, nil
@@ -252,7 +253,7 @@ func (s *PolarDbServiceV2) WaitForPolarDBPayType(id string, status string, timeo
 			break
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, clusters, status, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, clusters, status, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalMedium * time.Second)
 	}
@@ -289,7 +290,7 @@ func (s *PolarDbServiceV2) ModifyDBNodesClass(regionId, DBClusterId, modifyType 
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", DBClusterId), NotFoundMsg, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", DBClusterId), errs.NotFoundMsg, response)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, DBClusterId, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -326,7 +327,7 @@ func (s *PolarDbServiceV2) DeleteDBNodes(regionId, DBClusterId string, nodeId []
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", DBClusterId), NotFoundMsg, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", DBClusterId), errs.NotFoundMsg, response)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, DBClusterId, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -364,7 +365,7 @@ func (s *PolarDbServiceV2) CreateDBNodes(regionId, DBClusterId, ImciSwitch strin
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", DBClusterId), NotFoundMsg, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", DBClusterId), errs.NotFoundMsg, response)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, DBClusterId, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -403,7 +404,7 @@ func (s *PolarDbServiceV2) ModifyAutoRenewAttribute(regionId, DBClusterId, renew
 	logs.AddDebug(action, response, err, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", DBClusterId), NotFoundMsg, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", DBClusterId), errs.NotFoundMsg, response)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, DBClusterId, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -423,7 +424,7 @@ func (s *PolarDbServiceV2) WaitForPolarDBDeleted(id string, timeout int) error {
 			return errs.WrapError(err)
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -489,13 +490,13 @@ func (s *PolarDbServiceV2) DescribeDBClusterEndpointsZonal(id string) (object *D
 	})
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("ZonalClusterEndpoint", id), NotFoundMsg, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("ZonalClusterEndpoint", id), errs.NotFoundMsg, response)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	if response["Items"] != nil && len(response["Items"].([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("ZonalClusterEndpoint", id), NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("ZonalClusterEndpoint", id), errs.NotFoundMsg, response)
 	}
 
 	var responseObj *DBEndpoint
@@ -712,7 +713,7 @@ func (s *PolarDbServiceV2) WaitForPolarDBEndpoints(d *schema.ResourceData, statu
 		}
 
 		if time.Now().After(deadline) {
-			return "", errs.WrapErrorf(err, WaitTimeoutMsg, dbClusterId, helper.GetFunc(1), timeout, endpoints, newEndpoint, errs.ProviderERROR)
+			return "", errs.WrapErrorf(err, errs.WaitTimeoutMsg, dbClusterId, helper.GetFunc(1), timeout, endpoints, newEndpoint, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -792,7 +793,7 @@ func (s *PolarDbServiceV2) DescribePolarDBAccount(id string) (ds *polardb.DBAcco
 	})
 	if err != nil {
 		if IsExpectedErrorsMessage(err, "The DBClusterId provided does not exist in our records") {
-			return nil, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", id), NotFoundMsg, response)
+			return nil, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", id), errs.NotFoundMsg, response)
 		}
 		return nil, err
 	}
@@ -831,7 +832,7 @@ func (s *PolarDbServiceV2) WaitForPolarDBAccount(id string, status Status, timeo
 			break
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.AccountStatus, status, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.AccountStatus, status, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -1053,7 +1054,7 @@ func (s *PolarDbServiceV2) WaitForPolarDBAccountPrivilegeRevoked(id, dbName stri
 			break
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, "", dbName, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, "", dbName, errs.ProviderERROR)
 		}
 
 	}
@@ -1097,7 +1098,7 @@ func (s *PolarDbServiceV2) WaitForPolarDBAccountPrivilege(id, dbName string, sta
 			break
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, "", dbName, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, "", dbName, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -1177,7 +1178,7 @@ func (s *PolarDbServiceV2) DescribePolarDBDatabase(id string) (ds *Database, err
 
 	if err != nil {
 		if IsExpectedErrorsMessage(err, "The DBClusterId provided does not exist in our records") {
-			return nil, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", id), NotFoundMsg, raw)
+			return nil, errs.WrapErrorf(errs.NotFoundErr("ZonalCluster", id), errs.NotFoundMsg, raw)
 		}
 		return nil, err
 	}
@@ -1188,7 +1189,7 @@ func (s *PolarDbServiceV2) DescribePolarDBDatabase(id string) (ds *Database, err
 		return nil, err
 	}
 	if len(responseObj.Databases) < 1 {
-		return nil, errs.WrapErrorf(errs.NotFoundErr("DBDatabase", parts[1]), NotFoundMsg, errs.ProviderERROR)
+		return nil, errs.WrapErrorf(errs.NotFoundErr("DBDatabase", parts[1]), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 	ds = &responseObj.Databases[0]
 	return ds, nil
@@ -1217,7 +1218,7 @@ func (s *PolarDbServiceV2) WaitForPolarDBDatabase(id string, status Status, time
 			break
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.DBName, parts[1], errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.DBName, parts[1], errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}

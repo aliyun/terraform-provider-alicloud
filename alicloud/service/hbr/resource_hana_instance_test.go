@@ -252,7 +252,6 @@ var AlicloudHBRHanaInstanceMap1 = map[string]string{
 	"vault_id":         acctest.CHECKSET,
 }
 
-// lintignore: R001
 func TestUnitAccAlicloudHbrHanaInstance(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_hbr_hana_instance"].Schema).Data(nil, nil)

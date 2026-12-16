@@ -120,7 +120,7 @@ The following arguments are supported:
 * `ext_attributes` - (Optional, List) Expand the list of attributes. When ExtAttributeEnabled is true, ExtAttributes must be set. See [`ext_attributes`](#ext_attributes) below.
 * `listener_id` - (Required, ForceNew, String) Listener ID of script attribution
 * `position` - (Required, ForceNew, String) Script execution location. Valid values: `RequestHead`, `RequestFoot`, `ResponseHead`.
-* `script_content` - (Required, String) AScript script content.
+* `script_content` - (Required, String) The content of the AScript script to run at the specified `position`, in plain text. For example, `if and(match_re($uri, '^/1.txt$'), $arg_type) { rewrite(concat('/1.', $arg_type), 'break') }`.
 
 ---
 

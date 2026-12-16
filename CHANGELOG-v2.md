@@ -1,3 +1,19 @@
+## 2.7.0 (Unreleased)
+
+FEATURES:
+
+- **New Resource:** `alicloud_cms_alert_webhook`
+- **New Resource:** `alicloud_cms_subscription`
+
+ENHANCEMENTS:
+
+- resource/alicloud_cms_event_notify_policy: export the computed `response_plan_id` attribute for CMS 2.0 event subscriptions.
+
+BUG FIXES:
+
+- resource/alicloud_cms_event_notify_policy: resolve composite IDs whose workspace name contains colons.
+- resource/alicloud_express_connect_router_route_map_association: classify body-level error envelopes returned with a 2xx status.
+
 ## 2.6.0 (December 11, 2026)
 
 FEATURES:

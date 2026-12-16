@@ -79,6 +79,21 @@ only for its OSS object while still importing the function and OSS bucket.
 The existing MaxCompute project generated-config exception remains explicit and
 reasoned in the report: its product_type and is_logical fields are not restored
 by import. This exception is separate from whether an Importer exists.
+The ACK managed cluster (`alicloud_cs_managed_kubernetes`) carries the same
+kind of exception: its optional `name_prefix`, `new_nat_gateway` and
+`slb_internet_enabled` attributes keep schema defaults that Read never
+restores, so a generated import config always drifts back to those defaults and
+the zero-mutation plan cannot hold. The resource ACC import tests list the same
+fields in `ImportStateVerifyIgnore`; examples embedding a cluster still verify
+the import of their remaining supported resources.
+The RDS account (`alicloud_rds_account`) joins the same exception list from the
+opposite direction: its account password is a sensitive ExactlyOneOf group
+(`account_password`, `account_password_wo`, `kms_encrypted_password`,
+`password`) that the API never returns, so a generated import config always
+leaves every member unset and the plan fails the "must be specified" validation
+before a zero-mutation comparison is even possible. The resource ACC import
+tests list the same fields in `ImportStateVerifyIgnore`; examples embedding an
+account still verify the import of their remaining supported resources.
 Run `go test ./scripts/import` to check this selection against actual registration
 and verify that missing/documented import capabilities cannot silently pass.
 
@@ -242,6 +257,11 @@ Each case requires a unique id, 1-based HCL blocks, originalSha256, ready=true
 and nonempty assertions. Each native assertion is {"id": "...", "check": "..."},
 where check is lifecycle, import or cleanup. Other API/business assertions
 remain blocked for QA rather than being inferred from native task success.
+A case may instead declare a nonempty `documentationOnly` reason when its inputs
+cannot be created by the provider (a pre-existing table, a provisioned account,
+...). Such a fence stays syntax-checked and appears in the review report, but it
+never becomes a lifecycle task, and the case must not declare mainTf, sourceFiles,
+fixtures or assertions.
 
 Example contract for a page whose first fence contains the complete scene:
 

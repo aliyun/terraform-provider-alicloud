@@ -86,7 +86,6 @@ func AlicloudQuotasQuotaApplicationBasicDependence(name string) string {
 	return ""
 }
 
-// lintignore: R001
 func TestUnitAlicloudQuotasQuotaApplication(t *testing.T) {
 	p := quotasTestProviderResources()
 	resourceSchema := p["alicloud_quotas_quota_application"]

@@ -732,7 +732,6 @@ func CheckAlicloudDataSourceID(n string) resource.TestCheckFunc {
 	}
 }
 
-// lintignore: R001
 // Migrated from alicloud.newInstanceDiff (alicloud/common.go). The SDKv2
 // terraform types are load-bearing: schema.InternalMap(...).Data only accepts
 // the SDKv2 InstanceState, so this helper stays on that fork even though the

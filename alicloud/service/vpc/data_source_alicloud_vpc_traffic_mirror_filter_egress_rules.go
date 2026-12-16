@@ -6,6 +6,9 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -97,7 +100,7 @@ func dataSourceAlicloudVpcTrafficMirrorFilterEgressRulesRead(d *schema.ResourceD
 	request := make(map[string]interface{})
 	request["RegionId"] = client.RegionId
 	request["TrafficMirrorFilterIds"] = []string{fmt.Sprint(d.Get("traffic_mirror_filter_id"))}
-	request["MaxResults"] = PageSizeSmall
+	request["MaxResults"] = helper.PageSizeSmall
 	var objects []map[string]interface{}
 
 	idsMap := make(map[string]string)
@@ -114,11 +117,11 @@ func dataSourceAlicloudVpcTrafficMirrorFilterEgressRulesRead(d *schema.ResourceD
 	var err error
 
 	for {
-		wait := incrementalWait(3*time.Second, 3*time.Second)
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
 			if err != nil {
-				if NeedRetry(err) {
+				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -126,13 +129,13 @@ func dataSourceAlicloudVpcTrafficMirrorFilterEgressRulesRead(d *schema.ResourceD
 			}
 			return nil
 		})
-		addDebug(action, response, request)
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_vpc_traffic_mirror_filter_egress_rules", action, AlibabaCloudSdkGoERROR)
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_vpc_traffic_mirror_filter_egress_rules", action, errs.AlibabaCloudSdkGoERROR)
 		}
 		resp, err := jsonpath.Get("$.TrafficMirrorFilters", response)
 		if err != nil {
-			return WrapErrorf(err, FailedGetAttributeMsg, action, "$.TrafficMirrorFilters", response)
+			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.TrafficMirrorFilters", response)
 		}
 		result, _ := resp.([]interface{})
 
@@ -179,16 +182,16 @@ func dataSourceAlicloudVpcTrafficMirrorFilterEgressRulesRead(d *schema.ResourceD
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("ids", ids); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 
 	if err := d.Set("rules", s); err != nil {
-		return WrapError(err)
+		return errs.WrapError(err)
 	}
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 
 	return nil

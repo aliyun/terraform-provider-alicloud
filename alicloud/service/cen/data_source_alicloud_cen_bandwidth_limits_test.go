@@ -12,8 +12,15 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
+// The fixture below needs a cross-region bandwidth package, a paid product
+// the test account cannot purchase, so the case skips at runtime.
+func TestAccAlicloudCenBandwidthLimitsDataSource(t *testing.T) {
+	SkipTestAccAlicloudCenBandwidthLimitsDataSource(t)
+}
+
 // Skip this testcase because of the account cannot purchase non-internal products.
 func SkipTestAccAlicloudCenBandwidthLimitsDataSource(t *testing.T) {
+	t.Skip("Skip this testcase because of the account cannot purchase non-internal products.")
 	rand := tfacctest.RandIntRange(1000000, 99999999)
 	idConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudCenBandwidthLimitsDataSourceConfig(rand, map[string]string{
@@ -142,12 +149,14 @@ data "alicloud_cen_bandwidth_limits" "default" {
 
 var existCenBandwidthLimitsMapFunc = func(rand int) map[string]string {
 	return map[string]string{
-		"instance_ids.#":              "1",
-		"limits.#":                    "1",
-		"limits.0.local_region_id":    "cn-beijing",
-		"limits.0.opposite_region_id": "us-west-1",
-		"limits.0.status":             "Active",
-		"limits.0.bandwidth_limit":    "15",
+		"instance_ids.#":                        "1",
+		"limits.#":                              "1",
+		"limits.0.local_region_id":              "cn-beijing",
+		"limits.0.opposite_region_id":           "us-west-1",
+		"limits.0.status":                       "Active",
+		"limits.0.bandwidth_limit":              "15",
+		"limits.0.transit_router_attachment_id": acctest.CHECKSET,
+		"limits.0.geographic_span_id":           acctest.CHECKSET,
 	}
 }
 

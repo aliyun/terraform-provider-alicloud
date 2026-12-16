@@ -216,7 +216,6 @@ func TestAccAliCloudHbrHanaBackupPlan_basic1(t *testing.T) {
 	})
 }
 
-// lintignore: R001
 func TestUnitAccAlicloudHbrHanaBackupPlan(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_hbr_hana_backup_plan"].Schema).Data(nil, nil)

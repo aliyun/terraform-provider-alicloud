@@ -50,8 +50,29 @@ resource "alicloud_pai_service" "default" {
 The following arguments are supported:
 
 * `develop` - (Optional, String) Specifies whether to enter development mode. Valid values: `true`, `false`.
-* `service_config` - (Required, String) Service configuration information. Please refer to [Parameters of Model Services](https://www.alibabacloud.com/help/en/pai/user-guide/parameters-of-model-services).
-* `status` - (Optional, Computed, String) Service Current Status.
+* `service_config` - (Required, String) Service configuration information, as a JSON string. Please refer to [Parameters of Model Services](https://www.alibabacloud.com/help/en/pai/user-guide/parameters-of-model-services). Key fields include:
+  - `name`: The service name, which must be globally unique within the same region.
+  - `metadata`: Service metadata, including `instance`, `cpu`, `gpu`, `memory` (in MiB), `resource`, `rpc.keepalive`, `rpc.worker_threads` and `rpc.max_queue_size`.
+  - `model_path` and `model_entry`: The model storage location (HTTP or OSS URL) and the model entry file.
+  - `processor_type`, `processor_path` and `processor_entry`: The processor implementation language and package location.
+  - `containers`: Custom container image configuration.
+* `status` - (Optional, Computed, String) The service status. Supported values:
+  - `Creating`: Creating.
+  - `Deploying`: Waiting for deployment to complete.
+  - `Stopped`: Stopped.
+  - `Failed`: Deployment failed.
+  - `Stopping`: Stopping.
+  - `Updating`: Updating; the instance is updated.
+  - `HotUpdate`: Hot updating; the instance is not updated.
+  - `Waiting`: Waiting for the instance to start.
+  - `DeleteFailed`: Deletion failed.
+  - `Starting`: Starting.
+  - `Running`: Running.
+  - `Scaling`: Scaling.
+  - `Deleting`: Deleting.
+  - `Pending`: Waiting for processing.
+
+  -> **NOTE:** When `status` is updated, `Running` starts the service and `Stopped` stops the service.
 * `tags` - (Optional, Map, Available since v1.245.0) The custom label.
 * `workspace_id` - (Optional, String) The workspace ID.
 

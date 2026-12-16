@@ -54,7 +54,7 @@ The following arguments are supported:
 * `payment_type` - (Required, String) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
 
   -> **NOTE:** The billing method of an existing instance cannot be converted through the API. Changing this value on an existing instance is rejected unless the instance has already been converted to the target billing method in the Cloud Firewall console; in that case the state is aligned with the converted instance without destroying or recreating it. A change of this value combined with a change of `product_type` or `spec` is rejected during planning, so no replacement is planned.
-* `period` - (Optional, Int) The prepaid period.
+* `period` - (Optional, Int) The prepaid period, in months. Supported values: integer months; for annual billing products, the value must be a multiple of `12`.
 
   -> **NOTE:** If `payment_type` is set to `Subscription`, `period` is required.
 * `product_code` - (Required, ForceNew, String) The product code. Valid values: `cfw`.

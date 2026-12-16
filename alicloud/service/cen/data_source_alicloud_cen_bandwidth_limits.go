@@ -1,16 +1,21 @@
 package cen
 
 import (
+	"context"
+	"fmt"
 	"time"
 
-	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
-	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
+	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
+
+// cenBandwidthLimitsReadTimeout bounds the whole retry cycle of one page read,
+// including the shared read-policy backoffs.
+const cenBandwidthLimitsReadTimeout = 5 * time.Minute
 
 func dataSourceAlicloudCenBandwidthLimits() *schema.Resource {
 	return &schema.Resource{
@@ -54,6 +59,18 @@ func dataSourceAlicloudCenBandwidthLimits() *schema.Resource {
 							Type:     schema.TypeInt,
 							Computed: true,
 						},
+						"transit_router_attachment_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"bandwidth_package_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"geographic_span_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 					},
 				},
 			},
@@ -62,7 +79,7 @@ func dataSourceAlicloudCenBandwidthLimits() *schema.Resource {
 }
 
 func dataSourceAlicloudCenBandwidthLimitsRead(d *schema.ResourceData, meta interface{}) error {
-	var allCenBwLimits []cbn.CenInterRegionBandwidthLimit
+	client := meta.(*connectivity.AliyunClient)
 
 	instanceIds := make([]string, 0)
 	if v, ok := d.GetOk("instance_ids"); ok {
@@ -73,8 +90,9 @@ func dataSourceAlicloudCenBandwidthLimitsRead(d *schema.ResourceData, meta inter
 		instanceIds = append(instanceIds, "")
 	}
 
+	var allCenBwLimits []map[string]interface{}
 	for _, instanceId := range instanceIds {
-		tmpAllCenBwLimits, err := getCenBandwidthLimits(instanceId, meta)
+		tmpAllCenBwLimits, err := getCenBandwidthLimits(client, instanceId)
 		if err != nil {
 			return errs.WrapError(err)
 		}
@@ -84,70 +102,66 @@ func dataSourceAlicloudCenBandwidthLimitsRead(d *schema.ResourceData, meta inter
 	return cenInterRegionBandwidthLimitsAttributes(d, allCenBwLimits)
 }
 
-func getCenBandwidthLimits(instanceId string, meta interface{}) ([]cbn.CenInterRegionBandwidthLimit, error) {
-	client := meta.(*connectivity.AliyunClient)
-
-	request := cbn.CreateDescribeCenInterRegionBandwidthLimitsRequest()
-	request.RegionId = client.RegionId
-	request.PageSize = requests.NewInteger(helper.PageSizeLarge)
-	request.PageNumber = requests.NewInteger(1)
+func getCenBandwidthLimits(client *connectivity.AliyunClient, instanceId string) ([]map[string]interface{}, error) {
+	action := "DescribeCenInterRegionBandwidthLimits"
+	request := map[string]interface{}{
+		"RegionId":   client.RegionId,
+		"PageSize":   helper.PageSizeLarge,
+		"PageNumber": 1,
+	}
 	if instanceId != "" {
-		request.CenId = instanceId
+		request["CenId"] = instanceId
 	}
 
-	var allCenBwLimits []cbn.CenInterRegionBandwidthLimit
-
-	deadline := time.Now().Add(10 * time.Minute)
+	var objects []map[string]interface{}
 	for {
-		raw, err := client.WithCbnClient(func(cbnClient *cbn.Client) (interface{}, error) {
-			return cbnClient.DescribeCenInterRegionBandwidthLimits(request)
+		// The list call is an idempotent read, so helper.RetryWithPolicy with
+		// DefaultReadPolicy is the single owner of the retry decision and
+		// RpcPost runs with autoRetry=false: the SDK never retries on its own,
+		// and each page's response is returned by the closure instead of
+		// leaking through a shared variable.
+		response, err := helper.RetryWithPolicy(context.Background(), cenBandwidthLimitsReadTimeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPost("cbn", "2017-09-12", action, nil, request, false)
 		})
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"Throttling.User"}) {
-				if time.Now().After(deadline) {
-					return nil, errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_cen_bandwidth_limits", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
-				}
-				time.Sleep(10 * time.Second)
-				continue
-			}
-			return allCenBwLimits, errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_cen_bandwidth_limits", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
+			return nil, errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_cen_bandwidth_limits", action, errs.AlibabaCloudSdkGoERROR)
 		}
-		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
-		response, _ := raw.(*cbn.DescribeCenInterRegionBandwidthLimitsResponse)
-
-		if len(response.CenInterRegionBandwidthLimits.CenInterRegionBandwidthLimit) < 1 {
+		resp, err := jsonpath.Get("$.CenInterRegionBandwidthLimits.CenInterRegionBandwidthLimit", response)
+		if err != nil {
+			err = errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.CenInterRegionBandwidthLimits.CenInterRegionBandwidthLimit", response)
+			return objects, err
+		}
+		result, _ := resp.([]interface{})
+		for _, v := range result {
+			objects = append(objects, v.(map[string]interface{}))
+		}
+		if len(result) < helper.PageSizeLarge {
 			break
 		}
-		allCenBwLimits = append(allCenBwLimits, response.CenInterRegionBandwidthLimits.CenInterRegionBandwidthLimit...)
-
-		if len(response.CenInterRegionBandwidthLimits.CenInterRegionBandwidthLimit) < helper.PageSizeLarge {
-			break
-		}
-
-		page, err := helper.GetNextpageNumber(request.PageNumber)
-		if err != nil {
-			return allCenBwLimits, errs.WrapError(err)
-		}
-		request.PageNumber = page
+		request["PageNumber"] = request["PageNumber"].(int) + 1
 	}
 
-	return allCenBwLimits, nil
+	return objects, nil
 }
 
-func cenInterRegionBandwidthLimitsAttributes(d *schema.ResourceData, allCenBwLimits []cbn.CenInterRegionBandwidthLimit) error {
+func cenInterRegionBandwidthLimitsAttributes(d *schema.ResourceData, allCenBwLimits []map[string]interface{}) error {
 	var ids []string
 	var s []map[string]interface{}
 
 	for _, cenBwLimit := range allCenBwLimits {
 		mapping := map[string]interface{}{
-			"instance_id":        cenBwLimit.CenId,
-			"local_region_id":    cenBwLimit.LocalRegionId,
-			"opposite_region_id": cenBwLimit.OppositeRegionId,
-			"status":             cenBwLimit.Status,
-			"bandwidth_limit":    cenBwLimit.BandwidthLimit,
+			"instance_id":                  cenBwLimit["CenId"],
+			"local_region_id":              cenBwLimit["LocalRegionId"],
+			"opposite_region_id":           cenBwLimit["OppositeRegionId"],
+			"status":                       cenBwLimit["Status"],
+			"bandwidth_limit":              cenBwLimit["BandwidthLimit"],
+			"transit_router_attachment_id": cenBwLimit["TransitRouterAttachmentId"],
+			"bandwidth_package_id":         cenBwLimit["BandwidthPackageId"],
+			"geographic_span_id":           cenBwLimit["GeographicSpanId"],
 		}
 
-		id := cenBwLimit.CenId + COLON_SEPARATED + cenBwLimit.LocalRegionId + COLON_SEPARATED + cenBwLimit.OppositeRegionId
+		id := fmt.Sprint(cenBwLimit["CenId"]) + COLON_SEPARATED + fmt.Sprint(cenBwLimit["LocalRegionId"]) + COLON_SEPARATED + fmt.Sprint(cenBwLimit["OppositeRegionId"])
 		ids = append(ids, id)
 		s = append(s, mapping)
 	}

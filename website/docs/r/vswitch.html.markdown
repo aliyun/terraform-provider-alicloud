@@ -132,6 +132,8 @@ The following arguments are supported:
 
   -> **NOTE:** When `enable_ipv6` is `true`, modifying `ipv6_cidr_block_mask` will disable IPv6 and then re-enable it to assign the new subnet. This re-assignment may interrupt the IPv6 service of the VSwitch, so plan such changes with care.
 
+  -> **NOTE:** IPv6 can be disabled on a vSwitch only when no IPv6 addresses in the vSwitch are in use, and the IPv6 function of a vSwitch must be disabled before the IPv6 function of its VPC can be disabled. Because `alicloud_vswitch` depends on `alicloud_vpc` through `vpc_id`, Terraform updates the VPC first, so setting `enable_ipv6` to `false` on both the VPC and its vSwitches in a single `apply` fails. Disable IPv6 in two separate applies: first set `enable_ipv6` to `false` on the `alicloud_vswitch` resources and apply, then set `enable_ipv6` to `false` on the `alicloud_vpc` resource and apply.
+
 * `ipv6_cidr_block_mask` - (Optional, Computed, Int, Available since v1.201.0) The last 4, 8, or 12 bits of the IPv6 CIDR block of the VSwitch, corresponding to a VPC IPv6 address mask of `60`, `56`, or `52` respectively. It only takes effect and is required when `enable_ipv6` is `true`, and is used only for create and update operations. The valid values are determined by the IPv6 address mask of the VPC:
   - When the VPC IPv6 address mask is `52`: `0` to `4095`.
   - When the VPC IPv6 address mask is `56`: `0` to `255`.

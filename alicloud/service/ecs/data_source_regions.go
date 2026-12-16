@@ -7,6 +7,9 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	legacyclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -73,19 +76,19 @@ func dataSourceRegionsRead(d *schema.ResourceData, meta interface{}) error {
 	// under v4 signing — an inherent property of the EO migration.
 	response, err := client.LegacySdkRpc(request, "/", ecs.CreateDescribeRegionsResponse())
 	if err != nil {
-		return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_regions", request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_regions", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
-	addDebug(request.GetActionName(), response, request)
+	logs.AddDebug(request.GetActionName(), response, request)
 	resp := &ecs.DescribeRegionsResponse{}
 	if err := legacyclient.LegacyRpcResponse(response, resp); err != nil {
-		return WrapErrorf(err, DataDefaultErrorMsg, "alicloud_regions", request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_regions", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 	// The rehydrated envelope is trusted only after the top-level Regions key
 	// is confirmed present: without this check a payload with a different
 	// shape decodes into an empty list and would be reported to the user as
 	// "no matching regions found" instead of a structure mismatch.
 	if _, ok := response["Regions"]; !ok {
-		return WrapErrorf(fmt.Errorf("missing Regions in response"), DataDefaultErrorMsg, "alicloud_regions", request.GetActionName(), AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(fmt.Errorf("missing Regions in response"), errs.DataDefaultErrorMsg, "alicloud_regions", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 	if len(resp.Regions.Region) == 0 {
 		return fmt.Errorf("no matching regions found")
@@ -138,7 +141,7 @@ func regionsDescriptionAttributes(d *schema.ResourceData, regions []ecs.Region) 
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("regions", s); err != nil {
 		return err
 	}
@@ -148,7 +151,7 @@ func regionsDescriptionAttributes(d *schema.ResourceData, regions []ecs.Region) 
 
 	// create a json file in current directory and write data source to it.
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		writeToFile(output.(string), s)
+		helper.WriteToFile(output.(string), s)
 	}
 	return nil
 }

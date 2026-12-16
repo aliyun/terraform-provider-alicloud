@@ -4,7 +4,6 @@ package cloudmonitorservice
 import (
 	"fmt"
 	"log"
-	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -259,6 +258,10 @@ func resourceAliCloudCmsEventNotifyPolicy() *schema.Resource {
 						},
 					},
 				},
+			},
+			"response_plan_id": {
+				Type:     schema.TypeString,
+				Computed: true,
 			},
 			"subscription": {
 				Type:     schema.TypeList,
@@ -690,6 +693,7 @@ func resourceAliCloudCmsEventNotifyPolicyRead(d *schema.ResourceData, meta inter
 	d.Set("user_id", objectRaw["userId"])
 	d.Set("version", objectRaw["version"])
 	d.Set("uuid", objectRaw["uuid"])
+	d.Set("response_plan_id", "")
 	d.Set("workspace", objectRaw["workspace"])
 
 	notifyStrategyMaps := make([]map[string]interface{}, 0)
@@ -830,6 +834,7 @@ func resourceAliCloudCmsEventNotifyPolicyRead(d *schema.ResourceData, meta inter
 		responsePlanRaw = objectRaw["responsePlan"].(map[string]interface{})
 	}
 	if len(responsePlanRaw) > 0 {
+		d.Set("response_plan_id", objectRaw["uuid"])
 		responsePlanMap["auto_recover_seconds"] = responsePlanRaw["autoRecoverSeconds"]
 
 		escalationIdRaw := make([]interface{}, 0)
@@ -997,13 +1002,15 @@ func resourceAliCloudCmsEventNotifyPolicyUpdate(d *schema.ResourceData, meta int
 		}
 		if currentStatusValue != target {
 			if target == true {
-				parts := strings.Split(d.Id(), ":")
-				uuid := parts[0]
+				uuid, workspace, idErr := eventNotifyPolicyID(d.Id())
+				if idErr != nil {
+					return errs.WrapError(idErr)
+				}
 				action := fmt.Sprintf("/api/eventbase/notify-policy/%s/enable", uuid)
 				request = make(map[string]interface{})
 				query = make(map[string]*string)
 				body = make(map[string]interface{})
-				query["workspace"] = helper.StringPointer(parts[1])
+				query["workspace"] = helper.StringPointer(workspace)
 				query["regionId"] = helper.StringPointer(client.RegionId)
 				body = request
 				wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
@@ -1025,13 +1032,15 @@ func resourceAliCloudCmsEventNotifyPolicyUpdate(d *schema.ResourceData, meta int
 
 			}
 			if target == false {
-				parts := strings.Split(d.Id(), ":")
-				uuid := parts[0]
+				uuid, workspace, idErr := eventNotifyPolicyID(d.Id())
+				if idErr != nil {
+					return errs.WrapError(idErr)
+				}
 				action := fmt.Sprintf("/api/eventbase/notify-policy/%s/disable", uuid)
 				request = make(map[string]interface{})
 				query = make(map[string]*string)
 				body = make(map[string]interface{})
-				query["workspace"] = helper.StringPointer(parts[1])
+				query["workspace"] = helper.StringPointer(workspace)
 				query["regionId"] = helper.StringPointer(client.RegionId)
 				body = request
 				wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
@@ -1056,13 +1065,16 @@ func resourceAliCloudCmsEventNotifyPolicyUpdate(d *schema.ResourceData, meta int
 	}
 
 	var err error
-	parts := strings.Split(d.Id(), ":")
+	policyUuid, workspace, idErr := eventNotifyPolicyID(d.Id())
+	if idErr != nil {
+		return errs.WrapError(idErr)
+	}
 	action := fmt.Sprintf("/api/eventbase/notify-policy/update")
 	request = make(map[string]interface{})
 	query = make(map[string]*string)
 	body = make(map[string]interface{})
-	query["workspace"] = helper.StringPointer(parts[1])
-	request["uuid"] = parts[0]
+	query["workspace"] = helper.StringPointer(workspace)
+	request["uuid"] = policyUuid
 	query["regionId"] = helper.StringPointer(client.RegionId)
 	// The update API uses version as an optimistic lock. It must carry the value
 	// currently held by the server, otherwise the request fails with OptimisticLockFailed.
@@ -1359,15 +1371,18 @@ func resourceAliCloudCmsEventNotifyPolicyUpdate(d *schema.ResourceData, meta int
 func resourceAliCloudCmsEventNotifyPolicyDelete(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*connectivity.AliyunClient)
-	parts := strings.Split(d.Id(), ":")
+	policyUuid, workspace, idErr := eventNotifyPolicyID(d.Id())
+	if idErr != nil {
+		return errs.WrapError(idErr)
+	}
 	action := fmt.Sprintf("/api/eventbase/notify-policy")
 	var request map[string]interface{}
 	var response map[string]interface{}
 	query := make(map[string]*string)
 	var err error
 	request = make(map[string]interface{})
-	query["uuid"] = helper.StringPointer(parts[0])
-	query["workspace"] = helper.StringPointer(parts[1])
+	query["uuid"] = helper.StringPointer(policyUuid)
+	query["workspace"] = helper.StringPointer(workspace)
 	query["regionId"] = helper.StringPointer(client.RegionId)
 
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)

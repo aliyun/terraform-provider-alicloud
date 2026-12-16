@@ -73,7 +73,8 @@ The following arguments are supported:
   -> **NOTE:**  This parameter is required if you want to load a cross-account network instance.
 
 * `child_instance_region_id` - (Required, ForceNew, String) Region of the leased line gateway sub-instance
-* `child_instance_type` - (Required, ForceNew, String) The type of the network instance. Value: `VBR`: VBR instance.
+* `child_instance_type` - (Required, ForceNew, String) The type of the network instance. Supported values:
+  - `VBR`: VBR instance.
 * `description` - (Optional, String, Available since v1.235.0) Resource attribute fields that represent descriptive information
 * `ecr_id` - (Required, ForceNew, String) ID of the representative leased line gateway instance.
 

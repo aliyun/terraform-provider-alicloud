@@ -84,13 +84,17 @@ The following arguments are supported:
 * `access_instance_name` - (Required, String) The name of Private DNS instance
 * `domain_name_list` - (Optional, Set) Private DNS domain name list
 * `firewall_type` - (Required, ForceNew, List) The type of firewall
-* `ip_protocol` - (Optional, ForceNew, String) IP protocol
+* `ip_protocol` - (Optional, ForceNew, String) The IP protocol. Supported values:
+  - `TCP`: TCP protocol.
+  - `UDP`: UDP protocol.
 * `member_uid` - (Optional, ForceNew, Int) The member Uid
 * `port` - (Optional, ForceNew, Int) The Port of Private DNS instance
 * `primary_dns` - (Optional, String) Primary DNS IP
 * `primary_vswitch_id` - (Optional, ForceNew, String) Primary zone Switch ID
 * `primary_vswitch_ip` - (Optional, ForceNew, String) Primary zone switch IP
-* `private_dns_type` - (Required, String) The type of Private DNS instance
+* `private_dns_type` - (Required, String) The type of the private DNS instance. Supported values:
+  - `PrivateZone`: Uses PrivateZone. The port is automatically set to `53` and the default protocol is used.
+  - `Custom`: Uses a custom private DNS service. The `port` and `ip_protocol` arguments are required.
 * `region_no` - (Required, ForceNew, String) The region ID of Private DNS instance
 * `standby_dns` - (Optional, String) Standby DNS IP
 * `standby_vswitch_id` - (Optional, ForceNew, String) Standby zone switch ID

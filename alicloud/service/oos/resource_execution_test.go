@@ -357,7 +357,6 @@ func OosExecutionTimerTriggerDependence(name string) string {
 	`, name, name)
 }
 
-// lintignore: R001
 func TestUnitAlicloudOOSExecution(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_oos_execution"].Schema).Data(nil, nil)

@@ -244,7 +244,6 @@ variable "name" {
 `, name)
 }
 
-// lintignore: R001
 var AlicloudNasAutoSnapshotPolicyMap6532 = map[string]string{
 	"status":         acctest.CHECKSET,
 	"create_time":    acctest.CHECKSET,

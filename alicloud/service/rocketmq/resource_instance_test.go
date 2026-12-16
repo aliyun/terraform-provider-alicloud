@@ -2605,6 +2605,120 @@ func TestAccAliCloudRocketmqInstance_traceOn(t *testing.T) {
 	})
 }
 
+// TestAccAliCloudRocketmqInstance_autoScalingNoDrift pins the reported bug
+// 61035394 scenario: a serverless instance has auto_scaling enabled by the
+// server-side default, and the configuration omits product_info.auto_scaling.
+// Before auto_scaling was Computed, Read backfilled the server value while the
+// diff kept the configuration zero value, so every apply planned a
+// product_info.0.auto_scaling change and rebuilt the instance (product_info is
+// ForceNew). The second step re-plans the identical configuration and must get
+// an empty plan.
+func TestAccAliCloudRocketmqInstance_autoScalingNoDrift(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_rocketmq_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqInstanceMap6747)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%srocketmqinstance%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudRocketmqInstanceBasicDependence6747)
+	baseConfig := func() map[string]interface{} {
+		return map[string]interface{}{
+			"series_code":       "standard",
+			"payment_type":      "PayAsYouGo",
+			"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.ids.0}",
+			"network_info": []map[string]interface{}{
+				{
+					"vpc_info": []map[string]interface{}{
+						{
+							"vpc_id":             "${alicloud_vpc.createVPC.id}",
+							"security_group_ids": "${alicloud_security_group.CreateSecurityGroup.id}",
+							"vswitches": []map[string]interface{}{
+								{
+									"vswitch_id": "${alicloud_vswitch.createVSwitch.id}",
+								},
+								{
+									"vswitch_id": "${alicloud_vswitch.createVSwitch2.id}",
+								},
+							},
+						},
+					},
+					"internet_info": []map[string]interface{}{
+						{
+							"internet_spec": "disable",
+							"flow_out_type": "uninvolved",
+						},
+					},
+				},
+			},
+			"sub_series_code": "serverless",
+			"instance_name":   name,
+			"service_code":    "rmq",
+			"commodity_code":  "ons_rmqsrvlesspost_public_cn",
+		}
+	}
+	productInfo := func() []map[string]interface{} {
+		// auto_scaling is deliberately omitted: the reported configuration
+		// never sets it, so the plan must tolerate the server-side value.
+		return []map[string]interface{}{
+			{
+				"msg_process_spec":       "rmq.s3.nxlarge",
+				"message_retention_time": "72",
+			},
+		}
+	}
+	instanceConfig := func() map[string]interface{} {
+		config := baseConfig()
+		config["product_info"] = productInfo()
+		return config
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
+			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(instanceConfig()),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"instance_name":               name,
+						"product_info.#":              "1",
+						"product_info.0.auto_scaling": acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				// The identical configuration must produce an empty plan:
+				// auto_scaling is Computed, so the Read backfill of the
+				// server-side default no longer shows up as a diff that
+				// rebuilds the instance on every apply.
+				Config: testAccConfig(instanceConfig()),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"period", "period_unit"},
+			},
+		},
+	})
+}
+
 // Case 创建单节点实例用例_副本1719467789892 7144 From November 9th, 2024 Beijing time, the RocketMQ version 5.x cannot create single node instances.
 func SkipTestAccAliCloudRocketmqInstance_basic7144(t *testing.T) {
 	var v map[string]interface{}

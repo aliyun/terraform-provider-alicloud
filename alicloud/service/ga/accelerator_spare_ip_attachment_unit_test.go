@@ -25,8 +25,6 @@ import (
 // funcs. Shared local helpers (unitTestProviderResources / newInstanceDiff /
 // unitTestSharedClientForRegion) live in unit_test_helpers_test.go; see that
 // file for why acctest cannot be imported here.
-//
-// lintignore: R001
 func TestUnitAliCloudGaAcceleratorSpareIpAttachment(t *testing.T) {
 	p := unitTestProviderResources()
 	dInit, _ := schema.InternalMap(p["alicloud_ga_accelerator_spare_ip_attachment"].Schema).Data(nil, nil)

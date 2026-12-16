@@ -12,6 +12,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/tidwall/sjson"
@@ -85,7 +86,7 @@ func (s *ExpressConnectServiceV2) ExpressConnectEcFailoverTestJobStateRefreshFun
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -152,7 +153,7 @@ func (s *ExpressConnectServiceV2) ExpressConnectBgpPeerStateRefreshFunc(id strin
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -228,7 +229,7 @@ func (s *ExpressConnectServiceV2) ExpressConnectTrafficQosStateRefreshFunc(id st
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -313,7 +314,7 @@ func (s *ExpressConnectServiceV2) ExpressConnectTrafficQosAssociationStateRefres
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -375,9 +376,9 @@ func (s *ExpressConnectServiceV2) DescribeAsyncExpressConnectTrafficQosAssociati
 		for _, failState := range failStates {
 			if currentStatus == failState {
 				if _err, ok := object["error"]; ok {
-					return _err, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+					return _err, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 				}
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -452,7 +453,7 @@ func (s *ExpressConnectServiceV2) ExpressConnectTrafficQosQueueStateRefreshFunc(
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -514,9 +515,9 @@ func (s *ExpressConnectServiceV2) DescribeAsyncExpressConnectTrafficQosQueueStat
 		for _, failState := range failStates {
 			if currentStatus == failState {
 				if _err, ok := object["error"]; ok {
-					return _err, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+					return _err, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 				}
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -592,7 +593,7 @@ func (s *ExpressConnectServiceV2) ExpressConnectTrafficQosRuleStateRefreshFunc(i
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -654,9 +655,9 @@ func (s *ExpressConnectServiceV2) DescribeAsyncExpressConnectTrafficQosRuleState
 		for _, failState := range failStates {
 			if currentStatus == failState {
 				if _err, ok := object["error"]; ok {
-					return _err, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+					return _err, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 				}
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -752,7 +753,7 @@ func (s *ExpressConnectServiceV2) ExpressConnectVbrPconnAssociationStateRefreshF
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -856,7 +857,7 @@ func (s *ExpressConnectServiceV2) ExpressConnectBgpNetworkStateRefreshFunc(id st
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -875,10 +876,10 @@ func (s *ExpressConnectServiceV2) SetResourceTags(d *schema.ResourceData, resour
 		var response map[string]interface{}
 		query := make(map[string]interface{})
 
-		added, removed := parsingTags(d)
+		added, removed := tags.ParsingTags(d)
 		removedTagKeys := make([]string, 0)
 		for _, v := range removed {
-			if !ignoredTags(v, "") {
+			if !tags.IgnoredTags(v, "") {
 				removedTagKeys = append(removedTagKeys, v)
 			}
 		}
@@ -1019,7 +1020,7 @@ func (s *ExpressConnectServiceV2) ExpressConnectBgpGroupStateRefreshFuncWithApi(
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -1097,7 +1098,7 @@ func (s *ExpressConnectServiceV2) ExpressConnectVbrHaStateRefreshFuncWithApi(id 
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -1171,7 +1172,7 @@ func (s *ExpressConnectServiceV2) ExpressConnectRouterInterfaceStateRefreshFuncW
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -1266,7 +1267,7 @@ func (s *ExpressConnectServiceV2) ExpressConnectGrantRuleToCenStateRefreshFuncWi
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -1353,7 +1354,7 @@ func (s *ExpressConnectServiceV2) ExpressConnectVirtualBorderRouterStateRefreshF
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil

@@ -29,7 +29,7 @@ REPOSITORY = 'code.alibaba-inc.com/opensource-tools/terraform-provider-alicloud'
 BASE_URL = 'https://acube.aliyun-inc.com'
 TERMINAL = {'success', 'failed', 'cancelled'}
 REUSE_SCAN_SKIP_REASON = f'scan-limit-{REUSE_SCAN_LIMIT}'
-MAX_CASES_PER_TASK = 500  # provider-run admission limit
+MAX_CASES_PER_TASK = 8  # Bound long-running suites within the FC task timeout.
 # How long ACube may stay unavailable in a row, e.g. while preproduction redeploys, before a safe call fails.
 UNAVAILABLE_WINDOW_SECONDS = 5 * 60
 REUSE_SPLIT_WINDOW_SECONDS = 5 * 60
@@ -167,6 +167,7 @@ def plan(base, head, include_examples=True):
     document_plan = doc_examples.plan(base, head, docs, git, source_file) if include_examples else {}
     return {'version': 1, 'repository': REPOSITORY, 'base': base, 'head': head,
             'packages': scope['packages'], 'examples': document_plan.get('examples', []),
+            'documentationOnly': document_plan.get('documentationOnly', []),
             'documents': document_plan, 'scope': scope}
 
 
@@ -241,7 +242,10 @@ class Client:
                 reason = 'HTTP ' + str(error.code)
                 if error.code == 409 and path in ('/integration-checks/reusable', '/integration-checks/results'):
                     raise integration_receipts.ReceiptConflict('ACube HTTP 409') from None
-                if not safe or error.code not in (429, 502, 503, 504) or time.monotonic() >= deadline:
+                # A 500 on a read-only query is a transient server error on the same request, so it
+                # shares the bounded backoff window; POSTs keep the original 429/502/503/504-only set.
+                retryable = error.code in (429, 502, 503, 504) or (error.code == 500 and method == 'GET')
+                if not safe or not retryable or time.monotonic() >= deadline:
                     raise ValueError('ACube HTTP ' + str(error.code)) from None
             except (urllib.error.URLError, TimeoutError, socket.timeout, ConnectionError,
                     http.client.BadStatusLine, http.client.IncompleteRead) as error:
@@ -403,7 +407,8 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
             print('AccTest coverage unverified: ' + gap, flush=True)
     if kind == 'examples':
         blockers.extend(frozen.get('documents', {}).get('blocked', []))
-        inventory = {key:frozen.get('documents', {}).get(key, []) for key in ('proseReview', 'notApplicable', 'unverified')}
+        inventory = {key:frozen.get('documents', {}).get(key, []) for key in (
+            'proseReview', 'notApplicable', 'documentationOnly', 'unverified')}
         (output / 'diagnostics' / 'document-review.json').write_text(json.dumps(inventory, indent=2))
         print('Document review: ' + json.dumps(inventory), flush=True)
     if blockers:
@@ -454,6 +459,7 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
                    or report.get('validationError') or 'ACube task failed')
         failures.append({'name': report['name'], 'taskId': report['taskId'], 'error': summary})
         failure_entries.append({'taskId': report['taskId'], 'name': report['name'],
+                                'failureCategory': report.get('failureCategory'),
                                 'failedPhase': report.get('failedPhase'), 'failureSummary': summary,
                                 'nextStep': report.get('nextStep'), 'reportFile': report_file})
         publish_failure_index(output, kind, run_id, failure_entries)

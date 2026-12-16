@@ -521,7 +521,6 @@ func AliCloudAlbHealthCheckTemplateBasicDependence0(name string) string {
 `, name)
 }
 
-// lintignore: R001
 func TestUnitAliCloudAlbHealthCheckTemplate(t *testing.T) {
 	p := map[string]*schema.Resource{
 		"alicloud_alb_health_check_template": alb.ResourceHealthCheckTemplate(),

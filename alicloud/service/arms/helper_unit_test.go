@@ -41,7 +41,6 @@ func unitTestProviderResources() map[string]*schema.Resource {
 // product-subpackage precedent in service/ecs (disk_unit_test.go): it resolves
 // schemas through unitTestProviderResources instead of the root Provider(), so
 // the migrated arms_test package stays free of root-package imports.
-// lintignore: R001
 func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]interface{}, state *terraform.InstanceState) (*terraform.InstanceDiff, error) {
 	p := unitTestProviderResources()
 	dOld, _ := schema.InternalMap(p[resourceName].Schema).Data(state, nil)

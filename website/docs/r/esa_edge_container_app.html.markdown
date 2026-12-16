@@ -73,7 +73,9 @@ Default value: `3`.
 * `health_check_port` - (Optional, ForceNew, Computed, Int) The URI used for health checks. The URI must be `1` to `80` characters in length. Default value: `/`.
 * `health_check_succ_times` - (Optional, ForceNew, Computed, Int) The interval between two consecutive health checks. Unit: seconds. Valid values: `1` to `50`. Default value: `5`.
 * `health_check_timeout` - (Optional, ForceNew, Computed, Int) The port used for health checks. Valid values: `1` to `65535`. Default value: `80`.
-* `health_check_type` - (Optional, ForceNew, Computed, String) The remarks. This parameter is empty by default.
+* `health_check_type` - (Optional, ForceNew, Computed, String) The health check type. Supported values:
+  - `l4`: Layer 4 probe.
+  - `l7`: Layer 7 probe (default).
 * `health_check_uri` - (Optional, ForceNew, Computed, String) The HTTP request method for health checks. Valid values:
 
   - `HEAD` (default): requests the headers of the resource.

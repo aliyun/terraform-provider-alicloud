@@ -61,9 +61,9 @@ The following arguments are supported:
 * `expect_spec` - (Optional, String) The estimated bandwidth value of the shared line. Valid values: `50M`, `100M`, `200M`, `300M`, `400M`, `500M`, `1G`, `2G`, `5G`, `8G`, and `10G`.
 
   -> **NOTE:** : By default, the values of 2G, 5G, 8G, and 10G are unavailable. If you want to specify these values, contact your customer manager. Unit: **M** indicates Mbps, **G** indicates Gbps.
-* `order_mode` - (Required, ForceNew, String) The payment method of shared dedicated line. Value:
-  - **PayByPhysicalConnectionOwner**: indicates that the owner of the physical line associated with the shared line pays.
-  - **PayByVirtualPhysicalConnectionOwner**: indicates that the owner of the shared line pays.
+* `order_mode` - (Required, ForceNew, String) The payment method of the shared dedicated line. Supported values:
+  - `PayByPhysicalConnectionOwner`: The owner of the physical line associated with the shared line pays.
+  - `PayByVirtualPhysicalConnectionOwner`: The owner of the shared line pays.
 * `parent_physical_connection_id` - (Required, ForceNew, String) The ID of the instance of the physical connection.
 * `resource_group_id` - (Optional, ForceNew, Computed, String) The resource group id.
 * `spec` - (Required, ForceNew, String) The bandwidth value of the shared line. Valid values: `50M`, `100M`, `200M`, `300M`, `400M`, `500M`, `1G`, `2G`, `5G`, `8G`, and `10G`.

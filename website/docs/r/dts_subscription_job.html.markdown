@@ -54,6 +54,7 @@ data "alicloud_db_instance_classes" "example" {
   instance_charge_type     = "PostPaid"
   category                 = "Basic"
   db_instance_storage_type = "cloud_essd"
+  db_instance_class        = "mysql.n2.medium.1"
 }
 
 resource "alicloud_vpc" "example" {
@@ -69,15 +70,15 @@ resource "alicloud_vswitch" "example" {
 }
 
 resource "alicloud_security_group" "example" {
-  name   = var.name
-  vpc_id = alicloud_vpc.example.id
+  security_group_name = var.name
+  vpc_id              = alicloud_vpc.example.id
 }
 
 resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
   instance_name            = var.name
   vswitch_id               = alicloud_vswitch.example.id
@@ -93,15 +94,15 @@ resource "alicloud_rds_account" "example" {
 }
 
 resource "alicloud_db_database" "example" {
-  instance_id = alicloud_db_instance.example.id
-  name        = var.name
+  instance_id    = alicloud_db_instance.example.id
+  data_base_name = var.name
 }
 
 resource "alicloud_db_account_privilege" "example" {
   instance_id  = alicloud_db_instance.example.id
   account_name = alicloud_rds_account.example.account_name
   privilege    = "ReadWrite"
-  db_names     = [alicloud_db_database.example.name]
+  db_names     = [alicloud_db_database.example.data_base_name]
 }
 
 resource "alicloud_dts_subscription_job" "example" {
@@ -111,12 +112,12 @@ resource "alicloud_dts_subscription_job" "example" {
   source_endpoint_region        = data.alicloud_regions.example.regions.0.id
   source_endpoint_instance_type = "RDS"
   source_endpoint_instance_id   = alicloud_db_instance.example.id
-  source_endpoint_database_name = alicloud_db_database.example.name
+  source_endpoint_database_name = alicloud_db_database.example.data_base_name
   source_endpoint_user_name     = alicloud_rds_account.example.account_name
   source_endpoint_password      = alicloud_rds_account.example.account_password
   db_list = jsonencode(
     {
-      "${alicloud_db_database.example.name}" = { name = alicloud_db_database.example.name, all = true }
+      "${alicloud_db_database.example.data_base_name}" = { name = alicloud_db_database.example.data_base_name, all = true }
     }
   )
   subscription_instance_network_type = "vpc"
@@ -160,7 +161,7 @@ The following arguments were support:
 * `source_endpoint_user_name` - (Optional, String) The username of source database instance account.
 * `source_endpoint_password` - (Optional, String) The password of source database instance account.
 * `source_endpoint_ssl` - (Optional, Computed, String, Available since v2.1.0) The connection method of the source instance. Valid values: `0` (an unencrypted connection), `1` (an SSL-secured connection). Only supported when the source endpoint is accessed as a cloud instance or as a self-managed database hosted on ECS. When `1` is configured and the source instance is an ApsaraDB RDS for MySQL instance, the SSL encryption feature of the source RDS instance must be enabled in advance, otherwise the task precheck fails and the task cannot be started.
-* `source_endpoint_port` - (Optional, String) The port of source database.
+* `source_endpoint_port` - (Optional, String) The port of source database. When the source database is a self-built database, this parameter is available and must be passed in.
 * `source_endpoint_region` - (Required, String) The region of source database.
 * `source_endpoint_role` - (Optional, String) Both the authorization roles. When the source instance and configure subscriptions task of the Alibaba Cloud account is not the same as the need to pass the parameter, to specify the source of the authorization roles, to allow configuration subscription task of the Alibaba Cloud account to access the source of the source instance information.
 * `subscription_data_type_ddl` - (Optional, Computed, Bool) Whether to subscribe the DDL type of data. Valid values: `true`, `false`.

@@ -59,7 +59,7 @@ func ResourceInstance() *schema.Resource {
 				Computed:     true,
 				Type:         schema.TypeString,
 				AtLeastOneOf: []string{"destination_endpoint_engine_name", "job_id"},
-				ValidateFunc: validators.StringInSlice([]string{"MySQL", "PolarDB", "polardb_o", "polardb_pg", "Redis", "DRDS", "PostgreSQL", "odps", "oracle", "mongodb", "tidb", "ADS", "ADB30", "Greenplum", "MSSQL", "kafka", "DataHub", "clickhouse", "DB2", "as400", "Tablestore"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"MySQL", "PolarDB", "polardb_o", "polardb_pg", "Redis", "DRDS", "PostgreSQL", "odps", "oracle", "mongodb", "tidb", "ADS", "ADB30", "Greenplum", "MSSQL", "kafka", "DataHub", "clickhouse", "DB2", "as400", "Tablestore", "SelectDB"}, false),
 			},
 			"dts_instance_id": {
 				Computed: true,

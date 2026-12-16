@@ -89,7 +89,8 @@ Value:
 -> **NOTE:**  currently, only extreme NAS supports IPv6 function in various regions in mainland China, and IPv6 function needs to be turned on for this file system.
 
 * `file_system_id` - (Required, ForceNew, String) The ID of the file system.
-* `network_type` - (Optional, ForceNew, Computed, String, Available since v1.208.1) Network type.
+* `network_type` - (Optional, ForceNew, Computed, String, Available since v1.208.1) Network type. Supported values:
+  - `Vpc`: Virtual Private Cloud.
 * `security_group_id` - (Optional, String) The ID of the security group.
 * `status` - (Optional, Computed, String) The current status of the Mount point, including Active and Inactive, can be used to mount the file system only when the status is Active.
 * `vswitch_id` - (Optional, ForceNew, Computed, String) The ID of the switch.
