@@ -13,6 +13,10 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_polardb_search",
 				Factory:  NewSearchResource,
 			},
+			{
+				TypeName: "alicloud_polardb_network_channel",
+				Factory:  NewNetworkChannelResource,
+			},
 		},
 		DataSources: []conns.DataSource{
 			{

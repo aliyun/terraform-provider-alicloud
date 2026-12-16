@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "replication-channels",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "a38f615826b57a19890012a341f49d720a0ce6c9155aac2252415b5da4bbeafd",
+      "ready": true,
+      "mainTf": "terraform {\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n  }\n}\n\nprovider \"alicloud\" {\n  region = \"cn-hangzhou\"\n}\n\nvariable \"name\" {\n  type    = string\n  default = \"tf-example-polardb-network-channel\"\n}\n\n# The network channel of one cluster points at another PolarDB cluster or an\n# external database, and it carries PostgreSQL logical replication traffic.\ndata \"alicloud_polardb_node_classes\" \"default\" {\n  db_type    = \"PostgreSQL\"\n  db_version = \"14\"\n  pay_type   = \"PostPaid\"\n  category   = \"Normal\"\n}\n\nresource \"alicloud_vpc\" \"default\" {\n  vpc_name   = var.name\n  cidr_block = \"192.168.0.0/16\"\n}\n\nresource \"alicloud_vswitch\" \"default\" {\n  vpc_id       = alicloud_vpc.default.id\n  zone_id      = data.alicloud_polardb_node_classes.default.classes.0.zone_id\n  cidr_block   = \"192.168.0.0/24\"\n  vswitch_name = var.name\n}\n\nresource \"alicloud_polardb_cluster\" \"source\" {\n  db_type       = \"PostgreSQL\"\n  db_version    = \"14\"\n  pay_type      = \"PostPaid\"\n  db_node_class = data.alicloud_polardb_node_classes.default.classes.0.supported_engines.0.available_resources.0.db_node_class\n  db_node_count = 2\n  vswitch_id    = alicloud_vswitch.default.id\n  description   = var.name\n}\n\nresource \"alicloud_polardb_cluster\" \"target\" {\n  db_type       = \"PostgreSQL\"\n  db_version    = \"14\"\n  pay_type      = \"PostPaid\"\n  db_node_class = data.alicloud_polardb_node_classes.default.classes.0.supported_engines.0.available_resources.0.db_node_class\n  db_node_count = 2\n  vswitch_id    = alicloud_vswitch.default.id\n  description   = \"${var.name}-target\"\n}\n\n# The channel of the source cluster points at the target cluster.\nresource \"alicloud_polardb_network_channel\" \"default\" {\n  db_cluster_id        = alicloud_polardb_cluster.source.id\n  channel_name         = \"replication_to_target\"\n  target_db_cluster_id = alicloud_polardb_cluster.target.id\n\n  # The source cluster runs a maintenance window after the channel is created;\n  # the delete waits that window out before removing the channel.\n  timeouts {\n    delete = \"120m\"\n  }\n}\n",
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "external-target",
+      "blocks": [
+        2
+      ],
+      "originalSha256": "ef9e8a3dc5a51ef9737a85d6d01832bb5cb030d70089bae5f5afc4159c58a6e1",
+      "documentationOnly": "CreateNetworkChannel answers UID.NotSupport on accounts not enabled for self-built targets (shared CI account refused, request 01A23BB2-98BE-520B-8E2D-365D20376169), so the scene cannot execute in CI; the lifecycle is covered by TestAccAliCloudPolarDBNetworkChannel_externalTarget on an enabled account."
+    }
+  ]
+}
