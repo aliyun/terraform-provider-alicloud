@@ -196,7 +196,9 @@ The following arguments are supported:
   - `PostgreSQL`: PolarDB for PostgreSQL.
   - `Oracle`: PolarDB for Oracle.
 * `db_version` - (Required, ForceNew, String) Database version. Value options can refer to the latest docs [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1) `DBVersion`.
-* `db_minor_version` - (Optional, ForceNew, Computed, String, Available since 1.247.0) Database minor version. Value options can refer to the latest docs [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1) `DBMinorVersion`. This parameter takes effect only when `db_type` is MySQL and `db_version` is 8.0.
+* `db_minor_version` - (Optional, ForceNew, Computed, String, Available since 1.247.0) Database minor version. Creation input follows the [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1) `DBMinorVersion` contract and only accepts `8.0.1` or `8.0.2`. This parameter takes effect only when `db_type` is MySQL and `db_version` is 8.0.
+
+  -> **NOTE:** After the cluster is created, the value read back from the service follows the engine's own versioning and may no longer look like the creation input, e.g. `v2.0.16.15.22.1#20261123` once the cluster moves to revision versioning. This read-back value is stored in the state as-is, and Terraform does not plan a replacement for it even though it cannot be written as creation input. Editing `db_minor_version` to another creation input only recreates the cluster while the state still holds the creation input; once the state carries the read-back value, the new input is indistinguishable from the unchanged one and no replacement is planned. To upgrade the engine revision, use `target_db_revision_version_code` instead of `db_minor_version`.
 * `target_minor_version` - (Optional, ForceNew, String, Available since 1.285.0) The target minor version of the cluster. Used during creation.
 * `db_node_class` - (Optional, String) The `db_node_class` of cluster node. Required for non-distributed clusters. Exactly one of `db_node_class`, `cn_node_class` must be specified.
 
@@ -428,3 +430,5 @@ PolarDB cluster can be imported using the id, e.g.
 ```shell
 $ terraform import alicloud_polardb_cluster.example pc-abc12345678
 ```
+
+When you regenerate the configuration from an imported cluster (e.g. with `terraform plan -generate-config-out`), the generated `db_minor_version` may carry the engine's own version string (such as `v2.0.16.15.22.1#20261123`) instead of the creation input values `8.0.1`/`8.0.2`. That value is accepted by the resource and does not trigger a replacement on the next plan; replacing it with a creation input is also accepted without a planned replacement, because the read-back in state makes the two indistinguishable. Engine revision upgrades are managed by `target_db_revision_version_code`.
