@@ -85,6 +85,67 @@ resource "alicloud_alb_load_balancer" "default" {
 }
 ```
 
+Enable WAF Protection
+
+Create an ALB instance with the WAF-enhanced edition, or upgrade an existing `Basic`/`Standard` instance to `StandardWithWaf`:
+
+```terraform
+variable "name" {
+  type    = string
+  default = "terraform-example"
+}
+data "alicloud_resource_manager_resource_groups" "default" {
+}
+
+data "alicloud_alb_zones" "default" {
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "10.4.0.0/16"
+}
+
+resource "alicloud_vswitch" "default1" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "10.4.1.0/24"
+  zone_id      = data.alicloud_alb_zones.default.zones.0.id
+  vswitch_name = "${var.name}_1"
+}
+
+resource "alicloud_vswitch" "default2" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "10.4.2.0/24"
+  zone_id      = data.alicloud_alb_zones.default.zones.1.id
+  vswitch_name = "${var.name}_2"
+}
+
+resource "alicloud_alb_load_balancer" "default" {
+  load_balancer_edition  = "StandardWithWaf"
+  address_type           = "Internet"
+  vpc_id                 = alicloud_vpc.default.id
+  address_allocated_mode = "Fixed"
+  resource_group_id      = data.alicloud_resource_manager_resource_groups.default.groups.0.id
+  load_balancer_name     = var.name
+  load_balancer_billing_config {
+    pay_type = "PayAsYouGo"
+  }
+  modification_protection_config {
+    status = "NonProtection"
+  }
+  zone_mappings {
+    vswitch_id = alicloud_vswitch.default1.id
+    zone_id    = data.alicloud_alb_zones.default.zones.0.id
+  }
+  zone_mappings {
+    vswitch_id = alicloud_vswitch.default2.id
+    zone_id    = data.alicloud_alb_zones.default.zones.1.id
+  }
+  tags = {
+    Created = "TF"
+  }
+}
+```
+
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_alb_load_balancer&spm=docs.r.alb_load_balancer.example&intl_lang=EN_US)
 
 ## Argument Reference
@@ -103,7 +164,10 @@ The following arguments are supported:
   - `false` (default): Sends a normal request, returns the HTTP_2xx status code after the check, and directly performs the operation.
 * `ipv6_address_type` - (Optional, Computed, String, Available since v1.211.2) The address type of Ipv6
 * `load_balancer_billing_config` - (Required, ForceNew, List) The configuration of the billing method. See [`load_balancer_billing_config`](#load_balancer_billing_config) below.
-* `load_balancer_edition` - (Required, String) The edition of the ALB instance.
+* `load_balancer_edition` - (Required, String) The edition of the ALB instance. Valid values:
+  - `Basic`: the basic edition.
+  - `Standard`: the standard edition.
+  - `StandardWithWaf`: the WAF-enhanced edition, which enables the built-in WAF 3.0 protection for the ALB instance. You can upgrade an existing `Basic` or `Standard` instance to `StandardWithWaf` by changing this field.
 * `load_balancer_name` - (Optional, String) The name of the resource
 * `modification_protection_config` - (Optional, Computed, List) Modify the Protection Configuration See [`modification_protection_config`](#modification_protection_config) below.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group
