@@ -1,6 +1,7 @@
 package vpc
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -1293,49 +1294,50 @@ func (s *VpcServiceV2) VpcIpv6EgressRuleStateRefreshFunc(id string, field string
 // DescribeVpcTrafficMirrorFilter <<< Encapsulated get interface for Vpc TrafficMirrorFilter.
 
 func (s *VpcServiceV2) DescribeVpcTrafficMirrorFilter(id string) (object map[string]interface{}, err error) {
-
-	client := s.client
-	var request map[string]interface{}
 	var response map[string]interface{}
-	var query map[string]interface{}
 	action := "ListTrafficMirrorFilters"
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
+	client := s.client
 
-	request["TrafficMirrorFilterIds.1"] = id
-	request["RegionId"] = client.RegionId
+	request := map[string]interface{}{
+		"RegionId":               s.client.RegionId,
+		"TrafficMirrorFilterIds": []string{id},
+		"MaxResults":             helper.PageSizeLarge,
+	}
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
+	for {
+		response, err = helper.RetryWithPolicy(context.Background(), 1*time.Minute, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
+		})
+
+		logs.AddDebug(action, response, request)
 
 		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		}
+
+		resp, err := jsonpath.Get("$.TrafficMirrorFilters", response)
+		if err != nil {
+			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.TrafficMirrorFilters", response)
+		}
+
+		if v, ok := resp.([]interface{}); !ok || len(v) < 1 {
+			return object, errs.WrapErrorf(errs.NotFoundErr("TrafficMirrorFilter", id), errs.NotFoundWithResponse, response)
+		}
+
+		for _, v := range resp.([]interface{}) {
+			if fmt.Sprint(v.(map[string]interface{})["TrafficMirrorFilterId"]) == id {
+				return v.(map[string]interface{}), nil
 			}
-			return retry.NonRetryableError(err)
 		}
-		logs.AddDebug(action, response, request)
-		return nil
-	})
-	if err != nil {
-		if errs.IsExpectedErrors(err, []string{}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("TrafficMirrorFilter", id), errs.NotFoundMsg, errs.ProviderERROR, fmt.Sprint(response["RequestId"]))
+
+		if nextToken, ok := response["NextToken"].(string); ok && nextToken != "" {
+			request["NextToken"] = nextToken
+		} else {
+			break
 		}
-		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	v, err := jsonpath.Get("$.TrafficMirrorFilters[*]", response)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.TrafficMirrorFilters[*]", response)
-	}
-
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("TrafficMirrorFilter", id), errs.NotFoundMsg, errs.ProviderERROR, fmt.Sprint(response["RequestId"]))
-	}
-
-	return v.([]interface{})[0].(map[string]interface{}), nil
+	return nil, errs.WrapErrorf(errs.NotFoundErr("TrafficMirrorFilter", id), errs.NotFoundWithResponse, response)
 }
 
 func (s *VpcServiceV2) VpcTrafficMirrorFilterStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
@@ -1354,6 +1356,7 @@ func (s *VpcServiceV2) VpcTrafficMirrorFilterStateRefreshFunc(id string, field s
 				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
+
 		return object, currentStatus, nil
 	}
 }
