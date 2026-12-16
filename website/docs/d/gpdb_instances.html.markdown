@@ -71,11 +71,16 @@ The instances supports the following attributes:
 * `db_instance_class` - (String) The db instance class.
 * `db_instance_id` - (String) The db instance id.
 * `db_instance_mode` - (String) The db instance mode. Valid values: `StorageElastic`, `Serverless`, `Classic`.
+* `db_instance_net_type` - (String) The network interface type of the instance. Valid values: `0` (public network), `1` (internal network), `2` (VPC).
 * `description` - (String) The description of the instance.
 * `engine` - (String) The database engine used by the instance.
 * `engine_version` - (String) The version of the database engine used by the instance.
+* `expire_time` - (String) The expiration time of the instance. The time is in the YYYY-MM-DDThh:mm:ssZ format. This parameter is empty for pay-as-you-go instances.
 * `id` - (String) The ID of the db Instance.
 * `instance_network_type` - (String) The network type of the instance.
+* `instance_deploy_type` - (String) The deployment type of the instance.
+* `lock_mode` - (String) The lock mode of the instance. Valid values: `Unlock`, `ManualLock`, `LockByExpiration`, `LockByRestoration`, `LockByDiskQuota`, `LockReadInstanceByDiskQuota`.
+* `lock_reason` - (String) The reason why the instance is locked.
 * `ip_whitelist` - The ip whitelist.
 * `maintain_end_time` - (String) The end time of the maintenance window for the instance.
 * `maintain_start_time` - (String) The start time of the maintenance window for the instance.
