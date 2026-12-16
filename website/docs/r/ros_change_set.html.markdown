@@ -53,7 +53,7 @@ The following arguments are supported:
 * `notification_urls` - (Optional, ForceNew, Set) The notification urls.
 * `parameters` - (Optional, ForceNew, Computed) Parameters. See [`parameters`](#parameters) below.
 * `ram_role_name` - (Optional, ForceNew, String) The ram role name.
-* `replacement_option` - (Optional, ForceNew, String) The replacement option.
+* `replacement_option` - (Optional, ForceNew, String) Specifies whether to allow replacement updates. Valid values: `Enabled`: allows replacement updates. `Disabled`: disallows replacement updates. Default value: `Disabled`. Note Modification updates take precedence over replacement updates. This parameter takes effect only when ChangeSetType is set to UPDATE.
 * `stack_id` - (Optional, ForceNew, Computed, String) The ID of the stack for which you want to create the change set. ROS generates the change set by comparing the stack information with the information that you submit, such as a modified template or different inputs.
 * `stack_name` - (Optional, ForceNew, String) The name of the stack for which you want to create the change set.  The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter.  Note This parameter takes effect only when ChangeSetType is set to CREATE or IMPORT.
 * `stack_policy_body` - (Optional, ForceNew, String) The stack policy body, as a JSON string of 1 to 16,384 bytes. The policy contains a `Statement` array whose elements support `Effect` (for example `Allow`), `Action` (for example `Update:*`), `Resource` (logical resource IDs or `*`) and `Principal` (for example `*`). For example: `{"Statement":[{"Effect":"Allow","Action":"Update:*","Principal":"*","Resource":"*"}]}`.
