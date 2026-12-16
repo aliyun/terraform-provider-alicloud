@@ -86,7 +86,7 @@ The following arguments are supported:
 
   - `true`
   - `false` (default)
-* `connection_drain_timeout` - (Optional, Computed, Int) The timeout period of connection draining. Unit: seconds. Valid values: `10` to `900`.
+* `connection_drain_timeout` - (Optional, Computed, Int) The timeout period of connection draining. Unit: seconds. Valid values: `10` to `3600`. For accounts not in the UID whitelist, the service accepts only the default range `0` to `900` seconds, so a value greater than `900` passes Provider validation but is rejected by the service at apply time; for accounts in the UID whitelist, the upper limit can be extended to `3600` seconds.
 * `health_check` - (Optional, Computed, List) Health check configuration information. See [`health_check`](#health_check) below.
 * `preserve_client_ip_enabled` - (Optional, Computed, Bool) Specifies whether to enable client IP preservation. Valid values:
 
