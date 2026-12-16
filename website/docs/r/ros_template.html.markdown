@@ -69,7 +69,9 @@ The following arguments are supported:
 * `template_body` - (Optional, String) The structure that contains the template body. The template body must be 1 to 524,288 bytes in length.  If the length of the template body is longer than required, we recommend that you add parameters to the HTTP POST request body to avoid request failures due to excessive length of URLs.  You must specify one of the TemplateBody and TemplateURL parameters, but you cannot specify both of them.
 * `template_name` - (Required, String) The name of the template. The name can be up to 255 characters in length and can contain digits, letters, Chinese characters, hyphens (-), and underscores (_). It must start with a letter or Chinese character.
 * `template_url` - (Optional, String) The URL of the file that contains the template body. The URL must point to a template hosted on a web server (HTTP or HTTPS) or in an Object Storage Service (OSS) bucket, such as `oss://ros/template/demo` or `oss://ros/template/demo?RegionId=cn-hangzhou`. The URL must be 1 to 1024 bytes in length. If the OSS region is not specified in the URL, the region of the resource is used. You must specify one of the `template_body` and `template_url` parameters, but you cannot specify both of them.
-* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
+* `tags` - (Optional, Map) The tags of the template. You can specify at most 20 tags. Each tag key or value can be up to 128 characters in length, cannot start with `aliyun` or `acs:`, and cannot contain `http://` or `https://`.
+
+  -> **NOTE:** The tags are assigned in a separate request after the template is created. If the tags are invalid or exceed the limit, the apply fails after the template has been created and the resource is marked as tainted. These limits are not validated during plan.
 
 ## Attributes Reference
 
