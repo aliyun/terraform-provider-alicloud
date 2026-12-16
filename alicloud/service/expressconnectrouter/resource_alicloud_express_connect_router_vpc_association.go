@@ -378,6 +378,14 @@ func resourceVpcAssociationDelete(d *schema.ResourceData, meta interface{}) erro
 		request["ClientToken"] = helper.BuildClientToken(action)
 
 		if err != nil {
+			// The extra codes complete the transient set of the
+			// DeleteExpressConnectRouterAssociation 400 error table (see the
+			// inline retry-code convention above); the legacy
+			// Conflict.Lock + helper.NeedRetry check below is kept unchanged.
+			if errs.IsExpectedErrors(err, []string{"IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "IncorrectStatus.Vpc", "IncorrectStatus.Vswitch", "IncorrectStatus.RouteEntry", "OperationDenied.ForceDeleting", "OperationFailed.CallingVpcYaochi"}) {
+				wait()
+				return retry.RetryableError(err)
+			}
 			if errs.IsExpectedErrors(err, []string{"Conflict.Lock"}) || helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
@@ -389,7 +397,12 @@ func resourceVpcAssociationDelete(d *schema.ResourceData, meta interface{}) erro
 	})
 
 	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"ResourceNotFound.AssociationId"}) {
+		// Both 404 entries of the DeleteExpressConnectRouterAssociation error
+		// table mean the association is already gone: the ECR itself may have
+		// been deleted first (parent ResourceNotFound.EcrId), which becomes a
+		// reachable terminal state while the transient retry codes above are
+		// being retried.
+		if errs.IsExpectedErrors(err, []string{"ResourceNotFound.AssociationId", "ResourceNotFound.EcrId"}) {
 			return nil
 		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)

@@ -943,6 +943,145 @@ func TestUnitVpcAssociationCreateTerminalCodesAreNotRetried(t *testing.T) {
 	}
 }
 
+func TestUnitVpcAssociationDeleteRetryCodes(t *testing.T) {
+	// The codes are the transient entries of the DeleteExpressConnectRouterAssociation
+	// 400 error table (ExpressConnectRouter 2023-09-01); the retry backoff and the
+	// post-delete status wait are shortened so the cases do not sleep for real.
+	t.Cleanup(expressconnectrouter.SetVpcAssociationRetryWaitForTest(func() func() {
+		return func() {}
+	}))
+	t.Cleanup(expressconnectrouter.SetVpcAssociationStateWaitDelayForTest(10 * time.Millisecond))
+	for _, code := range []string{
+		"Conflict.Lock",
+		"IncorrectStatus.Ecr",
+		"IncorrectStatus.EcrAssociation",
+		"IncorrectStatus.Vpc",
+		"IncorrectStatus.Vswitch",
+		"IncorrectStatus.RouteEntry",
+		"OperationDenied.ForceDeleting",
+		"OperationFailed.CallingVpcYaochi",
+	} {
+		code := code
+		t.Run(code, func(t *testing.T) {
+			var deleteCalls int32
+			client := newVpcAssociationUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse request: %v", err)
+				}
+				switch r.Form.Get("Action") {
+				case "DeleteExpressConnectRouterAssociation":
+					if atomic.AddInt32(&deleteCalls, 1) == 1 {
+						writeVpcAssociationJSON(t, w, http.StatusBadRequest, map[string]string{
+							"Code": code, "Message": "transient " + code, "RequestId": "unit-test",
+						})
+						return
+					}
+					writeVpcAssociationJSON(t, w, http.StatusOK, map[string]string{
+						"Success": "true", "RequestId": "unit-test",
+					})
+				case "DescribeExpressConnectRouterAssociation":
+					writeVpcAssociationJSON(t, w, http.StatusOK, map[string]interface{}{
+						"RequestId":       "unit-test",
+						"AssociationList": []map[string]interface{}{},
+					})
+				default:
+					t.Errorf("unexpected action %q", r.Form.Get("Action"))
+					writeVpcAssociationJSON(t, w, http.StatusBadRequest, map[string]string{
+						"Code": "InvalidParameter", "Message": "unexpected action",
+					})
+				}
+			})
+
+			resourceSchema := expressconnectrouter.ResourceVpcAssociation()
+			if err := resourceSchema.Delete(resourceSchema.Data(vpcAssociationUnitState(nil)), client); err != nil {
+				t.Fatalf("delete with transient %s should succeed after a retry: %s", code, err)
+			}
+			if got := atomic.LoadInt32(&deleteCalls); got != 2 {
+				t.Fatalf("DeleteExpressConnectRouterAssociation calls = %d, want 2", got)
+			}
+		})
+	}
+}
+
+func TestUnitVpcAssociationDeleteTerminalCodesAreNotRetried(t *testing.T) {
+	for _, code := range []string{
+		"UnsupportedRegion",
+		"OperationDenied.CrossAccountDisassociating",
+		"OperationDenied.EcrAttachmentExisted",
+		"OperationFailed.UsedInRouteEntryNextHop",
+		"OperationFailed.NonEcrDynamicRouteEntryExist",
+		"OperationFailed.AttachmentStillInUse",
+	} {
+		code := code
+		t.Run(code, func(t *testing.T) {
+			var deleteCalls int32
+			client := newVpcAssociationUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse request: %v", err)
+				}
+				if r.Form.Get("Action") != "DeleteExpressConnectRouterAssociation" {
+					t.Errorf("terminal error must not trigger %q", r.Form.Get("Action"))
+					writeVpcAssociationJSON(t, w, http.StatusBadRequest, map[string]string{
+						"Code": "InvalidParameter", "Message": "unexpected action",
+					})
+					return
+				}
+				atomic.AddInt32(&deleteCalls, 1)
+				writeVpcAssociationJSON(t, w, http.StatusBadRequest, map[string]string{
+					"Code": code, "Message": "terminal " + code, "RequestId": "unit-test",
+				})
+			})
+
+			resourceSchema := expressconnectrouter.ResourceVpcAssociation()
+			if err := resourceSchema.Delete(resourceSchema.Data(vpcAssociationUnitState(nil)), client); err == nil {
+				t.Fatalf("terminal error %s must be returned", code)
+			}
+			if got := atomic.LoadInt32(&deleteCalls); got != 1 {
+				t.Fatalf("DeleteExpressConnectRouterAssociation calls = %d, want 1", got)
+			}
+		})
+	}
+}
+
+func TestUnitVpcAssociationDeleteNotFoundCodesAreAbsorbed(t *testing.T) {
+	// Both 404 entries of the DeleteExpressConnectRouterAssociation error table
+	// mean the association is gone: ResourceNotFound.EcrId covers the ECR being
+	// deleted first, which is reachable while transient delete errors retry.
+	for _, code := range []string{
+		"ResourceNotFound.AssociationId",
+		"ResourceNotFound.EcrId",
+	} {
+		code := code
+		t.Run(code, func(t *testing.T) {
+			var deleteCalls int32
+			client := newVpcAssociationUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse request: %v", err)
+				}
+				if r.Form.Get("Action") != "DeleteExpressConnectRouterAssociation" {
+					t.Errorf("absorbed 404 must not trigger %q", r.Form.Get("Action"))
+					writeVpcAssociationJSON(t, w, http.StatusBadRequest, map[string]string{
+						"Code": "InvalidParameter", "Message": "unexpected action",
+					})
+					return
+				}
+				atomic.AddInt32(&deleteCalls, 1)
+				writeVpcAssociationJSON(t, w, http.StatusBadRequest, map[string]string{
+					"Code": code, "Message": code + " not found", "RequestId": "unit-test",
+				})
+			})
+
+			resourceSchema := expressconnectrouter.ResourceVpcAssociation()
+			if err := resourceSchema.Delete(resourceSchema.Data(vpcAssociationUnitState(nil)), client); err != nil {
+				t.Fatalf("delete with %s should be absorbed as success: %s", code, err)
+			}
+			if got := atomic.LoadInt32(&deleteCalls); got != 1 {
+				t.Fatalf("DeleteExpressConnectRouterAssociation calls = %d, want 1", got)
+			}
+		})
+	}
+}
+
 func TestUnitVpcAssociationCreateSendsModeOnlyWithPrefixes(t *testing.T) {
 	for _, tc := range []struct {
 		name     string

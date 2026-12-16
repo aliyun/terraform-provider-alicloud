@@ -24,6 +24,24 @@ func SetTRAssociationNowForTest(now func() time.Time) func() {
 	return func() { trAssociationNow = previous }
 }
 
+// SetVpcAssociationRetryWaitForTest replaces the backoff factory used by the
+// VPC association lifecycle retries so unit tests do not sleep for real. The
+// returned function restores the previous factory.
+func SetVpcAssociationRetryWaitForTest(wait func() func()) func() {
+	previous := vpcAssociationRetryWait
+	vpcAssociationRetryWait = wait
+	return func() { vpcAssociationRetryWait = previous }
+}
+
+// SetVpcAssociationStateWaitDelayForTest shortens the initial wait before the
+// first post-delete status check so unit tests do not sleep for real. The
+// returned function restores the previous value.
+func SetVpcAssociationStateWaitDelayForTest(delay time.Duration) func() {
+	previous := vpcAssociationStateWaitDelay
+	vpcAssociationStateWaitDelay = delay
+	return func() { vpcAssociationStateWaitDelay = previous }
+}
+
 func TRAssociationRPCPostForTest(ctx context.Context, client *connectivity.AliyunClient, product, version, action string, query, body map[string]interface{}) (map[string]interface{}, error) {
 	return trAssociationRpcPost(ctx, client, product, version, action, query, body)
 }
