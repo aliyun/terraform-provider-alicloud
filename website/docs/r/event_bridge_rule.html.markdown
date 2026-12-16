@@ -33,44 +33,35 @@ variable "name" {
   default = "tf-example"
 }
 
-data "alicloud_account" "default" {
-}
-
 resource "alicloud_event_bridge_event_bus" "default" {
   event_bus_name = var.name
 }
 
-resource "alicloud_mns_queue" "queue1" {
-  name = var.name
-}
-
-locals {
-  mns_endpoint_a = format("acs:mns:cn-hangzhou:%s:queues/%s", data.alicloud_account.default.id, alicloud_mns_queue.queue1.name)
-  fnf_endpoint   = format("acs:fnf:cn-hangzhou:%s:flow/$${flow}", data.alicloud_account.default.id)
-}
 resource "alicloud_event_bridge_rule" "example" {
   event_bus_name = alicloud_event_bridge_event_bus.default.event_bus_name
   rule_name      = var.name
   description    = "example"
-  filter_pattern = "{\"source\":[\"crmabc.newsletter\"],\"type\":[\"UserSignUp\", \"UserLogin\"]}"
+  filter_pattern = jsonencode({ source = ["crmabc.newsletter"], type = ["UserSignUp", "UserLogin"] })
   targets {
-    target_id = "tf-example1"
-    endpoint  = local.mns_endpoint_a
-    type      = "acs.mns.queue"
-    param_list {
-      resource_key = "queue"
-      form         = "CONSTANT"
-      value        = "tf-testaccEbRule"
-    }
+    target_id           = "tf-example1"
+    endpoint            = "http://www.aliyun.com"
+    type                = "http"
+    push_retry_strategy = "BACKOFF_RETRY"
     param_list {
       resource_key = "Body"
-      form         = "ORIGINAL"
+      form         = "TEMPLATE"
+      template     = "This is $${v1}"
+      value        = jsonencode({ v1 = "$.source" })
     }
     param_list {
+      resource_key = "url"
       form         = "CONSTANT"
-      resource_key = "IsBase64Encode"
-      value        = "true"
-
+      value        = "http://www.aliyun.com"
+    }
+    param_list {
+      resource_key = "Network"
+      form         = "CONSTANT"
+      value        = "PublicNetwork"
     }
   }
 }
@@ -125,7 +116,7 @@ The param_list supports the following:
 * `template` - (Optional, String) The template of the event target parameter.
 * `value` - (Optional, String) The value of the event target parameter.
 
-  -> **NOTE:** There exists a potential diff error that the backend service will return a default param as following:
+  -> **NOTE:** The backend service returns a completed effective param list that contains server-side default params which were not part of the request, e.g. `InvocationType = "Sync"` and `DataFormat = "Object"` are added for `acs.fc.function` targets and `IsBase64Encode` is added for queue targets:
 
 ```terraform
 param_list {
@@ -136,8 +127,7 @@ param_list {
 }
 ```
 
-In order to fix the diff, from version 1.160.0, this resource has removed the param which `resource_key = "IsBase64Encode"` and `value = "false"`.
-If you want to set `resource_key = "IsBase64Encode"`, please avoid to set `value = "false"`.
+In order to stop the perpetual in-place updates on `param_list`, the provider only keeps such a server-side completed default param when the same `resource_key` is present in the configuration. Params that are explicitly configured, including `resource_key = "IsBase64Encode"` with `value = "false"`, are always kept. When the resource is imported, the imported state keeps all server-returned params, so a first plan may show the server-side completed defaults; a single apply then converges the state to the configuration.
 
 ## Attributes Reference
 

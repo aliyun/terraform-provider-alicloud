@@ -258,6 +258,25 @@ func resourceAliCloudEventBridgeRuleCreate(d *schema.ResourceData, meta interfac
 	return resourceAliCloudEventBridgeRuleUpdate(d, meta)
 }
 
+// eventBridgeRuleServiceDefaultParam reports whether the param is one of the
+// server-side completed defaults of the event bridge service: PutTargets only
+// stores the configured params, but GetRule returns the completed effective
+// list, e.g. InvocationType=Sync and DataFormat=Object are added for
+// acs.fc.function targets and IsBase64Encode is added for acs.mns.queue
+// targets even when they were not part of the request.
+func eventBridgeRuleServiceDefaultParam(resourceKey, value string) bool {
+	switch resourceKey {
+	case "InvocationType":
+		return value == "Sync"
+	case "DataFormat":
+		return value == "Object"
+	case "IsBase64Encode":
+		return value == "true" || value == "false"
+	default:
+		return false
+	}
+}
+
 func resourceAliCloudEventBridgeRuleRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	eventBridgeService := EventbridgeService{client}
@@ -279,11 +298,41 @@ func resourceAliCloudEventBridgeRuleRead(d *schema.ResourceData, meta interface{
 	d.Set("status", object["Status"])
 
 	if targetsList, ok := object["Targets"]; ok {
+		// The service completes the target ParamList with server-side
+		// default params that were not part of the PutTargets request, e.g.
+		// InvocationType=Sync and DataFormat=Object for acs.fc.function
+		// targets and IsBase64Encode for queue targets. Writing them back
+		// unconditionally makes every plan/apply show a perpetual in-place
+		// update on targets.param_list, so a completed default is only kept
+		// when the same resource key is already present in state, i.e. when
+		// the user actually configured it. On import the prior state only
+		// holds the resource id and there is no configured key set to filter
+		// against, so every server-returned param is kept and the imported
+		// state reflects the remote rule; a first apply then converges it
+		// to the configuration.
+		stateParamKeys := make(map[string]map[string]struct{})
+		for _, stateTarget := range d.Get("targets").([]interface{}) {
+			stateTargetArg, ok := stateTarget.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			keys := make(map[string]struct{})
+			if paramList, ok := stateTargetArg["param_list"].(*schema.Set); ok {
+				for _, param := range paramList.List() {
+					if paramArg, ok := param.(map[string]interface{}); ok {
+						keys[fmt.Sprint(paramArg["resource_key"])] = struct{}{}
+					}
+				}
+			}
+			stateParamKeys[fmt.Sprint(stateTargetArg["target_id"])] = keys
+		}
+
 		targetsMaps := make([]map[string]interface{}, 0)
 		for _, targets := range targetsList.([]interface{}) {
 			targetsArg := targets.(map[string]interface{})
 			targetsMap := make(map[string]interface{})
 
+			targetId := fmt.Sprint(targetsArg["Id"])
 			targetsMap["target_id"] = targetsArg["Id"]
 			targetsMap["type"] = targetsArg["Type"]
 			targetsMap["endpoint"] = targetsArg["Endpoint"]
@@ -314,25 +363,45 @@ func resourceAliCloudEventBridgeRuleRead(d *schema.ResourceData, meta interface{
 					paramListMap := make(map[string]interface{})
 					paramListArg := paramLists.(map[string]interface{})
 
-					// There is an api bug that the event bridge service will return a default param which ResourceKey is IsBase64Encode and the value is false
-					if fmt.Sprint(paramListArg["ResourceKey"]) == "IsBase64Encode" && fmt.Sprint(paramListArg["Value"]) == "false" {
-						continue
+					resourceKey := fmt.Sprint(paramListArg["ResourceKey"])
+					value := fmt.Sprint(paramListArg["Value"])
+
+					// Skip the server-side completed default params (see
+					// the comment above stateParamKeys) as long as the user
+					// did not configure the same resource key. A target that
+					// is absent from the prior state has no configured key
+					// set to compare against (import or out-of-band added
+					// target), so all of its server-returned params are
+					// kept to make the state reflect the remote rule.
+					if eventBridgeRuleServiceDefaultParam(resourceKey, value) {
+						if keys, targetInState := stateParamKeys[targetId]; targetInState {
+							if _, ok := keys[resourceKey]; !ok {
+								continue
+							}
+						}
 					}
 
-					if resourceKey, ok := paramListArg["ResourceKey"]; ok {
-						paramListMap["resource_key"] = resourceKey
-					}
+					paramListMap["resource_key"] = paramListArg["ResourceKey"]
 
-					if form, ok := paramListArg["Form"]; ok {
-						paramListMap["form"] = form
-					}
+					form := fmt.Sprint(paramListArg["Form"])
+					paramListMap["form"] = paramListArg["Form"]
 
-					if template, ok := paramListArg["Template"]; ok {
-						paramListMap["template"] = template
-					}
-
-					if value, ok := paramListArg["Value"]; ok {
-						paramListMap["value"] = value
+					// Keep the read-back symmetric with the write side: only
+					// the fields the corresponding Form submits are written
+					// to state, so the TypeSet hash of a configured param
+					// stays stable across plan/apply.
+					switch form {
+					case "TEMPLATE":
+						if template, ok := paramListArg["Template"]; ok {
+							paramListMap["template"] = template
+						}
+						if v, ok := paramListArg["Value"]; ok {
+							paramListMap["value"] = v
+						}
+					case "JSONPATH", "CONSTANT":
+						if v, ok := paramListArg["Value"]; ok {
+							paramListMap["value"] = v
+						}
 					}
 
 					paramListMaps = append(paramListMaps, paramListMap)

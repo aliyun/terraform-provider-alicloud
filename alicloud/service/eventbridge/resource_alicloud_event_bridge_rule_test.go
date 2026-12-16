@@ -435,3 +435,174 @@ func TestAccAliCloudEventBridgeRule_apacheKafkaSelf(t *testing.T) {
 		},
 	})
 }
+
+func TestAccAliCloudEventBridgeRule_fcTargetParamList(t *testing.T) {
+	var v map[string]interface{}
+	region := testAccEventBridgeRuleRegion(t)
+	ResourceId := "alicloud_event_bridge_rule.default"
+	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeRuleMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
+		return eventbridge.NewEventbridgeService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeEventBridgeRule")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%seventbridgerule%d", region, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, func(name string) string {
+		return AliCloudEventBridgeRuleFcTargetDependence(name, region)
+	})
+	fcTarget := map[string]interface{}{
+		"event_bus_name": "${alicloud_event_bridge_event_bus.default.event_bus_name}",
+		"rule_name":      name,
+		"filter_pattern": `{\"source\":[\"crmabc.newsletter\"],\"type\":[\"UserSignUp\", \"UserLogin\"]}`,
+		"targets": []map[string]interface{}{
+			{
+				"target_id": name,
+				"type":      "acs.fc.function",
+				"endpoint":  "${local.fc_endpoint}",
+				"param_list": []map[string]interface{}{
+					{
+						"resource_key": "serviceName",
+						"form":         "CONSTANT",
+						"value":        "nonexistent-fc-service",
+					},
+					{
+						"resource_key": "functionName",
+						"form":         "CONSTANT",
+						"value":        "nonexistent-fc-function",
+					},
+					{
+						"resource_key": "Body",
+						"form":         "ORIGINAL",
+					},
+				},
+			},
+		},
+	}
+	fcTargetWithDefaults := map[string]interface{}{
+		"event_bus_name": fcTarget["event_bus_name"],
+		"rule_name":      fcTarget["rule_name"],
+		"filter_pattern": fcTarget["filter_pattern"],
+		"targets": []map[string]interface{}{
+			{
+				"target_id": name,
+				"type":      "acs.fc.function",
+				"endpoint":  "${local.fc_endpoint}",
+				// The SDKv2 flatmap serialization of a TypeSet cannot express
+				// null attributes: the import path zero-fills template/value
+				// as "" on every param element, and an update that keeps
+				// existing params null-izes their read-back "" when the config
+				// omits the attribute. Writing the explicit empty strings here
+				// (the same convention as the doc NOTE on server-side completed
+				// defaults) keeps the planned values "" instead of null, so the
+				// post-apply state matches the zero-filled import state.
+				"param_list": []map[string]interface{}{
+					{
+						"resource_key": "InvocationType",
+						"form":         "CONSTANT",
+						"value":        "Sync",
+						"template":     "",
+					},
+					{
+						"resource_key": "DataFormat",
+						"form":         "CONSTANT",
+						"value":        "Object",
+						"template":     "",
+					},
+					{
+						"resource_key": "serviceName",
+						"form":         "CONSTANT",
+						"value":        "nonexistent-fc-service",
+						"template":     "",
+					},
+					{
+						"resource_key": "functionName",
+						"form":         "CONSTANT",
+						"value":        "nonexistent-fc-function",
+						"template":     "",
+					},
+					{
+						"resource_key": "Body",
+						"form":         "ORIGINAL",
+						"value":        "",
+						"template":     "",
+					},
+				},
+			},
+		},
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(fcTarget),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"rule_name":      acctest.CHECKSET,
+						"event_bus_name": name,
+						"filter_pattern": "{\"source\":[\"crmabc.newsletter\"],\"type\":[\"UserSignUp\", \"UserLogin\"]}",
+						"targets.#":      "1",
+						// The service completes the FC target param list with
+						// InvocationType=Sync and DataFormat=Object defaults;
+						// only the configured params may land in state.
+						"targets.0.param_list.#": "3",
+						"targets.0.type":         "acs.fc.function",
+					}),
+				),
+			},
+			{
+				// Re-applying the identical config must produce an empty
+				// plan: the completed defaults must not be written back to
+				// state as perpetual in-place updates.
+				Config: testAccConfig(fcTarget),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"targets.0.param_list.#": "3",
+					}),
+				),
+			},
+			{
+				// Configuring the completed default values explicitly must
+				// keep them in state instead of dropping them (the old
+				// filter dropped a configured IsBase64Encode=false as well).
+				Config: testAccConfig(fcTargetWithDefaults),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"targets.0.param_list.#": "5",
+					}),
+				),
+			},
+			{
+				// The import state must reflect the remote rule: all
+				// server-returned params are kept when the prior state is
+				// empty, so it matches the explicitly configured defaults.
+				ResourceName:      ResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func AliCloudEventBridgeRuleFcTargetDependence(name, region string) string {
+	return fmt.Sprintf(`
+	variable "name" {
+		default = "%[1]s"
+	}
+
+	data "alicloud_account" "default" {
+	}
+
+	resource "alicloud_event_bridge_event_bus" "default" {
+		event_bus_name = var.name
+	}
+
+	locals {
+		fc_endpoint = format("acs:fc:%[2]s:%%s:services/nonexistent-fc-service.LATEST/functions/nonexistent-fc-function", data.alicloud_account.default.id)
+	}
+`, name, region)
+}
