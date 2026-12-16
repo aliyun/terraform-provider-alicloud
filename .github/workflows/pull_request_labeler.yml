@@ -136,6 +136,25 @@ jobs:
               return;
             }
 
+            // A pull request that touches a large share of the service packages,
+            // such as a full provider sync, would collect one product label per
+            // package. Those labels carry no review signal at that scale, so cap
+            // the number of product labels applied.
+            const MAX_SERVICE_LABELS = 50;
+            // GitHub rejects a setLabels call that asks for more than this many
+            // labels on one issue, so the merged set is trimmed to fit.
+            const MAX_LABELS = 100;
+            let selectedServiceLabels = serviceLabels;
+            if (serviceLabels.length > MAX_SERVICE_LABELS) {
+              selectedServiceLabels = serviceLabels.slice(0, MAX_SERVICE_LABELS);
+              core.warning(
+                `Pull request touches ${serviceLabels.length} service packages; ` +
+                  `applying ${selectedServiceLabels.length} product labels: ` +
+                  `${selectedServiceLabels.join(", ")}. ` +
+                  `Skipped: ${serviceLabels.slice(MAX_SERVICE_LABELS).join(", ")}.`
+              );
+            }
+
             const currentLabels = await github.paginate(
               github.rest.issues.listLabelsOnIssue,
               {
@@ -150,17 +169,29 @@ jobs:
                 (name) => typeof name === "string"
               )
             );
-            for (const label of serviceLabels) {
+            for (const label of selectedServiceLabels) {
               labels.add(label);
+            }
+
+            const mergedLabels = [...labels];
+            if (mergedLabels.length > MAX_LABELS) {
+              const dropped = mergedLabels.slice(MAX_LABELS);
+              mergedLabels.length = MAX_LABELS;
+              core.warning(
+                `Label count ${mergedLabels.length + dropped.length} exceeds ` +
+                  `the GitHub limit of ${MAX_LABELS}; dropped: ${dropped.join(", ")}.`
+              );
             }
 
             await github.rest.issues.setLabels({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: pullNumber,
-              labels: [...labels],
+              labels: mergedLabels,
             });
-            core.info(`Applied service labels: ${serviceLabels.join(", ")}.`);
+            core.info(
+              `Applied service labels: ${selectedServiceLabels.join(", ")}.`
+            );
 
       - name: Apply Pull Request Size Labels
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
