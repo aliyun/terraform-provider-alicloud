@@ -62,7 +62,7 @@ The listeners supports the following attributes:
 * `http2_enabled` - (Bool) Whether to Enable HTTP/2 Features. Valid Values: `True` Or `False`. Default Value: `True`.
 
   -> **NOTE:** The attribute is valid when the attribute `ListenerProtocol` is `HTTPS`.
-* `idle_timeout` - (Int) Specify the Connection Idle Timeout Value: `1` to `60`. Unit: Seconds.
+* `idle_timeout` - (Int) Specify the Connection Idle Timeout Value: `1` to `600`. Unit: Seconds.
 * `listener_description` - (String) Set the IP Address of the Listened Description. Length Is from 2 to 256 Characters.
 * `id` - (String) The ID of the Listener.
 * `listener_id` - (String) on Behalf of the Resource Level Id of the Resources Property Fields.
