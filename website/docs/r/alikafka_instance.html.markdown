@@ -135,6 +135,8 @@ The following arguments are supported:
   - If `instance_type` is set to `alikafka_confluent`. Valid values: `professional`, `enterprise`.
 
   -> **NOTE:** `basic` is not supported when `paid_type` is set to `PrePaid`.
+
+  -> **NOTE:** If `spec_type` is `basic`, `serverless_config` must use the larger minimum capacities of the `basic` edition. See [`serverless_config`](#serverless_config) below.
 * `vswitch_id` - (Optional, ForceNew, Computed, String) The ID of attaching vswitch to instance.
 * `security_group` - (Optional, ForceNew, Computed, String, Available since v1.93.0) The ID of security group for this instance. If the security group is empty, system will create a default one.
 * `service_version` - (Optional, Computed, String, Available since v1.112.0) The version of the Instance. Valid values:
@@ -185,8 +187,10 @@ The following arguments are supported:
 
 The serverless_config supports the following:
 
-* `reserved_publish_capacity` - (Optional, Int) The reserved capacity for publishing messages. The minimum value is `60`.
-* `reserved_subscribe_capacity` - (Optional, Int) The reserved capacity for subscribing to message. The minimum value is `20`.
+* `reserved_publish_capacity` - (Optional, Int) The reserved capacity for publishing messages. The minimum value is `60`. If `spec_type` is `basic`, the minimum value is `300` and the value must be a multiple of `300`.
+* `reserved_subscribe_capacity` - (Optional, Int) The reserved capacity for subscribing to message. The minimum value is `20`. If `spec_type` is `basic`, the minimum value is `100`, the value must be a multiple of `100`, and it cannot be greater than `reserved_publish_capacity`.
+
+  -> **NOTE:** A `basic` serverless instance ordered with a smaller capacity is rejected by the service with `Order.Create.Error` ("Failed to create order"), which does not say that the capacity is the cause.
 
 ---
 
