@@ -124,6 +124,8 @@ The following arguments are supported:
 
   -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
 * `name` - (Optional, Computed, String) Name of your Kafka instance. The length should between 3 and 64 characters. If not set, will use instance id as instance name.
+
+  -> **NOTE:** If `instance_type` is set to `alikafka_serverless`, this parameter is not supported. The name of a serverless instance cannot be specified and is managed by the system.
 * `paid_type` - (Optional, String) The billing method of the instance. Default value: `PostPaid`. Valid values: `PostPaid`, `PrePaid`. When modify this value, it only support adjust from `PostPaid` to `PrePaid`.
 
   -> **NOTE:** When you create an instance, the provider maps `paid_type` and `instance_type` to the `PaidType` parameter of the corresponding order API. `PostPaid` instances are created by calling the `CreatePostPayOrder` API, with `PaidType` set to `1` when `instance_type` is `alikafka` or `alikafka_confluent` and `3` when `instance_type` is `alikafka_serverless`. `PrePaid` instances are created by calling the `CreatePrePayOrder` API, with `PaidType` set to `0` when `instance_type` is `alikafka` or `alikafka_serverless` and `4` when `instance_type` is `alikafka_confluent`. After creation, adjusting the billing method from `PostPaid` to `PrePaid` is performed by calling the `ConvertPostPayOrder` API.
