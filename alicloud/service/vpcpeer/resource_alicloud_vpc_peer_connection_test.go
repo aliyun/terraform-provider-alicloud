@@ -485,6 +485,59 @@ var AliCloudVPCPeerConnectionMap0 = map[string]string{
 	"create_time":       acctest.CHECKSET,
 }
 
+// TestAccAliCloudVPCPeerConnection_defaultAcceptingAttributes verifies the
+// omitted-argument behavior: when accepting_ali_uid and accepting_region_id
+// are both omitted, the provider auto-fills the current account UID (queried
+// via STS GetCallerIdentity) and the requester region so a same-account,
+// same-region peering connection can be created; the filled values are read
+// back into the state from the Describe API.
+func TestAccAliCloudVPCPeerConnection_defaultAcceptingAttributes(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_vpc_peer_connection.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudVPCPeerConnectionMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return vpcpeer.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeVpcPeerPeerConnection")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%svpcpeerconnection%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudVPCPeerConnectionBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"vpc_id":           "${alicloud_vpc.requesting.id}",
+					"accepting_vpc_id": "${alicloud_vpc.accepting.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"vpc_id":              acctest.CHECKSET,
+						"accepting_vpc_id":    acctest.CHECKSET,
+						"accepting_ali_uid":   acctest.CHECKSET,
+						"accepting_region_id": acctest.CHECKSET,
+					}),
+					// Both attributes are omitted above, so the Computed
+					// defaults must resolve to the current account and the
+					// current region rather than merely being present.
+					resource.TestCheckResourceAttrPair(resourceId, "accepting_ali_uid", "data.alicloud_account.default", "id"),
+					resource.TestCheckResourceAttrPair(resourceId, "accepting_region_id", "data.alicloud_regions.default", "regions.0.id"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
 // TestAccAliCloudVPCPeerConnection_linkType exercises the cross-region
 // link_type field (Platinum/Gold) end-to-end: Create with Gold, then Update to
 // Platinum. link_type is only valid for cross-region peer connections (see
