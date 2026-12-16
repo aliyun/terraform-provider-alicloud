@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "basic",
+      "blocks": [1],
+      "originalSha256": "0bf297a20224f697640f7691612d1736b19667a370719e999e059ee1dc37ac62",
+      "documentationOnly": "Creating a cluster deploys at least two pre-purchased HSM instances; purchasing HSM instances has no API, so Terraform cannot create them."
+    }
+  ]
+}

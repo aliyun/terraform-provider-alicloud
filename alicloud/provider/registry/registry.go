@@ -109,6 +109,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hbr"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hitsdb"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hologram"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hsm"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/imm"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/imp"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ims"
@@ -301,6 +302,7 @@ var servicePackages = []conns.ServicePackage{
 	hbr.ServicePackage(),
 	hitsdb.ServicePackage(),
 	hologram.ServicePackage(),
+	hsm.ServicePackage(),
 	lindorm.ServicePackage(),
 	imm.ServicePackage(),
 	imp.ServicePackage(),
