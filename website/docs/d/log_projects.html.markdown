@@ -23,7 +23,7 @@ data "alicloud_log_projects" "example" {
 }
 
 output "first_log_project_id" {
-  value = data.alicloud_log_projects.example.project.0.id
+  value = try(data.alicloud_log_projects.example.projects.0.id, null)
 }
 ```
 

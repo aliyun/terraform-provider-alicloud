@@ -63,7 +63,7 @@ The following arguments are supported:
 * `retain_all_resources` - (Optional, Bool) The retain all resources.
 * `parameters` - (Optional) The parameters. If the parameter name and value are not specified, ROS will use the default value specified in the template. See [`parameters`](#parameters) below.
 * `retain_resources` - (Optional, Set) Specifies whether to retain the resources in the stack.
-* `stack_name` - (Required, ForceNew, String) The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter.
+* `stack_name` - (Required, ForceNew, String) The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a letter.
 * `stack_policy_body` - (Optional, String) The structure that contains the stack policy body. The stack policy body must be 1 to 16,384 bytes in length.
 * `stack_policy_during_update_body` - (Optional, String) The structure that contains the body of the temporary overriding stack policy. The stack policy body must be 1 to 16,384 bytes in length.
 * `stack_policy_during_update_url` - (Optional, String) The URL of the file that contains the temporary overriding stack policy. The URL must point to a policy located in an HTTP or HTTPS web server or an Alibaba Cloud OSS bucket. Examples: oss://ros/stack-policy/demo and oss://ros/stack-policy/demo?RegionId=cn-hangzhou. The policy can be up to 16,384 bytes in length and the URL can be up to 1,350 bytes in length. If the region of the OSS bucket is not specified, the RegionId value is used by default.

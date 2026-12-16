@@ -17,6 +17,8 @@ For information about Api Gateway App and how to use it, see [Create An APP](htt
 
 -> **NOTE:** Terraform will auto build api app while it uses `alicloud_api_gateway_app` to build api app.
 
+-> **NOTE:** Reading `app_key`, `app_secret` and `app_code` requires the `apigateway:DescribeAppSecurity` permission. Accounts that only grant the app CRUD actions will fail on `terraform plan` or `terraform apply` for existing apps after upgrading.
+
 ## Example Usage
 
 Basic Usage
@@ -50,6 +52,9 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the app of api gateway.
+* `app_key` - (Computed, String, Available since v2.7.0) The key of the app, used as the identity to call APIs.
+* `app_secret` - (Computed, Sensitive, String, Available since v2.7.0) The secret of the app. It is stored in the Terraform state as sensitive data and is required together with `app_key` to call APIs.
+* `app_code` - (Computed, Sensitive, String, Available since v2.7.0) The APPCode of the app, which can be used as an alternative credential to call APIs. It is stored in the Terraform state as sensitive data.
 
 ## Import
 

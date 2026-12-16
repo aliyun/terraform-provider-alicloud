@@ -1,8 +1,10 @@
 package lindorm
 
 import (
+	"context"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -10,6 +12,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bssopenapi"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -30,6 +33,18 @@ func ResourceLindormInstance() *schema.Resource {
 			Create: schema.DefaultTimeout(90 * time.Minute),
 			Update: schema.DefaultTimeout(180 * time.Minute),
 			Delete: schema.DefaultTimeout(10 * time.Minute),
+		},
+		CustomizeDiff: func(ctx context.Context, diff *schema.ResourceDiff, v interface{}) error {
+			// Plan-time mirror of the update-time guard: reject a subscription
+			// instance that turns on auto renewal without a period before any
+			// mutating call runs. A dynamic period that references another
+			// resource's output is unknown at plan time (diff.Get then reads
+			// the zero value), so the empty check only runs once the value is
+			// known; the apply path keeps the guard unchanged.
+			if diff.Get("payment_type").(string) == "Subscription" && strings.EqualFold(diff.Get("auto_renew").(string), "true") && diff.NewValueKnown("auto_renew_period") && diff.Get("auto_renew_period").(string) == "" {
+				return fmt.Errorf("\"auto_renew_period\": required field is not set when auto_renew is true")
+			}
+			return nil
 		},
 		Schema: map[string]*schema.Schema{
 			"vswitch_id": {
@@ -77,7 +92,7 @@ func ResourceLindormInstance() *schema.Resource {
 				Type:         schema.TypeInt,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: validators.IntAtLeast(2),
+				ValidateFunc: validation.Any(validators.IntInSlice([]int{0}), validators.IntAtLeast(2)),
 			},
 			"file_engine_specification": {
 				Type:         schema.TypeString,
@@ -191,12 +206,12 @@ func ResourceLindormInstance() *schema.Resource {
 			"log_num": {
 				Type:         schema.TypeInt,
 				Optional:     true,
-				ValidateFunc: validators.IntBetween(4, 400),
+				ValidateFunc: validation.Any(validators.IntInSlice([]int{0}), validators.IntBetween(4, 400)),
 			},
 			"log_single_storage": {
 				Type:         schema.TypeInt,
 				Optional:     true,
-				ValidateFunc: validators.IntBetween(400, 64000),
+				ValidateFunc: validation.Any(validators.IntInSlice([]int{0}), validators.IntBetween(400, 64000)),
 			},
 			"arbiter_zone_id": {
 				Type:     schema.TypeString,
@@ -233,7 +248,7 @@ func ResourceLindormInstance() *schema.Resource {
 			"core_single_storage": {
 				Type:         schema.TypeInt,
 				Optional:     true,
-				ValidateFunc: validators.IntBetween(400, 64000),
+				ValidateFunc: validation.Any(validators.IntInSlice([]int{0}), validators.IntBetween(400, 64000)),
 			},
 			"standby_vswitch_id": {
 				Type:     schema.TypeString,
@@ -293,6 +308,14 @@ func ResourceLindormInstance() *schema.Resource {
 			"auto_renew": {
 				Type:     schema.TypeString,
 				Optional: true,
+				// No plan-time ValidateFunc on purpose: the base schema accepted
+				// any string here, so enumerating values would narrow the plan
+				// acceptance domain for legacy configurations (R-COMPAT-01).
+				// The runtime decides the renewal semantics: "true"/"false"
+				// (case-insensitive) enable or disable renewal, an unset value
+				// is skipped by the update path, and any other non-empty value
+				// is rejected as an ambiguous renewal intent instead of being
+				// silently treated as manual renewal.
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 					return d.Get("payment_type").(string) != "Subscription"
 				},
@@ -300,6 +323,14 @@ func ResourceLindormInstance() *schema.Resource {
 			"auto_renew_period": {
 				Type:     schema.TypeString,
 				Optional: true,
+				// No plan-time ValidateFunc on purpose: the base schema accepted
+				// the documented 1-12 month range without validation, so
+				// enumerating the BSS values here would narrow the plan
+				// acceptance domain for legacy configurations (R-COMPAT-01),
+				// and the DiffSuppress above only hides the pay-as-you-go diff
+				// without stopping schema validation. The BSS {1,2,3,6,12}
+				// domain is enforced where the value actually takes effect:
+				// the SetRenewal call in the update path.
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 					return d.Get("payment_type").(string) != "Subscription"
 				},
@@ -440,11 +471,27 @@ func resourceLindormInstanceCreate(d *schema.ResourceData, meta interface{}) err
 	}
 
 	if v, ok := d.GetOk("auto_renew"); ok {
-		request["AutoRenewal"] = v
+		// Normalize case variants so the API always receives a canonical
+		// boolean string, and reject ambiguous values upfront: the renewal
+		// intent must be an explicit "true"/"false" (case-insensitive).
+		if _, err := lindormRenewalStatus(v.(string)); err != nil {
+			return errs.WrapError(err)
+		}
+		request["AutoRenewal"] = strings.ToLower(v.(string))
 	}
 
 	if v, ok := d.GetOk("auto_renew_period"); ok {
 		request["AutoRenewDuration"] = v
+	}
+
+	// A period that is unknown at plan time (a dynamic reference to another
+	// resource's output) resolves at apply: validating the resolved renewal
+	// intent before the CreateLindormInstance RPC keeps a missing period from
+	// failing only after the instance is created. The tail update cannot
+	// recover that case either - a subscription instance stays behind the
+	// failed apply because Delete only removes it from state.
+	if d.Get("payment_type").(string) == "Subscription" && strings.EqualFold(d.Get("auto_renew").(string), "true") && d.Get("auto_renew_period").(string) == "" {
+		return errs.WrapError(fmt.Errorf("auto_renew_period is required when auto_renew is true"))
 	}
 
 	if (request["ZoneId"] == nil || request["VpcId"] == nil) && request["VSwitchId"] != nil {
@@ -630,6 +677,20 @@ func resourceLindormInstanceUpdate(d *schema.ResourceData, meta interface{}) err
 	var err error
 	d.Partial(true)
 
+	// Renewal configuration is validated before any mutating call, so a
+	// missing period does not leave an already upgraded instance behind a
+	// failed apply.
+	if d.Get("payment_type").(string) == "Subscription" && strings.EqualFold(d.Get("auto_renew").(string), "true") && d.Get("auto_renew_period").(string) == "" {
+		return errs.WrapError(fmt.Errorf("auto_renew_period is required when auto_renew is true"))
+	}
+	// The full renewal validation also runs before the first write (tags,
+	// attribute or spec upgrade): an ambiguous auto_renew value or a legacy
+	// non-BSS period must fail the apply before it can spend money on an
+	// upgrade.
+	if err := validateLindormRenewalUpdate(d); err != nil {
+		return errs.WrapError(err)
+	}
+
 	if d.HasChange("tags") {
 		if err := lindormService.SetResourceTags(d, "INSTANCE"); err != nil {
 			return errs.WrapError(err)
@@ -750,9 +811,11 @@ func resourceLindormInstanceUpdate(d *schema.ResourceData, meta interface{}) err
 	}
 	if d.HasChange("file_engine_node_count") && !d.IsNewResource() {
 		update = true
-		if v, ok := d.GetOk("file_engine_node_count"); ok {
-			upgradeLindormInstanceFilestoreNumReq["FilestoreNum"] = v
-		}
+		// Zero is inside the accepted validation domain (single-zone
+		// instances report no file engine), so the value is read with Get
+		// instead of GetOk: GetOk swallows an explicit zero and would issue
+		// upgrade-file-core-num without FilestoreNum.
+		upgradeLindormInstanceFilestoreNumReq["FilestoreNum"] = d.Get("file_engine_node_count")
 	}
 	if update {
 		if v, ok := d.GetOk("instance_storage"); ok {
@@ -1052,6 +1115,107 @@ func resourceLindormInstanceUpdate(d *schema.ResourceData, meta interface{}) err
 		}
 	}
 
+	// Lindorm exposes no native API to change automatic renewal after creation,
+	// so renewal changes are applied through the global BSS SetRenewal API. The
+	// create path already passes the initial values to CreateLindormInstance.
+	if !d.IsNewResource() && d.Get("payment_type").(string) == "Subscription" && (d.HasChange("auto_renew") || d.HasChange("auto_renew_period")) {
+		// A legacy state or an imported resource may not carry auto_renew at
+		// all. An unset value means the renewal intent is unknown: treating it
+		// as manual renewal would silently switch renewal off, so skip the
+		// renewal call and only let an explicit "false" disable it.
+		if d.Get("auto_renew").(string) == "" {
+			log.Printf("[WARN] skip changing the renewal setting of Lindorm instance %s: auto_renew is not set. Set auto_renew to \"false\" to disable automatic renewal", d.Id())
+		} else {
+			// BSS identifies a subscription by its product type as well as its ID, and
+			// Lindorm is sold as several commodity codes, so read the actual billing
+			// entry instead of guessing from configuration. The entry may lag behind
+			// a create or upgrade, so a read policy with a bounded budget retries
+			// the not-yet-visible instance instead of failing the whole update.
+			billingService := bssopenapi.NewBssOpenApiService(client)
+			// BSS contract marks InternalError and the 400 SystemBusyError of
+			// QueryAvailableInstances as transient, but the generic classifier
+			// treats a 400 as non-retryable, so retry them explicitly here.
+			billingQueryPolicy := helper.DefaultReadPolicy().WithExtraRetryable(func(err error) bool {
+				return errs.NotFoundError(err) || errs.IsExpectedErrors(err, []string{"InternalError", "SystemBusyError"})
+			})
+			billing, err := helper.RetryWithPolicy(context.Background(), 5*time.Minute, billingQueryPolicy, func() (map[string]interface{}, error) {
+				return billingService.QueryAvailableInstancesWithoutProductType(d.Id(), "", "hitsdb", "hitsdb")
+			})
+			if err != nil {
+				return errs.WrapError(err)
+			}
+			productType, _ := billing["ProductType"].(string)
+			subscriptionType, _ := billing["SubscriptionType"].(string)
+			// Renewal only applies to a subscription entry: a PayAsYouGo result
+			// means the billing identity does not match the configuration, which
+			// must not silently fall through to a renewal request.
+			if productType == "" || subscriptionType != "Subscription" {
+				return fmt.Errorf("cannot confirm Lindorm billing identity before setting renewal for %s", d.Id())
+			}
+			renewalRequest := map[string]interface{}{
+				"InstanceIDs":      d.Id(),
+				"ProductCode":      "hitsdb",
+				"ProductType":      productType,
+				"SubscriptionType": subscriptionType,
+			}
+			renewalStatus, err := lindormRenewalStatus(d.Get("auto_renew").(string))
+			if err != nil {
+				return errs.WrapError(err)
+			}
+			renewalRequest["RenewalStatus"] = renewalStatus
+			if renewalStatus == "AutoRenewal" {
+				if v, ok := d.GetOk("auto_renew_period"); ok {
+					if err := validateLindormRenewalPeriod(v.(string)); err != nil {
+						return errs.WrapError(err)
+					}
+					renewalRequest["RenewalPeriod"] = v
+				} else {
+					return errs.WrapError(fmt.Errorf("auto_renew_period is required when auto_renew is true"))
+				}
+				// The schema exposes no renewal period unit attribute: Lindorm
+				// renewal periods are counted in months.
+				renewalRequest["RenewalPeriodUnit"] = "M"
+			}
+			action := "SetRenewal"
+			var endpoint string
+			// SetRenewal is an idempotent renewal switch, so the default write
+			// policy applies. Besides the usual transient errors it retries two
+			// BSS-specific delays: a recently created or upgraded instance whose
+			// billing entry is not visible yet, and the domestic endpoint
+			// rejecting an international instance, which is fixed by switching
+			// the endpoint before the next attempt.
+			renewalPolicy := helper.DefaultWritePolicy().WithExtraRetryable(func(err error) bool {
+				// BSS contract marks InternalError and the 400 SystemBusyError of
+				// SetRenewal as transient, but the generic classifier treats a
+				// 400 as non-retryable, so retry them explicitly here.
+				if errs.IsExpectedErrors(err, []string{"InternalError", "SystemBusyError"}) {
+					return true
+				}
+				if errs.IsExpectedErrors(err, []string{"InvalidParameter"}) && strings.Contains(err.Error(), "without unreleased resources.") {
+					return true
+				}
+				// The endpoint switch is one-shot: once it has moved to the
+				// international endpoint a second NotApplicable is a real
+				// failure, not a retry trigger.
+				if !client.IsInternationalAccount() && endpoint == "" && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
+					endpoint = connectivity.BssOpenAPIEndpointInternational
+					return true
+				}
+				return false
+			})
+			// The renewal switch is a single BSS call: bounding its retry budget
+			// independently keeps a stuck billing endpoint from holding the whole
+			// 180-minute update timeout.
+			response, err = helper.RetryWithPolicy(context.Background(), 10*time.Minute, renewalPolicy, func() (map[string]interface{}, error) {
+				return client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, nil, renewalRequest, false, endpoint)
+			})
+			logs.AddDebug(action, response, renewalRequest)
+			if err != nil {
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			}
+		}
+	}
+
 	d.Partial(false)
 
 	return resourceLindormInstanceRead(d, meta)
@@ -1103,6 +1267,65 @@ func resourceLindormInstanceDelete(d *schema.ResourceData, meta interface{}) err
 	}
 
 	return nil
+}
+
+// lindormRenewalStatus maps a non-empty auto_renew value to the BSS
+// RenewalStatus. Only "true" and "false" (case-insensitive) carry a renewal
+// intent: any other value is ambiguous, and silently treating it as manual
+// renewal would turn a suspicious input into a billing-side action, so it
+// is rejected instead.
+func lindormRenewalStatus(autoRenew string) (string, error) {
+	switch {
+	case strings.EqualFold(autoRenew, "true"):
+		return "AutoRenewal", nil
+	case strings.EqualFold(autoRenew, "false"):
+		return "ManualRenewal", nil
+	default:
+		return "", fmt.Errorf("\"auto_renew\": only \"true\" or \"false\" take effect, got %q; set auto_renew to \"false\" to disable automatic renewal", autoRenew)
+	}
+}
+
+// validateLindormRenewalUpdate runs the full renewal validation for the
+// update path before any mutating call: it mirrors the gate that guards the
+// SetRenewal write, so an ambiguous auto_renew value or a legacy non-BSS
+// period fails the apply before a tag or spec change can take effect and
+// leave a paid change behind the failed apply. An unset auto_renew keeps the
+// skip semantics of the renewal write itself, and the period is only checked
+// when renewal is actually enabled, so the legacy plan domain is unchanged.
+func validateLindormRenewalUpdate(d *schema.ResourceData) error {
+	if d.IsNewResource() || d.Get("payment_type").(string) != "Subscription" {
+		return nil
+	}
+	autoRenew := d.Get("auto_renew").(string)
+	if autoRenew == "" || (!d.HasChange("auto_renew") && !d.HasChange("auto_renew_period")) {
+		return nil
+	}
+	renewalStatus, err := lindormRenewalStatus(autoRenew)
+	if err != nil {
+		return err
+	}
+	if renewalStatus == "AutoRenewal" {
+		if v, ok := d.GetOk("auto_renew_period"); ok {
+			if err := validateLindormRenewalPeriod(v.(string)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// validateLindormRenewalPeriod enforces the BSS SetRenewal month-count domain
+// where the value actually takes effect: the schema deliberately keeps the
+// wider legacy plan acceptance domain, so a legacy value outside this set
+// fails the apply that first sends it to SetRenewal with an explicit error
+// instead of an opaque BSS InvalidParameter.
+func validateLindormRenewalPeriod(period string) error {
+	for _, p := range []string{"1", "2", "3", "6", "12"} {
+		if period == p {
+			return nil
+		}
+	}
+	return fmt.Errorf("\"auto_renew_period\": only 1, 2, 3, 6 or 12 months support automatic renewal, got %q", period)
 }
 
 func convertLindormInstancePaymentTypeRequest(source interface{}) interface{} {

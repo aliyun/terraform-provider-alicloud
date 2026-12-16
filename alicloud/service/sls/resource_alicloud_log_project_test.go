@@ -2,12 +2,14 @@ package sls_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -59,6 +61,126 @@ func TestUnitAliCloudLogProjectPolicyValidation(t *testing.T) {
 				require.Contains(t, diags[0].Summary, "policy")
 				require.Contains(t, diags[0].Summary, "JSON")
 			}
+		})
+	}
+}
+
+func TestUnitAliCloudLogProjectDataRedundancyTypeValidation(t *testing.T) {
+	r := logProjectResource(t)
+	for _, tc := range []struct {
+		name, value string
+		wantError   bool
+	}{
+		{"lrs", "LRS", false},
+		{"zrs", "ZRS", false},
+		{"empty", "", true},
+		{"lowercase", "zrs", true},
+		{"unknown", "XYZ", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			diags := r.Validate(sdkterraform.NewResourceConfigRaw(map[string]interface{}{
+				"project_name": "test-project", "data_redundancy_type": tc.value,
+			}))
+			require.Equal(t, tc.wantError, diags.HasError(), "%v", diags)
+		})
+	}
+}
+
+// TestUnitAliCloudLogProjectDataRedundancyTypeCreate pins the CreateProject
+// request body on the wire: an explicit data_redundancy_type must be sent as
+// dataRedundancyType, and an omitted argument must leave the key absent.
+// Cloud ACC cannot discriminate here: in multi-AZ regions (the ACC fixture
+// regions) the service reports ZRS regardless of the sent value, so this
+// mock test is the evidence that the provider actually transmits the field.
+func TestUnitAliCloudLogProjectDataRedundancyTypeCreate(t *testing.T) {
+	r := logProjectResource(t)
+	for _, tc := range []struct {
+		name      string
+		explicit  bool
+		wantValue string
+	}{
+		{"sends_explicit_value", true, "ZRS"},
+		{"omits_when_unset", false, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var createBody map[string]interface{}
+			var mu sync.Mutex
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+				mu.Lock()
+				defer mu.Unlock()
+				w.Header().Set("Content-Type", "application/json")
+				switch request.Method + " " + request.URL.Path {
+				case "POST /":
+					body, err := io.ReadAll(request.Body)
+					if err != nil {
+						t.Error(err)
+					}
+					decoded := make(map[string]interface{})
+					if err := json.Unmarshal(body, &decoded); err != nil {
+						t.Errorf("CreateProject body is not JSON: %s", body)
+					}
+					createBody = decoded
+				case "GET /":
+					fmt.Fprint(w, `{"projectName":"test-project","dataRedundancyType":"ZRS"}`)
+				case "GET /tags":
+					fmt.Fprint(w, `{"tagResources":[]}`)
+				case "GET /policy":
+					fmt.Fprint(w, `{}`)
+				default:
+					t.Errorf("unexpected request %s %s", request.Method, request.URL.Path)
+					http.NotFound(w, request)
+				}
+			}))
+			defer server.Close()
+
+			// Both SLS clients use project-prefixed hostnames. Route them to the local API.
+			t.Setenv("HTTP_PROXY", server.URL)
+			credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").SetAccessKeyId("test-ak").SetAccessKeySecret("test-sk"))
+			require.NoError(t, err)
+			conf := connectivity.Config{
+				RegionId:             "cn-hangzhou",
+				AccountType:          "Domestic",
+				Credential:           credential,
+				AccessKey:            "test-ak",
+				SecretKey:            "test-sk",
+				SkipRegionValidation: true,
+				Protocol:             "http",
+				Endpoints:            new(sync.Map),
+				SignVersion:          new(sync.Map),
+			}
+			client, err := connectivity.NewClient(&conf)
+			require.NoError(t, err)
+			proxy, err := url.Parse(server.URL)
+			require.NoError(t, err)
+			conf.Endpoints.Store("sls", "sls.invalid:"+proxy.Port())
+			_, err = client.WithLogClient(func(c *sls.Client) (interface{}, error) {
+				c.Endpoint = "http://sls.invalid"
+				transport := &http.Transport{Proxy: http.ProxyURL(proxy)}
+				t.Cleanup(transport.CloseIdleConnections)
+				c.SetHTTPClient(&http.Client{Transport: transport})
+				return nil, nil
+			})
+			require.NoError(t, err)
+
+			attrs := map[string]interface{}{"project_name": "test-project"}
+			if tc.explicit {
+				attrs["data_redundancy_type"] = tc.wantValue
+			}
+			d := schema.TestResourceDataRaw(t, r.Schema, attrs)
+			require.NoError(t, r.Create(d, client))
+			require.Equal(t, "test-project", d.Id())
+
+			mu.Lock()
+			body := createBody
+			mu.Unlock()
+			require.NotNil(t, body)
+			require.Equal(t, "test-project", body["projectName"])
+			if tc.explicit {
+				require.Equal(t, tc.wantValue, body["dataRedundancyType"])
+			} else {
+				require.NotContains(t, body, "dataRedundancyType")
+			}
+			require.Equal(t, "ZRS", d.Get("data_redundancy_type"))
 		})
 	}
 }
@@ -484,6 +606,78 @@ func TestAccAliCloudLogProject_multi(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(nil),
 				),
+			},
+		},
+	})
+}
+
+func TestAccAliCloudLogProject_dataRedundancyType(t *testing.T) {
+	var v *sls.LogProject
+	resourceId := "alicloud_log_project.default"
+	ra := acctest.ResourceAttrInit(resourceId, logProjectMap)
+	serviceFunc := func() interface{} {
+		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}
+	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testacclogproject-%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceLogProjectConfigDependence)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				// Default creation without data_redundancy_type: the service
+				// applies the region default (ZRS in multi-AZ regions such as
+				// cn-beijing and cn-hangzhou, LRS in single-AZ regions), so
+				// only assert that the read-back value is a valid enum value.
+				Config: testAccConfig(map[string]interface{}{
+					"project_name": name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"project_name": name,
+					}),
+					resource.TestMatchResourceAttr(resourceId, "data_redundancy_type", regexp.MustCompile(`^(LRS|ZRS)$`)),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// Explicit ZRS creation: in regions whose default is LRS the
+				// config differs from the state and the ForceNew replacement
+				// is exercised here; in multi-AZ regions such as cn-beijing
+				// and cn-hangzhou the service already applied ZRS by default,
+				// so the config matches the state and the project reads back
+				// ZRS. An explicit-LRS step is intentionally not tested: in
+				// multi-AZ regions the service applies ZRS even when LRS is
+				// requested explicitly, which would leave a permanent diff
+				// (ForceNew plus a read-back value that never matches the
+				// config), so the plan would never converge.
+				Config: testAccConfig(map[string]interface{}{
+					"project_name":         name,
+					"data_redundancy_type": "ZRS",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"project_name":         name,
+						"data_redundancy_type": "ZRS",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 		},
 	})

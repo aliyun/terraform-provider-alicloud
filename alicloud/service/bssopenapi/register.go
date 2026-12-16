@@ -29,6 +29,14 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_bss_open_api_report_definitions",
 				Factory:  NewBssOpenApiReportDefinitionsDataSource,
 			},
+			{
+				TypeName: "alicloud_bss_open_api_account_bill",
+				Factory:  NewBssOpenApiAccountBillDataSource,
+			},
+			{
+				TypeName: "alicloud_bss_open_api_instance_bill",
+				Factory:  NewBssOpenApiInstanceBillDataSource,
+			},
 		},
 	}
 }

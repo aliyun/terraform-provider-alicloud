@@ -24,7 +24,7 @@ import (
 	terraform "github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
-// collection-order: bypass asset_region_resource_types -- pre-existing list unchanged by this PR; regression changes cover address_list unknown handling only
+// collection-order: bypass asset_region_resource_types -- pre-existing list unchanged by this PR
 
 func TestAccAliCloudCloudFirewallAddressBook_basic0(t *testing.T) {
 	var v map[string]interface{}
@@ -309,7 +309,7 @@ func TestAccAliCloudCloudFirewallAddressBook_basic3(t *testing.T) {
 					"group_name":   name,
 					"group_type":   "port",
 					"description":  name,
-					"address_list": []string{"1/1", "22/22", "88/88"},
+					"address_list": []string{"1", "1/1", "22/22", "88/88"},
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -318,7 +318,46 @@ func TestAccAliCloudCloudFirewallAddressBook_basic3(t *testing.T) {
 						"description":    name,
 						"address_list.#": "3",
 					}),
+					resource.TestCheckResourceAttr(resourceId, "address_list.0", "1"),
+					resource.TestCheckResourceAttr(resourceId, "address_list.1", "22/22"),
+					resource.TestCheckResourceAttr(resourceId, "address_list.2", "88/88"),
+					resource.TestCheckResourceAttr(resourceId, "address_list_count", "3"),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"lang", "address_list"},
+				ImportStateCheck:        testAccAddressBookImportNormalizedPorts,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"address_list": []string{"1/1", "1", "22/22", "88/88"},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"address_list.#": "3",
+					}),
+					resource.TestCheckResourceAttr(resourceId, "address_list.0", "1"),
+					resource.TestCheckResourceAttr(resourceId, "address_list.1", "22/22"),
+					resource.TestCheckResourceAttr(resourceId, "address_list.2", "88/88"),
+					resource.TestCheckResourceAttr(resourceId, "address_list_count", "3"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"lang", "address_list"},
+				ImportStateCheck:        testAccAddressBookImportNormalizedPorts,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"address_list": []string{"1/1", "1", "22/22", "88/88"},
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -368,6 +407,21 @@ func TestAccAliCloudCloudFirewallAddressBook_basic3(t *testing.T) {
 			},
 		},
 	})
+}
+
+func testAccAddressBookImportNormalizedPorts(states []*terraform.InstanceState) error {
+	if len(states) != 1 || states[0].Attributes["address_list.#"] != "3" {
+		return fmt.Errorf("expected three normalized imported ports")
+	}
+	values := map[string]bool{
+		states[0].Attributes["address_list.0"]: true,
+		states[0].Attributes["address_list.1"]: true,
+		states[0].Attributes["address_list.2"]: true,
+	}
+	if !values["1/1"] || !values["22/22"] || !values["88/88"] {
+		return fmt.Errorf("imported ports do not match the deduplicated configuration")
+	}
+	return nil
 }
 
 func TestAccAliCloudCloudFirewallAddressBook_basic4(t *testing.T) {
@@ -945,15 +999,20 @@ func TestUnitCloudFirewallAddressBookRefreshDiff(t *testing.T) {
 }
 
 func cloudFirewallAddressBookTestClient(t *testing.T, addresses []interface{}, inspect ...func(*http.Request)) *connectivity.AliyunClient {
+	return addressBookTestClientForGroup(t, "ip", addresses, inspect...)
+}
+
+func addressBookTestClientForGroup(t *testing.T, groupType string, addresses []interface{}, inspect ...func(*http.Request)) *connectivity.AliyunClient {
 	t.Helper()
+	acl := map[string]interface{}{
+		"GroupUuid": "address-book", "GroupName": "test", "GroupType": groupType, "Description": "test", "AddressList": addresses, "AddressListCount": len(addresses), "TagList": []interface{}{},
+	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		for _, check := range inspect {
 			check(req)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		if err := json.NewEncoder(w).Encode(map[string]interface{}{"Acls": []interface{}{map[string]interface{}{
-			"GroupUuid": "address-book", "GroupName": "test", "GroupType": "ip", "Description": "test", "AddressList": addresses, "TagList": []interface{}{},
-		}}}); err != nil {
+		if err := json.NewEncoder(w).Encode(map[string]interface{}{"Acls": []interface{}{acl}}); err != nil {
 			t.Error(err)
 		}
 	}))
@@ -1230,6 +1289,215 @@ func TestUnitCloudFirewallAddressBookNewOccurrencesOrder(t *testing.T) {
 		if got := refreshed.Attributes[key]; got != want {
 			t.Fatalf("%s=%q want %q", key, got, want)
 		}
+	}
+}
+
+// A port address book may return a single port as the equivalent
+// single-point range and in a different order. Refresh and plan must keep the
+// configured representation and converge, while real port changes still plan.
+func TestUnitAddressBookPortRefreshDiff(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		previous []interface{}
+		remote   []interface{}
+		changed  bool
+		want     []interface{}
+	}{
+		{"single port normalized and reordered", []interface{}{"443", "8100/8110"}, []interface{}{"8100/8110", "443/443"}, false, nil},
+		{"single port normalized same order", []interface{}{"443", "8100/8110"}, []interface{}{"443/443", "8100/8110"}, false, nil},
+		{"configured range remote single", []interface{}{"443/443", "8100/8110"}, []interface{}{"8100/8110", "443"}, false, nil},
+		{"configured range remote single only", []interface{}{"443/443"}, []interface{}{"443"}, false, nil},
+		{"multiple single ports normalized", []interface{}{"80", "443"}, []interface{}{"443/443", "80/80"}, false, nil},
+		{"equivalent configured duplicates", []interface{}{"443", "443/443"}, []interface{}{"443/443"}, false, []interface{}{"443"}},
+		{"equivalent configured duplicates reversed", []interface{}{"443/443", "443"}, []interface{}{"443/443"}, false, []interface{}{"443/443"}},
+		{"equivalent configured duplicates removed remotely", []interface{}{"443", "443/443"}, []interface{}{}, true, nil},
+		{"added port", []interface{}{"443", "8100/8110"}, []interface{}{"8100/8110", "443/443", "80/80"}, true, nil},
+		{"removed port", []interface{}{"443", "8100/8110"}, []interface{}{"8100/8110"}, true, nil},
+		{"range endpoint changed", []interface{}{"443", "8100/8110"}, []interface{}{"8100/8111", "443/443"}, true, nil},
+		{"single port changed", []interface{}{"443"}, []interface{}{"444/444"}, true, nil},
+		{"multiplicity changed", []interface{}{"443"}, []interface{}{"443/443", "443/443"}, true, nil},
+		{"multiplicity changed with equivalent config", []interface{}{"443", "443/443"}, []interface{}{"443/443", "443/443"}, true, nil},
+		{"empty", []interface{}{}, []interface{}{}, false, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := cloudfirewall.ResourceCloudFirewallAddressBook()
+			config := map[string]interface{}{"group_name": "test", "group_type": "port", "description": "test", "address_list": tc.previous}
+			d := schema.TestResourceDataRaw(t, r.Schema, config)
+			d.SetId("address-book")
+			client := addressBookTestClientForGroup(t, "port", tc.remote)
+			refreshed, diags := r.RefreshWithoutUpgrade(context.Background(), d.State(), client)
+			if diags.HasError() {
+				t.Fatalf("%v", diags)
+			}
+			diff, err := r.Diff(context.Background(), refreshed, sdktf.NewResourceConfigRaw(config), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if changed := diff != nil && !diff.Empty(); changed != tc.changed {
+				t.Fatalf("changed=%v want=%v diff=%#v", changed, tc.changed, diff)
+			}
+			if got := refreshed.Attributes["address_list.#"]; got != fmt.Sprint(len(tc.remote)) {
+				t.Fatalf("address_list.#=%q want remote count %d", got, len(tc.remote))
+			}
+			if got := refreshed.Attributes["address_list_count"]; got != fmt.Sprint(len(tc.remote)) {
+				t.Fatalf("address_list_count=%q want remote count %d", got, len(tc.remote))
+			}
+			if !tc.changed {
+				want := tc.want
+				if want == nil {
+					want = tc.previous
+				}
+				for i, want := range want {
+					if got := refreshed.Attributes[fmt.Sprintf("address_list.%d", i)]; got != want.(string) {
+						t.Fatalf("address_list.%d=%q want %q", i, got, want)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestUnitAddressBookPortConfiguredDiff(t *testing.T) {
+	single, portRange := "443", "8100/8110"
+	for _, tc := range []struct {
+		name       string
+		previous   []interface{}
+		remote     []interface{}
+		configured []interface{}
+		changed    bool
+	}{
+		{"unchanged equivalent order", []interface{}{single, portRange}, []interface{}{portRange, "443/443"}, []interface{}{single, portRange}, false},
+		{"configured reorder", []interface{}{single, portRange}, []interface{}{portRange, "443/443"}, []interface{}{portRange, single}, false},
+		{"configured single to range", []interface{}{single, portRange}, []interface{}{portRange, "443/443"}, []interface{}{"443/443", portRange}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := cloudfirewall.ResourceCloudFirewallAddressBook()
+			stateConfig := map[string]interface{}{"group_name": "test", "group_type": "port", "description": "test", "address_list": tc.previous}
+			d := schema.TestResourceDataRaw(t, r.Schema, stateConfig)
+			d.SetId("address-book")
+			client := addressBookTestClientForGroup(t, "port", tc.remote)
+			refreshed, diags := r.RefreshWithoutUpgrade(context.Background(), d.State(), client)
+			if diags.HasError() {
+				t.Fatalf("%v", diags)
+			}
+			config := map[string]interface{}{"group_name": "test", "group_type": "port", "description": "test", "address_list": tc.configured}
+			diff, err := r.Diff(context.Background(), refreshed, sdktf.NewResourceConfigRaw(config), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if changed := diff != nil && !diff.Empty(); changed != tc.changed {
+				t.Fatalf("changed=%v want=%v diff=%#v", changed, tc.changed, diff)
+			}
+		})
+	}
+}
+
+func TestUnitAddressBookPortRepeatedPlan(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		configured []interface{}
+		remote     []interface{}
+		want       []string
+		wantDiff   bool
+	}{
+		{"normalized and reordered", []interface{}{"443", "8100/8110"}, []interface{}{"8100/8110", "443/443"}, []string{"443", "8100/8110"}, false},
+		{"equivalent configured duplicates", []interface{}{"443", "443/443"}, []interface{}{"443/443"}, []string{"443"}, false},
+		{"equivalent configured duplicates reversed", []interface{}{"443/443", "443"}, []interface{}{"443/443"}, []string{"443/443"}, false},
+		{"remote extra equivalent occurrence", []interface{}{"443", "443/443"}, []interface{}{"443/443", "443/443"}, []string{"443/443", "443/443"}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := cloudfirewall.ResourceCloudFirewallAddressBook()
+			config := map[string]interface{}{"group_name": "test", "group_type": "port", "description": "test", "address_list": tc.configured}
+			d := schema.TestResourceDataRaw(t, r.Schema, config)
+			d.SetId("address-book")
+			client := addressBookTestClientForGroup(t, "port", tc.remote)
+			state := d.State()
+			for i := 0; i < 3; i++ {
+				refreshed, diags := r.RefreshWithoutUpgrade(context.Background(), state, client)
+				if diags.HasError() {
+					t.Fatalf("refresh %d: %v", i, diags)
+				}
+				diff, err := r.Diff(context.Background(), refreshed, sdktf.NewResourceConfigRaw(config), nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if changed := diff != nil && !diff.Empty(); changed != tc.wantDiff {
+					t.Fatalf("plan %d changed=%v want=%v diff=%#v", i, changed, tc.wantDiff, diff)
+				}
+				if got := refreshed.Attributes["address_list.#"]; got != fmt.Sprint(len(tc.want)) {
+					t.Fatalf("plan %d address_list.#=%q want %d", i, got, len(tc.want))
+				}
+				if got := refreshed.Attributes["address_list_count"]; got != fmt.Sprint(len(tc.want)) {
+					t.Fatalf("plan %d address_list_count=%q want %d", i, got, len(tc.want))
+				}
+				for idx, want := range tc.want {
+					if got := refreshed.Attributes[fmt.Sprintf("address_list.%d", idx)]; got != want {
+						t.Fatalf("plan %d address_list.%d=%q want %q", i, idx, got, want)
+					}
+				}
+				state = refreshed
+			}
+		})
+	}
+}
+
+func TestUnitAddressBookPortApplyConvergence(t *testing.T) {
+	r := cloudfirewall.ResourceCloudFirewallAddressBook()
+	oldConfig := map[string]interface{}{"group_name": "test", "group_type": "port", "description": "test", "address_list": []interface{}{"443", "8100/8110"}}
+	newConfig := map[string]interface{}{"group_name": "test", "group_type": "port", "description": "test", "address_list": []interface{}{"443", "8100/8111", "80"}}
+	d := schema.TestResourceDataRaw(t, r.Schema, oldConfig)
+	d.SetId("address-book")
+	client := addressBookTestClientForGroup(t, "port", []interface{}{"80/80", "8100/8111", "443/443"})
+	diff, err := r.Diff(context.Background(), d.State(), sdktf.NewResourceConfigRaw(newConfig), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff == nil || diff.Empty() {
+		t.Fatal("real port change must have a plan")
+	}
+	applied, diags := r.Apply(context.Background(), d.State(), diff, client)
+	if diags.HasError() {
+		t.Fatalf("%v", diags)
+	}
+	if applied.Attributes["address_list.#"] != "3" ||
+		applied.Attributes["address_list.0"] != "443" ||
+		applied.Attributes["address_list.1"] != "8100/8111" ||
+		applied.Attributes["address_list.2"] != "80" {
+		t.Fatalf("applied state must keep configured ports: %#v", applied.Attributes)
+	}
+	refreshed, diags := r.RefreshWithoutUpgrade(context.Background(), applied, client)
+	if diags.HasError() {
+		t.Fatalf("%v", diags)
+	}
+	diff, err = r.Diff(context.Background(), refreshed, sdktf.NewResourceConfigRaw(newConfig), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff != nil && !diff.Empty() {
+		t.Fatalf("plan did not converge after apply: %#v", diff)
+	}
+}
+
+func TestUnitAddressBookPortEquivalenceNotAppliedToOtherGroups(t *testing.T) {
+	for _, groupType := range []string{"ip", "ipv6", "domain"} {
+		t.Run(groupType, func(t *testing.T) {
+			r := cloudfirewall.ResourceCloudFirewallAddressBook()
+			config := map[string]interface{}{"group_name": "test", "group_type": groupType, "description": "test", "address_list": []interface{}{"443"}}
+			d := schema.TestResourceDataRaw(t, r.Schema, config)
+			d.SetId("address-book")
+			client := addressBookTestClientForGroup(t, groupType, []interface{}{"443/443"})
+			refreshed, diags := r.RefreshWithoutUpgrade(context.Background(), d.State(), client)
+			if diags.HasError() {
+				t.Fatalf("%v", diags)
+			}
+			diff, err := r.Diff(context.Background(), refreshed, sdktf.NewResourceConfigRaw(config), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff == nil || diff.Empty() {
+				t.Fatalf("group_type %q must keep literal address comparison: %#v", groupType, diff)
+			}
+		})
 	}
 }
 

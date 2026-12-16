@@ -1,6 +1,7 @@
 package tags
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -213,4 +214,63 @@ func TestUnitCommonConvertLowercaseTags(t *testing.T) {
 			assert.ElementsMatch(t, tt.expected, result)
 		})
 	}
+}
+
+// TestUnitTagResourcesRequestsEmptyValue covers the empty tag value that
+// motivated the map-based TagResources serialization: Tag.N.Value must be
+// present and equal to "" instead of being dropped from the request.
+func TestUnitTagResourcesRequestsEmptyValue(t *testing.T) {
+	requests := tagResourcesRequests("cn-hangzhou", TagResourceInstance, []string{"i-123"}, []Tag{
+		{Key: "EmptyValue", Value: ""},
+	})
+
+	assert.Len(t, requests, 1)
+	request := requests[0]
+	assert.Equal(t, "cn-hangzhou", request["RegionId"])
+	assert.Equal(t, "instance", request["ResourceType"])
+	assert.Equal(t, "i-123", request["ResourceId.1"])
+	assert.Equal(t, "EmptyValue", request["Tag.1.Key"])
+	value, ok := request["Tag.1.Value"]
+	assert.True(t, ok, "Tag.1.Value must be present for an empty tag value")
+	assert.Equal(t, "", value)
+}
+
+// TestUnitTagResourcesRequestsBatching covers the 20-tag batch limit of
+// TagResources: 20 tags fit in one request, 21 tags are split so the second
+// request carries the 21st tag as Tag.1.
+func TestUnitTagResourcesRequestsBatching(t *testing.T) {
+	tagAt := func(n int) Tag {
+		return Tag{Key: fmt.Sprintf("key%02d", n), Value: fmt.Sprintf("value%02d", n)}
+	}
+
+	twenty := make([]Tag, 0, 20)
+	for n := 1; n <= 20; n++ {
+		twenty = append(twenty, tagAt(n))
+	}
+	requests := tagResourcesRequests("cn-hangzhou", TagResourceInstance, []string{"i-123"}, twenty)
+	assert.Len(t, requests, 1)
+	assert.Equal(t, "key20", requests[0]["Tag.20.Key"])
+	assert.Equal(t, "value20", requests[0]["Tag.20.Value"])
+
+	twentyOne := append(append(make([]Tag, 0, 21), twenty...), tagAt(21))
+	requests = tagResourcesRequests("cn-hangzhou", TagResourceInstance, []string{"i-123"}, twentyOne)
+	assert.Len(t, requests, 2)
+	assert.Equal(t, "key20", requests[0]["Tag.20.Key"])
+	assert.Equal(t, "key21", requests[1]["Tag.1.Key"])
+	assert.Equal(t, "value21", requests[1]["Tag.1.Value"])
+}
+
+// TestUnitTagResourcesRequestsMultipleResourceIds covers requests tagging
+// several resources at once: every id must be expanded to ResourceId.N.
+func TestUnitTagResourcesRequestsMultipleResourceIds(t *testing.T) {
+	requests := tagResourcesRequests("cn-hangzhou", TagResourceInstance, []string{"i-123", "i-456"}, []Tag{
+		{Key: "Created", Value: "TF"},
+	})
+
+	assert.Len(t, requests, 1)
+	request := requests[0]
+	assert.Equal(t, "i-123", request["ResourceId.1"])
+	assert.Equal(t, "i-456", request["ResourceId.2"])
+	assert.Equal(t, "Created", request["Tag.1.Key"])
+	assert.Equal(t, "TF", request["Tag.1.Value"])
 }

@@ -27,6 +27,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+// collection-order: bypass resource_types_scope -- pre-existing attribute outside this change
+// collection-order: bypass exclude_tags_scope -- pre-existing attribute outside this change
+
 func init() {
 	resource.AddTestSweepers("alicloud_config_aggregate_config_rule", &resource.Sweeper{
 		Name: "alicloud_config_aggregate_config_rule",
@@ -357,6 +360,21 @@ func TestAccAliCloudConfigAggregateConfigRule_basic(t *testing.T) {
 						"config_rule_trigger_types":   "ConfigurationItemChangeNotification,ScheduledNotification",
 						"maximum_execution_frequency": "Twelve_Hours",
 						"resource_types_scope.#":      "1",
+					}),
+				),
+			},
+			{
+				// UpdateAggregateConfigRule requires MaximumExecutionFrequency
+				// when ConfigRuleTriggerTypes contains ScheduledNotification,
+				// so a description-only change must still send the current value.
+				Config: testAccConfig(map[string]interface{}{
+					"description": name + " update",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description":                 name + " update",
+						"config_rule_trigger_types":   "ConfigurationItemChangeNotification,ScheduledNotification",
+						"maximum_execution_frequency": "Twelve_Hours",
 					}),
 				),
 			},

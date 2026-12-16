@@ -13,7 +13,7 @@ Provides a PolarDB Network Channel resource, which is the network channel of one
 
 For information about PolarDB Network Channel and how to use it, see [CreateNetworkChannel](https://www.alibabacloud.com/help/en/polardb/latest/api-polardb-2017-08-01-createnetworkchannel).
 
--> **NOTE:** Available since v2.6.0.
+-> **NOTE:** Available since v2.7.0.
 
 -> **NOTE:** PolarDB exposes no update operation for a network channel. Every argument below forces a new resource, so changing any of them destroys the existing channel and creates another one.
 

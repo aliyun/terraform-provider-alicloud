@@ -38,6 +38,18 @@ func resourceAliCloudSlsProject() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
+			"data_redundancy_type": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+				// NOTE: changing this value replaces the project under the same
+				// (globally unique) name. DeleteProject is observed to complete
+				// synchronously (this Delete performs no polling), which same-name
+				// replacement in practice relies on; revisit if the service ever
+				// becomes asynchronous.
+				ValidateFunc: validators.StringInSlice([]string{"LRS", "ZRS"}, false),
+			},
 			"description": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -128,6 +140,9 @@ func resourceAliCloudSlsProjectCreate(d *schema.ResourceData, meta interface{}) 
 	if v, ok := d.GetOk("resource_group_id"); ok {
 		request["resourceGroupId"] = v
 	}
+	if v, ok := d.GetOk("data_redundancy_type"); ok {
+		request["dataRedundancyType"] = v
+	}
 	body = request
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -171,6 +186,9 @@ func resourceAliCloudSlsProjectRead(d *schema.ResourceData, meta interface{}) er
 	d.Set("resource_group_id", objectRaw["resourceGroupId"])
 	d.Set("status", objectRaw["status"])
 	d.Set("project_name", objectRaw["projectName"])
+	if v, ok := objectRaw["dataRedundancyType"]; ok && v != nil && v != "" {
+		d.Set("data_redundancy_type", v)
+	}
 
 	objectRaw, err = slsServiceV2.DescribeListTagResources(d.Id())
 	if err != nil {

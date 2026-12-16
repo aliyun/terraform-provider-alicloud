@@ -79,6 +79,78 @@ func TestUnitApiNonRoundTripOnlyRegisteredAttrExempted(t *testing.T) {
 	}
 }
 
+// TestUnitApiNonRoundTripEciPrivilegedExempted — POSITIVE fixture: the
+// registered (resource, attr) pair
+// (eci_container_group.containers.security_context.privileged), whose value
+// the DescribeContainerGroups response schema never returns (official OpenAPI
+// contract: SecurityContext has only Capability.Adds/ReadOnlyRootFilesystem/
+// RunAsUser), is exempted when it is in the resource's ImportStateVerifyIgnore.
+func TestUnitApiNonRoundTripEciPrivilegedExempted(t *testing.T) {
+	ignoreSet := setOf("containers.security_context.privileged")
+	got := apiNonRoundTripAttributes("eci_container_group", ignoreSet)
+	if got.Cardinality() != 1 || !got.Contains("containers.security_context.privileged") {
+		t.Fatalf("expected containers.security_context.privileged exempted, got %v", got.ToSlice())
+	}
+}
+
+// TestUnitApiNonRoundTripEciPrivilegedNotInIgnoreSet — NEGATIVE fixture: the
+// registered privileged attr is exempted only if it is actually in
+// ImportStateVerifyIgnore; otherwise the exemption returns nothing.
+func TestUnitApiNonRoundTripEciPrivilegedNotInIgnoreSet(t *testing.T) {
+	ignoreSet := setOf("containers.security_context.run_as_user") // privileged not ignored here
+	got := apiNonRoundTripAttributes("eci_container_group", ignoreSet)
+	if got.Cardinality() != 0 {
+		t.Fatalf("expected empty (privileged not in ignoreSet), got %v", got.ToSlice())
+	}
+}
+
+// TestUnitApiNonRoundTripEciComputeCategoryExempted — POSITIVE fixture: the
+// registered (resource, attr) pair (eci_container_group.compute_category) is
+// exempted when it is in the resource's ImportStateVerifyIgnore.
+// CreateContainerGroup accepts an ordered ComputeCategory repeatList
+// (type array, style repeatList, maxItems 100) while DescribeContainerGroups
+// reports ContainerGroups[].ComputeCategory as a single string (the one
+// category actually provisioned, sometimes omitted), so an import from empty
+// state converges to one category and cannot recover the configured order —
+// the observed import divergence the registration records.
+func TestUnitApiNonRoundTripEciComputeCategoryExempted(t *testing.T) {
+	ignoreSet := setOf("compute_category")
+	got := apiNonRoundTripAttributes("eci_container_group", ignoreSet)
+	if got.Cardinality() != 1 || !got.Contains("compute_category") {
+		t.Fatalf("expected compute_category exempted, got %v", got.ToSlice())
+	}
+}
+
+// TestUnitApiNonRoundTripEciComputeCategoryNotInIgnoreSet — NEGATIVE fixture:
+// the registered compute_category attr is exempted only if it is actually in
+// ImportStateVerifyIgnore; an unregistered attr in the ignore set (or a
+// registered attr missing from it) returns nothing, proving the exemption is
+// per-attr and registration-gated, not a per-resource blanket.
+func TestUnitApiNonRoundTripEciComputeCategoryNotInIgnoreSet(t *testing.T) {
+	ignoreSet := setOf("instance_type") // compute_category not ignored here
+	got := apiNonRoundTripAttributes("eci_container_group", ignoreSet)
+	if got.Cardinality() != 0 {
+		t.Fatalf("expected empty (compute_category not in ignoreSet), got %v", got.ToSlice())
+	}
+}
+
+// TestUnitApiNonRoundTripEciContentRemovedFromRegistry — REGRESSION fixture:
+// volumes.config_file_volume_config_file_to_paths.content must NOT be exempted
+// anymore. DescribeContainerGroups echoes the configured Content verbatim
+// (official OpenAPI contract: ConfigFileVolumeConfigFileToPaths items expose a
+// Content string), so the main feature MR (32058153) backfills the
+// server-returned Content in Read and drops the matching
+// ImportStateVerifyIgnore; the content registration here was removed by the
+// independent review (MR 32058517, comment 267569245). If this attribute ever
+// reappears in the ignore set, the gate must fail closed.
+func TestUnitApiNonRoundTripEciContentRemovedFromRegistry(t *testing.T) {
+	ignoreSet := setOf("volumes.config_file_volume_config_file_to_paths.content")
+	got := apiNonRoundTripAttributes("eci_container_group", ignoreSet)
+	if got.Cardinality() != 0 {
+		t.Fatalf("expected empty (content no longer registered; Read now round-trips the server Content), got %v", got.ToSlice())
+	}
+}
+
 // TestUnitApiNonRoundTripForceNewButIgnoreEndToEnd — END-TO-END regression
 // through the REAL production gate checkAttributeSet, not a re-derived
 // Intersect/Difference formula inside the test. A temporary impl fixture

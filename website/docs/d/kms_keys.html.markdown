@@ -25,7 +25,7 @@ data "alicloud_kms_keys" "kms_keys_ds" {
 }
 
 output "first_key_id" {
-  value = "${data.alicloud_kms_keys.kms_keys_ds.keys.0.id}"
+  value = try(data.alicloud_kms_keys.kms_keys_ds.keys[0].id, null)
 }
 ```
 
@@ -36,8 +36,10 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List) A list of KMS key IDs.
 * `description_regex` - (Optional, String) A regex string to filter the results by the KMS key description.
 * `status` - (Optional, String) Filter the results by status of the KMS keys. Valid values: `Enabled`, `Disabled`, `PendingDeletion`.
+* `dkms_instance_id` - (Optional, String, Available since v2.7.0) Filter the results by the ID of the KMS instance (dedicated KMS). It is sent as the `DKMSInstanceId` filter key of the API [ListKeys](https://www.alibabacloud.com/help/en/key-management-service/latest/listkeys).
 * `filters` - (Optional, String) The CMK filter. The filter consists of one or more key-value pairs.
   You can specify a maximum of 10 key-value pairs. More details see API [ListKeys](https://www.alibabacloud.com/help/en/key-management-service/latest/listkeys).
+  A `filters` entry whose `Key` is `DKMSInstanceId` is replaced by the `dkms_instance_id` argument, so the merged filter never carries two entries for one key; the merged filter is still limited to 10 entries and an error is returned otherwise.
 * `enable_details` - (Optional, Bool) Default to `true`. Set it to `true` can output more details about resource attributes.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

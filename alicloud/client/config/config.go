@@ -2,8 +2,10 @@ package config
 
 import (
 	"context"
+	stderrors "errors"
 	"fmt"
 	"log"
+	"net/url"
 	"regexp"
 	"strings"
 	"sync"
@@ -50,52 +52,57 @@ type Config struct {
 	RamRoleExternalId        string
 	RamRoleSessionExpiration int
 	AssumeRoleWithOidc       *AssumeRoleWithOidc
-	Endpoints                *sync.Map
-	SignVersion              *sync.Map
-	RKvstoreEndpoint         string
-	EcsEndpoint              string
-	RdsEndpoint              string
-	SlbEndpoint              string
-	VpcEndpoint              string
-	CenEndpoint              string
-	EssEndpoint              string
-	OssEndpoint              string
-	OnsEndpoint              string
-	AlikafkaEndpoint         string
-	DnsEndpoint              string
-	RamEndpoint              string
-	CsEndpoint               string
-	CrEndpoint               string
-	CdnEndpoint              string
-	KmsEndpoint              string
-	OtsEndpoint              string
-	OtsOpenapiEndpoint       string
-	CmsEndpoint              string
-	PvtzEndpoint             string
-	StsEndpoint              string
-	LogEndpoint              string
-	DrdsEndpoint             string
-	DdsEndpoint              string
-	GpdbEnpoint              string
-	KVStoreEndpoint          string
-	PolarDBEndpoint          string
-	FcEndpoint               string
-	ApigatewayEndpoint       string
-	DatahubEndpoint          string
-	MnsEndpoint              string
-	LocationEndpoint         string
-	ElasticsearchEndpoint    string
-	NasEndpoint              string
-	BssOpenApiEndpoint       string
-	DdoscooEndpoint          string
-	DdosbgpEndpoint          string
-	SagEndpoint              string
-	EmrEndpoint              string
-	CasEndpoint              string
-	MarketEndpoint           string
-	HBaseEndpoint            string
-	AdbEndpoint              string
-	MaxComputeEndpoint       string
+	// AssumeRoleChain carries the assume_role hops after the first one, in
+	// declaration order. The first hop keeps using the RamRole* fields above
+	// for backward compatibility; each chained hop is resolved against the
+	// credentials produced by the previous hop.
+	AssumeRoleChain       []AssumeRole
+	Endpoints             *sync.Map
+	SignVersion           *sync.Map
+	RKvstoreEndpoint      string
+	EcsEndpoint           string
+	RdsEndpoint           string
+	SlbEndpoint           string
+	VpcEndpoint           string
+	CenEndpoint           string
+	EssEndpoint           string
+	OssEndpoint           string
+	OnsEndpoint           string
+	AlikafkaEndpoint      string
+	DnsEndpoint           string
+	RamEndpoint           string
+	CsEndpoint            string
+	CrEndpoint            string
+	CdnEndpoint           string
+	KmsEndpoint           string
+	OtsEndpoint           string
+	OtsOpenapiEndpoint    string
+	CmsEndpoint           string
+	PvtzEndpoint          string
+	StsEndpoint           string
+	LogEndpoint           string
+	DrdsEndpoint          string
+	DdsEndpoint           string
+	GpdbEnpoint           string
+	KVStoreEndpoint       string
+	PolarDBEndpoint       string
+	FcEndpoint            string
+	ApigatewayEndpoint    string
+	DatahubEndpoint       string
+	MnsEndpoint           string
+	LocationEndpoint      string
+	ElasticsearchEndpoint string
+	NasEndpoint           string
+	BssOpenApiEndpoint    string
+	DdoscooEndpoint       string
+	DdosbgpEndpoint       string
+	SagEndpoint           string
+	EmrEndpoint           string
+	CasEndpoint           string
+	MarketEndpoint        string
+	HBaseEndpoint         string
+	AdbEndpoint           string
+	MaxComputeEndpoint    string
 
 	edasEndpoint                string
 	SkipRegionValidation        bool
@@ -210,6 +217,18 @@ type AssumeRoleWithOidc struct {
 	OIDCToken       string
 }
 
+// AssumeRole is one ordered role-assumption hop declared by an assume_role
+// provider block. Hops after the first are resolved sequentially: each hop
+// assumes its role with the session credentials of the previous hop, so the
+// provider ends up with the credentials of the last hop.
+type AssumeRole struct {
+	RoleArn           string
+	SessionName       string
+	Policy            string
+	ExternalId        string
+	SessionExpiration int
+}
+
 func (c *Config) Prepare(validRegions []Region) (teaSdkConfig rpc.Config, teaRoaSdkConfig roa.Config, teaRpcOpenapiConfig openapi.Config, teaRoaOpenapiConfig openapi.Config, err error) {
 	if !c.SkipRegionValidation {
 		err = c.loadAndValidate(validRegions)
@@ -267,10 +286,46 @@ func (c *Config) validateRegion(validRegions []Region) error {
 		"You can skip checking this region by setting provider parameter 'skip_region_validation'.", c.RegionId)
 }
 
+// CredentialWithFallback returns the current credential model. Chain refresh
+// errors are returned to the caller so it can fail instead of reusing a stale
+// session; other credential errors keep the historical behavior (log and
+// return nil so the caller falls back to the static config fields).
+func (c *Config) CredentialWithFallback() (*credential.CredentialModel, error) {
+	credentialModel, err := c.Credential.GetCredential()
+	if err != nil {
+		if len(c.AssumeRoleChain) > 0 {
+			return nil, err
+		}
+		log.Printf("[WARN] get credential failed. Error: %#v", err)
+		return nil, nil
+	}
+	return credentialModel, nil
+}
+
+// failedCredentialsProvider carries a chain refresh error into the SDK
+// credential plumbing: auth.ToCredentialsProvider accepts it, and every
+// request fails with the original error (which names the failing hop's
+// role_arn) instead of reusing an expired session.
+type failedCredentialsProvider struct {
+	err error
+}
+
+func (p failedCredentialsProvider) GetCredentials() (*credentials.Credentials, error) {
+	return nil, p.err
+}
+
+func (p failedCredentialsProvider) GetProviderName() string {
+	return "assume_role_chain_failed"
+}
+
 func (c *Config) AuthCredential(stsSupported bool) auth.Credential {
-	credential, err := c.Credential.GetCredential()
-	if err == nil && credential != nil {
-		c.AccessKey, c.SecretKey, c.SecurityToken = *credential.AccessKeyId, *credential.AccessKeySecret, *credential.SecurityToken
+	credentialModel, err := c.Credential.GetCredential()
+	if err != nil {
+		if len(c.AssumeRoleChain) > 0 {
+			return failedCredentialsProvider{err: err}
+		}
+	} else if credentialModel != nil {
+		c.AccessKey, c.SecretKey, c.SecurityToken = *credentialModel.AccessKeyId, *credentialModel.AccessKeySecret, *credentialModel.SecurityToken
 	}
 	if c.AccessKey != "" && c.SecretKey != "" {
 		if stsSupported && c.SecurityToken != "" {
@@ -298,7 +353,18 @@ func (c *Config) AuthCredential(stsSupported bool) auth.Credential {
 
 func (c *Config) setAuthByAssumeRole() (err error) {
 	if c.AccessKey == "" || c.RamRoleArn == "" {
+		if len(c.AssumeRoleChain) > 0 {
+			return fmt.Errorf("chained assume_role blocks require the first assume_role block to resolve a non-empty role_arn and a long-lived access_key, but got an empty access_key or role_arn: the %d chained hop(s) would be silently ignored and Terraform would run with the base credentials", len(c.AssumeRoleChain))
+		}
 		return
+	}
+	for i, hop := range c.AssumeRoleChain {
+		if hop.RoleArn == "" {
+			return fmt.Errorf("chained assume_role block %d has an empty role_arn", i+2)
+		}
+		if hop.SessionExpiration < 0 {
+			return fmt.Errorf("chained assume_role block %d has a negative session_expiration %d", i+2, hop.SessionExpiration)
+		}
 	}
 
 	config := new(credential.Config).
@@ -322,17 +388,298 @@ func (c *Config) setAuthByAssumeRole() (err error) {
 	if c.ClientReadTimeout != 0 {
 		config.SetTimeout(c.ClientReadTimeout)
 	}
+	// With chained hops, the chain credential resolves the primary hop and
+	// every chained hop, both now and on later refreshes: the last hop's
+	// ram_role_arn provider would otherwise retry with a one-shot snapshot of
+	// the previous hop's session once that session expires, which cannot
+	// recover. Refreshes therefore re-run the whole chain from the primary
+	// hop's long-lived base credentials held in baseConfig.
+	if len(c.AssumeRoleChain) > 0 {
+		// Resolve the effective timeouts once and share them between the
+		// primary hop and every chained hop, so the whole chain has a single
+		// fail-fast default and there are no parallel per-hop fallbacks.
+		connectTimeoutMs := c.ClientConnectTimeout
+		if connectTimeoutMs == 0 {
+			connectTimeoutMs = assumeRoleChainDefaultConnectTimeoutMs
+		}
+		readTimeoutMs := c.ClientReadTimeout
+		if readTimeoutMs == 0 {
+			readTimeoutMs = assumeRoleChainDefaultReadTimeoutMs
+		}
+		config.SetConnectTimeout(connectTimeoutMs)
+		config.SetTimeout(readTimeoutMs)
+		// A chain can only be re-resolved from long-lived base credentials.
+		// If the base credentials are a short-lived session (from
+		// ecs_role_name, assume_role_with_oidc, a shared-credentials-file
+		// session or an explicit security_token), the first hop of a later
+		// refresh would fail once that session expires and the chain cannot
+		// recover, so reject the configuration up front instead.
+		if c.SecurityToken != "" {
+			return fmt.Errorf("chained assume_role blocks require long-lived base credentials: got a security token (from ecs_role_name, assume_role_with_oidc, a shared credentials file/session or a configured security_token), which cannot re-resolve the chain after it expires. Provide a static access_key/secret_key for chained assume_role blocks")
+		}
+		chain := &assumeRoleChainCredential{
+			baseConfig:            config,
+			primaryRoleArn:        c.RamRoleArn,
+			baseSessionExpiration: c.RamRoleSessionExpiration,
+			hops:                  c.AssumeRoleChain,
+			stsEndpoint:           c.StsEndpoint,
+			connectTimeout:        connectTimeoutMs,
+			readTimeout:           readTimeoutMs,
+		}
+		finalCredential, err := chain.GetCredential()
+		if err != nil {
+			return err
+		}
+		c.Credential = chain
+		c.AccessKey, c.SecretKey, c.SecurityToken = *finalCredential.AccessKeyId, *finalCredential.AccessKeySecret, *finalCredential.SecurityToken
+		return nil
+	}
+
 	provider, err := credential.NewCredential(config)
 	if err != nil {
 		return
 	}
 	c.Credential = provider
-	credential, err := provider.GetCredential()
-	if err != nil || credential == nil {
+	primaryCredential, err := provider.GetCredential()
+	if err != nil || primaryCredential == nil {
 		return errs.WrapErrorf(err, "refresh Ram Role Arn credential failed")
 	}
-	c.AccessKey, c.SecretKey, c.SecurityToken = *credential.AccessKeyId, *credential.AccessKeySecret, *credential.SecurityToken
+	c.AccessKey, c.SecretKey, c.SecurityToken = *primaryCredential.AccessKeyId, *primaryCredential.AccessKeySecret, *primaryCredential.SecurityToken
 	return nil
+}
+
+// assumeRoleChainRefreshMargin is the lead time before the shortest session
+// in the chain expires at which the chain is re-resolved.
+const assumeRoleChainRefreshMargin = 2 * time.Minute
+
+// Chain hop HTTP timeouts used when the provider is not configured with
+// ClientConnectTimeout/ClientReadTimeout: a hop resolving against a remote
+// STS endpoint should fail fast instead of hanging for the SDK default.
+// Values are milliseconds, matching credentials-go's
+// Config.SetConnectTimeout/SetTimeout, which take ms just like
+// ClientConnectTimeout/ClientReadTimeout everywhere else in this package.
+const (
+	assumeRoleChainDefaultConnectTimeoutMs = 10000
+	assumeRoleChainDefaultReadTimeoutMs    = 10000
+)
+
+// assumeRoleChainCredential is the credential exposed for a chained
+// assume_role declaration. Each hop is resolved with the session credentials
+// produced by the previous hop, and because those sessions are one-shot, the
+// whole chain is re-resolved from the primary hop's long-lived base
+// credentials whenever the final session is close to expiry, instead of
+// letting the last hop's ram_role_arn provider retry with a stale snapshot.
+type assumeRoleChainCredential struct {
+	mu sync.Mutex
+	// baseConfig is the primary hop (the first assume_role block), built from
+	// the provider's long-lived credentials.
+	baseConfig *credential.Config
+	// primaryRoleArn is the primary hop's role_arn, kept for error messages
+	// so a first-hop failure can be traced to the failing role.
+	primaryRoleArn string
+	// baseSessionExpiration is the primary hop's session expiration in
+	// seconds; <=0 means the credentials-go default of 3600.
+	baseSessionExpiration int
+	// hops are the chained hops declared after the primary one, in order.
+	hops []AssumeRole
+
+	stsEndpoint string
+	// connectTimeout/readTimeout are the effective per-hop HTTP timeouts in
+	// milliseconds, resolved once at construction time: the configured
+	// ClientConnectTimeout/ClientReadTimeout, or the chain defaults when left
+	// unset. Every hop, including the primary one in baseConfig, uses these.
+	connectTimeout int
+	readTimeout    int
+
+	final     *credential.CredentialModel
+	expiresAt time.Time
+}
+
+// sensitiveAssumeRoleQueryKeys are STS request query parameters whose values
+// are credential material. A network failure inside credentials-go surfaces as
+// a *url.Error whose URL still carries the signed AssumeRole query; the Go
+// standard library strips only the URL password, so without redaction the
+// AccessKeyId, Signature and any session token would leak into the final error.
+var sensitiveAssumeRoleQueryKeys = []string{"accesskeyid", "accesskeysecret", "secretkey", "securitytoken", "signature"}
+
+func redactSensitiveAssumeRoleURL(rawURL string) string {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		if idx := strings.Index(rawURL, "?"); idx >= 0 {
+			return rawURL[:idx] + "?<redacted>"
+		}
+		return rawURL
+	}
+	query := parsed.Query()
+	redacted := false
+	for key := range query {
+		for _, sensitive := range sensitiveAssumeRoleQueryKeys {
+			if strings.EqualFold(key, sensitive) {
+				query.Set(key, "<redacted>")
+				redacted = true
+				break
+			}
+		}
+	}
+	if redacted {
+		parsed.RawQuery = query.Encode()
+	}
+	return parsed.String()
+}
+
+// sanitizeAssumeRoleChainError strips credential material from a hop error
+// while keeping the error category and non-sensitive cause. Network errors get
+// their signed URL query redacted structurally; the returned error is a plain
+// new error so no unwrapping or verbose formatting can recover the original
+// values. secrets are the concrete credential values known at the call site
+// (base and previous-hop session material), replaced wherever they appear.
+func sanitizeAssumeRoleChainError(err error, secrets ...string) error {
+	if err == nil {
+		return nil
+	}
+	var urlErr *url.Error
+	if stderrors.As(err, &urlErr) {
+		err = &url.Error{Op: urlErr.Op, URL: redactSensitiveAssumeRoleURL(urlErr.URL), Err: urlErr.Err}
+	}
+	message := err.Error()
+	for _, secret := range secrets {
+		if len(secret) >= 4 {
+			message = strings.ReplaceAll(message, secret, "<redacted>")
+		}
+	}
+	return stderrors.New(message)
+}
+
+// baseCredentialSecrets returns the primary hop's credential values so error
+// sanitization can redact them even outside the signed-URL path.
+func (c *assumeRoleChainCredential) baseCredentialSecrets() []string {
+	secrets := []string{}
+	for _, value := range []*string{c.baseConfig.AccessKeyId, c.baseConfig.AccessKeySecret, c.baseConfig.SecurityToken} {
+		if value != nil && *value != "" {
+			secrets = append(secrets, *value)
+		}
+	}
+	return secrets
+}
+
+// GetCredential resolves the assume_role chain: the primary hop first, then
+// every chained hop in declaration order with the previous hop's session
+// credentials. The result is cached until shortly before the shortest
+// session in the chain expires.
+func (c *assumeRoleChainCredential) GetCredential() (*credential.CredentialModel, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.final != nil && time.Now().Before(c.expiresAt.Add(-assumeRoleChainRefreshMargin)) {
+		return c.final, nil
+	}
+
+	primaryProvider, err := credential.NewCredential(c.baseConfig)
+	if err != nil {
+		return nil, errs.WrapErrorf(sanitizeAssumeRoleChainError(err, c.baseCredentialSecrets()...), "building assume_role chain credential for the primary role %q failed", c.primaryRoleArn)
+	}
+	current, err := primaryProvider.GetCredential()
+	if err != nil || current == nil {
+		return nil, errs.WrapErrorf(sanitizeAssumeRoleChainError(err, c.baseCredentialSecrets()...), "refresh assume_role chain credential for the primary role %q failed", c.primaryRoleArn)
+	}
+	accessKey, secretKey, securityToken := *current.AccessKeyId, *current.AccessKeySecret, *current.SecurityToken
+	expiresIn := c.baseSessionExpiration
+	if expiresIn <= 0 {
+		expiresIn = 3600
+	}
+
+	for i, hop := range c.hops {
+		hopConfig := new(credential.Config).
+			SetType("ram_role_arn").
+			SetAccessKeyId(accessKey).
+			SetAccessKeySecret(secretKey).
+			SetRoleArn(hop.RoleArn).
+			SetRoleSessionName(hop.SessionName).
+			SetPolicy(hop.Policy).
+			SetExternalId(hop.ExternalId).
+			SetRoleSessionExpiration(hop.SessionExpiration)
+		if securityToken != "" {
+			hopConfig.SetSecurityToken(securityToken)
+		}
+		if c.stsEndpoint != "" {
+			hopConfig.SetSTSEndpoint(c.stsEndpoint)
+		}
+		// c.connectTimeout/c.readTimeout already carry the resolved effective
+		// values (configured or chain default), shared with the primary hop.
+		hopConfig.SetConnectTimeout(c.connectTimeout)
+		hopConfig.SetTimeout(c.readTimeout)
+		hopProvider, err := credential.NewCredential(hopConfig)
+		if err != nil {
+			return nil, errs.WrapErrorf(sanitizeAssumeRoleChainError(err, append(c.baseCredentialSecrets(), accessKey, secretKey, securityToken)...), "building assume_role chain credential for role %q failed", hop.RoleArn)
+		}
+		hopCredential, err := hopProvider.GetCredential()
+		if err != nil || hopCredential == nil {
+			return nil, errs.WrapErrorf(sanitizeAssumeRoleChainError(err, append(c.baseCredentialSecrets(), accessKey, secretKey, securityToken)...), "refresh assume_role chain credential for role %q failed", hop.RoleArn)
+		}
+		accessKey, secretKey, securityToken = *hopCredential.AccessKeyId, *hopCredential.AccessKeySecret, *hopCredential.SecurityToken
+		if hop.SessionExpiration > 0 && hop.SessionExpiration < expiresIn {
+			expiresIn = hop.SessionExpiration
+		}
+		log.Printf("[INFO] assume_role chain hop %d/%d resolved: (role_arn: %q, session_name: %q, session_expiration: %d)", i+1, len(c.hops), hop.RoleArn, hop.SessionName, hop.SessionExpiration)
+	}
+
+	credentialType := "ram_role_arn"
+	c.final = &credential.CredentialModel{
+		AccessKeyId:     &accessKey,
+		AccessKeySecret: &secretKey,
+		SecurityToken:   &securityToken,
+		Type:            &credentialType,
+	}
+	// The sessions' real Expiration is not exposed by the credentials-go
+	// CredentialModel, so the shortest requested DurationSeconds is used as
+	// the cached validity. Clamp it to at least the refresh margin so a very
+	// short expiration does not make the cache degenerate to always-stale.
+	// In practice credentials-go rejects a DurationSeconds below 900 when the
+	// hop credential is built, so requested validity is at least 900s; the
+	// clamp is a defensive lower bound that keeps the cache usable if that
+	// build-time rejection ever stops covering every short value.
+	if expiresIn < int(2*assumeRoleChainRefreshMargin.Seconds()) {
+		expiresIn = int(2 * assumeRoleChainRefreshMargin.Seconds())
+	}
+	c.expiresAt = time.Now().Add(time.Duration(expiresIn) * time.Second)
+	return c.final, nil
+}
+
+// GetAccessKeyId implements the deprecated credentials-go accessor.
+func (c *assumeRoleChainCredential) GetAccessKeyId() (*string, error) {
+	cred, err := c.GetCredential()
+	if err != nil {
+		return nil, err
+	}
+	return cred.AccessKeyId, nil
+}
+
+// GetAccessKeySecret implements the deprecated credentials-go accessor.
+func (c *assumeRoleChainCredential) GetAccessKeySecret() (*string, error) {
+	cred, err := c.GetCredential()
+	if err != nil {
+		return nil, err
+	}
+	return cred.AccessKeySecret, nil
+}
+
+// GetSecurityToken implements the deprecated credentials-go accessor.
+func (c *assumeRoleChainCredential) GetSecurityToken() (*string, error) {
+	cred, err := c.GetCredential()
+	if err != nil {
+		return nil, err
+	}
+	return cred.SecurityToken, nil
+}
+
+// GetBearerToken is unused for assume_role chains.
+func (c *assumeRoleChainCredential) GetBearerToken() *string {
+	return nil
+}
+
+// GetType reports the credentials-go type of the resolved chain.
+func (c *assumeRoleChainCredential) GetType() *string {
+	credentialType := "ram_role_arn"
+	return &credentialType
 }
 
 // setAuthCredentialByEcsRoleName aims to access meta to get sts credential
@@ -648,19 +995,49 @@ func (c *Config) UserAgent() string {
 }
 
 func (c *Config) NeedRefreshCredential() bool {
-	credential, err := c.Credential.GetCredential()
-	if err != nil || credential == nil {
+	credentialModel, err := c.Credential.GetCredential()
+	if err != nil || credentialModel == nil {
+		if len(c.AssumeRoleChain) > 0 && err != nil {
+			// Force a rebuild so AuthCredential surfaces the chain refresh
+			// error instead of reusing a client with an expired session.
+			return true
+		}
 		return false
 	}
 
-	return !(*credential.Type == "sts" || *credential.Type == "access_key")
+	return !(*credentialModel.Type == "sts" || *credentialModel.Type == "access_key")
 }
-func (c *Config) GetRefreshCredential() (string, string, string) {
-	credential, err := c.Credential.GetCredential()
-	if err != nil || credential == nil {
+
+// GetRefreshCredentialWithError returns the current credentials and surfaces
+// assume_role chain refresh errors. Non-chain credential errors keep the
+// historical behavior (log and fall back to the last values).
+func (c *Config) GetRefreshCredentialWithError() (string, string, string, error) {
+	credentialModel, err := c.Credential.GetCredential()
+	if err != nil {
+		if len(c.AssumeRoleChain) > 0 {
+			return "", "", "", err
+		}
 		log.Printf("[WARN] get credential failed. Error: %#v", err)
-		return c.AccessKey, c.SecretKey, c.SecurityToken
+		return c.AccessKey, c.SecretKey, c.SecurityToken, nil
+	}
+	if credentialModel == nil {
+		if len(c.AssumeRoleChain) > 0 {
+			return "", "", "", fmt.Errorf("assume_role chain credential returned no credentials")
+		}
+		log.Printf("[WARN] get credential returned no credentials")
+		return c.AccessKey, c.SecretKey, c.SecurityToken, nil
 	}
 
-	return *credential.AccessKeyId, *credential.AccessKeySecret, *credential.SecurityToken
+	return *credentialModel.AccessKeyId, *credentialModel.AccessKeySecret, *credentialModel.SecurityToken, nil
+}
+
+func (c *Config) GetRefreshCredential() (string, string, string) {
+	accessKey, secretKey, securityToken, err := c.GetRefreshCredentialWithError()
+	if err != nil {
+		log.Printf("[WARN] get credential failed. Error: %#v", err)
+		// For a chain, never reuse the stale session: callers that can surface
+		// errors use GetRefreshCredentialWithError.
+		return "", "", ""
+	}
+	return accessKey, secretKey, securityToken
 }

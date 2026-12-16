@@ -10,6 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nlb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 func TestAccAliCloudNlbLoadBalancer_basic0(t *testing.T) {
@@ -344,6 +345,136 @@ func TestAccAliCloudNlbLoadBalancer_basic1(t *testing.T) {
 	})
 }
 
+// Covers the perpetual replacement caused by the API returning the canonical
+// "Ipv4" while lowercase "ipv4" is accepted in configuration.
+func TestAccAliCloudNlbLoadBalancer_addressIpVersion(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_nlb_load_balancer.default"
+	acctest.CheckoutSupportedRegions(t, true, connectivity.NLBSupportRegions)
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudNLBLoadBalancerMap1)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeNlbLoadBalancer")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%s.nlbloadbalancer.%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudNlbLoadBalancerAddressIpVersionDependence)
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"load_balancer_name": "${var.name}",
+					"address_type":       "Internet",
+					"address_ip_version": "ipv4",
+					"vpc_id":             "${alicloud_vpc.default.id}",
+					"zone_mappings": []map[string]interface{}{
+						{
+							"vswitch_id": "${local.vswitch_id_1}",
+							"zone_id":    "${local.zone_id_1}",
+						},
+						{
+							"vswitch_id": "${local.vswitch_id_2}",
+							"zone_id":    "${local.zone_id_2}",
+						},
+					},
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionCreate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"load_balancer_name": name,
+						"address_type":       "Internet",
+						"address_ip_version": "Ipv4",
+						"vpc_id":             acctest.CHECKSET,
+						"zone_mappings.#":    "2",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionNoop),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"address_ip_version": "Ipv4",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"load_balancer_name": "${var.name}.renamed.in.place",
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"load_balancer_name": name + ".renamed.in.place",
+						"address_ip_version": "Ipv4",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"address_ip_version": "DualStack",
+					"zone_mappings": []map[string]interface{}{
+						{
+							"vswitch_id":           "${local.vswitch_id_1}",
+							"zone_id":              "${local.zone_id_1}",
+							"ipv6_address":         "${cidrhost(alicloud_vswitch.default.0.ipv6_cidr_block, 128)}",
+							"ipv6_local_addresses": []string{"${cidrhost(alicloud_vswitch.default.0.ipv6_cidr_block, 32)}"},
+						},
+						{
+							"vswitch_id": "${local.vswitch_id_2}",
+							"zone_id":    "${local.zone_id_2}",
+						},
+					},
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"address_ip_version": "DualStack",
+						"load_balancer_name": name + ".renamed.in.place",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
 var AlicloudNLBLoadBalancerMap0 = map[string]string{
 	"cross_zone_enabled":            acctest.CHECKSET,
 	"load_balancer_type":            acctest.CHECKSET,
@@ -422,6 +553,45 @@ resource "alicloud_common_bandwidth_package" "default" {
 
 func AlicloudNLBLoadBalancerBasicDependence1(name string) string {
 	return strings.ReplaceAll(AlicloudNLBLoadBalancerBasicDependence0(name), "172.16.", "172.17.")
+}
+
+func AlicloudNlbLoadBalancerAddressIpVersionDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+data "alicloud_nlb_zones" "default" {
+}
+
+resource "alicloud_vpc" "default" {
+  name        = var.name
+  cidr_block  = "172.18.0.0/16"
+  enable_ipv6 = true
+}
+
+resource "alicloud_vpc_ipv6_gateway" "default" {
+  description       = var.name
+  ipv6_gateway_name = var.name
+  vpc_id            = alicloud_vpc.default.id
+}
+
+resource "alicloud_vswitch" "default" {
+  count                = 2
+  vpc_id               = alicloud_vpc.default.id
+  cidr_block           = cidrsubnet(alicloud_vpc.default.cidr_block, 3, count.index)
+  zone_id              = data.alicloud_nlb_zones.default.zones[count.index].id
+  ipv6_cidr_block_mask = count.index + 60
+  enable_ipv6          = true
+}
+
+locals {
+  zone_id_1    = data.alicloud_nlb_zones.default.zones.0.id
+  vswitch_id_1 = alicloud_vswitch.default.0.id
+  zone_id_2    = data.alicloud_nlb_zones.default.zones.1.id
+  vswitch_id_2 = alicloud_vswitch.default.1.id
+}
+`, name)
 }
 
 var AlicloudNLBLoadBalancerMap1 = map[string]string{

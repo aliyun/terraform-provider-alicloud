@@ -54,7 +54,7 @@ func ResourceAliCloudVpcHaVip() *schema.Resource {
 			"description": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: validators.StringMatch(regexp.MustCompile("^.{2,256}$"), "The description of the HaVip instance. The length is 2 to 256 characters."),
+				ValidateFunc: validators.StringMatch(regexp.MustCompile("^.{1,255}$"), "The description of the HaVip instance. The length must be 1 to 255 characters."),
 			},
 			"ha_vip_id": {
 				Type:     schema.TypeString,

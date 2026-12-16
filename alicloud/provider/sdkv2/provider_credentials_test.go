@@ -20,10 +20,12 @@ import (
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/intercept"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/hashicorp/terraform-plugin-log/tflogtest"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/mitchellh/go-homedir"
 )
 
@@ -72,6 +74,7 @@ func clearCredentialEnv(t *testing.T) {
 		"ALICLOUD_ECS_ROLE_NAME", "ALICLOUD_SHARED_CREDENTIALS_FILE",
 		"ALIBABA_CLOUD_OIDC_TOKEN", "ALIBABA_CLOUD_OIDC_TOKEN_FILE",
 		"ALIBABA_CLOUD_OIDC_PROVIDER_ARN", "ALIBABA_CLOUD_ROLE_ARN", "ALIBABA_CLOUD_ROLE_SESSION_NAME",
+		"ALICLOUD_ASSUME_ROLE_ARN", "ALICLOUD_ASSUME_ROLE_SESSION_NAME", "ALICLOUD_ASSUME_ROLE_SESSION_EXPIRATION",
 	} {
 		t.Setenv(key, "")
 	}
@@ -434,19 +437,410 @@ func TestProviderConfigure_ProfileNotFound(t *testing.T) {
 	}
 }
 
-func TestProviderConfigure_AssumeRoleConfig(t *testing.T) {
+func TestUnitProviderConfigure_AssumeRoleConfig(t *testing.T) {
+	clearCredentialEnv(t)
+	_, resourceData := providerResourceData(t, map[string]interface{}{
+		"assume_role": []interface{}{
+			map[string]interface{}{
+				"role_arn": "acs:ram::123456789012:role/first-role", "session_name": "first-session", "session_expiration": 3600,
+			},
+			map[string]interface{}{
+				"role_arn": "acs:ram::123456789012:role/second-role", "session_name": "second-session", "session_expiration": 1800,
+			},
+		},
+	})
+	assumeRoles := resourceData.Get("assume_role").([]interface{})
+	if len(assumeRoles) != 2 {
+		t.Fatalf("got %d assume_role blocks", len(assumeRoles))
+	}
+	// TypeList keeps declaration order: the first block is the primary hop.
+	first := assumeRoles[0].(map[string]interface{})
+	if first["role_arn"] != "acs:ram::123456789012:role/first-role" || first["session_name"] != "first-session" || first["session_expiration"] != 3600 {
+		t.Fatalf("unexpected first assume_role block: %#v", first)
+	}
+	second := assumeRoles[1].(map[string]interface{})
+	if second["role_arn"] != "acs:ram::123456789012:role/second-role" || second["session_name"] != "second-session" || second["session_expiration"] != 1800 {
+		t.Fatalf("unexpected second assume_role block: %#v", second)
+	}
+}
+
+func TestUnitProviderConfigure_AssumeRoleDefaultSessionName(t *testing.T) {
+	clearCredentialEnv(t)
 	_, resourceData := providerResourceData(t, map[string]interface{}{
 		"assume_role": []interface{}{map[string]interface{}{
-			"role_arn": "acs:ram::123456789012:role/test-role", "session_name": "test-session", "session_expiration": 3600,
+			"role_arn": "acs:ram::123456789012:role/test-role",
 		}},
 	})
-	assumeRoles := resourceData.Get("assume_role").(*schema.Set).List()
+	assumeRoles := resourceData.Get("assume_role").([]interface{})
 	if len(assumeRoles) != 1 {
 		t.Fatalf("got %d assume_role blocks", len(assumeRoles))
 	}
-	assumeRole := assumeRoles[0].(map[string]interface{})
-	if assumeRole["role_arn"] != "acs:ram::123456789012:role/test-role" || assumeRole["session_name"] != "test-session" || assumeRole["session_expiration"] != 3600 {
-		t.Fatalf("unexpected assume_role config: %#v", assumeRole)
+	hop, err := getAssumeRoleConfig(assumeRoles[0].(map[string]interface{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hop.SessionName != "terraform" {
+		t.Fatalf("expected default session name %q, got %q", "terraform", hop.SessionName)
+	}
+	if hop.SessionExpiration != 3600 {
+		t.Fatalf("expected default session expiration 3600, got %d", hop.SessionExpiration)
+	}
+}
+
+func TestUnitProviderConfigure_AssumeRole(t *testing.T) {
+	clearCredentialEnv(t)
+	_, resourceData := providerResourceData(t, map[string]interface{}{
+		"assume_role": []interface{}{
+			map[string]interface{}{
+				"role_arn": "acs:ram::123456789012:role/first-role", "session_name": "first-session",
+			},
+			map[string]interface{}{
+				"role_arn": "acs:ram::123456789012:role/second-role", "session_name": "second-session",
+				"policy":             "{}",
+				"session_expiration": 1800,
+				"external_id":        "ext-1",
+			},
+		},
+	})
+	assumeRoles := resourceData.Get("assume_role").([]interface{})
+	if len(assumeRoles) != 2 {
+		t.Fatalf("got %d assume_role blocks", len(assumeRoles))
+	}
+	hop, err := getAssumeRoleConfig(assumeRoles[1].(map[string]interface{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hop.RoleArn != "acs:ram::123456789012:role/second-role" || hop.SessionName != "second-session" ||
+		hop.Policy != "{}" || hop.SessionExpiration != 1800 || hop.ExternalId != "ext-1" {
+		t.Fatalf("unexpected chained hop: %#v", hop)
+	}
+}
+
+func TestUnitProviderConfigure_ChainedAssumeRoleRequiresRoleArn(t *testing.T) {
+	clearCredentialEnv(t)
+	// Even with the primary role available through the environment, a chained
+	// block must declare role_arn itself: the schema must not inject the
+	// environment default into chained blocks (that would silently re-assume
+	// the primary role instead of hitting the guard below).
+	t.Setenv("ALICLOUD_ASSUME_ROLE_ARN", "acs:ram::123456789012:role/env-primary")
+	_, resourceData := providerResourceData(t, map[string]interface{}{
+		"assume_role": []interface{}{
+			map[string]interface{}{"role_arn": "acs:ram::123456789012:role/first-role"},
+			map[string]interface{}{"session_name": "second-session"},
+		},
+	})
+	assumeRoles := resourceData.Get("assume_role").([]interface{})
+	if len(assumeRoles) != 2 {
+		t.Fatalf("got %d assume_role blocks", len(assumeRoles))
+	}
+	_, err := getAssumeRoleConfig(assumeRoles[1].(map[string]interface{}))
+	if err == nil || !strings.Contains(err.Error(), `"role_arn" must be a non-empty string in every assume_role block`) {
+		t.Fatalf("expected a role_arn error for the chained hop, got %v", err)
+	}
+}
+
+// assumeRoleRawConfig builds a raw provider configuration containing only the
+// assume_role blocks, mirroring the cty object providerConfigure receives in
+// production (null attributes included, so absent and explicit empty stay
+// distinguishable).
+func assumeRoleRawConfig(blocks ...map[string]cty.Value) cty.Value {
+	elements := make([]cty.Value, 0, len(blocks))
+	for _, block := range blocks {
+		fields := map[string]cty.Value{
+			"role_arn":           cty.NullVal(cty.String),
+			"session_name":       cty.NullVal(cty.String),
+			"policy":             cty.NullVal(cty.String),
+			"session_expiration": cty.NullVal(cty.Number),
+			"external_id":        cty.NullVal(cty.String),
+		}
+		for key, value := range block {
+			fields[key] = value
+		}
+		elements = append(elements, cty.ObjectVal(fields))
+	}
+	return cty.ObjectVal(map[string]cty.Value{"assume_role": cty.TupleVal(elements)})
+}
+
+// applyPrimaryAssumeRoleConfigForTest runs applyPrimaryAssumeRoleConfig with a
+// configuration-backed ResourceData, the same source providerConfigure sees in
+// production (raw config plus the legacy config map).
+func applyPrimaryAssumeRoleConfigForTest(t *testing.T, rawConfig cty.Value, initial *connectivity.Config) (*connectivity.Config, error) {
+	t.Helper()
+	provider := &schema.Provider{Schema: map[string]*schema.Schema{"assume_role": assumeRoleSchema()}}
+	target := initial
+	if target == nil {
+		target = &connectivity.Config{}
+	}
+	var applyErr error
+	provider.ConfigureContextFunc = func(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
+		blocks := d.Get("assume_role").([]interface{})
+		if applyErr = validateChainedAssumeRoleUnknowns(d, blocks); applyErr != nil {
+			return nil, diag.FromErr(applyErr)
+		}
+		var primary map[string]interface{}
+		if len(blocks) > 0 {
+			primary, _ = blocks[0].(map[string]interface{})
+		}
+		if primary == nil {
+			primary = map[string]interface{}{}
+		}
+		applyErr = applyPrimaryAssumeRoleConfig(d, primary, target)
+		if applyErr != nil {
+			return nil, diag.FromErr(applyErr)
+		}
+		return target, nil
+	}
+	config := terraform.NewResourceConfigShimmed(rawConfig, schema.InternalMap(provider.Schema).CoreConfigSchema())
+	config.CtyValue = rawConfig
+	diags := provider.Configure(context.Background(), config)
+	if applyErr != nil {
+		return target, applyErr
+	}
+	if diags.HasError() {
+		return target, fmt.Errorf("unexpected configure diagnostics: %v", diags)
+	}
+	return target, nil
+}
+
+func validateChainedAssumeRoleUnknownsForTest(t *testing.T, rawConfig cty.Value) error {
+	t.Helper()
+	_, err := applyPrimaryAssumeRoleConfigForTest(t, rawConfig, nil)
+	return err
+}
+
+// TestUnitProviderConfigure_ChainedAssumeRoleUnknownSessionName verifies that
+// an unset-but-unknown chained session_name is rejected instead of being
+// silently defaulted to terraform.
+func TestUnitProviderConfigure_ChainedAssumeRoleUnknownSessionName(t *testing.T) {
+	clearCredentialEnv(t)
+	err := validateChainedAssumeRoleUnknownsForTest(t, assumeRoleRawConfig(
+		map[string]cty.Value{"role_arn": cty.StringVal("acs:ram::123456789012:role/first-role")},
+		map[string]cty.Value{
+			"role_arn":     cty.StringVal("acs:ram::123456789012:role/second-role"),
+			"session_name": cty.UnknownVal(cty.String),
+		},
+	))
+	if err == nil || !strings.Contains(err.Error(), `"session_name" in chained assume_role block 2 is unknown until apply`) {
+		t.Fatalf("expected a chained session_name unknown error, got %v", err)
+	}
+}
+
+// TestUnitProviderConfigure_ChainedAssumeRoleUnknownSessionExpiration verifies
+// that an unset-but-unknown chained session_expiration is rejected instead of
+// being silently defaulted to 3600.
+func TestUnitProviderConfigure_ChainedAssumeRoleUnknownSessionExpiration(t *testing.T) {
+	clearCredentialEnv(t)
+	err := validateChainedAssumeRoleUnknownsForTest(t, assumeRoleRawConfig(
+		map[string]cty.Value{"role_arn": cty.StringVal("acs:ram::123456789012:role/first-role")},
+		map[string]cty.Value{
+			"role_arn":           cty.StringVal("acs:ram::123456789012:role/second-role"),
+			"session_expiration": cty.UnknownVal(cty.Number),
+		},
+	))
+	if err == nil || !strings.Contains(err.Error(), `"session_expiration" in chained assume_role block 2 is unknown until apply`) {
+		t.Fatalf("expected a chained session_expiration unknown error, got %v", err)
+	}
+}
+
+// TestUnitProviderConfigure_PrimaryAssumeRoleEnvFallback verifies that an
+// omitted first-block role_arn/session_name keeps the historical environment
+// fallbacks now that the nested schema no longer injects them as defaults.
+func TestUnitProviderConfigure_PrimaryAssumeRoleEnvFallback(t *testing.T) {
+	clearCredentialEnv(t)
+	t.Setenv("ALICLOUD_ASSUME_ROLE_ARN", "acs:ram::123456789012:role/env-primary")
+	t.Setenv("ALICLOUD_ASSUME_ROLE_SESSION_NAME", "env-session")
+
+	config, err := applyPrimaryAssumeRoleConfigForTest(t, assumeRoleRawConfig(map[string]cty.Value{}), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if config.RamRoleArn != "acs:ram::123456789012:role/env-primary" {
+		t.Fatalf("expected role_arn from the environment fallback, got %q", config.RamRoleArn)
+	}
+	if config.RamRoleSessionName != "env-session" {
+		t.Fatalf("expected session name from the environment fallback, got %q", config.RamRoleSessionName)
+	}
+	if config.RamRoleSessionExpiration != 3600 {
+		t.Fatalf("expected the default session expiration 3600, got %d", config.RamRoleSessionExpiration)
+	}
+}
+
+// TestUnitProviderConfigure_PrimaryAssumeRoleMissingRoleArn verifies that an
+// omitted first-block role_arn without any fallback is an error instead of a
+// silent no-op.
+func TestUnitProviderConfigure_PrimaryAssumeRoleMissingRoleArn(t *testing.T) {
+	clearCredentialEnv(t)
+	_, err := applyPrimaryAssumeRoleConfigForTest(t, assumeRoleRawConfig(map[string]cty.Value{}), nil)
+	if err == nil || !strings.Contains(err.Error(), `must declare a non-empty "role_arn"`) {
+		t.Fatalf("expected a missing role_arn error, got %v", err)
+	}
+}
+
+// TestUnitProviderConfigure_PrimaryAssumeRoleExplicitEmpty verifies that an
+// explicitly empty role_arn/session_name never falls back to the environment
+// and keeps the profile-derived values (the documented "no role switching"
+// semantics for an empty role_arn).
+func TestUnitProviderConfigure_PrimaryAssumeRoleExplicitEmpty(t *testing.T) {
+	clearCredentialEnv(t)
+	t.Setenv("ALICLOUD_ASSUME_ROLE_ARN", "acs:ram::123456789012:role/env-primary")
+	t.Setenv("ALICLOUD_ASSUME_ROLE_SESSION_NAME", "env-session")
+
+	config, err := applyPrimaryAssumeRoleConfigForTest(t, assumeRoleRawConfig(map[string]cty.Value{
+		"role_arn":     cty.StringVal(""),
+		"session_name": cty.StringVal(""),
+	}), &connectivity.Config{
+		RamRoleArn:         "acs:ram::123456789012:role/profile-role",
+		RamRoleSessionName: "profile-session",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if config.RamRoleArn != "acs:ram::123456789012:role/profile-role" {
+		t.Fatalf("an explicit empty role_arn must not fall back to the environment, got %q", config.RamRoleArn)
+	}
+	if config.RamRoleSessionName != "profile-session" {
+		t.Fatalf("an explicit empty session_name must keep the profile value, got %q", config.RamRoleSessionName)
+	}
+}
+
+// TestUnitProviderConfigure_PrimaryAssumeRoleKeepsProfileSessionName verifies
+// that omitting session_name without an environment value keeps the
+// profile-derived session name instead of forcing the terraform default.
+func TestUnitProviderConfigure_PrimaryAssumeRoleKeepsProfileSessionName(t *testing.T) {
+	clearCredentialEnv(t)
+	config, err := applyPrimaryAssumeRoleConfigForTest(t, assumeRoleRawConfig(map[string]cty.Value{
+		"role_arn": cty.StringVal("acs:ram::123456789012:role/first-role"),
+	}), &connectivity.Config{RamRoleSessionName: "profile-session"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if config.RamRoleSessionName != "profile-session" {
+		t.Fatalf("expected the profile session name to be kept, got %q", config.RamRoleSessionName)
+	}
+}
+
+func TestUnitProviderConfigure_SingleAssumeRoleUnknownRoleArn(t *testing.T) {
+	clearCredentialEnv(t)
+	t.Setenv("ALICLOUD_ASSUME_ROLE_ARN", "acs:ram::123456789012:role/env-primary")
+	for _, profileRole := range []string{"", "acs:ram::123456789012:role/profile-role"} {
+		config, err := applyPrimaryAssumeRoleConfigForTest(t, assumeRoleRawConfig(map[string]cty.Value{
+			"role_arn": cty.UnknownVal(cty.String),
+		}), &connectivity.Config{RamRoleArn: profileRole})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if config.RamRoleArn != profileRole {
+			t.Fatalf("plan replaced the configured role %q with %q", profileRole, config.RamRoleArn)
+		}
+	}
+}
+
+// A known role must still be assumed during planning if an optional value
+// depends on a resource that will only exist at apply.
+func TestUnitProviderConfigure_SingleAssumeRoleUnknownOptions(t *testing.T) {
+	clearCredentialEnv(t)
+	t.Setenv("ALICLOUD_ASSUME_ROLE_SESSION_NAME", "env-session")
+	const role = "acs:ram::123456789012:role/first-role"
+	config, err := applyPrimaryAssumeRoleConfigForTest(t, assumeRoleRawConfig(map[string]cty.Value{
+		"role_arn":           cty.StringVal(role),
+		"session_name":       cty.UnknownVal(cty.String),
+		"policy":             cty.UnknownVal(cty.String),
+		"external_id":        cty.UnknownVal(cty.String),
+		"session_expiration": cty.UnknownVal(cty.Number),
+	}), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if config.RamRoleArn != role || config.RamRoleSessionName != "terraform" || config.RamRoleSessionExpiration != 3600 ||
+		config.RamRolePolicy != "" || config.RamRoleExternalId != "" {
+		t.Fatal("expected the known role and legacy session defaults during plan")
+	}
+}
+
+func TestUnitProviderConfigure_PrimaryAssumeRoleUnknownWithChain(t *testing.T) {
+	clearCredentialEnv(t)
+	t.Setenv("ALICLOUD_ASSUME_ROLE_ARN", "acs:ram::123456789012:role/env-primary")
+	for _, tc := range []struct {
+		field string
+		value cty.Value
+	}{
+		{"role_arn", cty.UnknownVal(cty.String)},
+		{"session_name", cty.UnknownVal(cty.String)},
+		{"policy", cty.UnknownVal(cty.String)},
+		{"external_id", cty.UnknownVal(cty.String)},
+		{"session_expiration", cty.UnknownVal(cty.Number)},
+	} {
+		t.Run(tc.field, func(t *testing.T) {
+			first := map[string]cty.Value{"role_arn": cty.StringVal("acs:ram::123456789012:role/first-role")}
+			first[tc.field] = tc.value
+			err := validateChainedAssumeRoleUnknownsForTest(t, assumeRoleRawConfig(
+				first, map[string]cty.Value{"role_arn": cty.StringVal("acs:ram::123456789012:role/second-role")},
+			))
+			if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(`"%s" in the first assume_role block is unknown until apply`, tc.field)) {
+				t.Fatalf("expected a plan-unknown %s error, got %v", tc.field, err)
+			}
+		})
+	}
+}
+
+// TestUnitProviderConfigure_ChainedAssumeRoleIgnoresEnvDefaults verifies that
+// no environment fallback or default leaks into chained blocks: an unset
+// chained session_name stays "terraform" even when the environment sets one.
+func TestUnitProviderConfigure_ChainedAssumeRoleIgnoresEnvDefaults(t *testing.T) {
+	clearCredentialEnv(t)
+	t.Setenv("ALICLOUD_ASSUME_ROLE_ARN", "acs:ram::123456789012:role/env-primary")
+	t.Setenv("ALICLOUD_ASSUME_ROLE_SESSION_NAME", "env-session")
+	t.Setenv("ALICLOUD_ASSUME_ROLE_SESSION_EXPIRATION", "7200")
+	_, resourceData := providerResourceData(t, map[string]interface{}{
+		"assume_role": []interface{}{
+			map[string]interface{}{"role_arn": "acs:ram::123456789012:role/first-role"},
+			map[string]interface{}{"role_arn": "acs:ram::123456789012:role/second-role"},
+		},
+	})
+	assumeRoles := resourceData.Get("assume_role").([]interface{})
+	if len(assumeRoles) != 2 {
+		t.Fatalf("got %d assume_role blocks", len(assumeRoles))
+	}
+	hop, err := getAssumeRoleConfig(assumeRoles[1].(map[string]interface{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hop.SessionName != "terraform" {
+		t.Fatalf("chained hop must ignore the session-name environment default, got %q", hop.SessionName)
+	}
+	if hop.SessionExpiration != 3600 {
+		t.Fatalf("chained hop must ignore the session-expiration environment default, got %d", hop.SessionExpiration)
+	}
+}
+
+// TestUnitProviderConfigure_ChainedAssumeRoleUnknownValue verifies that a
+// chained hop whose role_arn/policy/external_id is unknown until apply (the
+// SDK v2 plan-unknown sentinel) is rejected with an actionable error instead
+// of silently dropping the value: dropping a policy would make the hop run
+// with the role's full permissions.
+func TestUnitProviderConfigure_ChainedAssumeRoleUnknownValue(t *testing.T) {
+	_, err := getAssumeRoleConfig(map[string]interface{}{
+		"role_arn":     hcl2shimUnknownValue,
+		"session_name": "second",
+	})
+	if err == nil || !strings.Contains(err.Error(), "unknown until apply") {
+		t.Fatalf("expected an unknown-until-apply error for the chained role_arn, got %v", err)
+	}
+
+	_, err = getAssumeRoleConfig(map[string]interface{}{
+		"role_arn": "acs:ram::123456789012:role/second-role",
+		"policy":   hcl2shimUnknownValue,
+	})
+	if err == nil || !strings.Contains(err.Error(), `"policy" in a chained assume_role block is unknown until apply`) {
+		t.Fatalf("expected an unknown-until-apply error for the chained policy, got %v", err)
+	}
+
+	_, err = getAssumeRoleConfig(map[string]interface{}{
+		"role_arn":    "acs:ram::123456789012:role/second-role",
+		"external_id": hcl2shimUnknownValue,
+	})
+	if err == nil || !strings.Contains(err.Error(), `"external_id" in a chained assume_role block is unknown until apply`) {
+		t.Fatalf("expected an unknown-until-apply error for the chained external_id, got %v", err)
 	}
 }
 

@@ -16,6 +16,8 @@ For information about Log Service (SLS) Oss Export Sink and how to use it, see [
 
 -> **NOTE:** Available since v1.237.0.
 
+-> **NOTE:** `alicloud_sls_oss_export_sink` and `alicloud_log_oss_export` provide the same capability of shipping data from a Logstore to OSS. This resource is based on the new SLS OSS export interface (CreateOSSExport of SLS API 2020-12-30), while `alicloud_log_oss_export` is based on the old interface and is no longer maintained. It is recommended to use this resource for new configurations. For details about the deprecated `alicloud_log_oss_export`, see [alicloud_log_oss_export](https://www.alibabacloud.com/help/en/terraform/alicloud-log-oss-export).
+
 ## Example Usage
 
 Basic Usage

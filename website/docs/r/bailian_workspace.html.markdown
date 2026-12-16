@@ -12,7 +12,7 @@ Provides a Bailian (Model Studio) workspace resource. A workspace is the top-lev
 
 For information about Model Studio workspace and how to use it, see [Manage workspaces](https://www.alibabacloud.com/help/en/model-studio/developer-reference/api-modelstudio-2026-02-10-createworkspace).
 
--> **NOTE:** Available since v2.5.0. The Model Studio control-plane APIs are available in `cn-beijing` and `ap-southeast-1`.
+-> **NOTE:** Available since v2.7.0. The Model Studio control-plane APIs are available in `cn-beijing` and `ap-southeast-1`.
 
 ## Example Usage
 

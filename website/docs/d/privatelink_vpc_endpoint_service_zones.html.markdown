@@ -10,7 +10,7 @@ description: |-
 
 This data source provides the availability zones of a PrivateLink VPC endpoint service, queried by the service ID.
 
--> **NOTE:** Available since v1.295.0.
+-> **NOTE:** Available since v2.7.0.
 
 ## Example Usage
 

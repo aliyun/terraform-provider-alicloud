@@ -4,6 +4,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	ecssvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 
+	"encoding/json"
 	"fmt"
 	"os"
 	"regexp"
@@ -459,6 +460,169 @@ func TestAccAliCloudECSInstanceImportedAttributeDiff(t *testing.T) {
 					testAccCheck(map[string]string{}),
 					checkInstanceNotReplaced,
 				),
+			},
+		},
+	})
+}
+
+// checkInstanceRamRoleWire queries DescribeInstanceRamRole for the instance in
+// state and records the request instance ID together with the returned
+// RamRoleName entries, so the ACC log shows what this API answers for the
+// instance whose role_name the test asserts. The store-back itself is proven
+// by ImportStateVerify in the following step: the importer is passthrough, so
+// an imported role_name can only come from this Read. expectedRole is the role
+// attached to the instance, or "" for the role-less case.
+func checkInstanceRamRoleWire(t *testing.T, resourceId, expectedRole string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("cannot find resource %s in state", resourceId)
+		}
+
+		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		request := ecs.CreateDescribeInstanceRamRoleRequest()
+		request.RegionId = client.RegionId
+		request.InstanceIds = fmt.Sprintf(`["%s"]`, rs.Primary.ID)
+		raw, err := client.EcsSdkRpc(request, ecs.CreateDescribeInstanceRamRoleResponse())
+		if err != nil {
+			return fmt.Errorf("DescribeInstanceRamRole(%s) failed: %s", rs.Primary.ID, err)
+		}
+
+		response := raw.(*ecs.DescribeInstanceRamRoleResponse)
+		sets, err := json.Marshal(response.InstanceRamRoleSets.InstanceRamRoleSet)
+		if err != nil {
+			return fmt.Errorf("marshal DescribeInstanceRamRole response: %s", err)
+		}
+		t.Logf("[wire] DescribeInstanceRamRole request InstanceIds=%s response InstanceRamRoleSets=%s state role_name=%q",
+			request.InstanceIds, string(sets), rs.Primary.Attributes["role_name"])
+
+		for _, item := range response.InstanceRamRoleSets.InstanceRamRoleSet {
+			if item.InstanceId == rs.Primary.ID {
+				if item.RamRoleName != expectedRole {
+					return fmt.Errorf("DescribeInstanceRamRole returned RamRoleName %q for %s, expected %q", item.RamRoleName, rs.Primary.ID, expectedRole)
+				}
+				return nil
+			}
+		}
+		if expectedRole != "" {
+			return fmt.Errorf("DescribeInstanceRamRole returned no entry for %s, expected role %q", rs.Primary.ID, expectedRole)
+		}
+		return nil
+	}
+}
+
+func TestAccAliCloudECSInstanceRoleNameImport(t *testing.T) {
+	var v ecs.Instance
+	resourceId := "alicloud_instance.default"
+	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
+	serviceFunc := func() interface{} {
+		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}
+	rc := resourceCheckInit(resourceId, &v, serviceFunc)
+	rac := resourceAttrCheckInit(rc, ra)
+	rand := tfacctest.RandIntRange(1000, 9999)
+	testAccCheck := rac.resourceAttrMapUpdateSet()
+	name := fmt.Sprintf("tf-testAcc%sEcsInstanceRoleNameImport%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, resourceInstanceRoleNameImportDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.checkResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"image_id":             "${data.alicloud_images.default.images.0.id}",
+					"security_groups":      []string{"${alicloud_security_group.default.id}"},
+					"instance_type":        "${data.alicloud_instance_types.default.instance_types.0.id}",
+					"availability_zone":    "${data.alicloud_instance_types.default.instance_types.0.availability_zones.0}",
+					"system_disk_category": "cloud_efficiency",
+					"instance_name":        "${var.name}",
+					"spot_strategy":        "NoSpot",
+					"spot_price_limit":     "0",
+					"instance_charge_type": "PostPaid",
+					"vswitch_id":           "${alicloud_vswitch.default.id}",
+					"role_name":            "${alicloud_ram_role.default.name}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"instance_name": name,
+						"role_name":     name,
+						"user_data":     REMOVEKEY,
+					}),
+					checkInstanceRamRoleWire(t, resourceId, name),
+				),
+			},
+			{
+				// role_name must NOT be listed in ImportStateVerifyIgnore: the imported
+				// state is expected to carry the attached RAM role read back from
+				// DescribeInstanceRamRole, exactly like the applied state does.
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_enhancement_strategy", "dry_run"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudECSInstanceRoleNameUnsetImport(t *testing.T) {
+	var v ecs.Instance
+	resourceId := "alicloud_instance.default"
+	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
+	serviceFunc := func() interface{} {
+		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}
+	rc := resourceCheckInit(resourceId, &v, serviceFunc)
+	rac := resourceAttrCheckInit(rc, ra)
+	rand := tfacctest.RandIntRange(1000, 9999)
+	testAccCheck := rac.resourceAttrMapUpdateSet()
+	name := fmt.Sprintf("tf-testAcc%sEcsInstanceRoleNameUnsetImport%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, resourceInstanceRoleNameUnsetImportDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.checkResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"image_id":             "${data.alicloud_images.default.images.0.id}",
+					"security_groups":      []string{"${alicloud_security_group.default.id}"},
+					"instance_type":        "${data.alicloud_instance_types.default.instance_types.0.id}",
+					"availability_zone":    "${data.alicloud_instance_types.default.instance_types.0.availability_zones.0}",
+					"system_disk_category": "cloud_efficiency",
+					"instance_name":        "${var.name}",
+					"spot_strategy":        "NoSpot",
+					"spot_price_limit":     "0",
+					"instance_charge_type": "PostPaid",
+					"vswitch_id":           "${alicloud_vswitch.default.id}",
+					// role_name is deliberately left unset: an instance without a
+					// RAM role is the stock case whose imported state carries
+					// role_name = "" read back from DescribeInstanceRamRole.
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"instance_name": name,
+						"user_data":     REMOVEKEY,
+					}),
+					checkInstanceRamRoleWire(t, resourceId, ""),
+				),
+			},
+			{
+				// role_name must NOT be listed in ImportStateVerifyIgnore: the
+				// imported state reads role_name back from
+				// DescribeInstanceRamRole exactly like the Read inside Create
+				// does, so the value must match on both sides even when it is
+				// the empty string of a role-less instance.
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_enhancement_strategy", "dry_run"},
 			},
 		},
 	})
@@ -2764,6 +2928,101 @@ variable "name" {
 }
 
 func resourceInstanceImportDiffDependence(name string) string {
+	return fmt.Sprintf(`
+	data "alicloud_instance_types" "default" {
+  		instance_type_family = "ecs.g6"
+	}
+
+	data "alicloud_images" "default" {
+  		name_regex    = "^ubuntu_[0-9]+_[0-9]+_x64*"
+  		most_recent   = true
+  		owners        = "system"
+  		instance_type = data.alicloud_instance_types.default.instance_types.0.id
+	}
+
+resource "alicloud_vpc" "default" {
+  cidr_block = "192.168.0.0/16"
+  vpc_name   = var.name
+}
+
+resource "alicloud_vswitch" "default" {
+  vpc_id            = alicloud_vpc.default.id
+  cidr_block        = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 2)
+  zone_id           = data.alicloud_instance_types.default.instance_types.0.availability_zones.0
+  vswitch_name      = var.name
+}
+
+resource "alicloud_security_group" "default" {
+  name   = "${var.name}"
+  vpc_id = alicloud_vpc.default.id
+}
+
+variable "name" {
+	default = "%s"
+}
+
+`, name)
+}
+
+func resourceInstanceRoleNameImportDependence(name string) string {
+	return fmt.Sprintf(`
+	data "alicloud_instance_types" "default" {
+  		instance_type_family = "ecs.g6"
+	}
+
+	data "alicloud_images" "default" {
+  		name_regex    = "^ubuntu_[0-9]+_[0-9]+_x64*"
+  		most_recent   = true
+  		owners        = "system"
+  		instance_type = data.alicloud_instance_types.default.instance_types.0.id
+	}
+
+resource "alicloud_vpc" "default" {
+  cidr_block = "192.168.0.0/16"
+  vpc_name   = var.name
+}
+
+resource "alicloud_vswitch" "default" {
+  vpc_id            = alicloud_vpc.default.id
+  cidr_block        = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 2)
+  zone_id           = data.alicloud_instance_types.default.instance_types.0.availability_zones.0
+  vswitch_name      = var.name
+}
+
+resource "alicloud_security_group" "default" {
+  name   = "${var.name}"
+  vpc_id = alicloud_vpc.default.id
+}
+
+resource "alicloud_ram_role" "default" {
+  name     = var.name
+  force    = "true"
+  document = <<EOF
+	{
+	  "Statement": [
+		{
+		  "Action": "sts:AssumeRole",
+		  "Effect": "Allow",
+		  "Principal": {
+			"Service": [
+			  "ecs.aliyuncs.com"
+			]
+		  }
+		}
+	  ],
+	  "Version": "1"
+	}
+  EOF
+}
+
+variable "name" {
+	default = "%s"
+}
+
+`, name)
+}
+
+func resourceInstanceRoleNameUnsetImportDependence(name string) string {
 	return fmt.Sprintf(`
 	data "alicloud_instance_types" "default" {
   		instance_type_family = "ecs.g6"
@@ -6179,23 +6438,67 @@ func TestAccAliCloudECSInstanceTagsRemoval(t *testing.T) {
 					"system_disk_category":       "cloud_essd",
 					"internet_max_bandwidth_out": "0",
 					"tags": map[string]string{
-						"test1": "test1",
-						"test2": "test2",
+						// Covers a tag whose value is the empty string:
+						// RunInstances must serialize Tag.N.Value even when
+						// it is "" (map-based request keeps it).
+						"EmptyValue": "",
+						"test1":      "test1",
+						"test2":      "test2",
 					},
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"tags.%":     "2",
-						"tags.test1": "test1",
-						"tags.test2": "test2",
+						"tags.%":          "3",
+						"tags.EmptyValue": "",
+						"tags.test1":      "test1",
+						"tags.test2":      "test2",
 					}),
 				),
 			},
 			{
-				ResourceName:            resourceId,
-				ImportState:             true,
+				// Exercises the update path of an existing instance: the
+				// tags diff goes through tags.UpdateTags -> TagResources, so
+				// changing "test1" from "test1" to "" and keeping the
+				// empty-value key requires the fixed map-based
+				// TagResources serialization to keep Tag.N.Value = ""
+				// (the SDK v1 typed request dropped it and the API rejected
+				// the call with "The specified Tag.n.Value is not valid").
+				Config: testAccConfig(map[string]interface{}{
+					"image_id":                   "${data.alicloud_images.default.images.0.id}",
+					"instance_type":              "${data.alicloud_instance_types.default.instance_types.0.id}",
+					"availability_zone":          "${data.alicloud_instance_types.default.instance_types.0.availability_zones.0}",
+					"security_groups":            []string{"${alicloud_security_group.default.id}"},
+					"vswitch_id":                 "${alicloud_vswitch.default.id}",
+					"instance_name":              name,
+					"system_disk_category":       "cloud_essd",
+					"internet_max_bandwidth_out": "0",
+					"tags": map[string]string{
+						"EmptyValue": "",
+						"test1":      "",
+						"test2":      "test2",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%":          "3",
+						"tags.EmptyValue": "",
+						"tags.test1":      "",
+						"tags.test2":      "test2",
+					}),
+				),
+			},
+			{
+				ResourceName: resourceId,
+				ImportState:  true,
+				// role_name is ignored because the imported state carries
+				// "role_name": "" for instances without a RAM role: the Read
+				// after import runs DescribeInstanceRamRole (d.IsNewResource()
+				// is false) and the response entry holds an empty
+				// RamRoleName, while the apply state keeps the attribute
+				// unset. Reproduced on master e380d22d8da3, so it is not
+				// related to the empty tag value change.
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"security_enhancement_strategy", "dry_run"},
+				ImportStateVerifyIgnore: []string{"security_enhancement_strategy", "dry_run", "role_name"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -6213,9 +6516,10 @@ func TestAccAliCloudECSInstanceTagsRemoval(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"tags.%":     "1",
-						"tags.test1": REMOVEKEY,
-						"tags.test2": "test2",
+						"tags.%":          "1",
+						"tags.EmptyValue": REMOVEKEY,
+						"tags.test1":      REMOVEKEY,
+						"tags.test2":      "test2",
 					}),
 				),
 			},

@@ -80,7 +80,7 @@ The following arguments are supported:
 * `project_name` - (Required, ForceNew, String) The name of the log project. It is the only in one Alicloud account.
 * `logstore_name` - (Required, ForceNew, String) The name of the log logstore.
 * `export_name` - (Required, ForceNew, String) Delivery configuration name, it can only contain lowercase letters, numbers, dashes `-` and underscores `_`. It must start and end with lowercase letters or numbers, and the name must be 2 to 128 characters long.
-* `display_name` - (Optional, String) The display name for oss export.
+* `display_name` - (Optional, String) The display name for oss export. Note: although this argument is marked as Optional in the schema, it is required on the server side. The SLS OSS export API rejects the delivery job if no display name is specified, so we recommend that you always set `display_name` explicitly. The corresponding `display_name` argument of the new resource `alicloud_sls_oss_export_sink` is declared as Required.
 * `from_time` - (Optional, Int) The log from when to export to oss.
 * `prefix` - (Optional, String) The data synchronized from Log Service to OSS will be stored in this directory of Bucket.
 * `suffix` - (Optional, String) The suffix for the objects in which the shipped data is stored.
@@ -98,10 +98,10 @@ The following arguments are supported:
 * `csv_config_delimiter` - (Optional, String) Separator configuration in csv `content_type`.
 * `csv_config_columns` - (Optional, List) Field configuration in csv `content_type`.
 * `csv_config_null` - (Optional, String) Invalid field content in csv `content_type`.
-* `csv_config_quote` - (Optional, String) Escape character in csv `content_type`.
+* `csv_config_quote` - (Optional, String) The quote character in csv `content_type`, used to enclose fields that contain the `csv_config_delimiter` or other special characters.
 * `csv_config_header` - (Optional, Bool) Indicates whether to write the field name to the CSV file, the default value is `false`.
-* `csv_config_linefeed` - (Optional, String) lineFeed in csv `content_type`.
-* `csv_config_escape` - (Optional, String) escape in csv `content_type`.
+* `csv_config_linefeed` - (Optional, String) The line feed character in csv `content_type`. The provider sends an empty string when this argument is omitted, and the server treats the empty string as a valid value instead of applying the `\n` default. Set `csv_config_linefeed = "\n"` explicitly if a newline is required.
+* `csv_config_escape` - (Optional, String) The escape character in csv `content_type`, used to escape the `csv_config_quote` character when it occurs inside a quoted field. This argument exists only in the old OSS export interface. The new interface used by `alicloud_sls_oss_export_sink` has no escape field in the csv contentDetail, where `quote` is used to specify the custom escape character.
 * `config_columns` - (Optional) Configure columns when `content_type` is `parquet` or `orc`. See [`config_columns`](#config_columns) below.
 
 ---

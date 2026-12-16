@@ -138,7 +138,7 @@ The following arguments are supported:
 
 The escalations_critical supports the following:
 
-* `comparison_operator` - (Optional, String) Critical level alarm comparison operator. Default value: `>`. Valid values: `GreaterThanLastPeriod`, `GreaterThanLastWeek`, `GreaterThanYesterday`, `LessThanLastPeriod`, `LessThanLastWeek`, `LessThanYesterday`.
+* `comparison_operator` - (Optional, String) Critical level alarm comparison operator. Default value: `>`. Valid values: `>`, `>=`, `<`, `<=`, `!=`, `==`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
 
   -> **NOTE:** From version 1.231.0, `comparison_operator` can be set to `==`.
 * `statistics` - (Optional, String) Critical level alarm statistics method. It must be consistent with that defined for metrics. For more information, see [How to use it](https://cms.console.aliyun.com/metric-meta/acs_ecs_dashboard/ecs). Default Value: `Average`.
@@ -151,7 +151,7 @@ The escalations_critical supports the following:
 
 The escalations_info supports the following:
 
-* `comparison_operator` - (Optional, String) Info level alarm comparison operator. Default value: `>`. Valid values: `GreaterThanLastPeriod`, `GreaterThanLastWeek`, `GreaterThanYesterday`, `LessThanLastPeriod`, `LessThanLastWeek`, `LessThanYesterday`.
+* `comparison_operator` - (Optional, String) Info level alarm comparison operator. Default value: `>`. Valid values: `>`, `>=`, `<`, `<=`, `!=`, `==`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
 
   -> **NOTE:** From version 1.231.0, `comparison_operator` can be set to `==`.
 * `statistics` - (Optional, String) Info level alarm statistics method. It must be consistent with that defined for metrics. For more information, see [How to use it](https://cms.console.aliyun.com/metric-meta/acs_ecs_dashboard/ecs).
@@ -164,7 +164,7 @@ The escalations_info supports the following:
 
 The escalations_warn supports the following:
 
-* `comparison_operator` - (Optional, String) Warn level alarm comparison operator. Default value: `>`. Valid values: `GreaterThanLastPeriod`, `GreaterThanLastWeek`, `GreaterThanYesterday`, `LessThanLastPeriod`, `LessThanLastWeek`, `LessThanYesterday`.
+* `comparison_operator` - (Optional, String) Warn level alarm comparison operator. Default value: `>`. Valid values: `>`, `>=`, `<`, `<=`, `!=`, `==`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
 
   -> **NOTE:** From version 1.231.0, `comparison_operator` can be set to `==`.
 * `statistics` - (Optional, String) Warn level alarm statistics method. It must be consistent with that defined for metrics. For more information, see [How to use it](https://cms.console.aliyun.com/metric-meta/acs_ecs_dashboard/ecs).
@@ -218,7 +218,7 @@ The composite_expression supports the following:
 The expression_list supports the following:
 
 * `metric_name` - (Optional, String) The metric that is used to monitor the cloud service.
-* `comparison_operator` - (Optional, String) The operator that is used to compare the metric value with the threshold. Valid values: `GreaterThanLastPeriod`, `GreaterThanLastWeek`, `GreaterThanYesterday`, `LessThanLastPeriod`, `LessThanLastWeek`, `LessThanYesterday`.
+* `comparison_operator` - (Optional, String) The operator that is used to compare the metric value with the threshold. Valid values: `>`, `>=`, `<`, `<=`, `!=`, `==`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
 
   -> **NOTE:** From version 1.231.0, `comparison_operator` can be set to `==`.
 * `statistics` - (Optional, String) The statistical method of the metric.

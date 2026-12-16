@@ -16,6 +16,8 @@ For information about IMS Oidc Provider and how to use it, see [What is Oidc Pro
 
 -> **NOTE:** Available since v1.210.0.
 
+-> **NOTE:** The `fingerprints` value in the example below is a historical sample and does not match the current certificate of `https://oauth.aliyun.com`. `fingerprints` is the SHA-1 verification fingerprint of a CA certificate in the issuer's current HTTPS certificate chain, and the value changes whenever the issuer rotates its certificate. Replace it with the fingerprint of the issuer's current certificate before running `terraform apply`; otherwise the OIDC identity provider is not created and the API returns `EntityNotExist.OIDCDiscovery.Fingerprint`.
+
 ## Example Usage
 
 Basic Usage
@@ -50,6 +52,8 @@ resource "alicloud_ims_oidc_provider" "default" {
 }
 ```
 
+The `fingerprints` value in this example is a historical sample. Before you run `terraform apply`, replace it with the SHA-1 fingerprint of a CA certificate in the issuer's current HTTPS certificate chain; otherwise the OIDC identity provider is not created and the API returns `EntityNotExist.OIDCDiscovery.Fingerprint`. See the note at the top of this page and the `fingerprints` argument reference below for how to obtain and rotate the fingerprint.
+
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_ims_oidc_provider&spm=docs.r.ims_oidc_provider.example&intl_lang=EN_US)
 
 ## Argument Reference
@@ -58,7 +62,7 @@ The following arguments are supported:
 
 * `client_ids` - (Optional, Set) Client ID.
 * `description` - (Optional, String) Description of OIDC identity provider.
-* `fingerprints` - (Optional, Set) The authentication fingerprint of the HTTPS CA certificate.
+* `fingerprints` - (Optional, Set) The authentication fingerprint of the HTTPS CA certificate. Each fingerprint is the SHA-1 digest of a CA certificate in the issuer's current HTTPS certificate chain (for example, the trust anchor). An OIDC identity provider can have at most 5 fingerprints, and the last remaining fingerprint cannot be deleted. Obtain a fingerprint by inspecting the issuer endpoint: run `openssl s_client -connect <issuer-host>:443 -servername <issuer-host> -showcerts` to print the certificate chain; if it prints multiple certificate blocks, take the last block, save it as a certificate file (for example `certificate.crt`), and compute its fingerprint with `openssl x509 -in certificate.crt -fingerprint -sha1 -noout`; then remove the colons and convert the result to upper case (the API accepts only letters and digits). The RAM console can also calculate the fingerprint automatically; compare its result with the locally computed value. To rotate the issuer certificate, add the new certificate's fingerprint first and keep the old fingerprint for at least one day; then rotate the IdP certificate, confirm that STS tokens can still be obtained with the new certificate, and finally remove the old fingerprint.
 * `issuance_limit_time` - (Optional, Computed, Int) The earliest time when an external IdP is allowed to issue an ID Token. If the iat field in the ID Token is greater than the current time, the request is rejected.
 Unit: hours. Value range: 1~168.
 * `issuer_url` - (Required, ForceNew, String) The issuer URL of the OIDC identity provider.

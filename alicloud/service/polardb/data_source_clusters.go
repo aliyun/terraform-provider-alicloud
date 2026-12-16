@@ -192,6 +192,7 @@ func DataSourceClusters() *schema.Resource {
 
 func dataSourceClustersRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
+	polarDBService := NewService(client)
 
 	request := polardb.CreateDescribeDBClustersRequest()
 
@@ -272,10 +273,10 @@ func dataSourceClustersRead(d *schema.ResourceData, meta interface{}) error {
 			request.PageNumber = page
 		}
 	}
-	return polarDBClustersDescription(d, dbi)
+	return polarDBClustersDescription(d, dbi, polarDBService)
 }
 
-func polarDBClustersDescription(d *schema.ResourceData, dbi []polardb.DBCluster) error {
+func polarDBClustersDescription(d *schema.ResourceData, dbi []polardb.DBCluster, polarDBService *Service) error {
 	var ids []string
 	var descriptions []string
 	var s []map[string]interface{}
@@ -296,27 +297,42 @@ func polarDBClustersDescription(d *schema.ResourceData, dbi []polardb.DBCluster)
 			}
 			nodes = append(nodes, nodeMap)
 		}
+		connectionString, port := "", ""
+		endpoints, err := polarDBService.DescribePolarDBInstanceNetInfo(item.DBClusterId)
+		if err != nil {
+			// Only the provider-level NotFound (no endpoints) is treated as an absent endpoint.
+			// A non-contract 404 or any other server error is wrapped and surfaced instead of
+			// being misread as "no private address".
+			if !errs.IsProviderNotFound(err) {
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, item.DBClusterId, "DescribeDBClusterEndpoints", errs.AlibabaCloudSdkGoERROR)
+			}
+			logs.AddDebug("DescribeDBClusterEndpoints", err)
+		} else {
+			connectionString, port = polarDBClusterConnectionInfo(endpoints)
+		}
 		mapping := map[string]interface{}{
-			"id":             item.DBClusterId,
-			"description":    item.DBClusterDescription,
-			"charge_type":    getChargeType(item.PayType),
-			"network_type":   item.DBClusterNetworkType,
-			"region_id":      item.RegionId,
-			"zone_id":        item.ZoneId,
-			"expire_time":    item.ExpireTime,
-			"expired":        item.Expired,
-			"status":         item.DBClusterStatus,
-			"engine":         item.Engine,
-			"db_type":        item.DBType,
-			"db_version":     item.DBVersion,
-			"lock_mode":      item.LockMode,
-			"delete_lock":    item.DeletionLock,
-			"create_time":    item.CreateTime,
-			"vpc_id":         item.VpcId,
-			"db_node_number": item.DBNodeNumber,
-			"db_node_class":  item.DBNodeClass,
-			"storage_used":   item.StorageUsed,
-			"db_nodes":       nodes,
+			"id":                item.DBClusterId,
+			"description":       item.DBClusterDescription,
+			"charge_type":       getChargeType(item.PayType),
+			"network_type":      item.DBClusterNetworkType,
+			"region_id":         item.RegionId,
+			"zone_id":           item.ZoneId,
+			"expire_time":       item.ExpireTime,
+			"expired":           item.Expired,
+			"status":            item.DBClusterStatus,
+			"engine":            item.Engine,
+			"db_type":           item.DBType,
+			"db_version":        item.DBVersion,
+			"lock_mode":         item.LockMode,
+			"delete_lock":       item.DeletionLock,
+			"create_time":       item.CreateTime,
+			"vpc_id":            item.VpcId,
+			"db_node_number":    item.DBNodeNumber,
+			"db_node_class":     item.DBNodeClass,
+			"storage_used":      item.StorageUsed,
+			"connection_string": connectionString,
+			"port":              port,
+			"db_nodes":          nodes,
 		}
 
 		ids = append(ids, item.DBClusterId)
@@ -340,4 +356,42 @@ func polarDBClustersDescription(d *schema.ResourceData, dbi []polardb.DBCluster)
 		helper.WriteToFile(output.(string), s)
 	}
 	return nil
+}
+
+// polarDBClusterConnectionInfo keeps the same endpoint selection as the
+// alicloud_polardb_cluster resource: prefer the private address of the Cluster
+// endpoint and fall back to the private Primary address when it is absent.
+func polarDBClusterConnectionInfo(endpoints []polardb.DBEndpoint) (string, string) {
+	var connectionString, port string
+	for _, endpoint := range endpoints {
+		if endpoint.EndpointType != "Cluster" {
+			continue
+		}
+		for _, item := range endpoint.AddressItems {
+			if item.NetType == "Private" {
+				connectionString, port = item.ConnectionString, item.Port
+				break
+			}
+		}
+		if connectionString != "" {
+			break
+		}
+	}
+	if connectionString == "" {
+		for _, endpoint := range endpoints {
+			if endpoint.EndpointType != "Primary" {
+				continue
+			}
+			for _, item := range endpoint.AddressItems {
+				if item.NetType == "Private" {
+					connectionString, port = item.ConnectionString, item.Port
+					break
+				}
+			}
+			if connectionString != "" {
+				break
+			}
+		}
+	}
+	return connectionString, port
 }

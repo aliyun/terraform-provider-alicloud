@@ -52,7 +52,7 @@ The following arguments are supported:
 
 * `big_screen` - (Required, String) Specify whether big screen is supported. Valid values: `0`, `1`. "0" for false and "1" for true.
 * `exclusive_ip_package` - (Required, String) Specify the number of exclusive WAF IP addresses.
-* `ext_bandwidth` - (Required, String) The extra bandwidth. Unit: Mbit/s.
+* `ext_bandwidth` - (Required, String) The extra bandwidth. Unit: Mbit/s. Valid values: `0` to `5000`. The value must be a multiple of `50`.
 * `ext_domain_package` - (Required, String) The number of extra domains.
 * `log_storage` - (Required, String) Log storage size. Unit: T. Valid values: `3`, `5`, `10`, `20`, `50`.
 * `log_time` - (Required, String) Log storage period. Unit: day. Valid values: `180`, `360`.

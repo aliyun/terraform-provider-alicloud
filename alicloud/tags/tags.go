@@ -1,6 +1,7 @@
 package tags
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"regexp"
@@ -292,75 +293,58 @@ func UpdateTags(client *connectivity.AliyunClient, ids []string, resourceType Ta
 	}
 
 	if len(create) > 0 {
-		request := ecs.CreateTagResourcesRequest()
-		request.ResourceType = string(resourceType)
-		request.ResourceId = &ids
-		var tags []ecs.TagResourcesTag
+		// TagResources is serialized through the shared map-based RPC entry
+		// instead of the typed SDK v1 request (ecs.CreateTagResourcesRequest +
+		// EcsSdkRpc): InitParams drops parameters whose value is the empty
+		// string, so a tag with value "" was sent with its key only and the
+		// API rejected it with "The specified Tag.n.Value is not valid". The
+		// map entry keeps empty string values, matching the RunInstances
+		// create flow of alicloud_instance.
+		action := "TagResources"
 
-		for i := 0; i < len(create); i = i + 20 {
-			tags = tags[:0]
-
-			if len(create[i:]) <= 20 {
-				for _, t := range create[i:] {
-					tags = append(tags, ecs.TagResourcesTag{
-						Key:   t.Key,
-						Value: t.Value,
-					})
-				}
-
-				request.Tag = &tags
-
-				wait := helper.IncrementalWait(1*time.Second, 1*time.Second)
-				err := retry.Retry(10*time.Minute, func() *retry.RetryError {
-					raw, err := client.EcsSdkRpc(request, ecs.CreateTagResourcesResponse())
-					if err != nil {
-						if helper.NeedRetry(err) {
-							wait()
-							return retry.RetryableError(err)
-
-						}
-						return retry.NonRetryableError(err)
-					}
-					logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
-					return nil
-				})
-
-				if err != nil {
-					return errs.WrapErrorf(err, errs.DefaultErrorMsg, ids, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
-				}
-			} else {
-				for _, t := range create[i : i+20] {
-					tags = append(tags, ecs.TagResourcesTag{
-						Key:   t.Key,
-						Value: t.Value,
-					})
-				}
-
-				request.Tag = &tags
-
-				wait := helper.IncrementalWait(1*time.Second, 1*time.Second)
-				err := retry.Retry(10*time.Minute, func() *retry.RetryError {
-					raw, err := client.EcsSdkRpc(request, ecs.CreateTagResourcesResponse())
-					if err != nil {
-						if helper.NeedRetry(err) {
-							wait()
-							return retry.RetryableError(err)
-
-						}
-						return retry.NonRetryableError(err)
-					}
-					logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
-					return nil
-				})
-
-				if err != nil {
-					return errs.WrapErrorf(err, errs.DefaultErrorMsg, ids, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
-				}
+		for _, request := range tagResourcesRequests(client.RegionId, resourceType, ids, create) {
+			// TagResources is idempotent (re-applying the same tags is a
+			// no-op) and RpcPost is called with autoRetry disabled, so the
+			// default write policy owns the retry decisions.
+			response, err := helper.RetryWithPolicy(context.Background(), 10*time.Minute, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+				return client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
+			})
+			if err != nil {
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, ids, action, errs.AlibabaCloudSdkGoERROR)
 			}
+			logs.AddDebug(action, response, request)
 		}
 	}
 
 	return nil
+}
+
+// tagResourcesRequests builds one map-based TagResources request per batch of
+// at most 20 tags, mirroring the batching the API requires. Each Tag.N.Value
+// entry is kept even when the value is the empty string: the typed SDK v1
+// request drops such parameters (InitParams) and the API rejects the call
+// with "The specified Tag.n.Value is not valid".
+func tagResourcesRequests(regionId string, resourceType TagResourceType, ids []string, create []Tag) []map[string]interface{} {
+	requests := make([]map[string]interface{}, 0, (len(create)+19)/20)
+	for i := 0; i < len(create); i = i + 20 {
+		end := i + 20
+		if end > len(create) {
+			end = len(create)
+		}
+		request := map[string]interface{}{
+			"RegionId":     regionId,
+			"ResourceType": string(resourceType),
+		}
+		for j, id := range ids {
+			request[fmt.Sprintf("ResourceId.%d", j+1)] = id
+		}
+		for count, t := range create[i:end] {
+			request[fmt.Sprintf("Tag.%d.Key", count+1)] = t.Key
+			request[fmt.Sprintf("Tag.%d.Value", count+1)] = t.Value
+		}
+		requests = append(requests, request)
+	}
+	return requests
 }
 
 // DiffTags takes our tags locally and the ones remotely and returns

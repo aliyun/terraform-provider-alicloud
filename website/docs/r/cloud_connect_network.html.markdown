@@ -34,11 +34,15 @@ variable "name" {
 provider "alicloud" {
   region = "cn-shanghai"
 }
+data "alicloud_resource_manager_resource_groups" "default" {
+}
+
 resource "alicloud_cloud_connect_network" "default" {
-  name        = var.name
-  description = var.name
-  cidr_block  = "192.168.0.0/24"
-  is_default  = true
+  name              = var.name
+  description       = var.name
+  cidr_block        = "192.168.0.0/24"
+  is_default        = true
+  resource_group_id = data.alicloud_resource_manager_resource_groups.default.ids.0
 }
 
 ```
@@ -52,7 +56,8 @@ The following arguments are supported:
 * `name` - (Optional, String) The name of the CCN instance. The name can contain 2 to 128 characters including a-z, A-Z, 0-9, periods, underlines, and hyphens. The name must start with an English letter, but cannot start with http:// or https://.
 * `description` - (Optional, String) The description of the CCN instance. The description can contain 2 to 256 characters. The description must start with English letters, but cannot start with http:// or https://.
 * `cidr_block` - (Optional, String) The CidrBlock of the CCN instance. Defaults to `null`.
-* `is_default` - (Required, Bool) Created by default. If the client does not have ccn in the binding, it will create a ccn for the user to replace.
+* `is_default` - (Required, Bool) Created by default. If the client does not have ccn in the binding, it will create a ccn for the user to replace. **Note: The parameter is immutable after resource creation.**
+* `resource_group_id` - (Optional, String, Available since v2.7.0) The ID of the resource group to which the CCN instance belongs. If it is not set, the CCN instance is created in the default resource group and the actual resource group ID is exported. Changing this value moves the CCN instance to the specified resource group in place, without recreating it. Removing this argument from the configuration leaves the CCN instance in its current resource group.
 
 ## Attributes Reference
 

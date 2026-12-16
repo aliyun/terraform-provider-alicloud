@@ -56,7 +56,7 @@ The following arguments are supported:
 
 * `vswitch_id` - (Required, ForceNew, String) The `vswitch_id` of the HaVip, the field can't be changed.
 * `ip_address` - (Optional, ForceNew, Computed, String) The ip address of the HaVip. If not filled, the default will be assigned one from the vswitch.
-* `description` - (Optional, String) The description of the HaVip instance.
+* `description` - (Optional, String) The description of the HAVIP. The description must be 1 to 255 characters in length and cannot start with `http://` or `https://`.
 * `havip_name` - (Optional, Deprecated, String) The name of the HaVip instance.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group to which the HAVIP belongs.
 * `ha_vip_name` - (Optional, Computed, String) The name of the HAVIP.

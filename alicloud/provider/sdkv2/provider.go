@@ -445,39 +445,53 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 		config.RamRoleSessionExpiration = int(expired)
 	}
 
-	assumeRoleList := d.Get("assume_role").(*schema.Set).List()
-	if len(assumeRoleList) == 1 {
-		assumeRole := assumeRoleList[0].(map[string]interface{})
-		if v, ok := mapString(assumeRole, "role_arn"); ok {
-			config.RamRoleArn = v
+	// assume_role blocks are declared in order: the first block is the primary
+	// role assumption (kept on the RamRole* fields for backward compatibility,
+	// including the env-var fallbacks and defaults); every following block is a
+	// chained hop resolved with the previous hop's session credentials.
+	assumeRoleList := d.Get("assume_role").([]interface{})
+	if len(assumeRoleList) > 0 {
+		if err := validateChainedAssumeRoleUnknowns(d, assumeRoleList); err != nil {
+			return nil, diag.FromErr(err)
 		}
-		if v, ok := mapString(assumeRole, "session_name"); ok {
-			config.RamRoleSessionName = v
+
+		// An assume_role block whose attributes are all omitted materializes
+		// as a nil list element; treat it as an empty block so the raw-config
+		// based resolver below can report the missing role_arn (or apply the
+		// environment fallback) instead of panicking.
+		primary, _ := assumeRoleList[0].(map[string]interface{})
+		if primary == nil {
+			primary = map[string]interface{}{}
 		}
-		if config.RamRoleSessionName == "" {
-			config.RamRoleSessionName = "terraform"
-		}
-		if v, ok := mapString(assumeRole, "policy"); ok {
-			config.RamRolePolicy = v
-		}
-		if assumeRole["session_expiration"].(int) == 0 {
-			if v := os.Getenv("ALICLOUD_ASSUME_ROLE_SESSION_EXPIRATION"); v != "" {
-				if expiredSeconds, err := strconv.Atoi(v); err == nil {
-					config.RamRoleSessionExpiration = expiredSeconds
-				}
-			}
-			if config.RamRoleSessionExpiration == 0 {
-				config.RamRoleSessionExpiration = 3600
-			}
-		} else {
-			config.RamRoleSessionExpiration = assumeRole["session_expiration"].(int)
-		}
-		if v, ok := mapString(assumeRole, "external_id"); ok {
-			config.RamRoleExternalId = v
+		if err := applyPrimaryAssumeRoleConfig(d, primary, config); err != nil {
+			return nil, diag.FromErr(err)
 		}
 
 		log.Printf("[INFO] assume_role configuration set: (RamRoleArn: %q, RamRoleSessionName: %q, RamRolePolicy: %q, RamRoleSessionExpiration: %d, RamRoleExternalId: %s)",
 			config.RamRoleArn, config.RamRoleSessionName, config.RamRolePolicy, config.RamRoleSessionExpiration, config.RamRoleExternalId)
+
+		for _, rawHop := range assumeRoleList[1:] {
+			tfMap, ok := rawHop.(map[string]interface{})
+			if !ok && rawHop == nil {
+				// An entirely empty chained block is rejected by
+				// getAssumeRoleConfig for its missing role_arn.
+				tfMap, ok = map[string]interface{}{}, true
+			}
+			if !ok || tfMap == nil {
+				return nil, diag.FromErr(fmt.Errorf("invalid \"assume_role\" chained block: expected a map, got %#v", rawHop))
+			}
+			hop, err := getAssumeRoleConfig(tfMap)
+			if err != nil {
+				return nil, diag.FromErr(err)
+			}
+			config.AssumeRoleChain = append(config.AssumeRoleChain, *hop)
+		}
+		if len(config.AssumeRoleChain) > 0 {
+			if config.RamRoleArn == "" {
+				return nil, diag.Errorf("chained assume_role blocks require the first assume_role block to resolve a non-empty \"role_arn\", but got none: the %d chained hop(s) would be silently ignored and Terraform would run with the base credentials", len(config.AssumeRoleChain))
+			}
+			log.Printf("[INFO] assume_role chain configuration set: %d chained hop(s) after the primary role", len(config.AssumeRoleChain))
+		}
 	}
 
 	if v, ok := d.GetOk("assume_role_with_oidc"); ok && len(v.([]interface{})) == 1 {
@@ -1033,22 +1047,29 @@ func init() {
 // lintignore: S018
 func assumeRoleSchema() *schema.Schema {
 	return &schema.Schema{
-		Type:     schema.TypeSet,
+		// TypeList keeps the blocks in declaration order: the first block is
+		// the primary role assumption and each following block is a chained
+		// hop resolved with the previous hop's session credentials.
+		Type:     schema.TypeList,
 		Optional: true,
-		MaxItems: 1,
+		MaxItems: 10,
 		Elem: &schema.Resource{
 			Schema: map[string]*schema.Schema{
+				// No environment DefaultFunc here: the ALICLOUD_ASSUME_ROLE_ARN /
+				// ALIBABA_CLOUD_ROLE_ARN fallbacks apply to the first block only
+				// and are resolved explicitly in applyPrimaryAssumeRoleConfig.
+				// A schema default would also inject the value into every chained
+				// block, silently re-assuming the primary role instead of letting
+				// the chained-block guard reject the missing role_arn.
 				"role_arn": {
 					Type:        schema.TypeString,
-					Required:    true,
+					Optional:    true,
 					Description: descriptions["assume_role_role_arn"],
-					DefaultFunc: schema.MultiEnvDefaultFunc([]string{"ALICLOUD_ASSUME_ROLE_ARN", "ALIBABA_CLOUD_ROLE_ARN"}, nil),
 				},
 				"session_name": {
 					Type:        schema.TypeString,
 					Optional:    true,
 					Description: descriptions["assume_role_session_name"],
-					DefaultFunc: schema.MultiEnvDefaultFunc([]string{"ALICLOUD_ASSUME_ROLE_SESSION_NAME", "ALIBABA_CLOUD_ROLE_SESSION_NAME"}, nil),
 				},
 				"policy": {
 					Type:        schema.TypeString,
@@ -2582,6 +2603,234 @@ func getConfigFromProfile(profileConfig map[string]interface{}, ProfileKey strin
 	}
 
 	return profileConfig[ProfileKey], nil
+}
+
+// assumeRoleFieldState describes how a field inside an assume_role block was
+// declared in the configuration. "Absent" and "explicitly empty" are distinct:
+// the historical first-block behavior only falls back to the environment when
+// the attribute was omitted, while an explicit empty role_arn means "do not
+// perform role switching" and must not be replaced by the environment value.
+type assumeRoleFieldState int
+
+const (
+	// assumeRoleFieldRawUnavailable means the raw configuration is not
+	// available (for example when the SDK calls Provider.Configure without a
+	// protocol config); callers fall back to the legacy map-only behavior.
+	assumeRoleFieldRawUnavailable assumeRoleFieldState = iota
+	assumeRoleFieldAbsent
+	assumeRoleFieldExplicitEmpty
+	assumeRoleFieldSet
+	assumeRoleFieldUnknown
+)
+
+// assumeRoleFieldStateOf reads the raw provider configuration to report how a
+// string field inside the blockIndex-th assume_role block was declared.
+func assumeRoleFieldStateOf(d *schema.ResourceData, blockIndex int, field string) assumeRoleFieldState {
+	raw := d.GetRawConfig()
+	if raw.IsNull() || !raw.IsKnown() {
+		return assumeRoleFieldRawUnavailable
+	}
+	rawType := raw.Type()
+	if !rawType.IsObjectType() || !rawType.HasAttribute("assume_role") {
+		return assumeRoleFieldRawUnavailable
+	}
+	list := raw.GetAttr("assume_role")
+	if list.IsNull() || !list.IsKnown() {
+		return assumeRoleFieldRawUnavailable
+	}
+	elements := list.AsValueSlice()
+	if blockIndex < 0 || blockIndex >= len(elements) {
+		return assumeRoleFieldRawUnavailable
+	}
+	element := elements[blockIndex]
+	if element.IsNull() || !element.IsKnown() {
+		return assumeRoleFieldRawUnavailable
+	}
+	elementType := element.Type()
+	if !elementType.IsObjectType() {
+		return assumeRoleFieldRawUnavailable
+	}
+	if !elementType.HasAttribute(field) {
+		return assumeRoleFieldAbsent
+	}
+	value := element.GetAttr(field)
+	if !value.IsKnown() {
+		return assumeRoleFieldUnknown
+	}
+	if value.IsNull() {
+		return assumeRoleFieldAbsent
+	}
+	if value.Type().FriendlyName() != "string" {
+		return assumeRoleFieldRawUnavailable
+	}
+	if value.AsString() == "" {
+		return assumeRoleFieldExplicitEmpty
+	}
+	return assumeRoleFieldSet
+}
+
+// A chain needs every hop, including the first, to be known before resolving
+// credentials. A single block can reference a role created in the same apply.
+func validateChainedAssumeRoleUnknowns(d *schema.ResourceData, assumeRoleList []interface{}) error {
+	if len(assumeRoleList) < 2 {
+		return nil
+	}
+	chainedFields := []string{"role_arn", "policy", "external_id", "session_name", "session_expiration"}
+	for i := range assumeRoleList {
+		for _, field := range chainedFields {
+			if assumeRoleFieldStateOf(d, i, field) == assumeRoleFieldUnknown {
+				if i == 0 {
+					return fmt.Errorf("\"%s\" in the first assume_role block is unknown until apply: declare a literal value so the role can be resolved at configure time", field)
+				}
+				return fmt.Errorf("\"%s\" in chained assume_role block %d is unknown until apply: declare a literal value in every chained block so the chain can be resolved at configure time", field, i+1)
+			}
+		}
+	}
+	return nil
+}
+
+// applyPrimaryAssumeRoleConfig applies the first assume_role block to the
+// provider config. The first block keeps the historical behavior: an omitted
+// role_arn/session_name falls back to the environment (and to the profile for
+// session_name), an explicitly empty role_arn means no role switching, and a
+// missing role_arn without any fallback is an error instead of a silent
+// no-op. Chained blocks are resolved separately by getAssumeRoleConfig and
+// deliberately receive no environment fallbacks.
+func applyPrimaryAssumeRoleConfig(d *schema.ResourceData, assumeRole map[string]interface{}, config *connectivity.Config) error {
+	roleArn, _ := mapString(assumeRole, "role_arn")
+	roleState := assumeRoleFieldStateOf(d, 0, "role_arn")
+	switch roleState {
+	case assumeRoleFieldUnknown, assumeRoleFieldExplicitEmpty:
+		// Keep the profile credentials during plan. A computed ARN is
+		// supplied at apply and must not pick up a different role from env.
+	case assumeRoleFieldSet:
+		config.RamRoleArn = roleArn
+	default: // absent or raw config unavailable
+		if roleArn != "" {
+			config.RamRoleArn = roleArn
+			break
+		}
+		if envRoleArn := firstNonEmptyEnv("ALICLOUD_ASSUME_ROLE_ARN", "ALIBABA_CLOUD_ROLE_ARN"); envRoleArn != "" {
+			config.RamRoleArn = envRoleArn
+		} else if roleState == assumeRoleFieldAbsent {
+			return fmt.Errorf("the first assume_role block must declare a non-empty \"role_arn\" or set ALICLOUD_ASSUME_ROLE_ARN/ALIBABA_CLOUD_ROLE_ARN")
+		}
+	}
+
+	sessionName, _ := mapString(assumeRole, "session_name")
+	switch assumeRoleFieldStateOf(d, 0, "session_name") {
+	case assumeRoleFieldSet:
+		config.RamRoleSessionName = sessionName
+	case assumeRoleFieldAbsent:
+		if envSessionName := firstNonEmptyEnv("ALICLOUD_ASSUME_ROLE_SESSION_NAME", "ALIBABA_CLOUD_ROLE_SESSION_NAME"); envSessionName != "" {
+			config.RamRoleSessionName = envSessionName
+		}
+	case assumeRoleFieldUnknown, assumeRoleFieldExplicitEmpty:
+		// Only an omitted name can take its value from the environment.
+	default: // raw config unavailable
+		if sessionName != "" {
+			config.RamRoleSessionName = sessionName
+		} else if envSessionName := firstNonEmptyEnv("ALICLOUD_ASSUME_ROLE_SESSION_NAME", "ALIBABA_CLOUD_ROLE_SESSION_NAME"); envSessionName != "" {
+			config.RamRoleSessionName = envSessionName
+		}
+	}
+	if config.RamRoleSessionName == "" {
+		config.RamRoleSessionName = "terraform"
+	}
+
+	if v, ok := mapString(assumeRole, "policy"); ok {
+		config.RamRolePolicy = v
+	}
+
+	expiration, _ := assumeRole["session_expiration"].(int)
+	if expiration == 0 {
+		if v := os.Getenv("ALICLOUD_ASSUME_ROLE_SESSION_EXPIRATION"); v != "" {
+			if expiredSeconds, err := strconv.Atoi(v); err == nil {
+				config.RamRoleSessionExpiration = expiredSeconds
+			}
+		}
+		if config.RamRoleSessionExpiration == 0 {
+			config.RamRoleSessionExpiration = 3600
+		}
+	} else {
+		config.RamRoleSessionExpiration = expiration
+	}
+
+	if v, ok := mapString(assumeRole, "external_id"); ok {
+		config.RamRoleExternalId = v
+	}
+
+	return nil
+}
+
+// firstNonEmptyEnv returns the first non-empty value among names, mirroring
+// schema.MultiEnvDefaultFunc without leaking it into chained blocks through a
+// schema default.
+func firstNonEmptyEnv(names ...string) string {
+	for _, name := range names {
+		if v := os.Getenv(name); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+// getAssumeRoleConfig converts one chained assume_role block into an
+// AssumeRole hop. A chained hop gets no environment or profile fallbacks: the
+// session name defaults to "terraform" and the session expiration to 3600s,
+// role_arn must be declared explicitly in every chained block (a hop must
+// never silently fall back to the ALICLOUD_ASSUME_ROLE_ARN /
+// ALIBABA_CLOUD_ROLE_ARN value and self-assume the primary role), and the
+// ALICLOUD_ASSUME_ROLE_SESSION_EXPIRATION variable and profile
+// expired_seconds are not applied. Values that are unknown until apply (the
+// SDK v2 plan-unknown sentinel) are rejected instead of being silently
+// dropped: a chained hop that silently lost its policy would run with the
+// role's full permissions.
+func getAssumeRoleConfig(tfMap map[string]interface{}) (*connectivity.AssumeRole, error) {
+	if tfMap == nil {
+		return nil, fmt.Errorf("invalid \"assume_role\" chained block: got an empty block")
+	}
+
+	assumeRole := connectivity.AssumeRole{}
+
+	// Reject plan-unknown values with a specific message: dropping them
+	// silently would downgrade the hop (missing role_arn fails below, but a
+	// missing policy or external_id would pass unnoticed).
+	for _, key := range []string{"role_arn", "policy", "external_id"} {
+		if s, ok := tfMap[key].(string); ok && s == hcl2shimUnknownValue {
+			return nil, fmt.Errorf("\"%s\" in a chained assume_role block is unknown until apply: declare a literal value in every chained block so the chain can be resolved at configure time", key)
+		}
+	}
+
+	v, ok := mapString(tfMap, "role_arn")
+	if !ok || v == "" {
+		return nil, fmt.Errorf("\"role_arn\" must be a non-empty string in every assume_role block (chained hops cannot fall back to the ALICLOUD_ASSUME_ROLE_ARN/ALIBABA_CLOUD_ROLE_ARN default)")
+	}
+	assumeRole.RoleArn = v
+
+	if v, ok := mapString(tfMap, "session_name"); ok {
+		assumeRole.SessionName = v
+	}
+	if assumeRole.SessionName == "" {
+		assumeRole.SessionName = "terraform"
+	}
+
+	if v, ok := mapString(tfMap, "policy"); ok {
+		assumeRole.Policy = v
+	}
+
+	if v, ok := tfMap["session_expiration"].(int); ok && v != 0 {
+		assumeRole.SessionExpiration = v
+	}
+	if assumeRole.SessionExpiration == 0 {
+		assumeRole.SessionExpiration = 3600
+	}
+
+	if v, ok := mapString(tfMap, "external_id"); ok {
+		assumeRole.ExternalId = v
+	}
+
+	return &assumeRole, nil
 }
 
 func getAssumeRoleWithOIDCConfig(tfMap map[string]interface{}) (*connectivity.AssumeRoleWithOidc, error) {

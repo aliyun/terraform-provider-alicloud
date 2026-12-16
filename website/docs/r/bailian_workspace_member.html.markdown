@@ -12,7 +12,7 @@ Provides a Bailian (Model Studio) organization member resource. The member APIs 
 
 For information about Model Studio organization members and how to use them, see [Manage members](https://www.alibabacloud.com/help/en/model-studio/developer-reference/).
 
--> **NOTE:** Available since v2.5.0. The Model Studio control-plane APIs are available in `cn-beijing` and `ap-southeast-1`.
+-> **NOTE:** Available since v2.7.0. The Model Studio control-plane APIs are available in `cn-beijing` and `ap-southeast-1`.
 
 ## Example Usage
 
