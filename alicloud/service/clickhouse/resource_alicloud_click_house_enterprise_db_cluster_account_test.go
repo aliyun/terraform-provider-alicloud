@@ -183,7 +183,7 @@ func TestAccAliCloudClickHouseEnterpriseDBClusterAccount_basic10563(t *testing.T
 
 // TestAccAliCloudClickHouseEnterpriseDBClusterAccount_superAccountLifecycle
 // covers the standalone delete contract of the governance case after the PD
-// ruling (Aone 89713150): the cloud side rejects deleting a SuperAccount on
+// ruling: the cloud side rejects deleting a SuperAccount on
 // its own (403 IncorrectAccountType) and only collects it together with its
 // cluster, so a delete while the cluster is retained must fail explicitly
 // and keep the resource in the state. Step 1 creates the cluster and its
@@ -393,7 +393,7 @@ func waitForClickHouseEnterpriseClusterDeleted(dbInstanceId string) error {
 
 // TestAccAliCloudClickHouseEnterpriseDBClusterAccount_superAccountAbandonStandalone
 // covers the ABANDON opt-in of the provider-local deletion_policy on an
-// existing SuperAccount (Aone 89713150, MR review comment 265323673). Step 1
+// existing SuperAccount. Step 1
 // creates the cluster and its SuperAccount with the deletion_policy unset,
 // so the state stores the default DELETE. Step 2 applies
 // deletion_policy = "ABANDON": the policy is provider-local, so the account

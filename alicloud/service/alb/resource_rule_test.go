@@ -1482,7 +1482,7 @@ func AliCloudALBRuleBasicDependenceStickySession(name string) string {
 `, name)
 }
 
-// TestUnitAliCloudAlbRuleDeleteRetryPolicy covers the Aone bug 36452995
+// TestUnitAliCloudAlbRuleDeleteRetryPolicy covers the reported deletion-retry
 // regression hermetically: Delete (DeleteRule) must retry the transient
 // VIP-config status code -22031 (VipConfigStatusNotSupport), which
 // DeleteListener already retries, within the delete timeout, and keep failing

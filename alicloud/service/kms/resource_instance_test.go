@@ -938,7 +938,7 @@ func TestAccAliCloudKmsInstance_basic4048_intl(t *testing.T) {
 }
 
 // TestAccAliCloudKmsInstance_basic4048_intl_two_vswitches covers the customer
-// scenario from Aone 67433975: on the intl site, two zones with two
+// scenario: on the intl site, two zones with two
 // positionally paired vswitches (zone_ids[i] must match vswitch_ids[i] for
 // ConnectKmsInstance, Kms 2016-01-20). The intl ACC account only exposes
 // ap-southeast-1 (connectivity.KmsInstanceIntlSupportRegions), so the same

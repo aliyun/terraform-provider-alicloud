@@ -443,7 +443,7 @@ func clickHouseEnterpriseDBClusterAccountAbandonDelete(d *schema.ResourceData) b
 // for a SuperAccount into an explicit delete failure. A SuperAccount cannot
 // be deleted on its own: the cloud side only collects it together with its
 // cluster, so a delete while the cluster is retained is a rejection, not a
-// completed deletion. Per the governance ruling of Aone 89713150 the
+// completed deletion. Per the governance ruling the
 // rejected delete is reported as a failed delete with recovery guidance
 // instead of silently detaching the resource from the Terraform state:
 // returning the error keeps the resource in the state, which matches the

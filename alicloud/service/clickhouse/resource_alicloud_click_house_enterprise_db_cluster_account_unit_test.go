@@ -96,7 +96,7 @@ func TestUnitClickHouseEnterpriseDBClusterAccountCollectedWithCluster(t *testing
 
 // TestUnitClickHouseEnterpriseDBClusterAccountStandaloneDeleteRejected covers
 // the explicit failure of a standalone SuperAccount delete after the
-// governance ruling (Aone 89713150): a SuperAccount can only be collected
+// governance ruling: a SuperAccount can only be collected
 // together with its cluster, so a delete while the cluster is retained is a
 // rejection, not a completed deletion. The rejected DeleteAccount is
 // returned as an error that keeps the resource in the Terraform state (the
