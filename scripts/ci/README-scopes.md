@@ -86,6 +86,14 @@ restores, so a generated import config always drifts back to those defaults and
 the zero-mutation plan cannot hold. The resource ACC import tests list the same
 fields in `ImportStateVerifyIgnore`; examples embedding a cluster still verify
 the import of their remaining supported resources.
+The RDS account (`alicloud_rds_account`) joins the same exception list from the
+opposite direction: its account password is a sensitive ExactlyOneOf group
+(`account_password`, `account_password_wo`, `kms_encrypted_password`,
+`password`) that the API never returns, so a generated import config always
+leaves every member unset and the plan fails the "must be specified" validation
+before a zero-mutation comparison is even possible. The resource ACC import
+tests list the same fields in `ImportStateVerifyIgnore`; examples embedding an
+account still verify the import of their remaining supported resources.
 Run `go test ./scripts/import` to check this selection against actual registration
 and verify that missing/documented import capabilities cannot silently pass.
 

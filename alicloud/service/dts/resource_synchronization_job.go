@@ -1,6 +1,7 @@
 package dts
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -37,6 +39,12 @@ func ResourceSynchronizationJob() *schema.Resource {
 				Type:     schema.TypeString,
 				Required: true,
 			},
+			"resource_group_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+			},
+			"tags": tags.TagsSchemaComputedWithElements(),
 			"dedicated_cluster_id": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -308,6 +316,9 @@ func resourceSynchronizationJobCreate(d *schema.ResourceData, meta interface{}) 
 		request["DtsInstanceId"] = v
 	}
 	request["DtsJobName"] = d.Get("dts_job_name")
+	if v, ok := d.GetOk("resource_group_id"); ok {
+		request["ResourceGroupId"] = v
+	}
 	if v, ok := d.GetOk("checkpoint"); ok {
 		request["Checkpoint"] = v
 	}
@@ -464,7 +475,50 @@ func resourceSynchronizationJobCreate(d *schema.ResourceData, meta interface{}) 
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
+	// ConfigureDtsJob accepts ResourceGroupId but does not move an existing
+	// instance, and the job is reported in the resource group of its hosting
+	// instance, so the group is applied through the instance-level API right
+	// after create (the update path applies changes the same way).
+	if err := convertSynchronizationJobInstanceResourceGroup(d, meta, d.Timeout(schema.TimeoutCreate)); err != nil {
+		return err
+	}
+
 	return resourceSynchronizationJobUpdate(d, meta)
+}
+
+// convertSynchronizationJobInstanceResourceGroup moves the DTS instance hosting
+// the job into the configured resource group. DTS reports a synchronization job
+// in the resource group of its hosting instance, so the group is managed with
+// the instance-level ConvertInstanceResourceGroup API. ModifyDtsJob rejects a
+// request that carries only ResourceGroupId with "The value of the parameter
+// dbList is invalid".
+func convertSynchronizationJobInstanceResourceGroup(d *schema.ResourceData, meta interface{}, timeout time.Duration) error {
+	client := meta.(*connectivity.AliyunClient)
+	resourceGroupId, ok := d.GetOk("resource_group_id")
+	if !ok {
+		return nil
+	}
+	instanceId, ok := d.GetOk("dts_instance_id")
+	if !ok {
+		return errs.WrapError(fmt.Errorf("resource_group_id requires the DTS instance hosting job %s, but dts_instance_id is empty", d.Id()))
+	}
+	request := map[string]interface{}{
+		"ResourceId":         instanceId,
+		"RegionId":           client.RegionId,
+		"NewResourceGroupId": resourceGroupId,
+	}
+	action := "ConvertInstanceResourceGroup"
+	response, err := helper.RetryWithPolicy(context.Background(), timeout, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPost("Dts", "2020-01-01", action, nil, request, false)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	if fmt.Sprint(response["Success"]) == "false" {
+		return errs.WrapError(fmt.Errorf("%s failed, response: %v", action, response))
+	}
+	return nil
 }
 func resourceSynchronizationJobImport(d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
 	client := meta.(*connectivity.AliyunClient)
@@ -510,8 +564,32 @@ func resourceSynchronizationJobRead(d *schema.ResourceData, meta interface{}) er
 	if ssl := convertEndpointSslResponse(destinationEndpointObj["SslSolutionEnum"]); ssl != nil {
 		d.Set("destination_endpoint_ssl", ssl)
 	}
-	d.Set("dts_instance_id", object["DtsInstanceID"])
+	// The describe response sometimes omits DtsInstanceID. Keep the previous
+	// state value in that case: the attribute is Required+ForceNew, and writing
+	// an empty value would propose a replacement on the next plan.
+	instanceId, _ := object["DtsInstanceID"].(string)
+	previousInstanceId, _ := d.Get("dts_instance_id").(string)
+	if instanceId == "" {
+		instanceId = previousInstanceId
+	}
+	d.Set("dts_instance_id", instanceId)
 	d.Set("dts_job_name", object["DtsJobName"])
+	// Keep the configured group when the describe response omits ResourceGroupId, so an
+	// empty value does not overwrite a valid state value and surface as a spurious diff.
+	if resourceGroupId, ok := object["ResourceGroupId"].(string); ok && resourceGroupId != "" {
+		d.Set("resource_group_id", resourceGroupId)
+	}
+	// Tags live on the DTS instance. Skip the lookup when the instance ID is
+	// still unknown (e.g. import while the describe response carries no
+	// DtsInstanceID): calling ListTagResources with an empty ResourceId fails
+	// the whole Read.
+	if instanceId != "" {
+		listTagResourcesObject, err := dtsService.ListTagResources(instanceId, "ALIYUN::DTS::INSTANCE")
+		if err != nil {
+			return errs.WrapError(err)
+		}
+		d.Set("tags", tags.TagsToMap(listTagResourcesObject))
+	}
 	d.Set("source_endpoint_database_name", sourceEndpointObj["DatabaseName"])
 	d.Set("source_endpoint_engine_name", convertSourceEndpointEngineNameUppercaseResponse(sourceEndpointObj["EngineName"]))
 	d.Set("source_endpoint_ip", sourceEndpointObj["Ip"])
@@ -557,9 +635,25 @@ func resourceSynchronizationJobRead(d *schema.ResourceData, meta interface{}) er
 }
 func resourceSynchronizationJobUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
+	dtsService := NewService(client)
 	var response map[string]interface{}
 	var err error
 	d.Partial(true)
+
+	if d.HasChange("tags") {
+		// Tags are bound to the DTS instance that hosts this job, so the shared
+		// helper is told the job resource type and it resolves the instance ID
+		// from dts_instance_id.
+		if err := dtsService.SetResourceTags(d, "ALIYUN::DTS::INSTANCE:JOB"); err != nil {
+			return errs.WrapError(err)
+		}
+	}
+
+	if !d.IsNewResource() && d.HasChange("resource_group_id") {
+		if err := convertSynchronizationJobInstanceResourceGroup(d, meta, d.Timeout(schema.TimeoutUpdate)); err != nil {
+			return err
+		}
+	}
 
 	update := false
 	request := map[string]interface{}{
@@ -687,7 +781,6 @@ func resourceSynchronizationJobUpdate(d *schema.ResourceData, meta interface{}) 
 	if d.HasChange("instance_class") {
 		if v, ok := d.GetOk("instance_class"); ok {
 			configClass := v.(string)
-			dtsService := NewService(client)
 			object, err := dtsService.DescribeDtsSynchronizationJob(d.Id())
 			if err != nil {
 				return errs.WrapError(err)

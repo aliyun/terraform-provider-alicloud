@@ -63,7 +63,8 @@ func TestFrameworkAndLegacyImportSelection(t *testing.T) {
 {"mode":"managed","type":"alicloud_ecs_snapshot_lock","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"id":"lock-id"}}]},
 {"mode":"managed","type":"alicloud_maxcompute_project","name":"example","instances":[{"attributes":{"id":"project-id"}}]},
 {"mode":"managed","type":"alicloud_oss_bucket_object","name":"code","instances":[{"attributes":{"id":"code.zip"}}]},
-{"mode":"managed","type":"alicloud_cs_managed_kubernetes","name":"default","instances":[{"attributes":{"id":"cluster-id"}}]}
+{"mode":"managed","type":"alicloud_cs_managed_kubernetes","name":"default","instances":[{"attributes":{"id":"cluster-id"}}]},
+{"mode":"managed","type":"alicloud_rds_account","name":"example","instances":[{"attributes":{"id":"account-id"}}]}
 ]}`
 	if err := os.WriteFile(filepath.Join(dir, "terraform.tfstate"), []byte(state), 0600); err != nil {
 		t.Fatal(err)
@@ -79,7 +80,7 @@ func TestFrameworkAndLegacyImportSelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(got), "alicloud_ecs_snapshot_lock.example-import") || strings.Contains(string(got), "maxcompute") || strings.Contains(string(got), "oss_bucket_object") || strings.Contains(string(got), "cs_managed_kubernetes") {
+	if !strings.Contains(string(got), "alicloud_ecs_snapshot_lock.example-import") || strings.Contains(string(got), "maxcompute") || strings.Contains(string(got), "oss_bucket_object") || strings.Contains(string(got), "cs_managed_kubernetes") || strings.Contains(string(got), "rds_account") {
 		t.Fatalf("unexpected imports: %s", got)
 	}
 	raw, err := os.ReadFile(filepath.Join(dir, "import-capabilities.json"))
@@ -101,6 +102,18 @@ func TestFrameworkAndLegacyImportSelection(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("expected the ACK cluster import exception in the report: %+v", report)
+	}
+	accountSkipped := false
+	for _, skip := range report.Skipped {
+		if skip.Address == "alicloud_rds_account.example" {
+			accountSkipped = true
+			if !strings.Contains(skip.Reason, "sensitive ExactlyOneOf password group is not returned by the API") {
+				t.Fatalf("unreasoned account skip: %+v", skip)
+			}
+		}
+	}
+	if !accountSkipped {
+		t.Fatalf("expected the RDS account import exception in the report: %+v", report)
 	}
 }
 

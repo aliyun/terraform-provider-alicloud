@@ -128,6 +128,20 @@ func generateImportConfigWithCapabilities(stateFilePath, docsDir string, capabil
 			log.Printf("[SKIP] import %s: %s; apply and destroy remain required", address, reason)
 			continue
 		}
+		// RDS account import cannot hold a generated config: the account
+		// password comes from a sensitive ExactlyOneOf group
+		// (account_password, account_password_wo, kms_encrypted_password,
+		// password) that the API never returns, so -generate-config-out
+		// leaves every member unset and the import plan always fails the
+		// "must be specified" validation. The resource ACC import tests keep
+		// the same fields in ImportStateVerifyIgnore.
+		if res.Type == "alicloud_rds_account" {
+			address := res.Type + "." + res.Name
+			reason := "generated-config exception: the sensitive ExactlyOneOf password group is not returned by the API"
+			report.Skipped = append(report.Skipped, ImportSkip{Address: address, Reason: reason})
+			log.Printf("[SKIP] import %s: %s; apply and destroy remain required", address, reason)
+			continue
+		}
 		if !supported {
 			doc, err := os.ReadFile(filepath.Join(docsDir, strings.TrimPrefix(res.Type, "alicloud_")+".html.markdown"))
 			if err != nil {
