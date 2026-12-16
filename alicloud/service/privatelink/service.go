@@ -1,7 +1,10 @@
 package privatelink
 
 import (
+	"context"
 	"fmt"
+	"strings"
+	"time"
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -293,15 +296,87 @@ func (s *Service) DescribePrivatelinkVpcEndpointServiceResource(id string) (obje
 func (s *Service) DescribePrivatelinkVpcEndpointServiceUser(id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	action := "ListVpcEndpointServiceUsers"
-	parts, err := helper.ParseResourceId(id, 2)
-	if err != nil {
-		err = errs.WrapError(err)
-		return
+	// The id is <service_id>:<user_id> or <service_id>:<user_id>:<user_arn>;
+	// the middle segment is empty for pure ARN entries such as "*".
+	parts := strings.SplitN(id, ":", 3)
+	if len(parts) < 2 {
+		err = errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length >= %d, got %d", id, 2, len(parts)))
+		return object, err
+	}
+	serviceId, userId, userArn := parts[0], parts[1], ""
+	if len(parts) == 3 {
+		userArn = parts[2]
+	}
+	if userId == "" && userArn == "" {
+		err = errs.WrapErrorf(errs.NotFoundErr("PrivatelinkVpcEndpointServiceUser", id), errs.NotFoundMsg, errs.ProviderERROR)
+		return object, err
+	}
+	if userId != "" {
+		object, err = s.listPrivatelinkVpcEndpointServiceUserByUserId(id, serviceId, userId)
+		if err == nil || userArn == "" || !errs.NotFoundError(err) {
+			return
+		}
+		// Account-level ARNs are normalized to UserId entries, but pure ARN
+		// entries (e.g. "*") only exist in the UserARNs view: fall back to it
+		// before reporting NotFound.
 	}
 	request := map[string]interface{}{
+		"RegionId":     s.client.RegionId,
+		"ServiceId":    serviceId,
+		"UserListType": "UserARNs",
+		"UserARN":      userArn,
+		"MaxResults":   helper.PageSizeLarge,
+	}
+	for {
+		response, err = helper.RetryWithPolicy(context.Background(), 1*time.Minute, helper.DefaultReadPolicy(),
+			func() (map[string]interface{}, error) {
+				return s.client.RpcPost("Privatelink", "2020-04-15", action, nil, request, false)
+			})
+		if err != nil {
+			if errs.IsExpectedErrors(err, []string{"EndpointServiceNotFound"}) {
+				err = errs.WrapErrorf(errs.NotFoundErr("PrivatelinkVpcEndpointServiceUser", id), errs.NotFoundMsg, errs.ProviderERROR)
+				return object, err
+			}
+			err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+			return object, err
+		}
+		logs.AddDebug(action, response, request)
+		v, err := jsonpath.Get("$.UserARNs", response)
+		if err != nil {
+			// A response without the UserARNs key means the entry is not in
+			// this view; treat it as NotFound like the point-query path.
+			return object, errs.WrapErrorf(errs.NotFoundErr("PrivatelinkVpcEndpointServiceUser", id), errs.NotFoundWithResponse, response)
+		}
+		entries, ok := v.([]interface{})
+		if !ok {
+			return object, errs.WrapErrorf(errs.NotFoundErr("PrivatelinkVpcEndpointServiceUser", id), errs.NotFoundWithResponse, response)
+		}
+		for _, raw := range entries {
+			entry, ok := raw.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			if fmt.Sprint(entry["UserARN"]) == userArn {
+				return entry, nil
+			}
+		}
+
+		if nextToken, ok := response["NextToken"].(string); ok && nextToken != "" {
+			request["NextToken"] = nextToken
+		} else {
+			break
+		}
+	}
+	return object, errs.WrapErrorf(errs.NotFoundErr("PrivatelinkVpcEndpointServiceUser", id), errs.NotFoundWithResponse, response)
+}
+
+func (s *Service) listPrivatelinkVpcEndpointServiceUserByUserId(id, serviceId, userId string) (object map[string]interface{}, err error) {
+	var response map[string]interface{}
+	action := "ListVpcEndpointServiceUsers"
+	request := map[string]interface{}{
 		"RegionId":  s.client.RegionId,
-		"ServiceId": parts[0],
-		"UserId":    parts[1],
+		"ServiceId": serviceId,
+		"UserId":    userId,
 	}
 	response, err = s.client.RpcPost("Privatelink", "2020-04-15", action, nil, request, true)
 	if err != nil {
@@ -317,10 +392,14 @@ func (s *Service) DescribePrivatelinkVpcEndpointServiceUser(id string) (object m
 	if err != nil {
 		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Users", response)
 	}
-	if len(v.([]interface{})) < 1 {
+	entries, ok := v.([]interface{})
+	if !ok || len(entries) < 1 {
 		return object, errs.WrapErrorf(errs.NotFoundErr("PrivateLink", id), errs.NotFoundWithResponse, response)
 	}
-	object = v.([]interface{})[0].(map[string]interface{})
+	object, ok = entries[0].(map[string]interface{})
+	if !ok {
+		return object, errs.WrapErrorf(errs.NotFoundErr("PrivateLink", id), errs.NotFoundWithResponse, response)
+	}
 	return object, nil
 }
 
