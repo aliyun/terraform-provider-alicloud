@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -311,9 +312,23 @@ func ResourceAggregateConfigRuleUpdate(d *schema.ResourceData, meta interface{})
 			return errs.WrapError(err)
 		}
 	}
+	// UpdateAggregateConfigRule requires MaximumExecutionFrequency whenever
+	// ConfigRuleTriggerTypes contains ScheduledNotification and the rule
+	// already has a frequency value, even if only unrelated fields changed,
+	// so pass the current value on every such update as Create does; when
+	// the trigger types no longer contain ScheduledNotification, keep the
+	// base behavior of not sending the attribute. When no frequency value
+	// exists yet, also keep the base behavior of not sending it: the server
+	// applies its own default, and the status acceptance test switches the
+	// trigger types to include ScheduledNotification before any frequency
+	// is configured.
+	if !d.IsNewResource() && strings.Contains(fmt.Sprint(d.Get("config_rule_trigger_types")), "ScheduledNotification") {
+		if v, ok := d.GetOk("maximum_execution_frequency"); ok {
+			request["MaximumExecutionFrequency"] = v
+		}
+	}
 	if !d.IsNewResource() && d.HasChange("maximum_execution_frequency") {
 		update = true
-		request["MaximumExecutionFrequency"] = d.Get("maximum_execution_frequency")
 	}
 	if !d.IsNewResource() && d.HasChange("region_ids_scope") {
 		update = true

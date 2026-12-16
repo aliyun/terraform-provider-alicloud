@@ -808,5 +808,24 @@ func TestUnitAlicloudNlbLoadBalancer(t *testing.T) {
 	}
 }
 
+func TestUnitNlbLoadBalancerAddressIpVersionNormalization(t *testing.T) {
+	testCases := []struct {
+		input    interface{}
+		expected string
+	}{
+		{"ipv4", "Ipv4"},
+		{"IPv4", "Ipv4"},
+		{"Ipv4", "Ipv4"},
+		{"dualstack", "DualStack"},
+		{"DualStack", "DualStack"},
+		{"", ""},
+		{nil, ""},
+		{123, "123"},
+	}
+	for _, tc := range testCases {
+		assert.Equal(t, tc.expected, normalizeLoadBalancerAddressIpVersion(tc.input))
+	}
+}
+
 // Test Nlb LoadBalancer. >>> Resource test cases, automatically generated.
 // Case 3678

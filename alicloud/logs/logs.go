@@ -68,6 +68,9 @@ func isSensitiveKey(key string) bool {
 		// (paiworkspace), AuthToken (arms), the AccessToken/RefreshToken/
 		// STSToken families, and the plural Kiali token fields (servicemesh).
 		"apikey", "authkey", "sslpri", "plaintext",
+		// AppCode (API Gateway app, an alternative calling credential
+		// returned by DescribeAppSecurity alongside AppKey/AppSecret).
+		"appcode",
 		// AccessKey (eflo user access param secret half). The identifier
 		// half AccessKeyId stays in the clear, as do the plural
 		// ...AccessKeys policy keys (RAM security preferences).

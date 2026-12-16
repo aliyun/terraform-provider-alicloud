@@ -10,7 +10,7 @@ description: |-
 
 This data source provides a list of Agent Sandbox teams in the current region, filtered by team name, resource group or plan.
 
--> **NOTE:** Available since v2.6.0.
+-> **NOTE:** Available since v2.7.0.
 
 ## Example Usage
 

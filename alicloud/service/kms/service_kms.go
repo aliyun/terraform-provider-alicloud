@@ -533,3 +533,81 @@ func (s *KmsService) SetResourceTags(d *schema.ResourceData, resourceType string
 	}
 	return nil
 }
+
+// kmsListFilter is one entry of the Filters parameter accepted by the KMS
+// ListKeys and ListSecrets APIs.
+type kmsListFilter struct {
+	Key    string   `json:"Key"`
+	Values []string `json:"Values"`
+}
+
+// maxKmsListFilters is the maximum number of filter entries the KMS ListKeys
+// and ListSecrets APIs accept in the Filters parameter; more entries are
+// rejected with InvalidParameter.
+const maxKmsListFilters = 10
+
+// buildKmsListFilters merges the raw filters JSON string of the kms_keys and
+// kms_secrets data sources with named filter arguments such as
+// dkms_instance_id (Filters Key DKMSInstanceId) and secret_type (Filters Key
+// SecretType) into a serialized Filters value for the List APIs. When no named
+// filter is set, the raw filters string is returned unchanged so the legacy
+// filters-only behavior is preserved. Raw entries keep their original JSON
+// representation instead of being re-encoded through kmsListFilter, so fields
+// outside the struct and missing Values are passed to the API untouched. A raw
+// entry with the same Key as a named argument is replaced by that argument so
+// the Filters value never carries two entries for one key. Merging fails when
+// the result would carry more than maxKmsListFilters entries, so the user gets
+// a local error instead of the API's InvalidParameter. An empty result means
+// no Filters value should be sent at all.
+func buildKmsListFilters(rawFilters string, named []kmsListFilter) (string, error) {
+	if len(named) == 0 {
+		return rawFilters, nil
+	}
+	entries := make([]json.RawMessage, 0)
+	keys := make([]string, 0)
+	if rawFilters != "" {
+		if err := json.Unmarshal([]byte(rawFilters), &entries); err != nil {
+			return "", errs.WrapErrorf(err, "invalid filters %s", rawFilters)
+		}
+		for _, entry := range entries {
+			var head struct {
+				Key string `json:"Key"`
+			}
+			if err := json.Unmarshal(entry, &head); err != nil {
+				return "", errs.WrapErrorf(err, "invalid filters %s", rawFilters)
+			}
+			keys = append(keys, head.Key)
+		}
+	}
+	namedIndex := make(map[string]int, len(named))
+	for j, n := range named {
+		namedIndex[strings.ToLower(n.Key)] = j
+	}
+	consumed := make([]bool, len(named))
+	merged := make([]interface{}, 0, len(entries)+len(named))
+	for i, entry := range entries {
+		if j, ok := namedIndex[strings.ToLower(keys[i])]; ok {
+			// The named argument replaces every raw entry of the same key, so
+			// the Filters value never carries two entries for that key.
+			if !consumed[j] {
+				consumed[j] = true
+				merged = append(merged, named[j])
+			}
+			continue
+		}
+		merged = append(merged, entry)
+	}
+	for j, n := range named {
+		if !consumed[j] {
+			merged = append(merged, n)
+		}
+	}
+	if len(merged) > maxKmsListFilters {
+		return "", errs.WrapError(fmt.Errorf("filters support at most %d entries, got %d after merging the named arguments", maxKmsListFilters, len(merged)))
+	}
+	out, err := json.Marshal(merged)
+	if err != nil {
+		return "", errs.WrapError(err)
+	}
+	return string(out), nil
+}

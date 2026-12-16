@@ -1,6 +1,7 @@
 package apigateway
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -89,6 +90,35 @@ func (s *CloudApiService) DescribeApiGatewayApp(id string) (*cloudapi.DescribeAp
 	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	app, _ = raw.(*cloudapi.DescribeAppResponse)
 	return app, nil
+}
+
+// DescribeApiGatewayAppSecurity reads the app credentials on the CloudApiService
+// so the read path follows the package's service convention; the
+// alicloud_api_gateway_apps data source can reuse it once its own coverage
+// gate is satisfied. The read is idempotent and the security record can lag
+// behind a freshly created app, so not-found style errors are retried within
+// the timeout instead of failing the whole read.
+func (s *CloudApiService) DescribeApiGatewayAppSecurity(id string) (*cloudapi.DescribeAppSecurityResponse, error) {
+	request := cloudapi.CreateDescribeAppSecurityRequest()
+	request.RegionId = s.client.RegionId
+	request.AppId = requests.Integer(id)
+
+	policy := helper.DefaultReadPolicy().WithExtraCodes("NotFoundApp", "NotFoundResourceId", "AppSecNotFound")
+	response, err := helper.RetryWithPolicy(context.Background(), 2*time.Minute, policy, func() (*cloudapi.DescribeAppSecurityResponse, error) {
+		raw, err := s.client.WithCloudApiClient(func(cloudApiClient *cloudapi.Client) (interface{}, error) {
+			return cloudApiClient.DescribeAppSecurity(request)
+		})
+		if err != nil {
+			return nil, err
+		}
+		response, _ := raw.(*cloudapi.DescribeAppSecurityResponse)
+		return response, nil
+	})
+	if err != nil {
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
+	}
+	logs.AddDebug(request.GetActionName(), response, request.RpcRequest, request)
+	return response, nil
 }
 
 func (s *CloudApiService) WaitForApiGatewayApp(id string, status Status, timeout int) error {

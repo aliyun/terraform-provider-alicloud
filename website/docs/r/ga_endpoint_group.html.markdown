@@ -224,7 +224,7 @@ The following arguments are supported:
 * `endpoint_configurations` - (Required, Set) The endpointConfigurations of the endpoint group. See [`endpoint_configurations`](#endpoint_configurations) below.
 * `port_overrides` - (Optional, Set) Mapping between listening port and forwarding port of boarding point. See [`port_overrides`](#port_overrides) below.
 
-  -> **NOTE:** Port mapping is only supported when creating terminal node group for listening instance of HTTP or HTTPS protocol. The listening port in the port map must be consistent with the listening port of the current listening instance.
+  -> **NOTE:** Port mapping is supported for listener instances of `HTTP`, `HTTPS`, `TCP` or `UDP` protocol. For a `TCP` listener, port mapping cannot be configured for a `virtual` Endpoint Group: if the listener already has a `virtual` Endpoint Group, the `default` Endpoint Group cannot configure port mapping, and if the `default` Endpoint Group has configured port mapping, `virtual` Endpoint Groups cannot be added. After port mapping is configured, the listener protocol cannot be changed, except switching between `HTTP` and `HTTPS`. When the listener port range is changed, it must include all the listening ports configured in the port mapping.
 * `tags` - (Optional, Map, Available since v1.207.1) A mapping of tags to assign to the resource.
 
 ---

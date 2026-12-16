@@ -57,10 +57,11 @@ func ResourceCloudFirewallAddressBook() *schema.Resource {
 				ValidateFunc: validators.StringInSlice([]string{"zh", "en"}, false),
 			},
 			"address_list": {
-				Type:     schema.TypeList,
-				Optional: true,
-				Computed: true,
-				Elem:     &schema.Schema{Type: schema.TypeString},
+				Type:             schema.TypeList,
+				Optional:         true,
+				Computed:         true,
+				DiffSuppressFunc: addressBookAddressDiffSuppress,
+				Elem:             &schema.Schema{Type: schema.TypeString},
 			},
 			"ecs_tags": {
 				Type:     schema.TypeSet,
@@ -492,7 +493,8 @@ func resourceAddressBookRead(d *schema.ResourceData, meta interface{}) error {
 	for _, addressListArg := range object["AddressList"].([]interface{}) {
 		addressListItems = append(addressListItems, fmt.Sprint(addressListArg))
 	}
-	d.Set("address_list", cloudFirewallAddressBookAddressOrder(addressListItems, d.Get("address_list").([]interface{})))
+	groupType, _ := object["GroupType"].(string)
+	d.Set("address_list", cloudFirewallAddressBookAddressOrder(addressListItems, d.Get("address_list").([]interface{}), groupType))
 
 	ecsTags := make([]map[string]interface{}, 0)
 	for _, tagListItem := range object["TagList"].([]interface{}) {
@@ -702,30 +704,107 @@ func resourceAddressBookDelete(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 
-// Cloud Firewall may return addresses in a different order. Retain the current
-// list order for surviving occurrences, then append new occurrences in API
-// order. The API remains authoritative for complete values and multiplicity.
-func cloudFirewallAddressBookAddressOrder(remote []string, previous []interface{}) []string {
+// cloudFirewallAddressBookAddressOrder retains configured order only for surviving occurrences and uses the canonical response when remote duplicates must remain visible.
+func cloudFirewallAddressBookAddressOrder(remote []string, previous []interface{}, groupType string) []string {
 	remaining := make(map[string]int, len(remote))
 	for _, address := range remote {
-		remaining[address]++
+		remaining[addressBookAddressKey(address, groupType)]++
+	}
+	if groupType == "port" {
+		for _, count := range remaining {
+			if count > 1 {
+				return append([]string(nil), remote...)
+			}
+		}
 	}
 	ordered := make([]string, 0, len(remote))
 	consumed := make(map[string]int, len(remote))
 	for _, raw := range previous {
 		address, ok := raw.(string)
-		if ok && remaining[address] > 0 {
+		if !ok {
+			continue
+		}
+		key := addressBookAddressKey(address, groupType)
+		if remaining[key] > 0 {
 			ordered = append(ordered, address)
-			remaining[address]--
-			consumed[address]++
+			remaining[key]--
+			consumed[key]++
 		}
 	}
 	for _, address := range remote {
-		if consumed[address] > 0 {
-			consumed[address]--
+		key := addressBookAddressKey(address, groupType)
+		if consumed[key] > 0 {
+			consumed[key]--
 			continue
 		}
 		ordered = append(ordered, address)
 	}
 	return ordered
+}
+
+// addressBookAddressDiffSuppress ignores only normalized port-equivalent configuration differences without hiding remote duplicates.
+func addressBookAddressDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
+	if d == nil {
+		oldList := make([]interface{}, 0)
+		newList := make([]interface{}, 0)
+		for _, address := range strings.Split(old, ",") {
+			oldList = append(oldList, address)
+		}
+		for _, address := range strings.Split(new, ",") {
+			newList = append(newList, address)
+		}
+		return addressBookEquivalentPorts(oldList, newList)
+	}
+	if d.Get("group_type") != "port" {
+		return false
+	}
+	oldValue, newValue := d.GetChange(strings.SplitN(k, ".", 2)[0])
+	oldList, oldOK := oldValue.([]interface{})
+	newList, newOK := newValue.([]interface{})
+	return oldOK && newOK && addressBookEquivalentPorts(oldList, newList)
+}
+
+func addressBookEquivalentPorts(old, new []interface{}) bool {
+	if len(old) > len(new) {
+		return false
+	}
+	oldKeys := make(map[string]struct{}, len(old))
+	newKeys := make(map[string]struct{}, len(new))
+	for _, raw := range old {
+		address, ok := raw.(string)
+		if !ok {
+			return false
+		}
+		oldKeys[addressBookAddressKey(address, "port")] = struct{}{}
+	}
+	for _, raw := range new {
+		address, ok := raw.(string)
+		if !ok {
+			return false
+		}
+		newKeys[addressBookAddressKey(address, "port")] = struct{}{}
+	}
+	if len(oldKeys) != len(newKeys) || len(old) != len(oldKeys) {
+		return false
+	}
+	for key := range oldKeys {
+		if _, ok := newKeys[key]; !ok {
+			return false
+		}
+	}
+	return true
+}
+
+// A single port and its explicit single-point range are the same value for
+// port address books; other group types keep literal comparison.
+func addressBookAddressKey(address, groupType string) string {
+	if groupType != "port" || address == "" || strings.Contains(address, "/") {
+		return address
+	}
+	for _, r := range address {
+		if r < '0' || r > '9' {
+			return address
+		}
+	}
+	return address + "/" + address
 }

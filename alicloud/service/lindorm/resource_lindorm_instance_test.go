@@ -861,6 +861,176 @@ func TestAccAliCloudLindormInstance_twin(t *testing.T) {
 				),
 			},
 			{
+				// Renewal changes are applied through the BSS SetRenewal API on
+				// the update path; the hitsdb create API only takes the initial
+				// values.
+				Config: testAccConfig(map[string]interface{}{
+					"auto_renew": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"auto_renew": "false",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"auto_renew":        "true",
+					"auto_renew_period": "2",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"auto_renew":        "true",
+						"auto_renew_period": "2",
+					}),
+				),
+			},
+			{
+				// A subscription instance survives the destroy (no
+				// CheckDestroy), so turn the renewal switch off before the
+				// case ends: otherwise the case leaves an instance that keeps
+				// auto-renewing every period indefinitely.
+				Config: testAccConfig(map[string]interface{}{
+					"auto_renew": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"auto_renew": "false",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pricing_cycle", "duration", "auto_renew", "auto_renew_period"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudLindormInstance_autoRenew(t *testing.T) {
+	var v map[string]interface{}
+	acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+	resourceId := "alicloud_lindorm_instance.default_1"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudLindormInstanceMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return lindorm.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeLindormInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testaccLindorminstance%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudLindormInstanceAutoRenewDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		// A subscription instance cannot be released: destroy removes it from
+		// the state only, so the resource still exists afterwards. Follow the
+		// existing subscription case and skip the destroy check.
+		CheckDestroy: nil,
+		Steps: []resource.TestStep{
+			{
+				// A single-engine subscription instance, so the case also runs
+				// on accounts where the Lindorm stream engine is not
+				// purchasable. The lindorm.g.4xlarge module combination passes
+				// the cn-hangzhou sale validation only in the cn-hangzhou-j
+				// zone (the first data-source zone cn-hangzhou-b rejects the
+				// purchase with SALE_VALIDATE_NO_SPECIFIC_CODE_FAILED), so pin
+				// the zone where the combination was verified purchasable.
+				Config: testAccConfig(map[string]interface{}{
+					"vswitch_id":                 "${data.alicloud_vswitches.default.ids[0]}",
+					"zone_id":                    "cn-hangzhou-j",
+					"disk_category":              "cloud_efficiency",
+					"payment_type":               "Subscription",
+					"duration":                   "1",
+					"pricing_cycle":              "Month",
+					"instance_name":              "${var.name}",
+					"table_engine_node_count":    "2",
+					"table_engine_specification": "lindorm.g.4xlarge",
+					"instance_storage":           "560",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"disk_category":              "cloud_efficiency",
+						"payment_type":               "Subscription",
+						"instance_name":              name,
+						"table_engine_node_count":    "2",
+						"table_engine_specification": "lindorm.g.4xlarge",
+					}),
+				),
+			},
+			{
+				// Renewal changes are applied through the BSS SetRenewal API on
+				// the update path; the hitsdb create API only takes the initial
+				// values.
+				Config: testAccConfig(map[string]interface{}{
+					"auto_renew":        "true",
+					"auto_renew_period": "1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"auto_renew":        "true",
+						"auto_renew_period": "1",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"auto_renew": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"auto_renew": "false",
+					}),
+				),
+			},
+			{
+				// Case variants of auto_renew keep planning and applying
+				// successfully: the schema validation is case-insensitive and
+				// the update renewal branch compares the value
+				// case-insensitively, so "True" enables renewal just like
+				// "true".
+				Config: testAccConfig(map[string]interface{}{
+					"auto_renew":        "True",
+					"auto_renew_period": "1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"auto_renew":        "True",
+						"auto_renew_period": "1",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"auto_renew":        "true",
+					"auto_renew_period": "2",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"auto_renew":        "true",
+						"auto_renew_period": "2",
+					}),
+				),
+			},
+			{
+				// A subscription instance survives the destroy (no
+				// CheckDestroy), so turn the renewal switch off before the
+				// case ends: otherwise the case leaves an instance that keeps
+				// auto-renewing every period indefinitely.
+				Config: testAccConfig(map[string]interface{}{
+					"auto_renew": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"auto_renew": "false",
+					}),
+				),
+			},
+			{
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
@@ -911,7 +1081,7 @@ func AliCloudLindormInstanceBasicDependence0(name string) string {
 	data "alicloud_zones" "default" {
 		available_resource_creation = "VSwitch"
 	}
-	
+
 	data "alicloud_vpcs" "default" {
 		name_regex = "^default-NODELETING$"
 	}
@@ -920,8 +1090,29 @@ func AliCloudLindormInstanceBasicDependence0(name string) string {
 		vpc_id = data.alicloud_vpcs.default.ids.0
 		zone_id = data.alicloud_zones.default.zones.0.id
 	}
-	
+
 	data "alicloud_resource_manager_resource_groups" "default" {
+	}
+`, name)
+}
+
+// AliCloudLindormInstanceAutoRenewDependence pins the subscription purchase
+// to the cn-hangzhou-j zone: the data-source-driven first zone
+// (cn-hangzhou-b) rejects the module combination used by the auto-renew
+// case with SALE_VALIDATE_NO_SPECIFIC_CODE_FAILED.
+func AliCloudLindormInstanceAutoRenewDependence(name string) string {
+	return fmt.Sprintf(`
+	variable "name" {
+		default = "%s"
+	}
+
+	data "alicloud_vpcs" "default" {
+		name_regex = "^default-NODELETING$"
+	}
+
+	data "alicloud_vswitches" "default" {
+		vpc_id = data.alicloud_vpcs.default.ids.0
+		zone_id = "cn-hangzhou-j"
 	}
 `, name)
 }

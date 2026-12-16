@@ -12,7 +12,7 @@ Provides a Log Service (SLS) Collection Policy resource.
 
 Orchestration policies for cloud product log collection.
 
-For information about Log Service (SLS) Collection Policy and how to use it, see [What is Collection Policy](https://www.alibabacloud.com/help/zh/sls/developer-reference/api-sls-2020-12-30-upsertcollectionpolicy).
+For information about Log Service (SLS) Collection Policy and how to use it, see [What is Collection Policy](https://www.alibabacloud.com/help/en/sls/developer-reference/api-sls-2020-12-30-upsertcollectionpolicy).
 
 -> **NOTE:** Available since v1.232.0.
 
@@ -59,19 +59,6 @@ resource "alicloud_log_store" "logstore_create_01" {
   project_name     = alicloud_log_project.project_create_01.project_name
   logstore_name    = format("%s1%s", var.name, random_integer.default.result)
 }
-
-resource "alicloud_log_project" "update_01" {
-  description  = var.name
-  project_name = format("%s2%s", var.name, random_integer.default.result)
-}
-
-resource "alicloud_log_store" "logstore002" {
-  retention_period = "30"
-  shard_count      = "2"
-  project_name     = alicloud_log_project.update_01.project_name
-  logstore_name    = format("%s2%s", var.name, random_integer.default.result)
-}
-
 
 resource "alicloud_sls_collection_policy" "default" {
   policy_config {
@@ -125,30 +112,6 @@ provider "alicloud" {
 resource "random_integer" "default" {
   min = 10000
   max = 99999
-}
-
-resource "alicloud_log_project" "project_create_01" {
-  description  = var.name
-  project_name = format("%s1%s", var.name, random_integer.default.result)
-}
-
-resource "alicloud_log_store" "logstore_create_01" {
-  retention_period = "30"
-  shard_count      = "2"
-  project_name     = alicloud_log_project.project_create_01.project_name
-  logstore_name    = format("%s1%s", var.name, random_integer.default.result)
-}
-
-resource "alicloud_log_project" "update_01" {
-  description  = var.name
-  project_name = format("%s2%s", var.name, random_integer.default.result)
-}
-
-resource "alicloud_log_store" "logstore002" {
-  retention_period = "30"
-  shard_count      = "2"
-  project_name     = alicloud_log_project.update_01.project_name
-  logstore_name    = format("%s2%s", var.name, random_integer.default.result)
 }
 
 resource "alicloud_oss_bucket" "bucket" {

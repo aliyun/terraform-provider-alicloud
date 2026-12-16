@@ -24,6 +24,10 @@ func dataSourceAlicloudKmsKeys() *schema.Resource {
 				Optional:     true,
 				ValidateFunc: validation.StringIsValidRegExp,
 			},
+			"dkms_instance_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+			},
 			"filters": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -137,8 +141,23 @@ func dataSourceAlicloudKmsKeysRead(d *schema.ResourceData, meta interface{}) err
 
 	action := "ListKeys"
 	request := make(map[string]interface{})
+	namedFilters := make([]kmsListFilter, 0)
+	if v, ok := d.GetOk("dkms_instance_id"); ok {
+		namedFilters = append(namedFilters, kmsListFilter{
+			Key:    "DKMSInstanceId",
+			Values: []string{v.(string)},
+		})
+	}
+	rawFilters := ""
 	if v, ok := d.GetOk("filters"); ok {
-		request["Filters"] = v
+		rawFilters = v.(string)
+	}
+	filters, err := buildKmsListFilters(rawFilters, namedFilters)
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	if filters != "" {
+		request["Filters"] = filters
 	}
 	request["PageSize"] = helper.PageSizeLarge
 	request["PageNumber"] = 1
@@ -163,7 +182,6 @@ func dataSourceAlicloudKmsKeysRead(d *schema.ResourceData, meta interface{}) err
 	}
 	status, statusOk := d.GetOk("status")
 	var response map[string]interface{}
-	var err error
 	for {
 		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {

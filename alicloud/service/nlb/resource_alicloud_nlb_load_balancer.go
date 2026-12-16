@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"hash/crc32"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -34,10 +35,12 @@ func ResourceLoadBalancer() *schema.Resource {
 		},
 		Schema: map[string]*schema.Schema{
 			"address_ip_version": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Computed: true,
-				ForceNew: true,
+				Type:             schema.TypeString,
+				Optional:         true,
+				Computed:         true,
+				ForceNew:         true,
+				StateFunc:        normalizeLoadBalancerAddressIpVersion,
+				DiffSuppressFunc: validators.UpperLowerCaseDiffSuppressFunc,
 			},
 			"address_type": {
 				Type:     schema.TypeString,
@@ -411,7 +414,7 @@ func resourceLoadBalancerRead(d *schema.ResourceData, meta interface{}) error {
 		return errs.WrapError(err)
 	}
 
-	d.Set("address_ip_version", objectRaw["AddressIpVersion"])
+	d.Set("address_ip_version", normalizeLoadBalancerAddressIpVersion(objectRaw["AddressIpVersion"]))
 	d.Set("address_type", objectRaw["AddressType"])
 	d.Set("bandwidth_package_id", objectRaw["BandwidthPackageId"])
 	d.Set("cps", objectRaw["Cps"])
@@ -924,4 +927,25 @@ func convertNlbLoadBalancerLoadBalancerBillingConfigPayTypeResponse(source inter
 		return "PayAsYouGo"
 	}
 	return source
+}
+
+// normalizeLoadBalancerAddressIpVersion keeps both the configured value and the
+// API readback in the same casing (Ipv4/DualStack) so this ForceNew attribute
+// does not surface a perpetual diff.
+func normalizeLoadBalancerAddressIpVersion(value interface{}) string {
+	if value == nil {
+		return ""
+	}
+	raw, ok := value.(string)
+	if !ok {
+		return fmt.Sprint(value)
+	}
+	switch {
+	case strings.EqualFold(raw, "IPv4"):
+		return "Ipv4"
+	case strings.EqualFold(raw, "DualStack"):
+		return "DualStack"
+	default:
+		return raw
+	}
 }

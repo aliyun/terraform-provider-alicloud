@@ -1,10 +1,12 @@
 package alb
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"log"
 	"regexp"
+	"sync"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -60,6 +62,7 @@ func ResourceRule() *schema.Resource {
 			"rule_actions": {
 				Type:     schema.TypeSet,
 				Required: true,
+				Set:      ruleActionSetHash,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"order": {
@@ -193,6 +196,7 @@ func ResourceRule() *schema.Resource {
 							Type:     schema.TypeSet,
 							Optional: true,
 							MaxItems: 1,
+							Set:      redirectConfigSetHash,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
 									"host": {
@@ -1568,4 +1572,110 @@ func resourceRuleDelete(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	return nil
+}
+
+// albRedirectConfigPlaceholders holds the documented default values the ALB
+// API applies to a redirect action whose host, path, port, protocol or query
+// is not set in the configuration, and returns in GetRuleAttribute.
+var albRedirectConfigPlaceholders = map[string]string{
+	"host":     "${host}",
+	"path":     "${path}",
+	"port":     "${port}",
+	"protocol": "${protocol}",
+	"query":    "${query}",
+}
+
+// ruleActionsElemOnce caches the element schemas resolved by
+// ruleActionsElemResource and redirectConfigElemResource so the hash
+// functions do not rebuild the full resource schema per hashed element.
+var (
+	ruleActionsElemOnce      sync.Once
+	ruleActionsElemCached    *schema.Resource
+	redirectConfigElemCached *schema.Resource
+)
+
+// normalizeRedirectConfigForHash replaces placeholder-valued redirect
+// attributes with nil so they serialize identically to attributes absent
+// from the configuration. A placeholder in state therefore hashes to the
+// same set element code as an unset attribute in configuration, and the
+// schema diff becomes empty once the API defaults have been read back.
+// Explicit values are never normalized, so changes between real values are
+// still detected.
+func normalizeRedirectConfigForHash(v interface{}) interface{} {
+	config, ok := v.(map[string]interface{})
+	if !ok {
+		return v
+	}
+	normalized := make(map[string]interface{}, len(config))
+	for key, value := range config {
+		if placeholder, isPlaceholderField := albRedirectConfigPlaceholders[key]; isPlaceholderField && value == placeholder {
+			normalized[key] = nil
+			continue
+		}
+		normalized[key] = value
+	}
+	return normalized
+}
+
+// redirectConfigSetHash hashes a redirect_config set element. The default
+// HashResource serializes the API placeholder values into the element code,
+// so a state element holding "${host}" never matches a configuration element
+// with host unset and the resource shows a permanent diff. Normalizing the
+// placeholders before hashing removes that mismatch.
+func redirectConfigSetHash(v interface{}) int {
+	var buf bytes.Buffer
+	schema.SerializeResourceForHash(&buf, normalizeRedirectConfigForHash(v), redirectConfigElemResource())
+	return helper.Hashcode(buf.String())
+}
+
+// ruleActionSetHash hashes a rule_actions set element, normalizing the
+// nested redirect_config elements the same way as redirectConfigSetHash so
+// the outer element code also ignores placeholder-versus-unset differences.
+func ruleActionSetHash(v interface{}) int {
+	action, ok := v.(map[string]interface{})
+	if !ok {
+		return helper.Hashcode(fmt.Sprintf("%v", v))
+	}
+	normalized := make(map[string]interface{}, len(action))
+	for key, value := range action {
+		normalized[key] = value
+	}
+	if redirectConfigs, ok := action["redirect_config"].(*schema.Set); ok {
+		normalizedRedirects := make([]interface{}, 0, redirectConfigs.Len())
+		for _, item := range redirectConfigs.List() {
+			normalizedRedirects = append(normalizedRedirects, normalizeRedirectConfigForHash(item))
+		}
+		normalized["redirect_config"] = schema.NewSet(redirectConfigSetHash, normalizedRedirects)
+	}
+	var buf bytes.Buffer
+	schema.SerializeResourceForHash(&buf, normalized, ruleActionsElemResource())
+	return helper.Hashcode(buf.String())
+}
+
+// ruleActionsElemResource returns the rule_actions element schema of this
+// resource. ResourceRule() rebuilds the schema on every call, but the result
+// is structurally identical, so the hash functions can resolve the element
+// schema lazily instead of capturing it during schema construction. The
+// resolved elements are cached behind a sync.Once because the hash functions
+// run for every set element of every diff and re-running the schema
+// constructors (including their regexp compiles) per element is wasteful.
+func ruleActionsElemResource() *schema.Resource {
+	ruleActionsElemOnce.Do(func() {
+		elem, ok := ResourceRule().Schema["rule_actions"].Elem.(*schema.Resource)
+		if !ok {
+			panic("resource_rule: rule_actions must use a *schema.Resource element")
+		}
+		ruleActionsElemCached = elem
+		redirectElem, ok := elem.Schema["redirect_config"].Elem.(*schema.Resource)
+		if !ok {
+			panic("resource_rule: redirect_config must use a *schema.Resource element")
+		}
+		redirectConfigElemCached = redirectElem
+	})
+	return ruleActionsElemCached
+}
+
+func redirectConfigElemResource() *schema.Resource {
+	ruleActionsElemResource()
+	return redirectConfigElemCached
 }

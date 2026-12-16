@@ -41,7 +41,8 @@ func TestAccAliCloudCloudConnectNetwork_basic(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"is_default": "true",
+						"is_default":        "true",
+						"resource_group_id": acctest.CHECKSET,
 					}),
 				),
 			},
@@ -144,10 +145,91 @@ func TestAccAliCloudCloudConnectNetwork_multi(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudCloudConnectNetwork_resourceGroup(t *testing.T) {
+	var ccn smartagsdk.CloudConnectNetwork
+	resourceId := "alicloud_cloud_connect_network.default"
+	ra := acctest.ResourceAttrInit(resourceId, nil)
+	serviceFunc := func() interface{} {
+		return smartag.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}
+	rc := acctest.ResourceCheckInit(resourceId, &ccn, serviceFunc)
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testAccCloudConnectNetwork-%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceCcnResourceGroupDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, connectivity.SmartagSupportedRegions)
+			acctest.PreCheck(t)
+		},
+
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"is_default":        "true",
+					"resource_group_id": "${alicloud_resource_manager_resource_group.default.0.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"is_default": "true",
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.default.0", "id"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"resource_group_id": "${alicloud_resource_manager_resource_group.default.1.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"is_default": "true",
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.default.1", "id"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"resource_group_id": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.default.1", "id"),
+				),
+			},
+		},
+	})
+}
+
 func resourceCcnDependence(name string) string {
 	return fmt.Sprintf(`
 variable "name" {
   default = "%s"
+}
+`, name)
+}
+
+func resourceCcnResourceGroupDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+resource "alicloud_resource_manager_resource_group" "default" {
+  count               = 2
+  display_name        = "${var.name}-${count.index}"
+  resource_group_name = "${var.name}-${count.index}"
 }
 `, name)
 }

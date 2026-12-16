@@ -1,6 +1,7 @@
 package smartag
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -73,6 +74,26 @@ func (s *Service) DescribeCloudConnectNetwork(id string) (c smartagsdk.CloudConn
 	}
 	c = response.CloudConnectNetworks.CloudConnectNetwork[0]
 	return c, nil
+}
+
+func (s *Service) MoveCloudConnectNetworkResourceGroup(id, resourceGroupId string) error {
+	request := smartagsdk.CreateMoveResourceGroupRequest()
+	request.RegionId = s.client.RegionId
+	request.ResourceId = id
+	request.ResourceType = "ccn"
+	request.NewResourceGroupId = resourceGroupId
+
+	err := helper.Retry(context.Background(), time.Duration(DefaultTimeoutMedium)*time.Second, helper.DefaultWritePolicy().WithExtraCodes("ResourceInOperating"), func() error {
+		raw, err := s.client.WithSagClient(func(ccnClient *smartagsdk.Client) (interface{}, error) {
+			return ccnClient.MoveResourceGroup(request)
+		})
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		return err
+	})
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
+	}
+	return nil
 }
 
 func (s *Service) DescribeCloudConnectNetworkGrant(id string) (c smartagsdk.GrantRule, err error) {

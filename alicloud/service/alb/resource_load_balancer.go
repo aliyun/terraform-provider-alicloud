@@ -13,6 +13,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -69,9 +70,14 @@ func ResourceLoadBalancer() *schema.Resource {
 				Required:     true,
 				ValidateFunc: validators.StringInSlice([]string{"Internet", "Intranet"}, false),
 			},
+			// Computed reflects a bandwidth package attached independently through
+			// alicloud_alb_load_balancer_common_bandwidth_package_attachment. Removing
+			// this argument keeps the existing binding; destroy the attachment resource
+			// to detach the bandwidth package.
 			"bandwidth_package_id": {
 				Type:     schema.TypeString,
 				Optional: true,
+				Computed: true,
 				ForceNew: true,
 			},
 			"create_time": {
@@ -329,8 +335,20 @@ func resourceLoadBalancerCreate(d *schema.ResourceData, meta interface{}) error 
 
 	objectDataLocalMap1 := make(map[string]interface{})
 
-	if v, ok := d.GetOk("bandwidth_package_id"); ok {
-		objectDataLocalMap1["BandwidthPackageId"] = v
+	// bandwidth_package_id is Optional+Computed, so the planned value can carry a
+	// bandwidth package attached independently. Only send it inline when the user
+	// configured it.
+	rawBandwidthPackageId, diags := d.GetRawConfigAt(cty.GetAttrPath("bandwidth_package_id"))
+	if diags.HasError() {
+		return errs.WrapError(fmt.Errorf("error retrieving bandwidth_package_id from configuration: %s", diags[0].Summary))
+	}
+	if !rawBandwidthPackageId.IsKnown() {
+		return errs.WrapError(fmt.Errorf("bandwidth_package_id is still unknown at apply time and cannot be attached inline; remove the unresolved reference or attach the package with alicloud_alb_load_balancer_common_bandwidth_package_attachment after creation"))
+	}
+	if !rawBandwidthPackageId.IsNull() {
+		if v := rawBandwidthPackageId.AsString(); v != "" {
+			objectDataLocalMap1["BandwidthPackageId"] = v
+		}
 	}
 
 	if v, ok := d.GetOk("load_balancer_billing_config"); ok {

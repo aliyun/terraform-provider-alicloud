@@ -14,6 +14,8 @@ Filters support regular expression for the cluster description, searches by tags
 
 -> **NOTE:** Available since v1.66.0+.
 
+-> **NOTE:** The data source calls `DescribeDBClusterEndpoints` for each matched cluster to fill `connection_string` and `port`, so the RAM user must be granted the `polardb:DescribeDBClusterEndpoints` action in addition to `polardb:DescribeDBClusters`. If that endpoint query fails with a permission, throttling, network or other service error, the whole data source query fails instead of returning empty values. Only a cluster that really has no private endpoint keeps both attributes empty.
+
 ## Example Usage
 
 ```terraform
@@ -22,6 +24,16 @@ data "alicloud_polardb_node_classes" "this" {
   db_version = "8.0"
   pay_type   = "PostPaid"
   category   = "Normal"
+}
+
+locals {
+  node_classes = data.alicloud_polardb_node_classes.this.classes[0].supported_engines[0].available_resources
+  # Prefer the general-purpose x4 family so the example does not depend on a
+  # particular node class being orderable in the selected zone.
+  x4_node_classes = [
+    for item in local.node_classes : item.db_node_class
+    if can(regex("^polar\\.mysql\\.x4\\.", item.db_node_class))
+  ]
 }
 
 resource "alicloud_vpc" "default" {
@@ -41,12 +53,13 @@ resource "alicloud_polardb_cluster" "cluster" {
   db_version    = "8.0"
   pay_type      = "PostPaid"
   db_node_count = "2"
-  db_node_class = data.alicloud_polardb_node_classes.this.classes.0.supported_engines.0.available_resources.0.db_node_class
+  db_node_class = try(local.x4_node_classes[0], local.node_classes[0].db_node_class)
   vswitch_id    = alicloud_vswitch.default.id
+  description   = "terraform-example"
 }
 
 data "alicloud_polardb_clusters" "polardb_clusters_ds" {
-  description_regex = alicloud_polardb_cluster.cluster.id
+  description_regex = alicloud_polardb_cluster.cluster.description
   status            = "Running"
 }
 
@@ -108,8 +121,8 @@ The clusters supports the following attributes:
 * `db_node_number` - (Int) The DBNodeNumber of the PolarDB cluster.
 * `db_node_class` - (String) The DBNodeClass of the PolarDB cluster.
 * `storage_used` - (Int) The StorageUsed of the PolarDB cluster.
-* `connection_string` - (String) PolarDB cluster connection string.
-* `port` - (String) PolarDB cluster connection port.
+* `connection_string` - (String) The private connection string of the cluster endpoint. When the cluster endpoint has no private address, the private address of the primary endpoint is returned. It is empty when the cluster has no private address.
+* `port` - (String) The port of the private connection string returned in `connection_string`.
 * `db_nodes` - The DBNodes of the PolarDB cluster.
 
 ---

@@ -61,7 +61,7 @@ resource "alicloud_ros_template" "rotate" {
 The following arguments are supported:
 
 * `description` - (Optional, String) The description of the template. The description can be up to 256 characters in length.
-* `rotate_strategy` - (Optional, String, Available since v2.6.0) The rotation strategy of template versions. It takes effect only when the template is updated and the number of template versions reaches the upper limit. Defaults to `None`. Valid values:
+* `rotate_strategy` - (Optional, String, Available since v2.7.0) The rotation strategy of template versions. It takes effect only when the template is updated and the number of template versions reaches the upper limit. Defaults to `None`. Valid values:
   - `None`: reports an error when the number of template versions reaches the upper limit.
   - `DeleteOldestNonSharedVersionWhenLimitExceeded`: rotates and deletes the oldest unshared template versions when the number of template versions reaches the upper limit.
 

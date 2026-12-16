@@ -56,8 +56,8 @@ The following arguments are supported:
 * `logical_id_strategy` - (Optional, Computed, String) Logical ID generation strategy. Valid Values: `LongTypePrefixAndIndexSuffix`, `LongTypePrefixAndHashSuffix` and `ShortTypePrefixAndHashSuffix`.
 * `preference_parameters` - (Optional, Computed) Priority parameter. See [`preference_parameters`](#preference_parameters) below.
 * `source_tag` - (Optional) Source tag. See [`source_tag`](#source_tag) below. Exactly one of `source_resource_group`, `source_tag` and `source_resources` must be specified.
-* `source_resource_group` - (Optional) Source resource grouping. See [`source_resource_group`](#source_resource_group) below.
-* `source_resources` - (Optional) Source resource. See [`source_resources`](#source_resources) below.
+* `source_resource_group` - (Optional) Source Resource grouping. See [`source_resource_group`](#source_resource_group) below.
+* `source_resources` - (Optional) Source Resource. See [`source_resources`](#source_resources) below.
 * `template_scratch_type` - (Required, ForceNew, String) The type of the Template scan. Valid Values: `ResourceImport` or `ArchitectureReplication`.
 
 ---
@@ -67,7 +67,7 @@ The following arguments are supported:
 The source_resources supports the following:
 
 * `resource_id` - (Required, String) The ID of the Source Resource.
-* `resource_type` - (Required, String) The type of the Source resource.
+* `resource_type` - (Required, String) The type of the Source Resource.
 
 ---
 
@@ -76,7 +76,7 @@ The source_resources supports the following:
 The source_resource_group supports the following:
 
 * `resource_group_id` - (Required, String) The ID of the Source Resource Group.
-* `resource_type_filter` - (Optional, List) Source resource type filter list. If the resource type list is specified, it means to scan the resources of the specified resource type and in the specified resource group; Otherwise, it means to scan all resources in the specified resource group.
+* `resource_type_filter` - (Optional, List) Source Resource type filter list. If the resource type list is specified, it means to scan the resources of the specified resource type and in the specified resource group; Otherwise, it means to scan all resources in the specified resource group.
 
   -> **NOTE:** A maximum of `20` resource type filter can be configured.
 
@@ -89,7 +89,7 @@ The source_tag supports the following:
 * `resource_tags` - (Required, Map) Source label.
 
   -> **NOTE:** A maximum of 10 source labels can be configured.
-* `resource_type_filter` - (Optional, List) Source resource type filter list. If the resource type list is specified, it means to scan the resources of the specified resource type and in the specified resource group; Otherwise, it means to scan all resources in the specified resource group.
+* `resource_type_filter` - (Optional, List) Source Resource type filter list. If the resource type list is specified, it means to scan the resources of the specified resource type and in the specified resource group; Otherwise, it means to scan all resources in the specified resource group.
 
   -> **NOTE:** A maximum of `20` resource type filter can be configured.
 

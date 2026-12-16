@@ -394,11 +394,12 @@ func (client *AliyunClient) NewPolarDBDynamoClient(endpoint, accessKey, secretKe
 	stsToken := ""
 	if ak == "" || sk == "" {
 		ak, sk, stsToken = client.config.AccessKey, client.config.SecretKey, client.config.SecurityToken
-		credential, err := client.config.Credential.GetCredential()
-		if err != nil || credential == nil {
-			log.Printf("[WARN] get credential failed. Error: %#v", err)
-		} else {
-			ak, sk, stsToken = *credential.AccessKeyId, *credential.AccessKeySecret, *credential.SecurityToken
+		credentialModel, err := client.config.CredentialWithFallback()
+		if err != nil {
+			return nil, err
+		}
+		if credentialModel != nil {
+			ak, sk, stsToken = *credentialModel.AccessKeyId, *credentialModel.AccessKeySecret, *credentialModel.SecurityToken
 		}
 	}
 	cfg := aws.Config{
@@ -550,6 +551,15 @@ func (client *AliyunClient) WithEssClient(do func(*ess.Client) (interface{}, err
 func (client *AliyunClient) WithOssClient(do func(*oss.Client) (interface{}, error)) (interface{}, error) {
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
+
+	// The v1 credentials accessors cannot return an error, so surface a chain
+	// refresh failure here, where the caller can still receive it, instead of
+	// letting the request fail later with an empty-credential auth error.
+	if len(client.config.AssumeRoleChain) > 0 {
+		if _, _, _, err := client.config.GetRefreshCredentialWithError(); err != nil {
+			return nil, err
+		}
+	}
 
 	if client.ossconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.ossconn)
@@ -759,11 +769,12 @@ func (client *AliyunClient) WithCsClient(do func(*cs.Client) (interface{}, error
 	}
 	endpoint = fmt.Sprintf("https://%s", endpoint)
 	accessKey, secretKey, stsToken := client.config.AccessKey, client.config.SecretKey, client.config.SecurityToken
-	credential, err := client.config.Credential.GetCredential()
-	if err != nil || credential == nil {
-		log.Printf("[WARN] get credential failed. Error: %#v", err)
-	} else {
-		accessKey, secretKey, stsToken = *credential.AccessKeyId, *credential.AccessKeySecret, *credential.SecurityToken
+	credentialModel, err := client.config.CredentialWithFallback()
+	if err != nil {
+		return nil, err
+	}
+	if credentialModel != nil {
+		accessKey, secretKey, stsToken = *credentialModel.AccessKeyId, *credentialModel.AccessKeySecret, *credentialModel.SecurityToken
 	}
 
 	csconn := cs.NewClientForAussumeRole(accessKey, secretKey, stsToken)
@@ -782,11 +793,12 @@ func (client *AliyunClient) NewRoaCsClient() (*roaCS.Client, error) {
 		return nil, err
 	}
 	accessKey, secretKey, stsToken := client.config.AccessKey, client.config.SecretKey, client.config.SecurityToken
-	credential, err := client.config.Credential.GetCredential()
-	if err != nil || credential == nil {
-		log.Printf("[WARN] get credential failed. Error: %#v", err)
-	} else {
-		accessKey, secretKey, stsToken = *credential.AccessKeyId, *credential.AccessKeySecret, *credential.SecurityToken
+	credentialModel, err := client.config.CredentialWithFallback()
+	if err != nil {
+		return nil, err
+	}
+	if credentialModel != nil {
+		accessKey, secretKey, stsToken = *credentialModel.AccessKeyId, *credentialModel.AccessKeySecret, *credentialModel.SecurityToken
 	}
 	header := map[string]*string{
 		"x-acs-source-ip":        tea.String(client.config.SourceIp),
@@ -900,21 +912,27 @@ func (client *AliyunClient) WithCdnClient(do func(*cdn.CdnClient) (interface{}, 
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
-	// Initialize the CDN client if necessary
-	if client.cdnconn == nil {
-		cdnconn := cdn.NewClient(client.config.AccessKey, client.config.SecretKey)
-		cdnconn.SetBusinessInfo(businessInfoKey)
-		cdnconn.SetUserAgent(client.getUserAgent())
-		cdnconn.SetSecurityToken(client.config.SecurityToken)
-		endpoint := client.config.CdnEndpoint
-		if endpoint == "" {
-			endpoint = config.LoadEndpoint(client.config.RegionId, config.CDNCode)
-		}
-		if endpoint != "" && !strings.HasPrefix(endpoint, "http") {
-			cdnconn.SetEndpoint(fmt.Sprintf("https://%s", strings.TrimPrefix(endpoint, "://")))
-		}
-		client.cdnconn = cdnconn
+	if client.cdnconn != nil && !client.config.NeedRefreshCredential() {
+		return do(client.cdnconn)
 	}
+	// Refresh before rebuilding so a chain failure returns the error (with the
+	// failing hop's role_arn) instead of serving the cached stale session.
+	accessKey, secretKey, securityToken, err := client.config.GetRefreshCredentialWithError()
+	if err != nil {
+		return nil, err
+	}
+	cdnconn := cdn.NewClient(accessKey, secretKey)
+	cdnconn.SetBusinessInfo(businessInfoKey)
+	cdnconn.SetUserAgent(client.getUserAgent())
+	cdnconn.SetSecurityToken(securityToken)
+	endpoint := client.config.CdnEndpoint
+	if endpoint == "" {
+		endpoint = config.LoadEndpoint(client.config.RegionId, config.CDNCode)
+	}
+	if endpoint != "" && !strings.HasPrefix(endpoint, "http") {
+		cdnconn.SetEndpoint(fmt.Sprintf("https://%s", strings.TrimPrefix(endpoint, "://")))
+	}
+	client.cdnconn = cdnconn
 	return do(client.cdnconn)
 }
 
@@ -1060,7 +1078,10 @@ func (client *AliyunClient) NewOtsRoaClient(productCode string) (*roa.Client, er
 	}
 	sdkConfig := client.teaRoaSdkConfig
 	sdkConfig.SetEndpoint(endpoint)
-	accessKey, secretKey, securityToken := client.config.GetRefreshCredential()
+	accessKey, secretKey, securityToken, err := client.config.GetRefreshCredentialWithError()
+	if err != nil {
+		return nil, err
+	}
 	sdkConfig.SetAccessKeyId(accessKey)
 	sdkConfig.SetAccessKeySecret(secretKey)
 	sdkConfig.SetSecurityToken(securityToken)
@@ -1181,7 +1202,10 @@ func (client *AliyunClient) WithLogClient(do func(*sls.Client) (interface{}, err
 	// endpoint in the response body, so without this line the failing region is
 	// not observable.
 	log.Printf("[DEBUG] SLS client endpoint: %s, provider region: %s", endpoint, client.config.RegionId)
-	accessKey, secretKey, securityToken := client.config.GetRefreshCredential()
+	accessKey, secretKey, securityToken, err := client.config.GetRefreshCredentialWithError()
+	if err != nil {
+		return nil, err
+	}
 	client.logconn = &sls.Client{
 		AccessKeyID:     accessKey,
 		AccessKeySecret: secretKey,
@@ -1374,6 +1398,7 @@ func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error
 		scheme = "http"
 	}
 	var accessKey, secretKey, secretToken string
+	var credentialErr error
 	clientOptions := []fc.ClientOption{fc.WithRetryCount(config.DefaultClientRetryCountSmall)}
 	if v4 {
 		if client.config.RegionId == "" {
@@ -1382,7 +1407,10 @@ func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error
 		clientOptions = append(clientOptions, fcV4ClientOption(client, string(config.ApiVersion20160815), endpoint, transport))
 	} else {
 		clientOptions = append(clientOptions, fc.WithSecurityToken(client.config.SecurityToken), fc.WithTransport(transport))
-		accessKey, secretKey, secretToken = client.config.GetRefreshCredential()
+		accessKey, secretKey, secretToken, credentialErr = client.config.GetRefreshCredentialWithError()
+		if credentialErr != nil {
+			return nil, credentialErr
+		}
 	}
 	// The FC SDK takes the whole-request timeout in seconds and treats 0 as
 	// "no timeout": keep its default when the provider value is unset, and
@@ -1448,13 +1476,20 @@ func (client *AliyunClient) WithCloudApiClient(do func(*cloudapi.Client) (interf
 func (client *AliyunClient) NewTeaCommonClient(endpoint string) (*rpc.Client, error) {
 	sdkConfig := client.teaSdkConfig
 	sdkConfig.SetEndpoint(endpoint)
-	credential, err := client.config.Credential.GetCredential()
-	if err == nil && credential != nil {
-		sdkConfig.SetAccessKeyId(*credential.AccessKeyId)
-		sdkConfig.SetAccessKeySecret(*credential.AccessKeySecret)
-		sdkConfig.SetSecurityToken(client.config.SecurityToken)
-	} else {
-		log.Printf("get credential error: %#v", err)
+	credentialModel, err := client.config.CredentialWithFallback()
+	if err != nil {
+		return nil, err
+	}
+	if credentialModel != nil {
+		sdkConfig.SetAccessKeyId(*credentialModel.AccessKeyId)
+		sdkConfig.SetAccessKeySecret(*credentialModel.AccessKeySecret)
+		// The token must come from the same model as AK/SK: after a refresh the
+		// static config field still holds the previous session's token.
+		if credentialModel.SecurityToken != nil {
+			sdkConfig.SetSecurityToken(*credentialModel.SecurityToken)
+		} else {
+			sdkConfig.SetSecurityToken("")
+		}
 	}
 
 	conn, err := rpc.NewClient(&sdkConfig)
@@ -1467,13 +1502,19 @@ func (client *AliyunClient) NewTeaCommonClient(endpoint string) (*rpc.Client, er
 func (client *AliyunClient) NewTeaRoaCommonClient(endpoint string) (*roa.Client, error) {
 	sdkConfig := client.teaRoaSdkConfig
 	sdkConfig.SetEndpoint(endpoint)
-	credential, err := client.config.Credential.GetCredential()
-	if err == nil && credential != nil {
-		sdkConfig.SetAccessKeyId(*credential.AccessKeyId)
-		sdkConfig.SetAccessKeySecret(*credential.AccessKeySecret)
-		sdkConfig.SetSecurityToken(client.config.SecurityToken)
-	} else {
-		log.Printf("get credential error: %#v", err)
+	credentialModel, err := client.config.CredentialWithFallback()
+	if err != nil {
+		return nil, err
+	}
+	if credentialModel != nil {
+		sdkConfig.SetAccessKeyId(*credentialModel.AccessKeyId)
+		sdkConfig.SetAccessKeySecret(*credentialModel.AccessKeySecret)
+		// Same-model token, see NewTeaCommonClient.
+		if credentialModel.SecurityToken != nil {
+			sdkConfig.SetSecurityToken(*credentialModel.SecurityToken)
+		} else {
+			sdkConfig.SetSecurityToken("")
+		}
 	}
 
 	conn, err := roa.NewClient(&sdkConfig)
@@ -1491,8 +1532,17 @@ func (client *AliyunClient) WithDataHubClient(do func(api datahub.DataHubApi) (i
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
-	// Initialize the DataHub client if necessary
-	if client.dhconn == nil {
+	// Initialize the DataHub client if necessary, rebuilding with the freshly
+	// refreshed session instead of serving the cached client when credentials
+	// need a refresh; a chain failure surfaces its error before do.
+	if client.dhconn != nil && !client.config.NeedRefreshCredential() {
+		return do(client.dhconn)
+	}
+	accessKey, secretKey, securityToken, err := client.config.GetRefreshCredentialWithError()
+	if err != nil {
+		return nil, err
+	}
+	{
 		endpoint := client.config.DatahubEndpoint
 		if endpoint == "" {
 			endpoint = config.LoadEndpoint(client.RegionId, config.DATAHUBCode)
@@ -1508,7 +1558,7 @@ func (client *AliyunClient) WithDataHubClient(do func(api datahub.DataHubApi) (i
 			endpoint = fmt.Sprintf("https://%s", endpoint)
 		}
 
-		account := datahub.NewStsCredential(client.config.AccessKey, client.config.SecretKey, client.config.SecurityToken)
+		account := datahub.NewStsCredential(accessKey, secretKey, securityToken)
 		cfg := &datahub.Config{
 			UserAgent: client.getUserAgent(),
 		}
@@ -1565,8 +1615,15 @@ func (client *AliyunClient) WithMnsClient(do func(*ali_mns.MNSClient) (interface
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
-	// Initialize the MNS client if necessary
-	if client.mnsconn == nil {
+	// A cached client may only serve while the credential is still valid; the
+	// rebuild path below refreshes first and returns a chain error instead of
+	// reusing the stale session.
+	if client.mnsconn != nil && !client.config.NeedRefreshCredential() {
+		return do(client.mnsconn)
+	}
+
+	// (Re)build the MNS client with the current session credentials.
+	{
 		endpoint := client.config.MnsEndpoint
 		if endpoint == "" {
 			endpoint = config.LoadEndpoint(client.config.RegionId, config.MNSCode)
@@ -1583,7 +1640,10 @@ func (client *AliyunClient) WithMnsClient(do func(*ali_mns.MNSClient) (interface
 			endpoint = strings.TrimPrefix(strings.TrimPrefix(endpoint, "http://"), "https://")
 		}
 		mnsUrl := fmt.Sprintf("https://%s.mns.%s", accountId, endpoint)
-		accessKey, secretKey, token := client.config.GetRefreshCredential()
+		accessKey, secretKey, token, credentialErr := client.config.GetRefreshCredentialWithError()
+		if credentialErr != nil {
+			return nil, credentialErr
+		}
 		// An explicit v4 selection (default = v4 without an mns = v1 override)
 		// signs the REST data plane with ACS4. The legacy SDK client stays
 		// embedded for its account/region parsing, but its 5-segment URL parser
@@ -1723,7 +1783,10 @@ func (client *AliyunClient) newTableStoreClient(instanceName string, tableStoreC
 	if client.config.SourceIp != "" {
 		externalHeaders["x-ots-sourceip"] = client.config.SourceIp
 	}
-	accessKey, secretKey, token := client.config.GetRefreshCredential()
+	accessKey, secretKey, token, credentialErr := client.config.GetRefreshCredentialWithError()
+	if credentialErr != nil {
+		return nil, credentialErr
+	}
 	tableStoreClient := tablestore.NewClientWithExternalHeader(endpoint, instanceName, accessKey, secretKey, token, tableStoreConfig, externalHeaders)
 	if client.UseOtsV4() {
 		provider, err := client.newOtsV4CredentialsProvider()
@@ -1888,7 +1951,10 @@ func (client *AliyunClient) WithTableStoreTunnelClient(instanceName string, do f
 	if client.config.SourceIp != "" {
 		externalHeaders["x-ots-sourceip"] = client.config.SourceIp
 	}
-	accessKey, secretKey, token := client.config.GetRefreshCredential()
+	accessKey, secretKey, token, credentialErr := client.config.GetRefreshCredentialWithError()
+	if credentialErr != nil {
+		return nil, credentialErr
+	}
 	if client.UseOtsV4() {
 		// The SDK has no constructor combining a credentials provider with
 		// external headers, so the V4 path wires the provider into a
@@ -4539,7 +4605,10 @@ type ossV2CredentialsProvider struct {
 }
 
 func (p *ossV2CredentialsProvider) GetCredentials(_ context.Context) (ossv2cred.Credentials, error) {
-	ak, sk, token := p.client.config.GetRefreshCredential()
+	ak, sk, token, err := p.client.config.GetRefreshCredentialWithError()
+	if err != nil {
+		return ossv2cred.Credentials{}, err
+	}
 	return ossv2cred.Credentials{
 		AccessKeyID:     ak,
 		AccessKeySecret: sk,

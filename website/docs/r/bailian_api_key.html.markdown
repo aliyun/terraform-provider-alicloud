@@ -12,7 +12,7 @@ Provides a Bailian (Model Studio) API key resource. The plaintext `api_key_value
 
 For information about Model Studio API key and how to use it, see [Manage API keys](https://www.alibabacloud.com/help/en/model-studio/developer-reference/api-modelstudio-2026-02-10-createapikey).
 
--> **NOTE:** Available since v2.5.0. The Model Studio control-plane APIs are available in `cn-beijing` and `ap-southeast-1`.
+-> **NOTE:** Available since v2.7.0. The Model Studio control-plane APIs are available in `cn-beijing` and `ap-southeast-1`.
 
 ## Example Usage
 

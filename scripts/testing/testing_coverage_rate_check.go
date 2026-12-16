@@ -1291,6 +1291,60 @@ var apiNonRoundTripRegistry = map[string]map[string]string{
 		// CpuOptions.Accelerators and the import path round-trips it.
 		"cpu_options.accelerators": "instance",
 	},
+	"eci_container_group": {
+		// alicloud_eci_container_group Read: CreateContainerGroup accepts
+		// SecurityContext.Privileged, but the DescribeContainerGroups response
+		// schema has no Privileged field. Contract evidence: the official
+		// OpenAPI metadata for Eci/2018-08-08 DescribeContainerGroups
+		// (definitionSha256
+		// ecb7c4f12bb416158abb0685e8a9b155054462b686199a14cdb889b9c3d323cd,
+		// retrieved 2026-12-16) defines Containers/InitContainers
+		// SecurityContext with only Capability.Adds, ReadOnlyRootFilesystem
+		// and RunAsUser properties — no Privileged — and the observed live
+		// response matches (its SecurityContext carries only
+		// RunAsUser/Capability). So Read preserves the configured value from
+		// prior state via getSecurityContextPrivileged(d, name). An import
+		// starts from empty state, where getSecurityContextPrivileged returns
+		// nil, so a real ImportStateVerify observes the imported privileged
+		// diverge from the configured true. The field is retained in
+		// ImportStateVerifyIgnore for that observed import divergence only;
+		// remove this entry once DescribeContainerGroups echoes
+		// SecurityContext.Privileged and the import path round-trips it.
+		//
+		// The same resource's
+		// volumes.*.config_file_volume_config_file_to_paths.*.content was
+		// previously registered here, but DescribeContainerGroups DOES echo
+		// the configured Content verbatim (same definition: the
+		// ConfigFileVolumeConfigFileToPaths items expose a Content string),
+		// so it must not be a CI non-round-trip exemption: the main feature
+		// MR (32058153) backfills the server-returned Content in Read and
+		// drops the matching ImportStateVerifyIgnore, making the import path
+		// round-trip the configured content.
+		"containers.security_context.privileged": "eci_container_group",
+		// Same resource, different shape: CreateContainerGroup accepts an
+		// ordered ComputeCategory repeatList (official OpenAPI contract for
+		// Eci/2018-08-08 CreateContainerGroup, definitionSha256
+		// beb77e542137917b77f135586acf7da166ab74e4362005b1712851b6e8b5f88c:
+		// ComputeCategory is type array, style repeatList, maxItems 100,
+		// documented as "supports multiple compute categories, created in
+		// the configured order"), but DescribeContainerGroups (definitionSha256
+		// ecb7c4f12bb416158abb0685e8a9b155054462b686199a14cdb889b9c3d323cd)
+		// reports ContainerGroups[].ComputeCategory as a single string — the
+		// one category actually provisioned — and may omit it entirely. Read
+		// maps that reported category back onto the configured list via
+		// d.Set("compute_category", flattenEciContainerGroupComputeCategory(
+		// reported, configured)), so refresh keeps the configured order. An
+		// import starts from empty state, so the imported compute_category
+		// converges to the single provisioned category while the test
+		// configures an ordered multi-category list; the live ACC for MR
+		// 32058153 (TestAccAliCloudEciContainerGroup_computeCategory import
+		// steps assert compute_category.# = 1 against a 2-entry config)
+		// observed exactly that divergence. The field is retained in
+		// ImportStateVerifyIgnore for that observed import divergence only;
+		// remove this entry once DescribeContainerGroups echoes the full
+		// configured ComputeCategory order.
+		"compute_category": "eci_container_group",
+	},
 }
 
 func apiNonRoundTripAttributes(resourceName string, testIgnoreSet mapset.Set) mapset.Set {

@@ -199,6 +199,71 @@ provider "alicloud" {
 }
 ```
 
+#### Chained Role Assumption
+
+Multiple `assume_role` blocks may be declared, and their order matters: the
+first block is the primary role assumption as above, and every following block
+is an additional hop. Each hop assumes its role using the session credentials
+produced by the previous hop, so the provider finally operates with the
+credentials of the last role. A single block keeps exactly the previous
+behavior.
+
+```terraform
+provider "alicloud" {
+  access_key = "<One-AccessKeyId-With-AssumeRole-Policy>"
+  secret_key = "<One-AccessKeySecret-With-AssumeRole-Policy>"
+  assume_role {
+    role_arn           = "acs:ram::ACCOUNT_ID:role/FIRST_ROLE_NAME"
+    session_name       = "first-hop"
+    session_expiration = 3600
+  }
+  assume_role {
+    role_arn           = "acs:ram::ANOTHER_ACCOUNT_ID:role/SECOND_ROLE_NAME"
+    session_name       = "second-hop"
+    session_expiration = 3600
+  }
+}
+```
+
+The second role must allow the first role to assume it. The environment
+fallbacks (`ALICLOUD_ASSUME_ROLE_ARN` / `ALIBABA_CLOUD_ROLE_ARN` and
+`ALICLOUD_ASSUME_ROLE_SESSION_NAME` / `ALIBABA_CLOUD_ROLE_SESSION_NAME`)
+apply to the first block only, and only when the corresponding attribute is
+omitted; they never fill a chained block. An explicitly empty `role_arn` in
+the first block still means "do not perform role switching" and is not
+replaced by the environment value, while a first block that omits
+`role_arn` without any fallback is rejected. Every chained block must
+declare its own `role_arn`; a chained block that omits it is rejected with
+an error instead of silently re-assuming the primary role. A chained block
+that omits `session_name` uses `terraform`, and its session expiration
+defaults to 3600 seconds. The
+`ALICLOUD_ASSUME_ROLE_SESSION_EXPIRATION` environment variable and the
+profile's `expired_seconds` are not applied to chained hops either.
+
+When you declare two or more blocks, Terraform must know all configured
+values (`role_arn`, `session_name`, `policy`, `external_id`, and
+`session_expiration`) for every hop, including the first, when it configures
+the provider. The provider resolves at most ten `assume_role` blocks.
+
+Chained `assume_role` blocks require long-lived (static access_key /
+secret_key) base credentials. Declaring chained blocks together with
+`ecs_role_name`, `assume_role_with_oidc`, a profile session or an explicit
+`security_token` is rejected: the base session would expire before the chain
+can be re-resolved. When a long-running apply outlives the final session,
+the provider re-resolves the whole chain from the static credentials of the
+primary hop, so earlier hops do not need to outlive the final one. The
+session expiration of every hop is requested when the underlying credentials
+library issues the AssumeRole call; the library rejects values below 900
+seconds when the hop credential is built, and STS rejects values above the
+role's maximum session duration.
+
+Every hop of a chain shares the same HTTP timeouts for its STS calls. They
+follow the provider-level `client_connect_timeout` / `client_read_timeout`
+values, which default to 60 seconds; when either is explicitly configured as
+0, the chain uses a 10-second default for that timeout instead, so a stalled
+STS endpoint fails the chain fast. A single (unchained) `assume_role` block
+keeps the previous no-default behavior.
+
 ### Assuming A RAM Role With OIDC
 
 If provided with a role ARN and a token from a service account OpenID Connect (OIDC),
@@ -352,7 +417,7 @@ In addition to [generic `provider` arguments](https://developer.hashicorp.com/te
   Can also be set with the `ALIBABA_CLOUD_PROFILE` environment variable since v1.228.0.
   Environment variable `ALICLOUD_PROFILE` has been deprecated since v1.228.0.
 
-* `assume_role` - (Optional) An [`assume_role`](#assume_role) block. Only one `assume_role` block may be in the configuration.
+* `assume_role` - (Optional) One or more [`assume_role`](#assume_role) blocks, assumed in declaration order. A single block keeps the historical behavior.
 
 * `assume_role_with_oidc` - (Optional, Available since v1.220.0) Configuration block for assuming an RAM role using an OIDC. See the [`assume_role_with_oidc`](#assume_role_with_oidc) section below. Only one `assume_role_with_oidc` block may be in the configuration.
 
@@ -387,12 +452,36 @@ The length should not more than 1024(Before 1.283.0, it should not more than 128
 
 * `secure_transport` - (Optional, Available since v1.136.0) The security transport for the assume role invoking. Can also be set with the `ALIBABA_CLOUD_SECURE_TRANSPORT` or `ALICLOUD_SECURE_TRANSPORT` environment variable.
 
+---
+
 ### `assume_role`
 
-* `role_arn` - (Required) The ARN of the role to assume. If ARN is set to an empty string, it does not perform role switching.
-  Can also be set with the `ALIBABA_CLOUD_ROLE_ARN` environment variable since v1.228.0.
-  Environment variable `ALICLOUD_ASSUME_ROLE_ARN` has been deprecated since v1.228.0.
+The provider accepts multiple `assume_role` blocks, and the declaration order
+matters: the first block is the primary role assumption, and every following
+block is a chained hop assumed with the session credentials produced by the
+previous hop. See [Chained Role Assumption](#chained-role-assumption) above.
+A configuration with a single block keeps the historical behavior: the
+environment fallbacks apply when `role_arn` / `session_name` are omitted, the
+session name defaults to `terraform`, and an explicitly empty `role_arn`
+disables role switching. Omitting `role_arn` without any fallback is
+rejected.
+
+With a single block, `role_arn` can reference a role created in the same
+apply, for example `role_arn = alicloud_ram_role.example.arn`. Until the
+ARN is known, plan-time reads use the existing credentials. If the ARN is
+known, the provider assumes that role with the arguments available during
+planning. Make session policies available at plan time if they must restrict
+those reads. Terraform supplies the resolved values at apply. Use
+`depends_on` to defer a data source that needs the new role or its policy
+attachment.
+
+* `role_arn` - (Optional) The ARN of the role to assume. If ARN is set to an empty string, it does not perform role switching.
+  Can be set with the `ALIBABA_CLOUD_ROLE_ARN` environment variable since v1.228.0 when the attribute is omitted;
+  `ALICLOUD_ASSUME_ROLE_ARN` is its deprecated synonym since v1.228.0.
   Terraform executes configuration on account with provided credentials.
+  These fallbacks apply to the first block only: every chained block must declare a non-empty
+  `role_arn` of its own, known at configure time, and a first block that omits `role_arn` without
+  any fallback is rejected.
 
 * `policy` - (Optional) A more restrictive policy to apply to the temporary credentials. This gives you a way to further restrict the permissions for the resulting temporary
   security credentials. You cannot use the passed policy to grant permissions that are in excess of those allowed by the access policy of the role that is being assumed.
@@ -400,12 +489,15 @@ The length should not more than 1024(Before 1.283.0, it should not more than 128
 * `session_name` - (Optional) The session name to use when assuming the role. If omitted, `terraform` is passed to the AssumeRole call as session name.
   Can also be set with the `ALIBABA_CLOUD_ROLE_SESSION_NAME` environment variable since v1.228.0.
   Environment variable `ALICLOUD_ASSUME_ROLE_SESSION_NAME` has been deprecated since v1.228.0.
+  Both environment variables apply to the first block only and only when `session_name` is omitted; a chained block that omits `session_name` uses `terraform`.
 
-* `session_expiration` - (Optional) The time after which the established session for assuming role expires. Valid value range: [900-43200] seconds. Default to `3600` (in this case Alicloud use own default value). It supports environment variable `ALICLOUD_ASSUME_ROLE_SESSION_EXPIRATION`.
+* `session_expiration` - (Optional) The time after which the established session for assuming role expires. Valid value range: [900-43200] seconds. Default to `3600` (in this case Alicloud use own default value). It supports environment variable `ALICLOUD_ASSUME_ROLE_SESSION_EXPIRATION`, which applies to the first block only.
 
 * `external_id` - (Optional, Available since v1.207.1) The external ID of the RAM role.
   This parameter is provided by an external party and is used to prevent the confused deputy problem.
   The value must be 2 to 1,224 characters in length and can contain letters, digits, and the following special characters:`= , . @ : / - _`.
+
+---
 
 ### `assume_role_with_oidc`
 

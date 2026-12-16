@@ -45,12 +45,18 @@ func resourceAlicloudCloudConnectNetwork() *schema.Resource {
 				Optional:     true,
 				ValidateFunc: validators.ValidateVpnCIDRNetworkAddress,
 			},
+			"resource_group_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+			},
 		},
 	}
 }
 
 func resourceAlicloudCloudConnectNetworkCreate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
+	ccnService := Service{client}
 	request := smartagsdk.CreateCreateCloudConnectNetworkRequest()
 
 	request.IsDefault = requests.NewBoolean(d.Get("is_default").(bool))
@@ -87,6 +93,12 @@ func resourceAlicloudCloudConnectNetworkCreate(d *schema.ResourceData, meta inte
 	response, _ := raw.(*smartagsdk.CreateCloudConnectNetworkResponse)
 	d.SetId(response.CcnId)
 
+	if v, ok := d.GetOk("resource_group_id"); ok && v.(string) != "" {
+		if err := ccnService.MoveCloudConnectNetworkResourceGroup(d.Id(), v.(string)); err != nil {
+			return err
+		}
+	}
+
 	return resourceAlicloudCloudConnectNetworkRead(d, meta)
 }
 
@@ -104,12 +116,14 @@ func resourceAlicloudCloudConnectNetworkRead(d *schema.ResourceData, meta interf
 	d.Set("description", object.Description)
 	d.Set("cidr_block", object.CidrBlock)
 	d.Set("is_default", object.IsDefault)
+	d.Set("resource_group_id", object.ResourceGroupId)
 
 	return nil
 }
 
 func resourceAlicloudCloudConnectNetworkUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
+	ccnService := Service{client}
 
 	update := false
 	request := smartagsdk.CreateModifyCloudConnectNetworkRequest()
@@ -135,6 +149,13 @@ func resourceAlicloudCloudConnectNetworkUpdate(d *schema.ResourceData, meta inte
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
 		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
+	}
+	if d.HasChange("resource_group_id") {
+		if v, ok := d.GetOk("resource_group_id"); ok && v.(string) != "" {
+			if err := ccnService.MoveCloudConnectNetworkResourceGroup(d.Id(), v.(string)); err != nil {
+				return err
+			}
+		}
 	}
 	return resourceAlicloudCloudConnectNetworkRead(d, meta)
 }

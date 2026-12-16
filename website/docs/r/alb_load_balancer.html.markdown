@@ -157,7 +157,7 @@ The following arguments are supported:
   - `IPv4`:IPv4 type.
   - `DualStack`: the dual-stack type.
 * `address_type` - (Required, String) The type of IP address that the SLB instance uses to provide services. Valid values: `Internet`, `Intranet`.
-* `bandwidth_package_id` - (Optional, ForceNew, String, Available since v1.211.2) The ID of the EIP bandwidth plan which is associated with an ALB instance that uses a public IP address.
+* `bandwidth_package_id` - (Optional, ForceNew, Computed, String, Available since v1.211.2) The ID of the EIP bandwidth plan which is associated with an ALB instance that uses a public IP address. If you do not specify this parameter, the value is read back from the instance, including a bandwidth package attached by `alicloud_alb_load_balancer_common_bandwidth_package_attachment`. Changing this parameter forces a new ALB instance to be created. Removing this parameter from the configuration keeps the current binding and does not detach the bandwidth package; to detach it, destroy the `alicloud_alb_load_balancer_common_bandwidth_package_attachment` resource (which calls `DetachCommonBandwidthPackageFromLoadBalancer`) or detach it in the ALB console.
 * `deletion_protection_config` - (Optional, Computed, List, Available since v1.242.0) The Protection Configuration See [`deletion_protection_config`](#deletion_protection_config) below.
 * `dry_run` - (Optional, Bool) Whether to PreCheck only this request, value:
   - `true`: sends a check request and does not create a resource. Check items include whether required parameters are filled in, request format, and business restrictions. If the check fails, the corresponding error is returned. If the check passes, the error code DryRunOperation is returned.

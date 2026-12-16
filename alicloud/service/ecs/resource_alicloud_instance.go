@@ -1499,7 +1499,22 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 		d.Set("user_data", "")
 	}
 
-	if len(instance.VpcAttributes.VSwitchId) > 0 && (!d.IsNewResource() || d.HasChange("role_name")) {
+	// Query the RAM role on every Read of a VPC instance. Read on refresh
+	// (terraform import, or plan/refresh of an existing instance) never marks
+	// the resource new, so the removed gate `!d.IsNewResource() ||
+	// d.HasChange("role_name")` was open there; only the Read inside Create
+	// kept it closed, because IsNewResource() is true there and, with the
+	// deprecated role_name unset in the config, HasChange("role_name")
+	// compares two zero-value empty strings. For an instance with no RAM role
+	// DescribeInstanceRamRole still returns one entry whose RamRoleName is
+	// empty, so refresh stored role_name = "" while the freshly applied state
+	// carried no role_name key at all, and ImportStateVerify failed those
+	// tests with `+ "role_name": ""`. Querying on every Read makes both sides
+	// converge. A failure of this query still fails Read exactly as before
+	// the gate removal: the instance identity read above stays untouched, and
+	// the next refresh or import re-queries and converges once the error is
+	// resolved.
+	if len(instance.VpcAttributes.VSwitchId) > 0 {
 		request := ecs.CreateDescribeInstanceRamRoleRequest()
 		request.RegionId = client.RegionId
 		request.InstanceIds = convert.ConvertListToJsonString([]interface{}{d.Id()})
@@ -1516,15 +1531,37 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 
 	networkInterfaceId := ""
 	networkInterfaceMaps := make([]map[string]interface{}, 0)
+	existingNetworkInterfaceMaps := make(map[string]map[string]interface{})
+	for _, raw := range d.Get("network_interfaces").([]interface{}) {
+		networkInterfaceArg, ok := raw.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		if existingNetworkInterfaceId, ok := networkInterfaceArg["network_interface_id"].(string); ok {
+			existingNetworkInterfaceMaps[existingNetworkInterfaceId] = networkInterfaceArg
+		}
+	}
 	for _, obj := range instance.NetworkInterfaces.NetworkInterface {
 		if obj.Type == "Primary" {
 			networkInterfaceId = obj.NetworkInterfaceId
+			// primary_ip_address comes from the instance attachment itself,
+			// so it is refreshed even when the primary ENI is not visible.
+			d.Set("primary_ip_address", obj.PrimaryIpAddress)
 			object, err := ecsService.DescribeEcsNetworkInterface(obj.NetworkInterfaceId)
 			if err != nil {
+				if !d.IsNewResource() && errs.NotFoundError(err) {
+					// An ENI attached to the instance but owned by another
+					// account is invisible to the instance account credentials:
+					// DescribeNetworkInterfaces filters by owner and returns
+					// HTTP 200 with an empty set, which DescribeEcsNetworkInterface
+					// maps to NotFound. Tolerate it so refresh and destroy can
+					// continue; real API errors still fail the read.
+					log.Printf("[WARN] describing the primary ENI %s of the instance %s got not found: %v", obj.NetworkInterfaceId, d.Id(), err)
+					continue
+				}
 				return errs.WrapError(err)
 			}
 
-			d.Set("primary_ip_address", obj.PrimaryIpAddress)
 			d.Set("network_interface_traffic_mode", object["NetworkInterfaceTrafficMode"])
 			d.Set("queue_pair_number", object["QueuePairNumber"])
 			d.Set("source_dest_check", object["SourceDestCheck"])
@@ -1542,6 +1579,25 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 
 			object, err := ecsService.DescribeEcsNetworkInterface(obj.NetworkInterfaceId)
 			if err != nil {
+				if !d.IsNewResource() && errs.NotFoundError(err) {
+					// Same as the primary branch: a secondary ENI shared from
+					// another account is filtered out by owner under the
+					// instance account credentials. Keep the entry pinned by
+					// its network_interface_id instead of dropping it: all
+					// block leaves are ForceNew, so shrinking the list would
+					// turn a refresh failure into a whole-instance
+					// replacement when the block is declared in config.
+					// Keep the recorded entry unchanged when present: writing
+					// only network_interface_id would zero the other leaves
+					// and trigger the same replacement.
+					log.Printf("[WARN] describing the secondary ENI %s of the instance %s got not found: %v", obj.NetworkInterfaceId, d.Id(), err)
+					if existingNetworkInterfaceMap, ok := existingNetworkInterfaceMaps[obj.NetworkInterfaceId]; ok {
+						networkInterfaceMaps = append(networkInterfaceMaps, existingNetworkInterfaceMap)
+					} else {
+						networkInterfaceMaps = append(networkInterfaceMaps, networkInterfaceMap)
+					}
+					continue
+				}
 				return errs.WrapError(err)
 			}
 
@@ -1577,7 +1633,14 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 
 		object, err := ecsService.DescribeEcsNetworkInterface(networkInterfaceId)
 		if err != nil {
-			return errs.WrapError(err)
+			if !d.IsNewResource() && errs.NotFoundError(err) {
+				// The primary ENI is attached but not visible to the instance
+				// account credentials; skip the guarded attribute reads below,
+				// which are no-ops on the nil object returned with the error.
+				log.Printf("[WARN] describing the ENI %s of the instance %s got not found: %v", networkInterfaceId, d.Id(), err)
+			} else {
+				return errs.WrapError(err)
+			}
 		}
 
 		if privateIpSets, ok := object["PrivateIpSets"].(map[string]interface{}); ok {

@@ -12,7 +12,7 @@ Provides an Agent Sandbox Team resource. A team is the top-level management unit
 
 For information about Agent Sandbox Team and how to use it, see [CreateTeam](https://api.alibabacloud.com/document/Sandbox/2026-08-20/CreateTeam).
 
--> **NOTE:** Available since v2.6.0.
+-> **NOTE:** Available since v2.7.0.
 
 -> **NOTE:** Team deletion is asynchronous: after `terraform destroy` the team transitions `active` -> `deleting` -> (gone | `delete_failed`). The provider waits until the team is removed or reports `delete_failed`.
 

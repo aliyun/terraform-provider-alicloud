@@ -42,8 +42,8 @@ resource "alicloud_vswitch" "example" {
 }
 
 resource "alicloud_security_group" "example" {
-  name   = var.name
-  vpc_id = alicloud_vpc.example.id
+  security_group_name = var.name
+  vpc_id              = alicloud_vpc.example.id
 }
 
 resource "alicloud_db_instance" "example" {
@@ -65,6 +65,16 @@ resource "alicloud_db_readonly_instance" "example" {
   instance_type         = alicloud_db_instance.example.instance_type
   instance_name         = "${var.name}readonly"
   vswitch_id            = alicloud_vswitch.example.id
+  # force_restart is required to apply parameters when the instance is created
+  force_restart = true
+  parameters {
+    name  = "delayed_insert_timeout"
+    value = "600"
+  }
+  parameters {
+    name  = "max_length_for_sort_data"
+    value = "2048"
+  }
 }
 ```
 
@@ -80,7 +90,7 @@ The following arguments are supported:
 * `instance_storage` - (Required, Int) User-defined DB instance storage space. Value range: [5, 2000] for MySQL/SQL Server HA dual node edition. Increase progressively at a rate of 5 GB. For details, see [Instance type table](https://www.alibabacloud.com/help/doc-detail/26312.htm).
 * `instance_name` - (Optional, Computed, String) The name of DB instance. It a string of 2 to 256 characters.
 * `resource_group_id` - (Optional, Computed, String) The ID of resource group which the DB read-only instance belongs.
-* `parameters` - (Optional, Computed) Set of parameters needs to be set after DB instance was launched. Available parameters can refer to the latest docs [View database parameter templates](https://www.alibabacloud.com/help/doc-detail/26284.htm). See [`parameters`](#parameters) below.
+* `parameters` - (Optional, Computed, Set) Set of parameters needs to be set after DB instance was launched. Each parameter is specified as a `parameters` block that contains a `name` and a `value` field, and multiple blocks can be declared to set multiple parameters. See [`parameters`](#parameters) below. The available parameter names and their valid values depend on the engine and engine version of the master instance. You can call the `DescribeParameterTemplates` operation or view the parameter list of the master instance in the ApsaraDB RDS console to query them. Note that [View database parameter templates](https://www.alibabacloud.com/help/doc-detail/26284.htm) is the API reference of the `DescribeParameterTemplates` operation, which explains how to call the API to obtain the parameter list, rather than a page that itself lists the parameters.
 * `force_restart` - (Optional, Bool, Available since v1.121.0) Set it to true to make some parameter efficient when modifying them. Default to `false`.
 * `zone_id` - (Optional, ForceNew, Computed, String) The Zone to launch the DB instance.
 * `vswitch_id` - (Optional, ForceNew, String) The virtual switch ID to launch DB instances in one VPC.
@@ -180,10 +190,16 @@ The following arguments are supported:
 
 ### `parameters`
 
-The parameters mapping supports the following:
+The `parameters` argument is a set of blocks. Each block specifies one database parameter with a `name` field and a `value` field, and multiple blocks can be declared to set multiple parameters. Declare one block per parameter in the multi-line block form; see the Example Usage above for a complete resource configuration that declares two `parameters` blocks, setting `delayed_insert_timeout` to `600` and `max_length_for_sort_data` to `2048`.
+
+When `parameters` are specified while the instance is being created, `force_restart` must be set to `true` for the parameters to be applied.
+
+The parameters block supports the following:
 
 * `name` - (Required, String) The parameter name.
 * `value` - (Required, String) The parameter value.
+
+  -> **NOTE:** By default (`force_restart = false`), modifying a parameter that is marked as `ForceRestart` in the parameter template fails during `terraform apply` with the error `Modifying RDS instance's parameter '<name>' requires setting 'force_restart = true'.`. Set `force_restart` to `true` to apply such parameters, which restarts the instance.
 
 ## Attributes Reference
 

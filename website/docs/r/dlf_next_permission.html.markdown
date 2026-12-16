@@ -13,7 +13,7 @@ Provides a DLF Next Permission resource. A permission is an authorization entry 
 
 For information about DLF Next and how to use it, see [What is DLF Next](https://www.alibabacloud.com/help/en/dlf/).
 
--> **NOTE:** Available since v2.6.0.
+-> **NOTE:** Available since v2.7.0.
 
 -> **NOTE:** `catalog_id` is the catalog ID (`clg-...`) returned by DLF, not the catalog name. The catalog must be in the `RUNNING` status: granting or revoking on a catalog that is being created fails with a "not in a valid status" error until initialization finishes; the Provider retries such errors within the operation timeout, so a grant issued right after catalog creation waits for the catalog to become `RUNNING` instead of failing immediately.
 

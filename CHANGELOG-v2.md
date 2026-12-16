@@ -1,18 +1,63 @@
-## 2.7.0 (Unreleased)
+## 2.7.0 (December 16, 2026)
+
+NOTES:
+
+- Grant `apigateway:DescribeAppSecurity` before upgrading if you manage `alicloud_api_gateway_app`. Refreshing an app now reads `app_key`, `app_secret` and `app_code` into Terraform state. Restrict access to the state file.
+- ALB listeners now require an `idle_timeout` of 1 to 600 seconds. NLB server groups now allow a `connection_drain_timeout` of up to 3600 seconds.
+- Check existing HA VIP descriptions against the new limit of 1 to 255 characters. ROS stack instance resources and queries now validate `stack_group_name` before sending a request.
 
 FEATURES:
 
+- **New Resource:** `alicloud_alb_server_group_attachment`
+- **New Resource:** `alicloud_bailian_api_key`
+- **New Resource:** `alicloud_bailian_model_permission`
+- **New Resource:** `alicloud_bailian_workspace`
+- **New Resource:** `alicloud_bailian_workspace_member`
+- **New Resource:** `alicloud_cen_transit_router_service`
 - **New Resource:** `alicloud_cms_alert_webhook`
 - **New Resource:** `alicloud_cms_subscription`
+- **New Resource:** `alicloud_dlf_next_permission`
+- **New Resource:** `alicloud_dlf_next_vpc_config`
+- **New Resource:** `alicloud_hsm_cluster`
+- **New Resource:** `alicloud_polardb_network_channel`
+- **New Resource:** `alicloud_realtime_compute_custom_role`
+- **New Resource:** `alicloud_sandbox_team`
+- **New Data Source:** `alicloud_bss_open_api_account_bill`
+- **New Data Source:** `alicloud_bss_open_api_instance_bill`
+- **New Data Source:** `alicloud_cdn_domain_verify_data`
+- **New Data Source:** `alicloud_dlf_next_permissions`
+- **New Data Source:** `alicloud_dlf_next_vpc_configs`
+- **New Data Source:** `alicloud_hsm_clusters`
+- **New Data Source:** `alicloud_hsm_instances`
+- **New Data Source:** `alicloud_privatelink_vpc_endpoint_service_zones`
+- **New Data Source:** `alicloud_realtime_compute_custom_roles`
+- **New Data Source:** `alicloud_sandbox_teams`
 
 ENHANCEMENTS:
 
-- resource/alicloud_cms_event_notify_policy: export the computed `response_plan_id` attribute for CMS 2.0 event subscriptions.
+- Chain multiple `assume_role` blocks in declaration order. Each role uses the session credentials from the previous role.
+- Support column masking in DLF permissions, domain ownership verification before CDN domain creation and user ARNs for PrivateLink endpoint services.
+- Support `append_mode` for CMS metric rule templates and export `response_plan_id` from CMS event notification policies.
+- Support scheduled backups for Redis Tair, MongoDB restores from a backup set, CPFS restores in HBR and SelectDB destinations for DTS.
+- Support resource groups for Cloud Connect Networks and DTS synchronization jobs, and tags for DTS synchronization jobs.
+- Support incremental delete marker replication for OSS buckets, template version rotation in ROS and data redundancy settings for Log Service projects.
+- Support `deletion_policy` for ClickHouse Enterprise Edition accounts and in-place changes to Lindorm auto-renewal.
+- Allow omitting `sms_notification_count` for DNS GTM instances and the accepting account and region for VPC peering connections.
+- Filter KMS keys and secrets by dedicated KMS instance and secrets by type. Return ECS invocation output for queries by ID.
+- Expose response rules in ALB queries, additional CEN, GPDB and NAS attributes, and dual-stack NAS mount target domains.
 
 BUG FIXES:
 
-- resource/alicloud_cms_event_notify_policy: resolve composite IDs whose workspace name contains colons.
-- resource/alicloud_express_connect_router_route_map_association: classify body-level error envelopes returned with a 2xx status.
+- Accept `dbfs.large` and `PostgreSQL` without trailing spaces in DBFS instance configurations.
+- Preserve empty ECS tag values, refresh instance RAM roles on import and tolerate missing network interfaces during reads.
+- Prevent recurring diffs for ALB redirects and independently attached bandwidth packages, EventBridge rule parameters, NLB address versions and ECS command working directories.
+- Fix ALB response header conditions and retry transient conflicts when deleting ALB rules and Express Connect Router VPC associations.
+- Avoid unnecessary replacements for HBase instances without an explicit VPC and RocketMQ instances with service-managed auto scaling.
+- Fix KVStore import drift, distinguish the requested PolarDB minor version from the version returned by the service and fill missing PolarDB connection details from cluster endpoints.
+- Handle missing CMS event patterns and workspace names containing colons in event notification policy IDs.
+- Correct CEN route table association filtering and handle error responses returned with HTTP 2xx for Express Connect Router route map associations.
+- Preserve enabled HBR backup locks, retry transient OSS bucket policy read failures after writes and send the execution frequency when updating scheduled aggregate Config rules.
+- Skip empty network ACL entry descriptions and update VPC route propagation only when the live setting differs.
 
 ## 2.6.0 (December 11, 2026)
 

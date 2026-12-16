@@ -67,8 +67,8 @@ The following attributes are exported in addition to the arguments listed above:
 * `logical_id_strategy` - (String) The Logical ID generation strategy of the Template Scratch.
 * `preference_parameters` - Priority parameter. See [`preference_parameters`](#scratches-preference_parameters) below.
 * `source_tag` - The Source label list. See [`source_tag`](#scratches-source_tag) below.
-* `source_resource_group` - Source resource grouping. See [`source_resource_group`](#scratches-source_resource_group) below.
-* `source_resources` - Source resource. See [`source_resources`](#scratches-source_resources) below.
+* `source_resource_group` - Source Resource grouping. See [`source_resource_group`](#scratches-source_resource_group) below.
+* `source_resources` - Source Resource. See [`source_resources`](#scratches-source_resources) below.
 * `stacks` - A list of resource stacks associated with the resource scene. See [`stacks`](#scratches-stacks) below.
 * `status` - (String) The status of the resource.
 * `template_scratch_id` - (String) The ID of the Template Scratch.
@@ -86,13 +86,13 @@ The following attributes are exported in addition to the arguments listed above:
 ### `scratches-source_tag`
 
 * `resource_tags` - (Map) Source label.
-* `resource_type_filter` - (List) Source resource type filter list.
+* `resource_type_filter` - (List) Source Resource type filter list.
 
 ---
 
 ### `scratches-source_resource_group`
 
-* `resource_type_filter` - (List) Source resource type filter list.
+* `resource_type_filter` - (List) Source Resource type filter list.
 * `resource_group_id` - (String) The ID of the Source Resource Group.
 
 ---
@@ -100,7 +100,7 @@ The following attributes are exported in addition to the arguments listed above:
 ### `scratches-source_resources`
 
 * `resource_id` - (String) The ID of the Source Resource.
-* `resource_type` - (String) The type of the Source resource.
+* `resource_type` - (String) The type of the Source Resource.
 
 ---
 

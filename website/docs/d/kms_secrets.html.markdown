@@ -27,7 +27,7 @@ data "alicloud_kms_secrets" "kms_secrets_ds" {
 }
 
 output "first_secret_id" {
-  value = data.alicloud_kms_secrets.kms_secrets_ds.secrets.0.id
+  value = try(data.alicloud_kms_secrets.kms_secrets_ds.secrets[0].id, null)
 }
 ```
 
@@ -40,8 +40,11 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter the results by the KMS `secret_name`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource, and can be used to filter secrets.
+* `dkms_instance_id` - (Optional, String, Available since v2.7.0) Filter the results by the ID of the KMS instance (dedicated KMS). It is sent as the `DKMSInstanceId` filter key of the API [ListSecrets](https://www.alibabacloud.com/help/en/key-management-service/latest/listsecrets).
+* `secret_type` - (Optional, String, Available since v2.7.0) Filter the results by the type of the secret. It is sent as the `SecretType` filter key of the API [ListSecrets](https://www.alibabacloud.com/help/en/key-management-service/latest/listsecrets). Valid values: `Generic`, `Rds`, `Redis`, `RAMCredentials`, `ECS`, `PolarDB`.
 * `filters` - (Optional, String, Available since v1.124.0) The secret filter. The filter consists of one or more key-value pairs.
   More details see API [ListSecrets](https://www.alibabacloud.com/help/en/key-management-service/latest/listsecrets).
+  A `filters` entry whose `Key` is `DKMSInstanceId` or `SecretType` is replaced by the `dkms_instance_id` or `secret_type` argument, so the merged filter never carries two entries for one key; the merged filter is limited to 10 entries and an error is returned otherwise.
 * `enable_details` - (Optional, Bool, Available since v1.124.0) Default to `false`. Set it to true can output more details.
 
 ## Attributes Reference

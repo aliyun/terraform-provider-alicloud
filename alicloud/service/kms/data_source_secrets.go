@@ -24,9 +24,18 @@ func dataSourceAlicloudKmsSecrets() *schema.Resource {
 				Type:     schema.TypeBool,
 				Optional: true,
 			},
+			"dkms_instance_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+			},
 			"filters": {
 				Type:     schema.TypeString,
 				Optional: true,
+			},
+			"secret_type": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validation.StringInSlice([]string{"Generic", "Rds", "Redis", "RAMCredentials", "ECS", "PolarDB"}, false),
 			},
 			"name_regex": {
 				Type:         schema.TypeString,
@@ -129,8 +138,29 @@ func dataSourceAlicloudKmsSecretsRead(d *schema.ResourceData, meta interface{}) 
 	if v, ok := d.GetOkExists("fetch_tags"); ok {
 		request["FetchTags"] = v
 	}
+	namedFilters := make([]kmsListFilter, 0)
+	if v, ok := d.GetOk("dkms_instance_id"); ok {
+		namedFilters = append(namedFilters, kmsListFilter{
+			Key:    "DKMSInstanceId",
+			Values: []string{v.(string)},
+		})
+	}
+	if v, ok := d.GetOk("secret_type"); ok {
+		namedFilters = append(namedFilters, kmsListFilter{
+			Key:    "SecretType",
+			Values: []string{v.(string)},
+		})
+	}
+	rawFilters := ""
 	if v, ok := d.GetOk("filters"); ok {
-		request["Filters"] = v
+		rawFilters = v.(string)
+	}
+	filters, err := buildKmsListFilters(rawFilters, namedFilters)
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	if filters != "" {
+		request["Filters"] = filters
 	}
 	request["PageSize"] = helper.PageSizeLarge
 	request["PageNumber"] = 1
@@ -155,7 +185,6 @@ func dataSourceAlicloudKmsSecretsRead(d *schema.ResourceData, meta interface{}) 
 	}
 
 	var response map[string]interface{}
-	var err error
 	for {
 		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {

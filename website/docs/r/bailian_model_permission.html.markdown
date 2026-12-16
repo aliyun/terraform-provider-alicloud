@@ -12,7 +12,7 @@ Provides a Bailian (Model Studio) model permission resource. Model permissions a
 
 For information about Model Studio model permissions and how to use them, see [Manage model permissions](https://www.alibabacloud.com/help/en/model-studio/developer-reference/api-modelstudio-2026-02-10-updatemodelpermissions).
 
--> **NOTE:** Available since v2.5.0. The Model Studio model permission APIs are only available in `cn-beijing`.
+-> **NOTE:** Available since v2.7.0. The Model Studio model permission APIs are only available in `cn-beijing`.
 
 -> **NOTE:** When the executing account loses the workspace permission — or the parent workspace is deleted — the Model Studio permission APIs answer HTTP 403 code `10110438` ("Current account has no workspace permission"). Terraform deliberately treats that denial as a real permission failure, not as "the resource is gone": refresh surfaces the error and keeps the resource in state instead of removing it, and destroy fails instead of silently reporting success. Restore the workspace permission for the executing account before applying again; if the workspace was truly deleted, remove the resource from the configuration and state (`terraform state rm alicloud_bailian_model_permission.<name>`) before operating.
 

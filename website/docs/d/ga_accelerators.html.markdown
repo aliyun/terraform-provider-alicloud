@@ -65,7 +65,7 @@ The accelerators supports the following attributes:
 * `dns_name` - (String) CNAME address assigned by Global Acceleration instance.
 * `expired_time` - (Int) Time when the global acceleration instance expires.
 * `id` - (String) The ID of the Accelerator.
-* `payment_type` - (String) The billing method of the GA instance. Valid values: `POSTPAY`, `PREPAY`.
+* `payment_type` - (String) The billing method of the GA instance. Valid values: `POSTPAY`, `PREPAY`. This data source returns the API values `POSTPAY` (pay-as-you-go) and `PREPAY` (subscription). The corresponding `payment_type` values on the `alicloud_ga_accelerator` resource are `PayAsYouGo` and `Subscription`, respectively.
 * `second_dns_name` - (String) CNAME of the Global Acceleration Linkage DDoS High Defense Instance.
 * `spec` - (String) The instance type of the GA instance.
 * `status` - (String) The status of the GA instance.

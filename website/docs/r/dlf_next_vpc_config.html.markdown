@@ -13,7 +13,7 @@ Provides a DLF Next Vpc Config (trusted VPC) resource. DLF trusts the VPCs of th
 
 For information about DLF Next and how to use it, see [What is DLF Next](https://www.alibabacloud.com/help/en/dlf/).
 
--> **NOTE:** Available since v2.6.0.
+-> **NOTE:** Available since v2.7.0.
 
 -> **NOTE:** The DlfNext OpenAPI exposes no dedicated create or delete API for a single VPC entry: GetVpcConfig lists the whole account/region-level set and UpdateVpcConfig upserts or removes entries. This resource is therefore modeled per VPC entry (create = update with `vpc_id`, delete = removal of `vpc_id`). Modeling the full set as one singleton resource would make Terraform remove every trusted VPC it does not manage — including entries shared with other users of the account — so the per-entry shape is used instead.
 
