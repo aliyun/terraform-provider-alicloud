@@ -10,6 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -132,6 +133,47 @@ func dataSourceAlicloudFileSystems() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"status": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"vpc_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"resource_group_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"tags": {
+							Type:     schema.TypeMap,
+							Computed: true,
+							Elem:     &schema.Schema{Type: schema.TypeString},
+						},
+						"redundancy_type": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"bandwidth": {
+							Type:     schema.TypeInt,
+							Computed: true,
+						},
+						"charge_type": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"expired_time": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"version": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"quorum_vsw_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 					},
 				},
 			},
@@ -249,6 +291,12 @@ func dataSourceAlicloudFileSystemsRead(d *schema.ResourceData, meta interface{})
 			}
 			autoUpgradeConfig = append(autoUpgradeConfig, autoUpgradeConfigMap)
 		}
+		// The shared converter tolerates nil, unexpected shapes and the
+		// Key/TagKey/tag_key/key naming variants, degrading to an empty map
+		// instead of panicking the plugin when DescribeFileSystems returns
+		// a tag structure we do not expect.
+		tagsMaps, _ := jsonpath.Get("$.Tags.Tag", object)
+		tagsMap := tags.TagsToMap(tagsMaps)
 		mapping := map[string]interface{}{
 			"id":                  fmt.Sprint(object["FileSystemId"]),
 			"auto_upgrade_config": autoUpgradeConfig,
@@ -263,6 +311,16 @@ func dataSourceAlicloudFileSystemsRead(d *schema.ResourceData, meta interface{})
 			"capacity":            object["Capacity"],
 			"kms_key_id":          object["KMSKeyId"],
 			"zone_id":             object["ZoneId"],
+			"status":              object["Status"],
+			"vpc_id":              object["VpcId"],
+			"resource_group_id":   object["ResourceGroupId"],
+			"tags":                tagsMap,
+			"redundancy_type":     object["RedundancyType"],
+			"bandwidth":           object["Bandwidth"],
+			"charge_type":         object["ChargeType"],
+			"expired_time":        object["ExpiredTime"],
+			"version":             object["Version"],
+			"quorum_vsw_id":       object["QuorumVswId"],
 		}
 		ids = append(ids, fmt.Sprint(object["FileSystemId"]))
 		descriptions = append(descriptions, object["Description"])
