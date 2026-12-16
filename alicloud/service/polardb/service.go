@@ -58,12 +58,12 @@ func (s *Service) DescribePolarDBCluster(id string) (instance *polardb.DBCluster
 	})
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return nil, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 	if len(response.Items.DBCluster) < 1 {
-		return nil, errs.WrapErrorf(errs.NotFoundErr("Cluster", id), NotFoundMsg, errs.ProviderERROR)
+		return nil, errs.WrapErrorf(errs.NotFoundErr("Cluster", id), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 
 	return &response.Items.DBCluster[0], nil
@@ -93,7 +93,7 @@ func (s *Service) DescribePolarDBClusterAttribute(id string) (instance *polardb.
 	})
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return instance, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return instance, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return instance, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
@@ -157,7 +157,7 @@ func (s *Service) DescribePolarDBApplicationAttribute(id string) (object map[str
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidParameter", "ResourceNotFound", "InvalidApplicationId.NotFound"}) {
-			return object, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -194,7 +194,7 @@ func (s *Service) DescribePolarDBBatchTaskAttribute(id string) (object map[strin
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidParameter", "ResourceNotFound", "InvalidBatchId.NotFound"}) {
-			return object, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -287,7 +287,7 @@ func (s *Service) DescribePolarDBAutoRenewAttribute(id string) (instance *polard
 	})
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return instance, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return instance, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return instance, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
@@ -295,7 +295,7 @@ func (s *Service) DescribePolarDBAutoRenewAttribute(id string) (instance *polard
 	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	response, _ := raw.(*polardb.DescribeAutoRenewAttributeResponse)
 	if len(response.Items.AutoRenewAttribute) < 1 {
-		return nil, errs.WrapErrorf(errs.NotFoundErr("Cluster", id), NotFoundMsg, errs.ProviderERROR)
+		return nil, errs.WrapErrorf(errs.NotFoundErr("Cluster", id), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 
 	return &response.Items.AutoRenewAttribute[0], nil
@@ -314,7 +314,7 @@ func (s *Service) DescribeParameters(id string) (ds *polardb.DescribeDBClusterPa
 		})
 		if err != nil {
 			if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-				return retry.NonRetryableError(errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR))
+				return retry.NonRetryableError(errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR))
 			}
 			if helper.NeedRetry(err) {
 				wait()
@@ -326,7 +326,7 @@ func (s *Service) DescribeParameters(id string) (ds *polardb.DescribeDBClusterPa
 	})
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return nil, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
@@ -436,7 +436,7 @@ func (s *Service) WaitForPolarDBAccountPrivilegeRevoked(id, dbName string, timeo
 			break
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, "", dbName, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, "", dbName, errs.ProviderERROR)
 		}
 
 	}
@@ -477,7 +477,7 @@ func (s *Service) WaitForPolarDBAccountPrivilege(id, dbName string, status Statu
 			break
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, "", dbName, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, "", dbName, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -509,13 +509,13 @@ func (s *Service) DescribePolarDBAccountPrivilege(id string) (account *polardb.D
 		return nil
 	}); err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return nil, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 
 	if len(response.Accounts) < 1 {
-		return nil, errs.WrapErrorf(errs.NotFoundErr("DBAccountPrivilege", id), NotFoundMsg, errs.ProviderERROR)
+		return nil, errs.WrapErrorf(errs.NotFoundErr("DBAccountPrivilege", id), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 	return &response.Accounts[0], nil
 }
@@ -543,7 +543,7 @@ func (s *Service) WaitForPolarDBConnection(id string, status Status, timeout int
 			if object != nil {
 				connectionString = object.ConnectionString
 			}
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, connectionString, id, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, connectionString, id, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -561,7 +561,7 @@ func (s *Service) WaitPolardbEndpointConfigEffect(id string, item map[string]str
 
 		if err != nil {
 			if errs.NotFoundError(err) {
-				return errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+				return errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 			}
 			return errs.WrapError(err)
 		}
@@ -616,7 +616,7 @@ func (s *Service) WaitPolardbEndpointConfigEffect(id string, item map[string]str
 			break
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, endpoint, item, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, endpoint, item, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -664,7 +664,7 @@ func (s *Service) WaitForPolarDBEndpoints(d *schema.ResourceData, status Status,
 		}
 
 		if time.Now().After(deadline) {
-			return "", errs.WrapErrorf(err, WaitTimeoutMsg, dbClusterId, helper.GetFunc(1), timeout, endpoints, newEndpoint, errs.ProviderERROR)
+			return "", errs.WrapErrorf(err, errs.WaitTimeoutMsg, dbClusterId, helper.GetFunc(1), timeout, endpoints, newEndpoint, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -681,7 +681,7 @@ func (s *Service) DescribePolarDBConnectionV2(id string, netType string) (*polar
 
 		if err != nil {
 			if errs.NotFoundError(err) {
-				return nil, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+				return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 			}
 			return nil, errs.WrapError(err)
 		}
@@ -703,7 +703,7 @@ func (s *Service) DescribePolarDBConnectionV2(id string, netType string) (*polar
 		}
 	}
 
-	return nil, errs.WrapErrorf(errs.NotFoundErr("DBConnection", id), NotFoundMsg, errs.ProviderERROR)
+	return nil, errs.WrapErrorf(errs.NotFoundErr("DBConnection", id), errs.NotFoundMsg, errs.ProviderERROR)
 }
 
 func (s *Service) DescribePolarDBConnection(id string) (*polardb.Address, error) {
@@ -717,7 +717,7 @@ func (s *Service) DescribePolarDBConnection(id string) (*polardb.Address, error)
 
 		if err != nil {
 			if errs.NotFoundError(err) {
-				return nil, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+				return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 			}
 			return nil, errs.WrapError(err)
 		}
@@ -739,7 +739,7 @@ func (s *Service) DescribePolarDBConnection(id string) (*polardb.Address, error)
 		}
 	}
 
-	return nil, errs.WrapErrorf(errs.NotFoundErr("DBConnection", id), NotFoundMsg, errs.ProviderERROR)
+	return nil, errs.WrapErrorf(errs.NotFoundErr("DBConnection", id), errs.NotFoundMsg, errs.ProviderERROR)
 }
 
 func (s *Service) DescribePolarDBInstanceNetInfo(id string) ([]polardb.DBEndpoint, error) {
@@ -767,13 +767,13 @@ func (s *Service) DescribePolarDBInstanceNetInfo(id string) ([]polardb.DBEndpoin
 
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return nil, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 
 	if len(response.Items) < 1 {
-		return nil, errs.WrapErrorf(errs.NotFoundErr("DBInstanceNetInfo", id), NotFoundMsg, errs.ProviderERROR)
+		return nil, errs.WrapErrorf(errs.NotFoundErr("DBInstanceNetInfo", id), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 
 	return response.Items, nil
@@ -810,7 +810,7 @@ func (s *Service) DescribePolarDBClusterEndpoint(id string) (*polardb.DBEndpoint
 
 	response, _ := raw.(*polardb.DescribeDBClusterEndpointsResponse)
 	if len(response.Items) < 1 {
-		return nil, errs.WrapErrorf(errs.NotFoundErr("DBEndpoint", dbEndpointId), NotFoundMsg, errs.ProviderERROR)
+		return nil, errs.WrapErrorf(errs.NotFoundErr("DBEndpoint", dbEndpointId), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 
 	return &response.Items[0], nil
@@ -875,7 +875,7 @@ func (s *Service) DescribePolarDBDatabase(id string) (ds *polardb.Database, err 
 
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return nil, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
@@ -883,7 +883,7 @@ func (s *Service) DescribePolarDBDatabase(id string) (ds *polardb.Database, err 
 	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	response, _ := raw.(*polardb.DescribeDatabasesResponse)
 	if len(response.Databases.Database) < 1 {
-		return nil, errs.WrapErrorf(errs.NotFoundErr("DBDatabase", dbName), NotFoundMsg, errs.ProviderERROR)
+		return nil, errs.WrapErrorf(errs.NotFoundErr("DBDatabase", dbName), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 	ds = &response.Databases.Database[0]
 	return ds, nil
@@ -912,7 +912,7 @@ func (s *Service) WaitForPolarDBDatabase(id string, status Status, timeout int) 
 			break
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.DBName, parts[1], errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.DBName, parts[1], errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -936,7 +936,7 @@ func (s *Service) WaitForPolarDBAccount(id string, status Status, timeout int) e
 			break
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.AccountStatus, status, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.AccountStatus, status, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -970,13 +970,13 @@ func (s *Service) DescribePolarDBAccount(id string) (ds *polardb.DBAccount, err 
 		return nil
 	}); err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return nil, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
 
 	if len(response.Accounts) < 1 {
-		return nil, errs.WrapErrorf(errs.NotFoundErr("DBAccount", id), NotFoundMsg, errs.ProviderERROR)
+		return nil, errs.WrapErrorf(errs.NotFoundErr("DBAccount", id), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 	return &response.Accounts[0], nil
 }
@@ -999,7 +999,7 @@ func (s *Service) WaitForPolarDBInstance(id string, status Status, timeout int) 
 			break
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.DBClusterStatus, status, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.DBClusterStatus, status, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -1021,7 +1021,7 @@ func (s *Service) WaitForPolarDBConnectionPrefix(id, prefix, newPort string, net
 		}
 
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, parts[0], prefix, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, parts[0], prefix, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -1318,7 +1318,7 @@ func (s *Service) ignoreTag(t polardb.TagResource) bool {
 	return false
 }
 
-func (s *Service) DescribeTags(resourceId string, resourceType TagResourceType) (tags []polardb.TagResource, err error) {
+func (s *Service) DescribeTags(resourceId string, resourceType tags.TagResourceType) (tagResources []polardb.TagResource, err error) {
 	request := polardb.CreateListTagResourcesRequest()
 	request.RegionId = s.client.RegionId
 	request.ResourceType = string(resourceType)
@@ -1354,7 +1354,7 @@ func (s *Service) WaitForCluster(id string, status Status, timeout int) error {
 			break
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.DBClusterStatus, status, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.DBClusterStatus, status, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -1382,11 +1382,11 @@ func (s *Service) DescribeDBSecurityIps(clusterId string, dbClusterIPArrayName s
 	for _, ip := range resp.Items.DBClusterIPArray {
 		if ip.DBClusterIPArrayName == dbClusterIPArrayName {
 			ipstr += separator + ip.SecurityIps
-			separator = COMMA_SEPARATED
+			separator = helper.CommaSeparated
 		}
 	}
 
-	for _, ip := range strings.Split(ipstr, COMMA_SEPARATED) {
+	for _, ip := range strings.Split(ipstr, helper.CommaSeparated) {
 		ipsMap[ip] = ip
 	}
 
@@ -1449,7 +1449,7 @@ func (s *Service) DescribeBackupPolicy(id string) (object map[string]interface{}
 
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return object, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -1485,7 +1485,7 @@ func (s *Service) DescribeLogBackupPolicy(id string) (object map[string]interfac
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return object, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -1546,7 +1546,7 @@ func (s *Service) DescribeDBAuditLogCollectorStatus(id string) (collectorStatus 
 
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return "", errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return "", errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return collectorStatus, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
@@ -1567,7 +1567,7 @@ func (s *Service) PolarDBClusterStateRefreshFunc(id string, failStates []string)
 
 		for _, failState := range failStates {
 			if object.DBClusterStatus == failState {
-				return object, object.DBClusterStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, object.DBClusterStatus))
+				return object, object.DBClusterStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object.DBClusterStatus))
 			}
 		}
 		return object, object.DBClusterStatus, nil
@@ -1589,7 +1589,7 @@ func (s *Service) PolarDBApplicationStateRefreshFunc(id string, failStates []str
 
 		for _, failState := range failStates {
 			if object["Status"] == failState {
-				return object, object["Status"].(string), errs.WrapError(errs.Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, object["Status"].(string), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 		return object, object["Status"].(string), nil
@@ -1611,7 +1611,7 @@ func (s *Service) PolarDBBatchTaskStateRefreshFunc(id string, failStates []strin
 
 		for _, failState := range failStates {
 			if object["Status"] == failState {
-				return object, object["Status"].(string), errs.WrapError(errs.Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, object["Status"].(string), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 		return object, object["Status"].(string), nil
@@ -1674,7 +1674,7 @@ func (s *Service) WaitForPolarDBParameter(clusterId string, timeout int, expects
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, clusterId, helper.GetFunc(1), timeout, got_value, expected_value, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, clusterId, helper.GetFunc(1), timeout, got_value, expected_value, errs.ProviderERROR)
 		}
 	}
 	return nil
@@ -1733,7 +1733,7 @@ func (s *Service) WaitForPolarDBTDEStatus(id string, status string, timeout int)
 			break
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object, status, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object, status, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalMedium * time.Second)
 	}
@@ -1755,7 +1755,7 @@ func (s *Service) WaitForPolarDBNodeClass(id string, timeout int) error {
 			break
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalMedium * time.Second)
 	}
@@ -1773,7 +1773,7 @@ func (s *Service) WaitForPolarDBPayType(id string, status string, timeout int) e
 			break
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, clusters, status, errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, clusters, status, errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalMedium * time.Second)
 	}
@@ -1794,7 +1794,7 @@ func (s *Service) PolarDBClusterTDEStateRefreshFunc(id string, failStates []stri
 
 		for _, failState := range failStates {
 			if object["TDEStatus"].(string) == failState {
-				return object, object["TDEStatus"].(string), errs.WrapError(errs.Error(FailedToReachTargetStatus, object["TDEStatus"].(string)))
+				return object, object["TDEStatus"].(string), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object["TDEStatus"].(string)))
 			}
 		}
 		return object, object["TDEStatus"].(string), nil
@@ -1844,7 +1844,7 @@ func (s *Service) ModifyDBClusterAccessWhitelist(d *schema.ResourceData) error {
 			}
 			//ips expand string list
 			ipList := convert.ExpandStringList(pack["security_ips"].(*schema.Set).List())
-			ipstr := strings.Join(ipList[:], COMMA_SEPARATED)
+			ipstr := strings.Join(ipList[:], helper.CommaSeparated)
 			request := polardb.CreateModifyDBClusterAccessWhitelistRequest()
 			request.RegionId = s.client.RegionId
 			request.DBClusterId = d.Id()
@@ -1877,7 +1877,7 @@ func (s *Service) ModifyDBClusterAccessWhitelist(d *schema.ResourceData) error {
 			pack := e.(map[string]interface{})
 			//ips expand string list
 			ipList := convert.ExpandStringList(pack["security_ips"].(*schema.Set).List())
-			ipstr := strings.Join(ipList[:], COMMA_SEPARATED)
+			ipstr := strings.Join(ipList[:], helper.CommaSeparated)
 			// default disable connect from outside
 			if ipstr == "" {
 				ipstr = LOCAL_HOST_IP
@@ -1954,7 +1954,7 @@ func convertPolarDBIpsSetListToString(arr1 *schema.Set) []string {
 func convertPolarDBIpsSetToString(sourceIps string) []string {
 	ipsMap := make(map[string]string)
 
-	for _, ip := range strings.Split(sourceIps, COMMA_SEPARATED) {
+	for _, ip := range strings.Split(sourceIps, helper.CommaSeparated) {
 		ipsMap[ip] = ip
 	}
 	var ips []string
@@ -1993,7 +1993,7 @@ func (s *Service) PolarDBClusterCategoryRefreshFunc(id string, failStates []stri
 
 		for _, failState := range failStates {
 			if object.Category == failState {
-				return object, object.Category, errs.WrapError(errs.Error(FailedToReachTargetStatus, object.Category))
+				return object, object.Category, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object.Category))
 			}
 		}
 		return object, object.Category, nil
@@ -2022,7 +2022,7 @@ func (s *Service) DescribePolarDBGlobalDatabaseNetwork(id string) (object map[st
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"GDN.NotFound"}) {
-			return object, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -2048,7 +2048,7 @@ func (s *Service) PolarDBGlobalDatabaseNetworkRefreshFunc(id string, failStates 
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["GDNStatus"]) == failState {
-				return object, fmt.Sprint(object["GDNStatus"]), errs.WrapError(errs.Error(FailedToReachTargetStatus, fmt.Sprint(object["GDNStatus"])))
+				return object, fmt.Sprint(object["GDNStatus"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, fmt.Sprint(object["GDNStatus"])))
 			}
 		}
 		return object, fmt.Sprint(object["GDNStatus"]), nil
@@ -2078,7 +2078,7 @@ func (s *Service) DescribePolarDBParameterGroup(id string) (object map[string]in
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"ParamGroupsNotExist"}) {
-			return object, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -2209,7 +2209,7 @@ func (s *Service) PolarDBClusterProxyStateRefreshFunc(id string, failStates []st
 
 		for _, failState := range failStates {
 			if object.ProxyStatus == failState {
-				return object, object.ProxyStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, object.ProxyStatus))
+				return object, object.ProxyStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object.ProxyStatus))
 			}
 		}
 		return object, object.ProxyStatus, nil
@@ -2246,7 +2246,7 @@ func (s *Service) DescribeDBClusterStandbyAz(d *schema.ResourceData, timeout int
 			if standbyAz != "" {
 				return standbyAz, nil
 			}
-			return standbyAz, errs.WrapErrorf(err, RequiredWhenMsg, "standby_az", "hot_standby_cluster", clusterAttribute.HotStandbyCluster)
+			return standbyAz, errs.WrapErrorf(err, errs.RequiredWhenMsg, "standby_az", "hot_standby_cluster", clusterAttribute.HotStandbyCluster)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -2317,7 +2317,7 @@ func (s *Service) DescribePolarDBAIClusterAttribute(id string) (object map[strin
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound", "InvalidParameter", "ResourceNotFound"}) {
-			return object, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -2350,7 +2350,7 @@ func (s *Service) DescribePolarDBGatewayAttribute(id string) (object map[string]
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.NotFoundError(err) {
-			return object, errs.WrapErrorf(err, NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -2369,7 +2369,7 @@ func (s *Service) PolarDBGatewayStateRefreshFunc(id string, failStates []string)
 		status := fmt.Sprint(object["Status"])
 		for _, failState := range failStates {
 			if status == failState {
-				return object, status, errs.WrapError(errs.Error(FailedToReachTargetStatus, status))
+				return object, status, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, status))
 			}
 		}
 		return object, status, nil
@@ -2390,7 +2390,7 @@ func (s *Service) PolarDBAIClusterStateRefreshFunc(id string, failStates []strin
 
 		for _, failState := range failStates {
 			if status == failState {
-				return object, status, errs.WrapError(errs.Error(FailedToReachTargetStatus, status))
+				return object, status, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, status))
 			}
 		}
 		return object, status, nil
@@ -2460,7 +2460,7 @@ func (s *Service) DescribePolarDBDynamoEndpointAddress(dbClusterId string) (stri
 	if fallback != "" {
 		return fallback, nil
 	}
-	return "", errs.WrapErrorf(errs.NotFoundErr("PolarDBDynamoEndpoint", dbClusterId), NotFoundMsg, errs.ProviderERROR)
+	return "", errs.WrapErrorf(errs.NotFoundErr("PolarDBDynamoEndpoint", dbClusterId), errs.NotFoundMsg, errs.ProviderERROR)
 }
 
 // DescribePolarDBDynamoAccount finds the DynamoDB-type account of a PolarDB cluster and
@@ -2493,7 +2493,7 @@ func (s *Service) DescribePolarDBDynamoAccount(dbClusterId string) (string, stri
 
 	v, err := jsonpath.Get("$.Accounts[*]", response)
 	if err != nil {
-		return "", "", errs.WrapErrorf(errs.NotFoundErr("PolarDBDynamoAccount", dbClusterId), NotFoundMsg, response)
+		return "", "", errs.WrapErrorf(errs.NotFoundErr("PolarDBDynamoAccount", dbClusterId), errs.NotFoundMsg, response)
 	}
 	for _, raw := range v.([]interface{}) {
 		account := raw.(map[string]interface{})
@@ -2509,7 +2509,7 @@ func (s *Service) DescribePolarDBDynamoAccount(dbClusterId string) (string, stri
 			return accountName, authPassword, nil
 		}
 	}
-	return "", "", errs.WrapErrorf(errs.NotFoundErr("PolarDBDynamoAccount", dbClusterId), NotFoundMsg, response)
+	return "", "", errs.WrapErrorf(errs.NotFoundErr("PolarDBDynamoAccount", dbClusterId), errs.NotFoundMsg, response)
 }
 
 // PolarDBDynamoTableStateRefreshFunc returns a StateRefreshFunc for DynamoDB table status

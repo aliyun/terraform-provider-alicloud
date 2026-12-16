@@ -166,7 +166,7 @@ func polarDBClusterEndpointsDescription(d *schema.ResourceData, dbi []polardb.DB
 	if err := d.Set("endpoints", s); err != nil {
 		return errs.WrapError(err)
 	}
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 
 	// create a json file in current directory and write data source to it
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {

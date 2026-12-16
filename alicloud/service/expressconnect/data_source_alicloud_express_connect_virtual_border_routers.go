@@ -11,6 +11,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -229,14 +230,14 @@ func dataSourceAlicloudExpressConnectVirtualBorderRoutersRead(d *schema.Resource
 		}
 	}
 	if v, ok := d.GetOk("tags"); ok {
-		tags := make([]map[string]interface{}, 0)
+		tagList := make([]map[string]interface{}, 0)
 		for key, value := range v.(map[string]interface{}) {
-			tags = append(tags, map[string]interface{}{
+			tagList = append(tagList, map[string]interface{}{
 				"Key":   key,
 				"Value": value.(string),
 			})
 		}
-		request = expandTagsToMapWithTags(request, tags)
+		request = tags.ExpandTagsToMapWithTags(request, tagList)
 	}
 	request["RegionId"] = client.RegionId
 	request["PageSize"] = helper.PageSizeLarge
@@ -363,13 +364,13 @@ func dataSourceAlicloudExpressConnectVirtualBorderRoutersRead(d *schema.Resource
 			"vlan_interface_id":                   object["VlanInterfaceId"],
 		}
 		tagsMaps, _ := jsonpath.Get("$.Tags.Tags", object)
-		mapping["tags"] = tagsToMap(tagsMaps)
+		mapping["tags"] = tags.TagsToMap(tagsMaps)
 		ids = append(ids, fmt.Sprint(mapping["id"]))
 		names = append(names, object["Name"])
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("ids", ids); err != nil {
 		return errs.WrapError(err)
 	}

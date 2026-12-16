@@ -54,11 +54,11 @@ func (s *PolardbServiceV2) DescribePolardbGlobalSecurityIpGroup(id string) (obje
 
 	v, err := jsonpath.Get("$.GlobalSecurityIPGroup[*]", response)
 	if err != nil {
-		return object, errs.WrapErrorf(errs.NotFoundErr("GlobalSecurityIpGroup", id), NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("GlobalSecurityIpGroup", id), errs.NotFoundMsg, response)
 	}
 
 	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("GlobalSecurityIpGroup", id), NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("GlobalSecurityIpGroup", id), errs.NotFoundMsg, response)
 	}
 
 	result, _ := v.([]interface{})
@@ -69,7 +69,7 @@ func (s *PolardbServiceV2) DescribePolardbGlobalSecurityIpGroup(id string) (obje
 		}
 		return item, nil
 	}
-	return object, errs.WrapErrorf(errs.NotFoundErr("GlobalSecurityIpGroup", id), NotFoundMsg, response)
+	return object, errs.WrapErrorf(errs.NotFoundErr("GlobalSecurityIpGroup", id), errs.NotFoundMsg, response)
 }
 
 func (s *PolardbServiceV2) PolardbGlobalSecurityIpGroupStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
@@ -97,7 +97,7 @@ func (s *PolardbServiceV2) PolardbGlobalSecurityIpGroupStateRefreshFuncWithApi(i
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil

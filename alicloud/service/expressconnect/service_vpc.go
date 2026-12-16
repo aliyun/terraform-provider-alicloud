@@ -36,7 +36,7 @@ func (s *ExpressConnectService) DescribeRouterInterface(id, regionId string) (ri
 		response, _ := raw.(*vpc.DescribeRouterInterfacesResponse)
 		if len(response.RouterInterfaceSet.RouterInterfaceType) <= 0 ||
 			response.RouterInterfaceSet.RouterInterfaceType[0].RouterInterfaceId != id {
-			return errs.WrapErrorf(errs.NotFoundErr("RouterInterface", id), NotFoundMsg, errs.ProviderERROR)
+			return errs.WrapErrorf(errs.NotFoundErr("RouterInterface", id), errs.NotFoundMsg, errs.ProviderERROR)
 		}
 		ri = response.RouterInterfaceSet.RouterInterfaceType[0]
 		return nil
@@ -52,7 +52,7 @@ func (s *ExpressConnectService) DescribeRouterInterfaceConnection(id, regionId s
 
 	if ri.OppositeInterfaceId == "" || ri.OppositeRouterType == "" ||
 		ri.OppositeRouterId == "" || ri.OppositeInterfaceOwnerId == "" {
-		return ri, errs.WrapErrorf(errs.NotFoundErr("RouterInterface", id), NotFoundMsg, errs.ProviderERROR)
+		return ri, errs.WrapErrorf(errs.NotFoundErr("RouterInterface", id), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 	return ri, nil
 }
@@ -74,7 +74,7 @@ func (s *ExpressConnectService) WaitForRouterInterface(id, regionId string, stat
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.Status, string(status), errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.Status, string(status), errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -97,7 +97,7 @@ func (s *ExpressConnectService) WaitForRouterInterfaceConnection(id, regionId st
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return errs.WrapErrorf(err, WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.Status, string(status), errs.ProviderERROR)
+			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.Status, string(status), errs.ProviderERROR)
 		}
 		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
@@ -209,7 +209,7 @@ func (s *ExpressConnectService) ExpressConnectPhysicalConnectionStateRefreshFunc
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), errs.WrapError(errs.Error(FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
+				return object, fmt.Sprint(object["Status"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, fmt.Sprint(object["Status"])))
 			}
 		}
 
@@ -251,7 +251,7 @@ func (s *ExpressConnectService) ModifyExpressConnectPhysicalConnectionStatus(d *
 
 		stateConf := helper.BuildStateConf([]string{}, []string{"Confirmed"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, s.ExpressConnectPhysicalConnectionStateRefreshFunc(d.Id(), []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	case "Enabled":
 		action := "CreatePhysicalConnectionOccupancyOrder"
@@ -299,7 +299,7 @@ func (s *ExpressConnectService) ModifyExpressConnectPhysicalConnectionStatus(d *
 
 		stateConf := helper.BuildStateConf([]string{}, []string{"Enabled"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, s.ExpressConnectPhysicalConnectionStateRefreshFunc(d.Id(), []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	case "Canceled":
 		action := "CancelPhysicalConnection"
@@ -330,7 +330,7 @@ func (s *ExpressConnectService) ModifyExpressConnectPhysicalConnectionStatus(d *
 
 		stateConf := helper.BuildStateConf([]string{}, []string{"Canceled"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, s.ExpressConnectPhysicalConnectionStateRefreshFunc(d.Id(), []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	case "Terminated":
 		action := "TerminatePhysicalConnection"
@@ -361,7 +361,7 @@ func (s *ExpressConnectService) ModifyExpressConnectPhysicalConnectionStatus(d *
 
 		stateConf := helper.BuildStateConf([]string{}, []string{"Terminated"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, s.ExpressConnectPhysicalConnectionStateRefreshFunc(d.Id(), []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 

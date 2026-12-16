@@ -47,7 +47,7 @@ func resourceAliCloudExpressConnectTrafficQos() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
-			"tags": tagsSchema(),
+			"tags": tags.TagsSchema(),
 		},
 	}
 }
@@ -67,7 +67,7 @@ func resourceAliCloudExpressConnectTrafficQosCreate(d *schema.ResourceData, meta
 
 	if v, ok := d.GetOk("tags"); ok {
 		tagsMap := tags.ConvertTags(v.(map[string]interface{}))
-		request = expandTagsToMapWithTags(request, tagsMap)
+		request = tags.ExpandTagsToMapWithTags(request, tagsMap)
 	}
 
 	if v, ok := d.GetOk("resource_group_id"); ok {
@@ -122,7 +122,7 @@ func resourceAliCloudExpressConnectTrafficQosRead(d *schema.ResourceData, meta i
 	d.Set("status", objectRaw["Status"])
 
 	tagsMaps := objectRaw["Tags"]
-	d.Set("tags", tagsToMap(tagsMaps))
+	d.Set("tags", tags.TagsToMap(tagsMaps))
 
 	return nil
 }

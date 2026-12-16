@@ -102,7 +102,7 @@ func resourcePolarFsCreate(d *schema.ResourceData, meta interface{}) error {
 
 	stateConf := helper.BuildStateConf([]string{"Pending", "Creating"}, []string{"Running", "Activation"}, d.Timeout(schema.TimeoutCreate), 15*time.Second, polarDBPolarFsStateRefreshFunc(client, d.Id(), d.Get("db_cluster_id").(string)))
 	if _, err = stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return resourcePolarFsRead(d, meta)
 }
@@ -234,7 +234,7 @@ func resourcePolarFsDelete(d *schema.ResourceData, meta interface{}) error {
 	}
 	stateConf := helper.BuildStateConf([]string{"Pending", "Running", "Creating", "Mounting", "Unmounting", "Mounted", "Unmounted", "Activation", "Deleting", "NetCreating", "NetDeleting"}, []string{}, d.Timeout(schema.TimeoutDelete), 10*time.Second, polarDBPolarFsStateRefreshFunc(client, d.Id(), d.Get("db_cluster_id").(string)))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, DeleteTimeoutMsg, d.Id(), "DeletePolarFs", errs.ProviderERROR)
+		return errs.WrapErrorf(err, errs.DeleteTimeoutMsg, d.Id(), "DeletePolarFs", errs.ProviderERROR)
 	}
 	d.SetId("")
 	return nil
@@ -303,12 +303,12 @@ func DescribePolarDBPolarFsAttribute(client *connectivity.AliyunClient, instance
 	response, err := polarDBRpcPost(client, "DescribePolarFsAttribute", request, 5*time.Minute)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidPolarFsInstanceId.NotFound"}) {
-			return nil, errs.WrapErrorf(errs.GetNotFoundErrorFromString(err.Error()), NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
+			return nil, errs.WrapErrorf(errs.GetNotFoundErrorFromString(err.Error()), errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 		}
 		return nil, err
 	}
 	if fmt.Sprint(response["PolarFsInstanceId"]) == "" || fmt.Sprint(response["PolarFsInstanceId"]) == "<nil>" {
-		return nil, errs.WrapErrorf(errs.GetNotFoundErrorFromString(fmt.Sprintf("PolarFs %s was not found", instanceId)), NotFoundMsg, errs.ProviderERROR)
+		return nil, errs.WrapErrorf(errs.GetNotFoundErrorFromString(fmt.Sprintf("PolarFs %s was not found", instanceId)), errs.NotFoundMsg, errs.ProviderERROR)
 	}
 	return response, nil
 }

@@ -217,7 +217,7 @@ func (c *CdnService) WaitForServerCertificateNew(id string, serverCertificate st
 // DescribeTags keeps the named return tagItems (rather than tags) so it does not
 // shadow the imported tags package inside this method; the return name is not part
 // of the call signature, so callers are unaffected.
-func (c *CdnService) DescribeTags(resourceId string, resourceType TagResourceType) (tagItems []cdn.TagItem, err error) {
+func (c *CdnService) DescribeTags(resourceId string, resourceType tags.TagResourceType) (tagItems []cdn.TagItem, err error) {
 	request := cdn.CreateDescribeTagResourcesRequest()
 	request.RegionId = c.client.RegionId
 	request.ResourceType = string(resourceType)

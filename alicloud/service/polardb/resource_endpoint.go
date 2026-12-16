@@ -431,7 +431,7 @@ func resourceEndpointUpdate(d *schema.ResourceData, meta interface{}) error {
 		// wait cluster status change from SSL_MODIFYING to Running
 		stateConf := helper.BuildStateConf([]string{"SSLModifying"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(dbClusterId, []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, dbClusterId)
+			return errs.WrapErrorf(err, errs.IdMsg, dbClusterId)
 		}
 	}
 	return resourceEndpointRead(d, meta)
@@ -490,7 +490,7 @@ func resourceEndpointDelete(d *schema.ResourceData, meta interface{}) error {
 	endpointIds := schema.NewSet(schema.HashString, make([]interface{}, 0))
 	dbEndpoint, err := polarDBService.WaitForPolarDBEndpoints(d, Deleted, endpointIds, DefaultTimeoutMedium)
 	if dbEndpoint != "" || err != nil {
-		return errs.WrapErrorf(err, DeleteTimeoutMsg, d.Id(), request.GetActionName(), errs.ProviderERROR)
+		return errs.WrapErrorf(err, errs.DeleteTimeoutMsg, d.Id(), request.GetActionName(), errs.ProviderERROR)
 	}
 	return nil
 }

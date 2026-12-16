@@ -8,7 +8,6 @@ package natgateway
 import (
 	"strings"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -25,10 +24,6 @@ const (
 
 // COLON_SEPARATED mirrors alicloud.COLON_SEPARATED for composite resource IDs.
 const COLON_SEPARATED = ":"
-
-// convertMaptoJsonString mirrors the alicloud package-level alias of
-// convert.ConvertMaptoJsonString used by the migrated source.
-var convertMaptoJsonString = convert.ConvertMaptoJsonString
 
 // PostPaidDiffSuppressFunc mirrors alicloud.PostPaidDiffSuppressFunc for the
 // nat_gateway period field.

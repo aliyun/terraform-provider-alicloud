@@ -324,7 +324,7 @@ func polarDBClustersDescription(d *schema.ResourceData, dbi []polardb.DBCluster)
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("clusters", s); err != nil {
 		return errs.WrapError(err)
 	}

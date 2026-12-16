@@ -131,7 +131,7 @@ func alikafkaSaslAclsDecriptionAttributes(d *schema.ResourceData, kafkaAclsInfo 
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(names))
+	d.SetId(helper.DataResourceIdHash(names))
 
 	if err := d.Set("acls", s); err != nil {
 		return errs.WrapError(err)

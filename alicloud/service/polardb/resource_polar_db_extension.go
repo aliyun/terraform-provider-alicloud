@@ -112,7 +112,7 @@ func resourceExtensionCreate(d *schema.ResourceData, meta interface{}) error {
 	polarDbServiceV2 := PolarDbServiceV2{client}
 	stateConf := helper.BuildStateConf([]string{}, []string{"#CHECKSET"}, d.Timeout(schema.TimeoutCreate), 30*time.Second, polarDbServiceV2.PolarDbExtensionStateRefreshFunc(d.Id(), "#$.Name", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return resourceExtensionUpdate(d, meta)
@@ -160,7 +160,7 @@ func resourceExtensionUpdate(d *schema.ResourceData, meta interface{}) error {
 		latestInstalledVersion, err := jsonpath.Get("$.DefaultVersion", objectRaw)
 		if currentInstalledVersion != target {
 			if target != latestInstalledVersion {
-				return errs.WrapErrorf(err, InvalidAttributeValue, "installed_version", latestInstalledVersion)
+				return errs.WrapErrorf(err, errs.InvalidAttributeValue, "installed_version", latestInstalledVersion)
 			} else {
 				parts := strings.Split(d.Id(), ":")
 				action := "UpdateExtensions"
@@ -190,7 +190,7 @@ func resourceExtensionUpdate(d *schema.ResourceData, meta interface{}) error {
 				polarDbServiceV2 := PolarDbServiceV2{client}
 				stateConf := helper.BuildStateConf([]string{}, []string{fmt.Sprint(d.Get("installed_version"))}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, polarDbServiceV2.PolarDbExtensionStateRefreshFunc(d.Id(), "$.InstalledVersion", []string{}))
 				if _, err := stateConf.WaitForState(); err != nil {
-					return errs.WrapErrorf(err, IdMsg, d.Id())
+					return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 				}
 
 			}
@@ -240,7 +240,7 @@ func resourceExtensionDelete(d *schema.ResourceData, meta interface{}) error {
 	polarDbServiceV2 := PolarDbServiceV2{client}
 	stateConf := helper.BuildStateConf([]string{}, []string{""}, d.Timeout(schema.TimeoutDelete), 10*time.Second, polarDbServiceV2.PolarDbExtensionStateRefreshFunc(d.Id(), "$.Name", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	return nil

@@ -53,7 +53,7 @@ func (s *PolarDbServiceV2) DescribePolarDbParameterGroup(id string) (object map[
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"ParamGroupsNotExist"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("ParameterGroup", id), NotFoundMsg, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("ParameterGroup", id), errs.NotFoundMsg, response)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -64,7 +64,7 @@ func (s *PolarDbServiceV2) DescribePolarDbParameterGroup(id string) (object map[
 	}
 
 	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("ParameterGroup", id), NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("ParameterGroup", id), errs.NotFoundMsg, response)
 	}
 
 	return v.([]interface{})[0].(map[string]interface{}), nil
@@ -95,7 +95,7 @@ func (s *PolarDbServiceV2) PolarDbParameterGroupStateRefreshFuncWithApi(id strin
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -144,11 +144,11 @@ func (s *PolarDbServiceV2) DescribePolarDbExtension(id string) (object map[strin
 
 	v, err := jsonpath.Get("$.InstalledExtensions[*]", response)
 	if err != nil {
-		return object, errs.WrapErrorf(errs.NotFoundErr("Extension", id), NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("Extension", id), errs.NotFoundMsg, response)
 	}
 
 	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("Extension", id), NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("Extension", id), errs.NotFoundMsg, response)
 	}
 
 	result, _ := v.([]interface{})
@@ -159,7 +159,7 @@ func (s *PolarDbServiceV2) DescribePolarDbExtension(id string) (object map[strin
 		}
 		return item, nil
 	}
-	return object, errs.WrapErrorf(errs.NotFoundErr("Extension", id), NotFoundMsg, response)
+	return object, errs.WrapErrorf(errs.NotFoundErr("Extension", id), errs.NotFoundMsg, response)
 }
 
 func (s *PolarDbServiceV2) PolarDbExtensionStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
@@ -187,7 +187,7 @@ func (s *PolarDbServiceV2) PolarDbExtensionStateRefreshFuncWithApi(id string, fi
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -273,23 +273,23 @@ func (s *PolarDbServiceV2) DescribePolarDbAccount(id string) (object map[string]
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("Account", id), NotFoundMsg, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("Account", id), errs.NotFoundMsg, response)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	v, err := jsonpath.Get("$.Accounts[*]", response)
 	if err != nil {
-		return object, errs.WrapErrorf(errs.NotFoundErr("Account", id), NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("Account", id), errs.NotFoundMsg, response)
 	}
 
 	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("Account", id), NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("Account", id), errs.NotFoundMsg, response)
 	}
 
 	currentStatus := v.([]interface{})[0].(map[string]interface{})["AccountName"]
 	if currentStatus == nil {
-		return object, errs.WrapErrorf(errs.NotFoundErr("Account", id), NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("Account", id), errs.NotFoundMsg, response)
 	}
 
 	return v.([]interface{})[0].(map[string]interface{}), nil
@@ -320,7 +320,7 @@ func (s *PolarDbServiceV2) PolarDbAccountStateRefreshFuncWithApi(id string, fiel
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil
@@ -364,23 +364,23 @@ func (s *PolarDbServiceV2) DescribePolarDbDatabase(id string) (object map[string
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("Database", id), NotFoundMsg, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("Database", id), errs.NotFoundMsg, response)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	v, err := jsonpath.Get("$.Databases.Database[*]", response)
 	if err != nil {
-		return object, errs.WrapErrorf(errs.NotFoundErr("Database", id), NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("Database", id), errs.NotFoundMsg, response)
 	}
 
 	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("Database", id), NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("Database", id), errs.NotFoundMsg, response)
 	}
 
 	currentStatus := v.([]interface{})[0].(map[string]interface{})["DBName"]
 	if currentStatus == nil {
-		return object, errs.WrapErrorf(errs.NotFoundErr("Database", id), NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("Database", id), errs.NotFoundMsg, response)
 	}
 
 	return v.([]interface{})[0].(map[string]interface{}), nil
@@ -416,7 +416,7 @@ func (s *PolarDbServiceV2) PolarDbDatabaseStateRefreshFuncWithApi(id string, fie
 
 		for _, failState := range failStates {
 			if currentStatus == failState {
-				return object, currentStatus, errs.WrapError(errs.Error(FailedToReachTargetStatus, currentStatus))
+				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
 		return object, currentStatus, nil

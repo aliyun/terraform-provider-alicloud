@@ -221,24 +221,24 @@ func dataSourceTopicsRead(d *schema.ResourceData, meta interface{}) error {
 			"status_name":   object["StatusName"],
 			"instance_id":   object["InstanceId"],
 		}
-		tags := make(map[string]interface{})
+		tagMap := make(map[string]interface{})
 		t, _ := jsonpath.Get("$.Tags.TagVO", object)
 		if t != nil {
 			for _, t := range t.([]interface{}) {
 				key := t.(map[string]interface{})["Key"].(string)
 				value := t.(map[string]interface{})["Value"].(string)
-				if !ignoredTags(key, value) {
-					tags[key] = value
+				if !tags.IgnoredTags(key, value) {
+					tagMap[key] = value
 				}
 			}
 		}
-		mapping["tags"] = tags
+		mapping["tags"] = tagMap
 		ids = append(ids, fmt.Sprint(mapping["id"]))
 		names = append(names, mapping["name"])
 		s = append(s, mapping)
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("ids", ids); err != nil {
 		return errs.WrapError(err)
 	}

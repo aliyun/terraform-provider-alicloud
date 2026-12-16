@@ -140,7 +140,7 @@ func dataSourceDatabasesRead(d *schema.ResourceData, meta interface{}) error {
 		}
 	}
 
-	d.SetId(dataResourceIdHash(ids))
+	d.SetId(helper.DataResourceIdHash(ids))
 	if err := d.Set("databases", databases); err != nil {
 		return errs.WrapError(err)
 	}

@@ -5,8 +5,6 @@
 // migrated resources keep their original semantics.
 package cdn
 
-import "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
-
 // Status mirrors the root-package status type used by the legacy CDN wait helpers.
 type Status string
 
@@ -29,7 +27,3 @@ const (
 // CharityPageUrl is the legacy CDN error-page URL constant used by the deprecated
 // alicloud_cdn_domain resource; it mirrors the root-package value.
 const CharityPageUrl = "http://promotion.alicdn.com/help/oss/error.html"
-
-// TagResourceType aliases the shared tag resource type so the migrated CDN helpers
-// keep the same signature as the root-package originals.
-type TagResourceType = tags.TagResourceType

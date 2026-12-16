@@ -354,7 +354,7 @@ func resourceDynamoTableCreate(d *schema.ResourceData, meta interface{}) error {
 		polarDBService.PolarDBDynamoTableStateRefreshFunc(dbClusterId, tableName, conn.endpoint, conn.accessKey, conn.secretKey),
 	)
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
 	// TTL cannot be specified on CreateTable, so apply it once the table is ACTIVE;
@@ -579,7 +579,7 @@ func resourceDynamoTableUpdate(d *schema.ResourceData, meta interface{}) error {
 			polarDBService.PolarDBDynamoTableStateRefreshFunc(dbClusterId, tableName, conn.endpoint, conn.accessKey, conn.secretKey),
 		)
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -731,7 +731,7 @@ func resourceDynamoTableDelete(d *schema.ResourceData, meta interface{}) error {
 		polarDBService.PolarDBDynamoTableStateRefreshFunc(dbClusterId, tableName, conn.endpoint, conn.accessKey, conn.secretKey),
 	)
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, DeleteTimeoutMsg, d.Id(), "DeleteTable", errs.ProviderERROR)
+		return errs.WrapErrorf(err, errs.DeleteTimeoutMsg, d.Id(), "DeleteTable", errs.ProviderERROR)
 	}
 
 	return nil
@@ -983,7 +983,7 @@ func waitDynamoGSIState(dynamoClient *dynamodb.Client, tableName, indexName stri
 		return tableName, "MISSING", nil
 	})
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, tableName)
+		return errs.WrapErrorf(err, errs.IdMsg, tableName)
 	}
 	return nil
 }

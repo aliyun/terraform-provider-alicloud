@@ -696,12 +696,12 @@ func resourceClusterCreate(d *schema.ResourceData, meta interface{}) error {
 	// wait cluster status change from Creating to running
 	stateConf := helper.BuildStateConf([]string{"Creating", "WarmCreating"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{"Deleting"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	if v, ok := d.GetOk("db_type"); ok && v.(string) == "MySQL" {
 		categoryConf := helper.BuildStateConf([]string{}, []string{"Normal", "Basic", "ArchiveNormal", "NormalMultimaster", "SENormal"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, polarDBService.PolarDBClusterCategoryRefreshFunc(d.Id(), []string{}))
 		if _, err := categoryConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	allConfig := make(map[string]string)
@@ -728,7 +728,7 @@ func resourceClusterCreate(d *schema.ResourceData, meta interface{}) error {
 			request := map[string]interface{}{
 				"RegionId":              client.RegionId,
 				"DBClusterId":           d.Id(),
-				"GlobalSecurityGroupId": strings.Join(ids, COMMA_SEPARATED),
+				"GlobalSecurityGroupId": strings.Join(ids, helper.CommaSeparated),
 			}
 			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 			err := retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -776,7 +776,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 		// since applying parameters may restart the cluster
 		stateConf := helper.BuildStateConf(polarDBParameterModificationPendingStates(), []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{""}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -929,13 +929,13 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 			proxyStatusConf := helper.BuildStateConf([]string{"MinorVersionUpgrading"}, []string{"Running"},
 				d.Timeout(schema.TimeoutUpdate), 5*time.Minute, polarDBService.PolarDBClusterProxyStateRefreshFunc(d.Id(), []string{""}))
 			if _, err := proxyStatusConf.WaitForState(); err != nil {
-				return errs.WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 			// wait cluster status change from ConfigSwitching to running
 			stateConf := helper.BuildStateConf([]string{"MinorVersionUpgrading"}, []string{"Running"},
 				d.Timeout(schema.TimeoutUpdate), 5*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{""}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return errs.WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 
@@ -951,7 +951,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 	if !d.IsNewResource() && d.HasChange("security_ips") {
 		ipList := convert.ExpandStringList(d.Get("security_ips").(*schema.Set).List())
 
-		ipstr := strings.Join(ipList[:], COMMA_SEPARATED)
+		ipstr := strings.Join(ipList[:], helper.CommaSeparated)
 		// default disable connect from outside
 		if ipstr == "" {
 			ipstr = LOCAL_HOST_IP
@@ -1007,7 +1007,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 				// wait cluster status change from DBNodeCreating to running
 				stateConf := helper.BuildStateConf([]string{"DBNodeCreating"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{"Deleting"}))
 				if _, err := stateConf.WaitForState(); err != nil {
-					return errs.WrapErrorf(err, IdMsg, d.Id())
+					return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 				}
 
 			} else if expectDbNodeCount < currentDbNodeCount {
@@ -1047,7 +1047,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 
 				stateConf := helper.BuildStateConf([]string{"DBNodeDeleting"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{"Deleting"}))
 				if _, err = stateConf.WaitForState(); err != nil {
-					return errs.WrapErrorf(err, IdMsg, d.Id())
+					return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 				}
 			}
 		}
@@ -1109,14 +1109,14 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 
 			stateConf := helper.BuildStateConf([]string{}, []string{"Enabled"}, d.Timeout(schema.TimeoutUpdate), 3*time.Minute, polarDBService.PolarDBClusterTDEStateRefreshFunc(d.Id(), []string{}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return errs.WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 	}
 
 	if d.HasChange("security_group_ids") {
 		securityGroupsList := convert.ExpandStringList(d.Get("security_group_ids").(*schema.Set).List())
-		securityGroupsStr := strings.Join(securityGroupsList[:], COMMA_SEPARATED)
+		securityGroupsStr := strings.Join(securityGroupsList[:], helper.CommaSeparated)
 
 		request := polardb.CreateModifyDBClusterAccessWhitelistRequest()
 		request.RegionId = client.RegionId
@@ -1231,7 +1231,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 			// wait cluster status change from ConfigSwitching to running
 			stateConf := helper.BuildStateConf([]string{"ConfigSwitching", "Maintaining"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 8*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{""}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return errs.WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 		// Turn off steady state
@@ -1267,7 +1267,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 				// wait cluster status change from ConfigSwitching to running
 				stateConf := helper.BuildStateConf([]string{"ConfigSwitching", "Maintaining"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 8*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{""}))
 				if _, err := stateConf.WaitForState(); err != nil {
-					return errs.WrapErrorf(err, IdMsg, d.Id())
+					return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 				}
 			}
 		}
@@ -1302,7 +1302,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 		// wait cluster status change from StorageExpanding to running
 		stateConf := helper.BuildStateConf([]string{"ConfigSwitching"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 4*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{""}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1386,7 +1386,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 		// wait cluster status change from ConfigSwitching to running
 		stateConf := helper.BuildStateConf([]string{"ConfigSwitching", "Stopped", "STARTING"}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 2*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{""}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1430,7 +1430,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 			// wait cluster status change from ConfigSwitching to running
 			stateConf := helper.BuildStateConf([]string{"ConfigSwitching", "NetAddressCreating", "NetAddressDeleting"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 4*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{""}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return errs.WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 	}
@@ -1475,7 +1475,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 			// wait cluster status change from Creating to running
 			stateConf := helper.BuildStateConf([]string{"ClassChanging", "ClassChanged"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{"Deleting"}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return errs.WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 	}
@@ -1529,7 +1529,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 		// wait cluster status change from ClassChanging/ConfigSwitching to running
 		stateConf := helper.BuildStateConf([]string{"ClassChanging", "ConfigSwitching"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 4*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{""}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1562,7 +1562,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 		// wait cluster status change from ClassChanging/ConfigSwitching to running
 		stateConf := helper.BuildStateConf([]string{"ClassChanging", "ConfigSwitching"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 4*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{""}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1604,7 +1604,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 		// wait cluster status change from StorageExpanding to running
 		stateConf := helper.BuildStateConf([]string{"StorageExpanding"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 4*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{""}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1656,7 +1656,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 			//wait tde status 'Running'
 			stateConf := helper.BuildStateConf([]string{"RoleSwitching"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{}))
 			if _, err := stateConf.WaitForState(); err != nil {
-				return errs.WrapErrorf(err, IdMsg, d.Id())
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
 	}
@@ -1724,7 +1724,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 		// wait cluster status change from StandbyTransing to running
 		stateConf := helper.BuildStateConf([]string{"StandbyTransing"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), hotStandbyArchWaitDelay, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{""}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1756,7 +1756,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 		// wait cluster status change from ClassChanging/ConfigSwitching to running
 		stateConf := helper.BuildStateConf([]string{"StandbyTransing"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 4*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{""}))
 		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, IdMsg, d.Id())
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
@@ -1789,7 +1789,7 @@ func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 	if d.HasChange("global_security_group_list") {
 		action := "ModifyGlobalSecurityIPGroupRelation"
 		globalSecurityGroupIds := convert.ExpandStringList(d.Get("global_security_group_list").(*schema.Set).List())
-		globalSecurityGroupIdStr := strings.Join(globalSecurityGroupIds[:], COMMA_SEPARATED)
+		globalSecurityGroupIdStr := strings.Join(globalSecurityGroupIds[:], helper.CommaSeparated)
 		request := map[string]interface{}{
 			"RegionId":              client.RegionId,
 			"DBClusterId":           d.Id(),
@@ -2239,9 +2239,9 @@ func resourceClusterRead(d *schema.ResourceData, meta interface{}) error {
 	creationCategory, categoryOk := d.GetOk("creation_category")
 	DBRevisionVersionList := make([]map[string]interface{}, 0)
 	if dbType, ok := d.GetOk("db_type"); ok && dbType.(string) == "MySQL" && (creationCategory == "Normal" || creationCategory == "NormalMultimaster" || !categoryOk) {
-		availableVersion, errs := polarDBService.DescribeDBClusterAvailableVersion(d.Id())
-		if errs != nil {
-			return WrapError(errs)
+		availableVersion, err := polarDBService.DescribeDBClusterAvailableVersion(d.Id())
+		if err != nil {
+			return errs.WrapError(err)
 		}
 		for _, versionList := range availableVersion.DBRevisionVersionList {
 			versionListItem := map[string]interface{}{
@@ -2324,7 +2324,7 @@ func resourceClusterDelete(d *schema.ResourceData, meta interface{}) error {
 	}
 	stateConf := helper.BuildStateConf([]string{"Creating", "Running", "Deleting"}, []string{}, d.Timeout(schema.TimeoutDelete), 1*time.Minute, polarDBService.PolarDBClusterStateRefreshFunc(d.Id(), []string{}))
 	if _, err = stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
 }
@@ -2379,8 +2379,8 @@ func buildPolarDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[st
 
 	request := map[string]interface{}{
 		"RegionId":             client.RegionId,
-		"DBType":               Trim(d.Get("db_type").(string)),
-		"DBVersion":            Trim(d.Get("db_version").(string)),
+		"DBType":               helper.Trim(d.Get("db_type").(string)),
+		"DBVersion":            helper.Trim(d.Get("db_version").(string)),
 		"DBClusterDescription": d.Get("description").(string),
 		"ClientToken":          helper.BuildClientToken("CreateDBCluster"),
 		"CreationCategory":     d.Get("creation_category").(string),
@@ -2503,12 +2503,12 @@ func buildPolarDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[st
 		request["ResourceGroupId"] = v.(string)
 	}
 
-	if zone, ok := d.GetOk("zone_id"); ok && Trim(zone.(string)) != "" {
-		request["ZoneId"] = Trim(zone.(string))
+	if zone, ok := d.GetOk("zone_id"); ok && helper.Trim(zone.(string)) != "" {
+		request["ZoneId"] = helper.Trim(zone.(string))
 	}
 
-	if standbyAz, ok := d.GetOk("standby_az"); ok && Trim(standbyAz.(string)) != "" {
-		request["StandbyAZ"] = Trim(standbyAz.(string))
+	if standbyAz, ok := d.GetOk("standby_az"); ok && helper.Trim(standbyAz.(string)) != "" {
+		request["StandbyAZ"] = helper.Trim(standbyAz.(string))
 	}
 
 	if v, ok := d.GetOk("vpc_id"); ok {
@@ -2540,7 +2540,7 @@ func buildPolarDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[st
 		}
 	}
 
-	payType := Trim(d.Get("pay_type").(string))
+	payType := helper.Trim(d.Get("pay_type").(string))
 	request["PayType"] = string(Postpaid)
 	if payType == string(PrePaid) {
 		request["PayType"] = string(Prepaid)
@@ -2616,7 +2616,7 @@ func buildPolarDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[st
 
 	if v, ok := d.GetOk("security_ips"); ok {
 		ipList := convert.ExpandStringList(v.(*schema.Set).List())
-		ipstr := strings.Join(ipList[:], COMMA_SEPARATED)
+		ipstr := strings.Join(ipList[:], helper.CommaSeparated)
 		request["SecurityIPList"] = ipstr
 	}
 
@@ -2957,7 +2957,7 @@ func modifyPolarDBDistributedNodeClass(d *schema.ResourceData, client *connectiv
 	}
 	stateConf := helper.BuildStateConf([]string{"ClassChanging", "ClassChanged"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Minute, service.PolarDBClusterStateRefreshFunc(d.Id(), []string{"Deleting"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
 }
@@ -3027,7 +3027,7 @@ func resizePolarDBDistributedNodes(d *schema.ResourceData, client *connectivity.
 	}
 	stateConf := helper.BuildStateConf([]string{pendingState}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Minute, service.PolarDBClusterStateRefreshFunc(d.Id(), []string{"Deleting"}))
 	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, IdMsg, d.Id())
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
 }

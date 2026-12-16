@@ -3,41 +3,7 @@ package polardb
 import (
 	"strings"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
-)
-
-// Root-package leaf aliases re-homed into the PolarDB product package so the
-// migrated sources keep their bare names without reverse-importing the root
-// package. Each entry mirrors the root alias verbatim (same kind, same target);
-// the migration does not alter behavior.
-type (
-	Tag             = tags.Tag
-	TagResourceType = tags.TagResourceType
-	Protocol        = helper.Protocol
-)
-
-// Function aliases (var-form, identical to the root package).
-var (
-	dataResourceIdHash = helper.DataResourceIdHash
-	String             = helper.String
-	Trim               = helper.Trim
-	mapMerge           = helper.MapMerge
-	GetNotFoundMessage = errs.GetNotFoundMessage
-)
-
-// String-constant aliases re-exported from errs (same values as the root package).
-const (
-	Throttling                = errs.Throttling
-	DeleteTimeoutMsg          = errs.DeleteTimeoutMsg
-	WaitTimeoutMsg            = errs.WaitTimeoutMsg
-	IdMsg                     = errs.IdMsg
-	FailedToReachTargetStatus = errs.FailedToReachTargetStatus
-	NotFoundMsg               = errs.NotFoundMsg
-	RequiredWhenMsg           = errs.RequiredWhenMsg
-	InvalidAttributeValue     = errs.InvalidAttributeValue
 )
 
 // Status mirrors the root-package status enum so migrated PolarDB helpers keep
@@ -96,8 +62,6 @@ const (
 	COLON_SEPARATED = ":"
 	SLASH_SEPARATED = "/"
 	LOCAL_HOST_IP   = "127.0.0.1"
-	MULTI_IZ_SYMBOL = helper.MultiIzSymbol
-	COMMA_SEPARATED = helper.CommaSeparated
 )
 
 // DBInstanceStatusCatcher retries OperationDenied.DBInstanceStatus; replicated
@@ -150,39 +114,6 @@ var BACKUP_TIME = []string{
 	"15:00Z-16:00Z", "16:00Z-17:00Z", "17:00Z-18:00Z", "18:00Z-19:00Z", "19:00Z-20:00Z",
 	"20:00Z-21:00Z", "21:00Z-22:00Z", "22:00Z-23:00Z", "23:00Z-24:00Z",
 }
-
-// Function aliases (var-form) re-exporting leaf-package helpers, identical to
-// the root package.
-var (
-	incrementalWait = helper.IncrementalWait
-	NewInvoker      = helper.NewInvoker
-	BuildStateConf  = helper.BuildStateConf
-	addDebug        = logs.AddDebug
-	NotFoundErr     = errs.NotFoundErr
-	NeedRetry       = helper.NeedRetry
-	NotFoundError   = errs.NotFoundError
-)
-
-// String-constant aliases re-exporting errs string constants, identical to the
-// root package. WrapErrorf and IsExpectedErrors are functions and MUST stay
-// var-form (a function value cannot be assigned to a const).
-const (
-	DefaultErrorMsg        = errs.DefaultErrorMsg
-	DataDefaultErrorMsg    = errs.DataDefaultErrorMsg
-	AlibabaCloudSdkGoERROR = errs.AlibabaCloudSdkGoERROR
-	ProviderERROR          = errs.ProviderERROR
-	FailedGetAttributeMsg  = errs.FailedGetAttributeMsg
-	NotFoundWithResponse   = errs.NotFoundWithResponse
-	NotFoundWithError      = errs.NotFoundWithError
-)
-
-// Function aliases (var-form) re-exporting errs helpers, identical to the root
-// package. Functions cannot live in a const block.
-var (
-	WrapError        = errs.WrapError
-	WrapErrorf       = errs.WrapErrorf
-	IsExpectedErrors = errs.IsExpectedErrors
-)
 
 // getChargeType normalizes a raw payment type to the canonical PrePaid/PostPaid
 // display value. Replicated from the root package (service_alicloud_elasticsearch.go)
