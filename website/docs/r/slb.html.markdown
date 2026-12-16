@@ -13,6 +13,10 @@ description: |-
 
 Provides an Application Load Balancer resource.
 
+-> **NOTE:** Destroying a `Subscription` instance fails with an error since v2.0.0-beta5. To destroy it, unsubscribe the instance in the Alibaba Cloud console or wait for it to expire. To remove the instance from the state only, run `terraform state rm`.
+
+-> **NOTE:** Currently, the alibaba cloud international account does not support creating a `Subscription` SLB instance.
+
 -> **NOTE:** At present, to avoid some unnecessary regulation confusion, SLB can not support alicloud international account to create "paybybandwidth" instance.
 
 -> **NOTE:** The supported specifications vary by region. Currently not all regions support guaranteed-performance instances.
@@ -94,13 +98,13 @@ Terraform will autogenerate a name beginning with `tf-lb`.
 
   -> **NOTE:** `slb.s4.large` is not a valid value in the SLB API contract and is not available in any region. In addition, pay-by-specification CLB instances have been unavailable for purchase since June 1, 2025; use `slb.lcu.elastic` with `instance_charge_type = "PayByCLCU"` instead.
 * `tags` - (Optional, Computed, Map) A mapping of tags to assign to the resource. The `tags` can have a maximum of 10 tag for every load balancer instance.
-* `instance_charge_type` - (Optional, Computed, String, Available since v1.34.0) The billing method of the load balancer. Valid values: `PayBySpec`, `PayByCLCU`.
-* `period` - (Optional, Int, Available since v1.34.0) The duration that you will buy the resource, in month. It is valid when `instance_charge_type` is `PrePaid`. Valid values: `1-9`, `12`, `24`, `36`.
+* `instance_charge_type` - (Optional, Computed, String, Available since v1.34.0) The billing method of the load balancer. Valid values: `PayBySpec`, `PayByCLCU`. This parameter takes effect only when the value of `payment_type` is `PayAsYouGo` (pay-as-you-go). `PayBySpec` instances have been discontinued for purchase (since 2026-01-01 in the China site and since 2025-06-01 on international sites). Only `PayByCLCU` is available on international sites. For more information, see [the end-of-sale announcement for pay-by-specification CLB instances](https://help.aliyun.com/document_detail/2872003.html).
+* `period` - (Optional, Int, Available since v1.34.0) The duration that you will buy the resource, in month. It is valid when `payment_type` is `Subscription`. Default to `1`. Valid values: `1-9`, `12`, `24`, `36`.
 
-  -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
+  -> **NOTE:** The attribute `period` applies only to existing `Subscription` instances. New `Subscription` purchases and conversions from `PayAsYouGo` to `Subscription` are no longer available for CLB, because annual and monthly subscriptions stopped being sold on 2024-12-01; see [the announcement](https://help.aliyun.com/slb/product-overview/announcement-of-suspension-of-traditional-load-balancing-clb-package-year-and-month). Once in effect, `period` is not modified, which means running `terraform apply` will not affect the resource.
 * `master_zone_id` - (Optional, ForceNew, Computed, String, Available since v1.36.0) The primary zone ID of the SLB instance. If not specified, the system will be randomly assigned. You can query the primary and standby zones in a region by calling the DescribeZone API.
 * `slave_zone_id` - (Optional, ForceNew, Computed, String, Available since v1.36.0) The standby zone ID of the SLB instance. If not specified, the system will be randomly assigned. You can query the primary and standby zones in a region by calling the DescribeZone API.
-* `delete_protection` - (Optional, String, Available since v1.51.0) Whether enable the deletion protection or not. on: Enable deletion protection. off: Disable deletion protection. Default to `off`. Only postpaid instance support this function. Valid values: `off`, `on`.
+* `delete_protection` - (Optional, String, Available since v1.51.0) Whether enable the deletion protection or not. `on`: Enable deletion protection. `off`: Disable deletion protection. Default to `off`. Only `PayAsYouGo` (pay-as-you-go) instances support this function. Valid values: `off`, `on`.
 * `address_ip_version` - (Optional, ForceNew, String, Available since v1.55.2) The IP version of the SLB instance to be created, which can be set to ipv4 or ipv6 . Default to `ipv4`. Now, only internet instance support ipv6 address. Valid values: `ipv4`, `ipv6`.
 * `address` - (Optional, ForceNew, Computed, String, Available since v1.55.2) Specify the IP address of the private network for the SLB instance, which must be in the destination CIDR block of the corresponding switch.
 * `resource_group_id` - (Optional, ForceNew, Computed, String, Available since v1.55.3) The Id of resource group which the SLB belongs.
@@ -115,8 +119,6 @@ Terraform will autogenerate a name beginning with `tf-lb`.
   -> **NOTE:** A "Shared-Performance" instance can be changed to "Performance-guaranteed", but the change is irreversible.
 
   -> **NOTE:** To change a "Shared-Performance" instance to a "Performance-guaranteed" instance, the SLB will have a short probability of business interruption (10 seconds-30 seconds). Advise to change it during the business downturn, or migrate business to other SLB Instances by using GSLB before changing.
-
-  -> **NOTE:** Currently, the alibaba cloud international account does not support creating a PrePaid SLB instance.
 
 ## Attributes Reference
 

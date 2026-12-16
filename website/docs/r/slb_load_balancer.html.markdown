@@ -13,7 +13,7 @@ Provides an Application Load Balancer resource.
 
 -> **NOTE:** Available since v1.123.1.
 
--> **NOTE:** Destroying a `Subscription` instance fails with an error since v1.295.0. To destroy it, unsubscribe the instance in the Alibaba Cloud console or wait for it to expire. To remove the instance from the state only, run `terraform state rm`.
+-> **NOTE:** Destroying a `Subscription` instance fails with an error since v2.0.0-beta5. To destroy it, unsubscribe the instance in the Alibaba Cloud console or wait for it to expire. To remove the instance from the state only, run `terraform state rm`.
 
 -> **NOTE:** At present, to avoid some unnecessary regulation confusion, SLB can not support alicloud international account to create `PayByBandwidth` instance.
 
@@ -72,9 +72,7 @@ resource "alicloud_slb_load_balancer" "load_balancer" {
 
 ### Deleting `alicloud_slb_load_balancer` or removing it from your configuration
 
-The `alicloud_slb_load_balancer` resource allows you to manage `payment_type = "Subscription"` load balancer, but Terraform cannot destroy it.
-Deleting the subscription resource or removing it from your configuration will remove it from your state file and management, but will not destroy the Load Balancer.
-You can resume managing the subscription load balancer via the AlibabaCloud Console.
+The `alicloud_slb_load_balancer` resource can manage a `payment_type = "Subscription"` load balancer, but Terraform cannot destroy it. Running `terraform destroy` fails with an error and the instance remains in the state. To release the instance, unsubscribe it in the Alibaba Cloud console or wait for it to expire; to remove it from the state only, run `terraform state rm`.
 
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_slb_load_balancer&spm=docs.r.slb_load_balancer.example&intl_lang=EN_US)
 
@@ -101,10 +99,10 @@ Terraform will autogenerate a name beginning with `tf-lb`.
   -> **NOTE:** `slb.s4.large` is not a valid value in the SLB API contract and is not available in any region. In addition, pay-by-specification CLB instances have been unavailable for purchase since June 1, 2025; use `slb.lcu.elastic` with `instance_charge_type = "PayByCLCU"` instead.
 * `tags` - (Optional, Computed, Map) A mapping of tags to assign to the resource. The `tags` can have a maximum of 10 tag for every load balancer instance. This filed mark as `Computed` since v1.217.1.
 * `payment_type` - (Optional, Computed, String) The billing method of the load balancer. Valid values are `PayAsYouGo` and `Subscription`. Default to `PayAsYouGo`.
-* `period` - (Optional, Int) The duration that you will buy the resource, in month. It is valid when `PaymentType` is `Subscription`. Default to `1`. Valid values: `1-9`, `12`, `24`, `36`. This attribute is only used to create `Subscription` instance or modify the `PayAsYouGo` instance to `Subscription`. Once effect, it will not be modified that means running `terraform apply` will not affect the resource.
+* `period` - (Optional, Int) The duration that you will buy the resource, in month. It is valid when `payment_type` is `Subscription`. Default to `1`. Valid values: `1-9`, `12`, `24`, `36`. This attribute applies only to existing `Subscription` instances. New `Subscription` purchases and conversions from `PayAsYouGo` to `Subscription` are no longer available for CLB, because annual and monthly subscriptions stopped being sold on 2024-12-01; see [the announcement](https://help.aliyun.com/slb/product-overview/announcement-of-suspension-of-traditional-load-balancing-clb-package-year-and-month). Once in effect, `period` is not modified, which means running `terraform apply` will not affect the resource.
 * `master_zone_id` - (Optional, ForceNew, Computed, String) The primary zone ID of the SLB instance. If not specified, the system will be randomly assigned. You can query the primary and standby zones in a region by calling the [DescribeZone](https://help.aliyun.com/document_detail/27585.htm) API.
 * `slave_zone_id` - (Optional, ForceNew, Computed, String) The standby zone ID of the SLB instance. If not specified, the system will be randomly assigned. You can query the primary and standby zones in a region by calling the DescribeZone API.
-* `delete_protection` - (Optional, String) Whether enable the deletion protection or not. on: Enable deletion protection. off: Disable deletion protection. Default to `off`. Only postpaid instance support this function. Valid values: `off`, `on`.
+* `delete_protection` - (Optional, String) Whether enable the deletion protection or not. `on`: Enable deletion protection. `off`: Disable deletion protection. Default to `off`. Only `PayAsYouGo` (pay-as-you-go) instances support this function. Valid values: `off`, `on`.
 * `address_ip_version` - (Optional, ForceNew, String) The IP version of the SLB instance to be created, which can be set to `ipv4` or `ipv6` . Default to `ipv4`. Now, only internet instance support `ipv6` address. Valid values: `ipv4`, `ipv6`.
 * `address` - (Optional, ForceNew, Computed, String) Specify the IP address of the private network for the SLB instance, which must be in the destination CIDR block of the corresponding switch.
 * `resource_group_id` - (Optional, ForceNew, Computed, String) The id of resource group which the SLB belongs.
@@ -112,7 +110,10 @@ Terraform will autogenerate a name beginning with `tf-lb`.
 * `modification_protection_status` - (Optional, Computed, String) The status of modification protection. Valid values: `ConsoleProtection` and `NonProtection`. Default value is `NonProtection`.
 * `status` - (Optional, Computed, String) The status of slb load balancer. Valid values: `active`, `inactive`, and `locked`. The system default value is `active`.
 * `name` - (Optional, Deprecated from v1.123.1, String) Field `name` has been deprecated from provider version 1.123.1 New field `load_balancer_name` instead.
-* `instance_charge_type` - (Optional, Computed, String, V1.193.0+) Support `PayBySpec` (default) and `PayByCLCU`, This parameter takes effect when the value of `payment_type` (instance payment mode) is **PayAsYouGo** (pay-as-you-go). Valid values: `PayBySpec`, `PayByCLCU`.
+* `instance_charge_type` - (Optional, Computed, String, V1.193.0+) Support `PayBySpec` and `PayByCLCU`. This parameter takes effect when the value of `payment_type` (instance payment mode) is `PayAsYouGo` (pay-as-you-go). Valid values: `PayBySpec`, `PayByCLCU`.
+
+  -> **NOTE:** This parameter `instance_charge_type` takes effect only if the `payment_type` value is `PayAsYouGo`. Only `PayByCLCU` is available on international sites. `PayBySpec` instances have been discontinued for purchase (since 2026-01-01 in the China site and since 2025-06-01 on international sites); see [the end-of-sale announcement for pay-by-specification CLB instances](https://help.aliyun.com/document_detail/2872003.html).
+
 * `specification` - (Optional, Deprecated from v1.123.1, String) Field `specification` has been deprecated from provider version 1.123.1 New field `load_balancer_spec` instead. Valid values: `slb.s1.small`, `slb.s2.medium`, `slb.s2.small`, `slb.s3.large`, `slb.s3.medium`, `slb.s3.small`, `slb.lcu.elastic`. This parameter conflicts with `load_balancer_spec`.
 
   -> **NOTE:** `slb.s4.large` is not a valid value in the SLB API contract and is not available in any region. In addition, pay-by-specification CLB instances have been unavailable for purchase since June 1, 2025; use `slb.lcu.elastic` with `instance_charge_type = "PayByCLCU"` instead.
@@ -122,8 +123,6 @@ Terraform will autogenerate a name beginning with `tf-lb`.
   -> **NOTE:** To change a "Shared-Performance" instance to a "Performance-guaranteed" instance, the SLB will have a short probability of business interruption (10 seconds-30 seconds). Advise to change it during the business downturn, or migrate business to other SLB Instances by using GSLB before changing.
 
   -> **NOTE:** Currently, the alibaba cloud international account does not support creating a `Subscription` SLB instance.
-
-  -> **NOTE:** This parameter `instance_charge_type` is only valid for China sites and only if the `payment_type` value is `PayAsYouGo`.
 
 ## Attributes Reference
 
