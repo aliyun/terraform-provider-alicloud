@@ -407,7 +407,11 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 				dataLoopMap["SourceCidrIp"] = dataLoopTmp["source_cidr_ip"]
 				dataLoopMap["Protocol"] = dataLoopTmp["protocol"]
 				dataLoopMap["Port"] = dataLoopTmp["port"]
-				dataLoopMap["Description"] = dataLoopTmp["description"]
+				// The Description of acl entry is optional, and the API limits its length to 1~256 characters.
+				// Passing an empty string is rejected, so only send it when it is set.
+				if desc, isStr := dataLoopTmp["description"].(string); isStr && desc != "" {
+					dataLoopMap["Description"] = desc
+				}
 				dataLoopMap["IpVersion"] = dataLoopTmp["ip_version"]
 				dataLoopMap["EntryType"] = dataLoopTmp["entry_type"]
 				ingressAclEntriesMaps = append(ingressAclEntriesMaps, dataLoopMap)
@@ -426,7 +430,11 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 				dataLoop1Map := make(map[string]interface{})
 				dataLoop1Map["Policy"] = dataLoop1Tmp["policy"]
 				dataLoop1Map["NetworkAclEntryName"] = dataLoop1Tmp["network_acl_entry_name"]
-				dataLoop1Map["Description"] = dataLoop1Tmp["description"]
+				// The Description of acl entry is optional, and the API limits its length to 1~256 characters.
+				// Passing an empty string is rejected, so only send it when it is set.
+				if desc, isStr := dataLoop1Tmp["description"].(string); isStr && desc != "" {
+					dataLoop1Map["Description"] = desc
+				}
 				dataLoop1Map["Protocol"] = dataLoop1Tmp["protocol"]
 				dataLoop1Map["DestinationCidrIp"] = dataLoop1Tmp["destination_cidr_ip"]
 				dataLoop1Map["Port"] = dataLoop1Tmp["port"]

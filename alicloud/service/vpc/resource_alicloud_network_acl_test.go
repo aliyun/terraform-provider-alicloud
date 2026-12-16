@@ -202,6 +202,36 @@ func TestAccAliCloudVpcNetworkAcl_basic(t *testing.T) {
 				),
 			},
 			{
+				// The description of acl entries is optional; creating entries without it
+				// must not send an empty Description to UpdateNetworkAclEntries.
+				Config: testAccConfig(map[string]interface{}{
+					"egress_acl_entries": []map[string]interface{}{
+						{
+							"destination_cidr_ip":    "10.0.0.0/24",
+							"network_acl_entry_name": "tf-testacc78925",
+							"policy":                 "accept",
+							"port":                   "20/80",
+							"protocol":               "tcp",
+						},
+					},
+					"ingress_acl_entries": []map[string]interface{}{
+						{
+							"network_acl_entry_name": "tf-testacc78998",
+							"policy":                 "accept",
+							"port":                   "20/80",
+							"protocol":               "tcp",
+							"source_cidr_ip":         "10.0.0.0/24",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"egress_acl_entries.#":  "1",
+						"ingress_acl_entries.#": "1",
+					}),
+				),
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"egress_acl_entries": []map[string]interface{}{
 						{
@@ -314,6 +344,180 @@ func TestAccAliCloudVpcNetworkAcl_basic(t *testing.T) {
 						"network_acl_name":      name,
 						"ingress_acl_entries.#": "1",
 						"egress_acl_entries.#":  "1",
+					}),
+				),
+			},
+		},
+	})
+}
+
+func TestAccAliCloudVpcNetworkAcl_entriesOrder(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_network_acl.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudNetworkAclMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeNetworkAcl")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%snetworkacl%d", defaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudNetworkAclBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			testAccPreCheck(t)
+		},
+
+		ProviderFactories: testAccProviderFactory,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"vpc_id":           "${alicloud_vpc.default.id}",
+					"network_acl_name": name,
+					"egress_acl_entries": []map[string]interface{}{
+						{
+							"description":            "egress first",
+							"destination_cidr_ip":    "10.0.1.0/24",
+							"network_acl_entry_name": "tf-testacc78926",
+							"policy":                 "accept",
+							"port":                   "20/80",
+							"protocol":               "tcp",
+						},
+						{
+							"description":            "egress second",
+							"destination_cidr_ip":    "10.0.2.0/24",
+							"network_acl_entry_name": "tf-testacc78927",
+							"policy":                 "accept",
+							"port":                   "20/80",
+							"protocol":               "tcp",
+						},
+					},
+					"ingress_acl_entries": []map[string]interface{}{
+						{
+							"description":            "ingress first",
+							"network_acl_entry_name": "tf-testacc78996",
+							"policy":                 "accept",
+							"port":                   "20/80",
+							"protocol":               "tcp",
+							"source_cidr_ip":         "10.0.1.0/24",
+						},
+						{
+							"description":            "ingress second",
+							"network_acl_entry_name": "tf-testacc78997",
+							"policy":                 "accept",
+							"port":                   "20/80",
+							"protocol":               "tcp",
+							"source_cidr_ip":         "10.0.2.0/24",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"egress_acl_entries.#":  "2",
+						"ingress_acl_entries.#": "2",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"egress_acl_entries": []map[string]interface{}{
+						{
+							"description":            "egress second",
+							"destination_cidr_ip":    "10.0.2.0/24",
+							"network_acl_entry_name": "tf-testacc78927",
+							"policy":                 "accept",
+							"port":                   "20/80",
+							"protocol":               "tcp",
+						},
+						{
+							"description":            "egress first",
+							"destination_cidr_ip":    "10.0.1.0/24",
+							"network_acl_entry_name": "tf-testacc78926",
+							"policy":                 "accept",
+							"port":                   "20/80",
+							"protocol":               "tcp",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"egress_acl_entries.#":  "2",
+						"ingress_acl_entries.#": "2",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ingress_acl_entries": []map[string]interface{}{
+						{
+							"description":            "ingress second",
+							"network_acl_entry_name": "tf-testacc78997",
+							"policy":                 "accept",
+							"port":                   "20/80",
+							"protocol":               "tcp",
+							"source_cidr_ip":         "10.0.2.0/24",
+						},
+						{
+							"description":            "ingress first",
+							"network_acl_entry_name": "tf-testacc78996",
+							"policy":                 "accept",
+							"port":                   "20/80",
+							"protocol":               "tcp",
+							"source_cidr_ip":         "10.0.1.0/24",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"egress_acl_entries.#":  "2",
+						"ingress_acl_entries.#": "2",
+					}),
+				),
+			},
+			{
+				// Removing description from the same entries must converge: the update
+				// omits the Description key, and the implicit post-apply empty-plan
+				// check fails if the server retains the old description and the read
+				// keeps producing a diff.
+				Config: testAccConfig(map[string]interface{}{
+					"egress_acl_entries": []map[string]interface{}{
+						{
+							"destination_cidr_ip":    "10.0.2.0/24",
+							"network_acl_entry_name": "tf-testacc78927",
+							"policy":                 "accept",
+							"port":                   "20/80",
+							"protocol":               "tcp",
+						},
+						{
+							"destination_cidr_ip":    "10.0.1.0/24",
+							"network_acl_entry_name": "tf-testacc78926",
+							"policy":                 "accept",
+							"port":                   "20/80",
+							"protocol":               "tcp",
+						},
+					},
+					"ingress_acl_entries": []map[string]interface{}{
+						{
+							"network_acl_entry_name": "tf-testacc78997",
+							"policy":                 "accept",
+							"port":                   "20/80",
+							"protocol":               "tcp",
+							"source_cidr_ip":         "10.0.2.0/24",
+						},
+						{
+							"network_acl_entry_name": "tf-testacc78996",
+							"policy":                 "accept",
+							"port":                   "20/80",
+							"protocol":               "tcp",
+							"source_cidr_ip":         "10.0.1.0/24",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"egress_acl_entries.#":  "2",
+						"ingress_acl_entries.#": "2",
 					}),
 				),
 			},
