@@ -54,7 +54,7 @@ The following arguments are supported:
 * `opposite_access_point_id` - (Deprecated, String) It has been deprecated from version 1.11.0.
 * `opposite_interface_id` - (Deprecated, String) It has been deprecated from version 1.11.0. Use the `opposite_router_id` of the `alicloud_router_interface_connection` resource instead.
 * `opposite_interface_owner_id` - (Deprecated, String) It has been deprecated from version 1.11.0. Use the `opposite_interface_id` of the `alicloud_router_interface_connection` resource instead.
-* `name` - (Optional, String) Name of the router interface. Length must be 2-80 characters long. Only Chinese characters, English letters, numbers, period (.), underline (_), or dash (-) are permitted.
+* `name` - (Optional, String) Name of the router interface. Length must be 2-128 characters long. Only Chinese characters, English letters, numbers, period (.), underline (_), or dash (-) are permitted.
                                                     If it is not specified, the default value is interface ID. The name cannot start with http:// and https://.
 * `description` - (Optional, String) Description of the router interface. It can be 2-256 characters long or left blank. It cannot start with http:// and https://.
 * `health_check_source_ip` - (Optional, String) Used as the Packet Source IP of health check for disaster recovery or ECMP. It is only valid when `router_type` is `VBR`. The IP must be an unused IP in the local VPC. It and `health_check_target_ip` must be specified at the same time.
