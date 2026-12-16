@@ -54,7 +54,7 @@ resource "alicloud_ros_stack" "example" {
 
 The following arguments are supported:
 
-* `create_option` - (Optional, ForceNew, String) Specifies whether to delete the stack after it is created.
+* `create_option` - (Optional, ForceNew, String) Specifies whether to delete the stack after it is created. Valid values: `KeepStackOnCreationComplete`, `AbandonStackOnCreationComplete`, `AbandonStackOnCreationRollbackComplete`, `ManuallyPay`, `RetryOnNoStock`. Defaults to `KeepStackOnCreationComplete`.
 * `deletion_protection` - (Optional, ForceNew, String) Specifies whether to enable deletion protection on the stack. Valid values: `Disabled`, `Enabled`. Default to: `Disabled`
 * `disable_rollback` - (Optional, Bool) Specifies whether to disable rollback on stack creation failure. Default to: `false`.
 * `notification_urls` - (Optional, ForceNew, Set) The callback URL for receiving stack event N. Only HTTP POST is supported. Maximum value of N: 5.
