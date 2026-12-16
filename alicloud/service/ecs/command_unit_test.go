@@ -11,6 +11,7 @@ package ecs
 // importing acctest (import cycle: alicloud -> service/ecs).
 
 import (
+	"context"
 	"os"
 	"reflect"
 	"testing"
@@ -23,6 +24,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -266,4 +268,92 @@ func TestUnitAlicloudECSCommand(t *testing.T) {
 		patcheDorequest.Reset()
 		assert.NotNil(t, err)
 	})
+}
+
+func TestUnitAlicloudECSCommandWorkingDirDiff(t *testing.T) {
+	testCases := []struct {
+		name             string
+		stateWorkingDir  string
+		configWorkingDir string
+		setWorkingDir    bool
+		wantDiff         bool
+		wantRequiresNew  bool
+	}{
+		{
+			name:            "omitted config keeps server default",
+			stateWorkingDir: "/root",
+		},
+		{
+			name:            "removed from existing resource keeps current value",
+			stateWorkingDir: "/tmp",
+		},
+		{
+			name:             "explicit empty string keeps current value",
+			stateWorkingDir:  "/tmp",
+			configWorkingDir: "",
+			setWorkingDir:    true,
+		},
+		{
+			name:             "explicit matching value has no diff",
+			stateWorkingDir:  "/root",
+			configWorkingDir: "/root",
+			setWorkingDir:    true,
+		},
+		{
+			name:             "explicit change forces new",
+			stateWorkingDir:  "/root",
+			configWorkingDir: "/tmp",
+			setWorkingDir:    true,
+			wantDiff:         true,
+			wantRequiresNew:  true,
+		},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := resourceEcsCommand()
+			state := &sdktf.InstanceState{
+				ID: "c-unit-test",
+				Attributes: map[string]string{
+					"command_content":  "bHMK",
+					"name":             "name",
+					"type":             "RunShellScript",
+					"enable_parameter": "false",
+					"timeout":          "60",
+					"working_dir":      tc.stateWorkingDir,
+				},
+			}
+			config := map[string]interface{}{
+				"command_content": "bHMK",
+				"name":            "name",
+				"type":            "RunShellScript",
+			}
+			if tc.setWorkingDir {
+				config["working_dir"] = tc.configWorkingDir
+			}
+			diff, err := r.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config), nil)
+			if err != nil {
+				t.Fatalf("diff: %s", err)
+			}
+			var attribute *sdktf.ResourceAttrDiff
+			ok := false
+			if diff != nil {
+				attribute, ok = diff.Attributes["working_dir"]
+			}
+			if ok != tc.wantDiff {
+				t.Fatalf("working_dir in diff = %t, want %t (diff: %#v)", ok, tc.wantDiff, diff)
+			}
+			if !tc.wantDiff {
+				return
+			}
+			if attribute == nil {
+				t.Fatalf("working_dir diff attribute is nil")
+			}
+			if attribute.New != tc.configWorkingDir {
+				t.Fatalf("working_dir new value = %q, want %q", attribute.New, tc.configWorkingDir)
+			}
+			if attribute.RequiresNew != tc.wantRequiresNew {
+				t.Fatalf("working_dir RequiresNew = %t, want %t", attribute.RequiresNew, tc.wantRequiresNew)
+			}
+		})
+	}
 }
