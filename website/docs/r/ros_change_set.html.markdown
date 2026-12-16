@@ -15,6 +15,8 @@ For information about ROS Change Set and how to use it, see [What is Change Set]
 
 -> **NOTE:** Available since v1.105.0.
 
+-> **NOTE:** One of the input parameters `template_body`, `template_url` should be specified.
+
 ## Example Usage
 
 Basic Usage
