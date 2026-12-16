@@ -58,5 +58,14 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  dataSourceAlicloudCdnBlockedRegions,
 			},
 		},
+		// New Framework data source; it is registered alongside the SDKv2
+		// entries of the same package the same way the ros package mixes
+		// conns.DataSource and conns.SDKDataSource declarations.
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_cdn_domain_verify_data",
+				Factory:  NewCdnDomainVerifyDataDataSource,
+			},
+		},
 	}
 }
