@@ -37,7 +37,7 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter results by Template name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `share_type` - (Optional, String) Share Type. Valid Values: `Private`, `Shared`
-* `template_name` - (Optional, String) The name of the template.  The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter.
+* `template_name` - (Optional, String) The name of the template.  The name can be up to 255 characters in length and can contain digits, letters, Chinese characters, hyphens (-), and underscores (_). It must start with a letter or Chinese character.
 * `tags` - (Optional, Map) Query the resource bound to the tag. The format of the incoming value is `json` string, including `TagKey` and `TagValue`. `TagKey` cannot be null, and `TagValue` can be empty. Format example `{"key1":"value1"}`.
 
 ## Attributes Reference
@@ -62,5 +62,5 @@ The templates supports the following attributes:
 * `tags` - (Map) Tags.
 * `template_body` - (String) The structure that contains the template body. The template body must be 1 to 524,288 bytes in length.  If the length of the template body is longer than required, we recommend that you add parameters to the HTTP POST request body to avoid request failures due to excessive length of URLs.  You must specify one of the TemplateBody and TemplateURL parameters, but you cannot specify both of them.
 * `template_id` - (String) The ID of the template.
-* `template_name` - (String) The name of the template.  The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter.
+* `template_name` - (String) The name of the template.  The name can be up to 255 characters in length and can contain digits, letters, Chinese characters, hyphens (-), and underscores (_). It must start with a letter or Chinese character.
 * `template_version` - (String) Template Version.
