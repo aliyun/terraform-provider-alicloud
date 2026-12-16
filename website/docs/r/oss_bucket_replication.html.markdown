@@ -33,15 +33,25 @@ resource "random_integer" "default" {
 
 resource "alicloud_oss_bucket" "bucket_src" {
   bucket = "example-src-${random_integer.default.result}"
+
+  # Delete marker replication requires versioning on both buckets.
+  versioning {
+    status = "Enabled"
+  }
 }
 
 resource "alicloud_oss_bucket" "bucket_dest" {
   bucket = "example-dest-${random_integer.default.result}"
+
+  # Delete marker replication requires versioning on both buckets.
+  versioning {
+    status = "Enabled"
+  }
 }
 
 resource "alicloud_ram_role" "role" {
   role_name                   = "example-role-${random_integer.default.result}"
-  assume_role_policy_document = <<EOF
+  assume_role_policy_document = <<-EOF
   {
     "Statement": [
    {
@@ -63,7 +73,7 @@ resource "alicloud_ram_role" "role" {
 
 resource "alicloud_ram_policy" "policy" {
   policy_name     = "example-policy-${random_integer.default.result}"
-  policy_document = <<EOF
+  policy_document = <<-EOF
   {
     "Statement": [
    {
@@ -112,6 +122,9 @@ resource "alicloud_oss_bucket_replication" "cross-region-replication" {
   }
   source_selection_criteria {
     sse_kms_encrypted_objects {
+      status = "Enabled"
+    }
+    incremental_delete_marker {
       status = "Enabled"
     }
   }
@@ -164,6 +177,7 @@ The destination configuration block supports the following:
 The source_selection_criteria configuration block supports the following:
 
 * `sse_kms_encrypted_objects` - (Optional, ForceNew) Filter source objects encrypted by using SSE-KMS. See [`sse_kms_encrypted_objects`](#source_selection_criteria-sse_kms_encrypted_objects) below.
+* `incremental_delete_marker` - (Optional, List, ForceNew, Available since v2.7.0) Specifies whether to replicate delete markers generated in the source bucket. See [`incremental_delete_marker`](#source_selection_criteria-incremental_delete_marker) below.
 
 ---
 
@@ -172,6 +186,16 @@ The source_selection_criteria configuration block supports the following:
 The sse_kms_encrypted_objects configuration block supports the following:
 
 * `status` - (Optional, ForceNew, String) Specifies whether to replicate objects encrypted by using SSE-KMS. Can be `Enabled` or `Disabled`.
+
+---
+
+### `source_selection_criteria-incremental_delete_marker`
+
+The incremental_delete_marker configuration block supports the following:
+
+* `status` - (Optional, String, ForceNew, Available since v2.7.0) Specifies whether to replicate the delete markers generated in the versioning-enabled source bucket to the destination bucket. Valid values: `Enabled` and `Disabled`. Delete markers are replicated by default when the source bucket has versioning enabled. Must be set when the `incremental_delete_marker` block is configured; an empty block is rejected at plan time. A computed `status` is validated after it resolves at apply time only for a fresh create with a known `action` that does not contain `DELETE`. When replacing an existing rule, the `source_selection_criteria` and `incremental_delete_marker` containers and `status` must be known at plan time. `status` must also be known whenever `action` contains `DELETE` or is unknown, so an invalid `Disabled` combination is rejected before a replacement destroys the existing rule.
+
+  -> **NOTE:** Delete marker replication requires versioning to be enabled on both the source bucket and the destination bucket. In addition, `action` of the replication rule cannot contain `DELETE` when `status` is set to `Disabled`.
 
 ---
 
@@ -216,6 +240,7 @@ The progress supports the following attributes:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
+* `create` - (Defaults to 20 mins) Used when creating a data replication rule and waiting for it to become visible in the bucket replication configuration.
 * `delete` - (Defaults to 30 mins) Used when delete a data replication rule (until the data replication task is cleared).
 
 ## Import

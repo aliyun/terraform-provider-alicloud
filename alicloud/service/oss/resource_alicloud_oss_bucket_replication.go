@@ -1,10 +1,13 @@
 package oss
 
 import (
+	"context"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
@@ -12,6 +15,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -27,7 +31,11 @@ func ResourceAlicloudOssBucketReplication() *schema.Resource {
 			State: schema.ImportStatePassthrough,
 		},
 		Timeouts: &schema.ResourceTimeout{
+			Create: schema.DefaultTimeout(20 * time.Minute),
 			Delete: schema.DefaultTimeout(30 * time.Minute),
+		},
+		CustomizeDiff: func(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
+			return validateIncrementalDeleteMarkerRawConfig(diff.GetRawConfig(), diff.Id() != "")
 		},
 		Schema: map[string]*schema.Schema{
 			"bucket": {
@@ -129,6 +137,35 @@ func ResourceAlicloudOssBucketReplication() *schema.Resource {
 								},
 							},
 						},
+						"incremental_delete_marker": {
+							Type:     schema.TypeList,
+							Optional: true,
+							ForceNew: true,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									// Optional so the field stays an additive
+									// change; an empty block is rejected at
+									// plan time by the CustomizeDiff below, so
+									// the ForceNew replacement never destroys
+									// the live rule before the error surfaces.
+									// A status computed from another resource
+									// is unknown at plan time; it is only
+									// deferred for a fresh create with a known
+									// non-DELETE action and re-validated at
+									// apply time. Replacing an existing rule
+									// requires a known status so a ForceNew
+									// replacement cannot destroy the live rule
+									// before an invalid resolved value fails.
+									"status": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										ForceNew:     true,
+										ValidateFunc: validation.StringInSlice([]string{"Enabled", "Disabled"}, false),
+									},
+								},
+							},
+						},
 					},
 				},
 			},
@@ -187,6 +224,135 @@ func ResourceAlicloudOssBucketReplication() *schema.Resource {
 	}
 }
 
+// validateIncrementalDeleteMarkerRawConfig rejects invalid
+// incremental_delete_marker configurations at plan time: an empty block, and
+// status=Disabled combined with an action that contains DELETE (OSS rejects
+// that combination, so a ForceNew replacement must fail before deleting the
+// live rule). status stays Optional in the schema so the field remains an
+// additive change. A computed status or container is allowed only for a fresh
+// create. Replacing an existing rule requires known containers and status; an
+// unknown/DELETE action also requires a known status, so a ForceNew replacement
+// cannot delete the live rule before an invalid resolved value fails. The
+// resolved rule is re-validated by validateIncrementalDeleteMarkerRuleStatus
+// before it is sent to OSS.
+func validateIncrementalDeleteMarkerRawConfig(raw cty.Value, hasExisting bool) error {
+	if raw == cty.NilVal || raw.IsNull() || !raw.IsKnown() {
+		return nil
+	}
+	criteria := raw.GetAttr("source_selection_criteria")
+	if criteria.IsNull() {
+		return nil
+	}
+	if !criteria.IsKnown() {
+		if hasExisting {
+			return fmt.Errorf("source_selection_criteria and incremental_delete_marker must be known at plan time when replacing an existing rule")
+		}
+		return nil
+	}
+	if criteria.LengthInt() == 0 {
+		return nil
+	}
+	action := raw.GetAttr("action")
+	actionKnown := action.IsKnown()
+	actionValue := ""
+	if actionKnown && !action.IsNull() {
+		actionValue = action.AsString()
+	}
+	for _, criterion := range criteria.AsValueSlice() {
+		if criterion.IsNull() {
+			continue
+		}
+		if !criterion.IsKnown() {
+			if hasExisting {
+				return fmt.Errorf("source_selection_criteria and incremental_delete_marker must be known at plan time when replacing an existing rule")
+			}
+			continue
+		}
+		markers := criterion.GetAttr("incremental_delete_marker")
+		if markers.IsNull() {
+			continue
+		}
+		if !markers.IsKnown() {
+			if hasExisting {
+				return fmt.Errorf("source_selection_criteria and incremental_delete_marker must be known at plan time when replacing an existing rule")
+			}
+			continue
+		}
+		if markers.LengthInt() == 0 {
+			continue
+		}
+		for _, marker := range markers.AsValueSlice() {
+			if marker.IsNull() {
+				continue
+			}
+			if !marker.IsKnown() {
+				if hasExisting {
+					return fmt.Errorf("source_selection_criteria and incremental_delete_marker must be known at plan time when replacing an existing rule")
+				}
+				continue
+			}
+			status := marker.GetAttr("status")
+			if status.IsKnown() && (status.IsNull() || strings.TrimSpace(status.AsString()) == "") {
+				return fmt.Errorf("status must be set to \"Enabled\" or \"Disabled\" when the incremental_delete_marker block is configured")
+			}
+			if !status.IsKnown() {
+				// Unknown status can resolve to an illegal value or to
+				// Disabled at apply time; a ForceNew replacement would delete
+				// the live rule before apply-time validation runs. Only allow
+				// an unknown status for a fresh create with an action known not
+				// to contain DELETE.
+				if hasExisting || !actionKnown || actionContainsDeleteAction(actionValue) {
+					return fmt.Errorf("incremental_delete_marker.status must be known at plan time when replacing an existing rule or when action contains \"DELETE\" or is unknown")
+				}
+				continue
+			}
+			if status.AsString() == "Disabled" {
+				if !actionKnown {
+					return fmt.Errorf("action must be known at plan time when incremental_delete_marker.status is \"Disabled\"")
+				}
+				if actionContainsDeleteAction(actionValue) {
+					return fmt.Errorf("action must not contain \"DELETE\" when incremental_delete_marker.status is \"Disabled\"")
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// actionContainsDeleteAction reports whether the replication action includes
+// DELETE. An omitted action defaults to ALL in OSS, which also includes DELETE.
+func actionContainsDeleteAction(action string) bool {
+	if strings.TrimSpace(action) == "" {
+		return true
+	}
+	for _, operation := range strings.Split(action, ",") {
+		switch strings.ToUpper(strings.TrimSpace(operation)) {
+		case "DELETE", "ALL":
+			return true
+		}
+	}
+	return false
+}
+
+// validateIncrementalDeleteMarkerRuleStatus re-validates the incremental
+// delete marker status at apply time, after a computed expression has
+// resolved for a fresh create: the plan-time check only defers unknown values
+// in that safe create path, so the value that goes into the
+// PutBucketReplication request is checked here.
+func validateIncrementalDeleteMarkerRuleStatus(rule ReplicationRule) error {
+	if rule.SourceSelectionCriteria == nil || rule.SourceSelectionCriteria.IncrementalDeleteMarker == nil {
+		return nil
+	}
+	status := rule.SourceSelectionCriteria.IncrementalDeleteMarker.Status
+	if status != "Enabled" && status != "Disabled" {
+		return fmt.Errorf("status must be set to \"Enabled\" or \"Disabled\" when the incremental_delete_marker block is configured, got %q", status)
+	}
+	if status == "Disabled" && actionContainsDeleteAction(rule.Action) {
+		return fmt.Errorf("action must not contain \"DELETE\" when incremental_delete_marker.status is \"Disabled\"")
+	}
+	return nil
+}
+
 type PrefixSetType struct {
 	Prefixes []string `xml:"Prefix"`
 }
@@ -201,8 +367,13 @@ type SseKmsEncryptedObjectsType struct {
 	Status string `xml:"Status"`
 }
 
+type IncrementalDeleteMarkerType struct {
+	Status string `xml:"Status"`
+}
+
 type SourceSelectionCriteriaType struct {
-	SseKmsEncryptedObjects *SseKmsEncryptedObjectsType `xml:"SseKmsEncryptedObjects,omitempty"`
+	SseKmsEncryptedObjects  *SseKmsEncryptedObjectsType  `xml:"SseKmsEncryptedObjects,omitempty"`
+	IncrementalDeleteMarker *IncrementalDeleteMarkerType `xml:"IncrementalDeleteMarker,omitempty"`
 }
 
 type EncryptionConfigurationType struct {
@@ -314,6 +485,15 @@ func expandReplicationRule(d *schema.ResourceData) ReplicationRule {
 			}
 			i.SseKmsEncryptedObjects = &j
 		}
+		//IncrementalDeleteMarker
+		if val1, ok := e["incremental_delete_marker"].([]interface{}); ok && len(val1) > 0 && val1[0] != nil {
+			s := val1[0].(map[string]interface{})
+			j := IncrementalDeleteMarkerType{}
+			if v, ok := s["status"].(string); ok && v != "" {
+				j.Status = v
+			}
+			i.IncrementalDeleteMarker = &j
+		}
 		rule.SourceSelectionCriteria = &i
 	}
 
@@ -388,6 +568,20 @@ func flattenReplicationRule(d *schema.ResourceData, rc *ReplicationConfiguration
 
 		// Destination
 		if r.Destination != nil {
+			// GetBucketReplication does not echo Destination.TransferType, so
+			// a rule written with a transfer type comes back with the field
+			// absent. Overwriting the whole destination block would zero the
+			// transfer type in state, and the block is ForceNew, so the rule
+			// reports a perpetual difference and is recreated on every apply.
+			// Keep the transfer type from the existing state when the rule
+			// still targets the same destination bucket; a cloud-echoed value
+			// always wins, and an empty prior state (import) stays empty.
+			priorDestination := map[string]interface{}{}
+			if v, ok := d.Get("destination").([]interface{}); ok && len(v) > 0 && v[0] != nil {
+				if m, ok := v[0].(map[string]interface{}); ok {
+					priorDestination = m
+				}
+			}
 			destination := make(map[string]interface{})
 			// Bucket
 			if r.Destination.Bucket != "" {
@@ -400,12 +594,29 @@ func flattenReplicationRule(d *schema.ResourceData, rc *ReplicationConfiguration
 			// TransferType
 			if r.Destination.TransferType != "" {
 				destination["transfer_type"] = r.Destination.TransferType
+			} else if priorBucket, _ := priorDestination["bucket"].(string); r.Destination.Bucket != "" && priorBucket == r.Destination.Bucket {
+				if v, ok := priorDestination["transfer_type"].(string); ok && v != "" {
+					destination["transfer_type"] = v
+				}
 			}
 			rule["destination"] = []interface{}{destination}
 		}
 
 		// SourceSelectionCriteria
 		if r.SourceSelectionCriteria != nil {
+			// GetBucketReplication only echoes the sub-blocks it does echo
+			// (e.g. IncrementalDeleteMarker); the others (e.g.
+			// SseKmsEncryptedObjects) come back absent. Overwriting the whole
+			// block would zero those sub-blocks in state, so a rule written
+			// with both reports a perpetual difference and is recreated on
+			// every apply. Keep the unechoed sub-blocks from the existing
+			// state instead.
+			priorCriteria := map[string]interface{}{}
+			if v, ok := d.Get("source_selection_criteria").([]interface{}); ok && len(v) > 0 && v[0] != nil {
+				if m, ok := v[0].(map[string]interface{}); ok {
+					priorCriteria = m
+				}
+			}
 			sourceSelectionCriteria := make(map[string]interface{})
 			if r.SourceSelectionCriteria.SseKmsEncryptedObjects != nil {
 				sseKmsEncryptedObjects := make(map[string]interface{})
@@ -413,6 +624,17 @@ func flattenReplicationRule(d *schema.ResourceData, rc *ReplicationConfiguration
 					sseKmsEncryptedObjects["status"] = r.SourceSelectionCriteria.SseKmsEncryptedObjects.Status
 				}
 				sourceSelectionCriteria["sse_kms_encrypted_objects"] = []interface{}{sseKmsEncryptedObjects}
+			} else if v, ok := priorCriteria["sse_kms_encrypted_objects"].([]interface{}); ok && len(v) > 0 && v[0] != nil {
+				sourceSelectionCriteria["sse_kms_encrypted_objects"] = v
+			}
+			if r.SourceSelectionCriteria.IncrementalDeleteMarker != nil {
+				incrementalDeleteMarker := make(map[string]interface{})
+				if r.SourceSelectionCriteria.IncrementalDeleteMarker.Status != "" {
+					incrementalDeleteMarker["status"] = r.SourceSelectionCriteria.IncrementalDeleteMarker.Status
+				}
+				sourceSelectionCriteria["incremental_delete_marker"] = []interface{}{incrementalDeleteMarker}
+			} else if v, ok := priorCriteria["incremental_delete_marker"].([]interface{}); ok && len(v) > 0 && v[0] != nil {
+				sourceSelectionCriteria["incremental_delete_marker"] = v
 			}
 			rule["source_selection_criteria"] = []interface{}{sourceSelectionCriteria}
 		}
@@ -541,6 +763,11 @@ func resourceAlicloudOssBucketReplicationCreate(d *schema.ResourceData, meta int
 
 	rules := make([]ReplicationRule, 0)
 	rule := expandReplicationRule(d)
+	// A status that was unknown at plan time defers validation, so the
+	// resolved value is re-checked here before the rule is sent to OSS.
+	if err := validateIncrementalDeleteMarkerRuleStatus(rule); err != nil {
+		return err
+	}
 	rc := &ReplicationConfiguration{
 		Rules: append(rules, rule),
 	}
@@ -586,8 +813,64 @@ func resourceAlicloudOssBucketReplicationCreate(d *schema.ResourceData, meta int
 		ruleId = rc.Rules[0].ID
 	}
 
-	d.SetId(fmt.Sprintf("%s%s%s", bucket, COLON_SEPARATED, ruleId))
+	resourceId := fmt.Sprintf("%s%s%s", bucket, COLON_SEPARATED, ruleId)
+	d.SetId(resourceId)
+	// GetBucketReplicationProgress is guarded by a permission separate
+	// from the rule APIs, so it must not be a hard prerequisite of
+	// create: a principal that may put and read rules but not progress
+	// still has to finish creating. OSS replication configuration is
+	// eventually consistent as well — right after PutBucketReplication
+	// GetBucketReplication may still report NoSuchReplicationConfiguration
+	// or omit the new rule, and Read clears the id on that error. Wait
+	// for the exact rule to appear in GetBucketReplication, the same
+	// call Read uses, tolerating the temporary absence within the create
+	// timeout. The id is already set, so a failing wait preserves it;
+	// progress stays optional: Read fetches it best-effort and Delete
+	// ignores its errors.
+	if err := helper.Retry(context.Background(), d.Timeout(schema.TimeoutCreate),
+		helper.DefaultReadPolicy().WithExtraRetryable(ossReplicationRuleNotVisibleRetryable), func() error {
+			rc, err := retrieveReplicationRules(client, bucket)
+			if err != nil {
+				if errs.IsExpectedErrors(err, []string{"NoSuchReplicationConfiguration"}) {
+					return fmt.Errorf("replication configuration of bucket %s is not yet visible: %w", bucket, errOssReplicationRuleNotVisible)
+				}
+				return err
+			}
+			for _, rule := range rc.Rules {
+				if rule.ID == ruleId {
+					return nil
+				}
+			}
+			return fmt.Errorf("replication rule %s for bucket %s is not yet visible: %w", ruleId, bucket, errOssReplicationRuleNotVisible)
+		}); err != nil {
+		return errs.WrapErrorf(err, "waiting for replication rule %s for bucket %s to become visible", ruleId, bucket)
+	}
 	return resourceAlicloudOssBucketReplicationRead(d, meta)
+}
+
+// errOssReplicationRuleNotVisible marks the eventual-consistency window
+// right after PutBucketReplication: GetBucketReplication may answer
+// NoSuchReplicationConfiguration or a list without the new rule.
+var errOssReplicationRuleNotVisible = errors.New("replication rule not yet visible")
+
+// ossReplicationRuleNotVisibleRetryable keeps the create waiter polling the
+// rule list: the wrapped sentinel and the raw NoSuchReplicationConfiguration
+// both enter the unlimited custom budget. The old OSS SDK reports HTTP-level
+// failures as the value-type oss.ServiceError, which ClassifyRetryError's
+// type switch (tea.SDKError / RPC ServerError / common.Error / the
+// HTTPStatusCode() interface) does not match, so its 429/5xx answers would
+// otherwise be judged non-retryable and abort the wait on the first blip;
+// classify them here so the waiter keeps polling within the create timeout.
+func ossReplicationRuleNotVisibleRetryable(err error) bool {
+	if errors.Is(err, errOssReplicationRuleNotVisible) ||
+		errs.IsExpectedErrors(err, []string{"NoSuchReplicationConfiguration"}) {
+		return true
+	}
+	if e, ok := err.(oss.ServiceError); ok {
+		return e.StatusCode == http.StatusTooManyRequests ||
+			(e.StatusCode >= 500 && e.StatusCode <= 599)
+	}
+	return false
 }
 
 func resourceAlicloudOssBucketReplicationRead(d *schema.ResourceData, meta interface{}) error {
