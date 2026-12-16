@@ -2,6 +2,8 @@
 package cdn
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log"
 	"regexp"
@@ -157,6 +159,24 @@ func resourceAliCloudCdnDomain() *schema.Resource {
 				Computed: true,
 			},
 			"tags": tags.TagsSchema(),
+			// Both fields are create-only and intentionally carry no schema
+			// Default: a Default would re-enter the plan after import (state
+			// never reads them back) and make the post-import plan non-empty.
+			// Unset means "no verification"; the dnsCheck fallback lives in
+			// create().
+			"verify_domain_owner": {
+				Type:     schema.TypeBool,
+				Optional: true,
+			},
+			"verify_type": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validators.StringInSlice([]string{"dnsCheck", "fileCheck"}, false),
+				// verify_type only takes effect together with
+				// verify_domain_owner; reject the silent-ignore combination
+				// at plan time instead of ignoring the argument.
+				RequiredWith: []string{"verify_domain_owner"},
+			},
 		},
 	}
 }
@@ -164,6 +184,44 @@ func resourceAliCloudCdnDomain() *schema.Resource {
 func resourceAliCloudCdnDomainCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*connectivity.AliyunClient)
+
+	// Verify root-domain ownership before adding the domain: AddCdnDomain
+	// rejects unverified domains (DomainNotRegistration / DomainOwnerVerifyFail).
+	// The verification record must be in place before apply: a TXT record
+	// (host=verifyKey, value=verifyCode) for dnsCheck, obtained from
+	// DescribeDomainVerifyData, or a verification file for fileCheck,
+	// obtained from DescribeVerifyContent; both are also shown on the
+	// console. DomainOwnerVerifyFail is retried until the create timeout
+	// (tunable via the timeouts block) so DNS propagation is waited out;
+	// CDN product-level 400 busy codes (ServiceBusy, FlowControlError) are
+	// retried too, matching the other write paths in this package.
+	if d.Get("verify_domain_owner").(bool) {
+		verifyAction := "VerifyDomainOwner"
+		verifyType := d.Get("verify_type").(string)
+		if verifyType == "" {
+			// schema-level default is deliberately absent (import-clean state);
+			// apply the documented dnsCheck default here instead.
+			verifyType = "dnsCheck"
+		}
+		verifyRequest := map[string]interface{}{
+			"DomainName": d.Get("domain_name"),
+			"VerifyType": verifyType,
+		}
+		verifyResponse, err := helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutCreate), helper.DefaultWritePolicy().WithExtraCodes("DomainOwnerVerifyFail", "ServiceBusy", "FlowControlError"), func() (map[string]interface{}, error) {
+			return client.RpcPost("Cdn", "2018-05-10", verifyAction, nil, verifyRequest, false)
+		})
+		logs.AddDebug(verifyAction, verifyResponse, verifyRequest)
+		if err != nil {
+			// On timeout RetryWithPolicy returns the context error, which
+			// hides the real cause — usually DomainOwnerVerifyFail, i.e. the
+			// TXT record or verification file is missing or wrong. Surface an
+			// actionable message naming the root domain instead.
+			if errors.Is(err, context.DeadlineExceeded) {
+				return errs.WrapErrorf(fmt.Errorf("%w: the ownership of root domain %q kept failing verification; check that the TXT record or verification file returned by DescribeDomainVerifyData/DescribeVerifyContent is in place for it", err, d.Get("domain_name")), errs.DefaultErrorMsg, "alicloud_cdn_domain_new", verifyAction, errs.AlibabaCloudSdkGoERROR)
+			}
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_cdn_domain_new", verifyAction, errs.AlibabaCloudSdkGoERROR)
+		}
+	}
 
 	action := "AddCdnDomain"
 	var request map[string]interface{}

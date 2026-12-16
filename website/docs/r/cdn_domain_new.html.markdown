@@ -71,6 +71,27 @@ The following arguments are supported:
 * `sources` - (Required, Set) The source address list of the accelerated domain. Defaults to `null`. See [`sources`](#sources) below.
 * `status` - (Optional, Computed, String) The status of the resource, valid values: `online`, `offline`.
 * `tags` - (Optional, Map, Available since v1.55.2) The tag of the resource
+* `verify_domain_owner` - (Optional, Bool) Whether to verify ownership of the root domain before creating the accelerated domain. Default value is `false`. Set it to `true` when the root domain has not been verified in CDN yet, otherwise creation fails with `DomainNotRegistration`. The verification record must be prepared before apply; see the NOTE below.
+* `verify_type` - (Optional, String) The method used to verify ownership of the root domain, used only when `verify_domain_owner` is `true`. Valid values are `dnsCheck` (default) and `fileCheck`. Setting `verify_type` without setting `verify_domain_owner` is rejected at plan time.
+
+  -> **NOTE:** Before applying with `verify_domain_owner = true`, the verification content must be configured at the root domain, otherwise creation keeps retrying until the create timeout and then fails with an error naming the root domain:
+  - For `dnsCheck`, add a TXT record at the root domain (`RootDomain`): the record host is the `verifyKey` returned by [DescribeDomainVerifyData](https://www.alibabacloud.com/help/en/cdn/developer-reference/api-cdn-2018-05-10-describedomainverifydata) (or shown on the console domain-verification page, e.g. `verification`) and the record value is the `verifyCode` (e.g. `verify_xxx`).
+  - For `fileCheck`, host the verification file returned by [DescribeVerifyContent](https://www.alibabacloud.com/help/en/cdn/developer-reference/api-cdn-2018-05-10-describeverifycontent) at `http://<root_domain>/verification.html`.
+
+  The verification content is account-specific: query it with the same account that owns the CDN domain, on the console domain-verification page or with the CLI (`aliyun cdn DescribeDomainVerifyData --DomainName <root_domain>` for the TXT record, `aliyun cdn DescribeVerifyContent --DomainName <root_domain>` for the verification file).
+
+The `dnsCheck` TXT record can be managed with the `alicloud_alidns_record` resource; replace `domain_name`, `rr` and `value` with the `RootDomain`, `verifyKey` and `verifyCode` of your own domain:
+
+```terraform
+resource "alicloud_alidns_record" "verify" {
+  domain_name = "example.com"
+  rr          = "verification"
+  type        = "TXT"
+  value       = "verify_xxx"
+}
+```
+
+  -> **NOTE:** `verify_domain_owner` and `verify_type` only take effect at creation. Changing them on an existing resource does not re-trigger the ownership verification.
 
 ---
 

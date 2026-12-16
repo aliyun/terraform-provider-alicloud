@@ -3,6 +3,7 @@ package cdn_test
 import (
 	"fmt"
 	"log"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -159,7 +160,7 @@ func TestAccAliCloudCDNDomainNew_basic(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"check_url", "env"},
+				ImportStateVerifyIgnore: []string{"check_url", "env", "verify_domain_owner", "verify_type"},
 			},
 
 			{
@@ -418,9 +419,10 @@ func TestAccAliCloudCDNDomainNew_scope(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"verify_domain_owner", "verify_type"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -442,6 +444,64 @@ func TestAccAliCloudCDNDomainNew_scope(t *testing.T) {
 			},
 		},
 	})
+}
+
+// TestAccAliCloudCDNDomainNew_verifyDomainOwner covers the
+// verify_domain_owner path of alicloud_cdn_domain_new with an unverified root
+// domain. The domain uses a dedicated random root instead of the shared
+// fixture root: ownership of pfytlm.xyz is already verified on some pool
+// accounts (create then succeeds and this negative expectation breaks), while
+// a random root has no verification record anywhere, so creation always fails
+// on every account. Where the account fails the ownership check the
+// VerifyDomainOwner retry runs to the short create timeout and creation fails
+// with the wrapped VerifyDomainOwner error; where verification passes anyway,
+// AddCdnDomain still rejects the unregistered root with DomainNotRegistration,
+// the error the customer reported for an unverified domain. Both terminal
+// states are accepted. The positive path (TXT record of the account-specific
+// verify content in place before apply) needs an account-controlled DNS zone
+// for the root domain, which the ACC pool accounts do not have; it is exercised
+// through the documented console/CLI verification flow instead.
+func TestAccAliCloudCDNDomainNew_verifyDomainOwner(t *testing.T) {
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testacc%s%dverifyowner.com", defaultRegionToTest, rand)
+	resourceId := "alicloud_cdn_domain_new.domain"
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, strconv.Itoa(rand), resourceCdnDomainVerifyOwnerDependence)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
+		},
+		// module name
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"domain_name":         name,
+					"cdn_type":            "web",
+					"scope":               "domestic",
+					"verify_domain_owner": true,
+					"verify_type":         "dnsCheck",
+					"sources": []map[string]interface{}{
+						{
+							"content": "1.1.1.1",
+							"type":    "ipaddr",
+						},
+					},
+					"timeouts": []map[string]interface{}{
+						{
+							"create": "2m",
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile("VerifyDomainOwner Failed!!!|DomainNotRegistration"),
+			},
+		},
+	})
+}
+
+func resourceCdnDomainVerifyOwnerDependence(name string) string {
+	return ""
 }
 
 func resourceCdnDomainDependence(name string) string {
@@ -643,7 +703,7 @@ func TestAccAliCloudCdnDomain_basic3176(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"check_url"},
+				ImportStateVerifyIgnore: []string{"check_url", "verify_domain_owner", "verify_type"},
 			},
 		},
 	})
@@ -717,7 +777,7 @@ func TestAccAliCloudCdnDomain_basic3176_twin(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"check_url"},
+				ImportStateVerifyIgnore: []string{"check_url", "verify_domain_owner", "verify_type"},
 			},
 		},
 	})
