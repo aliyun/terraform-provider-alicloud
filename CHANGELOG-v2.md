@@ -1,8 +1,9 @@
-## 2.7.0 (December 16, 2026)
+## 2.7.0 (December 17, 2026)
 
 NOTES:
 
 - Grant `apigateway:DescribeAppSecurity` before upgrading if you manage `alicloud_api_gateway_app`. Refreshing an app now reads `app_key`, `app_secret` and `app_code` into Terraform state. Restrict access to the state file.
+- Destroying an unexpired Elasticsearch subscription now requests a refund and immediate release through the BSS `RefundInstance` API. Grant permission to call this API and back up your data before destroying the instance.
 - ALB listeners now require an `idle_timeout` of 1 to 600 seconds. NLB server groups now allow a `connection_drain_timeout` of up to 3600 seconds.
 - Check existing HA VIP descriptions against the new limit of 1 to 255 characters. ROS stack instance resources and queries now validate `stack_group_name` before sending a request.
 
@@ -19,19 +20,27 @@ FEATURES:
 - **New Resource:** `alicloud_dlf_next_permission`
 - **New Resource:** `alicloud_dlf_next_vpc_config`
 - **New Resource:** `alicloud_hsm_cluster`
+- **New Resource:** `alicloud_polardb_knowledge_base`
 - **New Resource:** `alicloud_polardb_network_channel`
 - **New Resource:** `alicloud_realtime_compute_custom_role`
 - **New Resource:** `alicloud_sandbox_team`
+- **New Resource:** `alicloud_wafv3_defense_resource_log_status`
 - **New Data Source:** `alicloud_bss_open_api_account_bill`
 - **New Data Source:** `alicloud_bss_open_api_instance_bill`
 - **New Data Source:** `alicloud_cdn_domain_verify_data`
 - **New Data Source:** `alicloud_dlf_next_permissions`
 - **New Data Source:** `alicloud_dlf_next_vpc_configs`
+- **New Data Source:** `alicloud_hbr_protected_resource_snapshots`
+- **New Data Source:** `alicloud_hbr_protected_resources`
 - **New Data Source:** `alicloud_hsm_clusters`
 - **New Data Source:** `alicloud_hsm_instances`
+- **New Data Source:** `alicloud_polardb_knowledge_bases`
 - **New Data Source:** `alicloud_privatelink_vpc_endpoint_service_zones`
 - **New Data Source:** `alicloud_realtime_compute_custom_roles`
 - **New Data Source:** `alicloud_sandbox_teams`
+- **New Data Source:** `alicloud_ssl_certificates_service_pca_certificate_private_key`
+- **New Data Source:** `alicloud_wafv3_defense_resource_log_statuses`
+- **New Data Source:** `alicloud_wafv3_defense_resources`
 
 ENHANCEMENTS:
 
@@ -39,6 +48,7 @@ ENHANCEMENTS:
 - Support column masking in DLF permissions, domain ownership verification before CDN domain creation and user ARNs for PrivateLink endpoint services.
 - Support `append_mode` for CMS metric rule templates and export `response_plan_id` from CMS event notification policies.
 - Support scheduled backups for Redis Tair, MongoDB restores from a backup set, CPFS restores in HBR and SelectDB destinations for DTS.
+- Support CPFS sources in HBR policy bindings and the `force` option when deleting CEN transit router peer attachments.
 - Support resource groups for Cloud Connect Networks and DTS synchronization jobs, and tags for DTS synchronization jobs.
 - Support incremental delete marker replication for OSS buckets, template version rotation in ROS and data redundancy settings for Log Service projects.
 - Support `deletion_policy` for ClickHouse Enterprise Edition accounts and in-place changes to Lindorm auto-renewal.
@@ -49,6 +59,11 @@ ENHANCEMENTS:
 BUG FIXES:
 
 - Accept `dbfs.large` and `PostgreSQL` without trailing spaces in DBFS instance configurations.
+- Ignore unsupported `enable_backup_log` settings on Redis Community Edition instances and report the actual backup log state.
+- Disable sticky sessions by default for ALB instance and IP server groups when the sticky session block is omitted.
+- Retry MongoDB password resets during instance state transitions and wait for SSL changes to complete.
+- Honor the configured `fc` endpoint for Function Compute API calls. Treat an empty `vpc_config` as unset and validate incomplete configurations.
+- Reuse the existing CloudMonitor Enterprise instance when activation reports that the service is already enabled.
 - Preserve empty ECS tag values, refresh instance RAM roles on import and tolerate missing network interfaces during reads.
 - Prevent recurring diffs for ALB redirects and independently attached bandwidth packages, EventBridge rule parameters, NLB address versions and ECS command working directories.
 - Fix ALB response header conditions and retry transient conflicts when deleting ALB rules and Express Connect Router VPC associations.

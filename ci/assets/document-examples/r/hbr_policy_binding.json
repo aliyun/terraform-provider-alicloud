@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "9a22e9676274fa0d2e063672e0b34c0ea27356704685a9e0933dcc06eac92059",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "example-2",
+      "blocks": [
+        2
+      ],
+      "originalSha256": "8e9de45da71fc2c7f289be99d53e0af4869066b545b505419caa01ffa872c874",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "cpfs",
+      "blocks": [
+        3
+      ],
+      "originalSha256": "897589df88edc36a6cc79988728ced9c01d8b66751424ba637f450eef62fdc6e",
+      "ready": true,
+      "mainTf": "data \"alicloud_nas_file_systems\" \"cpfs\" {\n  description_regex = \"^shared-hbr-cpfs-lifecycle$\"\n}\n\nvariable \"name\" {\n  type    = string\n  default = \"terraform-example-cpfs\"\n}\n\nprovider \"alicloud\" {\n  region = \"cn-beijing\"\n}\n\nresource \"random_integer\" \"default\" {\n  max = 99999\n  min = 10000\n}\n\nresource \"alicloud_hbr_vault\" \"default\" {\n  vault_type = \"STANDARD\"\n  vault_name = \"${var.name}-${random_integer.default.result}\"\n}\n\nresource \"alicloud_hbr_policy\" \"default\" {\n  policy_name = \"${var.name}-${random_integer.default.result}\"\n  rules {\n    rule_type    = \"BACKUP\"\n    backup_type  = \"COMPLETE\"\n    schedule     = \"I|1631685600|P1D\"\n    retention    = \"7\"\n    archive_days = \"0\"\n    vault_id     = alicloud_hbr_vault.default.id\n  }\n}\n\nresource \"alicloud_hbr_policy_binding\" \"default\" {\n  source_type    = \"CPFS\"\n  policy_id      = alicloud_hbr_policy.default.id\n  data_source_id = data.alicloud_nas_file_systems.cpfs.systems.0.id\n  source         = \"[\\\"/\\\"]\"\n}\n",
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

@@ -66,6 +66,10 @@ func resourceAliCloudCenTransitRouterPeerAttachment() *schema.Resource {
 				Type:     schema.TypeBool,
 				Optional: true,
 			},
+			"force": {
+				Type:     schema.TypeBool,
+				Optional: true,
+			},
 			"peer_transit_router_id": {
 				Type:     schema.TypeString,
 				Required: true,
@@ -239,6 +243,15 @@ func ResourceAliCloudCenTransitRouterPeerAttachmentRead(d *schema.ResourceData, 
 	d.Set("peer_transit_router_id", objectRaw["PeerTransitRouterId"])
 	d.Set("peer_transit_router_region_id", objectRaw["PeerTransitRouterRegionId"])
 	d.Set("region_id", objectRaw["RegionId"])
+	// Only backfill resource_type when the state is empty (terraform import).
+	// The API always returns "TR" for transit router peer attachments, while
+	// legacy configs may pin resource_type = "VR" (ForceNew); overwriting the
+	// state unconditionally would force an endless replacement loop for those
+	// existing users. schema Default is not injected during Read, so an empty
+	// value reliably identifies the import case.
+	if d.Get("resource_type").(string) == "" {
+		d.Set("resource_type", objectRaw["ResourceType"])
+	}
 	d.Set("status", objectRaw["Status"])
 	d.Set("transit_router_attachment_description", objectRaw["TransitRouterAttachmentDescription"])
 	d.Set("transit_router_id", objectRaw["TransitRouterId"])
@@ -359,6 +372,15 @@ func ResourceAliCloudCenTransitRouterPeerAttachmentDelete(d *schema.ResourceData
 	if v, ok := d.GetOkExists("dry_run"); ok {
 		request["DryRun"] = v
 	}
+	// Force is read from the prior state (the last applied value) rather
+	// than the raw config: the raw config is unavailable when a removed
+	// attribute is destroyed, so the state is the only reliable source.
+	// Unset and explicit false both materialize to false, which is
+	// equivalent to the API contract default. Same form as directmail
+	// config_set is_force. A force = true that was added to the config but
+	// not applied yet is not visible here; the website docs NOTE documents
+	// the apply-then-destroy order.
+	request["Force"] = d.Get("force")
 	request["ClientToken"] = helper.BuildClientToken(action)
 
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)

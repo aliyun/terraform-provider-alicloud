@@ -9,9 +9,13 @@ import (
 // alicloud_cas_* aliases) and the framework Action form of
 // alicloud_ssl_certificates_service_pca_cert_sync, which coexists with its SDKv2
 // resource counterpart under separate registry namespaces.
+// alicloud_ssl_certificates_service_pca_certificate_private_key is a Framework data source.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name: "SslCertificatesService",
+		DataSources: []conns.DataSource{
+			{TypeName: "alicloud_ssl_certificates_service_pca_certificate_private_key", Factory: NewPcaCertificatePrivateKeyDataSource},
+		},
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_ssl_certificates_service_certificate", Factory: resourceAliCloudSslCertificatesServiceCertificate},
 			{TypeName: "alicloud_ssl_certificates_service_certificate_apply", Factory: resourceAliCloudSslCertificatesServiceCertificateApply},

@@ -497,6 +497,52 @@ func TestUnitLogsAddDebugMasksSecretKeyFamily(t *testing.T) {
 	}
 }
 
+func TestUnitLogsAddDebugMasksPcaPrivateKeyExportPair(t *testing.T) {
+	originalDebug := os.Getenv("DEBUG")
+	defer os.Setenv("DEBUG", originalDebug)
+	os.Setenv("DEBUG", "terraform")
+
+	var buf bytes.Buffer
+	originalOutput := log.Writer()
+	log.SetOutput(&buf)
+	defer log.SetOutput(originalOutput)
+
+	// cas DescribeCertificatePrivateKey exchanges the caller's encryption
+	// password for the encrypted private key; both halves of the pair must be
+	// masked, while the neighboring MSE EncryptedDataKey stays public.
+	request := map[string]interface{}{
+		"Identifier":    "PUBLIC-CERT-IDENTIFIER",
+		"EncryptedCode": "PRIVATE-KEY-PASSWORD",
+	}
+	response := map[string]interface{}{
+		"RequestId":        "PUBLIC-REQUEST-ID",
+		"EncryptedData":    "-----BEGIN ENCRYPTED PRIVATE KEY-----",
+		"EncryptedDataKey": "PUBLIC-MSE-DATA-KEY",
+	}
+
+	AddDebug("DescribeCertificatePrivateKey", response, request)
+
+	out := buf.String()
+	for _, secret := range []string{
+		"PRIVATE-KEY-PASSWORD",
+		"-----BEGIN ENCRYPTED PRIVATE KEY-----",
+	} {
+		if strings.Contains(out, secret) {
+			t.Errorf("AddDebug leaked PCA private key export secret %q into debug log:\n%s", secret, out)
+		}
+	}
+	for _, expected := range []string{
+		"PUBLIC-CERT-IDENTIFIER",
+		"PUBLIC-REQUEST-ID",
+		"PUBLIC-MSE-DATA-KEY",
+		sensitiveValueMask,
+	} {
+		if !strings.Contains(out, expected) {
+			t.Errorf("AddDebug lost non-secret value %q in debug log:\n%s", expected, out)
+		}
+	}
+}
+
 func TestUnitLogsAddDebugMasksApiKeyAndTokenFamilies(t *testing.T) {
 	originalDebug := os.Getenv("DEBUG")
 	defer os.Setenv("DEBUG", originalDebug)

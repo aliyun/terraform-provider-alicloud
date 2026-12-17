@@ -21,6 +21,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -28,10 +29,11 @@ import (
 
 func ResourceAliCloudKvstoreInstance() *schema.Resource {
 	return &schema.Resource{
-		Create: ResourceAliCloudKvstoreInstanceCreate,
-		Read:   ResourceAliCloudKvstoreInstanceRead,
-		Update: ResourceAliCloudKvstoreInstanceUpdate,
-		Delete: ResourceAliCloudKvstoreInstanceDelete,
+		Create:        ResourceAliCloudKvstoreInstanceCreate,
+		Read:          ResourceAliCloudKvstoreInstanceRead,
+		Update:        ResourceAliCloudKvstoreInstanceUpdate,
+		Delete:        ResourceAliCloudKvstoreInstanceDelete,
+		CustomizeDiff: kvstoreBackupLogDiff,
 		Importer: &schema.ResourceImporter{
 			State: func(d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
 				// force_upgrade and order_type are operation-intent parameters
@@ -57,6 +59,7 @@ func ResourceAliCloudKvstoreInstance() *schema.Resource {
 			Delete: schema.DefaultTimeout(20 * time.Minute),
 		},
 		ValidateRawResourceConfigFuncs: []schema.ValidateRawResourceConfigFunc{
+			warnKvstoreCommunityBackupLog,
 			validation.PreferWriteOnlyAttribute(cty.GetAttrPath("password"), cty.GetAttrPath("password_wo")),
 			validation.PreferWriteOnlyAttribute(cty.GetAttrPath("kms_encrypted_password"), cty.GetAttrPath("password_wo")),
 		},
@@ -1387,31 +1390,8 @@ func ResourceAliCloudKvstoreInstanceUpdate(d *schema.ResourceData, meta interfac
 
 	}
 
-	update = false
-	modifyBackupPolicyReq := r_kvstore.CreateModifyBackupPolicyRequest()
-	modifyBackupPolicyReq.InstanceId = d.Id()
-	if d.HasChange("backup_period") {
-		update = true
-	}
-	modifyBackupPolicyReq.PreferredBackupPeriod = convert.ConvertListToCommaSeparate(d.Get("backup_period").(*schema.Set).List())
-	if d.HasChange("backup_time") {
-		update = true
-	}
-	modifyBackupPolicyReq.PreferredBackupTime = d.Get("backup_time").(string)
-	// CreateInstance does not take enable_backup_log, and the create path
-	// reuses this update while d.IsNewResource() is still true, so HasChange
-	// alone would skip the flag on first apply. Trigger it then too, but only
-	// when it was explicitly configured: d.HasChange cannot tell an explicit
-	// value from an unset Optional+Computed attribute at create time, while
-	// GetOkExists returns ok only for a configured one (including an explicit 0).
-	backupLogConfigured := false
-	if _, ok := d.GetOkExists("enable_backup_log"); ok {
-		backupLogConfigured = true
-	}
-	if (!d.IsNewResource() && d.HasChange("enable_backup_log")) || (d.IsNewResource() && backupLogConfigured) {
-		update = true
-	}
-	if update && d.IsNewResource() {
+	modifyBackupPolicyReq := kvstoreBackupPolicyRequest(d)
+	if modifyBackupPolicyReq != nil && d.IsNewResource() {
 		// ModifyBackupPolicy requires both schedule fields. The create path
 		// reaches here without a Read, so an omitted backup_period/backup_time
 		// is still empty; read the instance's effective schedule so this call
@@ -1429,13 +1409,7 @@ func ResourceAliCloudKvstoreInstanceUpdate(d *schema.ResourceData, meta interfac
 			}
 		}
 	}
-	if update {
-		// GetOk drops an explicitly configured 0, so use GetOkExists to keep it in the request.
-		backupLogValue, backupLogSet := 0, false
-		if v, ok := d.GetOkExists("enable_backup_log"); ok {
-			backupLogValue, backupLogSet = v.(int), true
-			modifyBackupPolicyReq.EnableBackupLog = requests.NewInteger(v.(int))
-		}
+	if modifyBackupPolicyReq != nil {
 		raw, err := client.WithRKvstoreClient(func(r_kvstoreClient *r_kvstore.Client) (interface{}, error) {
 			return r_kvstoreClient.ModifyBackupPolicy(modifyBackupPolicyReq)
 		})
@@ -1465,14 +1439,9 @@ func ResourceAliCloudKvstoreInstanceUpdate(d *schema.ResourceData, meta interfac
 			if modifyBackupPolicyReq.PreferredBackupPeriod != "" && !sameBackupPeriod(modifyBackupPolicyReq.PreferredBackupPeriod, describeBackupPolicyObject.PreferredBackupPeriod) {
 				return fmt.Errorf("backup period expected %s but got %s: %w", modifyBackupPolicyReq.PreferredBackupPeriod, describeBackupPolicyObject.PreferredBackupPeriod, kvstoreEchoPending)
 			}
-			// EnableBackupLog applies asynchronously as well: when the flag was
-			// explicitly configured, its echo can lag behind the call the same
-			// way the schedule fields do, and a post-apply Read would copy the
-			// stale flag into the state. Compare via fmt.Sprint so a numeric or
-			// string response form both match, mirroring the
-			// is_auto_upgrade_open echo wait.
-			if backupLogSet && fmt.Sprint(describeBackupPolicyObject.EnableBackupLog) != fmt.Sprint(backupLogValue) {
-				return fmt.Errorf("enable backup log expected %d but got %v: %w", backupLogValue, describeBackupPolicyObject.EnableBackupLog, kvstoreEchoPending)
+			// Only wait for the flag when this request actually sent it, including an explicit 0.
+			if sent := modifyBackupPolicyReq.EnableBackupLog; sent.HasValue() && requests.NewInteger(describeBackupPolicyObject.EnableBackupLog) != sent {
+				return fmt.Errorf("enable backup log expected %s but got %d: %w", sent, describeBackupPolicyObject.EnableBackupLog, kvstoreEchoPending)
 			}
 			return nil
 		}); err != nil {
@@ -2405,6 +2374,64 @@ func ResolveMajorVersionForSpecChange(engineVersion string, describeFunc func(id
 		return "", nil
 	}
 	return fmt.Sprint(version), nil
+}
+
+// Only skip known Redis Community Edition classes. Let the service validate
+// other classes, including the AOF prerequisite for supported Tair instances.
+func isRedisCommunityClass(class string) bool {
+	return strings.HasPrefix(class, "redis.") && strings.HasSuffix(class, ".ce")
+}
+
+func kvstoreBackupLogDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	// A class from another resource may only resolve during apply. Defer
+	// the flag too, so resolving to a community class cannot invalidate the plan.
+	if !d.NewValueKnown("instance_class") {
+		return d.SetNewComputed("enable_backup_log")
+	}
+	if isRedisCommunityClass(d.Get("instance_class").(string)) {
+		return d.Clear("enable_backup_log")
+	}
+	return nil
+}
+
+func warnKvstoreCommunityBackupLog(_ context.Context, req schema.ValidateResourceConfigFuncRequest, resp *schema.ValidateResourceConfigFuncResponse) {
+	class, err := cty.GetAttrPath("instance_class").Apply(req.RawConfig)
+	if err != nil || !class.IsKnown() || class.IsNull() || !isRedisCommunityClass(class.AsString()) {
+		return
+	}
+	path := cty.GetAttrPath("enable_backup_log")
+	flag, err := path.Apply(req.RawConfig)
+	if err != nil || !flag.RawEquals(cty.NumberIntVal(1)) {
+		return
+	}
+	resp.Diagnostics = append(resp.Diagnostics, diag.Diagnostic{
+		Severity:      diag.Warning,
+		Summary:       "Redis Community Edition does not support data flashback",
+		Detail:        fmt.Sprintf("The provider ignores enable_backup_log = 1 for %s. Data flashback will remain disabled. Remove this argument or use a supported Tair instance with appendonly set to yes.", class.AsString()),
+		AttributePath: path,
+	})
+}
+
+func kvstoreBackupPolicyRequest(d *schema.ResourceData) *r_kvstore.ModifyBackupPolicyRequest {
+	// CreateInstance does not accept EnableBackupLog. On create, GetOkExists
+	// distinguishes an explicit 0 from an omitted Optional+Computed flag.
+	value, configured := d.GetOkExists("enable_backup_log")
+	community := isRedisCommunityClass(d.Get("instance_class").(string))
+	logChanged := d.HasChange("enable_backup_log")
+	if d.IsNewResource() {
+		logChanged = configured
+	}
+	if (community || !logChanged) && !d.HasChange("backup_period") && !d.HasChange("backup_time") {
+		return nil
+	}
+	req := r_kvstore.CreateModifyBackupPolicyRequest()
+	req.InstanceId = d.Id()
+	req.PreferredBackupPeriod = convert.ConvertListToCommaSeparate(d.Get("backup_period").(*schema.Set).List())
+	req.PreferredBackupTime = d.Get("backup_time").(string)
+	if !community && configured {
+		req.EnableBackupLog = requests.NewInteger(value.(int))
+	}
+	return req
 }
 
 // sameBackupPeriod compares two comma-separated backup period lists as sets.

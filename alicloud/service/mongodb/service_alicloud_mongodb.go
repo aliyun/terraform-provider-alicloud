@@ -1,6 +1,7 @@
 package mongodb
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -683,6 +684,71 @@ func (s *MongoDBService) DescribeDBInstanceSSL(id string) (object map[string]int
 	return object, nil
 }
 
+// RdsMongodbSSLStatusStateRefreshFunc waits for the asynchronous SSLAction to
+// be reflected by DescribeDBInstanceSSL. ModifyDBInstanceSSL returns before
+// the SSL status converges and the instance may never enter the SSLModifying
+// state, so the reported SSLStatus is the only reliable signal. While the
+// change is in flight the instance rejects the query with 403
+// IncorrectDBInstanceState; report it as an intermediate state so the waiter
+// keeps polling until the target SSLStatus or the timeout instead of failing
+// while the remote change is still running. The in-flight sample must be
+// non-nil: the retry helper counts nil results toward NotFound checks, which
+// would abort a healthy wait long before the timeout, so return an empty
+// placeholder object that never matches the target state.
+func (s *MongoDBService) RdsMongodbSSLStatusStateRefreshFunc(id string) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		object, err := s.DescribeDBInstanceSSL(id)
+		if err != nil {
+			if errs.NotFoundError(err) {
+				// Set this to nil as if we didn't find anything.
+				return nil, "", nil
+			}
+			if errs.IsExpectedErrors(err, []string{"IncorrectDBInstanceState"}) {
+				return map[string]interface{}{}, "SSLModifying", nil
+			}
+			return nil, "", errs.WrapError(err)
+		}
+
+		return object, fmt.Sprint(object["SSLStatus"]), nil
+	}
+}
+
+// RdsMongodbSSLExpiryStateRefreshFunc waits for a certificate update to
+// complete by comparing the SSLExpiredTime reported by DescribeDBInstanceSSL
+// with the value captured before ModifyDBInstanceSSL. SSLStatus stays "Open"
+// across an update, so only the expiry moving off the previous value proves
+// that the new certificate was issued. The same in-flight 403 rejection is
+// tolerated as an intermediate state, and the in-flight sample must be
+// non-nil so the retry helper does not count it toward NotFound checks. A
+// missing, empty or non-string SSLExpiredTime is treated as unknown: the
+// value is only trusted once it is a non-empty string that differs from the
+// captured one, so an absent field can neither fake success nor stall the
+// wait as a "<nil>" sample.
+func (s *MongoDBService) RdsMongodbSSLExpiryStateRefreshFunc(id, previousExpiry string) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		object, err := s.DescribeDBInstanceSSL(id)
+		if err != nil {
+			if errs.NotFoundError(err) {
+				// Set this to nil as if we didn't find anything.
+				return nil, "", nil
+			}
+			if errs.IsExpectedErrors(err, []string{"IncorrectDBInstanceState"}) {
+				return map[string]interface{}{}, "SSLModifying", nil
+			}
+			return nil, "", errs.WrapError(err)
+		}
+
+		expiry := ""
+		if v, ok := object["SSLExpiredTime"].(string); ok {
+			expiry = v
+		}
+		if expiry != "" && expiry != previousExpiry {
+			return object, "Renewed", nil
+		}
+		return object, "Unchanged", nil
+	}
+}
+
 func (s *MongoDBService) DescribeMongoDBShardingTDEInfo(id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client
@@ -810,17 +876,15 @@ func (s *MongoDBService) ResetAccountPassword(d *schema.ResourceData, password s
 		request["CharacterType"] = "cs"
 	}
 
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Dds", "2015-12-01", action, nil, request, true)
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	// Task.Conflict is answered while a sibling per-instance operation still
+	// holds the lock; retry it like the instance update path does. The 5xx and
+	// transient infra budgets stay unlimited within the timeout to keep the
+	// retry budget of the previous NeedRetry-based loop.
+	policy := helper.DefaultWritePolicy().WithExtraCodes("OperationDenied.DBInstanceStatus", "Task.Conflict")
+	policy.MaxServer5xxRetries = helper.RetryUnlimited
+	policy.MaxTransientInfraRetries = helper.RetryUnlimited
+	response, err = helper.RetryWithPolicy(context.Background(), 5*time.Minute, policy, func() (map[string]interface{}, error) {
+		return client.RpcPost("Dds", "2015-12-01", action, nil, request, false)
 	})
 	logs.AddDebug(action, response, request)
 

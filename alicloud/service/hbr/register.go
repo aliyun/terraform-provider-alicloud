@@ -140,5 +140,15 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  DataSourceVaults,
 			},
 		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_hbr_protected_resources",
+				Factory:  NewProtectedResourcesDataSource,
+			},
+			{
+				TypeName: "alicloud_hbr_protected_resource_snapshots",
+				Factory:  NewProtectedResourceSnapshotsDataSource,
+			},
+		},
 	}
 }

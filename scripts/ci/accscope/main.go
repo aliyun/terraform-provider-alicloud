@@ -28,6 +28,14 @@ const framework = "github.com/hashicorp/terraform-plugin-framework/"
 const acctestPackage = "alicloud/acctest"
 const unresolvedAccountSite = "unresolved"
 
+// inModule reports whether pkg identifies a package declared inside this
+// repository: a directory form ("alicloud/service/dts") or a declaration id
+// form ("alicloud/service/dts#dts", "alicloud#provider"). Anything else names
+// a package from another module, whose declarations this repo cannot own.
+func inModule(pkg string) bool {
+	return pkg == "alicloud" || strings.HasPrefix(pkg, "alicloud/") || strings.HasPrefix(pkg, "alicloud#")
+}
+
 type reference struct {
 	pkg, name, receiver string
 	method, factory     bool
@@ -72,9 +80,14 @@ type declaration struct {
 	privateTestFunc             bool
 	sweeperAddress              string
 	staticRegistration          bool
-	accountSiteAlias            reference
-	accountSiteChecks           []reference
-	accountSiteCalls            []string
+	// varInit marks a package-level variable (or blank) declaration with an
+	// initialization expression. The initializer runs when the package is
+	// imported regardless of the exported surface, so its references may hand
+	// unexported values to importing packages.
+	varInit           bool
+	accountSiteAlias  reference
+	accountSiteChecks []reference
+	accountSiteCalls  []string
 }
 
 type snapshot struct {
@@ -141,12 +154,28 @@ func typeReference(expr ast.Expr, pkg string, imports map[string]string) referen
 				return reference{pkg: strings.TrimPrefix(imported, module), name: x.Sel.Name}
 			}
 		}
+	case *ast.ArrayType:
+		// Member selection is only possible on the element of a slice or
+		// array value, reached through a range variable or index, so the
+		// useful reference for a slice type is its element type.
+		return typeReference(x.Elt, pkg, imports)
+	case *ast.MapType:
+		// Same element-of reasoning: only the value type's members can be
+		// selected through a map iteration or index.
+		return typeReference(x.Value, pkg, imports)
 	}
 	return reference{}
 }
 
 func assignedType(values []ast.Expr, index int, pkg string, imports map[string]string, depth int) reference {
 	if len(values) == 1 && index > 0 {
+		if rng, ok := values[0].(*ast.UnaryExpr); ok && rng.Op == token.RANGE {
+			// for _, v := range xs binds v to the element type of xs. The
+			// collection's own reference is what valueType derives (a typed
+			// local, a member chain, or a factory result), so element-of
+			// semantics propagate through the range variable.
+			return valueType(rng.X, pkg, imports, depth+1)
+		}
 		ref := valueType(values[0], pkg, imports, depth+1)
 		if ref.factory {
 			ref.resultIndex = index
@@ -183,7 +212,10 @@ func valueType(expr ast.Expr, pkg string, imports map[string]string, depth int) 
 		return typeReference(x.Type, pkg, imports)
 	case *ast.TypeAssertExpr:
 		typ := typeReference(x.Type, pkg, imports)
-		if (typ.pointer && typ.name != "") || configureInterface(typ) {
+		// The asserted type is the value's static type whether the operand is
+		// an interface holding a pointer or a struct value; a named type is
+		// all the member resolution needs.
+		if typ.name != "" || configureInterface(typ) {
 			return typ
 		}
 	case *ast.ParenExpr:
@@ -200,7 +232,7 @@ func valueType(expr ast.Expr, pkg string, imports map[string]string, depth int) 
 					return reference{}
 				}
 			}
-			if fn.Obj == nil && fn.Name == "new" && len(x.Args) == 1 {
+			if fn.Obj == nil && (fn.Name == "new" || fn.Name == "make") && len(x.Args) >= 1 {
 				return typeReference(x.Args[0], pkg, imports)
 			}
 			return reference{pkg: pkg, name: fn.Name, factory: true}
@@ -213,15 +245,67 @@ func valueType(expr ast.Expr, pkg string, imports map[string]string, depth int) 
 				}
 			}
 			if alias, ok := fn.X.(*ast.Ident); ok && alias.Obj == nil {
-				if imported := imports[alias.Name]; strings.HasPrefix(imported, module+"alicloud/") {
-					return reference{pkg: strings.TrimPrefix(imported, module), name: fn.Sel.Name, factory: true}
+				if imported := imports[alias.Name]; imported != "" {
+					if strings.HasPrefix(imported, module+"alicloud/") {
+						return reference{pkg: strings.TrimPrefix(imported, module), name: fn.Sel.Name, factory: true}
+					}
+					// A package-qualified call into another module returns a
+					// value of that module's types: no declaration in this
+					// repository can provide its members, so carrying the
+					// external path keeps member references out of the
+					// same-named-method fan-out.
+					return reference{pkg: imported, name: fn.Sel.Name}
+				}
+			}
+			// A method call resolves its result through the receiver's type.
+			if receiver := valueType(fn.X, pkg, imports, depth+1); receiver.name != "" && receiver.field == "" {
+				if !inModule(receiver.pkg) && !receiver.factory {
+					// The receiver's type is declared in another module, so
+					// the method, its result and the result's members all
+					// live there too; the external package name is enough to
+					// keep downstream member references out of repo fan-out.
+					return reference{pkg: receiver.pkg, name: fn.Sel.Name}
+				}
+				if receiver.factory || inModule(receiver.pkg) {
+					// Index the method under <pkg>:<Receiver>.<Method> so the
+					// factory block resolves the method declaration and its
+					// declared result types. A factory-named receiver
+					// (svc := NewSvc(...)) is resolved in two steps there.
+					return reference{pkg: receiver.pkg, name: receiver.name + "." + fn.Sel.Name, factory: true}
 				}
 			}
 		}
+	case *ast.IndexExpr:
+		// specs[i].Member selects a member of the indexed element, so the
+		// useful reference is the one carried by the indexed value itself.
+		return valueType(x.X, pkg, imports, depth+1)
 	case *ast.SelectorExpr:
 		target := valueType(x.X, pkg, imports, depth+1)
-		if !target.factory && target.name != "" && target.field == "" {
-			target.field = x.Sel.Name
+		if !target.factory && target.name != "" {
+			// Keep the first hop's field marker: the receiver for the outer
+			// member is reached through it, and reverseGraph resolves that
+			// marker against the root type (external chains are cleared there
+			// by the foreign-type guard, in-module ones re-resolved through
+			// the field's declared type).
+			if target.field == "" {
+				target.field = x.Sel.Name
+			}
+			return target
+		}
+		if target.factory {
+			// A member selected on a factory result: keep the factory
+			// identity so reverseGraph resolves the result type first, and
+			// mark the FIRST selected member so the field rules can then
+			// resolve or clear it through that type. Deeper chains
+			// (object.Fields.Items) keep the same first marker: the chain
+			// stays rooted at the factory, and re-resolving an intermediate
+			// step against unrelated same-named declarations would lose the
+			// root. valueType never sees a call position (call selectors go
+			// through the CallExpr branches), so this marker cannot corrupt
+			// method-call receivers.
+			if target.field == "" {
+				target.field = x.Sel.Name
+			}
 			return target
 		}
 	case *ast.Ident:
@@ -763,6 +847,18 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			alias = imp.Name.Name
 		}
 		imports[alias] = value
+		// A hyphenated path base (fc-go-sdk, aliyun-log-go-sdk) cannot be the
+		// imported package's declared name: hyphens are invalid in Go
+		// identifiers, so source referring to that package must qualify with
+		// another name, conventionally the segment before the first hyphen
+		// (fc-go-sdk -> fc). Register that short name too so type references
+		// and calls through it resolve to the right import path; the alias
+		// (when present) keeps priority and wins the registration above.
+		if short, _, found := strings.Cut(alias, "-"); found && short != "" {
+			if _, taken := imports[short]; !taken {
+				imports[short] = value
+			}
+		}
 		if strings.HasPrefix(value, module) {
 			if s.importers == nil {
 				s.importers = map[string]map[string]bool{}
@@ -836,9 +932,10 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			if d.test && receiver == "" && name == "init" {
 				d.sweeperAddress = registeredSweeper(decl, imports)
 			}
-			if decl.Recv == nil {
-				factory = decl.Type
-			}
+			// Method result types feed result-flow resolution
+			// (obj, err := svc.DescribeX()): the method declaration is the
+			// only place its return type is recorded.
+			factory = decl.Type
 			d.privateTestFunc = d.test && decl.Recv == nil && decl.Body != nil &&
 				!ast.IsExported(name) && name != "init" && name != "_"
 			if receiver != "" {
@@ -886,6 +983,9 @@ func parseSource(s *snapshot, file string, data []byte) error {
 				d.funcType = true
 			}
 		case *ast.ValueSpec:
+			// A package-level initializer runs on import even when nothing
+			// exported references it (e.g. var _ = register(&priv{})).
+			d.varInit = len(decl.Values) > 0
 			for i, ident := range decl.Names {
 				if ident.Name == name && i < len(decl.Values) {
 					d.accountSiteAlias = accountSiteValue(decl.Values[i], pkg, imports, top, 0)
@@ -930,6 +1030,10 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			}
 		}
 		usedImports := map[string]string{}
+		// Call-position selectors: the parent CallExpr is visited before its
+		// Fun child, so marking them here lets the SelectorExpr case
+		// distinguish a method invocation from a field read on the same shape.
+		callFun := map[ast.Node]bool{}
 		var visit func(ast.Node) bool
 		visit = func(n ast.Node) bool {
 			switch x := n.(type) {
@@ -946,6 +1050,14 @@ func parseSource(s *snapshot, file string, data []byte) error {
 				target := valueType(x.X, pkg, imports, 0)
 				if x.Sel.Name != "Configure" && configureInterface(target) {
 					target = reference{}
+				}
+				if target.factory && target.field == "" && !callFun[x] {
+					// Field position on a factory result: mark the member so
+					// reverseGraph resolves the factory first and then the
+					// member through the declared result type. Call positions
+					// keep field empty — they are method invocations resolved
+					// through the receiver, not through a struct field.
+					target.field = x.Sel.Name
 				}
 				if target.name == "" {
 					target.pkg = pkg
@@ -994,6 +1106,9 @@ func parseSource(s *snapshot, file string, data []byte) error {
 					}
 				}
 			case *ast.CallExpr:
+				if sel, ok := x.Fun.(*ast.SelectorExpr); ok {
+					callFun[sel] = true
+				}
 				// Calls to plain same-package functions and function values are the
 				// channel through which a consumer can delegate a package state write.
 				if fn, ok := ast.Unparen(x.Fun).(*ast.Ident); ok {
@@ -1611,6 +1726,65 @@ type edge struct {
 	viaTestType       bool
 }
 
+// unexportedExposure reports which unexported package-level type declarations
+// are reachable from the exported surface of their package: an exported
+// declaration referencing the unexported type in its signature or body, an
+// exported struct exposing it as a field type, an already reachable
+// declaration (an exposed type's methods, an exposed factory's results)
+// carrying it further, or a package initializer (a non-test init function or
+// a package-level variable with an initialization expression, both of which
+// run on import regardless of the exported surface and may register
+// unexported values with importing packages) referencing it gives values of
+// that type a path to originate outside the package. Reachability iterates
+// to a fixed point, so the result never shrinks below the directly
+// referenced set. It remains a conservative over-approximation: types
+// without a recorded channel are still assumed unreachable from other
+// packages, which keeps fallback candidate pruning fail-closed for
+// genuinely ambiguous cases.
+func unexportedExposure(s *snapshot) map[string]bool {
+	exposed := map[string]bool{}
+	reachable := func(d *declaration) bool {
+		if ast.IsExported(d.name) && (d.receiver == "" || ast.IsExported(d.receiver)) {
+			return true
+		}
+		// Package initializers run on import even when nothing exported
+		// references them: init functions and package-level variable
+		// initializers may hand unexported values to importing packages
+		// through registry side effects or interface satisfaction.
+		if d.receiver == "" && ((d.isFunc && d.name == "init") || d.varInit) {
+			return true
+		}
+		return exposed[d.pkg+":"+d.name] || d.receiver != "" && exposed[d.pkg+":"+d.receiver]
+	}
+	for changed := true; changed; {
+		changed = false
+		for _, d := range s.decls {
+			if d.test || !reachable(d) {
+				continue
+			}
+			for _, ref := range d.refs {
+				if !ref.method && ref.receiver == "" && ref.pkg == d.pkg && !ast.IsExported(ref.name) && !exposed[ref.pkg+":"+ref.name] {
+					exposed[ref.pkg+":"+ref.name] = true
+					changed = true
+				}
+			}
+			for _, field := range d.structFields {
+				if field.pkg == d.pkg && !ast.IsExported(field.name) && !exposed[field.pkg+":"+field.name] {
+					exposed[field.pkg+":"+field.name] = true
+					changed = true
+				}
+			}
+			for _, result := range d.results {
+				if result.pkg == d.pkg && !ast.IsExported(result.name) && !exposed[result.pkg+":"+result.name] {
+					exposed[result.pkg+":"+result.name] = true
+					changed = true
+				}
+			}
+		}
+	}
+	return exposed
+}
+
 func reverseGraph(s *snapshot) map[string][]edge {
 	index := map[string][]string{}
 	methods := map[string]map[string]bool{}
@@ -1700,6 +1874,30 @@ func reverseGraph(s *snapshot) map[string][]edge {
 			}
 		}
 	}
+	// Unexported declarations are only reachable from their own package under Go
+	// visibility, unless an exported declaration exposes the unexported type:
+	// values of that type can then originate outside its package, so cross-package
+	// fallback candidates on its methods must stay fail-closed in that case.
+	exposed := unexportedExposure(s)
+	// visibleFrom reports whether a fallback candidate can be referenced by a
+	// call site in callerPkg: same-package calls always can, exported receivers
+	// and functions always can, and an unexported receiver only when its type
+	// is reachable from the exported surface of its package.
+	visibleFrom := func(m *declaration, callerPkg string) bool {
+		targetPkg := strings.Split(m.pkg, "#")[0]
+		if targetPkg == callerPkg {
+			return true
+		}
+		if m.receiver == "" {
+			return ast.IsExported(m.name)
+		}
+		if ast.IsExported(m.receiver) {
+			return true
+		}
+		// The exposure map is keyed by the full package id (directory#pkgname,
+		// possibly a build-variant suffix); m.pkg carries that same form.
+		return exposed[m.pkg+":"+m.receiver]
+	}
 	graph := map[string][]edge{}
 	for id, d := range s.decls {
 		// Frameworks can invoke test methods through interfaces at construction sites.
@@ -1711,8 +1909,15 @@ func reverseGraph(s *snapshot) map[string][]edge {
 			}
 		}
 		for _, ref := range d.refs {
-			externalPointer := false
 			if ref.factory {
+				// A factory in another module (fc.NewClient, cloudapi.Create...)
+				// returns that module's types. Go forbids declaring methods or
+				// fields on foreign types, so no repo declaration can be the
+				// target of the reference: resolve nothing and record no edge
+				// instead of fanning the result out to same-named methods here.
+				if ref.pkg != "" && !inModule(ref.pkg) {
+					continue
+				}
 				targetPkg, targetName := ref.pkg, ref.receiver
 				result := reference{}
 				for depth := 0; depth < 5; depth++ {
@@ -1730,19 +1935,80 @@ func reverseGraph(s *snapshot) map[string][]edge {
 					}
 					break
 				}
+				// A method call on a factory-produced receiver (svc := NewSvc(...))
+				// resolves in two steps: the receiver factory's result type,
+				// then the method indexed under <pkg>:<Struct>.<Method>.
+				if result.name == "" {
+					if owner, method, found := strings.Cut(ref.receiver, "."); found {
+						ownerPkg, ownerType := ref.pkg, reference{}
+						for depth := 0; depth < 5; depth++ {
+							factories := index[ownerPkg+":"+owner]
+							if len(factories) != 1 {
+								break
+							}
+							factory := s.decls[factories[0]]
+							if factory.factoryAlias.name != "" {
+								ownerPkg, owner = factory.factoryAlias.pkg, factory.factoryAlias.name
+								continue
+							}
+							if len(factory.results) > 0 {
+								ownerType = factory.results[0]
+							}
+							break
+						}
+						if ownerType.name != "" {
+							if methodDecls := index[ownerType.pkg+":"+ownerType.name+"."+method]; len(methodDecls) == 1 {
+								if m := s.decls[methodDecls[0]]; ref.resultIndex < len(m.results) {
+									result = m.results[ref.resultIndex]
+								}
+							}
+						}
+					}
+				}
+				if result.pkg != "" && !inModule(result.pkg) && result.pointer {
+					// The factory's declared result type is a foreign pointer
+					// — an SDK response struct. Go forbids declaring methods
+					// or fields on foreign types, so no repo declaration can
+					// be selected through it and this reference records no
+					// edge (the original externalPointer rule).
+					continue
+				}
+				// A foreign NON-pointer result is conventionally an
+				// interface (fw.Provider, res.Resource, validator.String)
+				// that repository code may implement. Keep the foreign
+				// identity flowing into the method resolution: when no
+				// concrete implementation matches, the dynamic fail-closed
+				// fan-out below expands the candidate suite instead of
+				// silently losing the consumers.
 				ref.pkg, ref.receiver = result.pkg, result.name
-				// A pointer to an external named type cannot be an interface receiver.
-				externalPointer = result.pointer && result.pkg != "" && result.pkg != "alicloud" &&
-					!strings.HasPrefix(result.pkg, "alicloud/") && !strings.HasPrefix(result.pkg, "alicloud#")
 				if ref.receiver == "" {
 					ref.pkg = d.pkg
 				}
 			}
 			if ref.field != "" {
+				if ref.pkg != "" && !inModule(ref.pkg) {
+					// A selector chain rooted at a type declared outside this
+					// module resolves its members in that module: a package
+					// here cannot declare methods or fields on a foreign type,
+					// so no declaration in this repo can be the target of this
+					// reference. Resolving it to the caller's package would
+					// instead wipe the receiver and fan the reference out to
+					// every same-named method in the repo.
+					continue
+				}
 				types := index[ref.pkg+":"+ref.receiver]
 				resolved := reference{pkg: d.pkg}
 				if len(types) == 1 {
 					if field, ok := s.decls[types[0]].structFields[ref.field]; ok {
+						if field.name == "" || len(index[field.pkg+":"+field.name]) == 0 {
+							// The field's own type is anonymous, predeclared or
+							// declared outside this module: no declaration in
+							// this repository can be selected through it, so no
+							// edge is recorded instead of wiping the receiver
+							// and fanning the reference out to every same-named
+							// method in the repo.
+							continue
+						}
 						resolved = field
 					}
 				}
@@ -1796,7 +2062,16 @@ func reverseGraph(s *snapshot) map[string][]edge {
 						}
 					} else if !ref.factory && len(matches) == 0 && (strings.HasPrefix(ref.pkg, "alicloud/") || strings.HasPrefix(ref.pkg, "alicloud#")) {
 						if !concreteStruct {
-							matches = index["method:"+ref.name]
+							// Same-named methods on unexported receivers of other packages
+							// cannot be the target of this call site under Go visibility.
+							callerPkg := strings.Split(d.pkg, "#")[0]
+							visible := make([]string, 0, len(index["method:"+ref.name]))
+							for _, target := range index["method:"+ref.name] {
+								if visibleFrom(s.decls[target], callerPkg) {
+									visible = append(visible, target)
+								}
+							}
+							matches = visible
 							unresolved = true
 						}
 					}
@@ -1804,19 +2079,33 @@ func reverseGraph(s *snapshot) map[string][]edge {
 						continue
 					}
 				} else if !ref.optionalCallback && !ref.factory {
+					callerPkg := strings.Split(d.pkg, "#")[0]
 					candidates := map[string]bool{}
 					for _, target := range append(append([]string{}, index["method:"+ref.name]...), index[key]...) {
-						candidates[target] = true
+						if visibleFrom(s.decls[target], callerPkg) {
+							candidates[target] = true
+						}
 					}
 					matches = sortedKeys(candidates)
 					unresolved = true
 				}
 				// An unindexed factory result may be an interface implemented by this repo.
-				dynamic := ref.optionalCallback || ref.factory && !externalPointer
+				dynamic := ref.optionalCallback || ref.factory
 				if dynamic && !interfaceCall && (ref.receiver == "" || len(matches) == 0) {
 					// A production caller may receive test implementations from importing test binaries.
-					matches = append([]string{}, index["method:"+ref.name]...)
-					matches = append(matches, testMethods...)
+					callerPkg := strings.Split(d.pkg, "#")[0]
+					dynamicMatches := append([]string{}, index["method:"+ref.name]...)
+					dynamicMatches = append(dynamicMatches, testMethods...)
+					visible := make([]string, 0, len(dynamicMatches))
+					for _, target := range dynamicMatches {
+						// Test implementations are exempt from visibility pruning:
+						// interface dispatch is not limited by type-name visibility,
+						// and unexported test mocks never enter the exposure map.
+						if s.decls[target].test || visibleFrom(s.decls[target], callerPkg) {
+							visible = append(visible, target)
+						}
+					}
+					matches = visible
 					unresolved = true
 				}
 			}
@@ -2133,13 +2422,18 @@ func selectScope(before, after *snapshot, files []string) accScope {
 		}
 	}
 	structReceivers := [2]map[string]bool{{}, {}}
+	receiverTypes := [2]map[string]string{{}, {}}
 	for i, snap := range snapshots {
 		for _, decl := range snap.decls {
 			if !decl.test && decl.receiver == "" && decl.structFields != nil {
 				structReceivers[i][decl.pkg+":"+decl.name] = true
+				if receiverTypes[i][decl.pkg+":"+decl.name] == "" {
+					receiverTypes[i][decl.pkg+":"+decl.name] = decl.id
+				}
 			}
 		}
 	}
+	exposures := [2]map[string]bool{unexportedExposure(before), unexportedExposure(after)}
 	externalInterfaceMethods := map[string]bool{
 		"String": true, "GoString": true, "Format": true, "Error": true, "Unwrap": true,
 		"Is": true, "As": true, "MarshalJSON": true, "UnmarshalJSON": true, "MarshalText": true,
@@ -2152,11 +2446,37 @@ func selectScope(before, after *snapshot, files []string) accScope {
 		"EphemeralResources": true, "Actions": true, "Functions": true, "ListResources": true,
 		"MetaSchema": true, "StateStores": true, "Equal": true, "Type": true,
 		"Description": true, "MarkdownDescription": true,
+		// terraform-plugin-framework validator interfaces (validator.String,
+		// Bool, Int64, Float64, Object, List, Set, Map) and planmodifier
+		// interfaces dispatch through the same outside-the-repository path.
+		"ValidateString": true, "ValidateBool": true, "ValidateInt64": true, "ValidateFloat64": true,
+		"ValidateObject": true, "ValidateList": true, "ValidateSet": true, "ValidateMap": true,
+		"PlanModifyString": true, "PlanModifyBool": true, "PlanModifyInt64": true, "PlanModifyFloat64": true,
+		"PlanModifyObject": true, "PlanModifyList": true, "PlanModifySet": true, "PlanModifyMap": true,
 	}
 	isDeadServiceMethodNode := func(i int, d *declaration) bool {
-		return !d.test && !resourceFile(d.file, registered) && service(d) && d.receiver != "" &&
-			snapshots[i].hazards[d.file] == "" && !externalInterfaceMethods[d.name] &&
-			structReceivers[i][d.pkg+":"+d.receiver]
+		if d.test || resourceFile(d.file, registered) || !service(d) || snapshots[i].hazards[d.file] != "" {
+			return false
+		}
+		if d.receiver == "" {
+			// A deleted unexported type or function declaration in a service file
+			// cannot be referenced across packages unless its own package exposes
+			// it. ValueSpec declarations and init functions keep fail-closed:
+			// an initializer may have registration side effects, and init runs
+			// on package load regardless of references.
+			return d.name != "init" && (d.isFunc || d.structFields != nil) && !ast.IsExported(d.name) &&
+				!exposures[i][d.pkg+":"+d.name]
+		}
+		if !structReceivers[i][d.pkg+":"+d.receiver] {
+			return false
+		}
+		if !externalInterfaceMethods[d.name] {
+			return true
+		}
+		// Interface-named methods stay fail-closed unless the receiver is an
+		// unexported type that never leaves its package: an outside interface
+		// dispatch cannot reach a value the package never hands out.
+		return !ast.IsExported(d.receiver) && !exposures[i][d.pkg+":"+d.receiver]
 	}
 	isDeadTestFuncNode := func(i int, d *declaration) bool {
 		return d.test && d.isFunc && d.receiver == "" && !d.acc && !d.unit &&
@@ -2344,6 +2664,43 @@ func selectScope(before, after *snapshot, files []string) accScope {
 					continue
 				}
 			}
+			// Framework interface methods (resource lifecycle callbacks, schema
+			// validators, plan modifiers) have no repository call site by
+			// design: the framework dispatches them on values of the receiver
+			// type. When no repo caller exists, the dispatch impact is bounded
+			// by where values of that type originate, so continue the walk
+			// from the receiver type's own callers instead of fanning out to
+			// every possible consumer.
+			if d != nil && d.receiver != "" && externalInterfaceMethods[d.name] {
+				called := false
+				for i, graph := range graphs {
+					for _, e := range graph[id] {
+						if e.ambiguity != "" {
+							if caller := snapshots[i].decls[e.caller]; caller != nil && caller.test && !caller.acc {
+								// A candidate method reference whose only caller
+								// is test-only code is bounded by that caller's
+								// own walk below; it is not evidence that
+								// repository production code calls this method,
+								// so the receiver type stays eligible for the
+								// precise walk.
+								continue
+							}
+						}
+						called = true
+						break
+					}
+					if called {
+						break
+					}
+				}
+				if !called {
+					for i := range receiverTypes {
+						if tid := receiverTypes[i][d.pkg+":"+d.receiver]; tid != "" {
+							queue = append(queue, tid)
+						}
+					}
+				}
+			}
 			for i, graph := range graphs {
 				for _, e := range graph[id] {
 					if e.viaTestType {
@@ -2353,13 +2710,19 @@ func selectScope(before, after *snapshot, files []string) accScope {
 						continue
 					}
 					if e.ambiguity != "" {
-						// A possible call from a unit test to a private test mock
-						// is bounded by that unit function. Keep walking in case
-						// an acceptance test explicitly invokes the unit function.
-						target := snapshots[i].decls[id]
+						// A possible call from test-only code — a unit test, a
+						// test helper, a mock, or any other non-AccTest
+						// declaration in a _test.go file — to a private test
+						// mock or to a production method through an
+						// unresolved interface receiver is bounded by that
+						// declaration's own callers: test-only code is
+						// outside AccTest selection, so the AccTest impact of
+						// the edge is the tests that invoke the declaration,
+						// not the whole service surface. Keep walking to find
+						// them; acceptance-test call sites carry their own
+						// edges and still expand.
 						caller := snapshots[i].decls[e.caller]
-						if target != nil && target.test && target.receiver != "" && !ast.IsExported(target.name) &&
-							caller.unit && caller.pkg == target.pkg {
+						if caller != nil && caller.test && !caller.acc {
 							queue = append(queue, e.caller)
 							continue
 						}

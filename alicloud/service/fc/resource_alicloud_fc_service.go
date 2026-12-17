@@ -335,6 +335,19 @@ func resourceAlicloudFCServiceRead(d *schema.ResourceData, meta interface{}) err
 			"security_group_id": *vpcConfig.SecurityGroupID,
 			"vpc_id":            *vpcConfig.VPCID,
 		})
+	} else if isEmptyVpcConfigList(d.Get("vpc_config")) {
+		// The service has no VPC binding while the configuration keeps the
+		// explicit double-empty vpc_config block (vswitch_ids = [] and
+		// security_group_id = ""). Keep that empty block in the state instead
+		// of clearing it, so re-applying the same configuration converges
+		// instead of re-proposing the block on every plan. A real block in the
+		// state or an actual remote binding still takes precedence, keeping
+		// normal VPC drift detection intact.
+		vpcConfigs = append(vpcConfigs, map[string]interface{}{
+			"vswitch_ids":       schema.NewSet(schema.HashString, []interface{}{}),
+			"security_group_id": "",
+			"vpc_id":            "",
+		})
 	}
 	if err := d.Set("vpc_config", vpcConfigs); err != nil {
 		return errs.WrapError(err)
@@ -448,6 +461,25 @@ func resourceAlicloudFCServiceUpdate(d *schema.ResourceData, meta interface{}) e
 		vpcConfig, err := parseVpcConfig(d, meta)
 		if err != nil {
 			return errs.WrapError(err)
+		}
+		if vpcConfig == nil {
+			// A service bound to a real VPC switching to the explicit
+			// double-empty vpc_config must actually unbind on the remote. The
+			// FC API applies vpcConfig as a partial patch: a null vpcConfig
+			// silently keeps the whole binding, and the all-null object
+			// (&fc.VPCConfig{}) only clears the vSwitch list while keeping
+			// vpcId and securityGroupId. Explicit empty values are the
+			// verified form that clears the full binding; the service then
+			// reports an empty vpcConfig, which Read normalizes back to the
+			// double-empty block.
+			oldVpcConfig, newVpcConfig := d.GetChange("vpc_config")
+			if isRealVpcConfigList(oldVpcConfig) && isEmptyVpcConfigList(newVpcConfig) {
+				vpcConfig = &fc.VPCConfig{
+					VPCID:           helper.StringPointer(""),
+					VSwitchIDs:      []string{},
+					SecurityGroupID: helper.StringPointer(""),
+				}
+			}
 		}
 		request.VPCConfig = vpcConfig
 	}
@@ -593,25 +625,84 @@ func parseVpcConfig(d *schema.ResourceData, meta interface{}) (config *fc.VPCCon
 		if !ok {
 			return
 		}
+		if conf == nil {
+			return
+		}
+		vswitchIds := conf["vswitch_ids"].(*schema.Set).List()
+		securityGroupId := conf["security_group_id"].(string)
+		// If both vswitch_ids and security_group_id are empty, vpc_config is
+		// considered to be empty or unset, so no role or vswitch lookup is needed.
+		if len(vswitchIds) == 0 && securityGroupId == "" {
+			return
+		}
 		if role, ok := d.GetOk("role"); !ok || role.(string) == "" {
 			err = errs.WrapError(errs.Error("'role' is required when 'vpc_config' is set."))
 			return
 		}
-		if conf != nil {
-			vswitchIds := conf["vswitch_ids"].(*schema.Set).List()
-			vsw, e := describeVSwitch(client, vswitchIds[0].(string))
-			if e != nil {
-				err = errs.WrapError(e)
-				return
-			}
-			config = &fc.VPCConfig{
-				VSwitchIDs:      convert.ExpandStringList(vswitchIds),
-				SecurityGroupID: helper.StringPointer(conf["security_group_id"].(string)),
-				VPCID:           helper.StringPointer(vsw.VpcId),
-			}
+		if len(vswitchIds) == 0 {
+			err = errs.WrapError(errs.Error("'vswitch_ids' is required when 'vpc_config' is set."))
+			return
+		}
+		if securityGroupId == "" {
+			err = errs.WrapError(errs.Error("'security_group_id' is required when 'vpc_config' is set."))
+			return
+		}
+		vsw, e := describeVSwitch(client, vswitchIds[0].(string))
+		if e != nil {
+			err = errs.WrapError(e)
+			return
+		}
+		config = &fc.VPCConfig{
+			VSwitchIDs:      convert.ExpandStringList(vswitchIds),
+			SecurityGroupID: helper.StringPointer(securityGroupId),
+			VPCID:           helper.StringPointer(vsw.VpcId),
 		}
 	}
 	return
+}
+
+// isEmptyVpcConfigList reports whether a raw vpc_config value holds exactly
+// one explicit double-empty block (vswitch_ids = [] and security_group_id =
+// ""), which is the configured form of "no VPC access" for this service.
+func isEmptyVpcConfigList(vpcConfig interface{}) bool {
+	conf := firstVpcConfigBlock(vpcConfig)
+	if conf == nil {
+		return false
+	}
+	vswitchIds, ok := conf["vswitch_ids"].(*schema.Set)
+	if !ok || len(vswitchIds.List()) != 0 {
+		return false
+	}
+	securityGroupId, ok := conf["security_group_id"].(string)
+	return ok && securityGroupId == ""
+}
+
+// isRealVpcConfigList reports whether a raw vpc_config value carries a real
+// VPC binding, i.e. any vswitch or security group is set.
+func isRealVpcConfigList(vpcConfig interface{}) bool {
+	conf := firstVpcConfigBlock(vpcConfig)
+	if conf == nil {
+		return false
+	}
+	if vswitchIds, ok := conf["vswitch_ids"].(*schema.Set); ok && len(vswitchIds.List()) != 0 {
+		return true
+	}
+	if securityGroupId, ok := conf["security_group_id"].(string); ok && securityGroupId != "" {
+		return true
+	}
+	return false
+}
+
+func firstVpcConfigBlock(vpcConfig interface{}) map[string]interface{} {
+	confs, ok := vpcConfig.([]interface{})
+	if !ok || len(confs) != 1 {
+		return nil
+	}
+	conf, ok := confs[0].(map[string]interface{})
+	if !ok {
+		return nil
+	}
+	return conf
 }
 
 func parseLogConfig(d *schema.ResourceData, meta interface{}) (project, logstore string, enable_request_metrics, enable_instance_metrics bool, err error) {

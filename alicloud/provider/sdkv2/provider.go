@@ -527,6 +527,28 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 			}
 			endpointInit.Store(key, val.(string))
 		}
+		// FC endpoint compatibility backfill: the FC API channel moved to
+		// product code "fc_open" (regression 77043fc367) while the endpoints
+		// block long documented the "fc" key, so a user configuring only
+		// endpoints.fc must keep serving fc_open API calls. Fill fc_open from
+		// fc once here, at configuration time, only when the user left
+		// fc_open blank: an explicit fc_open always wins, and unlike a
+		// productCodeToConfigEndpoints mapping this cannot be overridden by
+		// runtime endpoint-probe cache writes under "fc". The Framework
+		// provider has no separate parsing path — it configures the shared
+		// sdkv2 provider, so this single backfill covers both entries.
+		// A scheme-prefixed fc value ("https://host:port", as the legacy
+		// WithFcClient channel accepts) is reduced to its host:port: the ROA
+		// SDK takes the stored endpoint as a bare host and prepends the
+		// provider protocol itself, so keeping the prefix would double it up.
+		if fcOpen, ok := endpoints["fc_open"]; !ok || fcOpen == nil || strings.TrimSpace(fcOpen.(string)) == "" {
+			if fc, ok := endpoints["fc"]; ok && fc != nil {
+				if trimmed := strings.TrimSpace(fc.(string)); trimmed != "" {
+					trimmed = strings.TrimPrefix(strings.TrimPrefix(trimmed, "https://"), "http://")
+					endpointInit.Store("fc_open", trimmed)
+				}
+			}
+		}
 		config.EcsEndpoint = strings.TrimSpace(endpoints["ecs"].(string))
 		config.RdsEndpoint = strings.TrimSpace(endpoints["rds"].(string))
 		config.SlbEndpoint = strings.TrimSpace(endpoints["slb"].(string))

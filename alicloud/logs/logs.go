@@ -75,6 +75,12 @@ func isSensitiveKey(key string) bool {
 		// half AccessKeyId stays in the clear, as do the plural
 		// ...AccessKeys policy keys (RAM security preferences).
 		"accesskey",
+		// The PCA private key export pair of cas DescribeCertificatePrivateKey:
+		// EncryptedCode is the caller's encryption password and EncryptedData
+		// the encrypted private key, so neither may reach a debug log in the
+		// clear. The neighboring MSE EncryptedDataKey does not end with
+		// encrypteddata and stays public.
+		"encryptedcode", "encrypteddata",
 		"token", "accesstokens", "authtokens",
 	} {
 		if strings.HasSuffix(normalized, suffix) {

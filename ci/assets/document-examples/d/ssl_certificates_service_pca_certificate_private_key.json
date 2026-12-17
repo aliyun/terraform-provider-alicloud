@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "basic",
+      "blocks": [1],
+      "originalSha256": "f2d9eb1b9a5e74a4074606146da676a3d5b61421d9210830b600fe3881daf21c",
+      "documentationOnly": "Requires the identifier of a pre-existing exportable CLIENT or SERVER certificate. The complete example is executed separately with a dynamically discovered borrowed identifier; this source-only inventory is not a lifecycle PASS."
+    }
+  ]
+}

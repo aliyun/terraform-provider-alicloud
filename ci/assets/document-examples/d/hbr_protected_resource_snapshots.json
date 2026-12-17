@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "63b17905526fe8f242347b14ad327b90ffe86dd68cd5483b6c5a7be90c9c6c3f",
+      "ready": true,
+      "mainTf": "data \"alicloud_nas_file_systems\" \"cpfs\" {\n  description_regex = \"^shared-hbr-cpfs$\"\n}\n\ndata \"alicloud_hbr_protected_resources\" \"cpfs\" {\n  source_type = \"CPFS\"\n  resource_id = data.alicloud_nas_file_systems.cpfs.systems.0.id\n}\n\ndata \"alicloud_hbr_protected_resource_snapshots\" \"default\" {\n  source_type           = \"CPFS\"\n  protected_resource_id = data.alicloud_hbr_protected_resources.cpfs.resources.0.protected_resource_id\n}\n",
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "example-2",
+      "blocks": [
+        2
+      ],
+      "originalSha256": "06a8ab3cc88adf6788916acf2e29a21de994ad411a305ad43f50f945391533e4",
+      "ready": true,
+      "mainTf": "data \"alicloud_nas_file_systems\" \"cpfs\" {\n  description_regex = \"^shared-hbr-cpfs$\"\n}\n\ndata \"alicloud_hbr_protected_resources\" \"cpfs\" {\n  source_type = \"CPFS\"\n  resource_id = data.alicloud_nas_file_systems.cpfs.systems.0.id\n}\n\n\ndata \"alicloud_hbr_protected_resource_snapshots\" \"default\" {\n  source_type           = \"CPFS\"\n  protected_resource_id = data.alicloud_hbr_protected_resources.cpfs.resources.0.protected_resource_id\n  ids                   = [\"s-not-exist-placeholder\"]\n}\n",
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

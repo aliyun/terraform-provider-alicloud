@@ -1044,7 +1044,9 @@ func TestAccAliCloudMongoDBInstance_basic1_twin(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1000, 9999)
 	name := fmt.Sprintf("tf-testAccMongoDBInstanceClassicConfig%d", rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMongoDBInstanceBasicDependence1)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, func(name string) string {
+		return AliCloudMongoDBInstanceBasicDependence1(name) + mongoDBKMSKeyDependence()
+	})
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			// The region and the zones are pinned by the PreCheckWithRegions call
@@ -2053,12 +2055,6 @@ func AliCloudMongoDBInstanceBasicDependence0(name string) string {
   		vpc_id = alicloud_vpc.default.id
 	}
 
-	resource "alicloud_kms_key" "default" {
-  		description            = var.name
-  		pending_window_in_days = 7
-  		key_state              = "Enabled"
-	}
-
 	resource "alicloud_mongodb_global_security_ip_group" "default" {
   		count                   = 3
   		global_ig_name          = "tfacc${count.index}"
@@ -2094,16 +2090,26 @@ func AliCloudMongoDBInstanceBasicDependence1(name string) string {
   		vpc_id = alicloud_vpc.default.id
 	}
 
-	resource "alicloud_kms_key" "default" {
-  		description            = var.name
-  		pending_window_in_days = 7
-  		key_state              = "Enabled"
-	}
-
 	resource "alicloud_mongodb_global_security_ip_group" "default" {
   		count                   = 3
   		global_ig_name          = "tfacc${count.index}"
   		global_security_ip_list = "192.168.1.1"
 	}
 `, name, mongodbTestZonePrimary())
+}
+
+// mongoDBKMSKeyDependence appends the KMS key referenced by the basic1_twin
+// tests' cloud_disk_encryption_key. It is intentionally not part of the shared
+// BasicDependence constructors: only the instance and sharding basic1_twin
+// cases consume the key, and an unconditional CreateKey in every ACC case
+// exhausts the test account's KMS user-key quota and blocks the whole
+// MongoDB suite.
+func mongoDBKMSKeyDependence() string {
+	return `
+resource "alicloud_kms_key" "default" {
+  description            = var.name
+  pending_window_in_days = 7
+  key_state              = "Enabled"
+}
+`
 }

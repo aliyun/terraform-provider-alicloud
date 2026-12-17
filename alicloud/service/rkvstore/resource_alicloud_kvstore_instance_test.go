@@ -1296,6 +1296,61 @@ func TestAccAliCloudKVStoreRedisInstance_enableBackupLogCreate(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudKVStoreRedisInstance_communityBackupLog(t *testing.T) {
+	var v r_kvstore.DBInstanceAttribute
+	resourceId := "alicloud_kvstore_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudKVStoreMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeKvstoreInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	name := fmt.Sprintf("tf-testAccKvstoreCommunityBackup%d", tfacctest.RandIntRange(1000000, 9999999))
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKVStoreRedisInstanceVpcBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		Providers:    acctest.SDKProviders,
+		CheckDestroy: rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				// Legacy configurations set the flag without a backup schedule or AOF.
+				Config: testAccConfig(map[string]interface{}{
+					"instance_class":    "redis.shard.large.ce",
+					"db_instance_name":  name,
+					"instance_type":     "Redis",
+					"engine_version":    "5.0",
+					"payment_type":      "PostPaid",
+					"zone_id":           "${data.alicloud_kvstore_zones.default.zones.0.id}",
+					"vswitch_id":        "${data.alicloud_vswitches.default.ids.0}",
+					"enable_backup_log": "1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"instance_class":    "redis.shard.large.ce",
+						"enable_backup_log": "0",
+					}),
+					testAccCheckKVStoreInstanceBackupLogFromApi(resourceId, "0"),
+				),
+			},
+			{
+				// A schedule change must still reach ModifyBackupPolicy without EnableBackupLog.
+				Config: testAccConfig(map[string]interface{}{
+					"backup_period": []string{"Tuesday", "Wednesday"},
+					"backup_time":   "10:00Z-11:00Z",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"backup_period.#":   "2",
+						"backup_time":       "10:00Z-11:00Z",
+						"enable_backup_log": "0",
+					}),
+					testAccCheckKVStoreInstanceBackupLogFromApi(resourceId, "0"),
+				),
+			},
+		},
+	})
+}
+
 // testAccCheckKVStoreInstanceBackupLogFromApi verifies the server-side
 // EnableBackupLog of DescribeBackupPolicy, so a change that only reaches the
 // local state cannot pass the check.

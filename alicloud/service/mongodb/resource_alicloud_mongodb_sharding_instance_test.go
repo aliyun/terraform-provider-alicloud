@@ -1164,7 +1164,9 @@ func TestAccAliCloudMongoDBShardingInstance_basic1_twin(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1000, 9999)
 	name := fmt.Sprintf("tf-testAccMongoDBShardingInstance%d", rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMongoDBShardingInstanceBasicDependence1)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, func(name string) string {
+		return AliCloudMongoDBShardingInstanceBasicDependence1(name) + mongoDBKMSKeyDependence()
+	})
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			// The region is pinned by the PreCheckWithRegions call at the top
@@ -1356,12 +1358,6 @@ func AliCloudMongoDBShardingInstanceBasicDependence0(name string) string {
         security_group_name = var.name
 	}
 
-	resource "alicloud_kms_key" "default" {
-  		description            = var.name
-  		pending_window_in_days = 7
-  		key_state              = "Enabled"
-	}
-
 	resource "alicloud_mongodb_global_security_ip_group" "default" {
   		count                   = 3
   		global_ig_name          = "tfacc${count.index}"
@@ -1395,12 +1391,6 @@ func AliCloudMongoDBShardingInstanceBasicDependence1(name string) string {
 	resource "alicloud_security_group" "default" {
   		name   = var.name
   		vpc_id = alicloud_vpc.default.id
-	}
-
-	resource "alicloud_kms_key" "default" {
-  		description            = var.name
-  		pending_window_in_days = 7
-  		key_state              = "Enabled"
 	}
 
 	resource "alicloud_mongodb_global_security_ip_group" "default" {

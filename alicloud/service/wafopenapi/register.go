@@ -34,6 +34,12 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  ResourceWafv3Instance,
 			},
 		},
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_wafv3_defense_resource_log_status",
+				Factory:  NewWafv3DefenseResourceLogStatusResource,
+			},
+		},
 		SDKDataSources: []conns.SDKDataSource{
 			{
 				TypeName: "alicloud_wafv3_address_books",
@@ -50,6 +56,16 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_wafv3_instances",
 				Factory:  DataSourceWafv3Instances,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_wafv3_defense_resource_log_statuses",
+				Factory:  NewWafv3DefenseResourceLogStatusesDataSource,
+			},
+			{
+				TypeName: "alicloud_wafv3_defense_resources",
+				Factory:  NewWafv3DefenseResourcesDataSource,
 			},
 		},
 	}
