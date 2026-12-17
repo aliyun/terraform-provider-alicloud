@@ -28,6 +28,10 @@ func ServicePackage() conns.ServicePackage {
 		},
 		Resources: []conns.Resource{
 			{
+				TypeName: "alicloud_ims_application_assignment",
+				Factory:  NewApplicationAssignmentResource,
+			},
+			{
 				TypeName: "alicloud_ims_user",
 				Factory:  NewUserResource,
 			},
