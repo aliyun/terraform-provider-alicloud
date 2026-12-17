@@ -76,20 +76,28 @@ func resourceAliCloudCloudMonitorServiceEnterprisePublicCreate(d *schema.Resourc
 	})
 
 	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"Has.effect.suit"}) {
+			message, ok := response["Message"].(string)
+			parts := strings.Split(message, ": ")
+			if !ok || len(parts) < 2 {
+				return errs.WrapErrorf(err, errs.ResponseCodeMsg, "alicloud_cloud_monitor_service_enterprise_public", action, response)
+			}
+			instanceId := strings.TrimSpace(parts[1])
+			if instanceId == "" {
+				return errs.WrapErrorf(err, errs.ResponseCodeMsg, "alicloud_cloud_monitor_service_enterprise_public", action, response)
+			}
+			d.SetId(instanceId)
+			return resourceAliCloudCloudMonitorServiceEnterprisePublicRead(d, meta)
+		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_cloud_monitor_service_enterprise_public", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	if response["Code"] == "Has.effect.suit" {
-		parts := strings.Split(response["Message"].(string), ": ")
-		if len(parts) < 2 {
-			return errs.WrapErrorf(err, errs.ResponseCodeMsg, "alicloud_cloud_monitor_service_enterprise_public", action, response)
-		}
-		d.SetId(parts[1])
-		return resourceAliCloudCloudMonitorServiceEnterprisePublicRead(d, meta)
-	}
-
 	id, _ := jsonpath.Get("$.Data.InstanceId", response)
-	d.SetId(fmt.Sprint(id))
+	instanceId := strings.TrimSpace(fmt.Sprint(id))
+	if id == nil || instanceId == "" {
+		return errs.WrapErrorf(fmt.Errorf("CreateInstance response is empty, please check your account and try again"), errs.DefaultErrorMsg, "alicloud_cloud_monitor_service_enterprise_public", action, errs.AlibabaCloudSdkGoERROR)
+	}
+	d.SetId(instanceId)
 
 	return resourceAliCloudCloudMonitorServiceEnterprisePublicRead(d, meta)
 }

@@ -1,6 +1,8 @@
 package elasticsearch
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log"
 	"strconv"
@@ -38,7 +40,7 @@ func resourceAliCloudElasticsearchInstance() *schema.Resource {
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(61 * time.Minute),
 			Update: schema.DefaultTimeout(360 * time.Minute),
-			Delete: schema.DefaultTimeout(5 * time.Minute),
+			Delete: schema.DefaultTimeout(20 * time.Minute),
 		},
 		ValidateRawResourceConfigFuncs: []schema.ValidateRawResourceConfigFunc{
 			validation.PreferWriteOnlyAttribute(cty.GetAttrPath("password"), cty.GetAttrPath("password_wo")),
@@ -1157,7 +1159,15 @@ func resourceAliCloudElasticsearchInstanceRead(d *schema.ResourceData, meta inte
 
 	checkValue00 := d.Get("payment_type")
 	if checkValue00 == "Subscription" {
-		objectRaw, err = elasticsearchServiceV2.DescribeInstanceQueryAvailableInstances(d)
+		// The refresh-path billing query shares the destroy path's transient
+		// exposure: BssOpenApi answers 400 SystemBusyError and InternalError
+		// envelopes under load, which the service helper's inner NeedRetry set
+		// does not classify, so a busy window failed the whole refresh. Retry
+		// the query within a bounded budget (the refresh has no schema
+		// timeout); only an absent billing record stays tolerated as before.
+		objectRaw, err = helper.RetryWithPolicy(context.Background(), 1*time.Minute, helper.DefaultReadPolicy().WithExtraCodes("SystemBusyError", "InternalError"), func() (map[string]interface{}, error) {
+			return elasticsearchServiceV2.DescribeInstanceQueryAvailableInstances(d)
+		})
 		if err != nil && !errs.NotFoundError(err) {
 			return errs.WrapError(err)
 		}
@@ -2475,36 +2485,482 @@ func resourceAliCloudElasticsearchInstanceUpdate(d *schema.ResourceData, meta in
 func resourceAliCloudElasticsearchInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*connectivity.AliyunClient)
-	InstanceId := d.Id()
-	action := fmt.Sprintf("/openapi/instances/%s", InstanceId)
-	var request map[string]interface{}
-	var response map[string]interface{}
-	query := make(map[string]*string)
-	var err error
-	request = make(map[string]interface{})
+	instanceId := d.Id()
+	elasticsearchServiceV2 := ElasticsearchServiceV2{client}
+	deadline := time.Now().Add(d.Timeout(schema.TimeoutDelete))
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-		response, err = client.RoaDelete("elasticsearch", "2017-06-13", action, query, nil, nil, true)
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"TokenPreviousRequestProcessError", "ServiceUnavailable", "InstanceActivating", "InternalServerError"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	// Read the billing method from the cloud instead of trusting the local
+	// state: Elasticsearch DeleteInstance does not release unexpired
+	// Subscription instances, so those must be refunded through BssOpenApi
+	// RefundInstance. Expired Subscription and pay-as-you-go instances can be
+	// released through DeleteInstance. Reading the billing method also keeps
+	// old states that predate payment_type on the correct branch.
+	paymentType := ""
+	instance, err := elasticsearchServiceV2.DescribeElasticsearchInstance(instanceId)
+	if err != nil {
+		if errs.NotFoundError(err) {
+			return nil
 		}
-		return nil
+		// Only a transient Describe failure may fall back to the billing method
+		// recorded in the state: DescribeElasticsearchInstance already retried
+		// transient classes for its inner window, so an error that is still not
+		// transient (a permission or parameter rejection, for example) is a
+		// definitive failure and must reach the user instead of coexisting with
+		// a fallback that might release by the wrong billing method.
+		if !elasticsearchDescribeErrorIsTransient(err) {
+			return errs.WrapError(err)
+		}
+		paymentType = elasticsearchPaymentTypeFromState(d)
+		if paymentType == "" {
+			return errs.WrapError(err)
+		}
+		log.Printf("[WARN] Cannot describe Elasticsearch instance %s, falling back to payment type %q from the local state: %s", instanceId, paymentType, err)
+	} else {
+		paymentType = fmt.Sprint(convertElasticsearchInstanceResultpaymentTypeResponse(instance["paymentType"]))
+	}
+
+	// Keep the transient and conflict code coverage of the previous release
+	// path. InstanceNotFound never reaches the retry policy because the call
+	// treats it as an already-released success.
+	payAsYouGoPolicy := helper.DefaultWritePolicy().WithExtraCodes("TokenPreviousRequestProcessError", "InstanceActivating", "ServiceUnavailable", "InternalServerError", "InstanceNotFound")
+
+	// A refund response that only reports the release is already in progress is
+	// kept so the release wait can report it if the instance never disappears.
+	var pendingRefund error
+
+	switch paymentType {
+	case "Subscription":
+		waitForRelease, refundNote, err := releaseElasticsearchSubscriptionInstance(d, client, instanceId, elasticsearchServiceV2, deadline, payAsYouGoPolicy)
+		if err != nil {
+			return err
+		}
+		if !waitForRelease {
+			// An expired prepaid instance was released through DeleteInstance,
+			// which keeps the protected window and the instance in the list.
+			return nil
+		}
+		pendingRefund = refundNote
+	case "PayAsYouGo":
+		return deleteElasticsearchPayAsYouGoInstance(client, instanceId, deadline, payAsYouGoPolicy)
+	default:
+		// DeleteInstance or RefundInstance for an instance of an unknown billing
+		// method could release the wrong resource or report a misleading error,
+		// so refuse to guess instead of attempting either path.
+		return fmt.Errorf("cannot destroy Elasticsearch instance %s: the billing method could not be determined from the instance or the local state", instanceId)
+	}
+
+	// RefundInstance releases asynchronously even with ImmediatelyRelease=1, so
+	// wait until the instance is actually gone before clearing the state;
+	// otherwise destroy could report success while the instance still exists.
+	// The remaining delete budget is shared with the release calls above.
+	remaining, err := elasticsearchDeleteRemaining(deadline)
+	if err != nil {
+		if pendingRefund != nil {
+			return fmt.Errorf("cannot destroy Elasticsearch instance %s: %w (last BSS refund response: %v)", instanceId, err, pendingRefund)
+		}
+		return fmt.Errorf("cannot destroy Elasticsearch instance %s: %w", instanceId, err)
+	}
+	// retry.StateChangeConf starts the timeout and delay timers together, so a
+	// delay longer than the remaining budget would time out before the first
+	// refresh; scale the delay down and refresh immediately when it is tiny.
+	delay := 10 * time.Second
+	if remaining < 4*delay {
+		delay = remaining / 4
+	}
+	if delay < 100*time.Millisecond {
+		delay = 0
+	}
+	stateConf := helper.BuildStateConf([]string{}, []string{""}, remaining, delay, elasticsearchReleaseWaitRefreshFunc(instanceId, elasticsearchServiceV2.ElasticsearchInstanceStateRefreshFunc(instanceId, "status", []string{})))
+	if _, err := stateConf.WaitForStateContext(context.Background()); err != nil {
+		if pendingRefund != nil {
+			return fmt.Errorf("cannot confirm the release of Elasticsearch instance %s: %v (last BSS refund response: %v)", instanceId, err, pendingRefund)
+		}
+		return errs.WrapErrorf(err, errs.IdMsg, instanceId)
+	}
+
+	return nil
+}
+
+// elasticsearchDescribeErrorIsTransient reports whether a DescribeElasticsearchInstance
+// failure the delete path may fall back from is transient. The service helper
+// wraps the final API error in an errs.ComplexError, and an exhausted inner
+// retry window ends in a retry.TimeoutError whose LastError is that final API
+// error, so both wrapper layers are unwrapped before classification:
+// helper.ClassifyRetryError matches the SDK error types, not the wrappers
+// around them. Throttling, transient infrastructure and server 5xx classes
+// cover ServiceUnavailable and the other transient fault shapes.
+func elasticsearchDescribeErrorIsTransient(err error) bool {
+	for probe := err; probe != nil; {
+		switch class := helper.ClassifyRetryError(probe, nil); class {
+		case helper.RetryClassThrottling, helper.RetryClassTransientInfra, helper.RetryClassServer5xx:
+			return true
+		}
+		switch e := probe.(type) {
+		case *errs.ComplexError:
+			probe = e.Cause
+		case *retry.TimeoutError:
+			probe = e.LastError
+		default:
+			return false
+		}
+	}
+	return false
+}
+
+// elasticsearchReleaseWaitStateDescribeUnavailable is a pseudo state for the
+// Subscription release wait: it is never the target state ("") and the wait
+// carries no Pending list, so the SDK waiter keeps polling while Describe is
+// transiently unavailable instead of failing the destroy.
+const elasticsearchReleaseWaitStateDescribeUnavailable = "describe-unavailable"
+
+// elasticsearchReleaseWaitRefreshFunc wraps the Subscription release-wait
+// refresh so a transient DescribeElasticsearchInstance failure keeps the waiter
+// polling instead of failing the destroy immediately. SDK retry.StateChangeConf
+// terminates the whole wait on the first refresh error, while a non-nil result
+// in a state outside Target with no Pending list just continues polling until
+// the timeout, so transient errors are converted into a placeholder result with
+// the pseudo state above; definitive errors are passed through unchanged so
+// they still fail the destroy without waiting out the budget.
+func elasticsearchReleaseWaitRefreshFunc(instanceId string, refresh retry.StateRefreshFunc) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		result, state, err := refresh()
+		if err == nil {
+			return result, state, nil
+		}
+		if elasticsearchDescribeErrorIsTransient(err) {
+			// instanceId is only a non-nil placeholder; the pseudo state makes
+			// the waiter poll on and resets its not-found counter.
+			return instanceId, elasticsearchReleaseWaitStateDescribeUnavailable, nil
+		}
+		return result, state, err
+	}
+}
+
+// elasticsearchPaymentTypeFromState returns the billing method recorded in the
+// local state, used when the instance cannot be described before destroy.
+func elasticsearchPaymentTypeFromState(d *schema.ResourceData) string {
+	if v, ok := d.GetOk("payment_type"); ok {
+		if paymentType := fmt.Sprint(v); paymentType == "Subscription" || paymentType == "PayAsYouGo" {
+			return paymentType
+		}
+	}
+	switch fmt.Sprint(d.Get("instance_charge_type")) {
+	case "PrePaid":
+		return "Subscription"
+	case "PostPaid":
+		return "PayAsYouGo"
+	}
+	return ""
+}
+
+// releaseElasticsearchSubscriptionInstance releases a Subscription (prepaid)
+// Elasticsearch instance. Unexpired instances are refunded through BssOpenApi
+// RefundInstance; expired ones are released directly, which is the documented
+// release path for expired prepaid instances. It reports whether a refund was
+// requested, because only an asynchronous refund needs the release wait.
+func releaseElasticsearchSubscriptionInstance(d *schema.ResourceData, client *connectivity.AliyunClient, instanceId string, elasticsearchServiceV2 ElasticsearchServiceV2, deadline time.Time, payAsYouGoPolicy helper.RetryPolicy) (waitForRelease bool, pendingRefund error, err error) {
+	productType := "elasticsearchpre"
+	if client.IsInternationalAccount() {
+		productType = "elasticsearchpre_intl"
+	}
+
+	// QueryAvailableInstances reports the authoritative subscription status and
+	// the commodity ProductType, so an expired instance is released directly
+	// instead of being refunded. The query is the only branch input, so any
+	// failure other than an absent billing record rejects the destroy instead
+	// of routing the instance to a release path that does not apply to it.
+	// BssOpenApi answers 400 SystemBusyError and InternalError envelopes under
+	// load, which the service helper's inner NeedRetry set does not classify,
+	// so the delete path retries the query itself within the remaining delete
+	// budget.
+	remaining, err := elasticsearchDeleteRemaining(deadline)
+	if err != nil {
+		return false, nil, fmt.Errorf("cannot destroy Elasticsearch instance %s: %w", instanceId, err)
+	}
+	billing, err := helper.RetryWithPolicy(context.Background(), remaining, helper.DefaultReadPolicy().WithExtraCodes("SystemBusyError", "InternalError"), func() (map[string]interface{}, error) {
+		return elasticsearchServiceV2.DescribeInstanceQueryAvailableInstances(d)
 	})
+	if err != nil {
+		if !errs.NotFoundError(err) {
+			return false, nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, "QueryAvailableInstances", errs.AlibabaCloudSdkGoERROR)
+		}
+		// The instance exists (already confirmed by Describe) but the first
+		// query reported an empty InstanceList: QueryAvailableInstances never
+		// answers 404, so the empty list is the only "not found" source and it
+		// is synthesized into a NotFound error. Before accepting the empty list
+		// as an already-released subscription, re-query it within a bounded
+		// window so BSS view lag does not skip the refund branch; the re-query
+		// budget is kept small so the release keeps most of the delete budget.
+		if billing, err = elasticsearchRequerySubscriptionBilling(d, elasticsearchServiceV2, deadline); err != nil {
+			if errs.NotFoundError(err) || errors.Is(err, errElasticsearchBillingRequeryExhausted) {
+				// Still empty after the bounded re-query — or the window ran
+				// out while every answer was still retryable, so the absence
+				// the first query established was never contradicted: the
+				// subscription was already released or is being released.
+				// Wait for the instance to disappear like the already-refunded
+				// branch does instead of failing on the budget boundary; a
+				// definitive query rejection still fails the destroy below.
+				return true, nil, nil
+			}
+			return false, nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, "QueryAvailableInstances", errs.AlibabaCloudSdkGoERROR)
+		}
+	}
+	if v, ok := billing["ProductType"].(string); ok && v != "" {
+		productType = v
+	}
+	if v, ok := billing["Status"].(string); ok && v == "Expired" {
+		log.Printf("[INFO] Elasticsearch instance %s is an expired Subscription instance, releasing it directly", instanceId)
+		if err := deleteElasticsearchPayAsYouGoInstance(client, instanceId, deadline, payAsYouGoPolicy); err != nil {
+			if errs.IsExpectedErrors(err, []string{"ReleasePrepaidInstancePermissionDenied"}) {
+				// DeleteInstance's release guard only accepts pay-as-you-go
+				// instances; a prepaid instance rejected by that guard is a
+				// definitive rejection, not an in-progress conflict the wait
+				// could resolve. Report it immediately, with the console
+				// release as recovery guidance, instead of consuming the rest
+				// of the delete budget on retries.
+				return false, nil, fmt.Errorf("cannot destroy the expired Elasticsearch Subscription instance %s: the release API rejected releasing the prepaid instance (ReleasePrepaidInstancePermissionDenied). Release the instance in the console, or contact support, then run destroy again: %w", instanceId, err)
+			}
+			return false, nil, err
+		}
+		return false, nil, nil
+	}
+
+	pendingRefund, err = refundElasticsearchSubscriptionInstance(client, instanceId, productType, deadline)
+	return true, pendingRefund, err
+}
+
+// elasticsearchBillingRequeryBudget bounds how long the delete path re-queries
+// an empty subscription billing record before accepting it as evidence of an
+// already-released subscription. elasticsearchBillingRequeryBackoff spaces the
+// re-query attempts; both are test-overridable.
+var (
+	elasticsearchBillingRequeryBudget  = 30 * time.Second
+	elasticsearchBillingRequeryBackoff = 3 * time.Second
+)
+
+// SetElasticsearchBillingRequeryForTest overrides the empty-billing-record
+// re-query budget and backoff, returning a restore function. Unit tests use it
+// to exercise the re-query without waiting the production values.
+func SetElasticsearchBillingRequeryForTest(budget, backoff time.Duration) func() {
+	prevBudget, prevBackoff := elasticsearchBillingRequeryBudget, elasticsearchBillingRequeryBackoff
+	elasticsearchBillingRequeryBudget, elasticsearchBillingRequeryBackoff = budget, backoff
+	return func() {
+		elasticsearchBillingRequeryBudget, elasticsearchBillingRequeryBackoff = prevBudget, prevBackoff
+	}
+}
+
+// errElasticsearchBillingRequeryExhausted reports that the empty-billing-record
+// re-query window ended without a definitive answer: every answer inside the
+// window was still retryable (an empty list or a transient BSS envelope) when
+// the bounded budget — or the delete deadline that budget is clamped to — ran
+// out. The first query already established the record was absent, so the
+// destroy treats this like the still-empty case and waits for the release
+// instead of failing on the budget boundary; a definitive query rejection is
+// returned unchanged.
+var errElasticsearchBillingRequeryExhausted = errors.New("the empty billing-record re-query window was exhausted")
+
+// elasticsearchRequerySubscriptionBilling re-queries the subscription billing
+// record after a first query reported an empty InstanceList (synthesized as a
+// NotFound by the service helper). The re-query covers the same transient BSS
+// envelopes (400 SystemBusyError and InternalError) as the first query, so a
+// busy window during the re-query is retried instead of failing the destroy;
+// only a non-transient rejection that persists inside the bounded window fails
+// it. The window's budget is clamped to the delete deadline itself — entering
+// the re-query with the deadline already passed reports budget exhaustion
+// instead of restarting a full re-query budget that outruns the destroy
+// deadline. The last attempt's result is returned so the caller can
+// distinguish a record that appeared from an actually empty result; a window
+// that ran out while answers were still retryable returns
+// errElasticsearchBillingRequeryExhausted.
+func elasticsearchRequerySubscriptionBilling(d *schema.ResourceData, elasticsearchServiceV2 ElasticsearchServiceV2, deadline time.Time) (map[string]interface{}, error) {
+	budget := elasticsearchBillingRequeryBudget
+	if remaining := time.Until(deadline); remaining < budget {
+		budget = remaining
+	}
+	if budget <= 0 {
+		return nil, errElasticsearchBillingRequeryExhausted
+	}
+	policy := helper.DefaultReadPolicy().WithExtraCodes("SystemBusyError", "InternalError").WithExtraRetryable(func(err error) bool {
+		return errs.NotFoundError(err)
+	})
+	policy.InitialBackoff = elasticsearchBillingRequeryBackoff
+	policy.BackoffStep = elasticsearchBillingRequeryBackoff
+	policy.MaxBackoff = elasticsearchBillingRequeryBackoff
+	billing, err := helper.RetryWithPolicy(context.Background(), budget, policy, func() (map[string]interface{}, error) {
+		return elasticsearchServiceV2.DescribeInstanceQueryAvailableInstances(d)
+	})
+	if err == nil || errs.NotFoundError(err) {
+		return billing, err
+	}
+	if elasticsearchBillingRequeryEndedRetryable(err, policy) {
+		return billing, errElasticsearchBillingRequeryExhausted
+	}
+	return billing, err
+}
+
+// elasticsearchBillingRequeryEndedRetryable reports whether the re-query
+// stopped while every answer inside the window was still retryable — the
+// bounded budget (clamped to the delete deadline) ran out, or a retry class
+// exhausted its retries — rather than the query being definitively rejected.
+// RetryWithPolicy only surfaces a retryable-class error when it stopped for a
+// budget reason, and the raw context deadline when the window ended mid-call;
+// both mean the record's absence could not be re-confirmed, not that BSS
+// rejected the query. The service helper wraps the final API error in an
+// errs.ComplexError and an exhausted inner retry window ends in a
+// retry.TimeoutError, so both wrapper layers are unwrapped before
+// classification, like the delete path's Describe fallback does.
+func elasticsearchBillingRequeryEndedRetryable(err error, policy helper.RetryPolicy) bool {
+	for probe := err; probe != nil; {
+		if errors.Is(probe, context.DeadlineExceeded) {
+			return true
+		}
+		if helper.ClassifyRetryError(probe, policy.ExtraRetryable) != helper.RetryClassNonRetryable {
+			return true
+		}
+		switch e := probe.(type) {
+		case *errs.ComplexError:
+			probe = e.Cause
+		case *retry.TimeoutError:
+			probe = e.LastError
+		default:
+			return false
+		}
+	}
+	return false
+}
+
+// elasticsearchRefundIntlEndpoint is the international BSS endpoint the
+// NotApplicable refund fallback retries against. Production always uses the
+// shared constant; the variable form lets unit tests pin the fallback request
+// to their mock server, because an explicit endpoint bypasses the endpoint
+// cache the mock is pinned in.
+var elasticsearchRefundIntlEndpoint = connectivity.BssOpenAPIEndpointInternational
+
+// SetElasticsearchRefundIntlEndpointForTest pins the NotApplicable refund
+// fallback endpoint, returning a restore function. Unit tests use it to
+// observe the international retry against their mock server.
+func SetElasticsearchRefundIntlEndpointForTest(endpoint string) func() {
+	prev := elasticsearchRefundIntlEndpoint
+	elasticsearchRefundIntlEndpoint = endpoint
+	return func() {
+		elasticsearchRefundIntlEndpoint = prev
+	}
+}
+
+// refundElasticsearchSubscriptionInstance releases an unexpired Subscription
+// instance by refunding it through BssOpenApi RefundInstance. Responses that
+// mean the release was already requested (already refunded or released) are
+// returned as pendingRefund and confirmed by the caller's release wait; a
+// billing state that does not allow a refund (ResourceStatusError) is a
+// terminal rejection that fails the destroy immediately.
+func refundElasticsearchSubscriptionInstance(client *connectivity.AliyunClient, instanceId, productType string, deadline time.Time) (pendingRefund error, err error) {
+	action := "RefundInstance"
+	query := make(map[string]interface{})
+	request := make(map[string]interface{})
+	request["InstanceId"] = instanceId
+	request["ClientToken"] = helper.BuildClientToken(action)
+	request["ImmediatelyRelease"] = "1"
+	request["ProductCode"] = "elasticsearch"
+	request["ProductType"] = productType
+	var (
+		response map[string]interface{}
+		endpoint string
+	)
+
+	// RefundInstance is idempotent through ClientToken; InternalError and the
+	// 400 SystemBusyError envelope BSS answers under load are transient server
+	// faults that must be retried within the delete budget.
+	policy := helper.DefaultWritePolicy().WithExtraCodes("InternalError", "SystemBusyError")
+	call := func() (map[string]interface{}, error) {
+		return client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, query, request, false, endpoint)
+	}
+
+	remaining, err := elasticsearchDeleteRemaining(deadline)
+	if err != nil {
+		return nil, fmt.Errorf("cannot destroy Elasticsearch instance %s: %w", instanceId, err)
+	}
+	response, err = helper.RetryWithPolicy(context.Background(), remaining, policy, call)
+	if err != nil && !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
+		// International prepaid commodities may live on the international BSS
+		// endpoint; mirror the SetRenewal fallback pattern.
+		request["ProductType"] = "elasticsearchpre_intl"
+		endpoint = elasticsearchRefundIntlEndpoint
+		if remaining, err = elasticsearchDeleteRemaining(deadline); err != nil {
+			return nil, fmt.Errorf("cannot destroy Elasticsearch instance %s: %w", instanceId, err)
+		}
+		response, err = helper.RetryWithPolicy(context.Background(), remaining, policy, call)
+	}
 	logs.AddDebug(action, response, request)
+
+	if err != nil {
+		// ExistRefundingOrderError reports an invalid instance ID: the instance
+		// may have expired, been refunded or been released. ResourceNotExists
+		// means the commodity resource is already gone. These two responses are
+		// handed back to the caller, which keeps waiting for the release and
+		// reports the response if the instance never disappears.
+		// ResourceStatusError is a terminal domain business_guard rejection
+		// (the billing state does not allow a refund), like ExistUnPaidOrderError:
+		// it fails the destroy immediately with the original code and keeps the
+		// state, instead of spending the whole release wait on a rejection that
+		// cannot resolve by waiting. None of these may trigger a DeleteInstance
+		// call for an unexpired Subscription instance. Expired Subscription and
+		// pay-as-you-go instances use that API directly. Any other rejection is
+		// returned to the user.
+		if errs.IsExpectedErrors(err, []string{"ResourceNotExists", "ExistRefundingOrderError"}) {
+			return err, nil
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			return nil, fmt.Errorf("cannot destroy Elasticsearch instance %s: %w", instanceId, err)
+		}
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	return nil, nil
+}
+
+// deleteElasticsearchPayAsYouGoInstance releases a pay-as-you-go or expired
+// prepaid instance through the Elasticsearch delete API with the API default
+// deleteType (protective), which keeps the recoverable release window the
+// previous implementation had. In-progress conflicts are retried within the
+// delete budget.
+func deleteElasticsearchPayAsYouGoInstance(client *connectivity.AliyunClient, instanceId string, deadline time.Time, policy helper.RetryPolicy) error {
+	action := fmt.Sprintf("/openapi/instances/%s", instanceId)
+
+	remaining, err := elasticsearchDeleteRemaining(deadline)
+	if err != nil {
+		return fmt.Errorf("cannot destroy Elasticsearch instance %s: %w", instanceId, err)
+	}
+	// Keep the API default deleteType (protective) so destroy keeps the
+	// recoverable release window that the previous implementation had.
+	response, err := helper.RetryWithPolicy(context.Background(), remaining, policy, func() (map[string]interface{}, error) {
+		response, callErr := client.RoaDelete("elasticsearch", "2017-06-13", action, nil, nil, nil, false)
+		if callErr != nil && (errs.IsExpectedErrors(callErr, []string{"InstanceNotFound"}) || errs.NotFoundError(callErr)) {
+			return response, nil
+		}
+		return response, callErr
+	})
+	logs.AddDebug(action, response, nil)
 
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InstanceNotFound"}) || errs.NotFoundError(err) {
 			return nil
 		}
-		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		if errors.Is(err, context.DeadlineExceeded) {
+			return fmt.Errorf("cannot destroy Elasticsearch instance %s: %w", instanceId, err)
+		}
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	return nil
+}
+
+// elasticsearchDeleteRemaining returns the time left in the single delete
+// budget shared by the release call, its fallback and the release wait.
+func elasticsearchDeleteRemaining(deadline time.Time) (time.Duration, error) {
+	remaining := time.Until(deadline)
+	if remaining <= 0 {
+		return 0, fmt.Errorf("delete timeout exceeded before the instance was released")
+	}
+	return remaining, nil
 }
 
 func convertElasticsearchInstanceResultpaymentTypeResponse(source interface{}) interface{} {

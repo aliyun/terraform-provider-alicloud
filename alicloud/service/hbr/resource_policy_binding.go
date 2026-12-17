@@ -1,6 +1,7 @@
 package hbr
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -27,6 +28,7 @@ func ResourcePolicyBinding() *schema.Resource {
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
+		CustomizeDiff: validatePolicyBindingCpfsSource,
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
 			Update: schema.DefaultTimeout(5 * time.Minute),
@@ -180,7 +182,7 @@ func ResourcePolicyBinding() *schema.Resource {
 				Optional:     true,
 				Computed:     true,
 				ForceNew:     true,
-				ValidateFunc: validators.StringInSlice([]string{"UDM_ECS", "NAS", "OSS", "File", "ECS_FILE", "OTS"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"UDM_ECS", "NAS", "OSS", "File", "ECS_FILE", "OTS", "CPFS"}, false),
 			},
 			"speed_limit": {
 				Type:     schema.TypeString,
@@ -190,8 +192,25 @@ func ResourcePolicyBinding() *schema.Resource {
 	}
 }
 
+func validatePolicyBindingCpfsSource(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	if !d.NewValueKnown("source_type") || !d.NewValueKnown("source") {
+		return nil
+	}
+	return validatePolicyBindingCpfsSourceValue(d.Get("source_type").(string), d.Get("source").(string))
+}
+
+func validatePolicyBindingCpfsSourceValue(sourceType, source string) error {
+	if sourceType == "CPFS" && strings.TrimSpace(source) == "" {
+		return fmt.Errorf("source must be set and non-empty when source_type is CPFS")
+	}
+	return nil
+}
+
 func ResourcePolicyBindingCreate(d *schema.ResourceData, meta interface{}) error {
 
+	if err := validatePolicyBindingCpfsSourceValue(d.Get("source_type").(string), d.Get("source").(string)); err != nil {
+		return err
+	}
 	client := meta.(*connectivity.AliyunClient)
 
 	action := "CreatePolicyBindings"
@@ -489,6 +508,9 @@ func ResourcePolicyBindingRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourcePolicyBindingUpdate(d *schema.ResourceData, meta interface{}) error {
+	if err := validatePolicyBindingCpfsSourceValue(d.Get("source_type").(string), d.Get("source").(string)); err != nil {
+		return err
+	}
 	client := meta.(*connectivity.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}

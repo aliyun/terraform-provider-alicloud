@@ -1484,7 +1484,24 @@ func resourceAliCloudMongoDBShardingInstanceUpdate(d *schema.ResourceData, meta 
 		}
 	}
 
+	var previousSSLExpiry string
 	if update {
+		// SSLStatus stays "Open" across a certificate update, so capture the
+		// current expiry to observe the new certificate being issued (F-02).
+		// Only read it here, right before the SSL change is sent, so updates
+		// that do not touch SSL never call DescribeDBInstanceSSL.
+		if v, ok := modifyDBInstanceSSLReq["SSLAction"]; ok && fmt.Sprint(v) == "Update" {
+			if object, err := ddsService.DescribeDBInstanceSSL(d.Id()); err == nil {
+				// Only a real non-empty string is a usable baseline; a missing
+				// field stays "" so the waiter treats it as unknown.
+				if expiry, ok := object["SSLExpiredTime"].(string); ok {
+					previousSSLExpiry = expiry
+				}
+			} else if !errs.IsExpectedErrors(err, []string{"StorageTypeOrInstanceTypeNotSupported", "SingleNodeNotSupport"}) {
+				return errs.WrapError(err)
+			}
+		}
+
 		action := "ModifyDBInstanceSSL"
 
 		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
@@ -1508,6 +1525,27 @@ func resourceAliCloudMongoDBShardingInstanceUpdate(d *schema.ResourceData, meta 
 		stateConf := helper.BuildStateConf([]string{"SSLModifying"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 0, ddsService.RdsMongodbDBShardingInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 		if _, err := stateConf.WaitForState(); err != nil {
 			return errs.WrapError(err)
+		}
+
+		if sslAction, ok := modifyDBInstanceSSLReq["SSLAction"]; ok {
+			if fmt.Sprint(sslAction) == "Update" {
+				// The "Open" target is already satisfied before the action,
+				// so wait for the expiry to move off the captured value
+				// instead of polling for the status.
+				sslStateConf := helper.BuildStateConf([]string{}, []string{"Renewed"}, d.Timeout(schema.TimeoutUpdate), 0, ddsService.RdsMongodbSSLExpiryStateRefreshFunc(d.Id(), previousSSLExpiry))
+				if _, err := sslStateConf.WaitForState(); err != nil {
+					return errs.WrapError(err)
+				}
+			} else {
+				target := []string{"Open"}
+				if fmt.Sprint(sslAction) == "Close" {
+					target = []string{"Closed"}
+				}
+				sslStateConf := helper.BuildStateConf([]string{}, target, d.Timeout(schema.TimeoutUpdate), 0, ddsService.RdsMongodbSSLStatusStateRefreshFunc(d.Id()))
+				if _, err := sslStateConf.WaitForState(); err != nil {
+					return errs.WrapError(err)
+				}
+			}
 		}
 	}
 

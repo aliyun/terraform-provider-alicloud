@@ -1,0 +1,28 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "example-1",
+   "blocks": [
+    1
+   ],
+   "originalSha256": "bf34021fd30afd27c3496a301a4de4fd06c671da894ac20c8beaf20c617f729f",
+   "ready": true,
+   "mainTf": "terraform {\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n  }\n}\n\nprovider \"alicloud\" {\n  region = \"cn-hangzhou\"\n}\n\ndata \"alicloud_wafv3_instances\" \"default\" {}\n\nlocals {\n  create_alb = length(data.alicloud_wafv3_instances.default.ids) > 0\n}\n\ndata \"alicloud_alb_zones\" \"default\" {\n  count = local.create_alb ? 1 : 0\n}\n\nresource \"alicloud_vpc\" \"default\" {\n  count      = local.create_alb ? 1 : 0\n  vpc_name   = \"tf-wafv3-log-status-example\"\n  cidr_block = \"192.168.0.0/16\"\n}\n\nresource \"alicloud_vswitch\" \"zone_a\" {\n  count        = local.create_alb ? 1 : 0\n  vswitch_name = \"tf-wafv3-log-status-example-a\"\n  vpc_id       = alicloud_vpc.default[0].id\n  cidr_block   = \"192.168.0.0/18\"\n  zone_id      = data.alicloud_alb_zones.default[0].zones.0.id\n}\n\nresource \"alicloud_vswitch\" \"zone_b\" {\n  count        = local.create_alb ? 1 : 0\n  vswitch_name = \"tf-wafv3-log-status-example-b\"\n  vpc_id       = alicloud_vpc.default[0].id\n  cidr_block   = \"192.168.128.0/18\"\n  zone_id      = data.alicloud_alb_zones.default[0].zones.1.id\n}\n\nresource \"alicloud_alb_load_balancer\" \"default\" {\n  count                  = local.create_alb ? 1 : 0\n  load_balancer_edition  = \"StandardWithWaf\"\n  address_type           = \"Internet\"\n  vpc_id                 = alicloud_vpc.default[0].id\n  address_allocated_mode = \"Fixed\"\n  load_balancer_name     = \"tf-wafv3-log-status-example\"\n\n  load_balancer_billing_config {\n    pay_type = \"PayAsYouGo\"\n  }\n\n  zone_mappings {\n    vswitch_id = alicloud_vswitch.zone_a[0].id\n    zone_id    = alicloud_vswitch.zone_a[0].zone_id\n  }\n\n  zone_mappings {\n    vswitch_id = alicloud_vswitch.zone_b[0].id\n    zone_id    = alicloud_vswitch.zone_b[0].zone_id\n  }\n}\n\nresource \"alicloud_alb_server_group\" \"default\" {\n  count             = local.create_alb ? 1 : 0\n  server_group_name = \"tf-wafv3-log-status-example\"\n  vpc_id            = alicloud_vpc.default[0].id\n  protocol          = \"HTTP\"\n\n  health_check_config {\n    health_check_enabled = false\n  }\n\n  sticky_session_config {\n    sticky_session_enabled = false\n  }\n}\n\nresource \"alicloud_alb_listener\" \"default\" {\n  count             = local.create_alb ? 1 : 0\n  load_balancer_id  = alicloud_alb_load_balancer.default[0].id\n  listener_protocol = \"HTTP\"\n  listener_port     = 80\n\n  default_actions {\n    type = \"ForwardGroup\"\n\n    forward_group_config {\n      server_group_tuples {\n        server_group_id = alicloud_alb_server_group.default[0].id\n      }\n    }\n  }\n}\n\ndata \"alicloud_wafv3_defense_resources\" \"default\" {\n  count         = local.create_alb ? 1 : 0\n  instance_id   = data.alicloud_wafv3_instances.default.ids[0]\n  product       = \"alb\"\n  resource_like = alicloud_alb_listener.default[0].load_balancer_id\n}\n\nresource \"alicloud_wafv3_defense_resource_log_status\" \"default\" {\n  count       = local.create_alb ? 1 : 0\n  instance_id = data.alicloud_wafv3_instances.default.ids[0]\n  resource    = one([for resource in data.alicloud_wafv3_defense_resources.default[0].resources : resource.resource])\n  status      = true\n}\n",
+   "assertions": [
+    {
+     "id": "lifecycle",
+     "check": "lifecycle"
+    },
+    {
+     "id": "import",
+     "check": "import"
+    },
+    {
+     "id": "cleanup",
+     "check": "cleanup"
+    }
+   ]
+  }
+ ]
+}

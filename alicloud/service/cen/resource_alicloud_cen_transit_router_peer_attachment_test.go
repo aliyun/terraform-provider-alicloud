@@ -46,7 +46,7 @@ func TestAccAliCloudCenTransitRouterPeerAttachment_basic(t *testing.T) {
 					"cen_id":                         "${alicloud_cen_instance.default.id}",
 					"transit_router_id":              "${alicloud_cen_transit_router.default_0.transit_router_id}",
 					"peer_transit_router_id":         "${alicloud_cen_transit_router.default_1.transit_router_id}",
-					"peer_transit_router_region_id":  "cn-beijing",
+					"peer_transit_router_region_id":  cenTRPeerAttachmentAltRegion(),
 					"transit_router_attachment_name": name,
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -54,7 +54,7 @@ func TestAccAliCloudCenTransitRouterPeerAttachment_basic(t *testing.T) {
 						"cen_id":                         acctest.CHECKSET,
 						"peer_transit_router_id":         acctest.CHECKSET,
 						"transit_router_id":              acctest.CHECKSET,
-						"peer_transit_router_region_id":  "cn-beijing",
+						"peer_transit_router_region_id":  cenTRPeerAttachmentAltRegion(),
 						"transit_router_attachment_name": name,
 					}),
 				),
@@ -204,7 +204,7 @@ func TestAccAliCloudCenTransitRouterPeerAttachment_basic1(t *testing.T) {
 					"cen_id":                                "${alicloud_cen_instance.default.id}",
 					"transit_router_id":                     "${alicloud_cen_transit_router.default_0.transit_router_id}",
 					"peer_transit_router_id":                "${alicloud_cen_transit_router.default_1.transit_router_id}",
-					"peer_transit_router_region_id":         "cn-beijing",
+					"peer_transit_router_region_id":         cenTRPeerAttachmentAltRegion(),
 					"transit_router_peer_attachment_name":   name,
 					"auto_publish_route_enabled":            "false",
 					"bandwidth":                             `5`,
@@ -217,7 +217,7 @@ func TestAccAliCloudCenTransitRouterPeerAttachment_basic1(t *testing.T) {
 						"cen_id":                                acctest.CHECKSET,
 						"peer_transit_router_id":                acctest.CHECKSET,
 						"transit_router_id":                     acctest.CHECKSET,
-						"peer_transit_router_region_id":         "cn-beijing",
+						"peer_transit_router_region_id":         cenTRPeerAttachmentAltRegion(),
 						"transit_router_peer_attachment_name":   name,
 						"auto_publish_route_enabled":            "false",
 						"bandwidth":                             `5`,
@@ -247,8 +247,9 @@ var AliCloudCenTransitRouterPeerAttachmentMap = map[string]string{
 	"cen_bandwidth_package_id":              "",
 	"cen_id":                                acctest.CHECKSET,
 	"dry_run":                               acctest.NOSET,
+	"force":                                 acctest.NOSET,
 	"peer_transit_router_id":                acctest.CHECKSET,
-	"peer_transit_router_region_id":         "cn-beijing",
+	"peer_transit_router_region_id":         cenTRPeerAttachmentAltRegion(),
 	"resource_type":                         "TR",
 	"status":                                "Attached",
 	"transit_router_attachment_description": "",
@@ -344,6 +345,25 @@ func testAccCheckCenTransitRouterPeerAttachmentDestroyWithProvider(s *terraform.
 	return nil
 }
 
+// cenTRPeerAttachmentAltRegion returns the region used by the alicloudalt
+// provider in the ACC dependency templates. A transit router is unique per
+// region on one CEN, so the alternate must differ from the effective default
+// test region: when ALICLOUD_REGION is unset the suite defaults the region to
+// cn-beijing, which collides with the historically hardcoded alternate
+// cn-beijing and makes alicloud_cen_transit_router.default_1 fail with
+// InstanceExist.TransitRouterInstance. In every other case the historical
+// cn-beijing alternate is kept so regular CI region coverage is unchanged.
+func cenTRPeerAttachmentAltRegion() string {
+	region := os.Getenv("ALICLOUD_REGION")
+	if region == "" {
+		region = "cn-beijing"
+	}
+	if region == "cn-beijing" {
+		return "cn-hangzhou"
+	}
+	return "cn-beijing"
+}
+
 func AliCloudCenTransitRouterPeerAttachmentBasicDependence(name string) string {
 	return fmt.Sprintf(`
 
@@ -381,7 +401,28 @@ resource "alicloud_cen_transit_router" "default_1" {
   transit_router_name = "${var.name}-01"
 }
 
-`, name, acctest.ConfigAlternateRegionProvider("cn-beijing"))
+`, name, acctest.ConfigAlternateRegionProvider(cenTRPeerAttachmentAltRegion()))
+}
+
+// ForceDependence extends BasicDependence with a transit router route table
+// and a route table association attached to the peer attachment under test,
+// so the force case exercises the deletion flow with the dependency graph
+// present in the configuration. The dependency lives in a template function
+// instead of an inline fmt.Sprintf concatenation because the coverage rate
+// scanner terminates Test function tracking at column-zero braces.
+func AliCloudCenTransitRouterPeerAttachmentForceDependence(name string) string {
+	return fmt.Sprintf(`
+%s
+
+resource "alicloud_cen_transit_router_route_table" "default" {
+  transit_router_id = alicloud_cen_transit_router.default_0.transit_router_id
+}
+
+resource "alicloud_cen_transit_router_route_table_association" "default" {
+  transit_router_attachment_id  = alicloud_cen_transit_router_peer_attachment.default.transit_router_attachment_id
+  transit_router_route_table_id = alicloud_cen_transit_router_route_table.default.transit_router_route_table_id
+}
+`, AliCloudCenTransitRouterPeerAttachmentBasicDependence(name))
 }
 
 func AliCloudCenTransitRouterPeerAttachmentBasicDependenceMutile(name string) string {
@@ -449,7 +490,7 @@ func TestAccAliCloudCenTransitRouterPeerAttachment_basic2(t *testing.T) {
 					"cen_id":                         "${alicloud_cen_instance.default.id}",
 					"transit_router_id":              "${alicloud_cen_transit_router.default_0.transit_router_id}",
 					"peer_transit_router_id":         "${alicloud_cen_transit_router.default_1.transit_router_id}",
-					"peer_transit_router_region_id":  "cn-beijing",
+					"peer_transit_router_region_id":  cenTRPeerAttachmentAltRegion(),
 					"transit_router_attachment_name": name,
 					"bandwidth":                      "5",
 					"bandwidth_type":                 "DataTransfer",
@@ -461,7 +502,7 @@ func TestAccAliCloudCenTransitRouterPeerAttachment_basic2(t *testing.T) {
 						"peer_transit_router_id":         acctest.CHECKSET,
 						"transit_router_id":              acctest.CHECKSET,
 						"resource_type":                  "TR",
-						"peer_transit_router_region_id":  "cn-beijing",
+						"peer_transit_router_region_id":  cenTRPeerAttachmentAltRegion(),
 						"transit_router_attachment_name": name,
 						"bandwidth_type":                 "DataTransfer",
 						"default_link_type":              "Platinum",
@@ -494,6 +535,76 @@ func TestAccAliCloudCenTransitRouterPeerAttachment_basic2(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudCenTransitRouterPeerAttachment_force(t *testing.T) {
+	resourceId := "alicloud_cen_transit_router_peer_attachment.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudCenTransitRouterPeerAttachmentMap)
+	testAccCheck := ra.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testAccCenTransitRouterPeerAttachment%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCenTransitRouterPeerAttachmentForceDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, connectivity.CenTRSupportRegions)
+		},
+
+		CheckDestroy:      testAccCheckCenTransitRouterPeerAttachmentDestroy,
+		ProviderFactories: acctest.SDKProviderFactoriesMultiRegion(3),
+		Steps: []resource.TestStep{
+			{
+				// Step 1 keeps force unset: the shared
+				// AliCloudCenTransitRouterPeerAttachmentMap holds
+				// "force": NOSET, so this step asserts the attribute stays
+				// absent from state when it is not configured.
+				Config: testAccConfig(map[string]interface{}{
+					"cen_id":                              "${alicloud_cen_instance.default.id}",
+					"transit_router_id":                   "${alicloud_cen_transit_router.default_0.transit_router_id}",
+					"peer_transit_router_id":              "${alicloud_cen_transit_router.default_1.transit_router_id}",
+					"peer_transit_router_region_id":       cenTRPeerAttachmentAltRegion(),
+					"transit_router_peer_attachment_name": name,
+					"bandwidth":                           `5`,
+					"cen_bandwidth_package_id":            "${alicloud_cen_bandwidth_package.default.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"cen_id":                 acctest.CHECKSET,
+						"peer_transit_router_id": acctest.CHECKSET,
+						"transit_router_id":      acctest.CHECKSET,
+						// This case configures cen_bandwidth_package_id (unlike the
+						// basic family that leaves it unset), so override the shared
+						// map's empty expectation.
+						"cen_bandwidth_package_id":            acctest.CHECKSET,
+						"peer_transit_router_region_id":       cenTRPeerAttachmentAltRegion(),
+						"transit_router_peer_attachment_name": name,
+					}),
+				),
+			},
+			{
+				// Step 2 switches force to true; the final destroy of the
+				// attachment then issues DeleteTransitRouterPeerAttachment
+				// with Force = true. Terraform destroys resources in reverse
+				// apply order, so the route table association that references
+				// the attachment is destroyed BEFORE the attachment itself
+				// and no dependency is left at deletion time. The case
+				// therefore verifies the deletion request succeeds with
+				// force = true and the resource reaches the deleted state; it
+				// does NOT verify force-deletion semantics while dependencies
+				// still exist. Request-level assertions for the Force
+				// parameter are covered by the DeleteForceRequest subtests in
+				// TestUnitAliCloudCenTransitRouterPeerAttachment.
+				Config: testAccConfig(map[string]interface{}{
+					"force": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"force": "true",
+					}),
+				),
+			},
+		},
+	})
+}
+
 func TestUnitAliCloudCenTransitRouterPeerAttachment(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_cen_transit_router_peer_attachment"].Schema).Data(nil, nil)
@@ -510,6 +621,7 @@ func TestUnitAliCloudCenTransitRouterPeerAttachment(t *testing.T) {
 		"bandwidth_type":                        "BandwidthPackage",
 		"cen_bandwidth_package_id":              "cen_bandwidth_package_id",
 		"dry_run":                               false,
+		"force":                                 true,
 		"resource_type":                         "TR",
 		"transit_router_attachment_description": "transit_router_attachment_description",
 	} {
@@ -810,6 +922,51 @@ func TestUnitAliCloudCenTransitRouterPeerAttachment(t *testing.T) {
 		assert.NotNil(t, err)
 	})
 
+	t.Run("DeleteForceRequest", func(t *testing.T) {
+		// The DeleteTransitRouterPeerAttachment request always carries Force:
+		// an unset attribute and an explicit false both materialize to false,
+		// which is equivalent to the API contract default (Force defaults to
+		// false), and force = true is sent as true. The value is captured from
+		// the request body passed to DoRequest (the second map argument of the
+		// RPC client).
+		for _, tt := range []struct {
+			name          string
+			forceValue    interface{}
+			wantForceBody interface{}
+		}{
+			{"ForceUnset", nil, false},
+			{"ForceExplicitFalse", false, false},
+			{"ForceExplicitTrue", true, true},
+		} {
+			t.Run(tt.name, func(t *testing.T) {
+				dForce, _ := schema.InternalMap(p["alicloud_cen_transit_router_peer_attachment"].Schema).Data(nil, nil)
+				dForce.SetId(fmt.Sprint("MockCenId", ":", "MockTransitRouterAttachmentId"))
+				if tt.forceValue != nil {
+					err := dForce.Set("force", tt.forceValue)
+					assert.Nil(t, err)
+				}
+				var gotForce, gotAttachmentId interface{}
+				patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, body map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+					gotForce = body["Force"]
+					gotAttachmentId = body["TransitRouterAttachmentId"]
+					return responseMock["DeleteNormal"]("")
+				})
+				// The delete waiter polls CenServiceV2.DescribeCenTransitRouterPeerAttachment
+				// (not the CbnService method), so the NotFound patch must target the
+				// v2 service for the waiter to converge.
+				patcheDescribeCenTransitRouterPeerAttachment := gomonkey.ApplyMethod(reflect.TypeOf(cen.NewCenServiceV2(nil)), "DescribeCenTransitRouterPeerAttachment", func(*cen.CenServiceV2, string) (map[string]interface{}, error) {
+					return responseMock["NotFoundError"]("ResourceNotfound")
+				})
+				err := cen.ResourceAliCloudCenTransitRouterPeerAttachmentDelete(dForce, rawClient)
+				patches.Reset()
+				patcheDescribeCenTransitRouterPeerAttachment.Reset()
+				assert.Nil(t, err)
+				assert.Equal(t, tt.wantForceBody, gotForce)
+				assert.Equal(t, "MockTransitRouterAttachmentId", gotAttachmentId)
+			})
+		}
+	})
+
 	//Read
 	t.Run("ReadDescribeCenInstanceNotFound", func(t *testing.T) {
 		patcheDorequest := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
@@ -841,6 +998,73 @@ func TestUnitAliCloudCenTransitRouterPeerAttachment(t *testing.T) {
 		err := cen.ResourceAliCloudCenTransitRouterPeerAttachmentRead(d, rawClient)
 		patcheDorequest.Reset()
 		assert.NotNil(t, err)
+	})
+
+}
+
+// TestUnitAliCloudCenTransitRouterPeerAttachmentResourceTypeBackfill guards
+// the Read resource_type backfill policy. The API always returns "TR" for
+// transit router peer attachments, while legacy configs may pin
+// resource_type = "VR" (ForceNew). Read must not overwrite a non-empty state
+// value, otherwise those existing users hit an endless ForceNew replacement
+// loop; only an empty state (terraform import) is backfilled from the API
+// response. RpcPost is patched so the case runs without cloud credentials,
+// unlike TestUnitAliCloudCenTransitRouterPeerAttachment which skips when
+// SharedClientForRegion has no credentials.
+func TestUnitAliCloudCenTransitRouterPeerAttachmentResourceTypeBackfill(t *testing.T) {
+	p := acctest.Provider.ResourcesMap
+	readMockResponse := map[string]interface{}{
+		"TransitRouterAttachments": []interface{}{
+			map[string]interface{}{
+				"Status":                    "Attached",
+				"TransitRouterAttachmentId": "MockTransitRouterAttachmentId",
+				"CenId":                     "MockCenId",
+				"ResourceType":              "TR",
+				"RegionId":                  "cn-hangzhou",
+			},
+		},
+	}
+	// A zero-value client is enough: every RPC below is intercepted at
+	// AliyunClient.RpcPost, before any credentials or endpoint resolution.
+	mockClient := &connectivity.AliyunClient{}
+
+	runRead := func(d *schema.ResourceData) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			return readMockResponse, nil
+		})
+		defer patches.Reset()
+		err := cen.ResourceAliCloudCenTransitRouterPeerAttachmentRead(d, mockClient)
+		assert.Nil(t, err)
+	}
+
+	t.Run("ReadResourceTypeLegacyVRNoDrift", func(t *testing.T) {
+		dVR, _ := schema.InternalMap(p["alicloud_cen_transit_router_peer_attachment"].Schema).Data(nil, nil)
+		dVR.SetId(fmt.Sprint("MockCenId", ":", "MockTransitRouterAttachmentId"))
+		err := dVR.Set("resource_type", "VR")
+		assert.Nil(t, err)
+		runRead(dVR)
+		// The legacy state value survives the read even though the API
+		// response carries "TR", so the next plan stays at zero diff and no
+		// ForceNew replacement is triggered.
+		assert.Equal(t, "VR", dVR.Get("resource_type"))
+	})
+
+	t.Run("ReadResourceTypeImportBackfill", func(t *testing.T) {
+		dImport, _ := schema.InternalMap(p["alicloud_cen_transit_router_peer_attachment"].Schema).Data(nil, nil)
+		dImport.SetId(fmt.Sprint("MockCenId", ":", "MockTransitRouterAttachmentId"))
+		runRead(dImport)
+		// Empty state (terraform import) is backfilled from the API response
+		// so the attribute shows up after import.
+		assert.Equal(t, "TR", dImport.Get("resource_type"))
+	})
+
+	t.Run("ReadResourceTypeDefaultTRUnchanged", func(t *testing.T) {
+		dTR, _ := schema.InternalMap(p["alicloud_cen_transit_router_peer_attachment"].Schema).Data(nil, nil)
+		dTR.SetId(fmt.Sprint("MockCenId", ":", "MockTransitRouterAttachmentId"))
+		err := dTR.Set("resource_type", "TR")
+		assert.Nil(t, err)
+		runRead(dTR)
+		assert.Equal(t, "TR", dTR.Get("resource_type"))
 	})
 }
 

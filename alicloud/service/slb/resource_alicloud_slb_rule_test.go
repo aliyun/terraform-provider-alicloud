@@ -2,6 +2,7 @@ package slb_test
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	slbsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
@@ -49,6 +50,18 @@ func TestAccAliCloudSLBRuleUpdate(t *testing.T) {
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
+			{
+				// listener_sync on: threshold values of 1 pass local plan
+				// validation and are not rejected; diffs stay suppressed
+				// because the rule inherits the listener settings
+				Config: testAccConfig(map[string]interface{}{
+					"healthy_threshold":   "1",
+					"unhealthy_threshold": "1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(nil),
+				),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -239,12 +252,20 @@ func TestAccAliCloudSLBRuleUpdate(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"server_group_id": "${alicloud_slb_server_group.backup.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(nil),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
 					"name":                      "${var.name}",
 					"load_balancer_id":          "${alicloud_slb_load_balancer.default.id}",
 					"frontend_port":             "${alicloud_slb_listener.default.frontend_port}",
 					"domain":                    "*.aliyun.com",
 					"url":                       "/image",
-					"server_group_id":           "wrr",
+					"server_group_id":           "${alicloud_slb_server_group.default.id}",
 					"cookie":                    "23ffsa",
 					"cookie_timeout":            "100",
 					"health_check_http_code":    "http_2xx",
@@ -283,6 +304,71 @@ func TestAccAliCloudSLBRuleUpdate(t *testing.T) {
 						"health_check":              "on",
 						"listener_sync":             "off",
 						"scheduler":                 "rr",
+					}),
+				),
+			},
+			{
+				// boundary values at both ends of the provider-compatible
+				// 1-10 range; the value 1 is accepted by the SetRule API
+				Config: testAccConfig(map[string]interface{}{
+					"healthy_threshold":   "1",
+					"unhealthy_threshold": "10",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"healthy_threshold":   "1",
+						"unhealthy_threshold": "10",
+					}),
+				),
+			},
+			{
+				// both thresholds set to 1: accepted and applied, matching
+				// existing configurations created before the range rework
+				Config: testAccConfig(map[string]interface{}{
+					"healthy_threshold":   "1",
+					"unhealthy_threshold": "1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"healthy_threshold":   "1",
+						"unhealthy_threshold": "1",
+					}),
+				),
+			},
+			{
+				// Re-planning the same configuration with both thresholds
+				// set to 1 produces no diff.
+				Config: testAccConfig(map[string]interface{}{
+					"healthy_threshold":   "1",
+					"unhealthy_threshold": "1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(nil),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"healthy_threshold": "0",
+				}),
+				ExpectError: regexp.MustCompile(`expected healthy_threshold to be in the range \(1 - 10\), got 0`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"healthy_threshold":   "1",
+					"unhealthy_threshold": "11",
+				}),
+				ExpectError: regexp.MustCompile(`expected unhealthy_threshold to be in the range \(1 - 10\), got 11`),
+			},
+			{
+				// reset unhealthy_threshold to a valid value so the post-test
+				// destroy plan passes validation
+				Config: testAccConfig(map[string]interface{}{
+					"unhealthy_threshold": "1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"healthy_threshold":   "1",
+						"unhealthy_threshold": "1",
 					}),
 				),
 			},
@@ -361,6 +447,15 @@ func resourceSlbRuleBasicDependence(name string) string {
   		servers {
     		server_ids = alicloud_instance.default.*.id
     		port       = 80
+    		weight     = 100
+  		}
+	}
+
+	resource "alicloud_slb_server_group" "backup" {
+  		load_balancer_id = alicloud_slb_load_balancer.default.id
+  		servers {
+    		server_ids = alicloud_instance.default.*.id
+    		port       = 81
     		weight     = 100
   		}
 	}

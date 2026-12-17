@@ -44,18 +44,6 @@ data "alicloud_zones" "rule" {
   available_resource_creation = "VSwitch"
 }
 
-data "alicloud_instance_types" "rule" {
-  availability_zone = data.alicloud_zones.rule.zones[0].id
-  cpu_core_count    = 1
-  memory_size       = 2
-}
-
-data "alicloud_images" "rule" {
-  name_regex  = "^ubuntu_18.*64"
-  most_recent = true
-  owners      = "system"
-}
-
 resource "alicloud_vpc" "rule" {
   vpc_name   = var.slb_rule_name
   cidr_block = "172.16.0.0/16"
@@ -66,24 +54,6 @@ resource "alicloud_vswitch" "rule" {
   cidr_block   = "172.16.0.0/16"
   zone_id      = data.alicloud_zones.rule.zones[0].id
   vswitch_name = var.slb_rule_name
-}
-
-resource "alicloud_security_group" "rule" {
-  name   = var.slb_rule_name
-  vpc_id = alicloud_vpc.rule.id
-}
-
-resource "alicloud_instance" "rule" {
-  image_id                   = data.alicloud_images.rule.images[0].id
-  instance_type              = data.alicloud_instance_types.rule.instance_types[0].id
-  security_groups            = alicloud_security_group.rule.*.id
-  internet_charge_type       = "PayByTraffic"
-  internet_max_bandwidth_out = "10"
-  availability_zone          = data.alicloud_zones.rule.zones[0].id
-  instance_charge_type       = "PostPaid"
-  system_disk_category       = "cloud_efficiency"
-  vswitch_id                 = alicloud_vswitch.rule.id
-  instance_name              = var.slb_rule_name
 }
 
 resource "alicloud_slb_load_balancer" "rule" {
@@ -163,8 +133,8 @@ and wildcard characters. The following two domain name formats are supported:
 * `health_check_connect_port` - (Optional, Computed, Int, Available since v1.51.0) Port used for health check. Valid values: `1-65535` and `-520`, where `-520` means the backend server port is used. `0` is not a valid value. Setting `0` fails the provider validation with an error containing `[-520]`. Default value: `None` means the backend server port is used.
 
   -> **NOTE:** This argument is also `Computed`. When `health_check` is `off`, or the rule inherits the listener settings (the default `listener_sync` is `on`), the state may read back `0`. This `0` means no dedicated health check port is set on the rule; do not write it back to the configuration.
-* `healthy_threshold` - (Optional, Int, Available since v1.51.0) Threshold determining the result of the health check is success. It is required when `health_check` is `on`. Valid values: `1-10` in seconds. Default value: `3`.
-* `unhealthy_threshold` - (Optional, Int, Available since v1.51.0) Threshold determining the result of the health check is fail. It is required when `health_check` is `on`. Valid values: `1-10` in seconds. Default value: `3`.
+* `healthy_threshold` - (Optional, Int, Available since v1.51.0) The number of times that an unhealthy backend server must consecutively pass health checks before it is declared healthy. The provider accepts values from `1` to `10`. The default is `3`. For consistency with the SLB console, we recommend using values from `2` to `10` for new configurations. This setting takes effect only when `listener_sync` is `off` and `health_check` is `on`.
+* `unhealthy_threshold` - (Optional, Int, Available since v1.51.0) The number of times that a healthy backend server must consecutively fail health checks before it is declared unhealthy. The provider accepts values from `1` to `10`. The default is `3`. For consistency with the SLB console, we recommend using values from `2` to `10` for new configurations. This setting takes effect only when `listener_sync` is `off` and `health_check` is `on`.
 * `health_check_timeout` - (Optional, Int, Available since v1.51.0) Maximum timeout of each health check response. It is required when `health_check` is `on`. Valid values: `1-300` in seconds. Default value: `5`. Note: If `health_check_timeout` < `health_check_interval`, its will be replaced by `health_check_interval`.
 * `health_check_interval` - (Optional, Int, Int, Available since v1.51.0) Time interval of health checks. It is required when `health_check` is `on`. Valid values: `1-50` in seconds. Default value: `2`.
 * `health_check_http_code` - (Optional, String, Available since v1.51.0) Regular health check HTTP status code. Multiple codes are segmented by “,”. It is required when `health_check` is `on`. Default value: `http_2xx`. Valid values: `http_2xx`, `http_3xx`, `http_4xx` and `http_5xx`.

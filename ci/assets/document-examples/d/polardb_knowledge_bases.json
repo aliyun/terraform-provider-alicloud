@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "cases": [],
+  "notApplicableReason": "DescribeKnowledgeBases requires an existing knowledge space ID, and the provider has no resource for the PolarDB AI Knowledge Space prerequisite: CreateKnowledgeSpace also provisions a paid DBCluster and the space has no delete API. The documentation test account currently has no runnable knowledge space (its provisioning stalls in Creating), so no executable alicloud_polardb_knowledge_bases scenario exists. Restore the example with a runnable manifest once a knowledge space fixture is available in the test account."
+}

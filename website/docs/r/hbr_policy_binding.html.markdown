@@ -110,19 +110,52 @@ resource "alicloud_hbr_policy" "default" {
     schedule     = "I|1631685600|P1D"
     retention    = "7"
     archive_days = "0"
-    vault_id     = alicloud_hbr_vault.default.id
   }
   policy_description = "policy example"
 }
 
+data "alicloud_zones" "default" {
+  available_resource_creation = "Instance"
+}
+
+data "alicloud_instance_types" "default" {
+  availability_zone    = data.alicloud_zones.default.zones.0.id
+  instance_type_family = "ecs.g7"
+  system_disk_category = "cloud_essd"
+  image_id             = data.alicloud_images.default.images.0.id
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = "example-value-${random_integer.default.result}"
+  cidr_block = "172.16.0.0/12"
+}
+
+resource "alicloud_vswitch" "default" {
+  vswitch_name = "example-value-${random_integer.default.result}"
+  cidr_block   = "172.16.0.0/24"
+  zone_id      = data.alicloud_zones.default.zones.0.id
+  vpc_id       = alicloud_vpc.default.id
+}
+
+resource "alicloud_security_group" "default" {
+  security_group_name = "example-value-${random_integer.default.result}"
+  vpc_id              = alicloud_vpc.default.id
+}
+
+data "alicloud_images" "default" {
+  name_regex  = "^aliyun_2_1903_x64_20G_alibase"
+  most_recent = true
+  owners      = "system"
+}
+
 resource "alicloud_instance" "default" {
-  instance_name = "example-value-${random_integer.default.result}"
-  instance_type = "ecs.g7.large"
-  image_id      = "aliyun_2_1903_x64_7h_cor_4.0.40_alibase"
-  system_disk {
-    category = "cloud_essd"
-    size     = "40"
-  }
+  instance_name        = "example-value-${random_integer.default.result}"
+  instance_type        = data.alicloud_instance_types.default.instance_types.0.id
+  image_id             = data.alicloud_images.default.images.0.id
+  vswitch_id           = alicloud_vswitch.default.id
+  security_groups      = [alicloud_security_group.default.id]
+  system_disk_category = "cloud_essd"
+  system_disk_size     = 40
 }
 
 resource "alicloud_hbr_policy_binding" "default" {
@@ -145,6 +178,55 @@ resource "alicloud_hbr_policy_binding" "default" {
 }
 ```
 
+CPFS Agentless Backup
+
+This example binds an existing CPFS for Lingjun file system to an HBR policy. Set `cpfs_file_system_id` to the `bmcpfs-*` file system ID.
+
+```terraform
+variable "cpfs_file_system_id" {
+  type        = string
+  description = "The ID of an existing CPFS for Lingjun file system, for example bmcpfs-*."
+}
+
+variable "name" {
+  type    = string
+  default = "terraform-example-cpfs"
+}
+
+provider "alicloud" {
+  region = "cn-beijing"
+}
+
+resource "random_integer" "default" {
+  max = 99999
+  min = 10000
+}
+
+resource "alicloud_hbr_vault" "default" {
+  vault_type = "STANDARD"
+  vault_name = "${var.name}-${random_integer.default.result}"
+}
+
+resource "alicloud_hbr_policy" "default" {
+  policy_name = "${var.name}-${random_integer.default.result}"
+  rules {
+    rule_type    = "BACKUP"
+    backup_type  = "COMPLETE"
+    schedule     = "I|1631685600|P1D"
+    retention    = "7"
+    archive_days = "0"
+    vault_id     = alicloud_hbr_vault.default.id
+  }
+}
+
+resource "alicloud_hbr_policy_binding" "default" {
+  source_type    = "CPFS"
+  policy_id      = alicloud_hbr_policy.default.id
+  data_source_id = var.cpfs_file_system_id
+  source         = "[\"/\"]"
+}
+```
+
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_hbr_policy_binding&spm=docs.r.hbr_policy_binding.example&intl_lang=EN_US)
 
 ## Argument Reference
@@ -155,15 +237,15 @@ The following arguments are supported:
 * `cross_account_role_name` - (Optional, ForceNew, String, Available since v1.230.0) Valid only when CrossAccountType = CROSS_ACCOUNT, indicating the name of the cross-account authorization role of the data source, and the management account uses this role to access the data source.
 * `cross_account_type` - (Optional, ForceNew, Computed, String, Available since v1.230.0) Cross-account type, supported. Valid values: `SELF_ACCOUNT`, `CROSS_ACCOUNT`.
 * `cross_account_user_id` - (Optional, ForceNew, Int, Available since v1.230.0) Valid only when CrossAccountType = CROSS_ACCOUNT, indicating the ID of the actual account to which the data source belongs.
-* `data_source_id` - (Optional, ForceNew, Computed, String) The data source ID.
+* `data_source_id` - (Optional, ForceNew, Computed, String) The data source ID. When `source_type` is `CPFS`, the value is a CPFS for Lingjun file system ID, for example a `bmcpfs-*` ID.
 * `disabled` - (Optional, Bool) Whether the policy is effective for the data source.
   - true: Pause
   - false: not paused
-* `exclude` - (Optional, String) This parameter is required only when the value of SourceType is ECS_FILE or File. Indicates a file type that does not need to be backed up. All files of this type are not backed up. A maximum of 255 characters is supported.
-* `include` - (Optional, String) This parameter is required only when the value of SourceType is ECS_FILE or File. Indicates the file types to be backed up, and all files of these types are backed up. A maximum of 255 characters is supported.
+* `exclude` - (Optional, String) This parameter is supported when `source_type` is `ECS_FILE`, `File`, `NAS` or `CPFS`. Indicates a file type that does not need to be backed up. All files of this type are not backed up. A maximum of 255 characters is supported. For `CPFS`, use a JSON array string such as `["*.log"]`.
+* `include` - (Optional, String) This parameter is supported when `source_type` is `ECS_FILE`, `File`, `NAS` or `CPFS`. Indicates the file types to be backed up, and all files of these types are backed up. A maximum of 255 characters is supported. For `CPFS`, use a JSON array string such as `["*.txt"]`.
 * `policy_binding_description` - (Optional, String) Resource Description
 * `policy_id` - (Optional, ForceNew, Computed, String) The policy ID.
-* `source` - (Optional, String) When SourceType is OSS, a prefix is specified to be backed up. If it is not specified, the entire root directory of the Bucket is backed up.
+* `source` - (Optional, String) The backup source. When `source_type` is `OSS`, a prefix is specified to be backed up. If it is not specified, the entire root directory of the Bucket is backed up. When `source_type` is `CPFS`, the value is required and is a JSON array string of backup paths that supports multiple paths; the root path is `["/"]`.
 * `source_type` - (Optional, ForceNew, Computed, String, Available since v1.260.1) Data source type, value range:
   - `UDM_ECS`: indicates the ECS instance backup.
   - `OSS`: indicates an OSS backup.
@@ -171,6 +253,7 @@ The following arguments are supported:
   - `ECS_FILE`: indicates that the ECS file is backed up.
   - `File`: indicates a local File backup.
   - `OTS`: indicates the Tablestore backup.
+  - `CPFS`: indicates CPFS for Lingjun agentless backup. The file system ID uses the `bmcpfs-*` format.
 * `speed_limit` - (Optional, String) This parameter is required only when the value of SourceType is ECS_FILE or File. Indicates backup flow control. The format is {start}{end}{bandwidth}. Multiple flow control configurations use partitioning, and no overlap in configuration time is allowed. start: start hour. end: end of hour. bandwidth: limit rate, in KB/s.
 
 ---

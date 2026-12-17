@@ -1,13 +1,27 @@
 package elasticsearch_test
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/elasticsearch"
+	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	essvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/elasticsearch"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -977,6 +991,550 @@ func TestAccAliCloudElasticsearchInstance_prepaid_autorenew(t *testing.T) {
 			},
 		},
 	})
+}
+
+func TestAccAliCloudElasticsearchInstance_subscription_destroy(t *testing.T) {
+	// A Subscription instance is destroyed directly without converting it to
+	// post-paid first, so the delete path refunds the subscription through
+	// BssOpenApi RefundInstance and then waits for the instance to be released.
+	//
+	// The already-released / repeated-destroy branch is exercised by
+	// TestAccAliCloudElasticsearchInstance_subscription_destroy_already_released.
+	var instance *elasticsearch.DescribeInstanceResponse
+
+	resourceId := "alicloud_elasticsearch_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, elasticsearchMap)
+
+	serviceFunc := func() interface{} {
+		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}
+	rc := acctest.ResourceCheckInit(resourceId, &instance, serviceFunc)
+
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandInt()
+	name := fmt.Sprintf("tf-testAccES%s%d", acctest.DefaultRegionToTest, rand)
+	if len(name) > 30 {
+		name = name[:30]
+	}
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceElasticsearchInstanceConfigDependence)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description":                      name,
+					"vswitch_id":                       "${local.vswitch_id}",
+					"version":                          Version716,
+					"password":                         "Yourpassword1234",
+					"data_node_spec":                   DataNodeSpec,
+					"data_node_amount":                 DataNodeAmount,
+					"data_node_disk_size":              DataNodeDisk,
+					"data_node_disk_type":              DataNodeEssdDiskType,
+					"data_node_disk_performance_level": DataNodeDiskPerformanceLevel1,
+					"kibana_node_spec":                 KibanaSpec,
+					"zone_count":                       "1",
+					"payment_type":                     "Subscription",
+					"period":                           "1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"payment_type":                     "Subscription",
+						"version":                          "7.16.2_with_X-Pack",
+						"data_node_spec":                   DataNodeSpec,
+						"data_node_amount":                 DataNodeAmount,
+						"data_node_disk_size":              DataNodeDisk,
+						"data_node_disk_type":              DataNodeEssdDiskType,
+						"data_node_disk_performance_level": DataNodeDiskPerformanceLevel1,
+						"kibana_node_spec":                 KibanaSpec,
+						"zone_count":                       "1",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password", "period"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudElasticsearchInstance_subscription_destroy_rejected(t *testing.T) {
+	var instance *elasticsearch.DescribeInstanceResponse
+	var instanceId, renewalOrderId string
+
+	t.Cleanup(func() {
+		// The destroy under test is expected to be rejected, so the instance and
+		// any unpaid renewal order survive the test steps. Cancel the renewal
+		// order first — a cancelled order does not release the paid instance —
+		// then refund the instance whenever it still exists: an unreadable or
+		// cancelled order status is not evidence that the subscription was
+		// released, so it must not skip the last-chance refund. Responses that
+		// mean a refund is already in flight are tolerated and the release is
+		// still confirmed by the wait below.
+		if instanceId == "" {
+			return
+		}
+		if renewalOrderId != "" {
+			if err := testAccCancelElasticsearchSubscriptionOrder(renewalOrderId); err != nil {
+				t.Errorf("clean up renewal order %s: %s", renewalOrderId, err)
+			}
+		}
+		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		service := essvc.NewElasticsearchServiceV2(client)
+		_, describeErr := helper.RetryWithPolicy(context.Background(), testAccBssRetryTimeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			return service.DescribeElasticsearchInstance(instanceId)
+		})
+		if describeErr != nil {
+			if errs.NotFoundError(describeErr) {
+				return
+			}
+			// A Describe window that stayed unreadable is not evidence the
+			// subscription was released: the last-chance refund below is still
+			// attempted instead of skipped, so a transiently busy endpoint
+			// cannot leak the paid instance. Real release failures surface in
+			// the refund response or the release wait below.
+			t.Logf("check Elasticsearch instance %s during cleanup failed; still attempting the refund: %s", instanceId, describeErr)
+		}
+		refundErr := testAccRefundElasticsearchSubscriptionInstance(instanceId)
+		if refundErr != nil && !errs.IsExpectedErrors(refundErr, []string{"ResourceNotExists", "ExistRefundingOrderError", "ResourceStatusError"}) {
+			t.Errorf("refund Elasticsearch instance %s during cleanup: %s", instanceId, refundErr)
+			return
+		}
+		if refundErr != nil {
+			t.Logf("Elasticsearch instance %s already has a pending refund during cleanup: %s", instanceId, refundErr)
+		}
+		stateConf := helper.BuildStateConf([]string{}, []string{""}, 20*time.Minute, 10*time.Second, service.ElasticsearchInstanceStateRefreshFunc(instanceId, "status", []string{}))
+		if _, err := stateConf.WaitForState(); err != nil {
+			if refundErr != nil {
+				t.Errorf("wait for Elasticsearch instance %s release during cleanup: %s (last refund response: %v)", instanceId, err, refundErr)
+			} else {
+				t.Errorf("wait for Elasticsearch instance %s release during cleanup: %s", instanceId, err)
+			}
+		}
+	})
+
+	resourceId := "alicloud_elasticsearch_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, elasticsearchMap)
+
+	serviceFunc := func() interface{} {
+		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}
+	rc := acctest.ResourceCheckInit(resourceId, &instance, serviceFunc)
+
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandInt()
+	name := fmt.Sprintf("tf-testAccES%s%d", acctest.DefaultRegionToTest, rand)
+	if len(name) > 30 {
+		name = name[:30]
+	}
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceElasticsearchInstanceConfigDependence)
+	instanceConfig := testAccConfig(map[string]interface{}{
+		"description":                      name,
+		"vswitch_id":                       "${local.vswitch_id}",
+		"version":                          Version716,
+		"password":                         "Yourpassword1234",
+		"data_node_spec":                   DataNodeSpec,
+		"data_node_amount":                 DataNodeAmount,
+		"data_node_disk_size":              DataNodeDisk,
+		"data_node_disk_type":              DataNodeEssdDiskType,
+		"data_node_disk_performance_level": DataNodeDiskPerformanceLevel1,
+		"kibana_node_spec":                 KibanaSpec,
+		"zone_count":                       "1",
+		"payment_type":                     "Subscription",
+		"period":                           "1",
+	})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: instanceConfig,
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"payment_type": "Subscription",
+						"version":      "7.16.2_with_X-Pack",
+					}),
+					func(s *terraform.State) error {
+						rs, ok := s.RootModule().Resources[resourceId]
+						if !ok || rs.Primary == nil || rs.Primary.ID == "" {
+							return fmt.Errorf("resource %s has no instance id in state", resourceId)
+						}
+						instanceId = rs.Primary.ID
+						return nil
+					},
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password", "period"},
+			},
+			{
+				Config:  instanceConfig,
+				Destroy: true,
+				PreConfig: func() {
+					orderId, paymentStatus, err := testAccRenewElasticsearchSubscriptionInstance(instanceId)
+					if orderId != "" {
+						renewalOrderId = orderId
+					}
+					if err != nil {
+						t.Fatalf("create renewal order for Elasticsearch instance %s: %s", instanceId, err)
+					}
+					if !strings.EqualFold(paymentStatus, "unpaid") {
+						t.Fatalf("renewal order %s for Elasticsearch instance %s has payment status %q; required unpaid fixture was not created", renewalOrderId, instanceId, paymentStatus)
+					}
+					if err := testAccRequireElasticsearchInstanceStatus(instanceId, "active"); err != nil {
+						t.Fatalf("unpaid renewal precondition: %s", err)
+					}
+				},
+				ExpectError: regexp.MustCompile(`ExistUnPaidOrderError`),
+			},
+			{
+				Config: instanceConfig,
+				Check: func(s *terraform.State) (checkErr error) {
+					defer func() {
+						if err := testAccCancelElasticsearchSubscriptionOrder(renewalOrderId); err != nil {
+							checkErr = errors.Join(checkErr, fmt.Errorf("cancel unpaid renewal order %s: %w", renewalOrderId, err))
+						}
+					}()
+					return resource.ComposeTestCheckFunc(
+						func(s *terraform.State) error {
+							rs, ok := s.RootModule().Resources[resourceId]
+							if !ok || rs.Primary == nil {
+								return fmt.Errorf("resource %s was removed from state after rejected destroy", resourceId)
+							}
+							if rs.Primary.ID != instanceId {
+								return fmt.Errorf("resource %s has id %q after rejected destroy, expected %q", resourceId, rs.Primary.ID, instanceId)
+							}
+							return nil
+						},
+						func(s *terraform.State) error {
+							return testAccRequireElasticsearchInstanceStatus(instanceId, "active")
+						},
+						func(s *terraform.State) error {
+							status, err := testAccElasticsearchSubscriptionOrderStatus(renewalOrderId, instanceId)
+							if err != nil {
+								return err
+							}
+							if !strings.EqualFold(status, "unpaid") {
+								return fmt.Errorf("renewal order %s has payment status %q after rejected destroy, expected unpaid", renewalOrderId, status)
+							}
+							return nil
+						},
+					)(s)
+				},
+			},
+			{
+				Config:  instanceConfig,
+				Destroy: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudElasticsearchInstance_subscription_destroy_already_released(t *testing.T) {
+	// A Subscription instance that was already refunded/released outside
+	// Terraform must still be destroyable (idempotent). The instance is refunded
+	// in the PreConfig of a destroy-only step, so the provider delete path meets
+	// either a refund that is already accepted (ExistRefundingOrderError /
+	// ResourceNotExists) or an already released instance (Describe NotFound).
+	// The pre-destroy Check proves that the target ES resource was still tracked
+	// and that its Delete function is included in the destroy plan.
+	var instance *elasticsearch.DescribeInstanceResponse
+	var instanceId string
+
+	resourceId := "alicloud_elasticsearch_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, elasticsearchMap)
+
+	serviceFunc := func() interface{} {
+		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}
+	rc := acctest.ResourceCheckInit(resourceId, &instance, serviceFunc)
+
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandInt()
+	name := fmt.Sprintf("tf-testAccES%s%d", acctest.DefaultRegionToTest, rand)
+	if len(name) > 30 {
+		name = name[:30]
+	}
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceElasticsearchInstanceConfigDependence)
+	instanceConfig := testAccConfig(map[string]interface{}{
+		"description":                      name,
+		"vswitch_id":                       "${local.vswitch_id}",
+		"version":                          Version716,
+		"password":                         "Yourpassword1234",
+		"data_node_spec":                   DataNodeSpec,
+		"data_node_amount":                 DataNodeAmount,
+		"data_node_disk_size":              DataNodeDisk,
+		"data_node_disk_type":              DataNodeEssdDiskType,
+		"data_node_disk_performance_level": DataNodeDiskPerformanceLevel1,
+		"kibana_node_spec":                 KibanaSpec,
+		"zone_count":                       "1",
+		"payment_type":                     "Subscription",
+		"period":                           "1",
+	})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: instanceConfig,
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"payment_type": "Subscription",
+						"version":      "7.16.2_with_X-Pack",
+					}),
+					func(s *terraform.State) error {
+						rs, ok := s.RootModule().Resources[resourceId]
+						if !ok {
+							return fmt.Errorf("resource %s not found in state", resourceId)
+						}
+						instanceId = rs.Primary.ID
+						if instanceId == "" {
+							return fmt.Errorf("resource %s has an empty id", resourceId)
+						}
+						return nil
+					},
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password", "period"},
+			},
+			{
+				// Destroy-only step: PreConfig refunds the instance outside
+				// Terraform right before destroy, so the destroy path runs
+				// against an instance that is already being released. The Check
+				// receives the state captured before destroy and proves that the
+				// target ES resource was still tracked with the same instance ID.
+				Config:  instanceConfig,
+				Destroy: true,
+				PreConfig: func() {
+					if err := testAccRefundElasticsearchSubscriptionInstance(instanceId); err != nil {
+						t.Fatalf("external refund of Elasticsearch instance %s failed: %s", instanceId, err)
+					}
+				},
+				Check: func(s *terraform.State) error {
+					rs, ok := s.RootModule().Resources[resourceId]
+					if !ok || rs.Primary == nil {
+						return fmt.Errorf("resource %s was already absent before destroy, the idempotent delete path was not exercised", resourceId)
+					}
+					if rs.Primary.ID != instanceId {
+						return fmt.Errorf("resource %s has id %q before destroy, expected %q", resourceId, rs.Primary.ID, instanceId)
+					}
+					return nil
+				},
+			},
+		},
+	})
+}
+
+func testAccRenewElasticsearchSubscriptionInstance(instanceId string) (string, string, error) {
+	if instanceId == "" {
+		return "", "", fmt.Errorf("empty instance id")
+	}
+	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	productType := "elasticsearchpre"
+	if client.IsInternationalAccount() {
+		productType = "elasticsearchpre_intl"
+	}
+	request := map[string]interface{}{
+		"InstanceId":  instanceId,
+		"ClientToken": helper.BuildClientToken("RenewInstance"),
+		"ProductCode": "elasticsearch",
+		"ProductType": productType,
+		"RenewPeriod": 1,
+	}
+	response, err := client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", "RenewInstance", make(map[string]interface{}), request, false, "")
+	if err != nil {
+		return "", "", err
+	}
+	data, ok := response["Data"].(map[string]interface{})
+	if !ok || response["Success"] != true || response["Code"] != "Success" {
+		return "", "", fmt.Errorf("renewal was rejected: code=%v", response["Code"])
+	}
+	orderId := fmt.Sprint(data["OrderId"])
+	if orderId == "" || orderId == "<nil>" {
+		return "", "", fmt.Errorf("renewal returned no order id")
+	}
+	paymentStatus, err := testAccElasticsearchSubscriptionOrderStatus(orderId, instanceId)
+	if err != nil {
+		return orderId, "", err
+	}
+	log.Printf("[INFO] Elasticsearch instance %s renewal order %s has payment status %s", instanceId, orderId, paymentStatus)
+	return orderId, paymentStatus, nil
+}
+
+// testAccBssRetryTimeout bounds the transient retries the subscription cleanup
+// helpers apply around their BssOpenApi calls, mirroring the production delete
+// path's bounded retry budgets instead of giving up after one response.
+const testAccBssRetryTimeout = time.Minute
+
+// testAccBssReadPolicy / testAccBssWritePolicy match the transient policies the
+// production delete path uses for the same BssOpenApi operations: BSS answers
+// SystemBusyError and InternalError envelopes under load, and business
+// rejections (tolerated codes in the callers) stay non-retryable.
+func testAccBssReadPolicy() helper.RetryPolicy {
+	return helper.DefaultReadPolicy().WithExtraCodes("SystemBusyError", "InternalError")
+}
+
+func testAccBssWritePolicy() helper.RetryPolicy {
+	return helper.DefaultWritePolicy().WithExtraCodes("SystemBusyError", "InternalError")
+}
+
+func testAccElasticsearchSubscriptionOrderStatus(orderId, instanceId string) (string, error) {
+	if orderId == "" {
+		return "", fmt.Errorf("empty order id")
+	}
+	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	response, err := helper.RetryWithPolicy(context.Background(), testAccBssRetryTimeout, testAccBssReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", "GetOrderDetail", make(map[string]interface{}), map[string]interface{}{"OrderId": orderId}, false, "")
+	})
+	if err != nil {
+		return "", err
+	}
+	data, ok := response["Data"].(map[string]interface{})
+	if !ok || response["Success"] != true || response["Code"] != "Success" {
+		return "", fmt.Errorf("order detail was rejected: code=%v", response["Code"])
+	}
+	orderList, ok := data["OrderList"].(map[string]interface{})
+	if !ok {
+		return "", fmt.Errorf("order %s has no order list", orderId)
+	}
+	orders, ok := orderList["Order"].([]interface{})
+	if !ok {
+		return "", fmt.Errorf("order %s has no order entries", orderId)
+	}
+	for _, item := range orders {
+		order, ok := item.(map[string]interface{})
+		if !ok || fmt.Sprint(order["OrderId"]) != orderId {
+			continue
+		}
+		if instanceId != "" {
+			var instanceIds []string
+			if err := json.Unmarshal([]byte(fmt.Sprint(order["InstanceIDs"])), &instanceIds); err != nil {
+				return "", fmt.Errorf("order %s has invalid instance ids: %w", orderId, err)
+			}
+			matched := false
+			for _, id := range instanceIds {
+				if id == instanceId {
+					matched = true
+					break
+				}
+			}
+			if !matched {
+				continue
+			}
+		}
+		paymentStatus := fmt.Sprint(order["PaymentStatus"])
+		if paymentStatus == "" || paymentStatus == "<nil>" {
+			return "", fmt.Errorf("order %s has no payment status", orderId)
+		}
+		return paymentStatus, nil
+	}
+	return "", fmt.Errorf("order %s for instance %s was not found", orderId, instanceId)
+}
+
+func testAccCancelElasticsearchSubscriptionOrder(orderId string) error {
+	if orderId == "" {
+		return fmt.Errorf("empty order id")
+	}
+	paymentStatus, err := testAccElasticsearchSubscriptionOrderStatus(orderId, "")
+	if err != nil {
+		return err
+	}
+	if strings.EqualFold(paymentStatus, "cancelled") {
+		return nil
+	}
+	if !strings.EqualFold(paymentStatus, "unpaid") {
+		return fmt.Errorf("renewal order %s has payment status %q; only an unpaid order can be cancelled", orderId, paymentStatus)
+	}
+	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	response, err := helper.RetryWithPolicy(context.Background(), testAccBssRetryTimeout, testAccBssWritePolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", "CancelOrder", make(map[string]interface{}), map[string]interface{}{"OrderId": orderId}, false, "")
+	})
+	if err != nil {
+		return err
+	}
+	if response["Success"] != true || response["Code"] != "Success" {
+		return fmt.Errorf("cancel order was rejected: code=%v", response["Code"])
+	}
+	paymentStatus, err = testAccElasticsearchSubscriptionOrderStatus(orderId, "")
+	if err != nil {
+		return err
+	}
+	if !strings.EqualFold(paymentStatus, "cancelled") {
+		return fmt.Errorf("renewal order %s has payment status %q after cancellation, expected cancelled", orderId, paymentStatus)
+	}
+	return nil
+}
+
+func testAccRequireElasticsearchInstanceStatus(instanceId, expected string) error {
+	if instanceId == "" {
+		return fmt.Errorf("empty instance id")
+	}
+	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	instance, err := essvc.NewElasticsearchServiceV2(client).DescribeElasticsearchInstance(instanceId)
+	if err != nil {
+		return err
+	}
+	if status := fmt.Sprint(instance["status"]); !strings.EqualFold(status, expected) {
+		return fmt.Errorf("Elasticsearch instance %s has status %q, expected %q", instanceId, status, expected)
+	}
+	return nil
+}
+
+// testAccRefundElasticsearchSubscriptionInstance refunds a Subscription
+// instance through BssOpenApi outside Terraform, so the container test can
+// destroy an instance that is already being released.
+func testAccRefundElasticsearchSubscriptionInstance(instanceId string) error {
+	if instanceId == "" {
+		return fmt.Errorf("empty instance id")
+	}
+	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	productType := "elasticsearchpre"
+	if client.IsInternationalAccount() {
+		productType = "elasticsearchpre_intl"
+	}
+	request := map[string]interface{}{
+		"InstanceId":         instanceId,
+		"ClientToken":        helper.BuildClientToken("RefundInstance"),
+		"ImmediatelyRelease": "1",
+		"ProductCode":        "elasticsearch",
+		"ProductType":        productType,
+	}
+	response, err := helper.RetryWithPolicy(context.Background(), testAccBssRetryTimeout, testAccBssWritePolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", "RefundInstance", make(map[string]interface{}), request, false, "")
+	})
+	log.Printf("[INFO] External refund of Elasticsearch instance %s: response=%#v error=%v", instanceId, response, err)
+	if err != nil {
+		return fmt.Errorf("external refund of Elasticsearch instance %s failed: %s", instanceId, err)
+	}
+	return nil
 }
 
 func TestAccAliCloudElasticsearchInstance_network(t *testing.T) {
@@ -5454,4 +6012,795 @@ resource "alicloud_vswitch" "defaultGqmnfh" {
 }
 
 `, name)
+}
+
+// esInstanceUnitCloud is an httptest-backed mock of the two APIs the
+// Subscription destroy path uses: the Elasticsearch instance API (ROA
+// /openapi/instances/<id>) and BssOpenApi (RPC / with an Action form
+// parameter). It exists so the destroy's rejection and retry semantics can be
+// regression-tested without creating, paying for or cancelling any real order.
+type esInstanceUnitCloud struct {
+	mu sync.Mutex
+
+	instanceId string
+
+	// describeStatus is the status the Elasticsearch Describe reports for the
+	// still-existing instance.
+	describeStatus string
+	// describeTransientUntil makes Describe answer ServiceUnavailable (an
+	// envelope BSS and the instance API both use under load) until the given
+	// instant, modelling a transient outage that outlasts the inner retry
+	// window but clears before the release wait polls again.
+	describeTransientUntil time.Time
+	// disappearAfterFirstDescribe models an instance whose release is already
+	// in progress: the first Describe (the one that selects the destroy
+	// branch) still sees it, later Describes during the release wait do not.
+	disappearAfterFirstDescribe bool
+	// describeWaitThrottled answers the release-wait Describes (after the
+	// refund, before the instance is gone) with an HTTP 429 RateLimit envelope
+	// — a transient class the inner Describe retry does not absorb — so the
+	// release wait itself must ride out the throttling window.
+	describeWaitThrottled bool
+	// describeReadable enriches the Describe payload with the nested
+	// configuration objects the full refresh path reads without nil guards
+	// (networkConfig, kibanaConfiguration, masterConfiguration, nodeSpec), so
+	// the Read function can run against the mock.
+	describeReadable bool
+	// describePaymentType is the billing method the Describe payload reports:
+	// "prepaid" routes the destroy to the subscription path, "postpaid" to the
+	// pay-as-you-go path.
+	describePaymentType string
+	// describeGone answers every Describe with InstanceNotFound, modelling a
+	// destroy on an instance that is already released.
+	describeGone  bool
+	describeCalls int
+
+	// released marks the instance as gone after a successful refund, so the
+	// release wait observes the disappearance instead of polling forever.
+	released bool
+
+	// billingStatus is the BSS subscription status: "Normal" routes to the
+	// refund branch, "Expired" to the direct release branch.
+	billingStatus string
+	// billingFirstCode answers the first QueryAvailableInstances with a
+	// business error envelope; empty means a normal record.
+	billingFirstCode string
+	// billingEmpty answers every QueryAvailableInstances with an empty
+	// InstanceList (the only "not found" shape BSS ever returns).
+	billingEmpty bool
+	// billingReappear answers the first QueryAvailableInstances with an empty
+	// list and later queries with the record, modelling BSS view lag.
+	billingReappear bool
+	// billingRequeryTransient answers the second QueryAvailableInstances (the
+	// first re-query after an empty first list) with a SystemBusyError
+	// envelope, modelling a busy window inside the re-query.
+	billingRequeryTransient bool
+	// billingRequeryBusy answers every re-query (after the first empty list)
+	// with a SystemBusyError envelope, modelling a busy window that outlasts
+	// the whole bounded re-query budget.
+	billingRequeryBusy bool
+	// billingRequeryCode answers the first re-query after an empty first list
+	// with a non-transient business rejection, modelling a definitive query
+	// refusal inside the re-query window.
+	billingRequeryCode string
+	billingQueries     int
+
+	// refundFirstCode answers the first RefundInstance with a business error
+	// envelope; empty means the refund succeeds.
+	refundFirstCode string
+	// refundProductTypes and refundHosts record each RefundInstance attempt's
+	// ProductType and the host that served it, so a test can prove which
+	// endpoint (the pinned endpoint cache or the international fallback) served
+	// each attempt and with which commodity.
+	refundProductTypes []string
+	refundHosts        []string
+	refundCalls        int
+
+	// deleteResponses holds the ROA DELETE responses in order; the last one
+	// repeats. deleteCalls counts every ROA DELETE.
+	deleteResponses []string
+	deleteCalls     int
+}
+
+func newEsInstanceUnitCloud() *esInstanceUnitCloud {
+	return &esInstanceUnitCloud{
+		instanceId:          "es-cn-unit-test",
+		describeStatus:      "Active",
+		describePaymentType: "prepaid",
+		billingStatus:       "Normal",
+	}
+}
+
+func (f *esInstanceUnitCloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	switch {
+	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/openapi/instances/"):
+		f.describeCalls++
+		if f.describeGone {
+			fmt.Fprint(w, `{"Code":"InstanceNotFound","Message":"The specified instance is not found."}`)
+			return
+		}
+		if !f.describeTransientUntil.IsZero() && time.Now().Before(f.describeTransientUntil) {
+			fmt.Fprint(w, `{"Code":"ServiceUnavailable","Message":"try again later"}`)
+			return
+		}
+		if f.describeWaitThrottled && f.released && f.describeCalls >= 2 && f.describeCalls <= 3 {
+			w.WriteHeader(http.StatusTooManyRequests)
+			fmt.Fprint(w, `{"Code":"RateLimit","Message":"too many requests"}`)
+			return
+		}
+		if (f.released || f.disappearAfterFirstDescribe) && f.describeCalls > 1 {
+			fmt.Fprint(w, `{"Code":"InstanceNotFound","Message":"The specified instance is not found."}`)
+			return
+		}
+		if f.describeReadable {
+			fmt.Fprintf(w, `{"Result":{"instanceId":%q,"paymentType":%q,"status":%q,"networkConfig":{},"kibanaConfiguration":{},"masterConfiguration":{},"nodeSpec":{}}}`, f.instanceId, f.describePaymentType, f.describeStatus)
+			return
+		}
+		fmt.Fprintf(w, `{"Result":{"instanceId":%q,"paymentType":%q,"status":%q}}`, f.instanceId, f.describePaymentType, f.describeStatus)
+	case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/openapi/instances/"):
+		f.deleteCalls++
+		if len(f.deleteResponses) == 0 {
+			fmt.Fprint(w, `{"Code":"ReleasePrepaidInstancePermissionDenied","Message":"You cannot release a prepaid instance."}`)
+			return
+		}
+		fmt.Fprint(w, f.deleteResponses[len(f.deleteResponses)-1])
+	default:
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, `{"Code":"InvalidParameter","Message":"parse request"}`, http.StatusBadRequest)
+			return
+		}
+		switch r.Form.Get("Action") {
+		case "QueryAvailableInstances":
+			f.billingQueries++
+			if f.billingFirstCode != "" && f.billingQueries == 1 {
+				fmt.Fprintf(w, `{"Code":%q,"Message":"system busy","Success":false,"RequestId":"unit"}`, f.billingFirstCode)
+				return
+			}
+			if f.billingRequeryTransient && f.billingQueries == 2 {
+				fmt.Fprint(w, `{"Code":"SystemBusyError","Message":"system busy","Success":false,"RequestId":"unit"}`)
+				return
+			}
+			if f.billingRequeryBusy && f.billingQueries >= 2 {
+				fmt.Fprint(w, `{"Code":"SystemBusyError","Message":"system busy","Success":false,"RequestId":"unit"}`)
+				return
+			}
+			if f.billingRequeryCode != "" && f.billingQueries == 2 {
+				fmt.Fprintf(w, `{"Code":%q,"Message":"the account violates the subscription query guard","Success":false,"RequestId":"unit"}`, f.billingRequeryCode)
+				return
+			}
+			empty := f.billingEmpty || (f.billingReappear && f.billingQueries == 1)
+			if empty {
+				fmt.Fprint(w, `{"Success":true,"RequestId":"unit","Data":{"InstanceList":[]}}`)
+				return
+			}
+			fmt.Fprintf(w, `{"Success":true,"RequestId":"unit","Data":{"InstanceList":[{"InstanceID":%q,"ProductType":"elasticsearchpre","Status":%q}]}}`, f.instanceId, f.billingStatus)
+		case "RefundInstance":
+			f.refundCalls++
+			f.refundProductTypes = append(f.refundProductTypes, r.Form.Get("ProductType"))
+			f.refundHosts = append(f.refundHosts, r.Host)
+			if f.refundFirstCode != "" && f.refundCalls == 1 {
+				fmt.Fprintf(w, `{"Code":%q,"Message":"refund rejected","Success":false,"RequestId":"unit"}`, f.refundFirstCode)
+				return
+			}
+			f.released = true
+			fmt.Fprint(w, `{"Code":"Success","Success":true,"RequestId":"unit","Data":{"HostId":"cn-hangzhou","OrderId":2100000000002}}`)
+		default:
+			http.Error(w, `{"Code":"InvalidParameter","Message":"unexpected action"}`, http.StatusBadRequest)
+		}
+	}
+}
+
+// esInstanceUnitClient builds the client the same way the repo's other
+// httptest-backed unit tests do: a fake credential, the mock endpoint pinned
+// for both "elasticsearch" and "bssopenapi" in the shared endpoint cache,
+// NO_PROXY for the local host, and an empty SignVersion map so the v1-signed
+// transports talk to the plain httptest server.
+func esInstanceUnitClient(t *testing.T, serverURL string) *connectivity.AliyunClient {
+	return esInstanceUnitClientWithAccountType(t, serverURL, "test")
+}
+
+// esInstanceUnitClientWithAccountType is esInstanceUnitClient with a chosen
+// AccountType, so a test can model an international account — the account that
+// must not take the NotApplicable refund fallback to the international
+// endpoint.
+func esInstanceUnitClientWithAccountType(t *testing.T, serverURL, accountType string) *connectivity.AliyunClient {
+	t.Helper()
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoint := strings.TrimPrefix(serverURL, "http://")
+	t.Setenv("NO_PROXY", endpoint)
+	endpoints := new(sync.Map)
+	config := &connectivity.Config{
+		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		RegionId: "cn-hangzhou", AccountType: accountType, Protocol: "http",
+		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+	}
+	client, err := connectivity.NewClient(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints.Store("elasticsearch", endpoint)
+	endpoints.Store("bssopenapi", endpoint)
+	return client
+}
+
+// newEsInstanceUnitResourceData builds the ResourceData a destroy receives:
+// the instance ID of the mocked instance and the payment_type recorded in the
+// state (the fallback input for a transient Describe failure).
+func newEsInstanceUnitResourceData(t *testing.T, instanceId string) *schema.ResourceData {
+	t.Helper()
+	d := schema.TestResourceDataRaw(t, essvc.ResourceInstance().Schema, map[string]interface{}{
+		"payment_type": "Subscription",
+	})
+	d.SetId(instanceId)
+	return d
+}
+
+// TestUnitElasticsearchInstanceSubscriptionDestroyRefundRejected is the unit
+// regression for the real Subscription rejection scenario: a destroy whose
+// RefundInstance is rejected because the account
+// still has an unpaid renewal order. The destroy must fail with the original
+// rejection (an operable error that names the cause), must not fall through to
+// the Elasticsearch DeleteInstance (the instance is preserved with its
+// protective prepaid billing), and must keep the resource in the Terraform
+// state so a later destroy can retry after the order is handled. The unpaid
+// order itself is only simulated here; the real cloud-side rejection stays
+// pending an authorized live verification.
+func TestUnitElasticsearchInstanceSubscriptionDestroyRefundRejected(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.refundFirstCode = "ExistUnPaidOrderError"
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL))
+	if err == nil {
+		t.Fatal("a rejected refund must fail the destroy instead of clearing the state")
+	}
+	if !strings.Contains(err.Error(), "ExistUnPaidOrderError") {
+		t.Fatalf("the destroy error must carry the original rejection code ExistUnPaidOrderError, got %q", err.Error())
+	}
+	if cloud.deleteCalls != 0 {
+		t.Fatalf("a rejected refund must not fall through to the Elasticsearch DeleteInstance, got %d delete calls", cloud.deleteCalls)
+	}
+	if d.Id() != cloud.instanceId {
+		t.Fatalf("the rejected destroy must keep the instance in the state, got ID %q", d.Id())
+	}
+	if cloud.refundCalls != 1 {
+		t.Fatalf("expected exactly one RefundInstance attempt, got %d", cloud.refundCalls)
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyRefundStatusRejected pins the terminal
+// classification of RefundInstance's ResourceStatusError: it is a domain
+// business_guard rejection like ExistUnPaidOrderError, so the destroy fails
+// immediately with the original code and keeps the state instead of spending
+// the whole release wait on a rejection that waiting cannot resolve.
+func TestUnitElasticsearchInstanceDestroyRefundStatusRejected(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.refundFirstCode = "ResourceStatusError"
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL))
+	if err == nil {
+		t.Fatal("a ResourceStatusError refund rejection must fail the destroy immediately")
+	}
+	if !strings.Contains(err.Error(), "ResourceStatusError") {
+		t.Fatalf("the destroy error must carry the rejection code ResourceStatusError, got %q", err.Error())
+	}
+	if strings.Contains(err.Error(), "cannot confirm the release") {
+		t.Fatalf("a terminal rejection must fail immediately instead of exhausting the release wait, got %q", err.Error())
+	}
+	if cloud.deleteCalls != 0 {
+		t.Fatalf("a rejected refund must not fall through to the Elasticsearch DeleteInstance, got %d delete calls", cloud.deleteCalls)
+	}
+	if d.Id() != cloud.instanceId {
+		t.Fatalf("the rejected destroy must keep the instance in the state, got ID %q", d.Id())
+	}
+	if cloud.refundCalls != 1 {
+		t.Fatalf("expected exactly one RefundInstance attempt, got %d", cloud.refundCalls)
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyRequerySystemBusyRetries pins the
+// re-query transient coverage: the empty-billing-record re-query must retry the
+// same BSS transient envelopes (400 SystemBusyError, InternalError) as the
+// first query, so a busy window inside the re-query does not fail the destroy
+// before the billing record that reappears routes it to the refund branch.
+func TestUnitElasticsearchInstanceDestroyRequerySystemBusyRetries(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.billingReappear = true
+	cloud.billingRequeryTransient = true
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	t.Cleanup(essvc.SetElasticsearchBillingRequeryForTest(600*time.Millisecond, 50*time.Millisecond))
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	if err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL)); err != nil {
+		t.Fatalf("a transient SystemBusyError during the billing re-query must be retried, got %v", err)
+	}
+	if cloud.billingQueries < 3 {
+		t.Fatalf("expected the empty list and the transient re-query to both be retried, got %d queries", cloud.billingQueries)
+	}
+	if cloud.refundCalls != 1 {
+		t.Fatalf("the re-queried billing record must be refunded exactly once, got %d refund calls", cloud.refundCalls)
+	}
+	if cloud.deleteCalls != 0 {
+		t.Fatalf("the Subscription destroy must not call the Elasticsearch DeleteInstance, got %d delete calls", cloud.deleteCalls)
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyQuerySystemBusyRetries pins the billing
+// query retry on the delete path: BssOpenApi answers 400 SystemBusyError
+// envelopes under load, which neither the service helper's inner NeedRetry set
+// nor an unretried delete path absorbs, so the destroy fails before any
+// release is attempted. The delete path retries the query itself within the
+// delete budget; the second attempt returns the billing record and the refund
+// proceeds.
+func TestUnitElasticsearchInstanceDestroyQuerySystemBusyRetries(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.billingFirstCode = "SystemBusyError"
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	if err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL)); err != nil {
+		t.Fatalf("a transient SystemBusyError on the billing query must be retried, got %v", err)
+	}
+	if cloud.billingQueries != 2 {
+		t.Fatalf("expected the SystemBusyError to trigger exactly one billing re-query, got %d queries", cloud.billingQueries)
+	}
+	if cloud.refundCalls != 1 {
+		t.Fatalf("expected the retried billing query to reach the refund, got %d refund calls", cloud.refundCalls)
+	}
+	if cloud.deleteCalls != 0 {
+		t.Fatalf("the Subscription destroy must not call the Elasticsearch DeleteInstance, got %d delete calls", cloud.deleteCalls)
+	}
+}
+
+// TestUnitElasticsearchInstanceReadBillingQuerySystemBusyRetries pins the Read
+// half of the billing query retry: refreshing a Subscription instance issues
+// the same QueryAvailableInstances call the delete path does, and a busy BSS
+// window fails the whole refresh with the raw SystemBusyError envelope unless
+// the query is retried. The refresh retries the query within a bounded
+// budget, so the second attempt's record completes the read and the instance
+// stays in the state.
+func TestUnitElasticsearchInstanceReadBillingQuerySystemBusyRetries(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.describeReadable = true
+	cloud.billingFirstCode = "SystemBusyError"
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	if err := essvc.ResourceInstance().Read(d, esInstanceUnitClient(t, server.URL)); err != nil {
+		t.Fatalf("a transient SystemBusyError on the refresh billing query must be retried, got %v", err)
+	}
+	if cloud.billingQueries != 2 {
+		t.Fatalf("expected the SystemBusyError to trigger exactly one refresh billing re-query, got %d queries", cloud.billingQueries)
+	}
+	if d.Id() != cloud.instanceId {
+		t.Fatalf("the retried refresh must keep the instance in the state, got ID %q", d.Id())
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyRefundSystemBusyRetries pins the refund
+// retry: a 400 SystemBusyError envelope from RefundInstance is a transient
+// BSS server fault and is retried within the delete budget instead of failing
+// the destroy.
+func TestUnitElasticsearchInstanceDestroyRefundSystemBusyRetries(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.refundFirstCode = "SystemBusyError"
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	if err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL)); err != nil {
+		t.Fatalf("a transient SystemBusyError on the refund must be retried, got %v", err)
+	}
+	if cloud.refundCalls != 2 {
+		t.Fatalf("expected the SystemBusyError to trigger exactly one refund retry, got %d refund calls", cloud.refundCalls)
+	}
+	if !cloud.released {
+		t.Fatal("the retried refund must release the instance")
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyBillingEmptyRequeries pins the
+// empty-list re-query: QueryAvailableInstances never answers 404, so an empty
+// InstanceList is the only "not found" shape it returns. The delete path does
+// not accept the first empty list as evidence of an already-released
+// subscription; it re-queries within a bounded window, and a record that
+// appears (BSS view lag) routes the destroy to the refund branch.
+func TestUnitElasticsearchInstanceDestroyBillingEmptyRequeries(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.billingReappear = true
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	t.Cleanup(essvc.SetElasticsearchBillingRequeryForTest(600*time.Millisecond, 50*time.Millisecond))
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	if err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL)); err != nil {
+		t.Fatalf("an empty billing list that later reappears must be re-queried and refunded, got %v", err)
+	}
+	if cloud.billingQueries < 2 {
+		t.Fatalf("expected the empty billing list to be re-queried, got %d queries", cloud.billingQueries)
+	}
+	if cloud.refundCalls != 1 {
+		t.Fatalf("the re-appeared billing record must be refunded exactly once, got %d refund calls", cloud.refundCalls)
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyBillingEmptyWaitsForRelease pins the
+// other half of the empty-list handling: when the billing list stays empty
+// after the bounded re-query, the destroy still waits for the instance to
+// actually disappear instead of reporting success on the empty list alone. No
+// refund and no direct delete may be issued for the still-listed instance.
+func TestUnitElasticsearchInstanceDestroyBillingEmptyWaitsForRelease(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.billingEmpty = true
+	// The instance's release is already in progress: the first Describe still
+	// sees it, later Describes during the wait do not.
+	cloud.disappearAfterFirstDescribe = true
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	t.Cleanup(essvc.SetElasticsearchBillingRequeryForTest(600*time.Millisecond, 50*time.Millisecond))
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	if err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL)); err != nil {
+		t.Fatalf("an empty billing list with a disappearing instance must succeed after the release wait, got %v", err)
+	}
+	if cloud.refundCalls != 0 {
+		t.Fatalf("an empty billing record must not be refunded, got %d refund calls", cloud.refundCalls)
+	}
+	if cloud.deleteCalls != 0 {
+		t.Fatalf("an empty billing record must not be released through DeleteInstance, got %d delete calls", cloud.deleteCalls)
+	}
+	// The re-query budget (600ms) bounds the query count, but the 50ms
+	// jittered backoff only averages ~25ms, so an observed run makes about 25
+	// queries. Anything past 200 means the re-query is no longer budget-bounded
+	// (an unbounded re-query would keep querying through the whole ~10s
+	// release wait).
+	if cloud.billingQueries > 200 {
+		t.Fatalf("the empty-list re-query must stay bounded, got %d queries", cloud.billingQueries)
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyBillingRequeryBudgetExhaustedWaitsForRelease
+// pins the exhausted re-query fallback: the first query reports an absent
+// billing record and the bounded re-query window then runs out while BSS keeps
+// answering transient SystemBusyError envelopes. The budget boundary is not a
+// rejection — the first query already established the record was absent, so
+// the destroy falls back to the release wait (the instance is already
+// disappearing) instead of failing with a QueryAvailableInstances error.
+func TestUnitElasticsearchInstanceDestroyBillingRequeryBudgetExhaustedWaitsForRelease(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.billingEmpty = true
+	cloud.billingRequeryBusy = true
+	// The instance's release is already in progress: the first Describe still
+	// sees it, later Describes during the wait do not.
+	cloud.disappearAfterFirstDescribe = true
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	t.Cleanup(essvc.SetElasticsearchBillingRequeryForTest(600*time.Millisecond, 50*time.Millisecond))
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	if err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL)); err != nil {
+		t.Fatalf("a busy re-query window after an absent first record must fall back to the release wait, got %v", err)
+	}
+	if cloud.billingQueries < 2 {
+		t.Fatalf("expected the re-query to run inside the busy window, got %d billing queries", cloud.billingQueries)
+	}
+	if cloud.refundCalls != 0 {
+		t.Fatalf("an absent billing record must not be refunded, got %d refund calls", cloud.refundCalls)
+	}
+	if cloud.deleteCalls != 0 {
+		t.Fatalf("an absent billing record must not be released through DeleteInstance, got %d delete calls", cloud.deleteCalls)
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyBillingRequeryRejectedFails pins the
+// other edge of the re-query budget: only a window that ended while the
+// answers were still retryable falls back to the release wait. A definitive
+// business rejection inside the re-query still fails the destroy with the
+// original error and keeps the instance in the state.
+func TestUnitElasticsearchInstanceDestroyBillingRequeryRejectedFails(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.billingEmpty = true
+	cloud.billingRequeryCode = "ChargeTypeViolation"
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	t.Cleanup(essvc.SetElasticsearchBillingRequeryForTest(600*time.Millisecond, 50*time.Millisecond))
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL))
+	if err == nil {
+		t.Fatal("a definitive re-query rejection must fail the destroy")
+	}
+	if !strings.Contains(err.Error(), "QueryAvailableInstances") {
+		t.Fatalf("the destroy error must name the rejected query, got %q", err.Error())
+	}
+	if !strings.Contains(err.Error(), "ChargeTypeViolation") {
+		t.Fatalf("the destroy error must carry the original rejection code, got %q", err.Error())
+	}
+	if cloud.refundCalls != 0 {
+		t.Fatalf("a rejected re-query must not be refunded, got %d refund calls", cloud.refundCalls)
+	}
+	if cloud.deleteCalls != 0 {
+		t.Fatalf("a rejected re-query must not be released through DeleteInstance, got %d delete calls", cloud.deleteCalls)
+	}
+	if d.Id() != cloud.instanceId {
+		t.Fatalf("the rejected destroy must keep the instance in the state, got ID %q", d.Id())
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyExpiredReleaseRejected pins the expired
+// release guard: an expired Subscription instance is released directly through
+// DeleteInstance, and when that API's release guard rejects a prepaid instance
+// (ReleasePrepaidInstancePermissionDenied), the destroy fails immediately with
+// an operable error instead of retrying the rejection for the rest of the
+// delete budget.
+func TestUnitElasticsearchInstanceDestroyExpiredReleaseRejected(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.billingStatus = "Expired"
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL))
+	if err == nil {
+		t.Fatal("a release-guard rejection must fail the destroy")
+	}
+	if !strings.Contains(err.Error(), "ReleasePrepaidInstancePermissionDenied") {
+		t.Fatalf("the destroy error must name the release-guard rejection, got %q", err.Error())
+	}
+	if !strings.Contains(err.Error(), "cannot destroy the expired Elasticsearch Subscription instance") {
+		t.Fatalf("the destroy error must explain which branch failed, got %q", err.Error())
+	}
+	if cloud.deleteCalls != 1 {
+		t.Fatalf("the release-guard rejection must not be retried, got %d delete calls", cloud.deleteCalls)
+	}
+	if d.Id() != cloud.instanceId {
+		t.Fatalf("the rejected destroy must keep the instance in the state, got ID %q", d.Id())
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyDescribeTransientFallsBackToState pins
+// the state fallback gate: a Describe outage that is still transient after
+// the service helper's inner retry window (a persistent ServiceUnavailable
+// reported as a retry timeout) falls back to the billing method recorded in
+// the state and releases through the subscription path instead of failing the
+// destroy. The mock answers ServiceUnavailable for the inner window and
+// reports the instance gone once the release wait polls it, so the test takes
+// about a minute by construction (the inner window cannot be shortened without
+// editing the generated service helper).
+func TestUnitElasticsearchInstanceDestroyDescribeTransientFallsBackToState(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.describeTransientUntil = time.Now().Add(65 * time.Second)
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	if err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL)); err != nil {
+		t.Fatalf("a transient Describe outage must fall back to the state's billing method, got %v", err)
+	}
+	if cloud.billingQueries != 1 {
+		t.Fatalf("the fallback must route through the subscription billing query exactly once, got %d queries", cloud.billingQueries)
+	}
+	if cloud.refundCalls != 1 {
+		t.Fatalf("the fallback must release through the refund exactly once, got %d refund calls", cloud.refundCalls)
+	}
+	if cloud.deleteCalls != 0 {
+		t.Fatalf("the Subscription fallback must not call the Elasticsearch DeleteInstance, got %d delete calls", cloud.deleteCalls)
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyDescribeTerminalErrorFails pins the
+// terminal-Describe gate: only a confirmed transient Describe failure may fall
+// back to the billing method recorded in the state. A definitive rejection
+// (here a permission error) fails the destroy with the original error instead
+// of releasing through a billing method the cloud never confirmed.
+func TestUnitElasticsearchInstanceDestroyDescribeTerminalErrorFails(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/openapi/instances/") {
+			fmt.Fprint(w, `{"Code":"Forbidden","Message":"not authorized to describe the instance"}`)
+			return
+		}
+		http.Error(w, `{"Code":"InvalidParameter","Message":"unexpected request"}`, http.StatusBadRequest)
+	}))
+	t.Cleanup(server.Close)
+
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL))
+	if err == nil {
+		t.Fatal("a definitive Describe rejection must fail the destroy")
+	}
+	if !strings.Contains(err.Error(), "Forbidden") {
+		t.Fatalf("the destroy error must carry the original Describe rejection, got %q", err.Error())
+	}
+	if d.Id() != cloud.instanceId {
+		t.Fatalf("the failed destroy must keep the instance in the state, got ID %q", d.Id())
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyReleaseWaitTransientRetries pins the
+// transient tolerance across the whole destroy path: throttling that lands on
+// the release-wait Describes (after the refund succeeded, before the instance
+// is gone) does not fail the destroy. The mock answers those Describes with an
+// HTTP 429 RateLimit envelope, a transient class the inner Describe retry does
+// not absorb, so only the release-wait refresh wrapper can carry the destroy
+// through the throttling window to the instance's disappearance.
+func TestUnitElasticsearchInstanceDestroyReleaseWaitTransientRetries(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.describeWaitThrottled = true
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	if err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL)); err != nil {
+		t.Fatalf("a transient release-wait Describe error must not fail the destroy, got %v", err)
+	}
+	if cloud.refundCalls != 1 {
+		t.Fatalf("the destroy must release through the refund exactly once, got %d refund calls", cloud.refundCalls)
+	}
+	if cloud.describeCalls < 4 {
+		t.Fatalf("the release wait must ride out the throttled Describes and then observe the disappearance, got %d describe calls", cloud.describeCalls)
+	}
+	if cloud.deleteCalls != 0 {
+		t.Fatalf("the Subscription destroy must not call the Elasticsearch DeleteInstance, got %d delete calls", cloud.deleteCalls)
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyRefundNotApplicableFallsBackToIntl pins
+// the NotApplicable refund fallback: a domestic account whose first
+// RefundInstance is rejected with NotApplicable retries the refund once
+// against the international BSS endpoint with the international commodity
+// product type, and the release succeeds through that retry. The domestic and
+// international endpoints are two distinct mock servers sharing one cloud, so
+// the host each attempt landed on proves the endpoint switch and the recorded
+// ProductType proves the commodity switch.
+func TestUnitElasticsearchInstanceDestroyRefundNotApplicableFallsBackToIntl(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.refundFirstCode = "NotApplicable"
+	domestic := httptest.NewServer(cloud)
+	intl := httptest.NewServer(cloud)
+	t.Cleanup(func() {
+		domestic.Close()
+		intl.Close()
+	})
+	t.Cleanup(essvc.SetElasticsearchRefundIntlEndpointForTest(strings.TrimPrefix(intl.URL, "http://")))
+	client := esInstanceUnitClient(t, domestic.URL)
+	t.Setenv("NO_PROXY", strings.TrimPrefix(domestic.URL, "http://")+","+strings.TrimPrefix(intl.URL, "http://"))
+
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	if err := essvc.ResourceInstance().Delete(d, client); err != nil {
+		t.Fatalf("a NotApplicable refund on a domestic account must be retried on the international endpoint, got %v", err)
+	}
+	if cloud.refundCalls != 2 {
+		t.Fatalf("expected one domestic refund attempt and one international retry, got %d refund calls", cloud.refundCalls)
+	}
+	domesticHost := strings.TrimPrefix(domestic.URL, "http://")
+	intlHost := strings.TrimPrefix(intl.URL, "http://")
+	if cloud.refundHosts[0] != domesticHost || cloud.refundHosts[1] != intlHost {
+		t.Fatalf("the refund retry must switch the endpoint from %q to %q, got %v", domesticHost, intlHost, cloud.refundHosts)
+	}
+	if cloud.refundProductTypes[0] != "elasticsearchpre" || cloud.refundProductTypes[1] != "elasticsearchpre_intl" {
+		t.Fatalf("the refund retry must switch the commodity to the international product type, got %v", cloud.refundProductTypes)
+	}
+	if cloud.deleteCalls != 0 {
+		t.Fatalf("the Subscription destroy must not call the Elasticsearch DeleteInstance, got %d delete calls", cloud.deleteCalls)
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyRefundNotApplicableIntlAccountSkipsFallback
+// pins the fallback's account gate: an international account already queries
+// and refunds with the international commodity, so a NotApplicable rejection
+// there is a definitive failure — the destroy must fail with the original
+// code instead of retrying the same endpoint a second time.
+func TestUnitElasticsearchInstanceDestroyRefundNotApplicableIntlAccountSkipsFallback(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.refundFirstCode = "NotApplicable"
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	err := essvc.ResourceInstance().Delete(d, esInstanceUnitClientWithAccountType(t, server.URL, "International"))
+	if err == nil {
+		t.Fatal("a NotApplicable refund on an international account must fail the destroy")
+	}
+	if !strings.Contains(err.Error(), "NotApplicable") {
+		t.Fatalf("the destroy error must carry the original rejection code NotApplicable, got %q", err.Error())
+	}
+	if cloud.refundCalls != 1 {
+		t.Fatalf("an international account must not retry the refund, got %d refund calls", cloud.refundCalls)
+	}
+	if cloud.deleteCalls != 0 {
+		t.Fatalf("the failed destroy must not fall through to the Elasticsearch DeleteInstance, got %d delete calls", cloud.deleteCalls)
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyPayAsYouGoDeletesDirectly pins the
+// pay-as-you-go destroy path end to end: the Describe reports a postpaid
+// instance and the destroy releases it through exactly one Elasticsearch
+// DeleteInstance call — no billing query, no refund and no release wait may
+// run for it.
+func TestUnitElasticsearchInstanceDestroyPayAsYouGoDeletesDirectly(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.describePaymentType = "postpaid"
+	cloud.deleteResponses = []string{`{"Result":{},"RequestId":"unit"}`}
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	if err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL)); err != nil {
+		t.Fatalf("a pay-as-you-go destroy must release through DeleteInstance, got %v", err)
+	}
+	if cloud.deleteCalls != 1 {
+		t.Fatalf("expected exactly one DeleteInstance call, got %d", cloud.deleteCalls)
+	}
+	if cloud.billingQueries != 0 {
+		t.Fatalf("a pay-as-you-go destroy must not query the subscription billing, got %d queries", cloud.billingQueries)
+	}
+	if cloud.refundCalls != 0 {
+		t.Fatalf("a pay-as-you-go destroy must not refund, got %d refund calls", cloud.refundCalls)
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyExpiredReleasesDirectly pins the
+// expired-release success path: a Subscription instance whose billing record
+// reports Expired is released through one DeleteInstance call instead of a
+// refund, because the expired commodity no longer has a refundable balance.
+func TestUnitElasticsearchInstanceDestroyExpiredReleasesDirectly(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.billingStatus = "Expired"
+	cloud.deleteResponses = []string{`{"Result":{},"RequestId":"unit"}`}
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	if err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL)); err != nil {
+		t.Fatalf("an expired Subscription destroy must release through DeleteInstance, got %v", err)
+	}
+	if cloud.billingQueries != 1 {
+		t.Fatalf("expected exactly one billing query to select the expired branch, got %d queries", cloud.billingQueries)
+	}
+	if cloud.refundCalls != 0 {
+		t.Fatalf("an expired Subscription destroy must not refund, got %d refund calls", cloud.refundCalls)
+	}
+	if cloud.deleteCalls != 1 {
+		t.Fatalf("expected exactly one DeleteInstance call, got %d", cloud.deleteCalls)
+	}
+}
+
+// TestUnitElasticsearchInstanceDestroyAlreadyGoneSucceeds pins the destroy of
+// an already-released instance: the first Describe answers InstanceNotFound
+// and the destroy succeeds without touching the billing, refund or delete
+// APIs, so a retry after a completed release does not fail.
+func TestUnitElasticsearchInstanceDestroyAlreadyGoneSucceeds(t *testing.T) {
+	cloud := newEsInstanceUnitCloud()
+	cloud.describeGone = true
+	server := httptest.NewServer(cloud)
+	t.Cleanup(server.Close)
+
+	d := newEsInstanceUnitResourceData(t, cloud.instanceId)
+	if err := essvc.ResourceInstance().Delete(d, esInstanceUnitClient(t, server.URL)); err != nil {
+		t.Fatalf("a destroy on an already-released instance must succeed, got %v", err)
+	}
+	if cloud.describeCalls != 1 {
+		t.Fatalf("the already-released branch must need exactly one Describe, got %d", cloud.describeCalls)
+	}
+	if cloud.billingQueries != 0 || cloud.refundCalls != 0 || cloud.deleteCalls != 0 {
+		t.Fatalf("an already-released destroy must not call the billing, refund or delete APIs, got %d/%d/%d calls",
+			cloud.billingQueries, cloud.refundCalls, cloud.deleteCalls)
+	}
 }

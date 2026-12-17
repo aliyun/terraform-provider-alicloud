@@ -2030,6 +2030,562 @@ func TestAccOne(t *testing.T) {}`
 	}
 }
 
+func TestAccScopeCrossPackageFallbackPrunesUnexportedReceivers(t *testing.T) {
+	const demoSvc = "alicloud/service/demo/service_demo.go"
+	base := map[string]string{
+		demoSvc: `package demo
+type privValidator struct{}
+func (v privValidator) ValidateString() string { return "old" }
+type Exported struct{}
+func (e *Exported) Describe() string { return "old" }`,
+		"alicloud/service/demo/resource_one.go":      `package demo; func One() {}`,
+		"alicloud/service/demo/resource_one_test.go": `package demo_test; func TestAccOne(t *testing.T) {}`,
+		"alicloud/service/other/resource_two_test.go": `package other
+import _ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"
+func TestAccOther(t *testing.T) { unknown().ValidateString() }`,
+	}
+	before := fixture(t, base)
+
+	// Deleting methods on an unexported receiver must not inherit ambiguity from
+	// cross-package fallback calls whose receivers cannot be resolved: values of
+	// an unexported type cannot originate outside its package.
+	head := map[string]string{}
+	for k, v := range base {
+		head[k] = v
+	}
+	head[demoSvc] = `package demo
+type Exported struct{}
+func (e *Exported) Describe() string { return "old" }`
+	scope := selectScope(before, fixture(t, head), []string{demoSvc})
+	if len(scope.Blocked) != 0 {
+		t.Fatalf("cross-package fallback on unexported receivers must be pruned: %+v", scope.Blocked)
+	}
+
+	// A same-package unresolved caller on the same method name must still block.
+	// Both snapshots keep resource_one.go identical so only the service file is
+	// in the changed set, isolating the deletion from caller-file edits.
+	ambig := map[string]string{}
+	for k, v := range base {
+		ambig[k] = v
+	}
+	ambig["alicloud/service/demo/resource_one.go"] = `package demo; func One() { unknown().ValidateString() }`
+	ambigHead := map[string]string{}
+	for k, v := range ambig {
+		ambigHead[k] = v
+	}
+	ambigHead[demoSvc] = `package demo
+type Exported struct{}
+func (e *Exported) Describe() string { return "old" }`
+	scope = selectScope(fixture(t, ambig), fixture(t, ambigHead), []string{demoSvc})
+	if len(scope.Blocked) != 1 || !strings.Contains(scope.Blocked[0], "expand to 2 service packages") {
+		t.Fatalf("same-package ambiguous caller must remain blocked: %+v", scope.Blocked)
+	}
+	if !strings.Contains(scope.Blocked[0], "privValidator.ValidateString") {
+		t.Fatalf("same-package ambiguous caller block must name the deleted candidate: %+v", scope.Blocked)
+	}
+
+	// Methods on exported receivers keep the repo-wide fail-closed fallback.
+	// Both snapshots keep resource_two_test.go identical; the only change is
+	// the Describe method body in the service file.
+	exportedBase := map[string]string{}
+	for k, v := range base {
+		exportedBase[k] = v
+	}
+	exportedBase["alicloud/service/other/resource_two_test.go"] = `package other
+import _ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"
+func TestAccOther(t *testing.T) { unknown().Describe() }`
+	exportedHead := map[string]string{}
+	for k, v := range exportedBase {
+		exportedHead[k] = v
+	}
+	exportedHead[demoSvc] = `package demo
+type privValidator struct{}
+func (v privValidator) ValidateString() string { return "old" }
+type Exported struct{}
+func (e *Exported) Describe() string { return "new" }`
+	scope = selectScope(fixture(t, exportedBase), fixture(t, exportedHead), []string{demoSvc})
+	if len(scope.Blocked) != 1 || !strings.Contains(scope.Blocked[0], "expand to 2 service packages") {
+		t.Fatalf("exported receiver method change must remain blocked: %+v", scope.Blocked)
+	}
+	if !strings.Contains(scope.Blocked[0], "Exported.Describe") {
+		t.Fatalf("exported receiver method change block must name the candidate: %+v", scope.Blocked)
+	}
+
+	// An exported function returning the unexported type exposes it, so
+	// cross-package callers may hold such a value and the fallback stays
+	// fail-closed. Only the method body changes; the type, the factory and the
+	// cross-package caller file are identical across both snapshots.
+	exposedBase := map[string]string{}
+	for k, v := range base {
+		exposedBase[k] = v
+	}
+	exposedBase[demoSvc] = `package demo
+type privValidator struct{}
+func (v privValidator) ValidateString() string { return "old" }
+func NewPriv() *privValidator { return &privValidator{} }
+type Exported struct{}
+func (e *Exported) Describe() string { return "old" }`
+	exposedHead := map[string]string{}
+	for k, v := range exposedBase {
+		exposedHead[k] = v
+	}
+	exposedHead[demoSvc] = `package demo
+type privValidator struct{}
+func (v privValidator) ValidateString() string { return "new" }
+func NewPriv() *privValidator { return &privValidator{} }
+type Exported struct{}
+func (e *Exported) Describe() string { return "old" }`
+	scope = selectScope(fixture(t, exposedBase), fixture(t, exposedHead), []string{demoSvc})
+	if len(scope.Blocked) != 1 || !strings.Contains(scope.Blocked[0], "expand to 2 service packages") {
+		t.Fatalf("exposed unexported receiver must remain blocked: %+v", scope.Blocked)
+	}
+	if !strings.Contains(scope.Blocked[0], "privValidator.ValidateString") {
+		t.Fatalf("exposed unexported receiver block must name the candidate: %+v", scope.Blocked)
+	}
+}
+
+func TestAccScopeCrossPackageFallbackKeepsExposedUnexportedReceiverMethods(t *testing.T) {
+	const demoSvc = "alicloud/service/demo/service_demo.go"
+	base := map[string]string{
+		demoSvc: `package demo
+type privValidator struct{}
+func (v privValidator) ValidateString() string { return "old" }
+func NewPriv() *privValidator { return &privValidator{} }`,
+		"alicloud/service/demo/resource_one.go":      `package demo; func One() {}`,
+		"alicloud/service/demo/resource_one_test.go": `package demo_test; func TestAccOne(t *testing.T) {}`,
+		"alicloud/service/other/resource_two_test.go": `package other
+import _ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"
+func TestAccOther(t *testing.T) { unknown().ValidateString() }`,
+	}
+	head := map[string]string{}
+	for k, v := range base {
+		head[k] = v
+	}
+	// Only the method is deleted: the unexported type and its exported factory
+	// stay, so cross-package callers may hold a value of the unexported receiver
+	// and the same-named fallback candidate must stay fail-closed, not pruned.
+	head[demoSvc] = `package demo
+type privValidator struct{}
+func NewPriv() *privValidator { return &privValidator{} }`
+	scope := selectScope(fixture(t, base), fixture(t, head), []string{demoSvc})
+	if len(scope.Blocked) == 0 {
+		t.Fatalf("method deletion on a factory-exposed unexported receiver must remain blocked: %+v", scope)
+	}
+	if len(scope.UnreferencedDeclarations) != 0 {
+		t.Fatalf("exposed receiver method deletion must not be waived as unreferenced: %+v", scope.UnreferencedDeclarations)
+	}
+}
+
+// The GAD-style validator chain: a framework-interface validator defined in a
+// service file is only reachable through the resource's Schema method calling
+// the unexported block helper that constructs it, and the resource is
+// registered through ServicePackage. Changing a validator method body must
+// select exactly the AccTests of that resource, not its package siblings and
+// not unrelated packages.
+func TestAccScopeGadStyleValidatorChainSelectsResourceTests(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const gadSvc = dir + "/service_gad_instance.go"
+	svcOld := `package demo
+import (
+	"context"
+
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+)
+type fwTimeoutDurationValidator struct{}
+func (v fwTimeoutDurationValidator) Description(_ context.Context) string { return "old" }
+func (v fwTimeoutDurationValidator) MarkdownDescription(_ context.Context) string { return "old" }
+func (v fwTimeoutDurationValidator) ValidateString(_ context.Context, _ validator.StringRequest, _ *validator.StringResponse) {}
+func fwTimeoutBlock() validator.StringValidator { return fwTimeoutDurationValidator{} }`
+	base := map[string]string{
+		dir + "/register.go": `package demo
+func ServicePackage() conns.ServicePackage {
+	return conns.ServicePackage{Resources: []conns.Resource{
+		{TypeName: "alicloud_gad_instance", Factory: NewGadInstanceResource},
+		{TypeName: "alicloud_other", Factory: NewOther},
+	}}
+}`,
+		dir + "/resource_gad_instance.go": `package demo
+import "context"
+type gadInstanceResource struct{}
+func NewGadInstanceResource() *gadInstanceResource { return &gadInstanceResource{} }
+func (r *gadInstanceResource) Schema(_ context.Context) { _ = fwTimeoutBlock() }`,
+		dir + "/resource_gad_instance_test.go": `package demo_test
+func TestAccGadInstanceBasic(t *testing.T) {}
+func TestAccGadInstancePromote(t *testing.T) {}
+func TestUnitGadSchema(t *testing.T) {}`,
+		dir + "/resource_other.go":      `package demo; type otherResource struct{}; func NewOther() *otherResource { return &otherResource{} }`,
+		dir + "/resource_other_test.go": `package demo_test; func TestAccOther(t *testing.T) {}`,
+		gadSvc:                          svcOld,
+	}
+	want := map[string][]string{dir: {"TestAccGadInstanceBasic", "TestAccGadInstancePromote"}}
+
+	// Description body change: the receiver type walk must cover the resource
+	// file through fwTimeoutBlock -> Schema -> registration.
+	head := map[string]string{}
+	for k, v := range base {
+		head[k] = v
+	}
+	head[gadSvc] = strings.Replace(svcOld, `Description(_ context.Context) string { return "old" }`,
+		`Description(_ context.Context) string { return "new" }`, 1)
+	scope := selectScope(fixture(t, base), fixture(t, head), []string{gadSvc})
+	if len(scope.Blocked) != 0 || !reflect.DeepEqual(scope.Packages, want) ||
+		!reflect.DeepEqual(scope.ResourceFiles, []string{dir + "/resource_gad_instance.go"}) {
+		t.Fatalf("GAD-style validator body change must select exactly the resource AccTests: %+v", scope)
+	}
+	if len(scope.UnreferencedDeclarations) != 0 {
+		t.Fatalf("GAD-style validator must not be waived as unreferenced: %+v", scope.UnreferencedDeclarations)
+	}
+
+	// MarkdownDescription body change with foreign-pointer field access sites in
+	// another package: resp.Definition.MarkdownDescription is a field access on
+	// a foreign pointer, not a method call on the demo validator, so it must
+	// not add candidates or select the other package.
+	base2 := map[string]string{}
+	for k, v := range base {
+		base2[k] = v
+	}
+	base2["alicloud/service/other/resource_two.go"] = `package other
+import fw "github.com/hashicorp/terraform-plugin-framework/function"
+func definitionSummary(resp *fw.DefinitionResponse) string {
+	if resp.Definition.Description == "" {
+		return resp.Definition.MarkdownDescription
+	}
+	return resp.Definition.Description
+}`
+	base2["alicloud/service/other/resource_two_test.go"] = `package other_test
+import (
+	_ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"
+	fw "github.com/hashicorp/terraform-plugin-framework/function"
+)
+func TestAccTwo(t *testing.T) { _ = definitionSummary(nil) }
+func TestUnitTwoDefinition(t *testing.T) {
+	resp := &fw.DefinitionResponse{}
+	_ = resp.Definition.MarkdownDescription
+}`
+	head2 := map[string]string{}
+	for k, v := range base2 {
+		head2[k] = v
+	}
+	head2[gadSvc] = strings.Replace(svcOld, `MarkdownDescription(_ context.Context) string { return "old" }`,
+		`MarkdownDescription(_ context.Context) string { return "new" }`, 1)
+	scope = selectScope(fixture(t, base2), fixture(t, head2), []string{gadSvc})
+	if len(scope.Blocked) != 0 || !reflect.DeepEqual(scope.Packages, want) {
+		t.Fatalf("GAD-style MarkdownDescription change must ignore foreign field access: %+v", scope)
+	}
+}
+
+// The rds-style noise shape: test files in another package range over a
+// []validator.String and call ValidateString on the loop variable. Those
+// possible calls are name-matched candidates of the changed service validator,
+// but their only callers are test declarations, so they must stay bounded:
+// no cross-package block, no expansion, and the real registration chain in the
+// home package still selects its own AccTests.
+func TestAccScopeRdsStyleTestOnlyCallersStayBounded(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const gadSvc = dir + "/service_gad_instance.go"
+	otherSites := `package other
+import (
+	"context"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+)
+func otherValidators(t *testing.T) []validator.String { return nil }
+func TestUnitOtherFilter(t *testing.T) {
+	for _, v := range otherValidators(t) {
+		response := validator.StringResponse{}
+		v.ValidateString(context.Background(), validator.StringRequest{}, &response)
+	}
+}
+func checkFilterValues(t *testing.T, attributeName string) {
+	validators := otherValidators(t)
+	for _, filterValidator := range validators {
+		response := validator.StringResponse{}
+		filterValidator.ValidateString(context.Background(), validator.StringRequest{}, &response)
+	}
+}
+func TestUnitOtherHelper(t *testing.T) { checkFilterValues(t, "ip_protocol") }
+func TestAccOther(t *testing.T) {}`
+
+	// Cross-package sites plus a demo-side registration chain: the changed
+	// validator is reachable from the registered resource, so its AccTests are
+	// selected precisely while the other package stays untouched.
+	base := map[string]string{
+		dir + "/register.go": `package demo
+func ServicePackage() conns.ServicePackage {
+	return conns.ServicePackage{Resources: []conns.Resource{
+		{TypeName: "alicloud_gad_instance", Factory: NewGadInstanceResource},
+	}}
+}`,
+		dir + "/resource_gad_instance.go": `package demo
+import "context"
+type gadInstanceResource struct{}
+func NewGadInstanceResource() *gadInstanceResource { return &gadInstanceResource{} }
+func (r *gadInstanceResource) Schema(_ context.Context) { _ = fwFilterBlock() }`,
+		dir + "/resource_gad_instance_test.go": `package demo_test
+func TestAccGadInstanceBasic(t *testing.T) {}`,
+		gadSvc: `package demo
+type filterValidator struct{}
+func (v filterValidator) ValidateString() string { return "old" }
+func fwFilterBlock() filterValidator { return filterValidator{} }`,
+		"alicloud/service/other/resource_two_test.go": otherSites,
+	}
+	head := map[string]string{}
+	for k, v := range base {
+		head[k] = v
+	}
+	head[gadSvc] = `package demo
+type filterValidator struct{}
+func (v filterValidator) ValidateString() string { return "new" }
+func fwFilterBlock() filterValidator { return filterValidator{} }`
+	scope := selectScope(fixture(t, base), fixture(t, head), []string{gadSvc})
+	if len(scope.Blocked) != 0 ||
+		!reflect.DeepEqual(scope.Packages, map[string][]string{dir: {"TestAccGadInstanceBasic"}}) ||
+		!reflect.DeepEqual(scope.ResourceFiles, []string{dir + "/resource_gad_instance.go"}) {
+		t.Fatalf("cross-package test-only candidates must stay bounded while the chain selects: %+v", scope)
+	}
+
+	// Same-package shape without any chain: the changed validator is only
+	// referenced by same-package unit tests and helpers, so the walk is bounded
+	// to unit coverage and selects nothing — no package-wide fan-out.
+	svc := dir + "/service_demo.go"
+	sameBase := map[string]string{
+		svc: `package demo
+type filterValidator struct{}
+func (v filterValidator) ValidateString() string { return "old" }
+type siblingValidator struct{}
+func (v siblingValidator) ValidateString() string { return "x" }`,
+		dir + "/resource_one_test.go": `package demo
+import (
+	"context"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+)
+func demoValidators(t *testing.T) []validator.String { return nil }
+func TestUnitDemoFilter(t *testing.T) {
+	for _, v := range demoValidators(t) {
+		response := validator.StringResponse{}
+		v.ValidateString(context.Background(), validator.StringRequest{}, &response)
+	}
+}
+func checkDemoFilter(t *testing.T) {
+	for _, v := range demoValidators(t) {
+		v.ValidateString(context.Background(), validator.StringRequest{}, nil)
+	}
+}
+func TestUnitDemoHelper(t *testing.T) { checkDemoFilter(t) }
+func TestAccOne(t *testing.T) {}`,
+	}
+	sameHead := map[string]string{}
+	for k, v := range sameBase {
+		sameHead[k] = v
+	}
+	sameHead[svc] = `package demo
+type filterValidator struct{}
+func (v filterValidator) ValidateString() string { return "new" }
+type siblingValidator struct{}
+func (v siblingValidator) ValidateString() string { return "x" }`
+	scope = selectScope(fixture(t, sameBase), fixture(t, sameHead), []string{svc})
+	if len(scope.Packages) != 0 || len(scope.Blocked) != 0 || len(scope.FullPackages) != 0 ||
+		len(scope.UnreferencedDeclarations) != 0 {
+		t.Fatalf("same-package test-only callers must stay bounded to unit coverage: %+v", scope)
+	}
+}
+
+// A validator referenced only from init() or from a package-level variable
+// initializer has no callable owners, but the package still runs that code, so
+// the method change must expand fail-closed to the package AccTests instead of
+// being waived as unreferenced.
+func TestAccScopeInitAndPackageVarExposureSeeds(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const svc = dir + "/service_demo.go"
+	resFiles := map[string]string{
+		dir + "/resource_one.go":      `package demo; func One() {}`,
+		dir + "/resource_one_test.go": `package demo_test; func TestAccOne(t *testing.T) {}`,
+	}
+
+	baseInit := map[string]string{
+		svc: `package demo
+type seededValidator struct{}
+func (v seededValidator) ValidateString() string { return "old" }
+var slot *seededValidator
+func init() { slot = &seededValidator{} }`,
+	}
+	for k, v := range resFiles {
+		baseInit[k] = v
+	}
+	headInit := map[string]string{}
+	for k, v := range baseInit {
+		headInit[k] = v
+	}
+	headInit[svc] = `package demo
+type seededValidator struct{}
+func (v seededValidator) ValidateString() string { return "new" }
+var slot *seededValidator
+func init() { slot = &seededValidator{} }`
+	scope := selectScope(fixture(t, baseInit), fixture(t, headInit), []string{svc})
+	if len(scope.Blocked) != 0 || !reflect.DeepEqual(scope.Packages, map[string][]string{dir: {"TestAccOne"}}) {
+		t.Fatalf("init()-seeded validator change must expand fail-closed: %+v", scope)
+	}
+	if len(scope.UnreferencedDeclarations) != 0 {
+		t.Fatalf("init()-seeded validator must not be waived as unreferenced: %+v", scope.UnreferencedDeclarations)
+	}
+	if reasons := strings.Join(scope.FullPackages[dir], " "); !strings.Contains(reasons, "cannot resolve service impact for "+svc+":ValidateString") {
+		t.Fatalf("init()-seeded validator change must record the fail-closed reason: %+v", scope.FullPackages)
+	}
+
+	baseVar := map[string]string{
+		svc: `package demo
+type seededValidator struct{}
+func (v seededValidator) ValidateString() string { return "old" }
+var registered = seededValidator{}`,
+	}
+	for k, v := range resFiles {
+		baseVar[k] = v
+	}
+	headVar := map[string]string{}
+	for k, v := range baseVar {
+		headVar[k] = v
+	}
+	headVar[svc] = `package demo
+type seededValidator struct{}
+func (v seededValidator) ValidateString() string { return "new" }
+var registered = seededValidator{}`
+	scope = selectScope(fixture(t, baseVar), fixture(t, headVar), []string{svc})
+	if len(scope.Blocked) != 0 || !reflect.DeepEqual(scope.Packages, map[string][]string{dir: {"TestAccOne"}}) {
+		t.Fatalf("package-variable-seeded validator change must expand fail-closed: %+v", scope)
+	}
+	if len(scope.UnreferencedDeclarations) != 0 {
+		t.Fatalf("package-variable-seeded validator must not be waived as unreferenced: %+v", scope.UnreferencedDeclarations)
+	}
+	if reasons := strings.Join(scope.FullPackages[dir], " "); !strings.Contains(reasons, "cannot resolve service impact for "+svc+":ValidateString") {
+		t.Fatalf("package-variable-seeded validator change must record the fail-closed reason: %+v", scope.FullPackages)
+	}
+}
+
+func TestAccScopeExposurePropagatesThroughReachableDeclarations(t *testing.T) {
+	const demoSvc = "alicloud/service/demo/service_demo.go"
+	caller := map[string]string{
+		"alicloud/service/demo/resource_one.go":      `package demo; func One() {}`,
+		"alicloud/service/demo/resource_one_test.go": `package demo_test; func TestAccOne(t *testing.T) {}`,
+		"alicloud/service/other/resource_two_test.go": `package other
+import _ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"
+func TestAccOther(t *testing.T) { unknown().ValidateString() }`,
+	}
+	// An exported factory returning an unexported wrapper whose method returns
+	// the unexported validator keeps the validator reachable from the exported
+	// surface, so cross-package fallback candidates must stay fail-closed.
+	base := map[string]string{}
+	for k, v := range caller {
+		base[k] = v
+	}
+	base[demoSvc] = `package demo
+type privValidator struct{}
+func (v privValidator) ValidateString() string { return "old" }
+type wrapper struct{}
+func NewWrapper() *wrapper { return &wrapper{} }
+func (w *wrapper) Priv() privValidator { return privValidator{} }`
+	head := map[string]string{}
+	for k, v := range base {
+		head[k] = v
+	}
+	head[demoSvc] = `package demo
+type privValidator struct{}
+type wrapper struct{}
+func NewWrapper() *wrapper { return &wrapper{} }
+func (w *wrapper) Priv() privValidator { return privValidator{} }`
+	scope := selectScope(fixture(t, base), fixture(t, head), []string{demoSvc})
+	if len(scope.Blocked) == 0 {
+		t.Fatalf("transitively exposed unexported receiver must remain blocked: %+v", scope)
+	}
+
+	// An exported method on an exported receiver is itself part of the exported
+	// surface, so its results expose the unexported type they mention.
+	direct := map[string]string{}
+	for k, v := range caller {
+		direct[k] = v
+	}
+	direct[demoSvc] = `package demo
+type privValidator struct{}
+func (v privValidator) ValidateString() string { return "old" }
+type Exported struct{}
+func (e *Exported) Get() privValidator { return privValidator{} }`
+	directHead := map[string]string{}
+	for k, v := range direct {
+		directHead[k] = v
+	}
+	directHead[demoSvc] = `package demo
+type privValidator struct{}
+type Exported struct{}
+func (e *Exported) Get() privValidator { return privValidator{} }`
+	scope = selectScope(fixture(t, direct), fixture(t, directHead), []string{demoSvc})
+	if len(scope.Blocked) == 0 {
+		t.Fatalf("exported method results must expose the unexported receiver: %+v", scope)
+	}
+}
+
+func TestAccScopeDynamicFallbackKeepsCrossDirectoryTestMocks(t *testing.T) {
+	const demoSvc = "alicloud/service/demo/service_demo.go"
+	base := map[string]string{
+		demoSvc: `package demo
+type privValidator struct{}
+func (v privValidator) ValidateString() string { return "old" }
+func UseIt() { unknown().ValidateString() }`,
+		"alicloud/service/demo/resource_one.go":      `package demo; func One() {}`,
+		"alicloud/service/demo/resource_one_test.go": `package demo_test; func TestAccOne(t *testing.T) {}`,
+		"alicloud/service/other/resource_two_test.go": `package other
+import _ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"
+type fakeValidator struct{}
+func (f fakeValidator) ValidateString() string { return "fake" }
+func TestAccOther(t *testing.T) {}`,
+	}
+	head := map[string]string{}
+	for k, v := range base {
+		head[k] = v
+	}
+	head[demoSvc] = `package demo
+type privValidator struct{}
+func UseIt() { unknown().ValidateString() }`
+	// A production dynamic call resolves its fallback candidates repo-wide, so a
+	// same-named test mock in another directory belongs to the impact analysis.
+	scope := selectScope(fixture(t, base), fixture(t, head), []string{demoSvc})
+	if len(scope.Blocked) == 0 {
+		t.Fatalf("dynamic fallback method deletion must stay blocked: %+v", scope)
+	}
+	joined := strings.Join(scope.Blocked, "\n")
+	if !strings.Contains(joined, "fakeValidator.ValidateString") {
+		t.Fatalf("cross-directory test mock must be listed as a fallback candidate: %+v", scope.Blocked)
+	}
+}
+
+func TestAccScopeServiceInitDeletionStaysFailClosed(t *testing.T) {
+	const demoSvc = "alicloud/service/demo/service_demo.go"
+	base := map[string]string{
+		demoSvc: `package demo
+func init() { _ = 1 }`,
+		"alicloud/service/demo/resource_one.go":      `package demo; func One() {}`,
+		"alicloud/service/demo/resource_one_test.go": `package demo_test; func TestAccOne(t *testing.T) {}`,
+		"alicloud/service/other/resource_two_test.go": `package other
+import _ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"
+func TestAccOther(t *testing.T) {}`,
+	}
+	head := map[string]string{}
+	for k, v := range base {
+		head[k] = v
+	}
+	head[demoSvc] = `package demo`
+	// A package initializer cannot be referenced by name, so an absence of
+	// callers is no proof of safety: deleting it must stay fail-closed.
+	scope := selectScope(fixture(t, base), fixture(t, head), []string{demoSvc})
+	if len(scope.UnreferencedDeclarations) != 0 {
+		t.Fatalf("service init deletion must not be waived as unreferenced: %+v", scope.UnreferencedDeclarations)
+	}
+	if len(scope.Blocked) == 0 && len(scope.FullPackages) == 0 {
+		t.Fatalf("service init deletion must stay fail-closed: %+v", scope)
+	}
+}
+
 func TestAccScopeResolvesFactoryAliasesAndConcreteStructMismatch(t *testing.T) {
 	const dir = "alicloud/service/vpc"
 	const svc = dir + "/service_alicloud_vpc.go"

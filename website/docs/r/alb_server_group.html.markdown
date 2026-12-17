@@ -32,46 +32,9 @@ variable "name" {
 data "alicloud_resource_manager_resource_groups" "example" {
 }
 
-data "alicloud_zones" "example" {
-  available_resource_creation = "Instance"
-}
-
-data "alicloud_instance_types" "example" {
-  availability_zone = data.alicloud_zones.example.zones.0.id
-  cpu_core_count    = 1
-  memory_size       = 2
-}
-
-data "alicloud_images" "example" {
-  name_regex = "^ubuntu_18.*64"
-  owners     = "system"
-}
-
 resource "alicloud_vpc" "example" {
   vpc_name   = var.name
   cidr_block = "10.4.0.0/16"
-}
-
-resource "alicloud_vswitch" "example" {
-  vswitch_name = var.name
-  cidr_block   = "10.4.0.0/16"
-  vpc_id       = alicloud_vpc.example.id
-  zone_id      = data.alicloud_zones.example.zones.0.id
-}
-
-resource "alicloud_security_group" "example" {
-  name        = var.name
-  description = var.name
-  vpc_id      = alicloud_vpc.example.id
-}
-
-resource "alicloud_instance" "example" {
-  availability_zone = data.alicloud_zones.example.zones.0.id
-  instance_name     = var.name
-  image_id          = data.alicloud_images.example.images.0.id
-  instance_type     = data.alicloud_instance_types.example.instance_types.0.id
-  security_groups   = [alicloud_security_group.example.id]
-  vswitch_id        = alicloud_vswitch.example.id
 }
 
 resource "alicloud_alb_server_group" "example" {
@@ -97,14 +60,6 @@ resource "alicloud_alb_server_group" "example" {
     health_check_timeout      = 5
     healthy_threshold         = 3
     unhealthy_threshold       = 3
-  }
-  servers {
-    description = var.name
-    port        = 80
-    server_id   = alicloud_instance.example.id
-    server_ip   = alicloud_instance.example.private_ip
-    server_type = "Ecs"
-    weight      = 10
   }
   tags = {
     Created = "TF"
@@ -167,9 +122,13 @@ false (default): Send a normal request.
   - `Ip`: allows you to add servers by specifying IP addresses.
   - `Fc`: allows you to add servers by specifying functions of Function Compute.
 * `servers` - (Optional, Set) List of servers. See [`servers`](#servers) below.
-* `service_name` - (Optional, String, Available since v1.243.0) Only applicable to the ALB Ingress scenario, indicating the K8s Service name corresponding to the server group.
+* `service_name` - (Optional, Computed, String, Available since v1.243.0) Only applicable to the ALB Ingress scenario, indicating the K8s Service name corresponding to the server group.
+
+  -> **NOTE:** ALB ignores an empty `ServiceName` in `UpdateServerGroupAttribute`. Because this attribute is `Computed`, removing `service_name` from an existing configuration retains the current value; configure a new non-empty value to change it. An explicit `service_name = ""` is rejected during planning.
 * `slow_start_config` - (Optional, Computed, List, Available since v1.242.0) Slow start configuration. See [`slow_start_config`](#slow_start_config) below.
-* `sticky_session_config` - (Optional, List) The configuration of health checks See [`sticky_session_config`](#sticky_session_config) below.
+* `sticky_session_config` - (Optional, Computed, List) The configuration of the session persistence. See [`sticky_session_config`](#sticky_session_config) below.
+
+  -> **NOTE:**  This parameter takes effect when the `server_group_type` parameter is set to `Instance` or `Ip`. When the server group is created without this block, the Provider sends `StickySessionEnabled = false`. Because this attribute is `Computed`, removing the block from an existing configuration keeps the current value; set `sticky_session_enabled = false` to disable session persistence explicitly.
 * `tags` - (Optional, Map) The creation time of the resource
 * `uch_config` - (Optional, List, Available since v1.242.0) Url consistency hash parameter configuration See [`uch_config`](#uch_config) below.
 * `upstream_keepalive_enabled` - (Optional, Bool, Available since v1.242.0) Specifies whether to enable persistent TCP connections.
@@ -369,7 +328,7 @@ The sticky_session_config supports the following:
 
   * `false`
 
-  -> **NOTE:**   This parameter takes effect when the `ServerGroupType` parameter is set to `Instance` or `Ip`.
+  -> **NOTE:**   This parameter takes effect when the `ServerGroupType` parameter is set to `Instance` or `Ip`. When the server group is created without `sticky_session_config`, it defaults to `false`.
 
 * `sticky_session_type` - (Optional, Computed, String) The method that is used to handle a cookie. Valid values:
 

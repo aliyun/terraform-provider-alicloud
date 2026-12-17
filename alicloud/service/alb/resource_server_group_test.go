@@ -4,6 +4,7 @@ package alb_test
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -14,6 +15,7 @@ import (
 )
 
 func TestAccAliCloudALBServerGroup_basic0(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
 	var v map[string]interface{}
 	resourceId := "alicloud_alb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
@@ -58,6 +60,7 @@ func TestAccAliCloudALBServerGroup_basic0(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
+						"service_name":            name,
 						"server_group_name":       name,
 						"vpc_id":                  acctest.CHECKSET,
 						"sticky_session_config.#": "1",
@@ -65,6 +68,12 @@ func TestAccAliCloudALBServerGroup_basic0(t *testing.T) {
 						"cross_zone_enabled":      "true",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"health_check_template_id"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -79,12 +88,42 @@ func TestAccAliCloudALBServerGroup_basic0(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
+						"service_name":       "name-upd",
 						"cross_zone_enabled": "false",
 					}),
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"health_check_template_id"},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
+					"service_name": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"service_name": "name-upd",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"health_check_template_id"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"service_name": "",
+				}),
+				ExpectError: regexp.MustCompile(`service_name.*not be an empty string`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"service_name": acctest.REMOVEKEY,
 					"slow_start_config": []map[string]interface{}{
 						{
 							"slow_start_enabled": "false",
@@ -1206,4 +1245,226 @@ func AliCloudALBServerGroupBasicDependence4(name string) string {
   		}
 	}
 `, name)
+}
+
+func AliCloudALBServerGroupBasicDependenceSticky(name string) string {
+	return fmt.Sprintf(`
+	variable "name" {
+		default = "%s"
+	}
+
+	data "alicloud_vpcs" "default" {
+		name_regex = "default-NODELETING"
+	}
+`, name)
+}
+
+// Omit the optional sticky_session_config block for the default Instance type: ALB still
+// requires StickySessionEnabled, so the Provider has to send the disabled default.
+func TestAccAliCloudALBServerGroup_stickySessionOmittedInstance(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
+	var v map[string]interface{}
+	resourceId := "alicloud_alb_server_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeAlbServerGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%salbservergroup%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBServerGroupBasicDependenceSticky)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name,
+					"vpc_id":            "${data.alicloud_vpcs.default.vpcs.0.id}",
+					"health_check_config": []map[string]interface{}{
+						{
+							"health_check_enabled": "false",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name":       name,
+						"server_group_type":       "Instance",
+						"vpc_id":                  acctest.CHECKSET,
+						"sticky_session_config.#": "1",
+						"sticky_session_config.0.sticky_session_enabled": "false",
+						"health_check_config.#":                          "1",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"sticky_session_config": []map[string]interface{}{
+						{
+							"sticky_session_enabled": "true",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"sticky_session_config.#":                        "1",
+						"sticky_session_config.0.sticky_session_enabled": "true",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"sticky_session_config": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"sticky_session_config.#":                        "1",
+						"sticky_session_config.0.sticky_session_enabled": "true",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+// Same omission scenario for the Ip server group type.
+func TestAccAliCloudALBServerGroup_stickySessionOmittedIp(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
+	var v map[string]interface{}
+	resourceId := "alicloud_alb_server_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeAlbServerGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%salbservergroup%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBServerGroupBasicDependenceSticky)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name,
+					"server_group_type": "Ip",
+					"vpc_id":            "${data.alicloud_vpcs.default.vpcs.0.id}",
+					"health_check_config": []map[string]interface{}{
+						{
+							"health_check_enabled": "false",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name":       name,
+						"server_group_type":       "Ip",
+						"vpc_id":                  acctest.CHECKSET,
+						"sticky_session_config.#": "1",
+						"sticky_session_config.0.sticky_session_enabled": "false",
+						"health_check_config.#":                          "1",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+// The Server cookie type still needs an explicit cookie; the defaulting fix must not
+// swallow the server-side rejection.
+func TestAccAliCloudALBServerGroup_stickySessionServerWithoutCookie(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_alb_server_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeAlbServerGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%salbservergroup%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBServerGroupBasicDependenceSticky)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name,
+					"vpc_id":            "${data.alicloud_vpcs.default.vpcs.0.id}",
+					"sticky_session_config": []map[string]interface{}{
+						{
+							"sticky_session_enabled": "true",
+							"sticky_session_type":    "Server",
+						},
+					},
+					"health_check_config": []map[string]interface{}{
+						{
+							"health_check_enabled": "false",
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile("MissingParam.Cookie"),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"sticky_session_config": []map[string]interface{}{
+						{
+							"sticky_session_enabled": "true",
+							"sticky_session_type":    "Server",
+							"cookie":                 name,
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"sticky_session_config.#":                        "1",
+						"sticky_session_config.0.sticky_session_enabled": "true",
+						"sticky_session_config.0.sticky_session_type":    "Server",
+						"sticky_session_config.0.cookie":                 name,
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
 }

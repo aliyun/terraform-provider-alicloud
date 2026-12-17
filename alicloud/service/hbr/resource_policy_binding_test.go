@@ -2,6 +2,8 @@ package hbr_test
 
 import (
 	"fmt"
+	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -1877,4 +1879,225 @@ resource "alicloud_oss_bucket" "defaultKtt2XY" {
   storage_class = "Standard"
   bucket        = format("%%s2%%s", var.name, count.index)
 }`, name)
+}
+
+// TestAccAliCloudHbrPolicyBinding_cpfs covers CPFS agentless backup with a
+// pre-provisioned bmcpfs fixture. The borrowed file system is not destroyed.
+func TestAccAliCloudHbrPolicyBinding_cpfs(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_hbr_policy_binding.default"
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeHbrPolicyBinding")
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testaccHbrCpfs%d", rand)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rc.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config:      testAccHbrPolicyBindingCpfsConfigMissingSource(name),
+				ExpectError: regexp.MustCompile("source must be set and non-empty when source_type is CPFS"),
+			},
+			{
+				Config:      testAccHbrPolicyBindingCpfsConfigDeferredSourceType(name),
+				ExpectError: regexp.MustCompile("source must be set and non-empty when source_type is CPFS"),
+			},
+			{
+				Config: testAccHbrPolicyBindingCpfsConfigDeferredSource(name),
+				Check: resource.ComposeTestCheckFunc(
+					rc.CheckResourceExists(),
+					resource.TestCheckResourceAttr(resourceId, "source_type", "CPFS"),
+					resource.TestCheckResourceAttrPair(resourceId, "policy_id", "alicloud_hbr_policy.default", "id"),
+					resource.TestCheckResourceAttrPair(resourceId, "data_source_id", "data.alicloud_nas_file_systems.cpfs", "systems.0.id"),
+					resource.TestCheckResourceAttr(resourceId, "source", "[\"/\"]"),
+					resource.TestCheckResourceAttrSet(resourceId, "id"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config:      testAccHbrPolicyBindingCpfsConfigMissingSource(name),
+				ExpectError: regexp.MustCompile("source must be set and non-empty when source_type is CPFS"),
+			},
+			{
+				Config: testAccHbrPolicyBindingCpfsConfigUpdate(name),
+				Check: resource.ComposeTestCheckFunc(
+					rc.CheckResourceExists(),
+					resource.TestCheckResourceAttr(resourceId, "source_type", "CPFS"),
+					resource.TestCheckResourceAttr(resourceId, "source", "[\"/a\",\"/b\"]"),
+					resource.TestCheckResourceAttr(resourceId, "include", "[\"*.txt\"]"),
+					resource.TestCheckResourceAttr(resourceId, "exclude", "[\"*.log\"]"),
+					resource.TestCheckResourceAttr(resourceId, "disabled", "true"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccHbrPolicyBindingCpfsConfigUpdateFilters(name),
+				Check: resource.ComposeTestCheckFunc(
+					rc.CheckResourceExists(),
+					resource.TestCheckResourceAttr(resourceId, "source", "[\"/a\",\"/b\"]"),
+					resource.TestCheckResourceAttr(resourceId, "include", "[\"*.md\",\"*.txt\"]"),
+					resource.TestCheckResourceAttr(resourceId, "exclude", "[\"*.tmp\"]"),
+					resource.TestCheckResourceAttr(resourceId, "disabled", "false"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccHbrPolicyBindingCpfsConfigClearFilters(name),
+				Check: resource.ComposeTestCheckFunc(
+					rc.CheckResourceExists(),
+					resource.TestCheckResourceAttr(resourceId, "source", "[\"/a\",\"/b\"]"),
+					resource.TestCheckResourceAttr(resourceId, "include", ""),
+					resource.TestCheckResourceAttr(resourceId, "exclude", ""),
+					resource.TestCheckResourceAttr(resourceId, "disabled", "false"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+const hbrCpfsSharedFixtureDescription = "shared-hbr-cpfs-lifecycle"
+
+func testAccHbrPolicyBindingCpfsDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+data "alicloud_nas_file_systems" "cpfs" {
+  description_regex = "^%s$"
+}
+
+resource "alicloud_hbr_vault" "default" {
+  vault_type = "STANDARD"
+  vault_name = var.name
+}
+
+resource "alicloud_hbr_policy" "default" {
+  policy_name        = format("%%s1", var.name)
+  policy_description = "policy for CPFS agentless backup"
+  rules {
+    rule_type             = "BACKUP"
+    backup_type           = "COMPLETE"
+    schedule              = "I|1631685600|P1D"
+    retention             = "7"
+    vault_id              = alicloud_hbr_vault.default.id
+    keep_latest_snapshots = "1"
+    archive_days          = "0"
+  }
+}
+`, name, hbrCpfsSharedFixtureDescription)
+}
+
+func TestUnitHbrPolicyBindingCpfsSharedFixtureNotSweepable(t *testing.T) {
+	for _, prefix := range []string{"tf-testAcc", "tf_testAcc"} {
+		if strings.HasPrefix(strings.ToLower(hbrCpfsSharedFixtureDescription), strings.ToLower(prefix)) {
+			t.Errorf("shared fixture description %q matches NAS sweeper prefix %q", hbrCpfsSharedFixtureDescription, prefix)
+		}
+	}
+	config := testAccHbrPolicyBindingCpfsDependence("policy-binding-test")
+	expected := fmt.Sprintf(`description_regex = "^%s$"`, hbrCpfsSharedFixtureDescription)
+	if !strings.Contains(config, expected) {
+		t.Fatalf("CPFS dependence does not contain %q", expected)
+	}
+}
+
+func testAccHbrPolicyBindingCpfsConfigDeferredSourceType(name string) string {
+	return testAccHbrPolicyBindingCpfsDependence(name) + `
+resource "terraform_data" "source_type" {
+  input = "CPFS"
+}
+
+resource "alicloud_hbr_policy_binding" "default" {
+  policy_id      = alicloud_hbr_policy.default.id
+  source_type    = terraform_data.source_type.output
+  data_source_id = data.alicloud_nas_file_systems.cpfs.systems.0.id
+}
+`
+}
+
+func testAccHbrPolicyBindingCpfsConfigDeferredSource(name string) string {
+	return testAccHbrPolicyBindingCpfsDependence(name) + `
+resource "terraform_data" "source" {
+  input = "[\"/\"]"
+}
+
+resource "alicloud_hbr_policy_binding" "default" {
+  policy_id      = alicloud_hbr_policy.default.id
+  source_type    = "CPFS"
+  data_source_id = data.alicloud_nas_file_systems.cpfs.systems.0.id
+  source         = terraform_data.source.output
+}
+`
+}
+
+func testAccHbrPolicyBindingCpfsConfigMissingSource(name string) string {
+	return testAccHbrPolicyBindingCpfsDependence(name) + `
+resource "alicloud_hbr_policy_binding" "default" {
+  policy_id      = alicloud_hbr_policy.default.id
+  source_type    = "CPFS"
+  data_source_id = data.alicloud_nas_file_systems.cpfs.systems.0.id
+}
+`
+}
+
+func testAccHbrPolicyBindingCpfsConfigUpdate(name string) string {
+	return testAccHbrPolicyBindingCpfsDependence(name) + `
+resource "alicloud_hbr_policy_binding" "default" {
+  policy_id      = alicloud_hbr_policy.default.id
+  source_type    = "CPFS"
+  data_source_id = data.alicloud_nas_file_systems.cpfs.systems.0.id
+  source         = "[\"/a\",\"/b\"]"
+  include        = "[\"*.txt\"]"
+  exclude        = "[\"*.log\"]"
+  disabled       = "true"
+}
+`
+}
+
+func testAccHbrPolicyBindingCpfsConfigUpdateFilters(name string) string {
+	return testAccHbrPolicyBindingCpfsDependence(name) + `
+resource "alicloud_hbr_policy_binding" "default" {
+  policy_id      = alicloud_hbr_policy.default.id
+  source_type    = "CPFS"
+  data_source_id = data.alicloud_nas_file_systems.cpfs.systems.0.id
+  source         = "[\"/a\",\"/b\"]"
+  include        = "[\"*.md\",\"*.txt\"]"
+  exclude        = "[\"*.tmp\"]"
+  disabled       = "false"
+}
+`
+}
+
+func testAccHbrPolicyBindingCpfsConfigClearFilters(name string) string {
+	return testAccHbrPolicyBindingCpfsDependence(name) + `
+resource "alicloud_hbr_policy_binding" "default" {
+  policy_id      = alicloud_hbr_policy.default.id
+  source_type    = "CPFS"
+  data_source_id = data.alicloud_nas_file_systems.cpfs.systems.0.id
+  source         = "[\"/a\",\"/b\"]"
+  disabled       = "false"
+}
+`
 }

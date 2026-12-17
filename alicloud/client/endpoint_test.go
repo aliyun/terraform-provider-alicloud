@@ -356,6 +356,99 @@ func TestUnitSlsEndpointUserConfigTakesPrecedenceOverCache(t *testing.T) {
 	assert.Equal(t, "cached.sls.example.com", cached, "the cached sls entry must be left untouched")
 }
 
+// TestUnitFcOpenEndpointNotOverriddenByFcProbeCache verifies that an explicit
+// endpoints.fc_open value takes precedence over an "fc" endpoint cached by
+// an earlier WithFcClient call.
+func TestUnitFcOpenEndpointNotOverriddenByFcProbeCache(t *testing.T) {
+	var endpoints sync.Map
+	endpoints.Store("fc_open", "user.fc-open.example.com")
+	// Simulate a runtime probe of "fc" (e.g. alicloud_fc3_* or the legacy
+	// fc-go-sdk path) that stored its discovered endpoint in the shared map.
+	endpoints.Store("fc", "probed.fc.cn-hangzhou.aliyuncs.com")
+
+	client := &AliyunClient{
+		accountId: "1234567890",
+		config: &config.Config{
+			Endpoints: &endpoints,
+			RegionId:  "cn-hangzhou",
+		},
+	}
+
+	ep, err := client.loadApiEndpoint("fc_open")
+	assert.NoError(t, err)
+	assert.Equal(t, "user.fc-open.example.com", ep, "the explicit fc_open configuration must win over the fc probe cache")
+
+	cached, ok := client.config.Endpoints.Load("fc")
+	assert.True(t, ok)
+	assert.Equal(t, "probed.fc.cn-hangzhou.aliyuncs.com", cached, "the fc probe cache entry must be left untouched")
+}
+
+// TestUnitFcAndFcOpenEndpointsDoNotOverwriteEachOther covers users who set
+// both endpoints.fc and endpoints.fc_open to different hosts: each product
+// channel resolves its own key, and neither value ever overwrites the other.
+func TestUnitFcAndFcOpenEndpointsDoNotOverwriteEachOther(t *testing.T) {
+	var endpoints sync.Map
+	endpoints.Store("fc", "user.fc.example.com")
+	endpoints.Store("fc_open", "user.fc-open.example.com")
+
+	client := &AliyunClient{
+		accountId: "1234567890",
+		config: &config.Config{
+			Endpoints: &endpoints,
+			RegionId:  "cn-hangzhou",
+		},
+	}
+
+	fcEp, err := client.loadApiEndpoint("fc")
+	assert.NoError(t, err)
+	assert.Equal(t, "user.fc.example.com", fcEp, "the fc channel must resolve the fc key")
+
+	fcOpenEp, err := client.loadApiEndpoint("fc_open")
+	assert.NoError(t, err)
+	assert.Equal(t, "user.fc-open.example.com", fcOpenEp, "the fc_open channel must resolve the fc_open key")
+
+	val, ok := client.config.Endpoints.Load("fc")
+	assert.True(t, ok)
+	assert.Equal(t, "user.fc.example.com", val, "the stored fc entry must stay untouched")
+
+	val, ok = client.config.Endpoints.Load("fc_open")
+	assert.True(t, ok)
+	assert.Equal(t, "user.fc-open.example.com", val, "the stored fc_open entry must stay untouched")
+}
+
+// TestUnitFcInternalEndpointAccountPrefixAddedOnce pins the account-prefix
+// behaviour for the fc_open channel on an internal-region host: a
+// *.fc.aliyuncs.com endpoint gets the account ID prefixed exactly once, no
+// matter how many times the endpoint resolves (idempotency of the prefix
+// check), while the stored raw configuration value is never rewritten.
+func TestUnitFcInternalEndpointAccountPrefixAddedOnce(t *testing.T) {
+	const internalEndpoint = "cn-heyuan-acdr-1-internal.fc.aliyuncs.com"
+	var endpoints sync.Map
+	// The provider's configuration-time backfill stores endpoints.fc under
+	// the fc_open key; resolving must then add one account prefix.
+	endpoints.Store("fc_open", internalEndpoint)
+
+	client := &AliyunClient{
+		accountId: "1824722478223965",
+		config: &config.Config{
+			Endpoints: &endpoints,
+			RegionId:  "cn-hangzhou",
+		},
+	}
+
+	first, err := client.loadApiEndpoint("fc_open")
+	assert.NoError(t, err)
+	assert.Equal(t, "1824722478223965."+internalEndpoint, first, "an internal fc endpoint must get exactly one account prefix")
+
+	second, err := client.loadApiEndpoint("fc_open")
+	assert.NoError(t, err)
+	assert.Equal(t, first, second, "repeated resolution must not prefix the account ID twice")
+
+	stored, ok := client.config.Endpoints.Load("fc_open")
+	assert.True(t, ok)
+	assert.Equal(t, internalEndpoint, stored, "the stored raw endpoint must stay un-prefixed")
+}
+
 // TestUnitEndpointDiscoveryUsesProviderProxyRules drives uncached NewCommonRequest construction
 // through local HTTP stubs. The proxied case must not fall back to a direct request, while NO_PROXY
 // must bypass the configured proxy and reach the Location stub directly.

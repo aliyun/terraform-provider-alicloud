@@ -16,6 +16,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 func ResourceServerGroup() *schema.Resource {
@@ -230,8 +231,10 @@ func ResourceServerGroup() *schema.Resource {
 				},
 			},
 			"service_name": {
-				Type:     schema.TypeString,
-				Optional: true,
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validation.StringIsNotEmpty,
 			},
 			"slow_start_config": {
 				Type:     schema.TypeList,
@@ -260,6 +263,7 @@ func ResourceServerGroup() *schema.Resource {
 			"sticky_session_config": {
 				Type:     schema.TypeList,
 				Optional: true,
+				Computed: true,
 				MaxItems: 1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
@@ -353,6 +357,12 @@ func resourceServerGroupCreate(d *schema.ResourceData, meta interface{}) error {
 		}
 
 		request["StickySessionConfig"] = dataList
+	} else if v, ok := d.GetOk("server_group_type"); !ok || v == "Instance" || v == "Ip" {
+		// ALB requires StickySessionEnabled for Instance/Ip server groups even when session
+		// persistence is not configured; omitting the whole block fails with MissingParam.StickySession.
+		request["StickySessionConfig"] = map[string]interface{}{
+			"StickySessionEnabled": false,
+		}
 	}
 
 	dataList1 := make(map[string]interface{})
@@ -542,6 +552,7 @@ func resourceServerGroupRead(d *schema.ResourceData, meta interface{}) error {
 	d.Set("scheduler", objectRaw["Scheduler"])
 	d.Set("server_group_name", objectRaw["ServerGroupName"])
 	d.Set("server_group_type", objectRaw["ServerGroupType"])
+	d.Set("service_name", objectRaw["ServiceName"])
 	d.Set("status", objectRaw["ServerGroupStatus"])
 	d.Set("upstream_keepalive_enabled", objectRaw["UpstreamKeepaliveEnabled"])
 	d.Set("vpc_id", objectRaw["VpcId"])
@@ -832,6 +843,13 @@ func resourceServerGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 		}
 
 		request["UchConfig"] = dataList4
+	}
+
+	if !d.IsNewResource() && d.HasChange("service_name") {
+		if v, ok := d.GetOk("service_name"); ok {
+			update = true
+			request["ServiceName"] = v
+		}
 	}
 
 	if !d.IsNewResource() && d.HasChange("scheduler") {
