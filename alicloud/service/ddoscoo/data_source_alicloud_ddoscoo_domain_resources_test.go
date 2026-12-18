@@ -44,11 +44,11 @@ func TestAccAliCloudDdosCooDomainResourcesDataSource(t *testing.T) {
 	}
 	var existAlicloudDdoscooDomainResourcesDataSourceNameMapFunc = func(rand int) map[string]string {
 		return map[string]string{
-			"ids.#":                      "1",
-			"resources.#":                "1",
-			"resources.0.domain":         name,
-			"resources.0.instance_ids.#": `1`,
-			"resources.0.proxy_types.#":  `1`,
+			"ids.#":                                   "1",
+			"resources.#":                             "1",
+			"resources.0.domain":                      name,
+			"resources.0.instance_ids.#":              `1`,
+			"resources.0.proxy_types.#":               `1`,
 			"resources.0.proxy_types.0.proxy_ports.#": `1`,
 			"resources.0.proxy_types.0.proxy_type":    `https`,
 			"resources.0.real_servers.#":              `1`,

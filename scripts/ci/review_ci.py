@@ -61,6 +61,36 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise RuntimeError('Unexpected ACube redirect')
 
 
+# Only literal server codes may reach CI output. Proxies, stack traces and request data are untrusted.
+PERMANENT_REVIEW_ERRORS = frozenset({
+    'review_report_too_large', 'review_report_invalid_top_level', 'review_manifest_mismatch',
+    'review_retry_input_mismatch', 'review_evidence_manifest_mismatch', 'crm_catalog_manifest_mismatch',
+    'crm_catalog_reuse_mismatch', 'review_repository_unsafe_path', 'review_repository_unsupported_file',
+    'review_repository_entry_limit', 'review_repository_expanded_limit', 'git_output_limit',
+})
+KNOWN_REVIEW_ERRORS = PERMANENT_REVIEW_ERRORS | {
+    'Cannot verify changed files', 'Review backend unavailable', 'Formal review unavailable',
+    'AI review unavailable', 'crm_catalog_invalid', 'crm_catalog_unavailable', 'review_release_unavailable',
+    'review_reuse_source_unavailable', 'review_repository_timeout', 'review_admission_timeout',
+    'review_preparation_timeout', 'code_api_response_too_large', 'code_api_transport_failed',
+    'code_api_retry_exhausted', 'review_io_unavailable', 'review_storage_unavailable',
+    'review_invalid_state', 'review_invalid_input', 'review_dependency_unavailable',
+}
+
+
+def review_error(exc):
+    try:
+        raw = exc.read(4097)
+        if len(raw) <= 4096:
+            data = json.loads(raw)
+            detail = data.get('detail') if isinstance(data, dict) else None
+            if isinstance(detail, str) and detail in KNOWN_REVIEW_ERRORS:
+                return detail
+    except (ValueError, TypeError, OSError, http.client.HTTPException, RecursionError):
+        pass
+    return None
+
+
 def request(path, token, body=None, deadline=None):
     """Call ACube, waiting out a temporary outage such as a preproduction redeploy.
 
@@ -76,6 +106,7 @@ def request(path, token, body=None, deadline=None):
     give_up = time.monotonic() + UNAVAILABLE_WINDOW_SECONDS
     if deadline is not None:
         give_up = min(give_up, deadline)
+    last_detail = None
     for attempt in itertools.count(1):
         try:
             timeout = max(1, min(70, give_up - time.monotonic()))
@@ -90,6 +121,13 @@ def request(path, token, body=None, deadline=None):
                 return json.loads(raw)
         except urllib.error.HTTPError as exc:
             failure, status = 'ACube HTTP %s; check task in ACube' % exc.code, 'HTTP %s' % exc.code
+            detail = review_error(exc) if exc.code == 503 else None
+            if detail:
+                status += ' ' + detail
+                last_detail = 'ACube ' + status + '; check task in ACube'
+                failure = last_detail
+                if detail in PERMANENT_REVIEW_ERRORS:
+                    raise RuntimeError(failure) from None
             if exc.code not in RETRY_STATUSES:
                 raise RuntimeError(failure) from None
         except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError,
@@ -97,7 +135,7 @@ def request(path, token, body=None, deadline=None):
             failure, status = 'ACube request timed out or unavailable', 'no response'
         remaining = give_up - time.monotonic()
         if remaining <= 0:
-            raise RuntimeError(failure)
+            raise RuntimeError(last_detail or failure)
         delay = min(5 * attempt, MAX_RETRY_DELAY_SECONDS, remaining)
         print('ACube unavailable (%s), attempt %d; retrying in %ds, giving up in %ds'
               % (status, attempt, delay, remaining), flush=True)
@@ -137,11 +175,11 @@ def finding_scope(report, finding):
     if carried is not None:
         return 'gate' if isinstance(carried, str) and carried.strip() else 'invalid'
     relation = finding.get('prRelation')
-    if relation in ('introduced', 'expanded'):
+    if relation in ('introduced', 'expanded', 'changed'):
         return 'gate'
     if relation == 'preexisting':
         return 'stock'
-    if relation in ('changed', 'unknown'):
+    if relation == 'unknown':
         return 'other'
     return 'invalid'
 
@@ -207,7 +245,12 @@ def apply_ci_gate(report, review_kind='formal'):
         else:
             blocking.append(fid)
     service = report.get('conclusion')
-    if blocking:
+    # A temporary disposition during formal planning must not finalize the check.
+    if (review_kind == 'formal' and service == 'pending' and blocking
+            and report.get('gatePolicy') == FORMAL_INCREMENTAL):
+        result['resultKind'] = 'VERIFYING'
+        result['gateMessage'] = '等待 ACube 完成分流和处置：' + '、'.join(blocking + waiting)
+    elif blocking:
         result['blockingFindingIds'] = blocking
         result['ciConclusion'], result['resultKind'] = 'failure', 'FINDINGS_BLOCKED'
         result['gateMessage'] = (
@@ -260,7 +303,7 @@ def render(report, url, label, head):
     policy = ('**通过条件：ACube 判定无需评审而跳过；或评审完成，且每个 P0/P1 都已驳回或忽略'
               '（在 MR 评论下回复，或 Agent 实测未复现后自动驳回）。P2 不阻断。**')
     if report.get('gatePolicy') == FORMAL_INCREMENTAL:
-        policy = '**通过条件：本 MR 引入或扩大的 P0/P1 已修复、驳回或忽略。存量 P0/P1 在后台实测，P2/P3 在本页展示。**'
+        policy = '**通过条件：本 MR 引入、扩大、改变行为的 P0/P1 和延续的历史阻断项均已修复、驳回或忽略。存量 P0/P1 在后台实测，P2/P3 在本页展示。**'
     parts = ['# ' + label, '## ' + REPLY_GUIDE, REPLY_RULES, policy,
              '- 提交：`' + head + '`', '- 任务：' + text(report.get('taskId', '未创建' if skipped else '待创建')),
              '- 状态：' + text(report.get('status', 'pending')),

@@ -60,12 +60,12 @@ func TestAccAlicloudClickHouseDbClusterDataSource(t *testing.T) {
 	}
 	var existAlicloudClickHouseDbClusterDataSourceNameMapFunc = func(rand int) map[string]string {
 		return map[string]string{
-			"ids.#":                             "1",
-			"clusters.#":                        "1",
-			"clusters.0.db_cluster_description": fmt.Sprintf("tf-testAccClickhouseDbCluster-%d", rand),
-			"clusters.0.payment_type":           "PayAsYouGo",
-			"clusters.0.category":               "Basic",
-			"clusters.0.db_cluster_access_white_list.#":                          "1",
+			"ids.#":                                     "1",
+			"clusters.#":                                "1",
+			"clusters.0.db_cluster_description":         fmt.Sprintf("tf-testAccClickhouseDbCluster-%d", rand),
+			"clusters.0.payment_type":                   "PayAsYouGo",
+			"clusters.0.category":                       "Basic",
+			"clusters.0.db_cluster_access_white_list.#": "1",
 			"clusters.0.db_cluster_access_white_list.0.db_cluster_ip_array_name": "test",
 			"clusters.0.db_cluster_access_white_list.0.security_ip_list":         "192.168.0.1",
 			"clusters.0.ali_uid":        acctest.CHECKSET,

@@ -142,6 +142,146 @@ func TestLayoutServiceSplitTestsFollowSingleComplementaryUnitRule(t *testing.T) 
 	}
 }
 
+func TestLayoutNamedServiceCanonicalUnitTestWithExternalCompanion(t *testing.T) {
+	namedServiceFixture := func() map[string]string {
+		return map[string]string{
+			"alicloud/service/ga/register.go": `package ga
+func ServicePackage() conns.ServicePackage { return conns.ServicePackage{
+ Resources: []conns.Resource{{TypeName: "alicloud_ga_resource_attachment", Factory: NewGaResourceAttachment}},
+} }`,
+			"alicloud/service/ga/resource_ga_resource_attachment.go": `package ga
+type ResourceAttachment struct{}
+func NewGaResourceAttachment() ResourceAttachment { return ResourceAttachment{} }`,
+			"alicloud/service/ga/resource_ga_resource_attachment_test.go": `package ga_test
+import "testing"
+func TestAccGaResourceAttachment(t *testing.T) {}`,
+			"alicloud/service/ga/service_alicloud_ga_resource_attachment.go": `package ga
+func privateGaHelper() {}`,
+		}
+	}
+	unit := "alicloud/service/ga/service_alicloud_ga_resource_attachment_unit_test.go"
+	unitSource := `package ga
+import "testing"
+func TestUnitGaResourceAttachmentRequestNotSentIsDeterminate(t *testing.T) {}`
+
+	// Canonical internal unit test for a named service owner is legal beside an
+	// external resource companion even when the service companion target is absent.
+	files := namedServiceFixture()
+	before := fixture(t, files)
+	files[unit] = unitSource
+	if issues := layoutIssues(before, fixture(t, files), []string{unit}); len(issues) != 0 {
+		t.Fatalf("canonical named service unit test with external resource companion should pass: %+v", issues)
+	}
+
+	// Same-package default companion for a named service owner must converge to
+	// the canonical <owner>_unit_test.go instead of bypassing the complementary check.
+	files = namedServiceFixture()
+	before = fixture(t, files)
+	companion := "alicloud/service/ga/service_alicloud_ga_resource_attachment_test.go"
+	files[companion] = unitSource
+	issues := layoutIssues(before, fixture(t, files), []string{companion})
+	if len(issues) != 1 || issues[0].Code != "LAYOUT002" || !strings.Contains(issues[0].Fix, unit) {
+		t.Fatalf("expected LAYOUT002 pointing to canonical named service unit test, got %+v", issues)
+	}
+
+	// The canonical unit test stays legal when a same-package default companion
+	// target already exists and the package keeps external companion tests.
+	files[unit] = unitSource
+	if issues := layoutIssues(before, fixture(t, files), []string{unit}); len(issues) != 0 {
+		t.Fatalf("canonical named service unit test beside same-package companion should pass: %+v", issues)
+	}
+
+	// An opposite-package service companion keeps the canonical unit test legal.
+	files = namedServiceFixture()
+	files["alicloud/service/ga/service_alicloud_ga_resource_attachment_test.go"] = `package ga_test
+import "testing"
+func TestAccServiceAttachment(t *testing.T) {}`
+	before = fixture(t, files)
+	files[unit] = unitSource
+	if issues := layoutIssues(before, fixture(t, files), []string{unit}); len(issues) != 0 {
+		t.Fatalf("canonical named service unit test with opposite-package companion should pass: %+v", issues)
+	}
+
+	// Without any opposite-package companion the canonical unit test still converges
+	// to the package's default companion file.
+	files = namedServiceFixture()
+	files["alicloud/service/ga/resource_ga_resource_attachment_test.go"] = `package ga
+import "testing"
+func TestUnitGaResourceAttachment(t *testing.T) {}`
+	before = fixture(t, files)
+	files[unit] = unitSource
+	issues = layoutIssues(before, fixture(t, files), []string{unit})
+	if len(issues) != 1 || issues[0].Code != "LAYOUT002" || !strings.Contains(issues[0].Fix, "alicloud/service/ga/service_alicloud_ga_resource_attachment_test.go") {
+		t.Fatalf("expected LAYOUT002 pointing to default service companion, got %+v", issues)
+	}
+}
+
+func TestLayoutNamedServiceRuleExcludesHistoricalSuffixAndRegisteredEntries(t *testing.T) {
+	// Historical *_service.go files are not service_<purpose>.go owners: a new
+	// same-package direct companion stays legal even when external tests exist.
+	files := layoutFixture()
+	files["alicloud/service/demo/resource_demo_test.go"] = `package demo_test
+import "testing"
+func TestAccDemo(t *testing.T) {}`
+	files["alicloud/service/demo/demo_service.go"] = "package demo\nfunc sharedLegacy() {}"
+	before := fixture(t, files)
+	legacyCompanion := "alicloud/service/demo/demo_service_test.go"
+	files[legacyCompanion] = "package demo\nimport \"testing\"\nfunc TestUnitLegacyService(t *testing.T) {}"
+	if issues := layoutIssues(before, fixture(t, files), []string{legacyCompanion}); len(issues) != 0 {
+		t.Fatalf("historical *_service.go same-package direct companion should stay legal: %+v", issues)
+	}
+
+	// A registered entry whose filename ends in _service.go is not a named
+	// service owner: its same-package _unit_test.go must not be accepted through
+	// an unrelated opposite-package test in the directory.
+	files = layoutFixture()
+	files["alicloud/service/demo/register.go"] = strings.Replace(files["alicloud/service/demo/register.go"],
+		"Resources: []conns.Resource{", "Resources: []conns.Resource{{TypeName: \"alicloud_demo_route_service\", Factory: NewDemoRouteService},", 1)
+	files["alicloud/service/demo/resource_demo_test.go"] = `package demo_test
+import "testing"
+func TestAccDemo(t *testing.T) {}`
+	files["alicloud/service/demo/resource_route_service.go"] = "package demo\ntype RouteService struct{}\nfunc NewDemoRouteService() RouteService { return RouteService{} }"
+	files["alicloud/service/demo/resource_route_service_test.go"] = "package demo\nimport \"testing\"\nfunc TestAccRouteService(t *testing.T) {}"
+	before = fixture(t, files)
+	unit := "alicloud/service/demo/resource_route_service_unit_test.go"
+	files[unit] = "package demo\nimport \"testing\"\nfunc TestUnitRouteService(t *testing.T) {}"
+	issues := layoutIssues(before, fixture(t, files), []string{unit})
+	if len(issues) != 1 || issues[0].Code != "LAYOUT002" || !strings.Contains(issues[0].Fix, "alicloud/service/demo/resource_route_service_test.go") {
+		t.Fatalf("registered entry same-package unit test must converge to its default companion, got %+v", issues)
+	}
+}
+
+func TestLayoutNamedServiceOwnerMayEndWithService(t *testing.T) {
+	// A legitimate service_<purpose>.go owner may itself end with "_service":
+	// the suffix must not be used to exclude it from the named-service rule.
+	files := layoutFixture()
+	files["alicloud/service/demo/resource_demo_test.go"] = `package demo_test
+import "testing"
+func TestAccDemo(t *testing.T) {}`
+	files["alicloud/service/demo/service_route_service.go"] = "package demo\nfunc routeServiceHelper() {}"
+	before := fixture(t, files)
+	unit := "alicloud/service/demo/service_route_service_unit_test.go"
+	files[unit] = "package demo\nimport \"testing\"\nfunc TestUnitRouteService(t *testing.T) {}"
+	if issues := layoutIssues(before, fixture(t, files), []string{unit}); len(issues) != 0 {
+		t.Fatalf("canonical unit test for a legitimate named service owner should pass: %+v", issues)
+	}
+
+	// A new same-package default companion for the same owner must converge to
+	// the canonical unit test instead of bypassing the complementary check.
+	files = layoutFixture()
+	files["alicloud/service/demo/resource_demo_test.go"] = `package demo_test
+import "testing"
+func TestAccDemo(t *testing.T) {}`
+	files["alicloud/service/demo/service_route_service.go"] = "package demo\nfunc routeServiceHelper() {}"
+	before = fixture(t, files)
+	companion := "alicloud/service/demo/service_route_service_test.go"
+	files[companion] = "package demo\nimport \"testing\"\nfunc TestUnitRouteService(t *testing.T) {}"
+	issues := layoutIssues(before, fixture(t, files), []string{companion})
+	if len(issues) != 1 || issues[0].Code != "LAYOUT002" || !strings.Contains(issues[0].Fix, "alicloud/service/demo/service_route_service_unit_test.go") {
+		t.Fatalf("same-package companion for a legitimate named service owner should point to canonical unit: %+v", issues)
+	}
+}
+
 func TestLayoutNonServiceHelperSplitTestsTriggerLAYOUT002(t *testing.T) {
 	files := layoutFixture()
 	files["alicloud/service/demo/kms_decrypt.go"] = "package demo; func decrypt() {}"
