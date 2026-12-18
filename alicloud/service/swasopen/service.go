@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -13,18 +13,18 @@ import (
 )
 
 type SwasOpenService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewSwasOpenService is the constructor of SwasOpenService.
-func NewSwasOpenService(client *connectivity.AliyunClient) *SwasOpenService {
+func NewSwasOpenService(client *tfclient.AliyunClient) *SwasOpenService {
 	return &SwasOpenService{client: client}
 }
 
 // NewSimpleApplicationServerServiceV2 is the constructor of SimpleApplicationServerServiceV2.
 // The struct itself is generated (see service_simple_application_server_v2.go); the
 // constructor lives here so the generated file stays untouched.
-func NewSimpleApplicationServerServiceV2(client *connectivity.AliyunClient) *SimpleApplicationServerServiceV2 {
+func NewSimpleApplicationServerServiceV2(client *tfclient.AliyunClient) *SimpleApplicationServerServiceV2 {
 	return &SimpleApplicationServerServiceV2{client: client}
 }
 

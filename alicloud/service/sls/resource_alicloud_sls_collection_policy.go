@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -157,7 +157,7 @@ func resourceAliCloudSlsCollectionPolicy() *schema.Resource {
 
 func resourceAliCloudSlsCollectionPolicyCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/collectionpolicy")
 	var request map[string]interface{}
@@ -280,7 +280,7 @@ func resourceAliCloudSlsCollectionPolicyCreate(d *schema.ResourceData, meta inte
 }
 
 func resourceAliCloudSlsCollectionPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slsServiceV2 := Service{client}
 
 	objectRaw, err := slsServiceV2.DescribeSlsCollectionPolicy(d.Id())
@@ -408,7 +408,7 @@ func resourceAliCloudSlsCollectionPolicyRead(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudSlsCollectionPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -562,7 +562,7 @@ func resourceAliCloudSlsCollectionPolicyUpdate(d *schema.ResourceData, meta inte
 
 func resourceAliCloudSlsCollectionPolicyDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	policyName := d.Id()
 	action := fmt.Sprintf("/collectionpolicy/%s", policyName)
 	var request map[string]interface{}

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -17,7 +17,7 @@ import (
 )
 
 type RdsServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 // DescribeRdsCustom <<< Encapsulated get interface for Rds Custom.

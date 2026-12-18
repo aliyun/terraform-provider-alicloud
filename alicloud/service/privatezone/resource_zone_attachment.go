@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -84,7 +84,7 @@ func ResourceZoneAttachment() *schema.Resource {
 }
 
 func resourceZoneAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "BindZoneVpc"
 	request := make(map[string]interface{})
@@ -151,7 +151,7 @@ func resourceZoneAttachmentCreate(d *schema.ResourceData, meta interface{}) erro
 	return resourceZoneAttachmentRead(d, meta)
 }
 func resourceZoneAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	pvtzService := Service{client}
 	object, err := pvtzService.DescribeZoneAttachment(d.Id())
 	if err != nil {
@@ -189,7 +189,7 @@ func resourceZoneAttachmentRead(d *schema.ResourceData, meta interface{}) error 
 	return nil
 }
 func resourceZoneAttachmentUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	if d.HasChange("vpcs") || d.HasChange("vpc_ids") {
@@ -250,7 +250,7 @@ func resourceZoneAttachmentUpdate(d *schema.ResourceData, meta interface{}) erro
 	return resourceZoneAttachmentRead(d, meta)
 }
 func resourceZoneAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "BindZoneVpc"
 	var response map[string]interface{}
 	var err error

@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the ThreatDetection service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "ThreatDetection",
+		Name:     "ThreatDetection",
+		Category: "Security Center",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_security_center_group",

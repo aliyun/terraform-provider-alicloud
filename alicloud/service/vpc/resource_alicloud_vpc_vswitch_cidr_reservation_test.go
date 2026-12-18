@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -17,7 +18,7 @@ func TestAccAliCloudVPCVswitchCidrReservation_basic3117(t *testing.T) {
 	resourceId := "alicloud_vpc_vswitch_cidr_reservation.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcVswitchCidrReservationMap3117)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcVswitchCidrReservation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -26,7 +27,7 @@ func TestAccAliCloudVPCVswitchCidrReservation_basic3117(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcVswitchCidrReservationBasicDependence3117)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, connectivity.VpcVSwitchCidrReservationSupportRegions)
+			testAccPreCheckWithRegions(t, true, config.VpcVSwitchCidrReservationSupportRegions)
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -169,7 +170,7 @@ func TestAccAliCloudVPCVswitchCidrReservation_basic3138(t *testing.T) {
 	resourceId := "alicloud_vpc_vswitch_cidr_reservation.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcVswitchCidrReservationMap3138)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcVswitchCidrReservation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -178,7 +179,7 @@ func TestAccAliCloudVPCVswitchCidrReservation_basic3138(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcVswitchCidrReservationBasicDependence3138)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, connectivity.VpcVSwitchCidrReservationSupportRegions)
+			testAccPreCheckWithRegions(t, true, config.VpcVSwitchCidrReservationSupportRegions)
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -321,7 +322,7 @@ func TestAccAliCloudVPCVswitchCidrReservation_basic3117_twin(t *testing.T) {
 	resourceId := "alicloud_vpc_vswitch_cidr_reservation.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcVswitchCidrReservationMap3117)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcVswitchCidrReservation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -330,7 +331,7 @@ func TestAccAliCloudVPCVswitchCidrReservation_basic3117_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcVswitchCidrReservationBasicDependence3117)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, connectivity.VpcVSwitchCidrReservationSupportRegions)
+			testAccPreCheckWithRegions(t, true, config.VpcVSwitchCidrReservationSupportRegions)
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -372,7 +373,7 @@ func TestAccAliCloudVPCVswitchCidrReservation_basic3138_twin(t *testing.T) {
 	resourceId := "alicloud_vpc_vswitch_cidr_reservation.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcVswitchCidrReservationMap3138)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcVswitchCidrReservation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -381,7 +382,7 @@ func TestAccAliCloudVPCVswitchCidrReservation_basic3138_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcVswitchCidrReservationBasicDependence3138)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, connectivity.VpcVSwitchCidrReservationSupportRegions)
+			testAccPreCheckWithRegions(t, true, config.VpcVSwitchCidrReservationSupportRegions)
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,

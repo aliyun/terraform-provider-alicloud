@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -53,7 +53,7 @@ func resourceAliCloudRedisBackup() *schema.Resource {
 
 func resourceAliCloudRedisBackupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateBackup"
 	var request map[string]interface{}
@@ -123,7 +123,7 @@ func resourceAliCloudRedisBackupCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudRedisBackupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	redisServiceV2 := RedisServiceV2{client}
 
 	objectRaw, err := redisServiceV2.DescribeRedisBackup(d.Id())
@@ -152,7 +152,7 @@ func resourceAliCloudRedisBackupUpdate(d *schema.ResourceData, meta interface{})
 
 func resourceAliCloudRedisBackupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteBackup"
 	var request map[string]interface{}

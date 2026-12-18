@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -15,10 +15,10 @@ import (
 )
 
 type NasService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewNasService(client *connectivity.AliyunClient) *NasService {
+func NewNasService(client *tfclient.AliyunClient) *NasService {
 	return &NasService{client: client}
 }
 

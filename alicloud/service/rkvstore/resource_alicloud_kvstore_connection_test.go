@@ -6,7 +6,7 @@ import (
 
 	r_kvstore "github.com/aliyun/alibaba-cloud-sdk-go/services/r-kvstore"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rkvstore"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +17,7 @@ func TestAccAliCloudKvstoreConnection_basic(t *testing.T) {
 	resourceId := "alicloud_kvstore_connection.default"
 	ra := acctest.ResourceAttrInit(resourceId, RedisConnectionMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKvstoreConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

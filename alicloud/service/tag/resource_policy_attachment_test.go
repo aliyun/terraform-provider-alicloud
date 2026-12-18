@@ -13,7 +13,8 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/tag"
@@ -28,7 +29,7 @@ var tagTestSignVersion sync.Map
 // tagTestClientForRegion rebuilds the package-level sweeper client on the
 // exported connectivity API: the flat-suite sharedClientForRegion is not
 // reachable from this package.
-func tagTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func tagTestClientForRegion(region string) (*client.AliyunClient, error) {
 	var accessKey, secretKey string
 	if accessKey = os.Getenv("ALICLOUD_ACCESS_KEY"); accessKey == "" {
 		return nil, fmt.Errorf("empty ALICLOUD_ACCESS_KEY")
@@ -38,8 +39,8 @@ func tagTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
 	}
 	securityToken := os.Getenv("ALICLOUD_SECURITY_TOKEN")
 
-	conf := connectivity.Config{
-		Region:      connectivity.Region(region),
+	conf := config.Config{
+		Region:      config.Region(region),
 		RegionId:    region,
 		AccessKey:   accessKey,
 		SecretKey:   secretKey,
@@ -60,7 +61,7 @@ func tagTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
 	}
 	conf.Credential = credential
 
-	return connectivity.NewClient(&conf)
+	return client.NewClient(&conf)
 }
 
 func init() {
@@ -159,10 +160,10 @@ func testSweepTagPolicyAttachment(region string) error {
 func TestAccAliCloudTagPolicyAttachment_basic(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_tag_policy_attachment.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TagPolicySupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TagPolicySupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, TagPolicyAttachmentMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return tag.NewTagService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return tag.NewTagService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeTagPolicyAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

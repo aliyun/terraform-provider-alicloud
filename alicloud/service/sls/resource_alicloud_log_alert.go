@@ -5,7 +5,7 @@ import (
 	"time"
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -404,7 +404,7 @@ func resourceAlicloudLogAlert() *schema.Resource {
 }
 
 func resourceAlicloudLogAlertCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	project_name := d.Get("project_name").(string)
 	alert_name := d.Get("alert_name").(string)
 	alert_displayname := d.Get("alert_displayname").(string)
@@ -465,7 +465,7 @@ func resourceAlicloudLogAlertCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAlicloudLogAlertRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	logService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -639,7 +639,7 @@ func resourceAlicloudLogAlertUpdate(d *schema.ResourceData, meta interface{}) er
 		return errs.WrapError(err)
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	schedule := &sls.Schedule{
 		Type:     d.Get("schedule_type").(string),
 		Interval: d.Get("schedule_interval").(string),
@@ -696,7 +696,7 @@ func resourceAlicloudLogAlertUpdate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAlicloudLogAlertDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	logService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

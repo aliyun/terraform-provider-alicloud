@@ -6,7 +6,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -17,11 +18,11 @@ import (
 )
 
 type Service struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewService constructs a rocketmq Service bound to the given AliyunClient.
-func NewService(client *connectivity.AliyunClient) *Service {
+func NewService(client *tfclient.AliyunClient) *Service {
 	return &Service{client: client}
 }
 
@@ -624,7 +625,7 @@ func (s *Service) QueryAvailableInstancesWithoutProductType(id, instanceRegion, 
 			}
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductCode"] = productCodeIntl
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

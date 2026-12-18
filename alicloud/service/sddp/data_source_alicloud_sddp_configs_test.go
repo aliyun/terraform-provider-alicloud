@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -51,7 +51,7 @@ func TestAccAliCloudSddpConfigDataSource(t *testing.T) {
 		FakeMapFunc:  fakeAlicloudSddpConfigDataSourceNameMapFunc,
 	}
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-zhangjiakou"})
+		acctest.PreCheckWithRegions(t, true, []config.Region{"cn-zhangjiakou"})
 	}
 	alicloudSaeNamespaceCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, allConf)
 

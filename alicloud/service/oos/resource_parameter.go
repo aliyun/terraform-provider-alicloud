@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -92,7 +92,7 @@ func ResourceParameter() *schema.Resource {
 }
 
 func resourceAlicloudOosParameterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateParameter"
 	request := make(map[string]interface{})
@@ -145,7 +145,7 @@ func resourceAlicloudOosParameterCreate(d *schema.ResourceData, meta interface{}
 	return resourceAlicloudOosParameterRead(d, meta)
 }
 func resourceAlicloudOosParameterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	oosService := OosService{client}
 	object, err := oosService.DescribeOosParameter(d.Id())
 	if err != nil {
@@ -170,7 +170,7 @@ func resourceAlicloudOosParameterRead(d *schema.ResourceData, meta interface{}) 
 	return nil
 }
 func resourceAlicloudOosParameterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	update := false
@@ -234,7 +234,7 @@ func resourceAlicloudOosParameterUpdate(d *schema.ResourceData, meta interface{}
 	return resourceAlicloudOosParameterRead(d, meta)
 }
 func resourceAlicloudOosParameterDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteParameter"
 	var response map[string]interface{}
 	var err error

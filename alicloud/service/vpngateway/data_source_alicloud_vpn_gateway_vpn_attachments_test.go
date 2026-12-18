@@ -6,12 +6,12 @@ import (
 	"testing"
 
 	tfacctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAlicloudVpnGatewayVpnAttachmentDataSource(t *testing.T) {
-	tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+	tfacctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 	rand := acctest.RandIntRange(1000000, 9999999)
 
 	idsConf := tfacctest.DataSourceTestAccConfig{

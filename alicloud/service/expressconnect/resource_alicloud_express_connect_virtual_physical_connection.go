@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -154,7 +154,7 @@ func resourceAlicloudExpressConnectVirtualPhysicalConnection() *schema.Resource 
 }
 
 func resourceAlicloudExpressConnectVirtualPhysicalConnectionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := map[string]interface{}{
 		"RegionId": client.RegionId,
 	}
@@ -218,7 +218,7 @@ func resourceAlicloudExpressConnectVirtualPhysicalConnectionCreate(d *schema.Res
 }
 
 func resourceAlicloudExpressConnectVirtualPhysicalConnectionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	expressConnectService := ExpressConnectService{client}
 
 	object, err := expressConnectService.DescribeExpressConnectVirtualPhysicalConnection(d.Id())
@@ -265,7 +265,7 @@ func resourceAlicloudExpressConnectVirtualPhysicalConnectionRead(d *schema.Resou
 }
 
 func resourceAlicloudExpressConnectVirtualPhysicalConnectionUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var err error
 	update := false
@@ -312,7 +312,7 @@ func resourceAlicloudExpressConnectVirtualPhysicalConnectionUpdate(d *schema.Res
 }
 
 func resourceAlicloudExpressConnectVirtualPhysicalConnectionDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 
 	request := map[string]interface{}{

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -79,7 +79,7 @@ func ResourceBatchTask() *schema.Resource {
 }
 
 func resourceBatchTaskCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 	action := "CreateBatchTask"
 	request := map[string]interface{}{}
@@ -157,7 +157,7 @@ func resourceBatchTaskCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceBatchTaskRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 	applicationAttribute, err := polarDBService.DescribePolarDBBatchTaskAttribute(d.Id())
 	if err != nil {

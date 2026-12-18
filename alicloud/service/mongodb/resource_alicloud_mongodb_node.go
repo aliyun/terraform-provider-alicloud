@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -107,7 +107,7 @@ func resourceAliCloudMongodbNode() *schema.Resource {
 
 func resourceAliCloudMongodbNodeCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateNode"
 	var request map[string]interface{}
@@ -174,7 +174,7 @@ func resourceAliCloudMongodbNodeCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudMongodbNodeRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mongodbServiceV2 := NewMongodbServiceV2(client)
 
 	objectRaw, err := mongodbServiceV2.DescribeMongodbNode(d.Id())
@@ -199,7 +199,7 @@ func resourceAliCloudMongodbNodeRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAliCloudMongodbNodeUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -275,7 +275,7 @@ func resourceAliCloudMongodbNodeUpdate(d *schema.ResourceData, meta interface{})
 
 func resourceAliCloudMongodbNodeDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteNode"
 	var request map[string]interface{}

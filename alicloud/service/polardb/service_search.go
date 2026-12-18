@@ -14,7 +14,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -40,7 +40,7 @@ func SearchTruthy(value interface{}) bool {
 // ctx carries the lifecycle deadline, so a cancelled operation stops retrying.
 // The write toggles are idempotent, and the SDK layer keeps auto-retry off so
 // helper.RetryWithPolicy stays the single owner of retry decisions.
-func searchRpcPost(ctx context.Context, client *connectivity.AliyunClient, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
+func searchRpcPost(ctx context.Context, client *tfclient.AliyunClient, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
 	return helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraRetryable(polarDBRpcPostRetryable), func() (map[string]interface{}, error) {
 		return client.RpcPost("polardb", "2017-08-01", action, nil, request, false)
 	})
@@ -49,7 +49,7 @@ func searchRpcPost(ctx context.Context, client *connectivity.AliyunClient, actio
 // searchRpcGet sends one Search read. Read queries answer quickly and are
 // retried only on the shared transient classifier within the caller's budget.
 // RpcGetNoRetry keeps the SDK layer out of retrying for the same reason.
-func searchRpcGet(ctx context.Context, client *connectivity.AliyunClient, action string, query map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
+func searchRpcGet(ctx context.Context, client *tfclient.AliyunClient, action string, query map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
 	return helper.RetryWithPolicy(ctx, timeout, helper.DefaultReadPolicy().WithExtraRetryable(polarDBRpcPostRetryable), func() (map[string]interface{}, error) {
 		return client.RpcGetNoRetry("polardb", "2017-08-01", action, query, nil)
 	})
@@ -77,7 +77,7 @@ const searchStatusQueryBudget = 1 * time.Minute
 // database. It returns the response data object with the AutoETL status fields
 // (enabled, enabledAt, currentCluster, searchCluster, flinkCluster, gdn,
 // linkSummary).
-func searchAutoETLStatus(ctx context.Context, client *connectivity.AliyunClient, dbClusterId, dbName, linkType string) (map[string]interface{}, error) {
+func searchAutoETLStatus(ctx context.Context, client *tfclient.AliyunClient, dbClusterId, dbName, linkType string) (map[string]interface{}, error) {
 	query := map[string]interface{}{"DBClusterId": dbClusterId}
 	if dbName != "" {
 		query["DbName"] = dbName
@@ -98,7 +98,7 @@ func searchAutoETLEnabled(data map[string]interface{}) bool {
 }
 
 // searchEnableAutoETL issues EnableSearchAutoETL for one cluster database.
-func searchEnableAutoETL(ctx context.Context, client *connectivity.AliyunClient, dbClusterId, dbName string, timeout time.Duration) error {
+func searchEnableAutoETL(ctx context.Context, client *tfclient.AliyunClient, dbClusterId, dbName string, timeout time.Duration) error {
 	request := map[string]interface{}{
 		"DBClusterId": dbClusterId,
 		"DbName":      dbName,
@@ -118,7 +118,7 @@ func searchEnableAutoETL(ctx context.Context, client *connectivity.AliyunClient,
 }
 
 // searchDisableAutoETL issues DisableSearchAutoETL for one cluster database.
-func searchDisableAutoETL(ctx context.Context, client *connectivity.AliyunClient, dbClusterId, dbName string, timeout time.Duration) error {
+func searchDisableAutoETL(ctx context.Context, client *tfclient.AliyunClient, dbClusterId, dbName string, timeout time.Duration) error {
 	request := map[string]interface{}{
 		"DBClusterId": dbClusterId,
 		"DbName":      dbName,
@@ -138,7 +138,7 @@ func searchDisableAutoETL(ctx context.Context, client *connectivity.AliyunClient
 }
 
 // searchUpgradeVersion issues UpgradeSearchVersion for one cluster.
-func searchUpgradeVersion(ctx context.Context, client *connectivity.AliyunClient, dbClusterId, upgradePolicy string, timeout time.Duration) error {
+func searchUpgradeVersion(ctx context.Context, client *tfclient.AliyunClient, dbClusterId, upgradePolicy string, timeout time.Duration) error {
 	request := map[string]interface{}{
 		"DBClusterId":   dbClusterId,
 		"UpgradePolicy": upgradePolicy,
@@ -157,7 +157,7 @@ func searchUpgradeVersion(ctx context.Context, client *connectivity.AliyunClient
 // cluster database answers enabled, the budget expires or the status reports
 // the feature off after a settled enable. The last observed object and error
 // are returned for the caller's diagnostics.
-func searchWaitForAutoETLEnabled(ctx context.Context, client *connectivity.AliyunClient, dbClusterId, dbName, linkType string, timeout time.Duration) (map[string]interface{}, error) {
+func searchWaitForAutoETLEnabled(ctx context.Context, client *tfclient.AliyunClient, dbClusterId, dbName, linkType string, timeout time.Duration) (map[string]interface{}, error) {
 	stateConf := &retry.StateChangeConf{
 		Pending: []string{"false"},
 		Target:  []string{"true"},
@@ -190,7 +190,7 @@ func searchWaitForAutoETLEnabled(ctx context.Context, client *connectivity.Aliyu
 // that is already synchronous answers disabled on the first poll. A status
 // query that reports the cluster gone also settles the wait: a cluster that no
 // longer exists cannot stay enabled.
-func searchWaitForAutoETLDisabled(ctx context.Context, client *connectivity.AliyunClient, dbClusterId, dbName string, timeout time.Duration) error {
+func searchWaitForAutoETLDisabled(ctx context.Context, client *tfclient.AliyunClient, dbClusterId, dbName string, timeout time.Duration) error {
 	stateConf := &retry.StateChangeConf{
 		Pending: []string{"true"},
 		Target:  []string{"false"},

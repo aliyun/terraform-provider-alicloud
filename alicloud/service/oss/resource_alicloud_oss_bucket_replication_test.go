@@ -17,7 +17,8 @@ import (
 	ossSDK "github.com/aliyun/aliyun-oss-go-sdk/oss"
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/oss"
@@ -140,7 +141,7 @@ func TestAccAliCloudOssBucketReplicationCrossRegionReplication(t *testing.T) {
 	}
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: providerFactories,
@@ -324,12 +325,12 @@ func ossBucketReplicationCheckDestroyWithProviders(providers *[]*schema.Provider
 }
 
 func ossBucketReplicationCheckDestroyWithProvider(s *terraform.State, provider *schema.Provider) error {
-	clients := provider.Meta().(*connectivity.AliyunClient)
+	clients := provider.Meta().(*client.AliyunClient)
 	return ossBucketReplicationCheckDestroyWithClient(s, clients)
 }
 
 func ossBucketReplicationCheckDestroy(s *terraform.State) error {
-	clients := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	clients := acctest.Provider.Meta().(*client.AliyunClient)
 	return ossBucketReplicationCheckDestroyWithClient(s, clients)
 }
 
@@ -355,7 +356,7 @@ func ossBucketReplicationRuleExists(response, ruleID string) (bool, error) {
 	return false, nil
 }
 
-func ossBucketReplicationCheckDestroyWithClient(s *terraform.State, clients *connectivity.AliyunClient) error {
+func ossBucketReplicationCheckDestroyWithClient(s *terraform.State, clients *client.AliyunClient) error {
 	ossClient := oss.NewOssService(clients)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_oss_bucket_replication" {
@@ -1196,7 +1197,7 @@ func ossBucketReplicationDeleteMarkerProbe(srcBucket, dstBucket, key string, exp
 		pollInterval = 15 * time.Second
 	)
 	return func(s *terraform.State) error {
-		clients := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		clients := acctest.Provider.Meta().(*client.AliyunClient)
 		raw, err := clients.WithOssClient(func(ossClient *ossSDK.Client) (interface{}, error) {
 			return ossClient.Bucket(srcBucket)
 		})
@@ -1295,7 +1296,7 @@ type ossReplicationProgress struct {
 // server-side view of the task: the NewObject timestamp shows when the task
 // last replicated a new object, which distinguishes a task that has not gone
 // live yet from one that is live but failing on the probe object.
-func replicationProgressSnapshot(clients *connectivity.AliyunClient, s *terraform.State, bucket string) string {
+func replicationProgressSnapshot(clients *client.AliyunClient, s *terraform.State, bucket string) string {
 	rs, ok := s.RootModule().Resources["alicloud_oss_bucket_replication.test"]
 	if !ok || rs.Primary == nil {
 		return "replication state not found"
@@ -1638,7 +1639,7 @@ const (
 // pre-cached OSS endpoint. No request ever leaves the process: the tests
 // below patch the SDK transport, so endpoint resolution and signing stay
 // offline.
-func ossReplicationUnitTestClient(t *testing.T) *connectivity.AliyunClient {
+func ossReplicationUnitTestClient(t *testing.T) *client.AliyunClient {
 	credential, err := credentials.NewCredential(new(credentials.Config).
 		SetType("access_key").
 		SetAccessKeyId("test-key").
@@ -1648,7 +1649,7 @@ func ossReplicationUnitTestClient(t *testing.T) *connectivity.AliyunClient {
 	}
 	endpoints := new(sync.Map)
 	endpoints.Store("oss", "oss-cn-hangzhou.test-endpoint.example.com")
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey:            "test-key",
 		SecretKey:            "test-secret",
 		Credential:           credential,
@@ -1659,7 +1660,7 @@ func ossReplicationUnitTestClient(t *testing.T) *connectivity.AliyunClient {
 		SignVersion:          new(sync.Map),
 		SkipRegionValidation: true,
 	}
-	meta, err := connectivity.NewClient(config)
+	meta, err := client.NewClient(config)
 	if err != nil {
 		t.Fatalf("building fake client: %v", err)
 	}
@@ -2554,7 +2555,7 @@ func ossBucketReplicationRawDisabledDeleteRejected(t *testing.T, s *terraform.St
 		roleName = v
 	}
 
-	clients := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	clients := acctest.Provider.Meta().(*client.AliyunClient)
 	var failures []string
 	_, err := clients.WithOssClient(func(ossClient *ossSDK.Client) (interface{}, error) {
 		cases := []struct {

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/threatdetection"
 	tFacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +17,7 @@ func TestAccAliCloudThreatDetectionBaselineStrategy_basic1862(t *testing.T) {
 	resourceId := "alicloud_threat_detection_baseline_strategy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionBaselineStrategyMap1862)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewSasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewSasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionBaselineStrategy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

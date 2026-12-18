@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
@@ -29,8 +30,8 @@ func TestAccAliCloudTagCreatedBy_basic(t *testing.T) {
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy: func(s *terraform.State) error {
-			client := acctest.Provider.Meta().(*connectivity.AliyunClient)
-			endpoint := connectivity.LoadRegionalEndpoint(testAccAliCloudTagCreatedByID, "tag")
+			client := acctest.Provider.Meta().(*client.AliyunClient)
+			endpoint := config.LoadRegionalEndpoint(testAccAliCloudTagCreatedByID, "tag")
 			for _, rs := range s.RootModule().Resources {
 				if rs.Type != "alicloud_tag_created_by" {
 					continue

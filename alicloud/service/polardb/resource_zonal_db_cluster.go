@@ -11,7 +11,8 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/polardb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -283,7 +284,7 @@ func ResourceZonalCluster() *schema.Resource {
 
 func resourceZonalClusterCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "CreateDBCluster"
 	var request map[string]interface{}
@@ -379,7 +380,7 @@ func resourceZonalClusterCreate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceZonalClusterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	polarDbServiceV2 := PolarDbServiceV2{client}
 
 	objectObj, err := polarDbServiceV2.DescribePolarDbZonalCluster(d.Id())
@@ -474,7 +475,7 @@ func resourceZonalClusterRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceZonalClusterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	d.Partial(true)
 	polarDbServiceV2 := PolarDbServiceV2{client}
 
@@ -636,7 +637,7 @@ func resourceZonalClusterUpdate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceZonalClusterDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	polarDbServiceV2 := PolarDbServiceV2{client}
 	if d.Get("pay_type").(string) == string(PostPaid) {
 		action := "DeleteDBCluster"
@@ -662,7 +663,7 @@ func resourceZonalClusterDelete(d *schema.ResourceData, meta interface{}) error 
 		})
 		logs.AddDebug(action, response, request)
 	} else {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*tfclient.AliyunClient)
 		action := "RefundInstance"
 		var request map[string]interface{}
 		var response map[string]interface{}
@@ -689,7 +690,7 @@ func resourceZonalClusterDelete(d *schema.ResourceData, meta interface{}) error 
 				}
 				if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 					request["ProductType"] = "polardb_edgesub_public_cn"
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -716,7 +717,7 @@ func createDBNodes(d *schema.ResourceData, meta interface{}, addNodeList []Pair,
 		return nil, nil
 	}
 	nodeAttributesId := make(map[string]string)
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	polarDbServiceV2 := PolarDbServiceV2{client}
 
 	dbNode := make([]polardb.CreateDBNodesDBNode, len(addNodeList))
@@ -756,7 +757,7 @@ func createDBNodesSerial(d *schema.ResourceData, meta interface{}, addNodeList [
 		return nil, nil
 	}
 	nodeAttributesId := make(map[string]string)
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	polarDbServiceV2 := PolarDbServiceV2{client}
 	for i, nodeClass := range addNodeList {
 		dbNode := make([]polardb.CreateDBNodesDBNode, 1)
@@ -784,7 +785,7 @@ func deleteDBNodes(d *schema.ResourceData, nodeAttributes map[string]DBNodeAttri
 	if len(removeNodeList) == 0 {
 		return nil
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	polarDbServiceV2 := PolarDbServiceV2{client}
 	removeNodes := make([]string, len(removeNodeList))
 	for i, node := range removeNodeList {
@@ -814,7 +815,7 @@ func deleteDBNodesSerial(d *schema.ResourceData, meta interface{}, removeNodeLis
 	if len(removeNodeList) == 0 {
 		return nil
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	polarDbServiceV2 := PolarDbServiceV2{client}
 	for _, node := range removeNodeList {
 		removeNodes := make([]string, 1)
@@ -837,7 +838,7 @@ func modifyDBNodesClass(d *schema.ResourceData, meta interface{}, modifyNodeClas
 	if len(modifyNodeClassList) == 0 {
 		return nil
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	polarDbServiceV2 := PolarDbServiceV2{client}
 	_, err := polarDbServiceV2.ModifyDBNodesClass(client.RegionId, d.Id(), "Upgrade", modifyNodeClassList)
 	if err != nil {
@@ -855,7 +856,7 @@ func modifyDBNodesRole(d *schema.ResourceData, meta interface{}, pair *Pair) err
 	if pair == nil {
 		return nil
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	polarDbServiceV2 := PolarDbServiceV2{client}
 	err := polarDbServiceV2.FailoverDBClusterZonal(d.Id(), pair.val)
 	if err != nil {

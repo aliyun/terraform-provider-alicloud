@@ -9,7 +9,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rds"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -27,7 +28,7 @@ func TestAccAliCloudRdsDBDatabaseMySQL(t *testing.T) {
 
 	ra := acctest.ResourceAttrInit(resourceId, dbDatabaseBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBDatabase")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -88,7 +89,7 @@ func TestAccAliCloudRdsDBDatabaseMySQL1(t *testing.T) {
 
 	ra := acctest.ResourceAttrInit(resourceId, dbDatabaseBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBDatabase")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -140,7 +141,7 @@ func TestAccAliCloudRdsDBDatabaseMySQL2(t *testing.T) {
 
 	ra := acctest.ResourceAttrInit(resourceId, dbDatabaseBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBDatabase")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -193,7 +194,7 @@ func TestAccAliCloudRdsDBDatabaseMySQL3(t *testing.T) {
 
 	ra := acctest.ResourceAttrInit(resourceId, dbDatabaseBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBDatabase")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -260,7 +261,7 @@ func TestAccAliCloudRdsDBDatabasePostgreSQL(t *testing.T) {
 
 	ra := acctest.ResourceAttrInit(resourceId, dbDatabaseBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBDatabase")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -269,7 +270,7 @@ func TestAccAliCloudRdsDBDatabasePostgreSQL(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceDBDatabaseConfigPostgreSQLDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 
@@ -314,7 +315,7 @@ func TestAccAliCloudRdsDBDatabasePostgreSQL1(t *testing.T) {
 
 	ra := acctest.ResourceAttrInit(resourceId, dbDatabaseBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBDatabase")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -367,7 +368,7 @@ func TestAccAliCloudRdsDBDatabasePostgreSQL2(t *testing.T) {
 
 	ra := acctest.ResourceAttrInit(resourceId, dbDatabaseBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBDatabase")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -376,7 +377,7 @@ func TestAccAliCloudRdsDBDatabasePostgreSQL2(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceDBDatabaseConfigPostgreSQLDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 
@@ -420,7 +421,7 @@ func TestAccAliCloudRdsDBDatabasePostgreSQL3(t *testing.T) {
 
 	ra := acctest.ResourceAttrInit(resourceId, dbDatabaseBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBDatabase")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -429,7 +430,7 @@ func TestAccAliCloudRdsDBDatabasePostgreSQL3(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceDBDatabaseConfigPostgreSQLDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 
@@ -475,7 +476,7 @@ func TestAccAliCloudRdsDBDatabaseSQLServer(t *testing.T) {
 
 	ra := acctest.ResourceAttrInit(resourceId, dbDatabaseBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBDatabase")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -484,7 +485,7 @@ func TestAccAliCloudRdsDBDatabaseSQLServer(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceDBDatabaseConfigSQLServerDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 
@@ -594,7 +595,7 @@ func testAccCheckRdsDatabaseAccountPrivilege(resourceId, accountPrivilege string
 		}
 		accountName := accountRs.Primary.Attributes["account_name"]
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		parts := strings.Split(rs.Primary.ID, ":")
 		if len(parts) != 2 {
 			return fmt.Errorf("unexpected database id %s", rs.Primary.ID)

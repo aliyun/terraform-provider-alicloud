@@ -10,7 +10,7 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	r_kvstore "github.com/aliyun/alibaba-cloud-sdk-go/services/r-kvstore"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -20,18 +20,18 @@ import (
 )
 
 type R_kvstoreService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewR_kvstoreService(client *connectivity.AliyunClient) *R_kvstoreService {
+func NewR_kvstoreService(client *tfclient.AliyunClient) *R_kvstoreService {
 	return &R_kvstoreService{client: client}
 }
 
 type RKvstoreService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewRKvstoreService(client *connectivity.AliyunClient) *RKvstoreService {
+func NewRKvstoreService(client *tfclient.AliyunClient) *RKvstoreService {
 	return &RKvstoreService{client: client}
 }
 

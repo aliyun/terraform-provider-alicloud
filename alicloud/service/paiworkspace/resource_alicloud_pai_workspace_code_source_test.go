@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/paiworkspace"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudPaiWorkspaceCodeSource_basic9010(t *testing.T) {
 	resourceId := "alicloud_pai_workspace_code_source.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudPaiWorkspaceCodeSourceMap9010)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return paiworkspace.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return paiworkspace.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribePaiWorkspaceCodeSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudPaiWorkspaceCodeSource_basic9010(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudPaiWorkspaceCodeSourceBasicDependence9010)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shenzhen"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shenzhen"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

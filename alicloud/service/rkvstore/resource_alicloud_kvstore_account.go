@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -106,7 +106,7 @@ func resourceAliCloudRedisAccount() *schema.Resource {
 
 func resourceAliCloudRedisAccountCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAccount"
 	var request map[string]interface{}
@@ -178,7 +178,7 @@ func resourceAliCloudRedisAccountCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudRedisAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	redisServiceV2 := RedisServiceV2{client}
 
 	objectRaw, err := redisServiceV2.DescribeRedisAccount(d.Id())
@@ -211,7 +211,7 @@ func resourceAliCloudRedisAccountRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudRedisAccountUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -343,7 +343,7 @@ func resourceAliCloudRedisAccountUpdate(d *schema.ResourceData, meta interface{}
 
 func resourceAliCloudRedisAccountDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteAccount"
 	var request map[string]interface{}

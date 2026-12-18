@@ -10,7 +10,7 @@ import (
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -106,7 +106,7 @@ func ExpandPaiWorkspaceExperimentLabels(v interface{}) []interface{} {
 
 func resourceAliCloudPaiWorkspaceExperimentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/api/v1/experiments")
 	var request map[string]interface{}
@@ -153,7 +153,7 @@ func resourceAliCloudPaiWorkspaceExperimentCreate(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudPaiWorkspaceExperimentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	paiWorkspaceServiceV2 := NewService(client)
 
 	objectRaw, err := paiWorkspaceServiceV2.DescribePaiWorkspaceExperiment(d.Id())
@@ -203,7 +203,7 @@ func resourceAliCloudPaiWorkspaceExperimentRead(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudPaiWorkspaceExperimentUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -326,7 +326,7 @@ func resourceAliCloudPaiWorkspaceExperimentUpdate(d *schema.ResourceData, meta i
 
 func resourceAliCloudPaiWorkspaceExperimentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ExperimentId := d.Id()
 	action := fmt.Sprintf("/api/v1/experiments/%s", ExperimentId)
 	var request map[string]interface{}

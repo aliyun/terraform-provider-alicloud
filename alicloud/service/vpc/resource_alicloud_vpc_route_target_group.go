@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -99,7 +99,7 @@ func ResourceAliCloudVpcRouteTargetGroup() *schema.Resource {
 
 func resourceAliCloudVpcRouteTargetGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateRouteTargetGroup"
 	var request map[string]interface{}
@@ -188,7 +188,7 @@ func resourceAliCloudVpcRouteTargetGroupCreate(d *schema.ResourceData, meta inte
 }
 
 func resourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcRouteTargetGroup(d.Id())
@@ -246,7 +246,7 @@ func resourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudVpcRouteTargetGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -359,7 +359,7 @@ func resourceAliCloudVpcRouteTargetGroupUpdate(d *schema.ResourceData, meta inte
 
 func resourceAliCloudVpcRouteTargetGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteRouteTargetGroup"
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -220,7 +220,7 @@ func ResourceAliCloudOssBucketInventory() *schema.Resource {
 
 func resourceAliCloudOssBucketInventoryCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/?inventory")
 	var request map[string]interface{}
@@ -401,7 +401,7 @@ func resourceAliCloudOssBucketInventoryCreate(d *schema.ResourceData, meta inter
 }
 
 func resourceAliCloudOssBucketInventoryRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ossServiceV2 := OssServiceV2{client}
 
 	objectRaw, err := ossServiceV2.DescribeOssBucketInventory(d.Id())
@@ -584,7 +584,7 @@ func resourceAliCloudOssBucketInventoryRead(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudOssBucketInventoryUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -810,7 +810,7 @@ func resourceAliCloudOssBucketInventoryUpdate(d *schema.ResourceData, meta inter
 
 func resourceAliCloudOssBucketInventoryDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := fmt.Sprintf("/?inventory")
 	var request map[string]interface{}

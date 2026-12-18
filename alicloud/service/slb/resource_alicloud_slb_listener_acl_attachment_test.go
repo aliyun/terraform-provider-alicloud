@@ -17,7 +17,8 @@ import (
 	sdkErrors "github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	slbsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/slb"
 	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -726,7 +727,7 @@ func testAccCheckSlbResourcesReleased(captured *[]testAccSlbResource) resource.T
 		if len(*captured) == 0 {
 			return fmt.Errorf("no created object was captured for the destroy check")
 		}
-		service := slbsvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := slbsvc.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 		for _, item := range *captured {
 			var err error
 			switch item.resourceType {
@@ -1028,7 +1029,7 @@ func testAccCompareListenerNonAclAttrs(listenerResourceId string, snapshot *map[
 }
 
 func testAccListenerDescribe(listenerId string) (map[string]interface{}, error) {
-	service := slbsvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	service := slbsvc.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	return service.DescribeSlbListener(listenerId)
 }
 
@@ -1042,7 +1043,7 @@ func testAccDeleteListenerExternally(listenerResourceId string) resource.TestChe
 		if len(parts) != 3 {
 			return fmt.Errorf("unexpected listener id %q", listener.Primary.ID)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		request := map[string]interface{}{
 			"RegionId":       client.RegionId,
 			"LoadBalancerId": parts[0],
@@ -1069,7 +1070,7 @@ func testAccBindExtraListenerAcl(firstAcl, secondAcl string) resource.TestCheckF
 		if len(parts) != 3 {
 			return fmt.Errorf("unexpected listener id %q", listener.Primary.ID)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		action := fmt.Sprintf("SetLoadBalancer%sListenerAttribute", strings.ToUpper(parts[1]))
 		request := map[string]interface{}{
 			"RegionId":       client.RegionId,
@@ -1397,7 +1398,7 @@ var listenerAclAttachmentTestType = tftypes.Object{AttributeTypes: map[string]tf
 }}
 
 type listenerAclAttachmentTestProvider struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (p *listenerAclAttachmentTestProvider) Metadata(ctx context.Context, req fwprovider.MetadataRequest, resp *fwprovider.MetadataResponse) {
@@ -1423,10 +1424,10 @@ func (p *listenerAclAttachmentTestProvider) DataSources(ctx context.Context) []f
 
 func newListenerAclAttachmentServer(t *testing.T) tfprotov5.ProviderServer {
 	t.Helper()
-	return newListenerAclAttachmentServerWith(t, &connectivity.AliyunClient{RegionId: "cn-beijing"})
+	return newListenerAclAttachmentServerWith(t, &tfclient.AliyunClient{RegionId: "cn-beijing"})
 }
 
-func newListenerAclAttachmentServerWith(t *testing.T, client *connectivity.AliyunClient) tfprotov5.ProviderServer {
+func newListenerAclAttachmentServerWith(t *testing.T, client *tfclient.AliyunClient) tfprotov5.ProviderServer {
 	t.Helper()
 	server := providerserver.NewProtocol5(&listenerAclAttachmentTestProvider{
 		client: client,
@@ -1447,7 +1448,7 @@ func newListenerAclAttachmentServerWith(t *testing.T, client *connectivity.Aliyu
 // newListenerAclAttachmentTransportClient builds a real client whose SLB
 // endpoint is the local test server, so the lifecycle touches the actual
 // request construction, signing and response decoding instead of a stub.
-func newListenerAclAttachmentTransportClient(t *testing.T, serverURL string) *connectivity.AliyunClient {
+func newListenerAclAttachmentTransportClient(t *testing.T, serverURL string) *tfclient.AliyunClient {
 	t.Helper()
 	for _, name := range []string{"HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"} {
 		t.Setenv(name, "")
@@ -1461,7 +1462,7 @@ func newListenerAclAttachmentTransportClient(t *testing.T, serverURL string) *co
 	}
 	var endpoints sync.Map
 	endpoints.Store("slb", strings.TrimPrefix(serverURL, "http://"))
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := tfclient.NewClient(&config.Config{
 		SkipRegionValidation: true,
 		RegionId:             "cn-beijing",
 		Protocol:             "HTTP",
@@ -1490,7 +1491,7 @@ type listenerAclRpcStub struct {
 func (s *listenerAclRpcStub) install(t *testing.T) {
 	t.Helper()
 	original := *slbsvc.ListenerAclAttachmentRPCPostForTest
-	*slbsvc.ListenerAclAttachmentRPCPostForTest = func(ctx context.Context, client *connectivity.AliyunClient, action string, request map[string]interface{}) (map[string]interface{}, error) {
+	*slbsvc.ListenerAclAttachmentRPCPostForTest = func(ctx context.Context, client *tfclient.AliyunClient, action string, request map[string]interface{}) (map[string]interface{}, error) {
 		s.requests = append(s.requests, request)
 		if strings.HasPrefix(action, "Set") {
 			s.sets++
@@ -2152,7 +2153,7 @@ func TestUnitListenerAclAttachmentProtocolGoneClassification(t *testing.T) {
 		{
 			name: "gateway 404 without a business body",
 			derive: func() (map[string]interface{}, error) {
-				return nil, fmt.Errorf("%w: status 404: unexpected EOF", connectivity.ErrRpcRejectedResponse)
+				return nil, fmt.Errorf("%w: status 404: unexpected EOF", tfclient.ErrRpcRejectedResponse)
 			},
 			readError: true,
 		},
@@ -2791,7 +2792,7 @@ func TestUnitListenerAclAttachmentProtocolUnreadableResponse(t *testing.T) {
 
 	stub := &listenerAclRpcStub{
 		set: func(map[string]interface{}) error {
-			return fmt.Errorf("%w: unexpected EOF", connectivity.ErrUnreadableResponse)
+			return fmt.Errorf("%w: unexpected EOF", tfclient.ErrUnreadableResponse)
 		},
 		describe: func() (map[string]interface{}, error) {
 			return map[string]interface{}{"ListenerPort": 80, "AclStatus": "on", "AclType": "white", "AclId": "acl-1"}, nil
@@ -3157,9 +3158,9 @@ func TestUnitListenerAclAttachmentProtocolTransientUnreadable5xx(t *testing.T) {
 	t.Cleanup(func() { *slbsvc.ListenerAclAttachmentPollIntervalForTest = previousInterval })
 
 	unreadable5xx := func() error {
-		return &connectivity.UnreadableResponseError{
+		return &tfclient.UnreadableResponseError{
 			StatusCode: 503,
-			Cause:      fmt.Errorf("%w: status 503: unexpected EOF", connectivity.ErrUnreadableResponse),
+			Cause:      fmt.Errorf("%w: status 503: unexpected EOF", tfclient.ErrUnreadableResponse),
 		}
 	}
 	settled := func(t *testing.T) *tfprotov5.DynamicValue {
@@ -3262,7 +3263,7 @@ func TestUnitListenerAclAttachmentProtocolTransientUnreadable5xx(t *testing.T) {
 		describes := 0
 		stub := &listenerAclRpcStub{describe: func() (map[string]interface{}, error) {
 			describes++
-			return nil, fmt.Errorf("%w: status 400: unexpected EOF", connectivity.ErrRpcRejectedResponse)
+			return nil, fmt.Errorf("%w: status 400: unexpected EOF", tfclient.ErrRpcRejectedResponse)
 		}}
 		stub.install(t)
 		server := newListenerAclAttachmentServer(t)
@@ -3679,8 +3680,8 @@ func TestUnitListenerAclAttachmentProtocolDestroyOutcomes(t *testing.T) {
 		name string
 		err  error
 	}{
-		{name: "explicit rejection keeps the state", err: fmt.Errorf("%w: status 400", connectivity.ErrRpcRejectedResponse)},
-		{name: "unknown result keeps the state", err: fmt.Errorf("%w: unexpected EOF", connectivity.ErrUnreadableResponse)},
+		{name: "explicit rejection keeps the state", err: fmt.Errorf("%w: status 400", tfclient.ErrRpcRejectedResponse)},
+		{name: "unknown result keeps the state", err: fmt.Errorf("%w: unexpected EOF", tfclient.ErrUnreadableResponse)},
 	} {
 		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
@@ -3883,7 +3884,7 @@ func TestUnitListenerAclAttachmentProtocolParentDeadlineKeepsPendingIdentity(t *
 	// flight when Terraform stopped waiting.
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
-	*slbsvc.ListenerAclAttachmentRPCPostForTest = func(callCtx context.Context, client *connectivity.AliyunClient, action string, request map[string]interface{}) (map[string]interface{}, error) {
+	*slbsvc.ListenerAclAttachmentRPCPostForTest = func(callCtx context.Context, client *tfclient.AliyunClient, action string, request map[string]interface{}) (map[string]interface{}, error) {
 		if strings.HasPrefix(action, "Set") {
 			sets++
 			<-ctx.Done()
@@ -3948,9 +3949,9 @@ func TestUnitListenerAclAttachmentProtocolCrossAttemptUnknown(t *testing.T) {
 	decoded400 := &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("InvalidParameter"), Message: tea.String("code: 400, parameter invalid"), Data: tea.String("{}")}
 	throttled400 := &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("Rejected.Throttling"), Message: tea.String("code: 400, request throttled"), Data: tea.String("{}")}
 	decoded503 := &tea.SDKError{StatusCode: tea.Int(503), Code: tea.String("ServiceUnavailable"), Message: tea.String("code: 503, service unavailable"), Data: tea.String("{}")}
-	unreadable503 := &connectivity.UnreadableResponseError{StatusCode: 503, Cause: fmt.Errorf("%w: status 503: unexpected EOF", connectivity.ErrUnreadableResponse)}
-	undecodable400 := fmt.Errorf("%w: status 400: unexpected EOF", connectivity.ErrRpcRejectedResponse)
-	redirect302 := fmt.Errorf("%w: status 302: a signed rpc request is not followed across a redirect", connectivity.ErrRpcRejectedResponse)
+	unreadable503 := &tfclient.UnreadableResponseError{StatusCode: 503, Cause: fmt.Errorf("%w: status 503: unexpected EOF", tfclient.ErrUnreadableResponse)}
+	undecodable400 := fmt.Errorf("%w: status 400: unexpected EOF", tfclient.ErrRpcRejectedResponse)
+	redirect302 := fmt.Errorf("%w: status 302: a signed rpc request is not followed across a redirect", tfclient.ErrRpcRejectedResponse)
 
 	// retryAfter returns the final error only after the unknown first attempt.
 	retryAfter := func(t *testing.T, first, final error) *listenerAclRpcStub {
@@ -4325,7 +4326,7 @@ func TestUnitListenerAclAttachmentProtocolCancellationBeforeSend(t *testing.T) {
 		sets := 0
 		original := *slbsvc.ListenerAclAttachmentRPCPostForTest
 		t.Cleanup(func() { *slbsvc.ListenerAclAttachmentRPCPostForTest = original })
-		*slbsvc.ListenerAclAttachmentRPCPostForTest = func(callCtx context.Context, client *connectivity.AliyunClient, action string, request map[string]interface{}) (map[string]interface{}, error) {
+		*slbsvc.ListenerAclAttachmentRPCPostForTest = func(callCtx context.Context, client *tfclient.AliyunClient, action string, request map[string]interface{}) (map[string]interface{}, error) {
 			if strings.HasPrefix(action, "Set") {
 				sets++
 				cancel()

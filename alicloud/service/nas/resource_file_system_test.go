@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nas"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -29,7 +30,7 @@ func testSweepNasFileSystem(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -110,11 +111,11 @@ func testSweepNasFileSystem(region string) error {
 
 func TestAccAliCloudNasFileSystem_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NasClassicSupportedRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NasClassicSupportedRegions)
 	resourceId := "alicloud_nas_file_system.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNasFileSystem0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasFileSystem")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -244,11 +245,11 @@ func TestAccAliCloudNasFileSystem_basic0(t *testing.T) {
 
 func TestAccAliCloudNasFileSystem_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NasClassicSupportedRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NasClassicSupportedRegions)
 	resourceId := "alicloud_nas_file_system.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNasFileSystem0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasFileSystem")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -318,11 +319,11 @@ func TestAccAliCloudNasFileSystem_basic0_twin(t *testing.T) {
 
 func TestAccAliCloudNasFileSystem_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NasClassicSupportedRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NasClassicSupportedRegions)
 	resourceId := "alicloud_nas_file_system.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNasFileSystem0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasFileSystem")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -411,11 +412,11 @@ func TestAccAliCloudNasFileSystem_basic1(t *testing.T) {
 
 func TestAccAliCloudNasFileSystem_basic1_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NasClassicSupportedRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NasClassicSupportedRegions)
 	resourceId := "alicloud_nas_file_system.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNasFileSystem0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasFileSystem")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -477,7 +478,7 @@ func TestAccAliCloudNasFileSystem_basic2(t *testing.T) {
 	resourceId := "alicloud_nas_file_system.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNasFileSystem0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasFileSystem")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -487,7 +488,7 @@ func TestAccAliCloudNasFileSystem_basic2(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -574,7 +575,7 @@ func TestAccAliCloudNasFileSystem_basic2_twin(t *testing.T) {
 	resourceId := "alicloud_nas_file_system.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNasFileSystem0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasFileSystem")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -584,7 +585,7 @@ func TestAccAliCloudNasFileSystem_basic2_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -723,7 +724,7 @@ func TestAccAliCloudNasFileSystem_basic12182(t *testing.T) {
 	resourceId := "alicloud_nas_file_system.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasFileSystemMap12182)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasFileSystem")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -732,7 +733,7 @@ func TestAccAliCloudNasFileSystem_basic12182(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudNasFileSystemBasicDependence12182)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -896,11 +897,11 @@ func TestAccAliCloudNasFileSystem_basic10730(t *testing.T) {
 		t.Skip("Agentic file system requires the NAS whitelist; set TEST_ACC_NAS_AGENTIC_WHITELIST to run this case on a whitelisted account")
 	}
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NasClassicSupportedRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NasClassicSupportedRegions)
 	resourceId := "alicloud_nas_file_system.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasFileSystemMap10730)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasFileSystem")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -968,7 +969,7 @@ func TestAccAliCloudNasFileSystem_memberOrder(t *testing.T) {
 	resourceId := "alicloud_nas_file_system.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasFileSystemMapOrder)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasFileSystem")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -977,7 +978,7 @@ func TestAccAliCloudNasFileSystem_memberOrder(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudNasFileSystemOrderDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1092,7 +1093,7 @@ func TestAccAliCloudNasFileSystem_basic10635(t *testing.T) {
 	resourceId := "alicloud_nas_file_system.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasFileSystemMap10635)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasFileSystem")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1101,7 +1102,7 @@ func TestAccAliCloudNasFileSystem_basic10635(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudNasFileSystemBasicDependence10635)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1292,7 +1293,7 @@ func TestAccAliCloudNasFileSystem_basic5328(t *testing.T) {
 	resourceId := "alicloud_nas_file_system.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasFileSystemMap5328)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasFileSystem")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1301,7 +1302,7 @@ func TestAccAliCloudNasFileSystem_basic5328(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudNasFileSystemBasicDependence5328)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1424,7 +1425,7 @@ func TestAccAliCloudNasFileSystem_basic7668(t *testing.T) {
 	resourceId := "alicloud_nas_file_system.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasFileSystemMap7668)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasFileSystem")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1433,7 +1434,7 @@ func TestAccAliCloudNasFileSystem_basic7668(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudNasFileSystemBasicDependence7668)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1555,7 +1556,7 @@ func TestAccAliCloudNasFileSystem_basic12188(t *testing.T) {
 	resourceId := "alicloud_nas_file_system.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasFileSystemMap12188)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasFileSystem")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1564,7 +1565,7 @@ func TestAccAliCloudNasFileSystem_basic12188(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudNasFileSystemBasicDependence12188)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1702,7 +1703,7 @@ func TestAccAliCloudNasFileSystem_autoUpgradeConfig(t *testing.T) {
 	resourceId := "alicloud_nas_file_system.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasFileSystemAutoUpgradeConfigMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasFileSystem")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1711,7 +1712,7 @@ func TestAccAliCloudNasFileSystem_autoUpgradeConfig(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudNasFileSystemAutoUpgradeConfigDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

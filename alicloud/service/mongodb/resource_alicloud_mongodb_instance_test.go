@@ -11,7 +11,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -38,7 +39,7 @@ func testSweepMongoDBInstances(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -192,9 +193,9 @@ func TestAccAliCloudMongoDBInstance_basic0(t *testing.T) {
 	resourceId := "alicloud_mongodb_instance.default"
 	// Pin to a region and zones that have inventory for the instance classes
 	// used below; see mongodbTestRegion and mongodbTestZone* helpers.
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(mongodbTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(mongodbTestRegion())})
 	serverFunc := func() interface{} {
-		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMongoDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeMongoDBInstance")
@@ -463,9 +464,9 @@ func TestAccAliCloudMongoDBInstance_basic0(t *testing.T) {
 func TestAccAliCloudMongoDBInstance_securityIpGroups(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_mongodb_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(mongodbTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(mongodbTestRegion())})
 	serverFunc := func() interface{} {
-		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMongoDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeMongoDBInstance")
@@ -572,9 +573,9 @@ func TestAccAliCloudMongoDBInstance_securityIpGroups(t *testing.T) {
 func TestAccAliCloudMongoDBInstance_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_mongodb_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(mongodbTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(mongodbTestRegion())})
 	serverFunc := func() interface{} {
-		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMongoDBInstanceMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeMongoDBInstance")
@@ -1034,9 +1035,9 @@ func TestAccAliCloudMongoDBInstance_basic1(t *testing.T) {
 func TestAccAliCloudMongoDBInstance_basic1_twin(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_mongodb_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(mongodbTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(mongodbTestRegion())})
 	serverFunc := func() interface{} {
-		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMongoDBInstanceMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeMongoDBInstance")
@@ -1234,9 +1235,9 @@ func TestAccAliCloudMongoDBInstance_backupIdRestore(t *testing.T) {
 	}
 	var v map[string]interface{}
 	resourceId := "alicloud_mongodb_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(mongodbTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(mongodbTestRegion())})
 	serverFunc := func() interface{} {
-		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMongoDBInstanceMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeMongoDBInstance")
@@ -1310,7 +1311,7 @@ const (
 // deletion that cannot be read back as gone keeps the id in the ledger, so an
 // undeleted object is never silently dropped from the cleanup's ownership.
 type mongoDBRecycleBinFixture struct {
-	client     *connectivity.AliyunClient
+	client     *client.AliyunClient
 	regionId   string
 	vpcId      string
 	vSwitchId  string
@@ -1351,7 +1352,7 @@ func prepareMongoDBRecycleBinFixture(t *testing.T, name string) *mongoDBRecycleB
 	if err != nil {
 		t.Fatalf("building the client for the recycle-bin fixture failed: %s", err)
 	}
-	f := &mongoDBRecycleBinFixture{client: rawClient.(*connectivity.AliyunClient), regionId: region}
+	f := &mongoDBRecycleBinFixture{client: rawClient.(*client.AliyunClient), regionId: region}
 	f.rpcPost = func(product, version, action string, request map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
 		return f.client.RpcPost(product, version, action, nil, request, autoRetry)
 	}

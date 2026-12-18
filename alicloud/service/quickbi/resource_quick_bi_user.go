@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -66,7 +66,7 @@ func ResourceQuickBiUser() *schema.Resource {
 }
 
 func resourceQuickBiUserCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AddUser"
 	request := make(map[string]interface{})
@@ -102,7 +102,7 @@ func resourceQuickBiUserCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceQuickBiUserRead(d, meta)
 }
 func resourceQuickBiUserRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	quickbiPublicService := NewService(client)
 	object, err := quickbiPublicService.DescribeQuickBiUser(d.Id())
 	if err != nil {
@@ -127,7 +127,7 @@ func resourceQuickBiUserRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceQuickBiUserUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	update := false
@@ -170,7 +170,7 @@ func resourceQuickBiUserUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceQuickBiUserRead(d, meta)
 }
 func resourceQuickBiUserDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteUser"
 	var response map[string]interface{}
 	var err error

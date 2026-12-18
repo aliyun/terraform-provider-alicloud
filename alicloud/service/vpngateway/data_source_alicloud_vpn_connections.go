@@ -11,7 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -403,7 +403,7 @@ func dataSourceAlicloudVpnConnections() *schema.Resource {
 }
 
 func dataSourceAlicloudVpnConnectionsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := vpc.CreateDescribeVpnConnectionsRequest()
 	request.RegionId = string(client.Region)
@@ -484,7 +484,7 @@ func dataSourceAlicloudVpnConnectionsRead(d *schema.ResourceData, meta interface
 }
 
 func vpnConnectionsDescriptionAttributes(d *schema.ResourceData, vpnSetTypes []vpc.VpnConnectionInDescribeVpnConnections, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpnGatewayService := VpnGatewayService{client}
 	var ids []string
 	var names []string

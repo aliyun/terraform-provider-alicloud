@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper/wire"
@@ -581,7 +581,7 @@ func (r *customRoleResource) ImportState(ctx context.Context, req resource.Impor
 // DescribeRealtimeComputeCustomRole returns the role details for the composite identity, or nil when
 // the role no longer exists. It is the read entry used by tests to verify cleanup independently of
 // the Terraform state the provider writes.
-func DescribeRealtimeComputeCustomRole(client *connectivity.AliyunClient, id string) (map[string]interface{}, error) {
+func DescribeRealtimeComputeCustomRole(client *tfclient.AliyunClient, id string) (map[string]interface{}, error) {
 	workspace, namespace, roleID, err := customRoleParseID(id)
 	if err != nil {
 		return nil, err
@@ -743,7 +743,7 @@ type customRoleTransport struct {
 	get    func(apiProductCode, apiVersion, pathName string, query, headers map[string]*string, body interface{}) (map[string]interface{}, error)
 }
 
-func customRoleTransportFrom(client *connectivity.AliyunClient) customRoleTransport {
+func customRoleTransportFrom(client *tfclient.AliyunClient) customRoleTransport {
 	return customRoleTransport{
 		post:   client.RoaPost,
 		put:    client.RoaPut,
@@ -936,10 +936,10 @@ func customRoleCreateResultUncertain(err error) bool {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return true
 	}
-	if errors.Is(err, connectivity.ErrRpcRejectedResponse) {
+	if errors.Is(err, tfclient.ErrRpcRejectedResponse) {
 		return false
 	}
-	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, connectivity.ErrUnreadableResponse) {
+	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, tfclient.ErrUnreadableResponse) {
 		return true
 	}
 	// The ROA client decodes the body before it classifies the HTTP status, so an undecodable body

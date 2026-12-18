@@ -9,7 +9,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -37,7 +37,7 @@ func testSweepSasGroup(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "Error getting Alicloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -102,7 +102,7 @@ func TestAccAliCloudSASGroup_basic0(t *testing.T) {
 	resourceId := "alicloud_security_center_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSASGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewSasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewSasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAllGroups")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

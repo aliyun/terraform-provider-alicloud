@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nas"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +17,7 @@ func TestAccAliCloudNasAccessRule_basic(t *testing.T) {
 	resourceId := "alicloud_nas_access_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNasAccessRule0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasAccessRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -129,7 +130,7 @@ func TestAccAliCloudNasAccessRule_basic5737(t *testing.T) {
 	resourceId := "alicloud_nas_access_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNasAccessRuleMap5737)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasAccessRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -139,7 +140,7 @@ func TestAccAliCloudNasAccessRule_basic5737(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.NasExtremeTypeRegions)
+			acctest.PreCheckWithRegions(t, true, config.NasExtremeTypeRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -298,7 +299,7 @@ func TestAccAliCloudNasAccessRule_basic5736(t *testing.T) {
 	resourceId := "alicloud_nas_access_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNasAccessRuleMap5736)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasAccessRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -414,7 +415,7 @@ func TestAccAliCloudNasAccessRule_basic5737_twin(t *testing.T) {
 	resourceId := "alicloud_nas_access_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNasAccessRuleMap5737)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasAccessRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -424,7 +425,7 @@ func TestAccAliCloudNasAccessRule_basic5737_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.NasExtremeTypeRegions)
+			acctest.PreCheckWithRegions(t, true, config.NasExtremeTypeRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -465,7 +466,7 @@ func TestAccAliCloudNasAccessRule_basic5736_twin(t *testing.T) {
 	resourceId := "alicloud_nas_access_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNasAccessRuleMap5736)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasAccessRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -110,7 +110,7 @@ func dbInstanceSecurityGroupRuleIsNotFound(err error) bool {
 // the instance itself is described to tell a deleted instance apart from a
 // transient failure of the rule API. The rule lives in the instance's
 // security group, so a gone instance means the rule is gone too.
-func dbInstanceSecurityGroupRuleInstanceDeleted(ctx context.Context, client *connectivity.AliyunClient, instanceId string) bool {
+func dbInstanceSecurityGroupRuleInstanceDeleted(ctx context.Context, client *tfclient.AliyunClient, instanceId string) bool {
 	request := map[string]interface{}{
 		"RegionId":     client.RegionId,
 		"DBInstanceId": instanceId,
@@ -128,7 +128,7 @@ func dbInstanceSecurityGroupRuleInstanceDeleted(ctx context.Context, client *con
 
 // dbInstanceSecurityGroupRuleFindById finds the permission with the given
 // securityGroupRuleId.
-func dbInstanceSecurityGroupRuleFindById(ctx context.Context, client *connectivity.AliyunClient, instanceId, ruleId string) (*dbInstanceSecurityGroupRulePermission, bool, error) {
+func dbInstanceSecurityGroupRuleFindById(ctx context.Context, client *tfclient.AliyunClient, instanceId, ruleId string) (*dbInstanceSecurityGroupRulePermission, bool, error) {
 	permissions, _, err := dbInstanceSecurityGroupRuleDescribe(ctx, client, instanceId)
 	if err != nil {
 		return nil, false, err
@@ -145,7 +145,7 @@ func dbInstanceSecurityGroupRuleFindById(ctx context.Context, client *connectivi
 // and decodes the double-encoded Data field into the permission list plus the
 // security group it belongs to. An instance without a security group yields an
 // empty list, not an error.
-func dbInstanceSecurityGroupRuleDescribe(ctx context.Context, client *connectivity.AliyunClient, instanceId string) ([]dbInstanceSecurityGroupRulePermission, dbInstanceSecurityGroupData, error) {
+func dbInstanceSecurityGroupRuleDescribe(ctx context.Context, client *tfclient.AliyunClient, instanceId string) ([]dbInstanceSecurityGroupRulePermission, dbInstanceSecurityGroupData, error) {
 	request := map[string]interface{}{
 		"RegionId":     client.RegionId,
 		"DBInstanceId": instanceId,

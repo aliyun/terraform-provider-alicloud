@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nlb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,10 +17,10 @@ import (
 func TestAccAliCloudNlbLoadBalancer_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_nlb_load_balancer.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NLBSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NLBSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNLBLoadBalancerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -183,10 +184,10 @@ func TestAccAliCloudNlbLoadBalancer_basic0(t *testing.T) {
 func TestAccAliCloudNlbLoadBalancer_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_nlb_load_balancer.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NLBSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NLBSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNLBLoadBalancerMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -350,10 +351,10 @@ func TestAccAliCloudNlbLoadBalancer_basic1(t *testing.T) {
 func TestAccAliCloudNlbLoadBalancer_addressIpVersion(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_nlb_load_balancer.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NLBSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NLBSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNLBLoadBalancerMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -611,7 +612,7 @@ func TestAccAliCloudNlbLoadBalancer_basic3678(t *testing.T) {
 	resourceId := "alicloud_nlb_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNlbLoadBalancerMap3678)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -621,7 +622,7 @@ func TestAccAliCloudNlbLoadBalancer_basic3678(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.NLBSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.NLBSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1088,7 +1089,7 @@ func TestAccAliCloudNlbLoadBalancer_basic3862(t *testing.T) {
 	resourceId := "alicloud_nlb_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNlbLoadBalancerMap3862)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1315,7 +1316,7 @@ func TestAccAliCloudNlbLoadBalancer_basic3678_twin(t *testing.T) {
 	resourceId := "alicloud_nlb_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNlbLoadBalancerMap3678)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1325,7 +1326,7 @@ func TestAccAliCloudNlbLoadBalancer_basic3678_twin(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.NLBSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.NLBSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1406,7 +1407,7 @@ func TestAccAliCloudNlbLoadBalancer_basic3862_twin(t *testing.T) {
 	resourceId := "alicloud_nlb_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNlbLoadBalancerMap3862)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

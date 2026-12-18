@@ -7,14 +7,14 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudVPCRouteTablesDataSourceBasic(t *testing.T) {
 	preCheck := func() {
 		testAccPreCheck(t)
-		testAccPreCheckWithRegions(t, false, connectivity.RouteTableNoSupportedRegions)
+		testAccPreCheckWithRegions(t, false, config.RouteTableNoSupportedRegions)
 	}
 	rand := tfacctest.RandInt()
 

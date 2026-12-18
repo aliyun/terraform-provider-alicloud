@@ -2,7 +2,7 @@ package tsdb
 
 import (
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -13,11 +13,11 @@ import (
 // tsdb-specific methods move here from the root HitsdbService; the lindorm
 // methods remain on the root HitsdbService for the still-root lindorm types.
 type TsdbService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewTsdbService constructs a TsdbService from the provider client.
-func NewTsdbService(client *connectivity.AliyunClient) *TsdbService {
+func NewTsdbService(client *tfclient.AliyunClient) *TsdbService {
 	return &TsdbService{client: client}
 }
 

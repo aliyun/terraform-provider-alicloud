@@ -6,7 +6,7 @@ import (
 
 	sdkpolardb "github.com/aliyun/alibaba-cloud-sdk-go/services/polardb"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	polardb "github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardb"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -23,7 +23,7 @@ func TestAccAliCloudPolarDBZonalEndpoint_life(t *testing.T) {
 	resourceId := "alicloud_polardb_zonal_endpoint.default"
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewPolarDbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewPolarDbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeDBClusterEndpointsZonal")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

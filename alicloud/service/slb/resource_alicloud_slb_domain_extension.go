@@ -6,7 +6,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
@@ -67,7 +67,7 @@ func ResourceDomainExtension() *schema.Resource {
 }
 
 func resourceDomainExtensionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := slb.CreateCreateDomainExtensionRequest()
 	request.LoadBalancerId = d.Get("load_balancer_id").(string)
@@ -103,7 +103,7 @@ func resourceDomainExtensionCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceDomainExtensionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 
 	domainExtension, err := slbService.DescribeDomainExtensionAttribute(d.Id())
@@ -129,7 +129,7 @@ func resourceDomainExtensionUpdate(d *schema.ResourceData, meta interface{}) err
 		request := slb.CreateSetDomainExtensionAttributeRequest()
 		request.DomainExtensionId = d.Id()
 		request.ServerCertificateId = d.Get("server_certificate_id").(string)
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		err := retry.Retry(3*time.Minute, func() *retry.RetryError {
 			raw, err := client.WithSlbClient(func(slbClient *slb.Client) (interface{}, error) {
 				return slbClient.SetDomainExtensionAttribute(request)
@@ -151,7 +151,7 @@ func resourceDomainExtensionUpdate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceDomainExtensionDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 
 	if d.Get("delete_protection_validation").(bool) {

@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -93,7 +93,7 @@ func ResourceAliCloudVpcPublicIpAddressPool() *schema.Resource {
 
 func resourceAliCloudVpcPublicIpAddressPoolCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreatePublicIpAddressPool"
 	var request map[string]interface{}
@@ -160,7 +160,7 @@ func resourceAliCloudVpcPublicIpAddressPoolCreate(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudVpcPublicIpAddressPoolRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcPublicIpAddressPool(d.Id())
@@ -220,7 +220,7 @@ func resourceAliCloudVpcPublicIpAddressPoolRead(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudVpcPublicIpAddressPoolUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -304,7 +304,7 @@ func resourceAliCloudVpcPublicIpAddressPoolUpdate(d *schema.ResourceData, meta i
 
 func resourceAliCloudVpcPublicIpAddressPoolDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeletePublicIpAddressPool"
 	var request map[string]interface{}
 	var response map[string]interface{}

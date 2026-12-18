@@ -13,7 +13,8 @@ import (
 
 	"github.com/aliyun/fc-go-sdk"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	fcsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/fc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -35,7 +36,7 @@ func init() {
 }
 
 func testSweepFcFunction(region string) error {
-	if sweep.SweepPreCheckWithRegions(region, false, connectivity.FcNoSupportedRegions) {
+	if sweep.SweepPreCheckWithRegions(region, false, config.FcNoSupportedRegions) {
 		log.Printf("[INFO] Skipping FC unsupported region: %s", region)
 		return nil
 	}
@@ -43,7 +44,7 @@ func testSweepFcFunction(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testacc",
@@ -122,7 +123,7 @@ func TestAccAliCloudFCFunction_basic(t *testing.T) {
 	resourceId := "alicloud_fc_function.default"
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return fcsvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcsvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -130,7 +131,7 @@ func TestAccAliCloudFCFunction_basic(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceFCFunctionConfigDependence)
 
 	resource.Test(t, resource.TestCase{
-		PreCheck:          func() { acctest.PreCheckWithRegions(t, false, connectivity.FcNoSupportedRegions) },
+		PreCheck:          func() { acctest.PreCheckWithRegions(t, false, config.FcNoSupportedRegions) },
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
@@ -286,7 +287,7 @@ func TestAccAliCloudFCFunctionMulti(t *testing.T) {
 	resourceId := "alicloud_fc_function.default.9"
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return fcsvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcsvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -294,7 +295,7 @@ func TestAccAliCloudFCFunctionMulti(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceFCFunctionConfigDependence)
 
 	resource.Test(t, resource.TestCase{
-		PreCheck:          func() { acctest.PreCheckWithRegions(t, false, connectivity.FcNoSupportedRegions) },
+		PreCheck:          func() { acctest.PreCheckWithRegions(t, false, config.FcNoSupportedRegions) },
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
@@ -329,7 +330,7 @@ func TestAccAliCloudFCFunction_custom_container(t *testing.T) {
 	resourceId := "alicloud_fc_function.default"
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return fcsvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcsvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -338,7 +339,7 @@ func TestAccAliCloudFCFunction_custom_container(t *testing.T) {
 
 	// REQUIREMENT: the image must be in the repo already.
 	resource.Test(t, resource.TestCase{
-		PreCheck:          func() { acctest.PreCheckWithRegions(t, false, connectivity.FcNoSupportedRegions) },
+		PreCheck:          func() { acctest.PreCheckWithRegions(t, false, config.FcNoSupportedRegions) },
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
@@ -524,7 +525,7 @@ func TestAccAliCloudFCFunction_custom_runtime(t *testing.T) {
 	resourceId := "alicloud_fc_function.default"
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return fcsvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcsvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -625,7 +626,7 @@ php server.php`)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, dependence)
 
 	resource.Test(t, resource.TestCase{
-		PreCheck:          func() { acctest.PreCheckWithRegions(t, true, connectivity.FCV2FunctionSupportRegions) },
+		PreCheck:          func() { acctest.PreCheckWithRegions(t, true, config.FCV2FunctionSupportRegions) },
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
@@ -665,7 +666,7 @@ func TestAccAliCloudFCFunction_code_checksum(t *testing.T) {
 	resourceId := "alicloud_fc_function.default"
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return fcsvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcsvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -742,7 +743,7 @@ func TestAccAliCloudFCFunction_code_checksum(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, dependence)
 
 	resource.Test(t, resource.TestCase{
-		PreCheck:          func() { acctest.PreCheckWithRegions(t, false, connectivity.FcNoSupportedRegions) },
+		PreCheck:          func() { acctest.PreCheckWithRegions(t, false, config.FcNoSupportedRegions) },
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
@@ -791,7 +792,7 @@ func createTempFile(prefix string) (string, *os.File, error) {
 }
 
 func checkInvocation(service string, function string, gold string) (err error) {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	res, err := client.WithFcClient(func(fcClient *fc.Client) (interface{}, error) {
 		return fcClient.InvokeFunction(fc.NewInvokeFunctionInput(service, function))
 	})

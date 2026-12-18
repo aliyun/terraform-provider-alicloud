@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -41,7 +41,7 @@ func ResourceTemplateService() *schema.Resource {
 
 func resourceTemplateServiceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "ModifyQuotaTemplateServiceStatus"
 	var request map[string]interface{}
@@ -69,14 +69,14 @@ func resourceTemplateServiceCreate(d *schema.ResourceData, meta interface{}) err
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_quotas_template_service", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	accountId, err := meta.(*connectivity.AliyunClient).AccountId()
+	accountId, err := meta.(*tfclient.AliyunClient).AccountId()
 	d.SetId(fmt.Sprint(accountId))
 
 	return resourceTemplateServiceRead(d, meta)
 }
 
 func resourceTemplateServiceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	quotasServiceV2 := QuotasServiceV2{client}
 
 	objectRaw, err := quotasServiceV2.DescribeQuotasTemplateService(d.Id())
@@ -97,7 +97,7 @@ func resourceTemplateServiceRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceTemplateServiceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -93,7 +93,7 @@ func ResourceVideoSurveillanceSystemGroup() *schema.Resource {
 }
 
 func resourceVideoSurveillanceSystemGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateGroup"
 	request := make(map[string]interface{})
@@ -127,7 +127,7 @@ func resourceVideoSurveillanceSystemGroupCreate(d *schema.ResourceData, meta int
 	return resourceVideoSurveillanceSystemGroupUpdate(d, meta)
 }
 func resourceVideoSurveillanceSystemGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vsService := NewService(client)
 	object, err := vsService.DescribeVideoSurveillanceSystemGroup(d.Id())
 	if err != nil {
@@ -155,7 +155,7 @@ func resourceVideoSurveillanceSystemGroupRead(d *schema.ResourceData, meta inter
 	return nil
 }
 func resourceVideoSurveillanceSystemGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	update := false
@@ -220,7 +220,7 @@ func resourceVideoSurveillanceSystemGroupUpdate(d *schema.ResourceData, meta int
 	return resourceVideoSurveillanceSystemGroupRead(d, meta)
 }
 func resourceVideoSurveillanceSystemGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	action := "DeleteGroup"

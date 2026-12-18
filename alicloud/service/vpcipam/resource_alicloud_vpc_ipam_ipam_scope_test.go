@@ -8,7 +8,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpcipam"
 )
 
@@ -19,7 +20,7 @@ func TestAccAliCloudVpcIpamIpamScope_basic8006(t *testing.T) {
 	resourceId := "alicloud_vpc_ipam_ipam_scope.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpamIpamScopeMap8006)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpcipam.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpcipam.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcIpamIpamScope")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudVpcIpamIpamScope_basic8006(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcIpamIpamScopeBasicDependence8006)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

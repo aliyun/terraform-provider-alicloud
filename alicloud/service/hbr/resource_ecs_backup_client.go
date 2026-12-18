@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -91,7 +91,7 @@ func ResourceEcsBackupClient() *schema.Resource {
 }
 
 func ResourceEcsBackupClientCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var response map[string]interface{}
 	action := "InstallBackupClients"
 	request := make(map[string]interface{})
@@ -129,7 +129,7 @@ func ResourceEcsBackupClientCreate(d *schema.ResourceData, meta interface{}) err
 	return ResourceEcsBackupClientUpdate(d, meta)
 }
 func ResourceEcsBackupClientRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	hbrService := HbrService{client}
 	object, err := hbrService.DescribeHbrEcsBackupClient(d.Id())
 	if err != nil {
@@ -161,7 +161,7 @@ func ResourceEcsBackupClientRead(d *schema.ResourceData, meta interface{}) error
 }
 func ResourceEcsBackupClientUpdate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	update := false
@@ -243,7 +243,7 @@ func ResourceEcsBackupClientUpdate(d *schema.ResourceData, meta interface{}) err
 	}
 
 	if d.HasChange("status") {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*tfclient.AliyunClient)
 		hbrService := HbrService{client}
 		object, err := hbrService.DescribeHbrEcsBackupClient(d.Id())
 		if err != nil {
@@ -267,7 +267,7 @@ func ResourceEcsBackupClientUpdate(d *schema.ResourceData, meta interface{}) err
 	return ResourceEcsBackupClientRead(d, meta)
 }
 func resourceEcsBackupClientUninstall(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "UninstallBackupClients"
 	var response map[string]interface{}
 	var err error
@@ -306,7 +306,7 @@ func ResourceEcsBackupClientDelete(d *schema.ResourceData, meta interface{}) err
 	if err != nil {
 		return errs.WrapError(err)
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "DeleteBackupClient"
 	var response map[string]interface{}
 	request := map[string]interface{}{

@@ -10,7 +10,7 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpngateway"
@@ -33,7 +33,7 @@ func testSweepVpnIpsecServer(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	aliyunClient := rawClient.(*connectivity.AliyunClient)
+	aliyunClient := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -109,7 +109,7 @@ func TestAccAliCloudVPNGatewayIpsecServer_basic0(t *testing.T) {
 	resourceId := "alicloud_vpn_ipsec_server.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpnIpsecServerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVpcService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVpcService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpnIpsecServer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -243,7 +243,7 @@ func TestAccAliCloudVPNGatewayIpsecServer_basic1(t *testing.T) {
 	resourceId := "alicloud_vpn_ipsec_server.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpnIpsecServerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVpcService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVpcService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpnIpsecServer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

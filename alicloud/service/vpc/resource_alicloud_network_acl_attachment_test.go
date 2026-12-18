@@ -16,7 +16,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	vpcprovider "github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpc"
@@ -38,7 +39,7 @@ func testSweepNetworkAclAttachment(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -299,7 +300,7 @@ func testAccCheckNetworkAclAttachmentExists(n string) resource.TestCheckFunc {
 		if rs.Primary.ID == "" {
 			return errs.WrapError(errs.Error("No Network Acl Attachment ID is set"))
 		}
-		client := testAccProvider.Meta().(*connectivity.AliyunClient)
+		client := testAccProvider.Meta().(*client.AliyunClient)
 		vpcService := NewVpcService(client)
 
 		parts, err := helper.ParseResourceId(rs.Primary.ID, 2)
@@ -333,7 +334,7 @@ func testAccCheckNetworkAclBindingAbsent(aclResource, vswitchResource string) re
 		if !ok {
 			return errs.WrapError(errs.Error("Not found: %s", vswitchResource))
 		}
-		client := testAccProvider.Meta().(*connectivity.AliyunClient)
+		client := testAccProvider.Meta().(*client.AliyunClient)
 		vpcService := NewVpcService(client)
 		object, err := vpcService.DescribeNetworkAcl(aclState.Primary.ID)
 		if err != nil {
@@ -355,7 +356,7 @@ func testAccCheckNetworkAclBindingAbsent(aclResource, vswitchResource string) re
 }
 
 func testAccCheckNetworkAclAttachmentDestroy(s *terraform.State) error {
-	client := testAccProvider.Meta().(*connectivity.AliyunClient)
+	client := testAccProvider.Meta().(*client.AliyunClient)
 	vpcService := NewVpcService(client)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_network_acl_attachment" {
@@ -603,7 +604,7 @@ func TestUnitAlicloudNetworkAclAttachmentResourcesToUnbind(t *testing.T) {
 	}
 }
 
-func testNetworkAclAttachmentClient(t *testing.T, handler http.Handler) *connectivity.AliyunClient {
+func testNetworkAclAttachmentClient(t *testing.T, handler http.Handler) *client.AliyunClient {
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 	credential, err := credentials.NewCredential(new(credentials.Config).
@@ -614,12 +615,12 @@ func testNetworkAclAttachmentClient(t *testing.T, handler http.Handler) *connect
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

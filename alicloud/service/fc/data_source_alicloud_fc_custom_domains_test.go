@@ -6,12 +6,12 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudFCCustomDomainsDataSource(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.FCCustomDomainSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.FCCustomDomainSupportRegions)
 	rand := tfacctest.RandInt()
 	resourceId := "data.alicloud_fc_custom_domains.default"
 	name := fmt.Sprintf("tf-testacc-fc-custom-domains-%d", rand)

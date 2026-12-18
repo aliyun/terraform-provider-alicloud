@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -46,7 +46,7 @@ func resourceAlicloudThreatDetectionVulWhitelist() *schema.Resource {
 }
 
 func resourceAlicloudThreatDetectionVulWhitelistCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "ModifyCreateVulWhitelist"
 	request := make(map[string]interface{})
@@ -90,7 +90,7 @@ func resourceAlicloudThreatDetectionVulWhitelistCreate(d *schema.ResourceData, m
 }
 
 func resourceAlicloudThreatDetectionVulWhitelistRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionService := Service{client}
 
 	object, err := threatDetectionService.DescribeThreatDetectionVulWhitelist(d.Id())
@@ -110,7 +110,7 @@ func resourceAlicloudThreatDetectionVulWhitelistRead(d *schema.ResourceData, met
 }
 
 func resourceAlicloudThreatDetectionVulWhitelistUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	update := false
@@ -158,7 +158,7 @@ func resourceAlicloudThreatDetectionVulWhitelistUpdate(d *schema.ResourceData, m
 }
 
 func resourceAlicloudThreatDetectionVulWhitelistDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteVulWhitelist"
 	var response map[string]interface{}
 

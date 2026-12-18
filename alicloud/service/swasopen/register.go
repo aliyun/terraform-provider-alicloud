@@ -7,7 +7,8 @@ import (
 // ServicePackage registers the swasopen service's SDK v2 resources and data sources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "SWAS-OPEN",
+		Name:     "SWAS-OPEN",
+		Category: "Simple Application Server",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_simple_application_server_custom_image", Factory: ResourceCustomImage},
 			{TypeName: "alicloud_simple_application_server_disk", Factory: ResourceDisk},

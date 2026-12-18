@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/threatdetection"
 	tFacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudThreatDetectionVulWhitelist_basic0(t *testing.T) {
 	resourceId := "alicloud_threat_detection_vul_whitelist.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAlicloudThreatDetectionVulWhitelistMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionVulWhitelist")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -9,7 +9,8 @@ import (
 // the only caller that assembles them into the provider maps via conns.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "servicecatalog",
+		Name:     "servicecatalog",
+		Category: "Service Catalog",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_service_catalog_portfolio", Factory: resourceAliCloudServiceCatalogPortfolio},
 			{TypeName: "alicloud_service_catalog_principal_portfolio_association", Factory: resourceAliCloudServiceCatalogPrincipalPortfolioAssociation},

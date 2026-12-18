@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -51,7 +51,7 @@ func ResourcePolicyVersion() *schema.Resource {
 }
 
 func ResourcePolicyVersionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreatePolicyVersion"
 	request := make(map[string]interface{})
@@ -84,7 +84,7 @@ func ResourcePolicyVersionCreate(d *schema.ResourceData, meta interface{}) error
 	return ResourcePolicyVersionRead(d, meta)
 }
 func ResourcePolicyVersionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourcemanagerService := ResourcemanagerService{client}
 	object, err := resourcemanagerService.DescribeResourceManagerPolicyVersion(d.Id())
 	if err != nil {
@@ -105,7 +105,7 @@ func ResourcePolicyVersionRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func ResourcePolicyVersionUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourcemanagerService := ResourcemanagerService{client}
 	var err error
 	var response map[string]interface{}
@@ -148,7 +148,7 @@ func ResourcePolicyVersionUpdate(d *schema.ResourceData, meta interface{}) error
 	return ResourcePolicyVersionRead(d, meta)
 }
 func ResourcePolicyVersionDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

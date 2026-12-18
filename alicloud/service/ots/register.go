@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the OTS (Tablestore) service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Ots",
+		Name:     "Ots",
+		Category: "Tablestore",
 		SDKDataSources: []conns.SDKDataSource{
 			{TypeName: "alicloud_ots_service", Factory: DataSourceOtsService},
 			{TypeName: "alicloud_ots_instances", Factory: DataSourceOtsInstances},

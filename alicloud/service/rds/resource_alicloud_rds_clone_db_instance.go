@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -456,7 +456,7 @@ func resourceAlicloudRdsCloneDbInstance() *schema.Resource {
 }
 
 func resourceAlicloudRdsCloneDbInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	var response map[string]interface{}
 	action := "CloneDBInstance"
@@ -603,7 +603,7 @@ func resourceAlicloudRdsCloneDbInstanceCreate(d *schema.ResourceData, meta inter
 	return resourceAlicloudRdsCloneDbInstanceUpdate(d, meta)
 }
 func resourceAlicloudRdsCloneDbInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	object, err := rdsService.DescribeRdsCloneDbInstance(d.Id())
 	if err != nil {
@@ -736,7 +736,7 @@ func resourceAlicloudRdsCloneDbInstanceRead(d *schema.ResourceData, meta interfa
 	return nil
 }
 func resourceAlicloudRdsCloneDbInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	var response map[string]interface{}
 	var err error
@@ -1300,7 +1300,7 @@ func resourceAlicloudRdsCloneDbInstanceUpdate(d *schema.ResourceData, meta inter
 	return resourceAlicloudRdsCloneDbInstanceRead(d, meta)
 }
 func resourceAlicloudRdsCloneDbInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDBInstance"
 	var response map[string]interface{}
 	var err error

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -122,7 +122,7 @@ func ResourceAccount() *schema.Resource {
 
 func resourceAccountCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "CreateAccount"
 	var request map[string]interface{}
@@ -199,7 +199,7 @@ func resourceAccountCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	polarDbServiceV2 := PolarDbServiceV2{client}
 
 	objectRaw, err := polarDbServiceV2.DescribePolarDbAccount(d.Id())
@@ -231,7 +231,7 @@ func resourceAccountRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAccountUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -320,7 +320,7 @@ func resourceAccountUpdate(d *schema.ResourceData, meta interface{}) error {
 	if !d.IsNewResource() && d.HasChange("kms_encrypted_password") {
 		update = true
 
-		kmsService := KmsService{meta.(*connectivity.AliyunClient)}
+		kmsService := KmsService{meta.(*tfclient.AliyunClient)}
 		decryptResp, err := kmsService.Decrypt(d.Get("kms_encrypted_password").(string), d.Get("kms_encryption_context").(map[string]interface{}))
 		if err != nil {
 			return errs.WrapError(err)
@@ -366,7 +366,7 @@ func resourceAccountDelete(d *schema.ResourceData, meta interface{}) error {
 		return nil
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteAccount"
 	var request map[string]interface{}

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -33,7 +33,7 @@ import (
 
 // slbTestVpcService mirrors the root VpcService sweeper helpers.
 type slbTestVpcService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (s slbTestVpcService) describeVswitch(id string) (map[string]interface{}, error) {
@@ -125,7 +125,7 @@ func (s slbTestVpcService) needSweepVpc(vpcId, vswitchId string) (bool, error) {
 // slbTestCsService mirrors the root CsService.DescribeCsKubernetes sweeper
 // helper; only the NotFound classification matters to the caller.
 type slbTestCsService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (s slbTestCsService) describeCsKubernetes(id string) error {
@@ -143,7 +143,7 @@ func (s slbTestCsService) describeCsKubernetes(id string) error {
 
 // slbSweepLoadBalancer mirrors the root SlbService.sweepSlb helper: turn off
 // DeleteProtection then delete the load balancer, both with bounded retry.
-func slbSweepLoadBalancer(client *connectivity.AliyunClient, id string) error {
+func slbSweepLoadBalancer(client *tfclient.AliyunClient, id string) error {
 	if id == "" {
 		return nil
 	}

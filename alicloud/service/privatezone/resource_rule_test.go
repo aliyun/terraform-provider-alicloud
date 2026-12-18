@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/privatezone"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudPvtzRule_basic0(t *testing.T) {
 	resourceId := "alicloud_pvtz_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudPrivateZoneRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return privatezone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatezone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

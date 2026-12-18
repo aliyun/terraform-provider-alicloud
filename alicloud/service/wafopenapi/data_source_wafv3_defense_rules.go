@@ -7,7 +7,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -405,7 +405,7 @@ func DataSourceWafv3DefenseRules() *schema.Resource {
 }
 
 func dataSourceWafv3DefenseRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var objects []map[string]interface{}
 
@@ -814,7 +814,7 @@ func dataSourceWafv3DefenseRuleRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func dataSourceWafv3DefenseRuleReadDescription(d *schema.ResourceData, id string, object map[string]interface{}, meta interface{}) (map[string]interface{}, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	wafv3ServiceV2 := Wafv3ServiceV2{client}
 	getResp, err := wafv3ServiceV2.DescribeWafv3DefenseRule(id)

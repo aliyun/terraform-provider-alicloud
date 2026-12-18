@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -80,7 +80,7 @@ func resourceAliCloudSlsMachineGroup() *schema.Resource {
 
 func resourceAliCloudSlsMachineGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/machinegroups")
 	var request map[string]interface{}
@@ -144,7 +144,7 @@ func resourceAliCloudSlsMachineGroupCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudSlsMachineGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slsServiceV2 := Service{client}
 
 	objectRaw, err := slsServiceV2.DescribeSlsMachineGroup(d.Id())
@@ -191,7 +191,7 @@ func resourceAliCloudSlsMachineGroupRead(d *schema.ResourceData, meta interface{
 
 func resourceAliCloudSlsMachineGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	machineGroup := parts[1]
 	action := fmt.Sprintf("/machinegroups/%s", machineGroup)

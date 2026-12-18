@@ -9,7 +9,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -36,7 +37,7 @@ func Provider() *schema.Provider {
 // transport is pointed at an in-process httptest server, mirroring the
 // ecs-snapshot unit-test construction. This avoids gomonkey binary patching
 // (which the macOS arm64 kernel refuses) and runs under a plain `go test`.
-func rdsAccountTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func rdsAccountTestClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -53,12 +54,12 @@ func rdsAccountTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

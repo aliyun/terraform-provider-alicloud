@@ -6,7 +6,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	smartagsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/smartag"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -77,7 +77,7 @@ func resourceAlicloudSagQosPolicy() *schema.Resource {
 }
 
 func resourceAlicloudSagQosPolicyCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := smartagsdk.CreateCreateQosPolicyRequest()
 
 	request.QosId = d.Get("qos_id").(string)
@@ -127,7 +127,7 @@ func resourceAlicloudSagQosPolicyCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAlicloudSagQosPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	sagService := Service{meta.(*connectivity.AliyunClient)}
+	sagService := Service{meta.(*client.AliyunClient)}
 	object, err := sagService.DescribeSagQosPolicy(d.Id())
 	if err != nil {
 		if errs.NotFoundError(err) {
@@ -153,7 +153,7 @@ func resourceAlicloudSagQosPolicyRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAlicloudSagQosPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	update := false
 	request := smartagsdk.CreateModifyQosPolicyRequest()
@@ -218,7 +218,7 @@ func resourceAlicloudSagQosPolicyUpdate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAlicloudSagQosPolicyDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sagService := Service{client}
 	request := smartagsdk.CreateDeleteQosPolicyRequest()
 	parts, err := helper.ParseResourceId(d.Id(), 2)

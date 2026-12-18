@@ -5,7 +5,7 @@ import (
 	"time"
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -57,7 +57,7 @@ func resourceAlicloudLogMachineGroup() *schema.Resource {
 }
 
 func resourceAlicloudLogMachineGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	params := &sls.MachineGroup{
 		Name:          d.Get("name").(string),
 		MachineIDType: d.Get("identify_type").(string),
@@ -96,7 +96,7 @@ func resourceAlicloudLogMachineGroupCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAlicloudLogMachineGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	logService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -127,7 +127,7 @@ func resourceAlicloudLogMachineGroupUpdate(d *schema.ResourceData, meta interfac
 			return errs.WrapError(err)
 		}
 
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		var requestInfo *sls.Client
 		params := &sls.MachineGroup{
 			Name:          parts[1],
@@ -165,7 +165,7 @@ func resourceAlicloudLogMachineGroupUpdate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAlicloudLogMachineGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	logService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

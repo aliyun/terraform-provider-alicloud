@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sddp"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +17,7 @@ func TestAccAliCloudSDDPDataLimit_basic0(t *testing.T) {
 	resourceId := "alicloud_sddp_data_limit.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSDDPDataLimitMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sddp.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sddp.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSddpDataLimit")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -26,7 +27,7 @@ func TestAccAliCloudSDDPDataLimit_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{sddpDataLimitsDataSourceTestRegion})
+			acctest.CheckoutSupportedRegions(t, true, []config.Region{sddpDataLimitsDataSourceTestRegion})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

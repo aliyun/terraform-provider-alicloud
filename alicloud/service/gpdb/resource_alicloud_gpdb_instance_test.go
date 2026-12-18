@@ -11,7 +11,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	gpdb "github.com/aliyun/terraform-provider-alicloud/alicloud/service/gpdb"
@@ -37,7 +38,7 @@ func testSweepGPDBDBInstance(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	aliyunClient := rawClient.(*connectivity.AliyunClient)
+	aliyunClient := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -113,7 +114,7 @@ func TestAccAliCloudGPDBDBInstance_basic0(t *testing.T) {
 	resourceId := "alicloud_gpdb_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -432,7 +433,7 @@ func TestAccAliCloudGPDBDBInstance_minorVersion(t *testing.T) {
 	resourceId := "alicloud_gpdb_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -520,7 +521,7 @@ func TestAccAliCloudGPDBDBInstance_sqlCollector(t *testing.T) {
 	resourceId := "alicloud_gpdb_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -623,10 +624,10 @@ func TestAccAliCloudGPDBDBInstance_sqlCollector(t *testing.T) {
 func TestAccAliCloudGPDBDBInstance_sqlCollectorServerless(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_gpdb_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(gpdbServerlessTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(gpdbServerlessTestRegion())})
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -727,7 +728,7 @@ func TestAccAliCloudGPDBDBInstance_effectiveTime(t *testing.T) {
 	resourceId := "alicloud_gpdb_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -832,7 +833,7 @@ func TestAccAliCloudGPDBDBInstance_ipWhitelistOrder(t *testing.T) {
 	resourceId := "alicloud_gpdb_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -966,10 +967,10 @@ func TestAccAliCloudGPDBDBInstancePrepaid(t *testing.T) {
 	resourceId := "alicloud_gpdb_instance.default"
 	// Pin to cn-beijing, which has StorageElastic subscription inventory; the
 	// data.alicloud_gpdb_zones data source then auto-selects an available zone.
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region("cn-beijing")})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region("cn-beijing")})
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1082,10 +1083,10 @@ func TestAccAliCloudGPDBDBInstancePrepaid(t *testing.T) {
 func TestAccAliCloudGPDBDBInstanceModifyPaymentType(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_gpdb_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region("cn-beijing")})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region("cn-beijing")})
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1197,10 +1198,10 @@ func gpdbServerlessTestZone() string {
 func TestAccAliCloudGPDBDBInstance_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_gpdb_instance.default"
-	acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+	acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1281,10 +1282,10 @@ func TestAccAliCloudGPDBDBInstance_basic1(t *testing.T) {
 func SkipTestAccAliCloudGPDBDBInstanceServerless(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_gpdb_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(gpdbServerlessTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(gpdbServerlessTestRegion())})
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1392,10 +1393,10 @@ func SkipTestAccAliCloudGPDBDBInstanceServerless(t *testing.T) {
 func TestAccAliCloudGPDBDBInstanceServerlessPro(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_gpdb_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(gpdbServerlessTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(gpdbServerlessTestRegion())})
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1491,10 +1492,10 @@ func TestAccAliCloudGPDBDBInstanceServerlessPro(t *testing.T) {
 func TestAccAliCloudGPDBDBInstanceServerless_status(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_gpdb_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(gpdbServerlessTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(gpdbServerlessTestRegion())})
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1606,10 +1607,10 @@ func TestAccAliCloudGPDBDBInstanceServerless_status(t *testing.T) {
 func TestAccAliCloudGPDBDBInstance_dataShareStatus(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_gpdb_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(gpdbServerlessTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(gpdbServerlessTestRegion())})
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1681,10 +1682,10 @@ func TestAccAliCloudGPDBDBInstance_dataShareStatus(t *testing.T) {
 func SkipTestAccAliCloudGPDBDBInstanceServerless_twin(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_gpdb_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(gpdbServerlessTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(gpdbServerlessTestRegion())})
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1911,7 +1912,7 @@ func TestAccAliCloudGPDBDBInstance_backupId(t *testing.T) {
 	resourceId := "alicloud_gpdb_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2032,7 +2033,7 @@ func testAccGpdbEnsureSourceBackup(t *testing.T, sourceDesc string) {
 	if err != nil {
 		t.Fatalf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 
 	sourceId := gpdbFindInstanceIdByDescription(t, client, sourceDesc)
 	if sourceId == "" {
@@ -2059,7 +2060,7 @@ func testAccGpdbEnsureSourceBackup(t *testing.T, sourceDesc string) {
 }
 
 // gpdbFindInstanceIdByDescription locates a GPDB instance id by its DBInstanceDescription.
-func gpdbFindInstanceIdByDescription(t *testing.T, client *connectivity.AliyunClient, description string) string {
+func gpdbFindInstanceIdByDescription(t *testing.T, client *tfclient.AliyunClient, description string) string {
 	action := "DescribeDBInstances"
 	request := map[string]interface{}{
 		"RegionId":   client.RegionId,
@@ -2102,7 +2103,7 @@ func gpdbFindInstanceIdByDescription(t *testing.T, client *connectivity.AliyunCl
 
 // gpdbLatestManualDataBackupId returns the backup set id of a completed manual data backup on
 // the given instance, or an empty string when none exists yet.
-func gpdbLatestManualDataBackupId(client *connectivity.AliyunClient, instanceId string) string {
+func gpdbLatestManualDataBackupId(client *tfclient.AliyunClient, instanceId string) string {
 	action := "DescribeDataBackups"
 	request := map[string]interface{}{
 		"DBInstanceId": instanceId,
@@ -2127,7 +2128,7 @@ func gpdbLatestManualDataBackupId(client *connectivity.AliyunClient, instanceId 
 
 // gpdbTriggerBackup starts a manual backup on the instance and returns the backup job id as a
 // plain integer string (the API returns it as a JSON number).
-func gpdbTriggerBackup(t *testing.T, client *connectivity.AliyunClient, instanceId string) string {
+func gpdbTriggerBackup(t *testing.T, client *tfclient.AliyunClient, instanceId string) string {
 	action := "CreateBackup"
 	request := map[string]interface{}{
 		"DBInstanceId": instanceId,
@@ -2163,7 +2164,7 @@ func gpdbTriggerBackup(t *testing.T, client *connectivity.AliyunClient, instance
 
 // gpdbWaitBackupJobFinished polls DescribeBackupJob until the job reaches the finish state and
 // returns the resulting backup set id.
-func gpdbWaitBackupJobFinished(t *testing.T, client *connectivity.AliyunClient, instanceId string, backupJobId string) string {
+func gpdbWaitBackupJobFinished(t *testing.T, client *tfclient.AliyunClient, instanceId string, backupJobId string) string {
 	action := "DescribeBackupJob"
 	request := map[string]interface{}{
 		"DBInstanceId": instanceId,

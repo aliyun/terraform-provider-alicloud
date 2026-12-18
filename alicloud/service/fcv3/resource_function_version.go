@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -56,7 +56,7 @@ func ResourceFunctionVersion() *schema.Resource {
 
 func resourceFunctionVersionCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	functionName := d.Get("function_name")
 	action := fmt.Sprintf("/2023-03-30/functions/%s/versions", functionName)
@@ -95,7 +95,7 @@ func resourceFunctionVersionCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceFunctionVersionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	service := NewService(client)
 
 	objectRaw, err := service.DescribeFunctionVersion(d.Id())
@@ -129,7 +129,7 @@ func resourceFunctionVersionRead(d *schema.ResourceData, meta interface{}) error
 
 func resourceFunctionVersionDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	functionName := parts[0]
 	versionId := parts[1]

@@ -7,7 +7,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfconvert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -20,7 +21,7 @@ import (
 )
 
 type MessageServiceServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 // DescribeMessageServiceQueue <<< Encapsulated get interface for MessageService Queue.
@@ -479,7 +480,7 @@ func (s *MessageServiceServiceV2) DescribeMessageServiceService(id string) (obje
 			if !client.IsInternationalAccount() && tferrs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductCode"] = "mns"
 				request["ProductType"] = ""
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

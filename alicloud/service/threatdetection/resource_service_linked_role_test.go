@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/threatdetection"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
@@ -116,7 +116,7 @@ func testAccThreatDetectionServiceLinkedRoleDependence() (*acctest.ResourceAttrC
 	var v map[string]interface{}
 	ra := acctest.ResourceAttrInit(threatDetectionServiceLinkedRoleId, aliCloudThreatDetectionServiceLinkedRoleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(threatDetectionServiceLinkedRoleId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionServiceLinkedRole")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	return rac, rac.ResourceAttrMapUpdateSet()

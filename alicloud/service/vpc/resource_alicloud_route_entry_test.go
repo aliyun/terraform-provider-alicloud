@@ -12,7 +12,8 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -25,7 +26,7 @@ func TestAccAliCloudRouteEntry_basic0(t *testing.T) {
 	resourceId := "alicloud_route_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRouteEntryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeRouteEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -43,7 +44,7 @@ func TestAccAliCloudRouteEntry_basic0(t *testing.T) {
 			// alicloud_instance dependency step before the route entry code
 			// path under test is ever reached. The route entry Create/Read
 			// logic itself does not branch on region.
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -79,7 +80,7 @@ func TestAccAliCloudRouteEntry_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_route_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRouteEntryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeRouteEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -97,7 +98,7 @@ func TestAccAliCloudRouteEntry_basic0_twin(t *testing.T) {
 			// alicloud_instance dependency step before the route entry code
 			// path under test is ever reached. The route entry Create/Read
 			// logic itself does not branch on region.
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -137,7 +138,7 @@ func TestAccAliCloudRouteEntry_basic1(t *testing.T) {
 	resourceId := "alicloud_route_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRouteEntryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeRouteEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -155,7 +156,7 @@ func TestAccAliCloudRouteEntry_basic1(t *testing.T) {
 			// alicloud_instance dependency step before the route entry code
 			// path under test is ever reached. The route entry Create/Read
 			// logic itself does not branch on region.
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -191,7 +192,7 @@ func TestAccAliCloudRouteEntry_basic1_twin(t *testing.T) {
 	resourceId := "alicloud_route_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRouteEntryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeRouteEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -209,7 +210,7 @@ func TestAccAliCloudRouteEntry_basic1_twin(t *testing.T) {
 			// alicloud_instance dependency step before the route entry code
 			// path under test is ever reached. The route entry Create/Read
 			// logic itself does not branch on region.
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -249,7 +250,7 @@ func TestAccAliCloudRouteEntry_basic2(t *testing.T) {
 	resourceId := "alicloud_route_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRouteEntryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeRouteEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -259,7 +260,7 @@ func TestAccAliCloudRouteEntry_basic2(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: testAccProviderFactory,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -295,7 +296,7 @@ func TestAccAliCloudRouteEntry_basic3(t *testing.T) {
 	resourceId := "alicloud_route_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRouteEntryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeRouteEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -311,7 +312,7 @@ func TestAccAliCloudRouteEntry_basic3(t *testing.T) {
 			// The route entry Create/Read logic itself does not branch on
 			// region or nat_type, so pinning only affects the dependency
 			// setup, not what is being verified.
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -347,7 +348,7 @@ func TestAccAliCloudRouteEntry_basic3_twin(t *testing.T) {
 	resourceId := "alicloud_route_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRouteEntryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeRouteEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -363,7 +364,7 @@ func TestAccAliCloudRouteEntry_basic3_twin(t *testing.T) {
 			// The route entry Create/Read logic itself does not branch on
 			// region or nat_type, so pinning only affects the dependency
 			// setup, not what is being verified.
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -430,7 +431,7 @@ func TestAccAliCloudRouteEntry_stateGapRecovery(t *testing.T) {
 	resourceId := "alicloud_route_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRouteEntryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeRouteEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(1000, 9999)
@@ -448,7 +449,7 @@ func TestAccAliCloudRouteEntry_stateGapRecovery(t *testing.T) {
 			// which would block the dependency setup before the route entry
 			// recovery code path under test is ever reached. The recovery
 			// logic does not branch on region or nat_type.
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		// IDRefreshName is intentionally omitted: the duplicate step uses
@@ -509,7 +510,7 @@ func TestAccAliCloudRouteEntry_stateGapRecovery(t *testing.T) {
 					// declare, so Terraform's own CreateRouteEntry call is
 					// guaranteed to observe a duplicate on the cloud side
 					// while its own state has nothing recorded for it yet.
-					client := testAccProvider.Meta().(*connectivity.AliyunClient)
+					client := testAccProvider.Meta().(*client.AliyunClient)
 					request := vpc.CreateCreateRouteEntryRequest()
 					request.RegionId = client.RegionId
 					request.RouteTableId = routeTableId
@@ -542,7 +543,7 @@ func TestAccAliCloudRouteEntry_Multi(t *testing.T) {
 	resourceId := "alicloud_route_entry.default.5"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRouteEntryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeRouteEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -978,7 +979,7 @@ func TestAccAliCloudRouteEntry_stateGapRecoveryVbr(t *testing.T) {
 	resourceId := "alicloud_route_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRouteEntryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeRouteEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(1000, 9999)
@@ -990,7 +991,7 @@ func TestAccAliCloudRouteEntry_stateGapRecoveryVbr(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 			// This test creates two new RouterInterfaces (VBR InitiatingSide +
 			// VRouter AcceptingSide) in cn-hangzhou. RiPerUser defaults to 5
@@ -1013,7 +1014,7 @@ func TestAccAliCloudRouteEntry_stateGapRecoveryVbr(t *testing.T) {
 			if scErr != nil {
 				t.Skipf("Skipping: cannot build shared client for cn-hangzhou in PreCheck: %v", scErr)
 			}
-			client := rawClient.(*connectivity.AliyunClient)
+			client := rawClient.(*client.AliyunClient)
 			listReq := vpc.CreateDescribeRouterInterfacesRequest()
 			listReq.RegionId = "cn-hangzhou"
 			if raw, qerr := client.WithVpcClient(func(vpcClient *vpc.Client) (interface{}, error) {
@@ -1084,7 +1085,7 @@ func TestAccAliCloudRouteEntry_stateGapRecoveryVbr(t *testing.T) {
 					// recorded for it yet. On a VBR route table this duplicate
 					// surfaces as Duplicated.VpcNextHop, matching the customer's
 					// original report verbatim.
-					client := testAccProvider.Meta().(*connectivity.AliyunClient)
+					client := testAccProvider.Meta().(*client.AliyunClient)
 					request := vpc.CreateCreateRouteEntryRequest()
 					request.RegionId = client.RegionId
 					request.RouteTableId = routeTableId

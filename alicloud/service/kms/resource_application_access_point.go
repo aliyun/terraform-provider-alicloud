@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -52,7 +52,7 @@ func resourceAliCloudKmsApplicationAccessPoint() *schema.Resource {
 
 func resourceAliCloudKmsApplicationAccessPointCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateApplicationAccessPoint"
 	var request map[string]interface{}
@@ -96,7 +96,7 @@ func resourceAliCloudKmsApplicationAccessPointCreate(d *schema.ResourceData, met
 }
 
 func resourceAliCloudKmsApplicationAccessPointRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	kmsServiceV2 := KmsServiceV2{client}
 
 	objectRaw, err := kmsServiceV2.DescribeKmsApplicationAccessPoint(d.Id())
@@ -120,7 +120,7 @@ func resourceAliCloudKmsApplicationAccessPointRead(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudKmsApplicationAccessPointUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	update := false
@@ -167,7 +167,7 @@ func resourceAliCloudKmsApplicationAccessPointUpdate(d *schema.ResourceData, met
 
 func resourceAliCloudKmsApplicationAccessPointDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteApplicationAccessPoint"
 	var request map[string]interface{}
 	var response map[string]interface{}

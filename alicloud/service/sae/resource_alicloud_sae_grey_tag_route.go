@@ -10,7 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -157,7 +157,7 @@ func ResourceAliCloudSaeGreyTagRoute() *schema.Resource {
 }
 
 func resourceAliCloudSaeGreyTagRouteCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "/pop/v1/sam/tagroute/greyTagRoute"
 	request := make(map[string]*string)
@@ -240,7 +240,7 @@ func resourceAliCloudSaeGreyTagRouteCreate(d *schema.ResourceData, meta interfac
 	return resourceAliCloudSaeGreyTagRouteRead(d, meta)
 }
 func resourceAliCloudSaeGreyTagRouteRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	saeService := NewService(client)
 	object, err := saeService.DescribeSaeGreyTagRoute(d.Id())
 	if err != nil {
@@ -311,7 +311,7 @@ func resourceAliCloudSaeGreyTagRouteRead(d *schema.ResourceData, meta interface{
 	return nil
 }
 func resourceAliCloudSaeGreyTagRouteUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	update := false
@@ -407,7 +407,7 @@ func resourceAliCloudSaeGreyTagRouteUpdate(d *schema.ResourceData, meta interfac
 	return resourceAliCloudSaeGreyTagRouteRead(d, meta)
 }
 func resourceAliCloudSaeGreyTagRouteDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "/pop/v1/sam/tagroute/greyTagRoute"
 	var response map[string]interface{}
 	var err error

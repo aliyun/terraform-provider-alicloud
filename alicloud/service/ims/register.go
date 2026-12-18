@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the IMS service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Ims",
+		Name:     "Ims",
+		Category: "IMS",
 		SDKDataSources: []conns.SDKDataSource{
 			{
 				TypeName: "alicloud_ims_oidc_providers",

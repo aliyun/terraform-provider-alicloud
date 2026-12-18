@@ -16,7 +16,8 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/wafopenapi"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -160,12 +161,12 @@ func TestUnitWafv3DefenseResourceLogStatusPagination(t *testing.T) {
 // testAccWafv3DefenseResourceLogStatusPreCheck gates the cloud reads on TF_ACC
 // and configures the shared provider. PreCheck runs before any Terraform
 // command, so the provider meta is still nil when a fixture is read.
-func testAccWafv3DefenseResourceLogStatusPreCheck(t *testing.T) *connectivity.AliyunClient {
+func testAccWafv3DefenseResourceLogStatusPreCheck(t *testing.T) *tfclient.AliyunClient {
 	t.Helper()
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("TF_ACC must be set for acceptance tests")
 	}
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+	acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 	acctest.PreCheck(t)
 	return testAccWafv3DefenseResourceLogStatusClient(t)
 }
@@ -181,7 +182,7 @@ func testAccWafv3DefenseResourceLogStatusUnavailable(t *testing.T, err error) {
 // testAccWafv3DefenseResourceLogStatusInstance returns only the instance ID.
 // Cases that never touch a protection object use it, so the three parallel
 // cases in this package cannot race on a borrowed object.
-func testAccWafv3DefenseResourceLogStatusInstance(t *testing.T) (string, *connectivity.AliyunClient) {
+func testAccWafv3DefenseResourceLogStatusInstance(t *testing.T) (string, *tfclient.AliyunClient) {
 	t.Helper()
 	client := testAccWafv3DefenseResourceLogStatusPreCheck(t)
 	instanceId, err := testAccWafv3DefenseResourceLogStatusInstanceId(client)
@@ -194,7 +195,7 @@ func testAccWafv3DefenseResourceLogStatusInstance(t *testing.T) (string, *connec
 // testAccWafv3DefenseResourceLogStatusObject borrows an existing protection
 // object read-only: it proves log service is enabled but never writes the
 // switch, so it needs no cleanup that could race with the mutating case.
-func testAccWafv3DefenseResourceLogStatusObject(t *testing.T) (string, string, *connectivity.AliyunClient) {
+func testAccWafv3DefenseResourceLogStatusObject(t *testing.T) (string, string, *tfclient.AliyunClient) {
 	t.Helper()
 	instanceId, client := testAccWafv3DefenseResourceLogStatusInstance(t)
 	resourceName, err := testAccWafv3DefenseResourceLogStatusFindObject(client, instanceId)
@@ -210,7 +211,7 @@ func testAccWafv3DefenseResourceLogStatusObject(t *testing.T) (string, string, *
 // testAccWafv3DefenseResourceLogStatusClient configures the shared provider from
 // the environment the way the test harness will. PreCheck runs before any
 // Terraform command, so the provider meta is still nil when the fixture is read.
-func testAccWafv3DefenseResourceLogStatusClient(t *testing.T) *connectivity.AliyunClient {
+func testAccWafv3DefenseResourceLogStatusClient(t *testing.T) *tfclient.AliyunClient {
 	t.Helper()
 	if acctest.Provider.Meta() == nil {
 		raw := sdkterraform.NewResourceConfigRaw(map[string]interface{}{"region": os.Getenv("ALICLOUD_REGION")})
@@ -222,7 +223,7 @@ func testAccWafv3DefenseResourceLogStatusClient(t *testing.T) *connectivity.Aliy
 	if meta == nil {
 		t.Fatal("the provider meta is not available after configuring it for the protection object fixture")
 	}
-	return meta.(*connectivity.AliyunClient)
+	return meta.(*tfclient.AliyunClient)
 }
 
 // testAccWafv3DefenseResourceLogStatusReadError classifies a fixture status
@@ -241,7 +242,7 @@ func testAccWafv3DefenseResourceLogStatusReadError(instanceId, resourceName stri
 	return nil
 }
 
-func testAccWafv3DefenseResourceLogStatusInstanceId(client *connectivity.AliyunClient) (string, error) {
+func testAccWafv3DefenseResourceLogStatusInstanceId(client *tfclient.AliyunClient) (string, error) {
 	instanceResponse, err := client.RpcPost("waf-openapi", "2021-10-01", "DescribeInstance", nil, map[string]interface{}{
 		"RegionId": client.RegionId,
 	}, false)
@@ -257,7 +258,7 @@ func testAccWafv3DefenseResourceLogStatusInstanceId(client *connectivity.AliyunC
 
 // testAccWafv3DefenseResourceLogStatusFindObject prefers an ALB protection
 // object because that is the object customers enable log collection on.
-func testAccWafv3DefenseResourceLogStatusFindObject(client *connectivity.AliyunClient, instanceId string) (string, error) {
+func testAccWafv3DefenseResourceLogStatusFindObject(client *tfclient.AliyunClient, instanceId string) (string, error) {
 	resourceName := ""
 	for _, product := range []string{"alb", ""} {
 		request := map[string]interface{}{
@@ -299,7 +300,7 @@ func testAccWafv3DefenseResourceLogStatusFindObject(client *connectivity.AliyunC
 	return resourceName, nil
 }
 
-func testAccWafv3DefenseResourceLogStatusRead(client *connectivity.AliyunClient, instanceId, resourceName string) (bool, bool, error) {
+func testAccWafv3DefenseResourceLogStatusRead(client *tfclient.AliyunClient, instanceId, resourceName string) (bool, bool, error) {
 	response, err := client.RpcPost("waf-openapi", "2021-10-01", "DescribeResourceLogStatus", nil, map[string]interface{}{
 		"InstanceId": instanceId,
 		"Resources":  resourceName,
@@ -496,7 +497,7 @@ func testAccWafv3DefenseResourceLogStatusRemovedCheck(dataSourceId string) resou
 		if err := testAccWafv3DefenseResourcesRequireOwnedAlb(s, resourceName); err != nil {
 			return err
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		status, found, err := testAccWafv3DefenseResourceLogStatusRead(client, instanceId, resourceName)
 		if err != nil {
 			return fmt.Errorf("reading the log status after removing the Terraform resource: %w", err)
@@ -546,7 +547,7 @@ func (r *wafv3DefenseResourceLogStatusWireRecorder) actionCount(action string) i
 	return r.counts[action]
 }
 
-func newWafv3DefenseResourceLogStatusWireClient(t *testing.T, respond func(action string, attempt int) (int, interface{})) (*connectivity.AliyunClient, *wafv3DefenseResourceLogStatusWireRecorder) {
+func newWafv3DefenseResourceLogStatusWireClient(t *testing.T, respond func(action string, attempt int) (int, interface{})) (*tfclient.AliyunClient, *wafv3DefenseResourceLogStatusWireRecorder) {
 	t.Helper()
 	recorder := &wafv3DefenseResourceLogStatusWireRecorder{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -571,7 +572,7 @@ func newWafv3DefenseResourceLogStatusWireClient(t *testing.T, respond func(actio
 	return newWafv3WireClient(t, strings.TrimPrefix(server.URL, "http://")), recorder
 }
 
-func newWafv3DefenseResourceLogStatusUnitResource(t *testing.T, client *connectivity.AliyunClient) fwresource.Resource {
+func newWafv3DefenseResourceLogStatusUnitResource(t *testing.T, client *tfclient.AliyunClient) fwresource.Resource {
 	t.Helper()
 	r := wafopenapi.NewWafv3DefenseResourceLogStatusResource()
 	configurable, ok := r.(fwresource.ResourceWithConfigure)

@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the PaiWorkspace (AIWorkSpace 2021-02-04) service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "PaiWorkspace",
+		Name:     "PaiWorkspace",
+		Category: "PAI Workspace",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_pai_workspace_workspace", Factory: ResourcePaiWorkspaceWorkspace},
 			{TypeName: "alicloud_pai_workspace_dataset", Factory: ResourcePaiWorkspaceDataset},

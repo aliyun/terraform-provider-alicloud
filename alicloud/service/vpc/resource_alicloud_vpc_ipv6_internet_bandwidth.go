@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -61,7 +61,7 @@ func ResourceAliCloudVpcIpv6InternetBandwidth() *schema.Resource {
 }
 
 func resourceAliCloudVpcIpv6InternetBandwidthCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AllocateIpv6InternetBandwidth"
 	var request map[string]interface{}
@@ -103,7 +103,7 @@ func resourceAliCloudVpcIpv6InternetBandwidthCreate(d *schema.ResourceData, meta
 }
 
 func resourceAliCloudVpcIpv6InternetBandwidthRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcIpv6InternetBandwidth(d.Id())
@@ -131,7 +131,7 @@ func resourceAliCloudVpcIpv6InternetBandwidthRead(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudVpcIpv6InternetBandwidthUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	update := false
@@ -176,7 +176,7 @@ func resourceAliCloudVpcIpv6InternetBandwidthUpdate(d *schema.ResourceData, meta
 
 func resourceAliCloudVpcIpv6InternetBandwidthDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "DeleteIpv6InternetBandwidth"
 	var request map[string]interface{}

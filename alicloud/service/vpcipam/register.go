@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the VpcIpam service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "VpcIpam",
+		Name:     "VpcIpam",
+		Category: "VPC IPAM",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_vpc_ipam_ipam", Factory: ResourceVpcIpamIpam},
 			{TypeName: "alicloud_vpc_ipam_ipam_pool", Factory: ResourceVpcIpamIpamPool},

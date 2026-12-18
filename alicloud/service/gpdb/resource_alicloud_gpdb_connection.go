@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/gpdb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -64,7 +64,7 @@ func ResourceConnection() *schema.Resource {
 }
 
 func resourceConnectionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gpdbService := NewService(client)
 	instanceId := d.Get("instance_id").(string)
 	prefix := d.Get("connection_prefix").(string)
@@ -112,7 +112,7 @@ func resourceConnectionRead(d *schema.ResourceData, meta interface{}) error {
 		return errs.WrapError(err)
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gpdbService := NewService(client)
 	object, err := gpdbService.DescribeConnection(d.Id())
 	if err != nil {
@@ -139,7 +139,7 @@ func resourceConnectionUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	if d.HasChange("port") {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		gpdbService := NewService(client)
 
 		request := gpdb.CreateModifyDBInstanceConnectionStringRequest()
@@ -188,7 +188,7 @@ func resourceConnectionDelete(d *schema.ResourceData, meta interface{}) error {
 	request := gpdb.CreateReleaseInstancePublicConnectionRequest()
 	request.DBInstanceId = parts[0]
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gpdbService := NewService(client)
 	request.RegionId = client.RegionId
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {

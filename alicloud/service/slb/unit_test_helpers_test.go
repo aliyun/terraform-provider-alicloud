@@ -7,7 +7,8 @@ import (
 	"sync"
 
 	"github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -50,8 +51,8 @@ func unitTestSharedClientForRegion(region string) (interface{}, error) {
 
 	securityToken = os.Getenv("ALICLOUD_SECURITY_TOKEN")
 
-	conf := connectivity.Config{
-		Region:      connectivity.Region(region),
+	conf := config.Config{
+		Region:      config.Region(region),
 		RegionId:    region,
 		AccessKey:   accessKey,
 		SecretKey:   secretKey,
@@ -86,7 +87,7 @@ func unitTestSharedClientForRegion(region string) (interface{}, error) {
 	}
 	conf.Credential = credential
 
-	client, err := connectivity.NewClient(&conf)
+	client, err := client.NewClient(&conf)
 	if err != nil {
 		return nil, err
 	}
@@ -171,7 +172,7 @@ func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]
 // RpcPost -> rpcRequest -> loadApiEndpoint resolves "slb" locally instead of
 // probing the location service. gomonkey then intercepts (*client.Client).DoRequest,
 // so no real RPC ever leaves the process; production Read logic is unchanged.
-func unitTestMockClient() (*connectivity.AliyunClient, error) {
+func unitTestMockClient() (*client.AliyunClient, error) {
 	const region = "cn-hangzhou"
 	accessKey, secretKey := "MockAccessKey", "MockSecretKey"
 	credentialConfig := new(credentials.Config).SetType("access_key").
@@ -183,8 +184,8 @@ func unitTestMockClient() (*connectivity.AliyunClient, error) {
 	endpoints := &sync.Map{}
 	endpoints.Store("slb", "slb."+region+".aliyuncs.com")
 	signVersion := &sync.Map{}
-	conf := connectivity.Config{
-		Region:               connectivity.Region(region),
+	conf := config.Config{
+		Region:               config.Region(region),
 		RegionId:             region,
 		AccessKey:            accessKey,
 		SecretKey:            secretKey,
@@ -196,5 +197,5 @@ func unitTestMockClient() (*connectivity.AliyunClient, error) {
 		AccountType:          "Domestic",
 		Credential:           credential,
 	}
-	return connectivity.NewClient(&conf)
+	return client.NewClient(&conf)
 }

@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sae"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	dsschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -24,15 +24,15 @@ import (
 )
 
 func TestAccAliCloudSAELoadBalancerNlbDataSource_basic(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NLBSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NLBSupportRegions)
 	rand := tfacctest.RandIntRange(1000, 9999)
 	name := fmt.Sprintf("tfaccds%d", rand)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.NLBSupportRegions)
-			acctest.PreCheckWithRegions(t, true, connectivity.SaeSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.NLBSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.SaeSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckSaeLoadBalancerNlbDestroy,

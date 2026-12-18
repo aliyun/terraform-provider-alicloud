@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/resourcemanager"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -36,7 +36,7 @@ func TestAccAliCloudResourceManagerServiceLinkedRole_basic0(t *testing.T) {
 	resourceId := "alicloud_resource_manager_service_linked_role.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudResourceManagerServiceLinkedRoleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return resourcemanager.NewResourceManagerService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return resourcemanager.NewResourceManagerService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamServiceLinkedRole")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

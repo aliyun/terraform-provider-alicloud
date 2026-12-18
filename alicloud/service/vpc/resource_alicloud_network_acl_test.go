@@ -10,7 +10,8 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -30,7 +31,7 @@ func testSweepNetworkAcl(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -159,7 +160,7 @@ func TestAccAliCloudVpcNetworkAcl_basic(t *testing.T) {
 	resourceId := "alicloud_network_acl.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNetworkAclMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeNetworkAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -356,7 +357,7 @@ func TestAccAliCloudVpcNetworkAcl_entriesOrder(t *testing.T) {
 	resourceId := "alicloud_network_acl.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNetworkAclMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeNetworkAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -530,7 +531,7 @@ func TestAccAliCloudVpcNetworkAcl_basic1(t *testing.T) {
 	resourceId := "alicloud_network_acl.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNetworkAclMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeNetworkAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -583,7 +584,7 @@ func TestAccAliCloudVpcNetworkAcl_basic2(t *testing.T) {
 	resourceId := "alicloud_network_acl.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNetworkAclMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeNetworkAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -593,7 +594,7 @@ func TestAccAliCloudVpcNetworkAcl_basic2(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"ap-southeast-6"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"ap-southeast-6"})
 		},
 
 		ProviderFactories: testAccProviderFactory,
@@ -721,7 +722,7 @@ func TestAccAliCloudVpcNetworkAcl_basic3(t *testing.T) {
 	resourceId := "alicloud_network_acl.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNetworkAclMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeNetworkAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -861,7 +862,7 @@ func TestAccAliCloudVpcNetworkAcl_basic2583(t *testing.T) {
 	resourceId := "alicloud_network_acl.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcNetworkAclMap2583)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcNetworkAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1018,7 +1019,7 @@ func TestAccAliCloudVpcNetworkAcl_basic2583_twin(t *testing.T) {
 	resourceId := "alicloud_network_acl.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcNetworkAclMap2583)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcNetworkAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

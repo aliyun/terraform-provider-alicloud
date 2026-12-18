@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rocketmq"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudRocketmqAccount_basic10054(t *testing.T) {
 	resourceId := "alicloud_rocketmq_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqAccountMap10054)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudRocketmqAccount_basic10054(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudRocketmqAccountBasicDependence10054)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -152,7 +153,7 @@ func TestAccAliCloudRocketmqAccount_basic10054_twin(t *testing.T) {
 	resourceId := "alicloud_rocketmq_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqAccountMap10054)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -161,7 +162,7 @@ func TestAccAliCloudRocketmqAccount_basic10054_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudRocketmqAccountBasicDependence10054)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -204,7 +205,7 @@ func TestAccAliCloudRocketmqAccount_basicSupported(t *testing.T) {
 	resourceId := "alicloud_rocketmq_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqAccountMapSupported)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -215,7 +216,7 @@ func TestAccAliCloudRocketmqAccount_basicSupported(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

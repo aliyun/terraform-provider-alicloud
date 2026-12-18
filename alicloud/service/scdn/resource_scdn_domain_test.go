@@ -10,7 +10,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -94,7 +94,7 @@ func SkipTestAccAlicloudScdnDomain_basic(t *testing.T) {
 	resourceId := "alicloud_scdn_domain.default"
 	ra := acctest.ResourceAttrInit(resourceId, ScdnDomainMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return scdn.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return scdn.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeScdnDomain")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

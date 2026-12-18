@@ -3,7 +3,7 @@ package privatelink
 import (
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -31,7 +31,7 @@ func DataSourceService() *schema.Resource {
 }
 
 func dataSourceAliCloudPrivateLinkServiceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if v, ok := d.GetOk("enable"); !ok || v.(string) != "On" {
 		d.SetId("PrivateLinkServiceHasNotBeenOpened")
 		d.Set("status", "")

@@ -7,7 +7,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rds"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -21,7 +22,7 @@ func TestAccAliCloudRdsCustom_basic10836(t *testing.T) {
 	resourceId := "alicloud_rds_custom.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRdsCustomMap10836)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRdsCustom")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -30,7 +31,7 @@ func TestAccAliCloudRdsCustom_basic10836(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRdsCustomBasicDependence10836)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -212,7 +213,7 @@ func TestAccAliCloudRdsCustom_basic12788(t *testing.T) {
 	resourceId := "alicloud_rds_custom.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRdsCustomMap12788)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRdsCustom")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -222,7 +223,7 @@ func TestAccAliCloudRdsCustom_basic12788(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),
@@ -380,7 +381,7 @@ func TestAccAliCloudRdsCustom_basic12772(t *testing.T) {
 	resourceId := "alicloud_rds_custom.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRdsCustomMap12772)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRdsCustom")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -391,7 +392,7 @@ func TestAccAliCloudRdsCustom_basic12772(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),

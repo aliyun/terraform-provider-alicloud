@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudSlsMachineGroup_basic10981(t *testing.T) {
 	resourceId := "alicloud_sls_machine_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsMachineGroupMap10981)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsMachineGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudSlsMachineGroup_basic10981(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudSlsMachineGroupBasicDependence10981)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -95,7 +96,7 @@ func TestAccAliCloudSlsMachineGroup_basic10982(t *testing.T) {
 	resourceId := "alicloud_sls_machine_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsMachineGroupMap10982)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsMachineGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -104,7 +105,7 @@ func TestAccAliCloudSlsMachineGroup_basic10982(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudSlsMachineGroupBasicDependence10982)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

@@ -5,14 +5,14 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAlicloudSimpleApplicationServerSnapshotsDataSource(t *testing.T) {
 	resourceId := "data.alicloud_simple_application_server_snapshots.default"
 	rand := tfacctest.RandIntRange(1000000, 9999999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SWASSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SWASSupportRegions)
 	name := fmt.Sprintf("tf-testacc-swas_snapshots-%d", rand)
 	testAccConfig := acctest.DataSourceTestAccConfigFunc(resourceId, name, dataSourceSimpleApplicationServerSnapshotsDependence)
 
@@ -111,7 +111,7 @@ func TestAccAlicloudSimpleApplicationServerSnapshotsDataSource(t *testing.T) {
 	preCheck := func() {
 		acctest.PreCheck(t)
 		acctest.PreCheckPrePaidResources(t)
-		acctest.PreCheckWithRegions(t, false, connectivity.SimpleApplicationServerNotSupportRegions)
+		acctest.PreCheckWithRegions(t, false, config.SimpleApplicationServerNotSupportRegions)
 	}
 
 	SimpleApplicationServerSnapshotCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, nameRegexConf, idsConf, diskIdConf, instanceIdConf, statusConf, allConf)

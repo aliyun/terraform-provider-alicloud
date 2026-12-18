@@ -3,7 +3,7 @@ package polardb
 import (
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -45,7 +45,7 @@ func ResourceApplicationEndpoint() *schema.Resource {
 }
 
 func resourceApplicationEndpointCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 
 	action := "CreateApplicationEndpointAddress"
@@ -74,7 +74,7 @@ func resourceApplicationEndpointCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceApplicationEndpointRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 	applicationAttribute, err := polarDBService.DescribePolarDBApplicationAttribute(d.Id())
 	if err != nil {
@@ -102,7 +102,7 @@ func resourceApplicationEndpointRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceApplicationEndpointDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 	action := "DeleteApplicationEndpointAddress"
 	request := map[string]interface{}{

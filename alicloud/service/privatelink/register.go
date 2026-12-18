@@ -6,7 +6,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // data sources plus its Framework data sources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Privatelink",
+		Name:     "Privatelink",
+		Category: "PrivateLink",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_privatelink_vpc_endpoint_service", Factory: ResourceVpcEndpointService},
 			{TypeName: "alicloud_privatelink_vpc_endpoint", Factory: ResourceVpcEndpoint},

@@ -12,7 +12,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ram"
@@ -28,7 +29,7 @@ func TestAccAliCloudRamSecurityPreference_basic0(t *testing.T) {
 	resourceId := "alicloud_ram_security_preference.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRAMSecurityPreferenceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeRamSecurityPreference")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -231,7 +232,7 @@ func TestUnitAlicloudRAMSecurityPreference(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		//GetSecurityPreference
 		"SecurityPreference": map[string]interface{}{
@@ -283,7 +284,7 @@ func TestUnitAlicloudRAMSecurityPreference(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewImsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewImsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -334,7 +335,7 @@ func TestUnitAlicloudRAMSecurityPreference(t *testing.T) {
 	d.SetId("RamSecurityPreference")
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewImsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewImsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -460,7 +461,7 @@ func TestAccAliCloudRamSecurityPreference_basic9192(t *testing.T) {
 	resourceId := "alicloud_ram_security_preference.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRamSecurityPreferenceMap9192)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeRamSecurityPreference")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -469,7 +470,7 @@ func TestAccAliCloudRamSecurityPreference_basic9192(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRamSecurityPreferenceBasicDependence9192)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -675,7 +676,7 @@ func TestAccAliCloudRamSecurityPreference_basic10751(t *testing.T) {
 	resourceId := "alicloud_ram_security_preference.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRamSecurityPreferenceMap10751)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeRamSecurityPreference")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -684,7 +685,7 @@ func TestAccAliCloudRamSecurityPreference_basic10751(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRamSecurityPreferenceBasicDependence10751)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

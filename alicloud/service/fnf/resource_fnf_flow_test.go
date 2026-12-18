@@ -16,7 +16,8 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/fnf"
@@ -38,7 +39,7 @@ var fnfTestSignVersion sync.Map
 // fnfTestClientForRegion rebuilds the package-level sweeper client on the
 // exported connectivity API: the flat-suite sharedClientForRegion is not
 // reachable from this package.
-func fnfTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func fnfTestClientForRegion(region string) (*tfclient.AliyunClient, error) {
 	var accessKey, secretKey string
 	if accessKey = os.Getenv("ALICLOUD_ACCESS_KEY"); accessKey == "" {
 		return nil, fmt.Errorf("empty ALICLOUD_ACCESS_KEY")
@@ -48,8 +49,8 @@ func fnfTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
 	}
 	securityToken := os.Getenv("ALICLOUD_SECURITY_TOKEN")
 
-	conf := connectivity.Config{
-		Region:      connectivity.Region(region),
+	conf := config.Config{
+		Region:      config.Region(region),
 		RegionId:    region,
 		AccessKey:   accessKey,
 		SecretKey:   secretKey,
@@ -70,7 +71,7 @@ func fnfTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
 	}
 	conf.Credential = credential
 
-	return connectivity.NewClient(&conf)
+	return tfclient.NewClient(&conf)
 }
 
 func fnfTestRegion() string {
@@ -94,8 +95,8 @@ func testSweepFnfFlow(region string) error {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
 	support := false
-	for _, v := range connectivity.FnfSupportRegions {
-		if v == connectivity.Region(region) {
+	for _, v := range config.FnfSupportRegions {
+		if v == config.Region(region) {
 			support = true
 			break
 		}
@@ -160,7 +161,7 @@ func TestAccAlicloudFnfFlow_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.FnfSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.FnfSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             checkFnfFlowDestroy(fnfFlowResourceId),
@@ -265,7 +266,7 @@ resource "alicloud_fnf_flow" "default" {
 
 func checkFnfFlowDestroy(resourceId string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		fnfService := fnf.NewService(client)
 		for _, rs := range s.RootModule().Resources {
 			if rs.Type != "alicloud_fnf_flow" || rs.Primary.ID != resourceId {
@@ -371,7 +372,7 @@ func TestUnitAlicloudFnfFlow(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -424,7 +425,7 @@ func TestUnitAlicloudFnfFlow(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -519,7 +520,7 @@ func TestUnitAlicloudFnfFlow(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcGet", func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}) (map[string]interface{}, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcGet", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}) (map[string]interface{}, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),

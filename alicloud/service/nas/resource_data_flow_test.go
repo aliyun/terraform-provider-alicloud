@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nas"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -14,10 +15,10 @@ import (
 func TestAccAliCloudNASDataFlow_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_nas_data_flow.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NASCPFSSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NASCPFSSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNASDataFlowMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasDataFlow")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -99,10 +100,10 @@ func TestAccAliCloudNASDataFlow_basic0(t *testing.T) {
 func TestAccAliCloudNASDataFlow_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_nas_data_flow.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NASCPFSSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NASCPFSSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNASDataFlowMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasDataFlow")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

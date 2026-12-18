@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ram"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -20,7 +20,7 @@ func TestAccAliCloudRamUserGroupAttachment_basic10095(t *testing.T) {
 	resourceId := "alicloud_ram_user_group_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRamUserGroupAttachmentMap10095)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamUserGroupAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -85,7 +85,7 @@ func TestAccAliCloudRamUserGroupAttachment_alreadyExists(t *testing.T) {
 }
 
 func testAccCheckRamUserGroupAttachmentDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	ramServiceV2 := ram.NewRamServiceV2(client)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_ram_user_group_attachment" {

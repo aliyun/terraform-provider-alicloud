@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -79,7 +79,7 @@ func ResourceJdbcDataSource() *schema.Resource {
 
 func resourceJdbcDataSourceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateJDBCDataSource"
 	var request map[string]interface{}
@@ -138,7 +138,7 @@ func resourceJdbcDataSourceCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceJdbcDataSourceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gpdbServiceV2 := NewServiceV2(client)
 
 	objectRaw, err := gpdbServiceV2.DescribeJdbcDataSource(d.Id())
@@ -168,7 +168,7 @@ func resourceJdbcDataSourceRead(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceJdbcDataSourceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -235,7 +235,7 @@ func resourceJdbcDataSourceUpdate(d *schema.ResourceData, meta interface{}) erro
 
 func resourceJdbcDataSourceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteJDBCDataSource"
 	var request map[string]interface{}

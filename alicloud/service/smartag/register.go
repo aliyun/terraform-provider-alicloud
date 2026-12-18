@@ -11,7 +11,8 @@ import (
 // migration.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Smartag",
+		Name:     "Smartag",
+		Category: "Smart Access Gateway (SAG)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_cloud_connect_network",

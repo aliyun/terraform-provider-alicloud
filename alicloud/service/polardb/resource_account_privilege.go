@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -56,7 +56,7 @@ func ResourceAccountPrivilege() *schema.Resource {
 }
 
 func resourceAccountPrivilegeCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 	clusterId := d.Get("db_cluster_id").(string)
 	account := d.Get("account_name").(string)
@@ -88,7 +88,7 @@ func resourceAccountPrivilegeCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAccountPrivilegeRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {
@@ -120,7 +120,7 @@ func resourceAccountPrivilegeRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAccountPrivilegeUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	Service := Service{client}
 	d.Partial(true)
 
@@ -163,7 +163,7 @@ func resourceAccountPrivilegeUpdate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAccountPrivilegeDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	Service := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {

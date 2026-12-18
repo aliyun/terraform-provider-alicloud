@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -15,13 +15,13 @@ import (
 )
 
 type OpenApiExplorerServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewOpenApiExplorerServiceV2 is the exported constructor used by the
 // package's external tests (package openapiexplorer_test); production wiring
 // reaches the service through conns.ServicePackage.
-func NewOpenApiExplorerServiceV2(client *connectivity.AliyunClient) *OpenApiExplorerServiceV2 {
+func NewOpenApiExplorerServiceV2(client *tfclient.AliyunClient) *OpenApiExplorerServiceV2 {
 	return &OpenApiExplorerServiceV2{client: client}
 }
 

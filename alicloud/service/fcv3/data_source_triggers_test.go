@@ -7,12 +7,12 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAlicloudFcv3TriggerDataSource(t *testing.T) {
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+	acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 
 	FunctionNameConf := acctest.DataSourceTestAccConfig{

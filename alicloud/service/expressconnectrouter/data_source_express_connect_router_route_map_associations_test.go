@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnectrouter"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -48,7 +48,7 @@ type routeMapAssociationsItemStateModel struct {
 // routeMapAssociationsRead drives one data source Read against the mock client
 // and decodes the resulting state. It returns a nil state when Read reported an
 // error diagnostic.
-func routeMapAssociationsRead(ctx context.Context, t *testing.T, client *connectivity.AliyunClient, config map[string]tftypes.Value) (*datasource.ReadResponse, *routeMapAssociationsStateModel) {
+func routeMapAssociationsRead(ctx context.Context, t *testing.T, client *tfclient.AliyunClient, config map[string]tftypes.Value) (*datasource.ReadResponse, *routeMapAssociationsStateModel) {
 	t.Helper()
 	ds := expressconnectrouter.NewRouteMapAssociationsDataSource()
 

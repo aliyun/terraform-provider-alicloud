@@ -21,7 +21,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sae"
 	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -49,7 +50,7 @@ const (
 )
 
 func TestAccAliCloudSAELoadBalancerNlb_complete(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NLBSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NLBSupportRegions)
 	rand := tfacctest.RandIntRange(1000, 9999)
 	name := fmt.Sprintf("tfacc%d", rand)
 	dependence := AlicloudSAELoadBalancerNlbBasicDependence0(name)
@@ -57,8 +58,8 @@ func TestAccAliCloudSAELoadBalancerNlb_complete(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.NLBSupportRegions)
-			acctest.PreCheckWithRegions(t, true, connectivity.SaeSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.NLBSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.SaeSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckSaeLoadBalancerNlbDestroy,
@@ -306,7 +307,7 @@ output "nlb_id" {
 // TestAccAliCloudSAELoadBalancerNlb_basic covers the minimal configuration: address_type and
 // zone_mappings are omitted and must be derived from the NLB instance.
 func TestAccAliCloudSAELoadBalancerNlb_basic(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NLBSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NLBSupportRegions)
 	rand := tfacctest.RandIntRange(1000, 9999)
 	name := fmt.Sprintf("tfacc%d", rand)
 	dependence := AlicloudSAELoadBalancerNlbBasicDependence0(name)
@@ -314,8 +315,8 @@ func TestAccAliCloudSAELoadBalancerNlb_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.NLBSupportRegions)
-			acctest.PreCheckWithRegions(t, true, connectivity.SaeSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.NLBSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.SaeSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckSaeLoadBalancerNlbDestroy,
@@ -410,7 +411,7 @@ resource "alicloud_sae_load_balancer_nlb" "default" {
 }
 
 func TestAccAliCloudSAELoadBalancerNlb_complete_tcpssl(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NLBSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NLBSupportRegions)
 	rand := tfacctest.RandIntRange(1000, 9999)
 	name := fmt.Sprintf("tfaccssl%d", rand)
 	dependence := AlicloudSAELoadBalancerNlbBasicDependence0(name)
@@ -419,8 +420,8 @@ func TestAccAliCloudSAELoadBalancerNlb_complete_tcpssl(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.NLBSupportRegions)
-			acctest.PreCheckWithRegions(t, true, connectivity.SaeSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.NLBSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.SaeSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckSaeLoadBalancerNlbDestroy,
@@ -676,7 +677,7 @@ data "alicloud_sae_load_balancer_nlb" "default" {
 }
 
 func testAccCheckSaeLoadBalancerNlbDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_sae_load_balancer_nlb" {
 			continue
@@ -707,7 +708,7 @@ func testAccCheckSaeLoadBalancerNlbListenersRemoved() resource.TestCheckFunc {
 		if err != nil {
 			return err
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		object, err := sae.NewService(client).DescribeApplicationNlbs(context.Background(), appId)
 		if err != nil {
 			if errs.NotFoundError(err) {
@@ -801,7 +802,7 @@ func (r *saeLoadBalancerNlbRequestRecorder) captured(method, path string) []saeL
 	return result
 }
 
-func saeLoadBalancerNlbTestClient(t *testing.T, handler func(method, path string, form url.Values) (int, interface{})) (*connectivity.AliyunClient, *saeLoadBalancerNlbRequestRecorder) {
+func saeLoadBalancerNlbTestClient(t *testing.T, handler func(method, path string, form url.Values) (int, interface{})) (*tfclient.AliyunClient, *saeLoadBalancerNlbRequestRecorder) {
 	t.Helper()
 	return saeLoadBalancerNlbTestHTTPClient(t, func(w http.ResponseWriter, r *http.Request) {
 		status, body := handler(r.Method, r.URL.Path, r.Form)
@@ -815,7 +816,7 @@ func saeLoadBalancerNlbTestClient(t *testing.T, handler func(method, path string
 	})
 }
 
-func saeLoadBalancerNlbTestHTTPClient(t *testing.T, handler http.HandlerFunc) (*connectivity.AliyunClient, *saeLoadBalancerNlbRequestRecorder) {
+func saeLoadBalancerNlbTestHTTPClient(t *testing.T, handler http.HandlerFunc) (*tfclient.AliyunClient, *saeLoadBalancerNlbRequestRecorder) {
 	t.Helper()
 	recorder := &saeLoadBalancerNlbRequestRecorder{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -835,12 +836,12 @@ func saeLoadBalancerNlbTestHTTPClient(t *testing.T, handler http.HandlerFunc) (*
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -849,7 +850,7 @@ func saeLoadBalancerNlbTestHTTPClient(t *testing.T, handler http.HandlerFunc) (*
 	return client, recorder
 }
 
-func saeLoadBalancerNlbUnitResource(t *testing.T, client *connectivity.AliyunClient) (fwresource.Resource, fwschema.Schema, tftypes.Object) {
+func saeLoadBalancerNlbUnitResource(t *testing.T, client *tfclient.AliyunClient) (fwresource.Resource, fwschema.Schema, tftypes.Object) {
 	t.Helper()
 	r := sae.NewLoadBalancerNlbResource()
 	configurable, ok := r.(fwresource.ResourceWithConfigure)
@@ -1107,7 +1108,7 @@ func TestUnitSaeLoadBalancerNlbListenersSchemaValidation(t *testing.T) {
 }
 
 type saeLoadBalancerNlbUnitProvider struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (p *saeLoadBalancerNlbUnitProvider) Metadata(ctx context.Context, req fwprovider.MetadataRequest, resp *fwprovider.MetadataResponse) {
@@ -1131,7 +1132,7 @@ func (p *saeLoadBalancerNlbUnitProvider) DataSources(ctx context.Context) []func
 	return nil
 }
 
-func saeLoadBalancerNlbUnitProtocolServer(t *testing.T, client *connectivity.AliyunClient) tfprotov5.ProviderServer {
+func saeLoadBalancerNlbUnitProtocolServer(t *testing.T, client *tfclient.AliyunClient) tfprotov5.ProviderServer {
 	t.Helper()
 	server := providerserver.NewProtocol5(&saeLoadBalancerNlbUnitProvider{client: client})()
 	providerType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{}}
@@ -2100,7 +2101,7 @@ func TestUnitSaeLoadBalancerNlbRejectsMalformedData(t *testing.T) {
 }
 
 func TestUnitSaeLoadBalancerNlbDeleteRecoversIdentity(t *testing.T) {
-	newPartialState := func(t *testing.T, client *connectivity.AliyunClient) (fwresource.Resource, tfsdk.State) {
+	newPartialState := func(t *testing.T, client *tfclient.AliyunClient) (fwresource.Resource, tfsdk.State) {
 		r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
 		state := tfsdk.State{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, map[string]tftypes.Value{
 			"id": tftypes.NewValue(tftypes.String, "app-test"),

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/kms"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudKmsClientKey_basic4119(t *testing.T) {
 	resourceId := "alicloud_kms_client_key.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudKmsClientKeyMap4119)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsClientKey")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

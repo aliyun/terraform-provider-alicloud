@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/servicemesh"
@@ -33,7 +34,7 @@ func testSweepServiceMeshServiceMesh(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -102,7 +103,7 @@ func TestAccAliCloudServiceMeshServiceMesh_basic0(t *testing.T) {
 	resourceId := "alicloud_service_mesh_service_mesh.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceMeshServiceMeshMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceMeshServiceMesh")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -112,7 +113,7 @@ func TestAccAliCloudServiceMeshServiceMesh_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, false, connectivity.ServiceMeshStandardUnsupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.ServiceMeshStandardUnsupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -441,11 +442,11 @@ func AlicloudServiceMeshServiceMeshBasicDependence0(name string) string {
 
 func TestAccAliCloudServiceMeshServiceMesh_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_service_mesh_service_mesh.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceMeshServiceMeshMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceMeshServiceMesh")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -455,7 +456,7 @@ func TestAccAliCloudServiceMeshServiceMesh_basic1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, false, connectivity.ServiceMeshStandardUnsupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.ServiceMeshStandardUnsupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -600,11 +601,11 @@ func TestAccAliCloudServiceMeshServiceMesh_basic1(t *testing.T) {
 
 func TestAccAliCloudServiceMeshServiceMesh_basic2(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_service_mesh_service_mesh.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceMeshServiceMeshMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceMeshServiceMesh")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -753,11 +754,11 @@ func TestAccAliCloudServiceMeshServiceMesh_basic2(t *testing.T) {
 }
 func TestAccAliCloudServiceMeshServiceMesh_basic3(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_service_mesh_service_mesh.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceMeshServiceMeshMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceMeshServiceMesh")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1072,7 +1073,7 @@ func TestAccAliCloudServiceMeshServiceMesh_basic4(t *testing.T) {
 	resourceId := "alicloud_service_mesh_service_mesh.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceMeshServiceMeshMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceMeshServiceMesh")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1082,7 +1083,7 @@ func TestAccAliCloudServiceMeshServiceMesh_basic4(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, false, connectivity.ServiceMeshStandardUnsupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.ServiceMeshStandardUnsupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1402,11 +1403,11 @@ func AlicloudServiceMeshServiceMeshBasicDependence3(name string) string {
 
 func TestAccAliCloudServiceMeshServiceMesh_basic5(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_service_mesh_service_mesh.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceMeshServiceMeshMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceMeshServiceMesh")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1416,7 +1417,7 @@ func TestAccAliCloudServiceMeshServiceMesh_basic5(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, false, connectivity.ServiceMeshStandardUnsupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.ServiceMeshStandardUnsupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1684,11 +1685,11 @@ func TestAccAliCloudServiceMeshServiceMesh_basic5(t *testing.T) {
 
 func TestAccAliCloudServiceMeshServiceMesh_basic6(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_service_mesh_service_mesh.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceMeshServiceMeshMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceMeshServiceMesh")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1698,7 +1699,7 @@ func TestAccAliCloudServiceMeshServiceMesh_basic6(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, false, connectivity.ServiceMeshStandardUnsupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.ServiceMeshStandardUnsupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1779,11 +1780,11 @@ func AlicloudServiceMeshServiceMeshBasicDependence6(name string) string {
 
 func TestAccAliCloudServiceMeshServiceMesh_basic7(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_service_mesh_service_mesh.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceMeshServiceMeshMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceMeshServiceMesh")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1983,11 +1984,11 @@ func TestAccAliCloudServiceMeshServiceMesh_basic7(t *testing.T) {
 
 func TestAccAliCloudServiceMeshServiceMesh_basic8(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_service_mesh_service_mesh.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceMeshServiceMeshMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceMeshServiceMesh")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2333,7 +2334,7 @@ func TestAccAliCloudServiceMeshServiceMesh_clusterIdsOrder(t *testing.T) {
 	resourceId := "alicloud_service_mesh_service_mesh.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceMeshServiceMeshMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceMeshServiceMesh")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2343,7 +2344,7 @@ func TestAccAliCloudServiceMeshServiceMesh_clusterIdsOrder(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, false, connectivity.ServiceMeshStandardUnsupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.ServiceMeshStandardUnsupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -2396,7 +2397,7 @@ func TestAccAliCloudServiceMeshServiceMesh_vswitcheListOrder(t *testing.T) {
 	resourceId := "alicloud_service_mesh_service_mesh.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceMeshServiceMeshMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceMeshServiceMesh")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2406,7 +2407,7 @@ func TestAccAliCloudServiceMeshServiceMesh_vswitcheListOrder(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, false, connectivity.ServiceMeshStandardUnsupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.ServiceMeshStandardUnsupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -2458,7 +2459,7 @@ func TestAccAliCloudServiceMeshServiceMesh_openIdConfigScopesOrder(t *testing.T)
 	resourceId := "alicloud_service_mesh_service_mesh.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceMeshServiceMeshMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicemesh.NewServicemeshService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceMeshServiceMesh")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2468,7 +2469,7 @@ func TestAccAliCloudServiceMeshServiceMesh_openIdConfigScopesOrder(t *testing.T)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, false, connectivity.ServiceMeshStandardUnsupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.ServiceMeshStandardUnsupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

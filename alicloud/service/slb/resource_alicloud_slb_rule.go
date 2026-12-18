@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -184,7 +184,7 @@ func ResourceRule() *schema.Resource {
 }
 
 func resourceRuleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateRules"
 	request := make(map[string]interface{})
@@ -248,7 +248,7 @@ func resourceRuleCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 	object, err := slbService.DescribeSlbRule(d.Id())
 
@@ -361,7 +361,7 @@ func resourceRuleUpdate(d *schema.ResourceData, meta interface{}) error {
 		}
 	}
 	if update || fullUpdate {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		request["RegionId"] = client.RegionId
 
 		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
@@ -386,7 +386,7 @@ func resourceRuleUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceRuleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 
 	if d.Get("delete_protection_validation").(bool) {

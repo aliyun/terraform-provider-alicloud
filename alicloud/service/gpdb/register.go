@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Gpdb service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "gpdb",
+		Name:     "gpdb",
+		Category: "AnalyticDB for PostgreSQL (GPDB)",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_gpdb_account", Factory: ResourceAccount},
 			{TypeName: "alicloud_gpdb_api_key", Factory: ResourceApiKey},

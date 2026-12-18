@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/starrocks"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -32,7 +33,7 @@ func TestAccAliCloudStarRocksInstance_basic11073(t *testing.T) {
 	resourceId := "alicloud_star_rocks_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudStarRocksInstanceMap11073)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return starrocks.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return starrocks.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -41,7 +42,7 @@ func TestAccAliCloudStarRocksInstance_basic11073(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudStarRocksInstanceBasicDependence11073)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -258,7 +259,7 @@ func TestAccAliCloudStarRocksInstance_basic11101(t *testing.T) {
 	resourceId := "alicloud_star_rocks_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudStarRocksInstanceMap11101)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return starrocks.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return starrocks.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -267,7 +268,7 @@ func TestAccAliCloudStarRocksInstance_basic11101(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudStarRocksInstanceBasicDependence11101)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -484,7 +485,7 @@ func TestAccAliCloudStarRocksInstance_basic11093(t *testing.T) {
 	resourceId := "alicloud_star_rocks_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudStarRocksInstanceMap11093)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return starrocks.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return starrocks.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -493,7 +494,7 @@ func TestAccAliCloudStarRocksInstance_basic11093(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudStarRocksInstanceBasicDependence11093)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

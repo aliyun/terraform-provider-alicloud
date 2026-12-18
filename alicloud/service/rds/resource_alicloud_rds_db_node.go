@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -59,7 +59,7 @@ func resourceAlicloudRdsDBNode() *schema.Resource {
 }
 
 func resourceAlicloudRdsDBNodeCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	var response map[string]interface{}
 	action := "CreateDBNodes"
@@ -104,7 +104,7 @@ func resourceAlicloudRdsDBNodeCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAlicloudRdsDBNodeRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	dbNode, nodeErr := rdsService.DescribeRdsNode(d.Id())
 	if nodeErr != nil {
@@ -124,7 +124,7 @@ func resourceAlicloudRdsDBNodeRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAlicloudRdsDBNodeDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

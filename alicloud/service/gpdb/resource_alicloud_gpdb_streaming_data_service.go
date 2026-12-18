@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func ResourceStreamingDataService() *schema.Resource {
 
 func resourceStreamingDataServiceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateStreamingDataService"
 	var request map[string]interface{}
@@ -115,7 +115,7 @@ func resourceStreamingDataServiceCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceStreamingDataServiceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gpdbServiceV2 := NewServiceV2(client)
 
 	objectRaw, err := gpdbServiceV2.DescribeStreamingDataService(d.Id())
@@ -142,7 +142,7 @@ func resourceStreamingDataServiceRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceStreamingDataServiceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -194,7 +194,7 @@ func resourceStreamingDataServiceUpdate(d *schema.ResourceData, meta interface{}
 
 func resourceStreamingDataServiceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteStreamingDataService"
 	var request map[string]interface{}

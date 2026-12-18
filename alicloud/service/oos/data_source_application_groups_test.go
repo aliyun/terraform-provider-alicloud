@@ -7,13 +7,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudOOSApplicationGroupsDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.OOSApplicationSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.OOSApplicationSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudOosApplicationGroupsDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_oos_application_group.default.application_group_name}"]`,

@@ -8,7 +8,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -51,7 +51,7 @@ func ResourceAliCloudOssBucketPolicy() *schema.Resource {
 
 func resourceAliCloudOssBucketPolicyCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/?policy")
 	var request string
@@ -94,7 +94,7 @@ func resourceAliCloudOssBucketPolicyCreate(d *schema.ResourceData, meta interfac
 var errStaleBucketPolicy = errors.New("stale bucket policy: read-back still differs from the written policy")
 
 func resourceAliCloudOssBucketPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ossServiceV2 := OssServiceV2{client}
 
 	var objectRaw map[string]interface{}
@@ -159,7 +159,7 @@ func resourceAliCloudOssBucketPolicyRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudOssBucketPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request string
 	var response map[string]interface{}
 	var query map[string]*string
@@ -201,7 +201,7 @@ func resourceAliCloudOssBucketPolicyUpdate(d *schema.ResourceData, meta interfac
 
 func resourceAliCloudOssBucketPolicyDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := fmt.Sprintf("/?policy")
 	var request map[string]interface{}
 	var response map[string]interface{}

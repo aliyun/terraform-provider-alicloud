@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -20,10 +20,10 @@ import (
 )
 
 type RedisServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewRedisServiceV2(client *connectivity.AliyunClient) *RedisServiceV2 {
+func NewRedisServiceV2(client *tfclient.AliyunClient) *RedisServiceV2 {
 	return &RedisServiceV2{client: client}
 }
 

@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnect"
@@ -29,7 +30,7 @@ func init() {
 }
 
 func testSweepVpcBgpGroup(region string) error {
-	if sweep.SweepPreCheckWithRegions(region, true, connectivity.VPCBgpGroupSupportRegions) {
+	if sweep.SweepPreCheckWithRegions(region, true, config.VPCBgpGroupSupportRegions) {
 		log.Printf("[INFO] Skipping Vpc Bgp Group unsupported region: %s", region)
 		return nil
 	}
@@ -39,7 +40,7 @@ func testSweepVpcBgpGroup(region string) error {
 		log.Printf("[ERROR] getting Alicloud client: %s", err)
 		return nil
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -109,12 +110,12 @@ func testSweepVpcBgpGroup(region string) error {
 }
 
 func TestAccAliCloudVPCBgpGroup_basic0(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_vpc_bgp_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPCBgpGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcBgpGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -235,12 +236,12 @@ func TestAccAliCloudVPCBgpGroup_basic0(t *testing.T) {
 	})
 }
 func TestAccAliCloudVPCBgpGroup_basic1(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_vpc_bgp_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPCBgpGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcBgpGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

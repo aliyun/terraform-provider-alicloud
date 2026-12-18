@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -17,10 +17,10 @@ import (
 )
 
 type PolarDbServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewPolarDbServiceV2(client *connectivity.AliyunClient) *PolarDbServiceV2 {
+func NewPolarDbServiceV2(client *tfclient.AliyunClient) *PolarDbServiceV2 {
 	return &PolarDbServiceV2{client: client}
 }
 

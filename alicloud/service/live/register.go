@@ -6,7 +6,8 @@ import (
 
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "live",
+		Name:     "live",
+		Category: "Live",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_live_caster",

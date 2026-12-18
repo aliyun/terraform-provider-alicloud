@@ -4,7 +4,7 @@ import (
 	"regexp"
 
 	"github.com/aliyun/fc-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -91,7 +91,7 @@ func dataSourceAlicloudFcTriggers() *schema.Resource {
 }
 
 func dataSourceAlicloudFcTriggersRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	serviceName := d.Get("service_name").(string)
 	functionName := d.Get("function_name").(string)

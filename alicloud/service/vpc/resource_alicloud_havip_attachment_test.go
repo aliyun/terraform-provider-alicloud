@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -27,11 +28,11 @@ func init() {
 }
 
 func testSweepHavipAttachment(region string) error {
-	rawClient, err := sharedClientForRegionWithBackendRegions(region, true, connectivity.ActiontrailSupportRegions)
+	rawClient, err := sharedClientForRegionWithBackendRegions(region, true, config.ActiontrailSupportRegions)
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -106,7 +107,7 @@ func TestAccAliCloudVPCHavipAttachment_basic(t *testing.T) {
 	resourceId := "alicloud_havip_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHavipAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcHaVipAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -148,7 +149,7 @@ func TestAccAliCloudVPCHavipAttachment_basic1(t *testing.T) {
 	resourceId := "alicloud_havip_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHavipAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcHaVipAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -191,7 +192,7 @@ func TestAccAliCloudVPCHavipAttachment_basic2(t *testing.T) {
 	resourceId := "alicloud_havip_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHavipAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcHaVipAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -244,7 +245,7 @@ func TestAccAliCloudVPCHavipAttachment_basic_multiple_instance_bug_fix(t *testin
 	resourceId := "alicloud_havip_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHavipAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcHaVipAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -297,7 +298,7 @@ func TestAccAliCloudVPCHavipAttachment_basic_multiple_havip_bug_fix(t *testing.T
 	resourceId := "alicloud_havip_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHavipAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcHaVipAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -15,7 +15,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -42,7 +43,7 @@ func testSweepGraphDatabaseDbInstance(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -121,7 +122,7 @@ func TestAccAliCloudGraphDatabaseDbInstance_basic0(t *testing.T) {
 	resourceId := "alicloud_graph_database_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGraphDatabaseDbInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeGraphDatabaseDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -131,7 +132,7 @@ func TestAccAliCloudGraphDatabaseDbInstance_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.GraphDatabaseSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.GraphDatabaseSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -255,10 +256,10 @@ func TestAccAliCloudGraphDatabaseDbInstance_basic0(t *testing.T) {
 func TestAccAliCloudGraphDatabaseDbInstance_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_graph_database_db_instance.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GraphDatabaseDbInstanceSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GraphDatabaseDbInstanceSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGraphDatabaseDbInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeGraphDatabaseDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -314,10 +315,10 @@ func TestAccAliCloudGraphDatabaseDbInstance_basic1(t *testing.T) {
 func TestAccAliCloudGraphDatabaseDbInstance_single(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_graph_database_db_instance.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GraphDatabaseDbInstanceSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GraphDatabaseDbInstanceSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGraphDatabaseDbInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeGraphDatabaseDbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -434,7 +435,7 @@ func TestUnitAlicloudGraphDatabaseDbInstance(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"Items": map[string]interface{}{
 			"DBInstance": []interface{}{
@@ -485,7 +486,7 @@ func TestUnitAlicloudGraphDatabaseDbInstance(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewGdsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewGdsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -537,7 +538,7 @@ func TestUnitAlicloudGraphDatabaseDbInstance(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewGdsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewGdsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -757,7 +758,7 @@ func TestUnitAlicloudGraphDatabaseDbInstance(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewGdsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewGdsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),

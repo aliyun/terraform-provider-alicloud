@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Lindorm service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Lindorm",
+		Name:     "Lindorm",
+		Category: "Lindorm",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_lindorm_instance",

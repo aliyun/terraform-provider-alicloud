@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/oss"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudOssBucketHttpsConfig_basic6361(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_https_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketHttpsConfigMap6361)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketHttpsConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -116,7 +116,7 @@ func TestAccAliCloudOssBucketHttpsConfig_basic6361_twin(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_https_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketHttpsConfigMap6361)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketHttpsConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -173,7 +173,7 @@ func TestAccAliCloudOssBucketHttpsConfig_cipherSuit(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_https_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketHttpsConfigMap6361)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketHttpsConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

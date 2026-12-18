@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnect"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -15,11 +16,11 @@ import (
 // Case 1
 func TestAccAliCloudExpressConnectVirtualPhysicalConnection_basic2033(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	resourceId := "alicloud_express_connect_virtual_physical_connection.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectVirtualPhysicalConnectionMap2033)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectVirtualPhysicalConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

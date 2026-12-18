@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/mse"
@@ -32,7 +33,7 @@ func testSweepMSECluster(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "Error getting Alicloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -92,7 +93,7 @@ func TestAccAliCloudMSECluster_basic0(t *testing.T) {
 	resourceId := "alicloud_mse_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, MseClusterMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMseCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -102,7 +103,7 @@ func TestAccAliCloudMSECluster_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shenzhen"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shenzhen"})
 		},
 
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -216,7 +217,7 @@ func TestAccAliCloudMSECluster_changeNetwork(t *testing.T) {
 	resourceId := "alicloud_mse_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, MseClusterMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMseCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -226,7 +227,7 @@ func TestAccAliCloudMSECluster_changeNetwork(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shenzhen"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shenzhen"})
 		},
 
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -291,7 +292,7 @@ func TestAccAliCloudMSECluster_basic1(t *testing.T) {
 	resourceId := "alicloud_mse_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, MseClusterMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMseCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -301,7 +302,7 @@ func TestAccAliCloudMSECluster_basic1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -382,7 +383,7 @@ func TestAccAliCloudMSECluster_pro(t *testing.T) {
 	resourceId := "alicloud_mse_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, MseClusterMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMseCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -392,7 +393,7 @@ func TestAccAliCloudMSECluster_pro(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckMseClusterDestroy,
@@ -468,7 +469,7 @@ func TestAccAliCloudMSECluster_serverless(t *testing.T) {
 	resourceId := "alicloud_mse_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, MseClusterMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMseCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -478,7 +479,7 @@ func TestAccAliCloudMSECluster_serverless(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckMseClusterDestroy,
@@ -522,7 +523,7 @@ func TestAccAliCloudMSECluster_VpcId(t *testing.T) {
 	resourceId := "alicloud_mse_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, MseClusterMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMseCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -532,7 +533,7 @@ func TestAccAliCloudMSECluster_VpcId(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckMseClusterDestroy,
@@ -633,7 +634,7 @@ func TestAccAliCloudMSECluster_PrePaid(t *testing.T) {
 	resourceId := "alicloud_mse_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, MseClusterMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMseCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -644,7 +645,7 @@ func TestAccAliCloudMSECluster_PrePaid(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckPrePaidResources(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheckWithTime(t, []int{22})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -737,7 +738,7 @@ func TestAccAliCloudMSECluster_single_eni(t *testing.T) {
 	resourceId := "alicloud_mse_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, MseClusterMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMseCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -747,7 +748,7 @@ func TestAccAliCloudMSECluster_single_eni(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"ap-southeast-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"ap-southeast-1"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckMseClusterDestroy,
@@ -795,7 +796,7 @@ func TestAccAliCloudMSECluster_single_eni(t *testing.T) {
 // lingers in a non-destroyed state. No sleep-without-check, no error
 // swallowing, no CheckDestroy removal.
 func testAccCheckMseClusterDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	mseService := mse.NewService(client)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_mse_cluster" {

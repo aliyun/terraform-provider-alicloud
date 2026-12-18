@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/gpdb"
 
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -17,7 +18,7 @@ func TestAccAliCloudGpdbRemoteADBDataSource_basic6853(t *testing.T) {
 	resourceId := "alicloud_gpdb_remote_adb_data_source.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGpdbRemoteADBDataSourceMap6853)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRemoteADBDataSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -216,7 +217,7 @@ func TestAccAliCloudGpdbRemoteADBDataSource_basic6853_raw(t *testing.T) {
 	resourceId := "alicloud_gpdb_remote_adb_data_source.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGpdbRemoteADBDataSourceMap6853)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRemoteADBDataSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -225,7 +226,7 @@ func TestAccAliCloudGpdbRemoteADBDataSource_basic6853_raw(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudGpdbRemoteADBDataSourceBasicDependence6853)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

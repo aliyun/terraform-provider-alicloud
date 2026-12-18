@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/kms"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -22,7 +23,7 @@ func TestAccAliCloudKmsValueAddedService_basic11636(t *testing.T) {
 	resourceId := "alicloud_kms_value_added_service.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudKmsValueAddedServiceMap11636)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsValueAddedService")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -31,7 +32,7 @@ func TestAccAliCloudKmsValueAddedService_basic11636(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudKmsValueAddedServiceBasicDependence11636)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -114,7 +115,7 @@ variable "name" {
 func TestAccAliCloudKmsValueAddedService_duplicateOrder(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -163,7 +164,7 @@ resource "alicloud_kms_value_added_service" "duplicate" {
 func TestAccAliCloudKmsValueAddedService_alreadyHeld(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -224,7 +225,7 @@ func TestAccAliCloudKmsValueAddedService_twoRegions(t *testing.T) {
 	}
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou", "cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou", "cn-shanghai"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: providerFactories,
@@ -282,7 +283,7 @@ func testAccCheckKmsValueAddedServiceExists(n string) resource.TestCheckFunc {
 		if rs.Primary.ID == "" {
 			return fmt.Errorf("No KMS value added service ID is set")
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		kmsServiceV2 := kms.NewKmsServiceV2(client)
 		if _, err := kmsServiceV2.DescribeKmsValueAddedService(rs.Primary.ID); err != nil {
 			return err
@@ -292,7 +293,7 @@ func testAccCheckKmsValueAddedServiceExists(n string) resource.TestCheckFunc {
 }
 
 func testAccCheckKmsValueAddedServiceDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	kmsServiceV2 := kms.NewKmsServiceV2(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -325,7 +326,7 @@ func testAccCheckKmsValueAddedServiceExistsWithProviders(n string, providers *[]
 			if provider.Meta() == nil {
 				continue
 			}
-			client := provider.Meta().(*connectivity.AliyunClient)
+			client := provider.Meta().(*client.AliyunClient)
 			kmsServiceV2 := kms.NewKmsServiceV2(client)
 			if _, err := kmsServiceV2.DescribeKmsValueAddedService(rs.Primary.ID); err != nil {
 				if errs.NotFoundError(err) {
@@ -347,7 +348,7 @@ func testAccCheckKmsValueAddedServiceDestroyWithProviders(providers *[]*schema.P
 				continue
 			}
 			checked = true
-			client := provider.Meta().(*connectivity.AliyunClient)
+			client := provider.Meta().(*client.AliyunClient)
 			kmsServiceV2 := kms.NewKmsServiceV2(client)
 			for _, rs := range s.RootModule().Resources {
 				if rs.Type != "alicloud_kms_value_added_service" {

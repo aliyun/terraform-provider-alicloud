@@ -7,7 +7,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rds"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -17,7 +17,7 @@ func TestAccAliCloudRdsDBNode(t *testing.T) {
 	resourceId := "alicloud_rds_db_node.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRdsDBNode)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRdsNode")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

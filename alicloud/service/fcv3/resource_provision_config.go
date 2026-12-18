@@ -7,7 +7,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -176,11 +176,11 @@ func resourceProvisionConfigCustomizeDiff(_ context.Context, d *schema.ResourceD
 			return err
 		}
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	return ensureProvisionConfigQualifierAbsent(client, fmt.Sprint(d.Get("function_name")), fmt.Sprint(newQualifier))
 }
 
-func ensureProvisionConfigQualifierAbsent(client *connectivity.AliyunClient, functionName, qualifier string) error {
+func ensureProvisionConfigQualifierAbsent(client *tfclient.AliyunClient, functionName, qualifier string) error {
 	_, err := NewService(client).DescribeProvisionConfigWithQualifier(functionName, qualifier)
 	if errs.NotFoundError(err) {
 		return nil
@@ -193,7 +193,7 @@ func ensureProvisionConfigQualifierAbsent(client *connectivity.AliyunClient, fun
 
 func resourceProvisionConfigCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	functionName := d.Get("function_name")
 	qualifier := ""
@@ -295,7 +295,7 @@ func resourceProvisionConfigCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceProvisionConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	service := NewService(client)
 
 	qualifier := ""
@@ -411,7 +411,7 @@ func provisionConfigDefaultTarget(object map[string]interface{}) (interface{}, b
 // provisionConfigUpdateTarget honors an explicit target, including zero. When
 // target is omitted, it reads the authoritative default from the same qualifier
 // as the replacement PUT instead of inheriting a potentially stale state value.
-func provisionConfigUpdateTarget(d *schema.ResourceData, client *connectivity.AliyunClient) (interface{}, error) {
+func provisionConfigUpdateTarget(d *schema.ResourceData, client *tfclient.AliyunClient) (interface{}, error) {
 	target := d.Get("target")
 	if d.HasChange("target") || provisionConfigTargetConfigured(d) {
 		return target, nil
@@ -447,7 +447,7 @@ func provisionConfigTargetConfigured(d *schema.ResourceData) bool {
 }
 
 func resourceProvisionConfigUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -571,7 +571,7 @@ func resourceProvisionConfigUpdate(d *schema.ResourceData, meta interface{}) err
 
 func resourceProvisionConfigDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	functionName := d.Id()
 
 	oldQualifier, newQualifier := d.GetChange("qualifier")

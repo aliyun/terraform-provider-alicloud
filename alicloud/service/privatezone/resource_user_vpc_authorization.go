@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -51,7 +51,7 @@ func ResourceUserVpcAuthorization() *schema.Resource {
 }
 
 func resourceUserVpcAuthorizationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AddUserVpcAuthorization"
 	request := make(map[string]interface{})
@@ -93,7 +93,7 @@ func resourceUserVpcAuthorizationCreate(d *schema.ResourceData, meta interface{}
 	return resourceUserVpcAuthorizationRead(d, meta)
 }
 func resourceUserVpcAuthorizationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	pvtzService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -124,7 +124,7 @@ func resourceUserVpcAuthorizationUpdate(d *schema.ResourceData, meta interface{}
 	return resourceUserVpcAuthorizationRead(d, meta)
 }
 func resourceUserVpcAuthorizationDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

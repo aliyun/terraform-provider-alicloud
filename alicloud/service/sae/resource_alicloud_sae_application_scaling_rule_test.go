@@ -12,7 +12,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sae"
@@ -26,11 +27,11 @@ import (
 
 func TestAccAliCloudSAEApplicationScalingRule_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_application_scaling_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSAEApplicationScalingRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeApplicationScalingRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -240,11 +241,11 @@ func TestAccAliCloudSAEApplicationScalingRule_basic0(t *testing.T) {
 
 func TestAccAliCloudSAEApplicationScalingRule_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_application_scaling_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSAEApplicationScalingRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeApplicationScalingRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -366,11 +367,11 @@ func TestAccAliCloudSAEApplicationScalingRule_basic1(t *testing.T) {
 
 func TestAccAliCloudSAEApplicationScalingRule_basic2(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_application_scaling_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSAEApplicationScalingRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeApplicationScalingRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -655,7 +656,7 @@ func TestUnitAlicloudSAEApplicationScalingRule(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*client.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"body": map[string]interface{}{
 			"Data": map[string]interface{}{
@@ -776,7 +777,7 @@ func TestUnitAlicloudSAEApplicationScalingRule(t *testing.T) {
 
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewServerlessClient", func(_ *connectivity.AliyunClient) (*roa.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "NewServerlessClient", func(_ *client.AliyunClient) (*roa.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -849,7 +850,7 @@ func TestUnitAlicloudSAEApplicationScalingRule(t *testing.T) {
 
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewServerlessClient", func(_ *connectivity.AliyunClient) (*roa.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "NewServerlessClient", func(_ *client.AliyunClient) (*roa.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -1021,7 +1022,7 @@ func TestUnitAlicloudSAEApplicationScalingRule(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewServerlessClient", func(_ *connectivity.AliyunClient) (*roa.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "NewServerlessClient", func(_ *client.AliyunClient) (*roa.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),

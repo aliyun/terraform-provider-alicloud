@@ -14,7 +14,7 @@ import (
 
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -259,7 +259,7 @@ func testAccCheckRamAccountAccessKeyPolicyDestroy(*terraform.State) error {
 	if meta == nil {
 		return fmt.Errorf("provider meta is nil; cannot verify the account policy reset")
 	}
-	client, ok := meta.(*connectivity.AliyunClient)
+	client, ok := meta.(*client.AliyunClient)
 	if !ok || client == nil {
 		return fmt.Errorf("provider meta has type %T; cannot verify the account policy reset", meta)
 	}

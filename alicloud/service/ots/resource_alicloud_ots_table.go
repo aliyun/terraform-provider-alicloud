@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/aliyun/aliyun-tablestore-go-sdk/tablestore"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
@@ -338,7 +338,7 @@ func isRetryableTableStoreWriteError(err error) bool {
 	return errors.As(err, &networkError) && networkError.Temporary()
 }
 
-func retryTableStoreRequest(ctx context.Context, client *connectivity.AliyunClient, instanceName string, timeout time.Duration, retryable func(error) bool, do func(*tablestore.TableStoreClient) (interface{}, error)) (interface{}, *tablestore.TableStoreClient, error) {
+func retryTableStoreRequest(ctx context.Context, client *tfclient.AliyunClient, instanceName string, timeout time.Duration, retryable func(error) bool, do func(*tablestore.TableStoreClient) (interface{}, error)) (interface{}, *tablestore.TableStoreClient, error) {
 	deadline := time.Now().Add(timeout)
 	for attempt := 0; ; attempt++ {
 		if err := ctx.Err(); err != nil {
@@ -511,7 +511,7 @@ func buildTableCreateRequest(d *schema.ResourceData, otsService *Service) (*tabl
 func resourceAliyunOtsTableCreate(d *schema.ResourceData, meta interface{}) error {
 	instanceName := d.Get("instance_name").(string)
 	tableName := d.Get("table_name").(string)
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	otsService := NewService(client)
 	if err := retry.Retry(1*time.Minute, func() *retry.RetryError {
 		_, e := otsService.DescribeOtsInstance(instanceName)
@@ -562,7 +562,7 @@ func resourceAliyunOtsTableRead(d *schema.ResourceData, meta interface{}) error 
 		return errs.WrapError(err)
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	otsService := NewService(client)
 	tableResp, err := otsService.DescribeOtsTable(d.Id())
 	if err != nil {
@@ -693,7 +693,7 @@ func resourceAliyunOtsTableUpdate(ctx context.Context, d *schema.ResourceData, m
 	if err != nil {
 		return err
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	var newSpecs []interface{}
 	var streamSpec *tablestore.StreamSpecification
@@ -829,7 +829,7 @@ func fetchNeedAddColumns(declareColumns []*tablestore.DefinedColumnSchema, state
 	return needAddColumns, nil
 }
 
-func updateDefinedColumns(ctx context.Context, client *connectivity.AliyunClient, instance string, req interface{}, columns []*tablestore.DefinedColumnSchema) error {
+func updateDefinedColumns(ctx context.Context, client *tfclient.AliyunClient, instance string, req interface{}, columns []*tablestore.DefinedColumnSchema) error {
 	if len(columns) == 0 {
 		return nil
 	}
@@ -864,7 +864,7 @@ func resourceAliyunOtsTableDelete(d *schema.ResourceData, meta interface{}) erro
 		return errs.WrapError(err)
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	otsService := NewService(client)
 
 	req := new(tablestore.DeleteTableRequest)
@@ -897,9 +897,9 @@ func parseId(d *schema.ResourceData, meta interface{}) (instanceName, tableName 
 	split := strings.Split(d.Id(), COLON_SEPARATED)
 	if len(split) == 1 {
 		// For compatibility
-		if meta.(*connectivity.AliyunClient).OtsInstanceName != "" {
+		if meta.(*tfclient.AliyunClient).OtsInstanceName != "" {
 			tableName = split[0]
-			instanceName = meta.(*connectivity.AliyunClient).OtsInstanceName
+			instanceName = meta.(*tfclient.AliyunClient).OtsInstanceName
 			d.SetId(fmt.Sprintf("%s%s%s", instanceName, COLON_SEPARATED, tableName))
 		} else {
 			err = errs.WrapError(errs.Error("From Provider version 1.10.0, the provider field 'ots_instance_name' has been deprecated and " +

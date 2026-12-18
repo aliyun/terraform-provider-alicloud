@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -100,7 +100,7 @@ func ResourceZoneRecord() *schema.Resource {
 }
 
 func resourceZoneRecordCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AddZoneRecord"
 	request := make(map[string]interface{})
@@ -154,7 +154,7 @@ func resourceZoneRecordCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceZoneRecordUpdate(d, meta)
 }
 func resourceZoneRecordRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	pvtzService := Service{client}
 	object, err := pvtzService.DescribeZoneRecord(d.Id())
 	if err != nil {
@@ -193,7 +193,7 @@ func resourceZoneRecordRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceZoneRecordUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	pvtzService := Service{client}
 	object, err := pvtzService.DescribeZoneRecord(d.Id())
@@ -332,7 +332,7 @@ func resourceZoneRecordUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceZoneRecordRead(d, meta)
 }
 func resourceZoneRecordDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	pvtzService := Service{client}
 	object, err := pvtzService.DescribeZoneRecord(d.Id())
 	if err != nil {

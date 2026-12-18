@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -66,7 +66,7 @@ func ResourceExtension() *schema.Resource {
 
 func resourceExtensionCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateExtensions"
 	var request map[string]interface{}
@@ -119,7 +119,7 @@ func resourceExtensionCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceExtensionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDbServiceV2 := PolarDbServiceV2{client}
 
 	objectRaw, err := polarDbServiceV2.DescribePolarDbExtension(d.Id())
@@ -145,7 +145,7 @@ func resourceExtensionRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceExtensionUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -202,7 +202,7 @@ func resourceExtensionUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceExtensionDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteExtensions"
 	var request map[string]interface{}

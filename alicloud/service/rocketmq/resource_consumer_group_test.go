@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rocketmq"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudRocketmqConsumerGroup_basic4419(t *testing.T) {
 	resourceId := "alicloud_rocketmq_consumer_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqConsumerGroupMap4419)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeConsumerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -213,7 +214,7 @@ func TestAccAliCloudRocketmqConsumerGroup_basic4419_twin(t *testing.T) {
 	resourceId := "alicloud_rocketmq_consumer_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqConsumerGroupMap4419)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeConsumerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -274,7 +275,7 @@ func TestAccAliCloudRocketmqConsumerGroup_basicSupported(t *testing.T) {
 	resourceId := "alicloud_rocketmq_consumer_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqConsumerGroupMapSupported)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeConsumerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -286,7 +287,7 @@ func TestAccAliCloudRocketmqConsumerGroup_basicSupported(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

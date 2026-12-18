@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tflogs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -50,7 +50,7 @@ func resourceAliCloudMessageServiceEndpointCreate(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudMessageServiceEndpointRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	messageServiceServiceV2 := MessageServiceServiceV2{client}
 
 	objectRaw, err := messageServiceServiceV2.DescribeMessageServiceEndpoint(d.Id())
@@ -73,7 +73,7 @@ func resourceAliCloudMessageServiceEndpointRead(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudMessageServiceEndpointUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	messageServiceServiceV2 := MessageServiceServiceV2{client}
 	var request map[string]interface{}
 	var response map[string]interface{}

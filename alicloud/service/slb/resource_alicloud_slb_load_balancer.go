@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -236,7 +236,7 @@ func isLoadBalancerCreateRetryable(err error) bool {
 }
 
 func resourceLoadBalancerCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 	var response map[string]interface{}
 	action := "CreateLoadBalancer"
@@ -370,7 +370,7 @@ func resourceLoadBalancerCreate(d *schema.ResourceData, meta interface{}) error 
 	return resourceLoadBalancerUpdate(d, meta)
 }
 func resourceLoadBalancerRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 	object, err := slbService.DescribeSlbLoadBalancer(d.Id())
 	if err != nil {
@@ -414,7 +414,7 @@ func resourceLoadBalancerRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceLoadBalancerUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -675,7 +675,7 @@ func resourceLoadBalancerDelete(d *schema.ResourceData, meta interface{}) error 
 	if d.Get("payment_type").(string) == "Subscription" || d.Get("instance_charge_type").(string) == "Prepaid" {
 		return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 	action := "DeleteLoadBalancer"
 	var response map[string]interface{}

@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Sddp service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Sddp",
+		Name:     "Sddp",
+		Category: "Data Security Center (SDDP)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_sddp_config",

@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnect"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudExpressConnectTrafficQosQueue_basic6831(t *testing.T) {
 	resourceId := "alicloud_express_connect_traffic_qos_queue.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectTrafficQosQueueMap6831)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectTrafficQosQueue")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudExpressConnectTrafficQosQueue_basic6831(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -127,7 +128,7 @@ func TestAccAliCloudExpressConnectTrafficQosQueue_basic6832(t *testing.T) {
 	resourceId := "alicloud_express_connect_traffic_qos_queue.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectTrafficQosQueueMap6832)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectTrafficQosQueue")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -137,7 +138,7 @@ func TestAccAliCloudExpressConnectTrafficQosQueue_basic6832(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -279,7 +280,7 @@ func TestAccAliCloudExpressConnectTrafficQosQueue_basic6831_twin(t *testing.T) {
 	resourceId := "alicloud_express_connect_traffic_qos_queue.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectTrafficQosQueueMap6831)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectTrafficQosQueue")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -289,7 +290,7 @@ func TestAccAliCloudExpressConnectTrafficQosQueue_basic6831_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -326,7 +327,7 @@ func TestAccAliCloudExpressConnectTrafficQosQueue_basic6832_twin(t *testing.T) {
 	resourceId := "alicloud_express_connect_traffic_qos_queue.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectTrafficQosQueueMap6832)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectTrafficQosQueue")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -336,7 +337,7 @@ func TestAccAliCloudExpressConnectTrafficQosQueue_basic6832_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -375,7 +376,7 @@ func TestAccAliCloudExpressConnectTrafficQosQueue_basic6831_raw(t *testing.T) {
 	resourceId := "alicloud_express_connect_traffic_qos_queue.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectTrafficQosQueueMap6831)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectTrafficQosQueue")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -385,7 +386,7 @@ func TestAccAliCloudExpressConnectTrafficQosQueue_basic6831_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -422,7 +423,7 @@ func TestAccAliCloudExpressConnectTrafficQosQueue_basic6832_raw(t *testing.T) {
 	resourceId := "alicloud_express_connect_traffic_qos_queue.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectTrafficQosQueueMap6832)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectTrafficQosQueue")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -432,7 +433,7 @@ func TestAccAliCloudExpressConnectTrafficQosQueue_basic6832_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

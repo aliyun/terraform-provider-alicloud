@@ -9,7 +9,7 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/alibabacloud-go/tea/tea"
 	sls "github.com/aliyun/aliyun-log-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -210,7 +210,7 @@ func resourceAliCloudSlsLogStore() *schema.Resource {
 func resourceAliCloudSlsLogStoreCreate(d *schema.ResourceData, meta interface{}) error {
 
 	if v, ok := d.GetOk("telemetry_type"); ok && v == "Metrics" {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		projectName := d.Get("project_name").(string)
 		if v, ok := d.GetOkExists("project"); ok {
 			projectName = v.(string)
@@ -246,7 +246,7 @@ func resourceAliCloudSlsLogStoreCreate(d *schema.ResourceData, meta interface{})
 		return resourceAliCloudSlsLogStoreUpdate(d, meta)
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/logstores")
 	var request map[string]interface{}
@@ -359,7 +359,7 @@ func resourceAliCloudSlsLogStoreCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudSlsLogStoreRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slsServiceV2 := Service{client}
 
 	objectRaw, err := slsServiceV2.DescribeSlsLogStore(d.Id())
@@ -496,7 +496,7 @@ func resourceAliCloudSlsLogStoreRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAliCloudSlsLogStoreUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -698,7 +698,7 @@ func resourceAliCloudSlsLogStoreUpdate(d *schema.ResourceData, meta interface{})
 
 func resourceAliCloudSlsLogStoreDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	logstore := parts[1]
 	action := fmt.Sprintf("/logstores/%s", logstore)

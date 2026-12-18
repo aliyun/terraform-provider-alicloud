@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/gpdb"
 
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -19,7 +20,7 @@ func TestAccAliCloudGpdbDBInstanceIPArray_basic7637(t *testing.T) {
 	resourceId := "alicloud_gpdb_db_instance_ip_array.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGpdbDBInstanceIPArrayMap7637)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstanceIPArray")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudGpdbDBInstanceIPArray_basic7637(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudGpdbDBInstanceIPArrayBasicDependence7637)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

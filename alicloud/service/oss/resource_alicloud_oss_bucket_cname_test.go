@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/oss"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +17,7 @@ func TestAccAliCloudOssBucketCname_basic8544(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_cname.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketCnameMap8544)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketCname")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -30,7 +31,7 @@ func TestAccAliCloudOssBucketCname_basic8544(t *testing.T) {
 			// requires the domain to have completed ICP filing, otherwise PutCname
 			// fails with NoSuchCnameInRecord. The test domain is not filed, so run
 			// this case in a region where the ICP requirement does not apply.
-			acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
+			acctest.CheckoutSupportedRegions(t, true, []config.Region{config.APSouthEast1})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -131,7 +132,7 @@ func TestAccAliCloudOssBucketCname_basic8542(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_cname.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketCnameMap8542)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketCname")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -145,7 +146,7 @@ func TestAccAliCloudOssBucketCname_basic8542(t *testing.T) {
 			// requires the domain to have completed ICP filing, otherwise PutCname
 			// fails with NoSuchCnameInRecord. The test domain is not filed, so run
 			// this case in a region where the ICP requirement does not apply.
-			acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
+			acctest.CheckoutSupportedRegions(t, true, []config.Region{config.APSouthEast1})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -243,7 +244,7 @@ func TestAccAliCloudOssBucketCname_basic8386(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_cname.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketCnameMap8386)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketCname")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -257,7 +258,7 @@ func TestAccAliCloudOssBucketCname_basic8386(t *testing.T) {
 			// requires the domain to have completed ICP filing, otherwise PutCname
 			// fails with NoSuchCnameInRecord. The test domain is not filed, so run
 			// this case in a region where the ICP requirement does not apply.
-			acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
+			acctest.CheckoutSupportedRegions(t, true, []config.Region{config.APSouthEast1})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

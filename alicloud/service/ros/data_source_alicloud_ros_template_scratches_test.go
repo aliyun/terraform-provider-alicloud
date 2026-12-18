@@ -5,14 +5,14 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudROSTemplateScratchesDataSource(t *testing.T) {
 	resourceId := "data.alicloud_ros_template_scratches.default"
 	rand := tfacctest.RandIntRange(100000, 999999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ROSSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ROSSupportRegions)
 	name := fmt.Sprintf("tf-testacc-templatescratch-%d", rand)
 	testAccConfig := acctest.DataSourceTestAccConfigFunc(resourceId, name, dataSourceRosTemplateScratchesDependence)
 

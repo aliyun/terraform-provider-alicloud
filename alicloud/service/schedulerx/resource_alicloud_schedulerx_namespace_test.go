@@ -12,7 +12,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/schedulerx"
@@ -28,13 +29,13 @@ func TestAccAliCloudSchedulerxNamespace_basic0(t *testing.T) {
 	resourceId := "alicloud_schedulerx_namespace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSchedulerxNamespaceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return schedulerx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return schedulerx.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNamespace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1000, 9999)
 	name := fmt.Sprintf("tf-testacc%sschedulerxnamespace%d", acctest.DefaultRegionToTest, rand)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SchedulerxSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SchedulerxSupportRegions)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudSchedulerxNamespaceBasicDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -132,7 +133,7 @@ func TestUnitAccAlicloudSchedulerxNamespace(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"Data": map[string]interface{}{
 			"Namespaces": []interface{}{
@@ -169,7 +170,7 @@ func TestUnitAccAlicloudSchedulerxNamespace(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewEdasschedulerxClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewEdasschedulerxClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -219,7 +220,7 @@ func TestUnitAccAlicloudSchedulerxNamespace(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewEdasschedulerxClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewEdasschedulerxClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -331,7 +332,7 @@ func TestAccAliCloudSchedulerxNamespace_basic11782(t *testing.T) {
 	resourceId := "alicloud_schedulerx_namespace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSchedulerxNamespaceMap11782)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return schedulerx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return schedulerx.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNamespace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -340,7 +341,7 @@ func TestAccAliCloudSchedulerxNamespace_basic11782(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudSchedulerxNamespaceBasicDependence11782)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -400,7 +401,7 @@ func TestAccAliCloudSchedulerxNamespace_basic9449(t *testing.T) {
 	resourceId := "alicloud_schedulerx_namespace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSchedulerxNamespaceMap9449)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return schedulerx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return schedulerx.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNamespace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -409,7 +410,7 @@ func TestAccAliCloudSchedulerxNamespace_basic9449(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudSchedulerxNamespaceBasicDependence9449)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

@@ -10,7 +10,8 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ros"
@@ -33,7 +34,7 @@ func testSweepRosStackGroup(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "Error getting Alicloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -103,7 +104,7 @@ func TestAccAliCloudROSStackGroup_basic(t *testing.T) {
 	resourceId := "alicloud_ros_stack_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRosStackGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosStackGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -214,7 +215,7 @@ func TestAccAliCloudRosStackGroup_basic11039(t *testing.T) {
 	resourceId := "alicloud_ros_stack_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRosStackGroupMap11039)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosStackGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -223,7 +224,7 @@ func TestAccAliCloudRosStackGroup_basic11039(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRosStackGroupBasicDependence11039)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -321,7 +322,7 @@ func TestAccAliCloudRosStackGroup_basic11035(t *testing.T) {
 	resourceId := "alicloud_ros_stack_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRosStackGroupMap11035)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosStackGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -330,7 +331,7 @@ func TestAccAliCloudRosStackGroup_basic11035(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRosStackGroupBasicDependence11035)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -421,7 +422,7 @@ func TestAccAliCloudRosStackGroup_basic11028(t *testing.T) {
 	resourceId := "alicloud_ros_stack_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRosStackGroupMap11028)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosStackGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -430,7 +431,7 @@ func TestAccAliCloudRosStackGroup_basic11028(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRosStackGroupBasicDependence11028)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -521,7 +522,7 @@ func TestAccAliCloudRosStackGroup_basic11026(t *testing.T) {
 	resourceId := "alicloud_ros_stack_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRosStackGroupMap11026)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosStackGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -656,7 +657,7 @@ func TestAccAliCloudRosStackGroup_basic823(t *testing.T) {
 	resourceId := "alicloud_ros_stack_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRosStackGroupMap823)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosStackGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -665,7 +666,7 @@ func TestAccAliCloudRosStackGroup_basic823(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRosStackGroupBasicDependence823)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -758,7 +759,7 @@ func TestAccAliCloudRosStackGroup_basic1206(t *testing.T) {
 	resourceId := "alicloud_ros_stack_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRosStackGroupMap1206)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosStackGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -767,7 +768,7 @@ func TestAccAliCloudRosStackGroup_basic1206(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRosStackGroupBasicDependence1206)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -874,7 +875,7 @@ func TestAccAliCloudRosStackGroup_basic1558(t *testing.T) {
 	resourceId := "alicloud_ros_stack_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRosStackGroupMap1558)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosStackGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -883,7 +884,7 @@ func TestAccAliCloudRosStackGroup_basic1558(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRosStackGroupBasicDependence1558)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

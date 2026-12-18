@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -84,7 +84,7 @@ func resourceAliCloudNasAccessRule() *schema.Resource {
 
 func resourceAliCloudNasAccessRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAccessRule"
 	var request map[string]interface{}
@@ -142,7 +142,7 @@ func resourceAliCloudNasAccessRuleCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudNasAccessRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nasServiceV2 := NasServiceV2{client}
 
 	objectRaw, err := nasServiceV2.DescribeNasAccessRule(d.Id())
@@ -177,7 +177,7 @@ func resourceAliCloudNasAccessRuleRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudNasAccessRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -245,7 +245,7 @@ func resourceAliCloudNasAccessRuleUpdate(d *schema.ResourceData, meta interface{
 
 func resourceAliCloudNasAccessRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteAccessRule"
 	var request map[string]interface{}

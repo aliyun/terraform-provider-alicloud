@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -91,7 +91,7 @@ func resourceAliCloudThreatDetectionAntiBruteForceRule() *schema.Resource {
 
 func resourceAliCloudThreatDetectionAntiBruteForceRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAntiBruteForceRule"
 	var request map[string]interface{}
@@ -160,7 +160,7 @@ func resourceAliCloudThreatDetectionAntiBruteForceRuleCreate(d *schema.ResourceD
 }
 
 func resourceAliCloudThreatDetectionAntiBruteForceRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
 	objectRaw, err := threatDetectionServiceV2.DescribeThreatDetectionAntiBruteForceRule(d.Id())
@@ -210,7 +210,7 @@ func resourceAliCloudThreatDetectionAntiBruteForceRuleRead(d *schema.ResourceDat
 }
 
 func resourceAliCloudThreatDetectionAntiBruteForceRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -301,7 +301,7 @@ func resourceAliCloudThreatDetectionAntiBruteForceRuleUpdate(d *schema.ResourceD
 
 func resourceAliCloudThreatDetectionAntiBruteForceRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAntiBruteForceRule"
 	var request map[string]interface{}
 	var response map[string]interface{}

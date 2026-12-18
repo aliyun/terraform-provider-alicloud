@@ -12,7 +12,8 @@ import (
 // alicloud_ssl_certificates_service_pca_certificate_private_key is a Framework data source.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "SslCertificatesService",
+		Name:     "SslCertificatesService",
+		Category: "Certificate Management Service (Original SSL Certificate)",
 		DataSources: []conns.DataSource{
 			{TypeName: "alicloud_ssl_certificates_service_pca_certificate_private_key", Factory: NewPcaCertificatePrivateKeyDataSource},
 		},

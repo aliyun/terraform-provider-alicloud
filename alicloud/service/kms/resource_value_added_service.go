@@ -7,7 +7,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -92,7 +93,7 @@ func resourceAliCloudKmsValueAddedService() *schema.Resource {
 
 func resourceAliCloudKmsValueAddedServiceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "CreateInstance"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -187,7 +188,7 @@ func resourceAliCloudKmsValueAddedServiceCreate(d *schema.ResourceData, meta int
 				if v, ok := d.GetOk("payment_type"); ok && v == "PayAsYouGo" {
 					request["ProductType"] = "kms_ppi_public_intl"
 				}
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -232,7 +233,7 @@ func resourceAliCloudKmsValueAddedServiceCreate(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudKmsValueAddedServiceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	kmsServiceV2 := KmsServiceV2{client}
 
 	objectRaw, err := kmsServiceV2.DescribeKmsValueAddedService(d.Id())
@@ -264,7 +265,7 @@ func resourceAliCloudKmsValueAddedServiceRead(d *schema.ResourceData, meta inter
 }
 
 func resourceAliCloudKmsValueAddedServiceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -313,7 +314,7 @@ func resourceAliCloudKmsValueAddedServiceUpdate(d *schema.ResourceData, meta int
 					if v, ok := d.GetOk("payment_type"); ok && v == "PayAsYouGo" {
 						request["ProductType"] = "kms_ppi_public_intl"
 					}
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -331,7 +332,7 @@ func resourceAliCloudKmsValueAddedServiceUpdate(d *schema.ResourceData, meta int
 
 func resourceAliCloudKmsValueAddedServiceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "RefundInstance"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -368,7 +369,7 @@ func resourceAliCloudKmsValueAddedServiceDelete(d *schema.ResourceData, meta int
 				if v, ok := d.GetOk("payment_type"); ok && v == "PayAsYouGo" {
 					request["ProductType"] = "kms_ppi_public_intl"
 				}
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

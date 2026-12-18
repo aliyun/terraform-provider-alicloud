@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -72,7 +72,7 @@ func resourceAliCloudExpressConnectEcFailoverTestJob() *schema.Resource {
 
 func resourceAliCloudExpressConnectEcFailoverTestJobCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "CreateFailoverTestJob"
 	var request map[string]interface{}
@@ -129,7 +129,7 @@ func resourceAliCloudExpressConnectEcFailoverTestJobCreate(d *schema.ResourceDat
 }
 
 func resourceAliCloudExpressConnectEcFailoverTestJobRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	expressConnectServiceV2 := ExpressConnectServiceV2{client}
 
 	objectRaw, err := expressConnectServiceV2.DescribeExpressConnectEcFailoverTestJob(d.Id())
@@ -160,7 +160,7 @@ func resourceAliCloudExpressConnectEcFailoverTestJobRead(d *schema.ResourceData,
 }
 
 func resourceAliCloudExpressConnectEcFailoverTestJobUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -216,7 +216,7 @@ func resourceAliCloudExpressConnectEcFailoverTestJobUpdate(d *schema.ResourceDat
 	}
 
 	if d.HasChange("status") {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*tfclient.AliyunClient)
 		expressConnectServiceV2 := ExpressConnectServiceV2{client}
 		object, err := expressConnectServiceV2.DescribeExpressConnectEcFailoverTestJob(d.Id())
 		if err != nil {
@@ -297,7 +297,7 @@ func resourceAliCloudExpressConnectEcFailoverTestJobUpdate(d *schema.ResourceDat
 
 func resourceAliCloudExpressConnectEcFailoverTestJobDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "DeleteFailoverTestJob"
 	var request map[string]interface{}
 	var response map[string]interface{}

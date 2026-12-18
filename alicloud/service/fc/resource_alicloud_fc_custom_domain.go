@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/aliyun/fc-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -107,7 +107,7 @@ func resourceAlicloudFCCustomDomain() *schema.Resource {
 }
 
 func resourceAlicloudFCCustomDomainCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	name := d.Get("domain_name").(string)
 
@@ -151,7 +151,7 @@ func resourceAlicloudFCCustomDomainCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAlicloudFCCustomDomainRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	fcService := Service{client}
 
 	object, err := fcService.DescribeFcCustomDomain(d.Id())
@@ -217,7 +217,7 @@ func resourceAlicloudFCCustomDomainRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAlicloudFCCustomDomainUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	domainName := d.Id()
 	request := fc.NewUpdateCustomDomainInput(domainName)
@@ -254,7 +254,7 @@ func resourceAlicloudFCCustomDomainUpdate(d *schema.ResourceData, meta interface
 }
 
 func resourceAlicloudFCCustomDomainDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	fcService := Service{client}
 	domainName := d.Id()
 	request := fc.NewDeleteCustomDomainInput(domainName)

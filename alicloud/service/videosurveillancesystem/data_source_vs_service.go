@@ -3,7 +3,8 @@ package videosurveillancesystem
 import (
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -38,9 +39,9 @@ func dataSourceVsServiceRead(d *schema.ResourceData, meta interface{}) error {
 	}
 	action := "OpenVsService"
 	request := map[string]interface{}{}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	err := retry.Retry(5*time.Minute, func() *retry.RetryError {
-		response, err := client.RpcPostWithEndpoint("vs", "2018-12-12", action, nil, request, false, connectivity.OpenVsService)
+		response, err := client.RpcPostWithEndpoint("vs", "2018-12-12", action, nil, request, false, config.OpenVsService)
 		if err != nil {
 			if errs.IsExpectedErrors(err, []string{"QPS Limit Exceeded"}) || helper.NeedRetry(err) {
 				return retry.RetryableError(err)

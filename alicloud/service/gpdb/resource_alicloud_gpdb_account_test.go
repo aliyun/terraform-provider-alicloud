@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	gpdb "github.com/aliyun/terraform-provider-alicloud/alicloud/service/gpdb"
 
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -18,7 +19,7 @@ func TestAccAliCloudGPDBAccount_basic0(t *testing.T) {
 	resourceId := "alicloud_gpdb_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGPDBAccountMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudGPDBAccount_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.GPDBDBInstancePlanSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.GPDBDBInstancePlanSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      nil,
@@ -111,7 +112,7 @@ func TestAccAliCloudGPDBAccount_basic1(t *testing.T) {
 	resourceId := "alicloud_gpdb_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGPDBAccountMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -121,7 +122,7 @@ func TestAccAliCloudGPDBAccount_basic1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.GPDBDBInstancePlanSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.GPDBDBInstancePlanSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      nil,
@@ -176,7 +177,7 @@ func TestAccAliCloudGPDBAccount_passwordWo(t *testing.T) {
 	resourceId := "alicloud_gpdb_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGPDBAccountMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -186,7 +187,7 @@ func TestAccAliCloudGPDBAccount_passwordWo(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.GPDBDBInstancePlanSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.GPDBDBInstancePlanSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      nil,

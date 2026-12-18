@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -264,7 +264,7 @@ func ResourceDbInstance() *schema.Resource {
 }
 
 func resourceDbInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	selectDBService := NewService(client)
 	request, err := buildCreateInstanceRequest(d, meta)
 	if err != nil {
@@ -304,7 +304,7 @@ func resourceDbInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDbInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	selectDBService := NewService(client)
 	d.Partial(true)
 
@@ -490,7 +490,7 @@ func resourceDbInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDbInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	selectDBService := NewService(client)
 
 	instanceId := fmt.Sprint(d.Id())
@@ -648,7 +648,7 @@ func resourceDbInstanceRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDbInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	selectDBService := NewService(client)
 
 	stateConf := helper.BuildStateConf([]string{"RESOURCE_PREPARING", "CREATING", "CLASS_CHANGING", "MODULE_UPGRADING", "NET_CREATING", "NET_DELETING"},
@@ -675,7 +675,7 @@ func resourceDbInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 }
 
 func buildCreateInstanceRequest(d *schema.ResourceData, meta interface{}) (map[string]interface{}, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := map[string]interface{}{
 		"Engine":                "SelectDB",

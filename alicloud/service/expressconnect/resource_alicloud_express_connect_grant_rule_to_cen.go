@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -53,7 +53,7 @@ func resourceAliCloudExpressConnectGrantRuleToCen() *schema.Resource {
 
 func resourceAliCloudExpressConnectGrantRuleToCenCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "GrantInstanceToCen"
 	var request map[string]interface{}
@@ -98,7 +98,7 @@ func resourceAliCloudExpressConnectGrantRuleToCenCreate(d *schema.ResourceData, 
 }
 
 func resourceAliCloudExpressConnectGrantRuleToCenRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	expressConnectServiceV2 := ExpressConnectServiceV2{client}
 
 	objectRaw, err := expressConnectServiceV2.DescribeExpressConnectGrantRuleToCen(d.Id())
@@ -123,7 +123,7 @@ func resourceAliCloudExpressConnectGrantRuleToCenRead(d *schema.ResourceData, me
 
 func resourceAliCloudExpressConnectGrantRuleToCenDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "RevokeInstanceFromCen"
 	var request map[string]interface{}

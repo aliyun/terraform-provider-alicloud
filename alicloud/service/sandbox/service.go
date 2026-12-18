@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -61,10 +61,10 @@ var notFoundErrorCodes = []string{
 // package obtains it via NewService(r.Meta()) / NewService(d.Meta()) where the
 // embedded fwadapt base exposes the *connectivity.AliyunClient.
 type Service struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewService(client *connectivity.AliyunClient) *Service {
+func NewService(client *tfclient.AliyunClient) *Service {
 	return &Service{client: client}
 }
 

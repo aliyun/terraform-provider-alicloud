@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -93,7 +93,7 @@ func resourceAlicloudSmartagFlowLog() *schema.Resource {
 }
 
 func resourceAlicloudSmartagFlowLogCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateFlowLog"
 	request := make(map[string]interface{})
@@ -155,7 +155,7 @@ func resourceAlicloudSmartagFlowLogCreate(d *schema.ResourceData, meta interface
 	return resourceAlicloudSmartagFlowLogUpdate(d, meta)
 }
 func resourceAlicloudSmartagFlowLogRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	Service := Service{client}
 	object, err := Service.DescribeSmartagFlowLog(d.Id())
 	if err != nil {
@@ -199,7 +199,7 @@ func resourceAlicloudSmartagFlowLogRead(d *schema.ResourceData, meta interface{}
 	return nil
 }
 func resourceAlicloudSmartagFlowLogUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	Service := Service{client}
 	var err error
 	var response map[string]interface{}
@@ -350,7 +350,7 @@ func resourceAlicloudSmartagFlowLogUpdate(d *schema.ResourceData, meta interface
 	return resourceAlicloudSmartagFlowLogRead(d, meta)
 }
 func resourceAlicloudSmartagFlowLogDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteFlowLog"
 	var response map[string]interface{}
 	var err error

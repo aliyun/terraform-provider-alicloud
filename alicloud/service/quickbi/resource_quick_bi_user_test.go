@@ -16,7 +16,7 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -43,12 +43,12 @@ func init() {
 // sweep.SharedClientForRegion, which owns the standard test env parsing, the
 // per-region endpoint cache and the SignVersion config. No region fallback or
 // copied client construction is duplicated here.
-func quickbiTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func quickbiTestClientForRegion(region string) (*tfclient.AliyunClient, error) {
 	rawClient, err := sweep.SharedClientForRegion(region)
 	if err != nil {
 		return nil, err
 	}
-	return rawClient.(*connectivity.AliyunClient), nil
+	return rawClient.(*tfclient.AliyunClient), nil
 }
 
 func testSweepQuickBIUser(region string) error {
@@ -134,7 +134,7 @@ func TestAccAliCloudQuickBIUser_basic0(t *testing.T) {
 	resourceId := "alicloud_quick_bi_user.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudQuickBIUserMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return quickbi.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return quickbi.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeQuickBiUser")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -308,7 +308,7 @@ func TestUnitAlicloudQuickBIUser(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewQuickbiClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewQuickbiClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -363,7 +363,7 @@ func TestUnitAlicloudQuickBIUser(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewQuickbiClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewQuickbiClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -463,7 +463,7 @@ func TestUnitAlicloudQuickBIUser(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewQuickbiClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewQuickbiClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),

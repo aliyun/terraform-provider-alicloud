@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/wafopenapi"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -14,11 +15,11 @@ import (
 // Skip this testcase because you can only have one instance.
 func TestAccAliCloudWafv3Instance_basic2294(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.WAFV3SupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.WAFV3SupportRegions)
 	resourceId := "alicloud_wafv3_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafV3InstanceMap2294)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafOpenapiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafOpenapiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3Instance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudWafv3Instance_basic2294(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			testAccPreCheckForCleanUpInstances(t, string(connectivity.Hangzhou), "waf", "waf", "waf", "waf")
+			testAccPreCheckForCleanUpInstances(t, string(config.Hangzhou), "waf", "waf", "waf", "waf")
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

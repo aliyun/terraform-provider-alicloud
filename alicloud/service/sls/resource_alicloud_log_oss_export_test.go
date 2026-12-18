@@ -6,7 +6,7 @@ import (
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	slssvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +17,7 @@ func TestAccAliCloudLogOssExport_basic(t *testing.T) {
 	resourceId := "alicloud_log_oss_export.default"
 	ra := acctest.ResourceAttrInit(resourceId, logOssExportMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -105,7 +105,7 @@ func TestAccAliCloudLogOssExport_parquest(t *testing.T) {
 	resourceId := "alicloud_log_oss_export.default"
 	ra := acctest.ResourceAttrInit(resourceId, logOssExportMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -196,7 +196,7 @@ func TestAccAliCloudLogOssExport_csv(t *testing.T) {
 	resourceId := "alicloud_log_oss_export.default"
 	ra := acctest.ResourceAttrInit(resourceId, logOssExportMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -290,7 +290,7 @@ func TestAccAliCloudLogOssExport_csvConfigColumnsReorder(t *testing.T) {
 	resourceId := "alicloud_log_oss_export.default"
 	ra := acctest.ResourceAttrInit(resourceId, logOssExportMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

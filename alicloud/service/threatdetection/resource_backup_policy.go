@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -61,7 +61,7 @@ func resourceAlicloudThreatDetectionBackupPolicy() *schema.Resource {
 }
 
 func resourceAlicloudThreatDetectionBackupPolicyCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionService := Service{client}
 	var response map[string]interface{}
 	action := "CreateBackupPolicy"
@@ -110,7 +110,7 @@ func resourceAlicloudThreatDetectionBackupPolicyCreate(d *schema.ResourceData, m
 }
 
 func resourceAlicloudThreatDetectionBackupPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionService := Service{client}
 
 	object, err := threatDetectionService.DescribeThreatDetectionBackupPolicy(d.Id())
@@ -136,7 +136,7 @@ func resourceAlicloudThreatDetectionBackupPolicyRead(d *schema.ResourceData, met
 }
 
 func resourceAlicloudThreatDetectionBackupPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionService := Service{client}
 	var response map[string]interface{}
 	var err error
@@ -198,7 +198,7 @@ func resourceAlicloudThreatDetectionBackupPolicyUpdate(d *schema.ResourceData, m
 }
 
 func resourceAlicloudThreatDetectionBackupPolicyDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionService := Service{client}
 	action := "DeleteBackupPolicy"
 	var response map[string]interface{}

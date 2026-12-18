@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -53,7 +53,7 @@ func ResourceCrossAccount() *schema.Resource {
 
 func ResourceCrossAccountCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AddCrossAccount"
 	var request map[string]interface{}
@@ -95,7 +95,7 @@ func ResourceCrossAccountCreate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func ResourceCrossAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	hbrServiceV2 := HbrServiceV2{client}
 
 	objectRaw, err := hbrServiceV2.DescribeHbrCrossAccount(d.Id())
@@ -126,7 +126,7 @@ func ResourceCrossAccountRead(d *schema.ResourceData, meta interface{}) error {
 
 func ResourceCrossAccountDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteCrossAccount"
 	var request map[string]interface{}

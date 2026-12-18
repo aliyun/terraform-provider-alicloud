@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -43,7 +43,7 @@ func ResourceUserGroupAttachment() *schema.Resource {
 
 func ResourceUserGroupAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AddUserToGroup"
 	var request map[string]interface{}
@@ -93,7 +93,7 @@ func ResourceUserGroupAttachmentCreate(d *schema.ResourceData, meta interface{})
 }
 
 func ResourceUserGroupAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ramServiceV2 := RamServiceV2{client}
 
 	objectRaw, err := ramServiceV2.DescribeRamUserGroupAttachment(d.Id())
@@ -116,7 +116,7 @@ func ResourceUserGroupAttachmentRead(d *schema.ResourceData, meta interface{}) e
 
 func ResourceUserGroupAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "RemoveUserFromGroup"
 	var request map[string]interface{}

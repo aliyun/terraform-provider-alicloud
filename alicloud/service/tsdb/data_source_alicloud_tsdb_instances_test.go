@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -67,7 +67,7 @@ func dataSourceTsdbInstancesDependence(name string) string {
 // is NOT executed by the cloud ACC gate; the active representative ACC above
 // covers the migrated package.
 func SkipTestAccAliCloudTsdbInstancesDataSource(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	rand := tfacctest.RandInt()
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudTsdbInstancesDataSourceConfig(rand, map[string]string{
@@ -153,7 +153,7 @@ func SkipTestAccAliCloudTsdbInstancesDataSource(t *testing.T) {
 
 	var perCheck = func() {
 		acctest.PreCheck(t)
-		acctest.CheckoutSupportedRegions(t, true, connectivity.TsdbInstanceSupportRegions)
+		acctest.CheckoutSupportedRegions(t, true, config.TsdbInstanceSupportRegions)
 	}
 
 	tsdbInstancesRecordsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, perCheck, idsConf, statusConf, engineTypeConf, allConf)

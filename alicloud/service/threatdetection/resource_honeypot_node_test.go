@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/threatdetection"
 	tFacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +17,7 @@ func TestAccAliCloudThreatDetectionHoneypotNode_basic1988(t *testing.T) {
 	resourceId := "alicloud_threat_detection_honeypot_node.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionHoneypotNodeMap1988)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionHoneypotNode")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

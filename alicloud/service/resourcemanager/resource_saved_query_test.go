@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/resourcemanager"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudResourceManagerSavedQuery_basic5104(t *testing.T) {
 	resourceId := "alicloud_resource_manager_saved_query.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudResourceManagerSavedQueryMap5104)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeResourceManagerSavedQuery")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -148,7 +148,7 @@ func TestAccAliCloudResourceManagerSavedQuery_basic5104_twin(t *testing.T) {
 	resourceId := "alicloud_resource_manager_saved_query.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudResourceManagerSavedQueryMap5104)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeResourceManagerSavedQuery")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

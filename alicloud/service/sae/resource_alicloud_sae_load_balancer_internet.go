@@ -10,7 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -68,7 +68,7 @@ func resourceAlicloudSaeLoadBalancerInternet() *schema.Resource {
 }
 
 func resourceAlicloudSaeSaeLoadBalancerInternetCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	saeService := NewService(client)
 	var response map[string]interface{}
 	action := "/pop/v1/sam/app/slb"
@@ -118,7 +118,7 @@ func resourceAlicloudSaeSaeLoadBalancerInternetCreate(d *schema.ResourceData, me
 	return resourceAlicloudSaeSaeLoadBalancerInternetRead(d, meta)
 }
 func resourceAlicloudSaeSaeLoadBalancerInternetRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	saeService := NewService(client)
 
 	describeApplicationSlbObject, err := saeService.DescribeApplicationSlb(d.Id())
@@ -146,7 +146,7 @@ func resourceAlicloudSaeSaeLoadBalancerInternetRead(d *schema.ResourceData, meta
 	return nil
 }
 func resourceAlicloudSaeSaeLoadBalancerInternetUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	saeService := NewService(client)
 	var err error
 	var response map[string]interface{}
@@ -210,7 +210,7 @@ func resourceAlicloudSaeSaeLoadBalancerInternetDelete(d *schema.ResourceData, me
 		"AppId":    helper.StringPointer(d.Id()),
 		"Internet": helper.StringPointer(strconv.FormatBool(true)),
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 
 	action := "/pop/v1/sam/app/slb"

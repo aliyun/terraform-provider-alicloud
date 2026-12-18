@@ -7,7 +7,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -62,7 +62,7 @@ func resourceAlicloudRosTemplate() *schema.Resource {
 }
 
 func resourceAlicloudRosTemplateCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateTemplate"
 	request := make(map[string]interface{})
@@ -102,7 +102,7 @@ func resourceAlicloudRosTemplateCreate(d *schema.ResourceData, meta interface{})
 	return resourceAlicloudRosTemplateUpdate(d, meta)
 }
 func resourceAlicloudRosTemplateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rosService := RosService{client}
 	object, err := rosService.DescribeRosTemplate(d.Id())
 	if err != nil {
@@ -224,7 +224,7 @@ func rosTemplateUpdateResultKnown(err error) bool {
 }
 
 func resourceAlicloudRosTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rosService := RosService{client}
 	var err error
 	var response map[string]interface{}
@@ -252,7 +252,7 @@ func resourceAlicloudRosTemplateUpdate(d *schema.ResourceData, meta interface{})
 	return resourceAlicloudRosTemplateRead(d, meta)
 }
 func resourceAlicloudRosTemplateDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteTemplate"
 	request := map[string]interface{}{
 		"TemplateId": d.Id(),

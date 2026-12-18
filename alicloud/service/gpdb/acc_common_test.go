@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -25,7 +25,7 @@ import (
 // needSweepVpc classifies a vanished VPC/vswitch via errs.NotFoundError exactly
 // as the original common_test.go path did, instead of surfacing it as a hard
 // error that aborts the sweep.
-func needSweepVpc(client *connectivity.AliyunClient, vpcId, vswitchId string) (bool, error) {
+func needSweepVpc(client *tfclient.AliyunClient, vpcId, vswitchId string) (bool, error) {
 	if vpcId == "" && vswitchId != "" {
 		object, err := sweepDescribeVswitch(client, vswitchId)
 		if err != nil {
@@ -58,7 +58,7 @@ func needSweepVpc(client *connectivity.AliyunClient, vpcId, vswitchId string) (b
 	return false, nil
 }
 
-func sweepDescribeVswitch(client *connectivity.AliyunClient, id string) (map[string]interface{}, error) {
+func sweepDescribeVswitch(client *tfclient.AliyunClient, id string) (map[string]interface{}, error) {
 	action := "DescribeVSwitchAttributes"
 	request := map[string]interface{}{
 		"RegionId":  client.RegionId,
@@ -83,7 +83,7 @@ func sweepDescribeVswitch(client *connectivity.AliyunClient, id string) (map[str
 	return object, nil
 }
 
-func sweepDescribeVpc(client *connectivity.AliyunClient, id string) (map[string]interface{}, error) {
+func sweepDescribeVpc(client *tfclient.AliyunClient, id string) (map[string]interface{}, error) {
 	action := "DescribeVpcs"
 	request := map[string]interface{}{
 		"RegionId": client.RegionId,

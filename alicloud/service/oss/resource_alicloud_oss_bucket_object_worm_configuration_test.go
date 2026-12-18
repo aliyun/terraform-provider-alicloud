@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/oss"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +19,7 @@ func TestAccAliCloudOssBucketObjectWormConfiguration_basic12777(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_object_worm_configuration.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketObjectWormConfigurationMap12777)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketObjectWormConfiguration")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -143,7 +143,7 @@ func TestAccAliCloudOssBucketObjectWormConfiguration_basic12778(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_object_worm_configuration.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketObjectWormConfigurationMap12778)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketObjectWormConfiguration")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -223,7 +223,7 @@ func TestAccAliCloudOssBucketObjectWormConfiguration_basic12779(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_object_worm_configuration.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketObjectWormConfigurationMap12779)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketObjectWormConfiguration")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

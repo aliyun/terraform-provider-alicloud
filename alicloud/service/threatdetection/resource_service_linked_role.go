@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -47,7 +47,7 @@ func resourceAliCloudThreatDetectionServiceLinkedRole() *schema.Resource {
 }
 
 func resourceAliCloudThreatDetectionServiceLinkedRoleCreate(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "CreateServiceLinkedRole"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -101,7 +101,7 @@ func resourceAliCloudThreatDetectionServiceLinkedRoleCreate(ctx context.Context,
 }
 
 func resourceAliCloudThreatDetectionServiceLinkedRoleRead(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
 	objectRaw, err := threatDetectionServiceV2.DescribeThreatDetectionServiceLinkedRole(d.Id())
@@ -120,7 +120,7 @@ func resourceAliCloudThreatDetectionServiceLinkedRoleRead(ctx context.Context, d
 }
 
 func resourceAliCloudThreatDetectionServiceLinkedRoleDelete(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteServiceLinkedRole"
 	var request map[string]interface{}
 	var response map[string]interface{}

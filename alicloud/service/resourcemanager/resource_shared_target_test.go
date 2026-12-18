@@ -18,7 +18,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/resourcemanager"
@@ -56,7 +57,7 @@ func TestUnitAliCloudResourceManagerSharedTarget(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// ListResourceShareAssociations
 		"ResourceShareAssociations": []interface{}{
@@ -95,7 +96,7 @@ func TestUnitAliCloudResourceManagerSharedTarget(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewRessharingClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewRessharingClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -190,7 +191,7 @@ func TestUnitAliCloudResourceManagerSharedTarget(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewRessharingClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewRessharingClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -253,7 +254,7 @@ func TestAccAliCloudResourceManagerSharedTarget_basic7561(t *testing.T) {
 	resourceId := "alicloud_resource_manager_shared_target.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudResourceManagerSharedTargetMap7561)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeResourceManagerSharedTarget")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -276,7 +277,7 @@ func TestAccAliCloudResourceManagerSharedTarget_basic7561(t *testing.T) {
 	})
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -384,11 +385,11 @@ resource "alicloud_resource_manager_resource_share" "default" {
 // key resolves locally. The first request would still fail loudly if the
 // DoRequest patch were bypassed: it would hit the fake credentials against
 // the real endpoint instead of returning the mock.
-func testSharedTargetUnitClient(t *testing.T) *connectivity.AliyunClient {
+func testSharedTargetUnitClient(t *testing.T) *tfclient.AliyunClient {
 	t.Helper()
 	endpoints := new(sync.Map)
 	endpoints.Store("resourcesharing", "resourcesharing.aliyuncs.com")
-	conf := connectivity.Config{
+	conf := config.Config{
 		Region:               "cn-hangzhou",
 		RegionId:             "cn-hangzhou",
 		AccessKey:            "fake-unit-test-access-key-id",
@@ -407,7 +408,7 @@ func testSharedTargetUnitClient(t *testing.T) *connectivity.AliyunClient {
 		t.Fatalf("failed to build the fake static credential: %s", err)
 	}
 	conf.Credential = credential
-	rawClient, err := connectivity.NewClient(&conf)
+	rawClient, err := tfclient.NewClient(&conf)
 	if err != nil {
 		t.Fatalf("failed to build the unit test client: %s", err)
 	}
@@ -540,7 +541,7 @@ func TestAccAliCloudResourceManagerSharedTarget_crossAccount(t *testing.T) {
 	resourceId := "alicloud_resource_manager_shared_target.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudResourceManagerSharedTargetCrossAccountMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeResourceManagerSharedTarget")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -601,7 +602,7 @@ func TestAccAliCloudResourceManagerSharedTarget_crossAccount(t *testing.T) {
 					if rs.Type != "alicloud_resource_manager_shared_target" {
 						continue
 					}
-					object, err := resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient)).DescribeResourceManagerSharedTarget(rs.Primary.ID)
+					object, err := resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient)).DescribeResourceManagerSharedTarget(rs.Primary.ID)
 					if err != nil {
 						if errs.NotFoundError(err) {
 							continue

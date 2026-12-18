@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -56,7 +56,7 @@ func ResourceProtectionModule() *schema.Resource {
 }
 
 func resourceProtectionModuleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "ModifyProtectionModuleMode"
 	request := make(map[string]interface{})
@@ -88,7 +88,7 @@ func resourceProtectionModuleCreate(d *schema.ResourceData, meta interface{}) er
 	return resourceProtectionModuleUpdate(d, meta)
 }
 func resourceProtectionModuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	wafOpenapiService := NewService(client)
 	object, err := wafOpenapiService.DescribeWafProtectionModule(d.Id())
 	if err != nil {
@@ -123,7 +123,7 @@ func resourceProtectionModuleRead(d *schema.ResourceData, meta interface{}) erro
 	return nil
 }
 func resourceProtectionModuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	parts, err := helper.ParseResourceId(d.Id(), 3)

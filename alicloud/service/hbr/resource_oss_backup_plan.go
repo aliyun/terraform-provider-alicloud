@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -86,7 +86,7 @@ func ResourceOssBackupPlan() *schema.Resource {
 }
 
 func ResourceOssBackupPlanCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateBackupPlan"
 	request := make(map[string]interface{})
@@ -142,7 +142,7 @@ func ResourceOssBackupPlanCreate(d *schema.ResourceData, meta interface{}) error
 	return ResourceOssBackupPlanUpdate(d, meta)
 }
 func ResourceOssBackupPlanRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	hbrService := HbrService{client}
 	object, err := hbrService.DescribeHbrOssBackupPlan(d.Id())
 	if err != nil {
@@ -177,7 +177,7 @@ func ResourceOssBackupPlanRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func ResourceOssBackupPlanUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	hbrService := HbrService{client}
 	var err error
 	var response map[string]interface{}
@@ -270,7 +270,7 @@ func ResourceOssBackupPlanUpdate(d *schema.ResourceData, meta interface{}) error
 	return ResourceOssBackupPlanRead(d, meta)
 }
 func ResourceOssBackupPlanDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteBackupPlan"
 	var response map[string]interface{}
 	var err error

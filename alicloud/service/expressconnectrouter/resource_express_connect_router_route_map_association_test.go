@@ -19,7 +19,8 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -80,7 +81,7 @@ func routeMapFixtureResponseError(response map[string]interface{}) error {
 	return errs.NewProviderError(code, fmt.Sprintf("%v; response: %v", response["Message"], response))
 }
 
-func routeMapFixtureRpcPost(client *connectivity.AliyunClient, product, version, action string, request map[string]interface{}) (map[string]interface{}, error) {
+func routeMapFixtureRpcPost(client *tfclient.AliyunClient, product, version, action string, request map[string]interface{}) (map[string]interface{}, error) {
 	response, err := client.RpcPost(product, version, action, map[string]interface{}{}, request, true)
 	if err != nil {
 		return response, err
@@ -351,7 +352,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_sweep(t *testing.T) 
 					resource.TestCheckResourceAttrSet(routeMapAssociationResourceId, "id"),
 					captureRouteMapEcrAndAssociationID(&ecrId, &associationId),
 					func(s *terraform.State) error {
-						client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 						if err := sweepRouteMapAssociationsForRouter(client, ecrId); err != nil {
 							return err
 						}
@@ -367,7 +368,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_sweep(t *testing.T) 
 }
 
 func testAccCheckRouteMapAssociationDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	if err := checkRouteMapAssociationDestroyed(s, func(id string) error {
 		_, err := expressconnectrouter.NewService(client).DescribeRouteMapAssociation(id)
 		return err
@@ -492,7 +493,7 @@ func testSweepRouteMapAssociation(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	return sweepRouteMapAssociation(client)
 }
 
@@ -500,7 +501,7 @@ func testSweepRouteMapAssociation(region string) error {
 // created by acceptance tests. The association item has no name field, so the
 // ECR is described and matched against the test-name prefixes. With
 // ALICLOUD_SWEEP_ALL_RESOURCES set, every association is deleted.
-func sweepRouteMapAssociation(client *connectivity.AliyunClient) error {
+func sweepRouteMapAssociation(client *tfclient.AliyunClient) error {
 	testEcrIds, err := testEcrIdsForSweep(client)
 	if err != nil {
 		return err
@@ -522,7 +523,7 @@ func sweepRouteMapAssociation(client *connectivity.AliyunClient) error {
 
 // testEcrIdsForSweep lists every ECR and keeps the ones whose name matches a
 // test prefix, or all of them when ALICLOUD_SWEEP_ALL_RESOURCES is set.
-func testEcrIdsForSweep(client *connectivity.AliyunClient) (map[string]struct{}, error) {
+func testEcrIdsForSweep(client *tfclient.AliyunClient) (map[string]struct{}, error) {
 	prefixes := []string{"tf-testacc", "tf_testacc", "terraform-example"}
 	testEcrIds := make(map[string]struct{})
 	ecrRequest := map[string]interface{}{
@@ -592,7 +593,7 @@ func testEcrIdsForSweep(client *connectivity.AliyunClient) (map[string]struct{},
 // sweepRouteMapAssociationsForRouter deletes every association of one router
 // and then re-reads the same list to confirm that none remain, so a sweep ends
 // with an observed result instead of a lone delete call.
-func sweepRouteMapAssociationsForRouter(client *connectivity.AliyunClient, ecrId string) error {
+func sweepRouteMapAssociationsForRouter(client *tfclient.AliyunClient, ecrId string) error {
 	associationIds, err := listRouteMapAssociationIds(client, ecrId)
 	if err != nil {
 		return err
@@ -628,7 +629,7 @@ func sweepRouteMapAssociationsForRouter(client *connectivity.AliyunClient, ecrId
 // listRouteMapAssociationIds reads every association id of one router.
 // ListRouteMapAssociations requires EcrId, so the enumeration is one paginated
 // call per router.
-func listRouteMapAssociationIds(client *connectivity.AliyunClient, ecrId string) ([]string, error) {
+func listRouteMapAssociationIds(client *tfclient.AliyunClient, ecrId string) ([]string, error) {
 	const listAction = "ListRouteMapAssociations"
 	associationIds := make([]string, 0)
 	listRequest := map[string]interface{}{
@@ -690,7 +691,7 @@ func listRouteMapAssociationIds(client *connectivity.AliyunClient, ecrId string)
 // sweepOrphanTestRouteMaps deletes route maps that createTestRouteMap created
 // for this resource's acceptance tests. ListRouteMaps has no name filter, so
 // every page is read and matched locally.
-func sweepOrphanTestRouteMaps(client *connectivity.AliyunClient) error {
+func sweepOrphanTestRouteMaps(client *tfclient.AliyunClient) error {
 	const (
 		listAction   = "ListRouteMaps"
 		routeMapName = "tf-testacc-ecr-routemap-"
@@ -774,7 +775,7 @@ func routeMapFixture(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("route map fixture: resolving the test account client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	routeMapId, err := prepareTestRouteMap(client, func(routeMapId string) {
 		t.Cleanup(func() {
 			if err := deleteTestRouteMap(client, routeMapId); err != nil {
@@ -788,7 +789,7 @@ func routeMapFixture(t *testing.T) string {
 	return routeMapId
 }
 
-func prepareTestRouteMap(client *connectivity.AliyunClient, registerCleanup func(string)) (string, error) {
+func prepareTestRouteMap(client *tfclient.AliyunClient, registerCleanup func(string)) (string, error) {
 	routeMapId, err := createTestRouteMap(client)
 	if err != nil {
 		return "", err
@@ -802,7 +803,7 @@ func prepareTestRouteMap(client *connectivity.AliyunClient, registerCleanup func
 
 // createTestRouteMap retries a colliding priority: route map priorities are
 // unique per account, so a concurrent run can claim the random one first.
-func createTestRouteMap(client *connectivity.AliyunClient) (string, error) {
+func createTestRouteMap(client *tfclient.AliyunClient) (string, error) {
 	const action = "CreateRouteMap"
 	var lastErr error
 	for attempt := 0; attempt < 10; attempt++ {
@@ -856,7 +857,7 @@ func createTestRouteMap(client *connectivity.AliyunClient) (string, error) {
 // deleteTestRouteMap removes the fixture and waits until ListRouteMaps stops
 // returning it, so the cleanup result is an observed fact rather than a lone
 // successful API call.
-func deleteTestRouteMap(client *connectivity.AliyunClient, routeMapId string) error {
+func deleteTestRouteMap(client *tfclient.AliyunClient, routeMapId string) error {
 	const action = "DeleteRouteMap"
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err := retry.RetryContext(context.Background(), 5*time.Minute, func() *retry.RetryError {
@@ -892,7 +893,7 @@ func deleteTestRouteMap(client *connectivity.AliyunClient, routeMapId string) er
 
 // waitTestRouteMapStatus polls ListRouteMaps for the route map. An empty target
 // status waits until the route map is gone.
-func waitTestRouteMapStatus(client *connectivity.AliyunClient, routeMapId, targetStatus string) error {
+func waitTestRouteMapStatus(client *tfclient.AliyunClient, routeMapId, targetStatus string) error {
 	const action = "ListRouteMaps"
 	deadline := time.Now().Add(3 * time.Minute)
 	for {
@@ -1068,7 +1069,7 @@ func (r *routeMapAssociationRecorder) formsByAction(action string) []url.Values 
 	return result
 }
 
-func routeMapAssociationTestClient(t *testing.T, handler func(action string, form url.Values) (int, interface{})) (*connectivity.AliyunClient, *routeMapAssociationRecorder) {
+func routeMapAssociationTestClient(t *testing.T, handler func(action string, form url.Values) (int, interface{})) (*tfclient.AliyunClient, *routeMapAssociationRecorder) {
 	t.Helper()
 	recorder := &routeMapAssociationRecorder{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1096,12 +1097,12 @@ func routeMapAssociationTestClient(t *testing.T, handler func(action string, for
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1116,7 +1117,7 @@ func routeMapAssociationTestClient(t *testing.T, handler func(action string, for
 	return client, recorder
 }
 
-func routeMapAssociationResourceSchemaForTest(t *testing.T, client *connectivity.AliyunClient) (frameworkresource.Resource, frameworkschema.Schema) {
+func routeMapAssociationResourceSchemaForTest(t *testing.T, client *tfclient.AliyunClient) (frameworkresource.Resource, frameworkschema.Schema) {
 	t.Helper()
 	r := expressconnectrouter.NewRouteMapAssociationResource()
 	configurable, ok := r.(frameworkresource.ResourceWithConfigure)
@@ -1320,12 +1321,12 @@ func TestUnitRouteMapFixtureTerminalBodyCodeClassification(t *testing.T) {
 		name   string
 		action string
 		body   map[string]interface{}
-		run    func(*connectivity.AliyunClient) error
+		run    func(*tfclient.AliyunClient) error
 	}{
 		{
 			name: "describeEcr", action: "DescribeExpressConnectRouter",
 			body: map[string]interface{}{"EcrList": []interface{}{}},
-			run: func(client *connectivity.AliyunClient) error {
+			run: func(client *tfclient.AliyunClient) error {
 				_, err := testEcrIdsForSweep(client)
 				return err
 			},
@@ -1333,7 +1334,7 @@ func TestUnitRouteMapFixtureTerminalBodyCodeClassification(t *testing.T) {
 		{
 			name: "listAssociations", action: "ListRouteMapAssociations",
 			body: map[string]interface{}{"RouteMapAssociationList": []interface{}{}},
-			run: func(client *connectivity.AliyunClient) error {
+			run: func(client *tfclient.AliyunClient) error {
 				_, err := listRouteMapAssociationIds(client, "ecr-1")
 				return err
 			},
@@ -1346,7 +1347,7 @@ func TestUnitRouteMapFixtureTerminalBodyCodeClassification(t *testing.T) {
 		{
 			name: "createRouteMap", action: "CreateRouteMap",
 			body: map[string]interface{}{"RouteMapId": "rm-terminal"},
-			run: func(client *connectivity.AliyunClient) error {
+			run: func(client *tfclient.AliyunClient) error {
 				_, err := createTestRouteMap(client)
 				return err
 			},
@@ -1354,14 +1355,14 @@ func TestUnitRouteMapFixtureTerminalBodyCodeClassification(t *testing.T) {
 		{
 			name: "deleteRouteMap", action: "DeleteRouteMap",
 			body: map[string]interface{}{},
-			run: func(client *connectivity.AliyunClient) error {
+			run: func(client *tfclient.AliyunClient) error {
 				return deleteTestRouteMap(client, "rm-terminal")
 			},
 		},
 		{
 			name: "waitRouteMapAbsence", action: "ListRouteMaps",
 			body: map[string]interface{}{"RouteMaps": []interface{}{}},
-			run: func(client *connectivity.AliyunClient) error {
+			run: func(client *tfclient.AliyunClient) error {
 				return waitTestRouteMapStatus(client, "rm-terminal", "")
 			},
 		},
@@ -1401,12 +1402,12 @@ func TestUnitRouteMapFixtureTransientBodyCodeClassification(t *testing.T) {
 		successBody    map[string]interface{}
 		followupAction string
 		followupBody   map[string]interface{}
-		run            func(*connectivity.AliyunClient) error
+		run            func(*tfclient.AliyunClient) error
 	}{
 		{
 			name: "describeEcr", action: "DescribeExpressConnectRouter", transientCode: "OperationDenied.ForceDeleting",
 			successBody: map[string]interface{}{"EcrList": []interface{}{}},
-			run: func(client *connectivity.AliyunClient) error {
+			run: func(client *tfclient.AliyunClient) error {
 				_, err := testEcrIdsForSweep(client)
 				return err
 			},
@@ -1414,7 +1415,7 @@ func TestUnitRouteMapFixtureTransientBodyCodeClassification(t *testing.T) {
 		{
 			name: "listAssociations", action: "ListRouteMapAssociations", transientCode: "Conflict.Lock",
 			successBody: map[string]interface{}{"RouteMapAssociationList": []interface{}{}},
-			run: func(client *connectivity.AliyunClient) error {
+			run: func(client *tfclient.AliyunClient) error {
 				_, err := listRouteMapAssociationIds(client, "ecr-1")
 				return err
 			},
@@ -1427,7 +1428,7 @@ func TestUnitRouteMapFixtureTransientBodyCodeClassification(t *testing.T) {
 		{
 			name: "createRouteMap", action: "CreateRouteMap", transientCode: "ServiceUnavailable",
 			successBody: map[string]interface{}{"RouteMapId": "rm-transient"},
-			run: func(client *connectivity.AliyunClient) error {
+			run: func(client *tfclient.AliyunClient) error {
 				_, err := createTestRouteMap(client)
 				return err
 			},
@@ -1436,14 +1437,14 @@ func TestUnitRouteMapFixtureTransientBodyCodeClassification(t *testing.T) {
 			name: "deleteRouteMap", action: "DeleteRouteMap", transientCode: "Throttling.User",
 			successBody: map[string]interface{}{}, followupAction: "ListRouteMaps",
 			followupBody: map[string]interface{}{"RouteMaps": []interface{}{}},
-			run: func(client *connectivity.AliyunClient) error {
+			run: func(client *tfclient.AliyunClient) error {
 				return deleteTestRouteMap(client, "rm-transient")
 			},
 		},
 		{
 			name: "waitRouteMapActive", action: "ListRouteMaps", transientCode: "Rejected.Throttling",
 			successBody: map[string]interface{}{"RouteMaps": []interface{}{map[string]interface{}{"RouteMapId": "rm-transient", "Status": "Active"}}},
-			run: func(client *connectivity.AliyunClient) error {
+			run: func(client *tfclient.AliyunClient) error {
 				return waitTestRouteMapStatus(client, "rm-transient", "Active")
 			},
 		},
@@ -1509,17 +1510,17 @@ func TestUnitRouteMapFixtureRejectsNotFoundTextCollision(t *testing.T) {
 	for _, test := range []struct {
 		name   string
 		action string
-		run    func(*connectivity.AliyunClient) error
+		run    func(*tfclient.AliyunClient) error
 	}{
 		{
 			name: "delete", action: "DeleteRouteMap",
-			run: func(client *connectivity.AliyunClient) error {
+			run: func(client *tfclient.AliyunClient) error {
 				return deleteTestRouteMap(client, "rm-denied")
 			},
 		},
 		{
 			name: "absenceWait", action: "ListRouteMaps",
-			run: func(client *connectivity.AliyunClient) error {
+			run: func(client *tfclient.AliyunClient) error {
 				return waitTestRouteMapStatus(client, "rm-denied", "")
 			},
 		},
@@ -2504,7 +2505,7 @@ var routeMapAssociationProtocolType = tftypes.Object{AttributeTypes: map[string]
 }}
 
 type routeMapAssociationProtocolProvider struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (p *routeMapAssociationProtocolProvider) Metadata(ctx context.Context, req fwprovider.MetadataRequest, resp *fwprovider.MetadataResponse) {
@@ -2537,7 +2538,7 @@ func routeMapAssociationProtocolRequireNoError(t *testing.T, operation string, d
 	}
 }
 
-func newRouteMapAssociationProtocolServer(t *testing.T, client *connectivity.AliyunClient) tfprotov5.ProviderServer {
+func newRouteMapAssociationProtocolServer(t *testing.T, client *tfclient.AliyunClient) tfprotov5.ProviderServer {
 	t.Helper()
 	server := providerserver.NewProtocol5(&routeMapAssociationProtocolProvider{client: client})()
 	providerType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{}}

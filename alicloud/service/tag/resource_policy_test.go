@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/tag"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -15,11 +16,11 @@ import (
 // Case 标签策略测试用例_1_副本1737105427623 10066
 func TestAccAliCloudTagPolicy_basic10066(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TagPolicySupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TagPolicySupportRegions)
 	resourceId := "alicloud_tag_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudTagPolicyMap10066)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return tag.NewTagServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return tag.NewTagServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeTagPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -100,11 +101,11 @@ func AliCloudTagPolicyBasicDependence10066(name string) string {
 // Case Policy 10066  twin
 func TestAccAliCloudTagPolicy_basic10066_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TagPolicySupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TagPolicySupportRegions)
 	resourceId := "alicloud_tag_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudTagPolicyMap10066)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return tag.NewTagServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return tag.NewTagServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeTagPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

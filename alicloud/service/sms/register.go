@@ -10,7 +10,8 @@ import (
 // namespace (sms).
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Dysmsapi",
+		Name:     "Dysmsapi",
+		Category: "Short Message Service (SMS)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_sms_short_url",

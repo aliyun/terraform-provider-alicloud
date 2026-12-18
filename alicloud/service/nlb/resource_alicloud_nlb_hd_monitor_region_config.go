@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -47,7 +47,7 @@ func ResourceHdMonitorRegionConfig() *schema.Resource {
 
 func resourceHdMonitorRegionConfigCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "SetHdMonitorRegionConfig"
 	var request map[string]interface{}
@@ -86,7 +86,7 @@ func resourceHdMonitorRegionConfigCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceHdMonitorRegionConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nlbServiceV2 := NewService(client)
 
 	objectRaw, err := nlbServiceV2.DescribeNlbHdMonitorRegionConfig(d.Id())
@@ -109,7 +109,7 @@ func resourceHdMonitorRegionConfigRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceHdMonitorRegionConfigUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -153,7 +153,7 @@ func resourceHdMonitorRegionConfigUpdate(d *schema.ResourceData, meta interface{
 
 func resourceHdMonitorRegionConfigDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteHdMonitorRegionConfig"
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
@@ -96,7 +96,7 @@ func ResourceMasterSlaveServerGroup() *schema.Resource {
 }
 
 func resourceMasterSlaveServerGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := slb.CreateCreateMasterSlaveServerGroupRequest()
 	request.RegionId = client.RegionId
 	request.LoadBalancerId = d.Get("load_balancer_id").(string)
@@ -120,7 +120,7 @@ func resourceMasterSlaveServerGroupCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceMasterSlaveServerGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 	object, err := slbService.DescribeSlbMasterSlaveServerGroup(d.Id())
 
@@ -161,7 +161,7 @@ func resourceMasterSlaveServerGroupUpdate(d *schema.ResourceData, meta interface
 }
 
 func resourceMasterSlaveServerGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 
 	if d.Get("delete_protection_validation").(bool) {

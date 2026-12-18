@@ -11,7 +11,8 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -51,8 +52,8 @@ var listenerTransientErrors = append(append([]string{}, errs.SlbIsBusy...), "TLS
 // actions used by this resource. The actual HTTP request carries the lifecycle
 // context and the SDK level retry is disabled, so a cancelled operation aborts
 // the round trip instead of leaving it running in the background.
-var listenerAclAttachmentRpcPost = func(ctx context.Context, client *connectivity.AliyunClient, action string, request map[string]interface{}) (map[string]interface{}, error) {
-	return client.RpcPostWithContext(ctx, "Slb", string(connectivity.ApiVersion20140515), action, nil, request)
+var listenerAclAttachmentRpcPost = func(ctx context.Context, client *tfclient.AliyunClient, action string, request map[string]interface{}) (map[string]interface{}, error) {
+	return client.RpcPostWithContext(ctx, "Slb", string(config.ApiVersion20140515), action, nil, request)
 }
 
 // listenerAclAttachmentApi is the SLB surface of the attachment lifecycle. The
@@ -64,10 +65,10 @@ type listenerAclAttachmentApi interface {
 }
 
 type listenerAclAttachmentClient struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func newListenerAclAttachmentApi(client *connectivity.AliyunClient) listenerAclAttachmentApi {
+func newListenerAclAttachmentApi(client *tfclient.AliyunClient) listenerAclAttachmentApi {
 	return listenerAclAttachmentClient{client: client}
 }
 
@@ -82,7 +83,7 @@ func (a listenerAclAttachmentClient) SetAcl(ctx context.Context, listenerId, acl
 // updateListenerAcl sends only the ACL related parameters of the protocol
 // specific SetLoadBalancer*ListenerAttribute API, so other listener settings
 // (bandwidth, health check, certificates and so on) are left untouched.
-func updateListenerAcl(ctx context.Context, client *connectivity.AliyunClient, listenerId, aclId, aclType string, enable bool) error {
+func updateListenerAcl(ctx context.Context, client *tfclient.AliyunClient, listenerId, aclId, aclType string, enable bool) error {
 	parts, err := parseListenerAclListenerId(listenerId)
 	if err != nil {
 		return errs.WrapError(err)
@@ -166,7 +167,7 @@ func updateListenerAcl(ctx context.Context, client *connectivity.AliyunClient, l
 	// The debug log receives redacted copies: a gateway that echoes the request in
 	// its response must not be able to write the signed URL (access key, signature
 	// and security token) into the provider log.
-	logs.AddDebug(action, connectivity.RedactLogValue(response), connectivity.RedactLogValue(request))
+	logs.AddDebug(action, tfclient.RedactLogValue(response), tfclient.RedactLogValue(request))
 	if err != nil {
 		wrapped := errs.WrapErrorf(err, errs.DefaultErrorMsg, listenerId, action, errs.AlibabaCloudSdkGoERROR)
 		// A rejection of the last attempt does not prove that an earlier attempt,
@@ -186,7 +187,7 @@ func updateListenerAcl(ctx context.Context, client *connectivity.AliyunClient, l
 // describeListenerWithContext reads the protocol specific listener attributes
 // with the CRUD context: the SDK level retry stays off and the shared helper
 // owns both the backoff budget and cancellation.
-func describeListenerWithContext(ctx context.Context, client *connectivity.AliyunClient, listenerId string) (map[string]interface{}, error) {
+func describeListenerWithContext(ctx context.Context, client *tfclient.AliyunClient, listenerId string) (map[string]interface{}, error) {
 	parts, err := parseListenerAclListenerId(listenerId)
 	if err != nil {
 		return nil, errs.WrapError(err)
@@ -217,7 +218,7 @@ func describeListenerWithContext(ctx context.Context, client *connectivity.Aliyu
 			}
 			return nil, err
 		}
-		logs.AddDebug(action, connectivity.RedactLogValue(response), connectivity.RedactLogValue(request))
+		logs.AddDebug(action, tfclient.RedactLogValue(response), tfclient.RedactLogValue(request))
 		if value, ok := response["ListenerPort"]; !ok || strings.TrimSpace(fmt.Sprint(value)) == "" || fmt.Sprint(value) == "0" {
 			return response, fmt.Errorf("%w: %s", errListenerAclAttachmentListeningNotVisible, listenerId)
 		}
@@ -286,7 +287,7 @@ func isTransientListenerError(err error) bool {
 // ComplexError keeps its cause in a field instead of implementing errors.Unwrap.
 func listenerAclUnreadableStatus(err error) (int, bool) {
 	for err != nil {
-		if typed, ok := err.(*connectivity.UnreadableResponseError); ok && typed.StatusCode > 0 {
+		if typed, ok := err.(*tfclient.UnreadableResponseError); ok && typed.StatusCode > 0 {
 			return typed.StatusCode, true
 		}
 		switch typed := err.(type) {
@@ -412,10 +413,10 @@ func isUnknownListenerAclWriteOutcome(err error) bool {
 	// whether the write applied, so it is reconciled like a transport failure.
 	// A 4xx status is the opposite: the service refused the request even though
 	// its body was unreadable, so the outcome is known.
-	if errors.Is(cause, connectivity.ErrUnreadableResponse) {
+	if errors.Is(cause, tfclient.ErrUnreadableResponse) {
 		return true
 	}
-	if errors.Is(cause, connectivity.ErrRpcRejectedResponse) {
+	if errors.Is(cause, tfclient.ErrRpcRejectedResponse) {
 		return false
 	}
 	// The shared retry helper reports an exhausted state-change budget with its
@@ -486,7 +487,7 @@ func isDefinitiveListenerAclWriteOutcome(err error) bool {
 	// The write error reaches this package wrapped twice (the retry helper and the
 	// action wrapper), and ComplexError does not implement errors.Unwrap, so the
 	// whole chain has to be walked explicitly.
-	if listenerAclErrorMatches(err, connectivity.ErrRpcRejectedResponse) {
+	if listenerAclErrorMatches(err, tfclient.ErrRpcRejectedResponse) {
 		return true
 	}
 	// No request reached the transport, so the service cannot have applied it.

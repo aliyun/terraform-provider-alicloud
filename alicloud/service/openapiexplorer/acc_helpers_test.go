@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/openapiexplorer"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -34,7 +34,7 @@ const (
 type describeFunc func(*openapiexplorer.OpenApiExplorerServiceV2, string) (map[string]interface{}, error)
 
 func testAccService() *openapiexplorer.OpenApiExplorerServiceV2 {
-	return openapiexplorer.NewOpenApiExplorerServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	return openapiexplorer.NewOpenApiExplorerServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 }
 
 // resourceAttrCheck checks the existence of a resource through its Describe

@@ -10,7 +10,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/realtimecompute"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -23,7 +24,7 @@ func TestAccAliCloudRealtimeComputeVvpInstance_basic4636(t *testing.T) {
 	resourceId := "alicloud_realtime_compute_vvp_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRealtimeComputeVvpInstanceMap4636)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return realtimecompute.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return realtimecompute.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRealtimeComputeVvpInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -33,7 +34,7 @@ func TestAccAliCloudRealtimeComputeVvpInstance_basic4636(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -178,7 +179,7 @@ func TestAccAliCloudRealtimeComputeVvpInstance_basic4594(t *testing.T) {
 	resourceId := "alicloud_realtime_compute_vvp_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRealtimeComputeVvpInstanceMap4594)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return realtimecompute.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return realtimecompute.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRealtimeComputeVvpInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -189,7 +190,7 @@ func TestAccAliCloudRealtimeComputeVvpInstance_basic4594(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckPrePaidResources(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		// CheckDestroy:  rac.CheckResourceDestroy(),
@@ -303,7 +304,7 @@ func TestAccAliCloudRealtimeComputeVvpInstance_basic4636_twin(t *testing.T) {
 	resourceId := "alicloud_realtime_compute_vvp_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRealtimeComputeVvpInstanceMap4636)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return realtimecompute.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return realtimecompute.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRealtimeComputeVvpInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -313,7 +314,7 @@ func TestAccAliCloudRealtimeComputeVvpInstance_basic4636_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -390,7 +391,7 @@ func TestAccAliCloudRealtimeComputeVvpInstance_basic4594_twin(t *testing.T) {
 	resourceId := "alicloud_realtime_compute_vvp_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRealtimeComputeVvpInstanceMap4594)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return realtimecompute.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return realtimecompute.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRealtimeComputeVvpInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -402,7 +403,7 @@ func TestAccAliCloudRealtimeComputeVvpInstance_basic4594_twin(t *testing.T) {
 			acctest.PreCheck(t)
 			acctest.PreCheckPrePaidResources(t)
 			acctest.PreCheckWithTime(t, []int{14})
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		//CheckDestroy:  rac.CheckResourceDestroy(),
@@ -483,7 +484,7 @@ func TestAccAliCloudRealtimeComputeVvpInstance_basic4594_intl(t *testing.T) {
 	resourceId := "alicloud_realtime_compute_vvp_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRealtimeComputeVvpInstanceMap4594)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return realtimecompute.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return realtimecompute.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRealtimeComputeVvpInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

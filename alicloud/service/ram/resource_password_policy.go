@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -79,7 +79,7 @@ func ResourcePasswordPolicy() *schema.Resource {
 
 func ResourcePasswordPolicyCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "SetPasswordPolicy"
 	var request map[string]interface{}
@@ -146,7 +146,7 @@ func ResourcePasswordPolicyCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func ResourcePasswordPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ramServiceV2 := RamServiceV2{client}
 
 	objectRaw, err := ramServiceV2.DescribeRamPasswordPolicy(d.Id())
@@ -175,7 +175,7 @@ func ResourcePasswordPolicyRead(d *schema.ResourceData, meta interface{}) error 
 }
 
 func ResourcePasswordPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

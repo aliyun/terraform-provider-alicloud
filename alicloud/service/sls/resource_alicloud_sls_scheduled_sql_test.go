@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudSlsScheduledSql_basic6609(t *testing.T) {
 	resourceId := "alicloud_sls_scheduled_sql.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsScheduledSqlMap6609)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsScheduledSql")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudSlsScheduledSql_basic6609(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudSlsScheduledSqlBasicDependence6609)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"ap-southeast-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"ap-southeast-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -127,7 +128,7 @@ func TestAccAliCloudSlsScheduledSql_basic6613(t *testing.T) {
 	resourceId := "alicloud_sls_scheduled_sql.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsScheduledSqlMap6613)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsScheduledSql")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -136,7 +137,7 @@ func TestAccAliCloudSlsScheduledSql_basic6613(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudSlsScheduledSqlBasicDependence6613)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"ap-southeast-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"ap-southeast-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -343,7 +344,7 @@ func TestAccAliCloudSlsScheduledSql_basic6614(t *testing.T) {
 	resourceId := "alicloud_sls_scheduled_sql.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsScheduledSqlMap6614)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsScheduledSql")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -352,7 +353,7 @@ func TestAccAliCloudSlsScheduledSql_basic6614(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudSlsScheduledSqlBasicDependence6614)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"ap-southeast-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"ap-southeast-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -504,7 +505,7 @@ func TestAccAliCloudSlsScheduledSQL_basic6614(t *testing.T) {
 	resourceId := "alicloud_sls_scheduled_sql.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsScheduledSQLMap6614)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsScheduledSQL")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -675,7 +676,7 @@ func TestAccAliCloudSlsScheduledSQL_basic6613(t *testing.T) {
 	resourceId := "alicloud_sls_scheduled_sql.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsScheduledSQLMap6613)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsScheduledSQL")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -848,7 +849,7 @@ func TestAccAliCloudSlsScheduledSQL_basic6609(t *testing.T) {
 	resourceId := "alicloud_sls_scheduled_sql.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsScheduledSQLMap6609)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsScheduledSQL")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1015,7 +1016,7 @@ func TestAccAliCloudSlsScheduledSQL_basic6614_twin(t *testing.T) {
 	resourceId := "alicloud_sls_scheduled_sql.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsScheduledSQLMap6614)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsScheduledSQL")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1090,7 +1091,7 @@ func TestAccAliCloudSlsScheduledSQL_basic6613_twin(t *testing.T) {
 	resourceId := "alicloud_sls_scheduled_sql.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsScheduledSQLMap6613)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsScheduledSQL")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1165,7 +1166,7 @@ func TestAccAliCloudSlsScheduledSQL_basic6609_twin(t *testing.T) {
 	resourceId := "alicloud_sls_scheduled_sql.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsScheduledSQLMap6609)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsScheduledSQL")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1247,7 +1248,7 @@ func TestAccAliCloudSlsScheduledSQL_basic6614_raw(t *testing.T) {
 	resourceId := "alicloud_sls_scheduled_sql.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsScheduledSQLMap6614)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsScheduledSQL")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1370,7 +1371,7 @@ func TestAccAliCloudSlsScheduledSQL_basic6613_raw(t *testing.T) {
 	resourceId := "alicloud_sls_scheduled_sql.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsScheduledSQLMap6613)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsScheduledSQL")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1560,7 +1561,7 @@ func TestAccAliCloudSlsScheduledSQL_basic6609_raw(t *testing.T) {
 	resourceId := "alicloud_sls_scheduled_sql.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsScheduledSQLMap6609)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsScheduledSQL")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

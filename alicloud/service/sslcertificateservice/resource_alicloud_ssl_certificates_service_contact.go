@@ -7,7 +7,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -62,7 +62,7 @@ func resourceAliCloudSslCertificatesServiceContact() *schema.Resource {
 
 func resourceAliCloudSslCertificatesServiceContactCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateContact"
 	var request map[string]interface{}
@@ -110,7 +110,7 @@ func resourceAliCloudSslCertificatesServiceContactCreate(d *schema.ResourceData,
 }
 
 func resourceAliCloudSslCertificatesServiceContactRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sslCertificatesServiceServiceV2 := SslCertificatesServiceServiceV2{client}
 
 	objectRaw, err := sslCertificatesServiceServiceV2.DescribeSslCertificatesServiceContact(d.Id())
@@ -140,7 +140,7 @@ func resourceAliCloudSslCertificatesServiceContactRead(d *schema.ResourceData, m
 }
 
 func resourceAliCloudSslCertificatesServiceContactUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -197,7 +197,7 @@ func resourceAliCloudSslCertificatesServiceContactUpdate(d *schema.ResourceData,
 
 func resourceAliCloudSslCertificatesServiceContactDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteContact"
 	var request map[string]interface{}
 	var response map[string]interface{}

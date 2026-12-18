@@ -12,7 +12,8 @@ import (
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hsm"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -30,7 +31,7 @@ import (
 // hsmTestClient builds a client whose hsm endpoint is the given local stub,
 // so a test can drive the resource without a real account or purchased
 // instances.
-func hsmTestClient(t *testing.T, endpoint string) *connectivity.AliyunClient {
+func hsmTestClient(t *testing.T, endpoint string) *client.AliyunClient {
 	t.Helper()
 	t.Setenv("NO_PROXY", "127.0.0.1")
 	t.Setenv("no_proxy", "127.0.0.1")
@@ -41,7 +42,7 @@ func hsmTestClient(t *testing.T, endpoint string) *connectivity.AliyunClient {
 		t.Fatalf("build credential failed: %v", err)
 	}
 	endpoints := new(sync.Map)
-	config := connectivity.Config{
+	config := config.Config{
 		AccessKey:            "test-access-key-id",
 		SecretKey:            "test-access-key-secret",
 		Credential:           credential,
@@ -53,7 +54,7 @@ func hsmTestClient(t *testing.T, endpoint string) *connectivity.AliyunClient {
 		SignVersion:          new(sync.Map),
 		ClientReadTimeout:    0,
 	}
-	client, err := connectivity.NewClient(&config)
+	client, err := client.NewClient(&config)
 	if err != nil {
 		t.Fatalf("build client failed: %v", err)
 	}
@@ -1137,7 +1138,7 @@ func TestAccAliCloudHsmCluster_complete(t *testing.T) {
 
 // testAccCheckHsmClusterDestroy verifies the cluster is gone after destroy.
 func testAccCheckHsmClusterDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_hsm_cluster" {
 			continue

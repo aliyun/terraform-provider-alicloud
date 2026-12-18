@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -16,12 +16,12 @@ import (
 )
 
 type NATGatewayServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewNATGatewayServiceV2 is the exported constructor: the client field stays
 // unexported, so callers outside the package build values with it.
-func NewNATGatewayServiceV2(client *connectivity.AliyunClient) *NATGatewayServiceV2 {
+func NewNATGatewayServiceV2(client *tfclient.AliyunClient) *NATGatewayServiceV2 {
 	return &NATGatewayServiceV2{client: client}
 }
 
@@ -366,12 +366,12 @@ func (s *NATGatewayServiceV2) NatGatewayForwardEntryStateRefreshFuncWithApi(id s
 // VpcService encapsulates NAT Gateway-related VPC operations used by this package.
 
 type VpcService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewVpcService is the exported constructor: the client field stays
 // unexported, so callers outside the package build values with it.
-func NewVpcService(client *connectivity.AliyunClient) *VpcService {
+func NewVpcService(client *tfclient.AliyunClient) *VpcService {
 	return &VpcService{client: client}
 }
 
@@ -479,7 +479,7 @@ func (s *VpcService) NatGatewayStateRefreshFunc(id string, failStates []string) 
 // VpcServiceV2 encapsulates the VPC tag-write operation used by this package.
 
 type VpcServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // SetResourceTags <<< Encapsulated tag function for Vpc.

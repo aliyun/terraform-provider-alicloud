@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -43,7 +43,7 @@ func ResourceResourceGroupSettings() *schema.Resource {
 
 func ResourceResourceGroupSettingsCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "UpdateResourceGroupAdminSetting"
 	var request map[string]interface{}
@@ -78,7 +78,7 @@ func ResourceResourceGroupSettingsCreate(d *schema.ResourceData, meta interface{
 }
 
 func ResourceResourceGroupSettingsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceManagerServiceV2 := ResourceManagerServiceV2{client}
 
 	objectRaw, err := resourceManagerServiceV2.DescribeResourceManagerResourceGroupSettings(d.Id())
@@ -104,7 +104,7 @@ func ResourceResourceGroupSettingsRead(d *schema.ResourceData, meta interface{})
 }
 
 func ResourceResourceGroupSettingsUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

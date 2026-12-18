@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -121,7 +121,7 @@ func TestAccAliCloudExpressConnectRouterVbrChildInstancesDataSource_basic0(t *te
 	}
 
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+		acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 	}
 
 	aliCloudExpressConnectRouterVbrChildInstancesInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, childInstanceIdConf, childInstanceTypeConf, childInstanceRegionIdConf, statusConf, allConf)

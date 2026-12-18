@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ram"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudRamRolePolicyAttachment_basic9050(t *testing.T) {
 	resourceId := "alicloud_ram_role_policy_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamRolePolicyAttachmentMap9050)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamRolePolicyAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -61,7 +61,7 @@ func TestAccAliCloudRamRolePolicyAttachment_basic9051(t *testing.T) {
 	resourceId := "alicloud_ram_role_policy_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamRolePolicyAttachmentMap9050)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamRolePolicyAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

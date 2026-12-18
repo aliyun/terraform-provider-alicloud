@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -19,10 +19,10 @@ import (
 )
 
 type ExpressConnectServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewExpressConnectServiceV2(client *connectivity.AliyunClient) *ExpressConnectServiceV2 {
+func NewExpressConnectServiceV2(client *tfclient.AliyunClient) *ExpressConnectServiceV2 {
 	return &ExpressConnectServiceV2{client: client}
 }
 

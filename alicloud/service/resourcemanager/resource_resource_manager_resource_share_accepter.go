@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -318,7 +318,7 @@ func (r *resourceShareAccepterResource) Update(ctx context.Context, req resource
 // state. The import is read only: importing a share that was never accepted
 // fails as a non-existent resource, and importing an accepted share refreshes
 // it.
-func resourceShareAccepterReadModel(ctx context.Context, client *connectivity.AliyunClient, id string, state *resourceShareAccepterResourceModel) (bool, diag.Diagnostics) {
+func resourceShareAccepterReadModel(ctx context.Context, client *tfclient.AliyunClient, id string, state *resourceShareAccepterResourceModel) (bool, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	share, visible, err := resourceShareAccepterFindShareConfirmed(ctx, client, id)
 	if err != nil {
@@ -553,7 +553,7 @@ func (r *resourceShareAccepterResource) ImportState(ctx context.Context, req res
 // invitation is accepted as well: that covers a re-create after the invitation
 // record was cleaned up, the InvitationStatus.AlreadyAccepted error and the
 // auto-accepted shares inside a resource directory.
-func resourceShareAccepterAcceptShare(ctx context.Context, client *connectivity.AliyunClient, id string) (*resourceShareAccepterResourceModel, diag.Diagnostics) {
+func resourceShareAccepterAcceptShare(ctx context.Context, client *tfclient.AliyunClient, id string) (*resourceShareAccepterResourceModel, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	accepting := fmt.Sprintf("Accepting %s: resource share %s", resourceShareAccepterTypeName, id)
 	state := &resourceShareAccepterResourceModel{}
@@ -751,7 +751,7 @@ func resourceShareAccepterRefreshInvitation(ctx context.Context, state *resource
 // query string are dropped — a query-placed call succeeds but reports the
 // account's unfiltered, empty view, which the receiver side polling would
 // read as a share that was never shared.
-func resourceShareAccepterRpcPost(ctx context.Context, client *connectivity.AliyunClient, policy helper.RetryPolicy, action string, request map[string]interface{}) (map[string]interface{}, error) {
+func resourceShareAccepterRpcPost(ctx context.Context, client *tfclient.AliyunClient, policy helper.RetryPolicy, action string, request map[string]interface{}) (map[string]interface{}, error) {
 	return resourceShareAccepterRpcPostWithQuery(ctx, client, policy, action, nil, request)
 }
 
@@ -759,7 +759,7 @@ func resourceShareAccepterRpcPost(ctx context.Context, client *connectivity.Aliy
 // that additionally carries its parameters in the query string. The accept
 // action declares its invitation ID as a query parameter, so its call site
 // supplies the parameters in both positions; see the accept call for why.
-func resourceShareAccepterRpcPostWithQuery(ctx context.Context, client *connectivity.AliyunClient, policy helper.RetryPolicy, action string, query map[string]interface{}, request map[string]interface{}) (map[string]interface{}, error) {
+func resourceShareAccepterRpcPostWithQuery(ctx context.Context, client *tfclient.AliyunClient, policy helper.RetryPolicy, action string, query map[string]interface{}, request map[string]interface{}) (map[string]interface{}, error) {
 	response, err := helper.RetryWithPolicy(ctx, resourceShareAccepterRpcBudget(ctx), policy, func() (map[string]interface{}, error) {
 		return client.RpcPostWithContext(ctx, "ResourceSharing", "2020-01-10", action, query, request)
 	})
@@ -785,7 +785,7 @@ func resourceShareAccepterRpcBudget(ctx context.Context) time.Duration {
 // resourceShareAccepterReadInvitation returns the invitation record the
 // accepter refresh should adopt: the recorded invitation when its id is
 // known, or the best matching record of the share otherwise.
-func resourceShareAccepterReadInvitation(ctx context.Context, client *connectivity.AliyunClient, id string, invitationId string) (map[string]interface{}, bool, error) {
+func resourceShareAccepterReadInvitation(ctx context.Context, client *tfclient.AliyunClient, id string, invitationId string) (map[string]interface{}, bool, error) {
 	if invitationId != "" {
 		return resourceShareAccepterFindInvitationById(ctx, client, id, invitationId)
 	}
@@ -806,7 +806,7 @@ func resourceShareAccepterReadInvitation(ctx context.Context, client *connectivi
 // last. Otherwise the latest record is returned so that its status can be
 // reported. More than one Pending invitation is ambiguous and reported as an
 // error.
-func resourceShareAccepterFindInvitation(ctx context.Context, client *connectivity.AliyunClient, id string) (map[string]interface{}, bool, error) {
+func resourceShareAccepterFindInvitation(ctx context.Context, client *tfclient.AliyunClient, id string) (map[string]interface{}, bool, error) {
 	invitations, err := resourceShareAccepterListInvitations(ctx, client, id)
 	if err != nil {
 		return nil, false, err
@@ -841,7 +841,7 @@ func resourceShareAccepterFindInvitation(ctx context.Context, client *connectivi
 // to the current account, or found=false once the record is no longer listed.
 // The identity is the anchor of the acceptance state, so this lookup never
 // depends on the listing order of the records.
-func resourceShareAccepterFindInvitationById(ctx context.Context, client *connectivity.AliyunClient, id string, invitationId string) (map[string]interface{}, bool, error) {
+func resourceShareAccepterFindInvitationById(ctx context.Context, client *tfclient.AliyunClient, id string, invitationId string) (map[string]interface{}, bool, error) {
 	invitations, err := resourceShareAccepterListInvitations(ctx, client, id)
 	if err != nil {
 		return nil, false, err
@@ -859,7 +859,7 @@ func resourceShareAccepterFindInvitationById(ctx context.Context, client *connec
 // found=false when no Accepted record is visible. It backs the paths that
 // never observed an invitation before the acceptance settled: a cancelled
 // record of a revoked-and-re-invited share is not an acceptance.
-func resourceShareAccepterFindAcceptedInvitation(ctx context.Context, client *connectivity.AliyunClient, id string) (map[string]interface{}, bool, error) {
+func resourceShareAccepterFindAcceptedInvitation(ctx context.Context, client *tfclient.AliyunClient, id string) (map[string]interface{}, bool, error) {
 	invitations, err := resourceShareAccepterListInvitations(ctx, client, id)
 	if err != nil {
 		return nil, false, err
@@ -874,7 +874,7 @@ func resourceShareAccepterFindAcceptedInvitation(ctx context.Context, client *co
 
 // resourceShareAccepterListInvitations returns every invitation record of the
 // given share that is visible to the current account, in the listing order.
-func resourceShareAccepterListInvitations(ctx context.Context, client *connectivity.AliyunClient, id string) ([]map[string]interface{}, error) {
+func resourceShareAccepterListInvitations(ctx context.Context, client *tfclient.AliyunClient, id string) ([]map[string]interface{}, error) {
 	nextToken := ""
 	var invitations []map[string]interface{}
 	for {
@@ -914,7 +914,7 @@ func resourceShareAccepterListInvitations(ctx context.Context, client *connectiv
 // before it is reported. A cancelled context never reports invisibility: the
 // second round would have been the confirmation, so the cancellation is
 // returned as an error and the caller keeps the state.
-func resourceShareAccepterFindShareConfirmed(ctx context.Context, client *connectivity.AliyunClient, id string) (map[string]interface{}, bool, error) {
+func resourceShareAccepterFindShareConfirmed(ctx context.Context, client *tfclient.AliyunClient, id string) (map[string]interface{}, bool, error) {
 	share, visible, err := resourceShareAccepterFindShare(ctx, client, id)
 	if err != nil || visible {
 		return share, visible, err
@@ -930,7 +930,7 @@ func resourceShareAccepterFindShareConfirmed(ctx context.Context, client *connec
 // resourceShareAccepterFindShare returns the given share as listed by the
 // receiver through ListResourceShares with ResourceOwner OtherAccounts, or
 // visible=false when the receiver cannot see the share.
-func resourceShareAccepterFindShare(ctx context.Context, client *connectivity.AliyunClient, id string) (map[string]interface{}, bool, error) {
+func resourceShareAccepterFindShare(ctx context.Context, client *tfclient.AliyunClient, id string) (map[string]interface{}, bool, error) {
 	nextToken := ""
 	for {
 		request := map[string]interface{}{
@@ -963,7 +963,7 @@ func resourceShareAccepterFindShare(ctx context.Context, client *connectivity.Al
 
 // resourceShareAccepterListSharedResources lists the resources of the given
 // share as seen by the receiver.
-func resourceShareAccepterListSharedResources(ctx context.Context, client *connectivity.AliyunClient, id string) ([]map[string]interface{}, error) {
+func resourceShareAccepterListSharedResources(ctx context.Context, client *tfclient.AliyunClient, id string) ([]map[string]interface{}, error) {
 	sharedResources := make([]map[string]interface{}, 0)
 	nextToken := ""
 	for {
@@ -994,7 +994,7 @@ func resourceShareAccepterListSharedResources(ctx context.Context, client *conne
 // resourceShareAccepterFindAssociation returns the association status of the
 // given target in the given share. The receiver side listing is best-effort in
 // the delete wait, so callers tolerate its errors.
-func resourceShareAccepterFindAssociation(ctx context.Context, client *connectivity.AliyunClient, id, target string) (string, error) {
+func resourceShareAccepterFindAssociation(ctx context.Context, client *tfclient.AliyunClient, id, target string) (string, error) {
 	request := map[string]interface{}{
 		"ResourceShareIds": []string{id},
 		"Target":           target,

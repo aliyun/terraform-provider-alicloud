@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -106,7 +106,7 @@ func ResourceAsyncInvokeConfig() *schema.Resource {
 
 func resourceAsyncInvokeConfigCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	functionName := d.Get("function_name")
 	action := fmt.Sprintf("/2023-03-30/functions/%s/async-invoke-config", functionName)
@@ -184,7 +184,7 @@ func resourceAsyncInvokeConfigCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAsyncInvokeConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	service := NewService(client)
 
 	objectRaw, err := service.DescribeAsyncInvokeConfig(d.Id())
@@ -248,7 +248,7 @@ func resourceAsyncInvokeConfigRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAsyncInvokeConfigUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -344,7 +344,7 @@ func resourceAsyncInvokeConfigUpdate(d *schema.ResourceData, meta interface{}) e
 
 func resourceAsyncInvokeConfigDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	functionName := d.Id()
 	action := fmt.Sprintf("/2023-03-30/functions/%s/async-invoke-config", functionName)
 	var request map[string]interface{}

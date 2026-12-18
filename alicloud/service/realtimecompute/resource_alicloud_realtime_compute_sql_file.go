@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -77,7 +77,7 @@ func ResourceRealtimeComputeSqlFile() *schema.Resource {
 }
 
 func resourceAliCloudRealtimeComputeSqlFileCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	namespace := d.Get("namespace")
 	action := fmt.Sprintf("/api/v2/namespaces/%s/sql-file", namespace)
@@ -139,7 +139,7 @@ func resourceAliCloudRealtimeComputeSqlFileCreate(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudRealtimeComputeSqlFileRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	realtimeComputeServiceV2 := Service{client}
 
 	objectRaw, err := realtimeComputeServiceV2.DescribeRealtimeComputeSqlFile(d.Id())
@@ -168,7 +168,7 @@ func resourceAliCloudRealtimeComputeSqlFileRead(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudRealtimeComputeSqlFileUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -243,7 +243,7 @@ func resourceAliCloudRealtimeComputeSqlFileUpdate(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudRealtimeComputeSqlFileDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	namespace := parts[1]
 	sqlFileId := parts[2]

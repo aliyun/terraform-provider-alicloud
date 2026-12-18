@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -27,7 +28,7 @@ func init() {
 }
 
 func testSweepVpcTrafficMirrorSession(region string) error {
-	if testSweepPreCheckWithRegions(region, true, connectivity.VpcTrafficMirrorSupportRegions) {
+	if testSweepPreCheckWithRegions(region, true, config.VpcTrafficMirrorSupportRegions) {
 		log.Printf("[INFO] Skipping Vpc Traffic Mirror Session unsupported region: %s", region)
 		return nil
 	}
@@ -36,7 +37,7 @@ func testSweepVpcTrafficMirrorSession(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -107,11 +108,11 @@ func testSweepVpcTrafficMirrorSession(region string) error {
 
 func TestAccAliCloudVPCVpcTrafficMirrorSession_basic0(t *testing.T) {
 	var v map[string]interface{}
-	checkoutSupportedRegions(t, true, connectivity.VpcTrafficMirrorSupportRegions)
+	checkoutSupportedRegions(t, true, config.VpcTrafficMirrorSupportRegions)
 	resourceId := "alicloud_vpc_traffic_mirror_session.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPCTrafficMirrorSessionMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcTrafficMirrorSession")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -337,11 +338,11 @@ func TestAccAliCloudVPCVpcTrafficMirrorSession_basic0(t *testing.T) {
 
 func TestAccAliCloudVPCVpcTrafficMirrorSession_basic1(t *testing.T) {
 	var v map[string]interface{}
-	checkoutSupportedRegions(t, true, connectivity.VpcTrafficMirrorSupportRegions)
+	checkoutSupportedRegions(t, true, config.VpcTrafficMirrorSupportRegions)
 	resourceId := "alicloud_vpc_traffic_mirror_session.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPCTrafficMirrorSessionMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcTrafficMirrorSession")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

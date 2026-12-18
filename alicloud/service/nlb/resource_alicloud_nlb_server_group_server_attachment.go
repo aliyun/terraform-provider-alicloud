@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -83,7 +83,7 @@ func ResourceServerGroupServerAttachment() *schema.Resource {
 
 func resourceServerGroupServerAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "AddServersToServerGroup"
 	var request map[string]interface{}
@@ -168,7 +168,7 @@ func resourceServerGroupServerAttachmentCreate(d *schema.ResourceData, meta inte
 }
 
 func resourceServerGroupServerAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	nlbServiceV2 := NewService(client)
 
 	objectRaw, err := nlbServiceV2.DescribeNlbServerGroupServerAttachment(d.Id())
@@ -195,7 +195,7 @@ func resourceServerGroupServerAttachmentRead(d *schema.ResourceData, meta interf
 }
 
 func resourceServerGroupServerAttachmentUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -277,7 +277,7 @@ func resourceServerGroupServerAttachmentUpdate(d *schema.ResourceData, meta inte
 
 func resourceServerGroupServerAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	parts := strings.Split(d.Id(), "_")
 	action := "RemoveServersFromServerGroup"
 	var request map[string]interface{}
@@ -339,7 +339,7 @@ func resourceServerGroupServerAttachmentDelete(d *schema.ResourceData, meta inte
 	return nil
 }
 
-func GetNlbServerGroupServerAttachment(client *connectivity.AliyunClient, id string) (object map[string]interface{}, err error) {
+func GetNlbServerGroupServerAttachment(client *tfclient.AliyunClient, id string) (object map[string]interface{}, err error) {
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

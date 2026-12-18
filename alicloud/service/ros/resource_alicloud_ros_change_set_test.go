@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ros"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -19,7 +19,7 @@ func TestAccAliCloudROSChangeSet_basic(t *testing.T) {
 	resourceId := "alicloud_ros_change_set.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRosChangeSetMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosChangeSet")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(1000000, 9999999)
@@ -39,7 +39,7 @@ func TestAccAliCloudROSChangeSet_basic(t *testing.T) {
 		// CheckDestroy and accept DELETE_COMPLETE as a successfully destroyed
 		// change set.
 		CheckDestroy: func(state *terraform.State) error {
-			rosServiceClient := ros.NewRosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+			rosServiceClient := ros.NewRosService(acctest.Provider.Meta().(*client.AliyunClient))
 			for _, rs := range state.RootModule().Resources {
 				if "alicloud_ros_change_set" != rs.Type {
 					continue

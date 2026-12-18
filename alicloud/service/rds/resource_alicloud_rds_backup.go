@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -93,7 +93,7 @@ func resourceAliCloudRdsBackup() *schema.Resource {
 
 func resourceAliCloudRdsBackupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	// ModifyBackupSetExpireTime only applies to backup sets created with a
 	// retention period (SQL Server single-database physical full backups);
@@ -177,7 +177,7 @@ func resourceAliCloudRdsBackupCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAliCloudRdsBackupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsServiceV2 := RdsServiceV2{client}
 
 	objectRaw, err := rdsServiceV2.DescribeRdsBackup(d.Id())
@@ -287,7 +287,7 @@ func convertExpectExpireTimeForModify(v string) string {
 // manual single-database physical full backups, and ExpectExpireTime cannot be
 // earlier than the current expire time.
 func modifyRdsBackupSetExpireTime(d *schema.ResourceData, meta interface{}, timeout time.Duration, dbInstanceId, backupId, expectExpireTime string) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "ModifyBackupSetExpireTime"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -315,7 +315,7 @@ func modifyRdsBackupSetExpireTime(d *schema.ResourceData, meta interface{}, time
 
 func resourceAliCloudRdsBackupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteBackup"
 	if d.Get("store_status").(string) == "Disabled" {
 		if !d.Get("remove_from_state").(bool) {

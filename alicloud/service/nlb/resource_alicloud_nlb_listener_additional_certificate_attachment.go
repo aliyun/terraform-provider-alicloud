@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -54,7 +54,7 @@ func ResourceListenerAdditionalCertificateAttachment() *schema.Resource {
 
 func resourceListenerAdditionalCertificateAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AssociateAdditionalCertificatesWithListener"
 	var request map[string]interface{}
@@ -100,7 +100,7 @@ func resourceListenerAdditionalCertificateAttachmentCreate(d *schema.ResourceDat
 }
 
 func resourceListenerAdditionalCertificateAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nlbServiceV2 := NewService(client)
 
 	objectRaw, err := nlbServiceV2.DescribeNlbListenerAdditionalCertificateAttachment(d.Id())
@@ -133,7 +133,7 @@ func resourceListenerAdditionalCertificateAttachmentUpdate(d *schema.ResourceDat
 
 func resourceListenerAdditionalCertificateAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DisassociateAdditionalCertificatesWithListener"
 	var request map[string]interface{}

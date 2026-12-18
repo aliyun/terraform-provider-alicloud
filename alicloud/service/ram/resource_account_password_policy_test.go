@@ -6,7 +6,8 @@ import (
 
 	ramsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/ram"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ram"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudRAMAccountPasswordPolicy_basic(t *testing.T) {
 	resourceId := "alicloud_ram_account_password_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, ramAccountPasswordPolicyMap)
 	serviceFunc := func() interface{} {
-		return ram.NewRamService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -27,7 +28,7 @@ func TestAccAliCloudRAMAccountPasswordPolicy_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.RamNoSkipRegions)
+			acctest.PreCheckWithRegions(t, true, config.RamNoSkipRegions)
 
 		},
 
@@ -241,7 +242,7 @@ var ramAccountPasswordPolicyMap = map[string]string{
 }
 
 func testAccCheckRamAccountPasswordPolicyDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	ramService := ram.NewRamService(client)
 
 	for _, rs := range s.RootModule().Resources {

@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -75,7 +75,7 @@ func resourceAlicloudThreatDetectionWebLockConfig() *schema.Resource {
 }
 
 func resourceAlicloudThreatDetectionWebLockConfigCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := make(map[string]interface{})
 	var err error
 
@@ -124,7 +124,7 @@ func resourceAlicloudThreatDetectionWebLockConfigCreate(d *schema.ResourceData, 
 }
 
 func resourceAlicloudThreatDetectionWebLockConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sasService := SasService{client}
 
 	object, err := sasService.DescribeThreatDetectionWebLockConfig(d.Id())
@@ -150,7 +150,7 @@ func resourceAlicloudThreatDetectionWebLockConfigRead(d *schema.ResourceData, me
 }
 
 func resourceAlicloudThreatDetectionWebLockConfigDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 
 	request := map[string]interface{}{

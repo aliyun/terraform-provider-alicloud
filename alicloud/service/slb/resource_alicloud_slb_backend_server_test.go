@@ -6,7 +6,8 @@ import (
 
 	slbsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/slb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +18,7 @@ func TestAccAliCloudSLBBackendServers_vpc(t *testing.T) {
 	resourceId := "alicloud_slb_backend_server.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -133,7 +134,7 @@ func TestAccAliCloudSLBBackendServers_multi_vpc(t *testing.T) {
 	resourceId := "alicloud_slb_backend_server.default.1"
 	ra := acctest.ResourceAttrInit(resourceId, slb_vpc)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -182,7 +183,7 @@ func TestAccAliCloudSLBBackendServers_classic(t *testing.T) {
 	resourceId := "alicloud_slb_backend_server.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -194,7 +195,7 @@ func TestAccAliCloudSLBBackendServers_classic(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, false, connectivity.SlbClassicNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.SlbClassicNoSupportedRegions)
 		},
 
 		// module name
@@ -272,11 +273,11 @@ func TestAccAliCloudSLBBackendServers_classic(t *testing.T) {
 
 func TestAccAliCloudSLBBackendServers_eci(t *testing.T) {
 	var v *slbsdk.DescribeLoadBalancerAttributeResponse
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EciContainerGroupRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EciContainerGroupRegions)
 	resourceId := "alicloud_slb_backend_server.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

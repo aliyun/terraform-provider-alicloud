@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -133,7 +133,7 @@ func ResourceMseGateway() *schema.Resource {
 }
 
 func resourceAlicloudMseGatewayCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AddGateway"
 	request := make(map[string]interface{})
@@ -197,7 +197,7 @@ func resourceAlicloudMseGatewayCreate(d *schema.ResourceData, meta interface{}) 
 	return resourceAlicloudMseGatewayRead(d, meta)
 }
 func resourceAlicloudMseGatewayRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mseService := NewService(client)
 	object, err := mseService.DescribeMseGateway(d.Id())
 	if err != nil {
@@ -267,7 +267,7 @@ func resourceAlicloudMseGatewayRead(d *schema.ResourceData, meta interface{}) er
 	return nil
 }
 func resourceAlicloudMseGatewayUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mseService := NewService(client)
 
 	if !d.IsNewResource() && d.HasChange("resource_group_id") {
@@ -354,7 +354,7 @@ func resourceAlicloudMseGatewayUpdate(d *schema.ResourceData, meta interface{}) 
 	return resourceAlicloudMseGatewayRead(d, meta)
 }
 func resourceAlicloudMseGatewayDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteGateway"
 	var response map[string]interface{}
 	var err error

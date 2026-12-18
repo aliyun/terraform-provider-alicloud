@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -453,7 +453,7 @@ func resourceAliCloudMongoDBInstance() *schema.Resource {
 }
 
 func resourceAliCloudMongoDBInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ddsService := NewMongoDBService(client)
 	var response map[string]interface{}
 	action := "CreateDBInstance"
@@ -627,7 +627,7 @@ func resourceAliCloudMongoDBInstanceCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudMongoDBInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ddsService := NewMongoDBService(client)
 
 	object, err := ddsService.DescribeMongoDBInstance(d.Id())
@@ -941,7 +941,7 @@ func resourceAliCloudMongoDBInstanceRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudMongoDBInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ddsService := NewMongoDBService(client)
 	var response map[string]interface{}
 	var err error
@@ -1391,7 +1391,7 @@ func resourceAliCloudMongoDBInstanceUpdate(d *schema.ResourceData, meta interfac
 		var accountPassword string
 		if accountPassword = d.Get("account_password").(string); accountPassword != "" {
 		} else if kmsPassword := d.Get("kms_encrypted_password").(string); kmsPassword != "" {
-			kmsService := KmsService{meta.(*connectivity.AliyunClient)}
+			kmsService := KmsService{meta.(*tfclient.AliyunClient)}
 			decryptResp, err := kmsService.Decrypt(kmsPassword, d.Get("kms_encryption_context").(map[string]interface{}))
 			if err != nil {
 				return errs.WrapError(err)
@@ -1688,7 +1688,7 @@ func resourceAliCloudMongoDBInstanceUpdate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudMongoDBInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ddsService := NewMongoDBService(client)
 	action := "DeleteDBInstance"
 	var response map[string]interface{}

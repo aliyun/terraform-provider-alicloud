@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
@@ -408,11 +408,11 @@ func (r *postgresExtensionsResource) validateCreatePrerequisites(ctx context.Con
 	return pgAuditValidatePreload(response)
 }
 
-func postgresExtensionRequest(ctx context.Context, client *connectivity.AliyunClient, api string, request map[string]interface{}) (map[string]interface{}, error) {
+func postgresExtensionRequest(ctx context.Context, client *tfclient.AliyunClient, api string, request map[string]interface{}) (map[string]interface{}, error) {
 	return client.RpcPostWithContext(ctx, "rds", "2014-08-15", api, map[string]interface{}{}, request)
 }
 
-func postgresExtensionsCreate(ctx context.Context, client *connectivity.AliyunClient, model postgresExtensionsResourceModel, names []string) error {
+func postgresExtensionsCreate(ctx context.Context, client *tfclient.AliyunClient, model postgresExtensionsResourceModel, names []string) error {
 	_, err := postgresExtensionRequest(ctx, client, "CreatePostgresExtensions", map[string]interface{}{
 		"DBInstanceId": model.DBInstanceID.ValueString(),
 		"DBNames":      model.DBName.ValueString(),
@@ -423,7 +423,7 @@ func postgresExtensionsCreate(ctx context.Context, client *connectivity.AliyunCl
 	return err
 }
 
-func postgresExtensionsDelete(ctx context.Context, client *connectivity.AliyunClient, model postgresExtensionsResourceModel, names []string) error {
+func postgresExtensionsDelete(ctx context.Context, client *tfclient.AliyunClient, model postgresExtensionsResourceModel, names []string) error {
 	_, err := postgresExtensionRequest(ctx, client, "DeletePostgresExtensions", map[string]interface{}{
 		"DBInstanceId": model.DBInstanceID.ValueString(),
 		"DBNames":      model.DBName.ValueString(),
@@ -433,7 +433,7 @@ func postgresExtensionsDelete(ctx context.Context, client *connectivity.AliyunCl
 	return err
 }
 
-func postgresExtensionsInstalled(ctx context.Context, client *connectivity.AliyunClient, instanceID, dbName string) (map[string]postgresExtension, error) {
+func postgresExtensionsInstalled(ctx context.Context, client *tfclient.AliyunClient, instanceID, dbName string) (map[string]postgresExtension, error) {
 	response, err := postgresExtensionRequest(ctx, client, "DescribePostgresExtensions", map[string]interface{}{
 		"DBInstanceId": instanceID,
 		"DBName":       dbName,
@@ -463,7 +463,7 @@ func postgresExtensionsInstalled(ctx context.Context, client *connectivity.Aliyu
 	return installed, nil
 }
 
-func postgresExtensionsWait(ctx context.Context, client *connectivity.AliyunClient, instanceID, dbName string, names []string, installed bool, timeout time.Duration) (map[string]postgresExtension, error) {
+func postgresExtensionsWait(ctx context.Context, client *tfclient.AliyunClient, instanceID, dbName string, names []string, installed bool, timeout time.Duration) (map[string]postgresExtension, error) {
 	var result map[string]postgresExtension
 	stateConf := &retry.StateChangeConf{
 		Pending:    []string{"Pending"},

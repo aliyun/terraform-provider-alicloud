@@ -9,7 +9,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -31,7 +31,7 @@ func testSweepKmsSecret(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testacc",
@@ -105,7 +105,7 @@ func TestAccAliCloudKmsSecret_basic0(t *testing.T) {
 	resourceId := "alicloud_kms_secret.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKmsSecretMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsSecret")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -211,7 +211,7 @@ func TestAccAliCloudKmsSecret_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_kms_secret.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKmsSecretMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsSecret")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -271,7 +271,7 @@ func TestAccAliCloudKmsSecret_basic1(t *testing.T) {
 	resourceId := "alicloud_kms_secret.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKmsSecretMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsSecret")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -382,7 +382,7 @@ func TestAccAliCloudKmsSecret_basic1_twin(t *testing.T) {
 	resourceId := "alicloud_kms_secret.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKmsSecretMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsSecret")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -451,7 +451,7 @@ func TestAccAliCloudKmsSecret_basic2(t *testing.T) {
 	resourceId := "alicloud_kms_secret.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKmsSecretMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsSecret")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -562,7 +562,7 @@ func TestAccAliCloudKmsSecret_basic2_twin(t *testing.T) {
 	resourceId := "alicloud_kms_secret.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKmsSecretMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsSecret")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

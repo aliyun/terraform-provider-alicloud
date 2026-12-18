@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -81,7 +81,7 @@ func resourceAliCloudSlsLogtailPipelineConfig() *schema.Resource {
 
 func resourceAliCloudSlsLogtailPipelineConfigCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/pipelineconfigs")
 	var request map[string]interface{}
@@ -166,7 +166,7 @@ func resourceAliCloudSlsLogtailPipelineConfigCreate(d *schema.ResourceData, meta
 }
 
 func resourceAliCloudSlsLogtailPipelineConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slsServiceV2 := Service{client}
 
 	objectRaw, err := slsServiceV2.DescribeSlsLogtailPipelineConfig(d.Id())
@@ -236,7 +236,7 @@ func resourceAliCloudSlsLogtailPipelineConfigRead(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudSlsLogtailPipelineConfigUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -345,7 +345,7 @@ func resourceAliCloudSlsLogtailPipelineConfigUpdate(d *schema.ResourceData, meta
 
 func resourceAliCloudSlsLogtailPipelineConfigDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	configName := parts[1]
 	action := fmt.Sprintf("/pipelineconfigs/%s", configName)

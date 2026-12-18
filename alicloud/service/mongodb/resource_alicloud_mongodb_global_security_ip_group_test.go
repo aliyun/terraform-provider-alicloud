@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/mongodb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudMongodbGlobalSecurityIPGroup_basic10994(t *testing.T) {
 	resourceId := "alicloud_mongodb_global_security_ip_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMongodbGlobalSecurityIPGroupMap10994)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mongodb.NewMongodbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mongodb.NewMongodbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMongodbGlobalSecurityIPGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudMongodbGlobalSecurityIPGroup_basic10994(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMongodbGlobalSecurityIPGroupBasicDependence10994)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -85,7 +86,7 @@ func TestAccAliCloudMongodbGlobalSecurityIPGroup_basic10994_twin(t *testing.T) {
 	resourceId := "alicloud_mongodb_global_security_ip_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMongodbGlobalSecurityIPGroupMap10994)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mongodb.NewMongodbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mongodb.NewMongodbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMongodbGlobalSecurityIPGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -94,7 +95,7 @@ func TestAccAliCloudMongodbGlobalSecurityIPGroup_basic10994_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMongodbGlobalSecurityIPGroupBasicDependence10994)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -172,7 +173,7 @@ func TestAccAliCloudMongodbGlobalSecurityIPGroup_count(t *testing.T) {
 	resourceId := "alicloud_mongodb_global_security_ip_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMongodbGlobalSecurityIPGroupMap10994)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mongodb.NewMongodbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mongodb.NewMongodbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMongodbGlobalSecurityIPGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -186,7 +187,7 @@ resource "alicloud_mongodb_global_security_ip_group" "default" {
 `, name)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

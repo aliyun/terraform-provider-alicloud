@@ -12,7 +12,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sae"
@@ -35,11 +36,11 @@ func testSweepSaeApplication(region string) error {
 	prefixes := []string{
 		"tftestacc",
 	}
-	rawClient, err := sweep.SharedClientForRegionWithBackendRegions(region, true, connectivity.SaeSupportRegions)
+	rawClient, err := sweep.SharedClientForRegionWithBackendRegions(region, true, config.SaeSupportRegions)
 	if err != nil {
 		return errs.WrapErrorf(err, "Error getting AliCloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	var response map[string]interface{}
 	request := make(map[string]*string)
 
@@ -116,11 +117,11 @@ func testSweepSaeApplication(region string) error {
 // package_type = Image
 func TestAccAliCloudSAEApplication_basicImage(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSAEApplicationMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeApplication")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -130,7 +131,7 @@ func TestAccAliCloudSAEApplication_basicImage(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SaeSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.SaeSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -483,11 +484,11 @@ func TestAccAliCloudSAEApplication_basicImage(t *testing.T) {
 // package_type = FatJar Skip testing because api does not support STS authentication
 func TestAccAliCloudSAEApplication_basicFatJar(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSAEApplicationMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeApplication")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -808,11 +809,11 @@ func TestAccAliCloudSAEApplication_basicFatJar(t *testing.T) {
 // package_type = War
 func TestAccAliCloudSAEApplication_basicWar(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSAEApplicationMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeApplication")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1155,11 +1156,11 @@ func TestAccAliCloudSAEApplication_basicWar(t *testing.T) {
 // package_type = Php
 func TestAccAliCloudSAEApplication_basicPhp(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSAEApplicationMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeApplication")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1482,11 +1483,11 @@ func TestAccAliCloudSAEApplication_basicPhp(t *testing.T) {
 // Skip testing because api has bug
 func TestAccAliCloudSAEApplication_basicNewImage(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSAEApplicationMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeApplication")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1853,11 +1854,11 @@ func TestAccAliCloudSAEApplication_basicNewImage(t *testing.T) {
 
 func TestAccAliCloudSAEApplication_basicNewFatJar(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSAEApplicationMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeApplication")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2470,11 +2471,11 @@ func TestAccAliCloudSAEApplication_basicNewFatJar(t *testing.T) {
 
 func TestAccAliCloudSAEApplication_basicTags(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSAEApplicationMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeApplication")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2484,7 +2485,7 @@ func TestAccAliCloudSAEApplication_basicTags(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SaeSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.SaeSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -2553,11 +2554,11 @@ func TestAccAliCloudSAEApplication_basicTags(t *testing.T) {
 // Skip testing because code source settings cannot be configured.
 func SkipAccAliCloudSAEApplication_basic3(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSAEApplicationMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeApplication")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2567,7 +2568,7 @@ func SkipAccAliCloudSAEApplication_basic3(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SaeSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.SaeSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -2616,11 +2617,11 @@ func SkipAccAliCloudSAEApplication_basic3(t *testing.T) {
 
 func TestAccAliCloudSAEApplication_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSAEApplicationMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeApplication")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2630,7 +2631,7 @@ func TestAccAliCloudSAEApplication_basic1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SaeSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.SaeSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -2714,11 +2715,11 @@ func TestAccAliCloudSAEApplication_basic1(t *testing.T) {
 
 func TestAccAliCloudSAEApplication_basic1_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSAEApplicationMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeApplication")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2728,7 +2729,7 @@ func TestAccAliCloudSAEApplication_basic1_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SaeSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.SaeSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -3019,11 +3020,11 @@ var AliCloudSAEApplicationMap0 = map[string]string{
 
 func TestAccAliCloudSAEApplication_reorderImage(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSAEApplicationMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeApplication")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3274,11 +3275,11 @@ func TestAccAliCloudSAEApplication_reorderImage(t *testing.T) {
 
 func TestAccAliCloudSAEApplication_reorderFatJar(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSAEApplicationMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeApplication")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

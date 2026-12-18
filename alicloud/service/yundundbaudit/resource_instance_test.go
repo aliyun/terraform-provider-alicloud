@@ -10,7 +10,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/yundun_dbaudit"
 	sls "github.com/aliyun/aliyun-log-go-sdk"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -28,7 +29,7 @@ func init() {
 }
 
 func testSweepDbauditInstances(region string) error {
-	if sweep.SweepPreCheckWithRegions(region, true, connectivity.YundunDbauditSupportedRegions) {
+	if sweep.SweepPreCheckWithRegions(region, true, config.YundunDbauditSupportedRegions) {
 		log.Printf("[INFO] Skipping Dbaudit Instance unsupported region: %s", region)
 		return nil
 	}
@@ -36,7 +37,7 @@ func testSweepDbauditInstances(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := raw_client.(*connectivity.AliyunClient)
+	client := raw_client.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -124,7 +125,7 @@ func TestAccAliCloudYundunDbauditInstance_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, dbauditInstanceBasicMap)
 
 	serviceFunc := func() interface{} {
-		return yundundbaudit.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return yundundbaudit.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -139,7 +140,7 @@ func TestAccAliCloudYundunDbauditInstance_basic(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckPrePaidResources(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.YundunDbauditSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.YundunDbauditSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             nil,

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -94,7 +94,7 @@ func resourceAliCloudExpressConnectVbrPconnAssociation() *schema.Resource {
 
 func resourceAliCloudExpressConnectVbrPconnAssociationCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AssociatePhysicalConnectionToVirtualBorderRouter"
 	var request map[string]interface{}
@@ -163,7 +163,7 @@ func resourceAliCloudExpressConnectVbrPconnAssociationCreate(d *schema.ResourceD
 }
 
 func resourceAliCloudExpressConnectVbrPconnAssociationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	expressConnectServiceV2 := ExpressConnectServiceV2{client}
 
 	objectRaw, err := expressConnectServiceV2.DescribeExpressConnectVbrPconnAssociation(d.Id())
@@ -200,7 +200,7 @@ func resourceAliCloudExpressConnectVbrPconnAssociationRead(d *schema.ResourceDat
 
 func resourceAliCloudExpressConnectVbrPconnAssociationDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "UnassociatePhysicalConnectionFromVirtualBorderRouter"
 	var request map[string]interface{}

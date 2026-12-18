@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -51,7 +51,7 @@ func ResourceSavedQuery() *schema.Resource {
 
 func ResourceSavedQueryCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateSavedQuery"
 	var request map[string]interface{}
@@ -89,7 +89,7 @@ func ResourceSavedQueryCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceSavedQueryRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceManagerServiceV2 := ResourceManagerServiceV2{client}
 
 	objectRaw, err := resourceManagerServiceV2.DescribeResourceManagerSavedQuery(d.Id())
@@ -111,7 +111,7 @@ func ResourceSavedQueryRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceSavedQueryUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var err error
@@ -158,7 +158,7 @@ func ResourceSavedQueryUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func ResourceSavedQueryDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteSavedQuery"
 	var request map[string]interface{}
 	var response map[string]interface{}

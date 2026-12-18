@@ -9,7 +9,7 @@ import (
 
 	ramsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/ram"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ram"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -33,7 +33,7 @@ func testSweepRamUsers(region string) error {
 	if err != nil {
 		return errs.WrapError(err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testacc",
@@ -174,7 +174,7 @@ func TestAccAliCloudRAMUser(t *testing.T) {
 	resourceId := "alicloud_ram_user.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return ram.NewRamService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -305,7 +305,7 @@ func testAccCheckRamUserExists(n string, user *ramsdk.User) resource.TestCheckFu
 			return errs.WrapError(fmt.Errorf("No user ID is set"))
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 
 		request := ramsdk.CreateGetUserRequest()
 		request.UserName = rs.Primary.Attributes["name"]
@@ -331,7 +331,7 @@ func testAccCheckRamUserDestroy(s *terraform.State) error {
 		}
 
 		// Try to find the user
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 
 		request := ramsdk.CreateGetUserRequest()
 		request.UserName = rs.Primary.Attributes["name"]
@@ -421,7 +421,7 @@ func TestAccAliCloudRAMUser_tags(t *testing.T) {
 	name := fmt.Sprintf("tf-testAcc%sRamUserTags-%d", acctest.DefaultRegionToTest, randInt)
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return ram.NewRamService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

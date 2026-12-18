@@ -10,7 +10,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sslcertificateservice"
 	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -30,7 +31,7 @@ func TestAccAliCloudSslCertificatesServicePcaCertificatePrivateKeyDataSource_bas
 	privateKeyDataSourceId := "data.alicloud_ssl_certificates_service_pca_certificate_private_key.default"
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 
 			ctx := context.Background()
@@ -41,7 +42,7 @@ func TestAccAliCloudSslCertificatesServicePcaCertificatePrivateKeyDataSource_bas
 			if diagnostics := fixtureProvider.Configure(ctx, raw); diagnostics.HasError() {
 				t.Fatalf("configuring the provider to discover an exportable client certificate: %v", diagnostics)
 			}
-			client, ok := fixtureProvider.Meta().(*connectivity.AliyunClient)
+			client, ok := fixtureProvider.Meta().(*tfclient.AliyunClient)
 			if !ok || client == nil {
 				t.Fatal("configuring the provider to discover an exportable client certificate returned no Alibaba Cloud client")
 			}
@@ -86,7 +87,7 @@ func TestAccAliCloudSslCertificatesServicePcaCertificatePrivateKeyDataSource_bas
 	})
 }
 
-func testAccPcaPrivateKeyExportableClientIdentifiers(ctx context.Context, client *connectivity.AliyunClient) ([]string, error) {
+func testAccPcaPrivateKeyExportableClientIdentifiers(ctx context.Context, client *tfclient.AliyunClient) ([]string, error) {
 	const showSize = 50
 	identifiers := []string{}
 	for caPage := 1; ; caPage++ {
@@ -154,7 +155,7 @@ func testAccPcaPrivateKeyExportableClientIdentifiers(ctx context.Context, client
 // testAccPcaPrivateKeyCertificateResourceGroupId reads the resource group a certificate
 // belongs to, so the resource_group_id case can pass the certificate's real group to the
 // export call. The read uses the same DescribeClientCertificate action as the provider.
-func testAccPcaPrivateKeyCertificateResourceGroupId(ctx context.Context, client *connectivity.AliyunClient, identifier string) (string, error) {
+func testAccPcaPrivateKeyCertificateResourceGroupId(ctx context.Context, client *tfclient.AliyunClient, identifier string) (string, error) {
 	response, err := client.RpcPostWithContext(ctx, "cas", "2020-06-30", "DescribeClientCertificate", nil, map[string]interface{}{
 		"Identifier": identifier,
 	})
@@ -228,7 +229,7 @@ func TestAccAliCloudSslCertificatesServicePcaCertificatePrivateKeyDataSource_res
 	var certificateResourceGroupId string
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 
 			ctx := context.Background()
@@ -239,7 +240,7 @@ func TestAccAliCloudSslCertificatesServicePcaCertificatePrivateKeyDataSource_res
 			if diagnostics := fixtureProvider.Configure(ctx, raw); diagnostics.HasError() {
 				t.Fatalf("configuring the provider to discover an exportable client certificate: %v", diagnostics)
 			}
-			client, ok := fixtureProvider.Meta().(*connectivity.AliyunClient)
+			client, ok := fixtureProvider.Meta().(*tfclient.AliyunClient)
 			if !ok || client == nil {
 				t.Fatal("configuring the provider to discover an exportable client certificate returned no Alibaba Cloud client")
 			}

@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -79,7 +79,7 @@ func ResourceSubscription() *schema.Resource {
 }
 
 func resourceSubscriptionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateSubscriptionItem"
 	request := make(map[string]interface{})
@@ -114,7 +114,7 @@ func resourceSubscriptionCreate(d *schema.ResourceData, meta interface{}) error 
 	return resourceSubscriptionUpdate(d, meta)
 }
 func resourceSubscriptionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mscOpenSubscriptionService := NewService(client)
 	object, err := mscOpenSubscriptionService.DescribeSubscription(d.Id())
 	if err != nil {
@@ -182,7 +182,7 @@ func resourceSubscriptionRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceSubscriptionUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	update := false

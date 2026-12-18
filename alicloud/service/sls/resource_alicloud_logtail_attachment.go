@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -40,7 +40,7 @@ func resourceAlicloudLogtailAttachment() *schema.Resource {
 }
 
 func resourceAlicloudLogtailAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	project := d.Get("project").(string)
 	config_name := d.Get("logtail_config_name").(string)
 	group_name := d.Get("machine_group_name").(string)
@@ -64,7 +64,7 @@ func resourceAlicloudLogtailAttachmentCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceAlicloudLogtailAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	logService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {
@@ -87,7 +87,7 @@ func resourceAlicloudLogtailAttachmentRead(d *schema.ResourceData, meta interfac
 }
 
 func resourceAlicloudLogtailAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	logService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {

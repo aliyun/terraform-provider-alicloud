@@ -4,7 +4,7 @@ import (
 	"time"
 
 	ramsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/ram"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -44,7 +44,7 @@ func ResourceGroupMembership() *schema.Resource {
 }
 
 func ResourceGroupMembershipCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	group := d.Get("group_name").(string)
 	users := convert.ExpandStringList(d.Get("user_names").(*schema.Set).List())
@@ -60,7 +60,7 @@ func ResourceGroupMembershipCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func ResourceGroupMembershipUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	d.Partial(true)
 
@@ -93,7 +93,7 @@ func ResourceGroupMembershipUpdate(d *schema.ResourceData, meta interface{}) err
 }
 
 func ResourceGroupMembershipRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ramService := RamService{client}
 
 	object, err := ramService.DescribeRamGroupMembership(d.Id())
@@ -116,7 +116,7 @@ func ResourceGroupMembershipRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func ResourceGroupMembershipDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ramService := RamService{client}
 	users := convert.ExpandStringList(d.Get("user_names").(*schema.Set).List())
 	group := d.Id()
@@ -127,7 +127,7 @@ func ResourceGroupMembershipDelete(d *schema.ResourceData, meta interface{}) err
 	return errs.WrapError(ramService.WaitForRamGroupMembership(d.Id(), Deleted, defaultTimeout))
 }
 
-func addUsersToGroup(d *schema.ResourceData, client *connectivity.AliyunClient, users []string, group string, isUpdate bool) error {
+func addUsersToGroup(d *schema.ResourceData, client *tfclient.AliyunClient, users []string, group string, isUpdate bool) error {
 	for _, u := range users {
 		request := ramsdk.CreateAddUserToGroupRequest()
 		request.RegionId = client.RegionId
@@ -164,7 +164,7 @@ func addUsersToGroup(d *schema.ResourceData, client *connectivity.AliyunClient, 
 	return nil
 }
 
-func removeUsersFromGroup(d *schema.ResourceData, client *connectivity.AliyunClient, users []string, group string, isUpdate bool) error {
+func removeUsersFromGroup(d *schema.ResourceData, client *tfclient.AliyunClient, users []string, group string, isUpdate bool) error {
 	for _, u := range users {
 		request := ramsdk.CreateRemoveUserFromGroupRequest()
 		request.RegionId = client.RegionId

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/aliyun/fc-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -64,7 +64,7 @@ func resourceAlicloudFCAlias() *schema.Resource {
 }
 
 func resourceAlicloudFCAliasCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	serviceName := d.Get("service_name").(string)
 	aliasName := d.Get("alias_name").(string)
@@ -113,7 +113,7 @@ func resourceAlicloudFCAliasCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAlicloudFCAliasRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	fcService := Service{client}
 
 	id := d.Id()
@@ -144,7 +144,7 @@ func resourceAlicloudFCAliasRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceAlicloudFCAliasUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -190,7 +190,7 @@ func resourceAlicloudFCAliasUpdate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAlicloudFCAliasDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

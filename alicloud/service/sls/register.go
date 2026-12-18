@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Sls service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Sls",
+		Name:     "Sls",
+		Category: "Log Service (SLS)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_log_alert",

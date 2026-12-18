@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Hologram service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Hologram",
+		Name:     "Hologram",
+		Category: "Hologres",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_hologram_instance",

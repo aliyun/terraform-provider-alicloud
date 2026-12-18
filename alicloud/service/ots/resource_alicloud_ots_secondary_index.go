@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/aliyun/aliyun-tablestore-go-sdk/tablestore"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -109,7 +109,7 @@ type SecIndexResourceArgs struct {
 func resourceAliyunOtsSecondaryIndexCreate(d *schema.ResourceData, meta interface{}) error {
 	args := parseArgs(d)
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	otsService := NewService(client)
 	// check table exists
 	tableResp, err := otsService.LoopWaitTable(args.instanceName, args.tableName)
@@ -214,7 +214,7 @@ func simplifySecIndex(indexes []*tablestore.IndexMeta) []string {
 }
 
 func resourceAliyunOtsSecondaryIndexRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	otsService := NewService(client)
 	idx, err := otsService.DescribeOtsSecondaryIndex(d.Id())
 	if err != nil {
@@ -260,7 +260,7 @@ func resourceAliyunOtsSecondaryIndexDelete(d *schema.ResourceData, meta interfac
 		return errs.WrapError(err)
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	req := &tablestore.DeleteIndexRequest{
 		MainTableName: tableName,

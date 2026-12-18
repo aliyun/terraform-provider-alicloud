@@ -7,7 +7,8 @@ import (
 // ServicePackage wires the R-kvstore product into the provider registry.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "R-kvstore",
+		Name:     "R-kvstore",
+		Category: "Tair (Redis OSS-Compatible) and Memcache (KVStore)",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_kvstore_instance", Factory: ResourceAliCloudKvstoreInstance},
 			{TypeName: "alicloud_kvstore_backup_policy", Factory: resourceAliCloudKvStoreBackupPolicy},

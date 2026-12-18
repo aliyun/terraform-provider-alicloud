@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -31,14 +32,14 @@ func TestAccAlicloudGPDBApiKeysDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)
 
 	var workspaceId string
-	var wsClient *connectivity.AliyunClient
+	var wsClient *client.AliyunClient
 	if os.Getenv("TF_ACC") != "" {
 		wsClient, workspaceId = gpdbApiKeyTestCreateWorkspace(t, rand)
 		defer gpdbApiKeyTestDeleteWorkspace(wsClient, workspaceId)
 	}
 
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+		acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		acctest.PreCheck(t)
 	}
 

@@ -8,7 +8,7 @@ import (
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
 	"github.com/aliyun/fc-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -184,7 +184,7 @@ func resourceAlicloudFCService() *schema.Resource {
 }
 
 func resourceAlicloudFCServiceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var name string
 	if v, ok := d.GetOk("name"); ok {
@@ -296,7 +296,7 @@ func resourceAlicloudFCServiceCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAlicloudFCServiceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	fcService := Service{client}
 
 	object, err := fcService.DescribeFcService(d.Id())
@@ -417,7 +417,7 @@ func resourceAlicloudFCServiceRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAlicloudFCServiceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	d.Partial(true)
 
 	if d.HasChange("tags") {
@@ -557,7 +557,7 @@ func resourceAlicloudFCServiceUpdate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAlicloudFCServiceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	fcService := Service{client}
 
 	// Delete the service versions.
@@ -616,7 +616,7 @@ func resourceAlicloudFCServiceDelete(d *schema.ResourceData, meta interface{}) e
 }
 
 func parseVpcConfig(d *schema.ResourceData, meta interface{}) (config *fc.VPCConfig, err error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if v, ok := d.GetOk("vpc_config"); ok {
 
 		confs := v.([]interface{})
@@ -706,7 +706,7 @@ func firstVpcConfigBlock(vpcConfig interface{}) map[string]interface{} {
 }
 
 func parseLogConfig(d *schema.ResourceData, meta interface{}) (project, logstore string, enable_request_metrics, enable_instance_metrics bool, err error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if v, ok := d.GetOk("log_config"); ok {
 
 		configs := v.([]interface{})
@@ -813,7 +813,7 @@ func parseTracingConfig(d *schema.ResourceData) (tracingConfig *fc.TracingConfig
 }
 
 func parseResourceArn(d *schema.ResourceData, meta interface{}) (string, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	serviceName := d.Id()
 	region := client.RegionId

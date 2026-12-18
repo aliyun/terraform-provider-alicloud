@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -205,7 +205,7 @@ func ResourceApplication() *schema.Resource {
 }
 
 func resourceApplicationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 	request, err := buildApplicationCreateRequest(d, meta)
 	if err != nil {
@@ -232,7 +232,7 @@ func resourceApplicationCreate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceApplicationUpdate(d *schema.ResourceData, meta interface{}) error {
 	d.Partial(true)
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 	if d.HasChange("upgrade_version") && d.Get("upgrade_version").(bool) {
 		action := "UpgradeApplicationVersion"
@@ -335,7 +335,7 @@ func resourceApplicationUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceApplicationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 	applicationAttribute, err := polarDBService.DescribePolarDBApplicationAttribute(d.Id())
 	if err != nil {
@@ -400,7 +400,7 @@ func resourceApplicationRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceApplicationDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 
 	app, err := polarDBService.DescribePolarDBApplicationAttribute(d.Id())
@@ -432,7 +432,7 @@ func resourceApplicationDelete(d *schema.ResourceData, meta interface{}) error {
 }
 
 func buildApplicationCreateRequest(d *schema.ResourceData, meta interface{}) (map[string]interface{}, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcService := VpcService{client}
 
 	request := map[string]interface{}{

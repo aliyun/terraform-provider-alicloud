@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -98,7 +98,7 @@ func ResourceTemplate() *schema.Resource {
 }
 
 func resourceAlicloudOosTemplateCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateTemplate"
 	request := make(map[string]interface{})
@@ -143,7 +143,7 @@ func resourceAlicloudOosTemplateCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAlicloudOosTemplateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	oosService := OosService{client}
 	object, err := oosService.DescribeOosTemplate(d.Id())
 	if err != nil {
@@ -175,7 +175,7 @@ func resourceAlicloudOosTemplateRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAlicloudOosTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	update := false
@@ -226,7 +226,7 @@ func resourceAlicloudOosTemplateUpdate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAlicloudOosTemplateDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteTemplate"
 	var response map[string]interface{}
 	var err error

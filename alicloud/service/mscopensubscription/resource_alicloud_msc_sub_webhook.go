@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -40,7 +40,7 @@ func ResourceWebhook() *schema.Resource {
 }
 
 func resourceWebhookCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := make(map[string]interface{})
 	request["Locale"] = "en"
 	request["ServerUrl"] = d.Get("server_url")
@@ -74,7 +74,7 @@ func resourceWebhookCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceWebhookRead(d, meta)
 }
 func resourceWebhookRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mscOpenSubscriptionService := NewService(client)
 	object, err := mscOpenSubscriptionService.DescribeWebhook(d.Id())
 	if err != nil {
@@ -90,7 +90,7 @@ func resourceWebhookRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceWebhookUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	update := false
@@ -129,7 +129,7 @@ func resourceWebhookUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceWebhookRead(d, meta)
 }
 func resourceWebhookDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	request := map[string]interface{}{

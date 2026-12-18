@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -75,7 +75,7 @@ func resourceAliCloudThreatDetectionClientFileProtect() *schema.Resource {
 
 func resourceAliCloudThreatDetectionClientFileProtectCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateFileProtectRule"
 	var request map[string]interface{}
@@ -139,7 +139,7 @@ func resourceAliCloudThreatDetectionClientFileProtectCreate(d *schema.ResourceDa
 }
 
 func resourceAliCloudThreatDetectionClientFileProtectRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
 	objectRaw, err := threatDetectionServiceV2.DescribeThreatDetectionClientFileProtect(d.Id())
@@ -180,7 +180,7 @@ func resourceAliCloudThreatDetectionClientFileProtectRead(d *schema.ResourceData
 }
 
 func resourceAliCloudThreatDetectionClientFileProtectUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -279,7 +279,7 @@ func resourceAliCloudThreatDetectionClientFileProtectUpdate(d *schema.ResourceDa
 
 func resourceAliCloudThreatDetectionClientFileProtectDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteFileProtectRule"
 	var request map[string]interface{}
 	var response map[string]interface{}

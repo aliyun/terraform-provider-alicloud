@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -177,7 +177,7 @@ func resourceAliCloudSlsScheduledSql() *schema.Resource {
 
 func resourceAliCloudSlsScheduledSqlCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/scheduledsqls")
 	var request map[string]interface{}
@@ -327,7 +327,7 @@ func resourceAliCloudSlsScheduledSqlCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudSlsScheduledSqlRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slsServiceV2 := Service{client}
 
 	objectRaw, err := slsServiceV2.DescribeSlsScheduledSql(d.Id())
@@ -402,7 +402,7 @@ func resourceAliCloudSlsScheduledSqlRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudSlsScheduledSqlUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -639,7 +639,7 @@ func resourceAliCloudSlsScheduledSqlUpdate(d *schema.ResourceData, meta interfac
 
 func resourceAliCloudSlsScheduledSqlDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	scheduledSQLName := parts[1]
 	action := fmt.Sprintf("/scheduledsqls/%s", scheduledSQLName)

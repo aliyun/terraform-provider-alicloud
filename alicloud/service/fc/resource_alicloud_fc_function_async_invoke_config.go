@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/aliyun/fc-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -114,7 +114,7 @@ func resourceAlicloudFCFunctionAsyncInvokeConfig() *schema.Resource {
 }
 
 func resourceAlicloudFCAsyncInvokeConfigCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	serviceName := d.Get("service_name").(string)
 	functionName := d.Get("function_name").(string)
@@ -175,7 +175,7 @@ func resourceAlicloudFCAsyncInvokeConfigCreate(d *schema.ResourceData, meta inte
 }
 
 func resourceAlicloudFCAsyncInvokeConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	fcService := Service{client}
 
 	object, err := fcService.DescribeFcFunctionAsyncInvokeConfig(d.Id())
@@ -205,7 +205,7 @@ func resourceAlicloudFCAsyncInvokeConfigRead(d *schema.ResourceData, meta interf
 }
 
 func resourceAlicloudFCAsyncInvokeConfigUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	serviceName, functionName, qualifier, err := parseFCDestinationConfigId(d.Id())
 
@@ -257,7 +257,7 @@ func resourceAlicloudFCAsyncInvokeConfigUpdate(d *schema.ResourceData, meta inte
 }
 
 func resourceAlicloudFCAsyncInvokeConfigDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	fcService := Service{client}
 	serviceName, functionName, qualifier, err := parseFCDestinationConfigId(d.Id())
 	if err != nil {

@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -149,7 +149,7 @@ func resourceAliCloudKmsSecret() *schema.Resource {
 }
 
 func resourceAliCloudKmsSecretCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateSecret"
 	request := make(map[string]interface{})
@@ -229,7 +229,7 @@ func resourceAliCloudKmsSecretCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAliCloudKmsSecretRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	kmsService := KmsService{client}
 
 	object, err := kmsService.DescribeKmsSecret(d.Id())
@@ -294,7 +294,7 @@ func resourceAliCloudKmsSecretRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAliCloudKmsSecretUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	kmsService := KmsService{client}
 	var response map[string]interface{}
 	var err error
@@ -478,7 +478,7 @@ func resourceAliCloudKmsSecretUpdate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAliCloudKmsSecretDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteSecret"
 	var response map[string]interface{}
 	var err error

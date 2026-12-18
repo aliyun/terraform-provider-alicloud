@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -18,10 +18,10 @@ import (
 )
 
 type VPNGatewayServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewVPNGatewayServiceV2(client *connectivity.AliyunClient) *VPNGatewayServiceV2 {
+func NewVPNGatewayServiceV2(client *tfclient.AliyunClient) *VPNGatewayServiceV2 {
 	return &VPNGatewayServiceV2{client: client}
 }
 

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -156,7 +156,7 @@ func resourceAlicloudRosChangeSet() *schema.Resource {
 }
 
 func resourceAlicloudRosChangeSetCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rosService := RosService{client}
 	var response map[string]interface{}
 	action := "CreateChangeSet"
@@ -265,7 +265,7 @@ func resourceAlicloudRosChangeSetCreate(d *schema.ResourceData, meta interface{}
 	return resourceAlicloudRosChangeSetRead(d, meta)
 }
 func resourceAlicloudRosChangeSetRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rosService := RosService{client}
 	object, err := rosService.DescribeRosChangeSet(d.Id())
 	if err != nil {
@@ -303,7 +303,7 @@ func resourceAlicloudRosChangeSetRead(d *schema.ResourceData, meta interface{}) 
 	return nil
 }
 func resourceAlicloudRosChangeSetDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteChangeSet"
 	var response map[string]interface{}
 	var err error

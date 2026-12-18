@@ -10,7 +10,8 @@ import (
 // registration happens within the package.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Rds",
+		Name:     "Rds",
+		Category: "RDS",
 		SDKResources: []conns.SDKResource{
 			// db (legacy RDS type names)
 			{TypeName: "alicloud_db_database", Factory: resourceAliCloudRdsDatabase},

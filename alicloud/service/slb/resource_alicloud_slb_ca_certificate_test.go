@@ -10,7 +10,7 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	slbsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/slb"
@@ -32,7 +32,7 @@ func testSweepSlbCACertificate(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -114,7 +114,7 @@ func TestAccAliCloudSLBCACertificate_basic(t *testing.T) {
 	resourceId := "alicloud_slb_ca_certificate.default"
 	ra := acctest.ResourceAttrInit(resourceId, ca_certificateMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &sc, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlbCACertificate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -199,7 +199,7 @@ func TestAccAliCloudSLBCACertificate_multi(t *testing.T) {
 	resourceId := "alicloud_slb_ca_certificate.default.9"
 	ra := acctest.ResourceAttrInit(resourceId, ca_certificateMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &sc, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlbCACertificate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -234,7 +234,7 @@ func TestAccAliCloudSLBCACertificate_basic1(t *testing.T) {
 	resourceId := "alicloud_slb_ca_certificate.default"
 	ra := acctest.ResourceAttrInit(resourceId, ca_certificateMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &sc, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlbCACertificate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

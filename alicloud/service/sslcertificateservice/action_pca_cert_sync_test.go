@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -117,7 +117,7 @@ func testCheckPcaCertsUploaded(name string) resource.TestCheckFunc {
 		}
 
 		id := rs.Primary.Attributes["id"]
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 
 		return retry.RetryContext(context.Background(), 3*time.Minute, func() *retry.RetryError {
 			response, err := client.RpcPost("cas", "2020-06-30", "DescribeClientCertificate", map[string]interface{}{}, map[string]interface{}{

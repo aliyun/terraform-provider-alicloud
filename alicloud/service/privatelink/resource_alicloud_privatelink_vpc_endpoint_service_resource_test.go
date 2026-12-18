@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	privatelink "github.com/aliyun/terraform-provider-alicloud/alicloud/service/privatelink"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +18,7 @@ func TestAccAliCloudPrivateLinkVpcEndpointServiceResource_basic(t *testing.T) {
 	resourceId := "alicloud_privatelink_vpc_endpoint_service_resource.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudPrivatelinkVpcEndpointServiceResourceMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return privatelink.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatelink.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribePrivatelinkVpcEndpointServiceResource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -25,7 +26,7 @@ func TestAccAliCloudPrivateLinkVpcEndpointServiceResource_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SlbPrivateNetSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.SlbPrivateNetSupportRegions)
 		},
 
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -112,7 +113,7 @@ func TestAccAliCloudPrivateLinkVpcEndpointServiceResource_basic9625(t *testing.T
 	resourceId := "alicloud_privatelink_vpc_endpoint_service_resource.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudPrivateLinkVpcEndpointServiceResourceMap9625)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return privatelink.NewPrivateLinkServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatelink.NewPrivateLinkServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribePrivateLinkVpcEndpointServiceResource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -122,7 +123,7 @@ func TestAccAliCloudPrivateLinkVpcEndpointServiceResource_basic9625(t *testing.T
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-wulanchabu"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-wulanchabu"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardb"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
@@ -139,7 +139,7 @@ func testAccCheckPolarDBSearchDestroy(s *terraform.State) error {
 		if rs.Type != "alicloud_polardb_search" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		clusterId, dbName, found := strings.Cut(rs.Primary.ID, ":")
 		if !found || clusterId == "" || dbName == "" {
 			return fmt.Errorf("destroy check: the Search AutoETL ID %q is not in the format <db_cluster_id>:<db_name>", rs.Primary.ID)

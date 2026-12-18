@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -60,7 +60,7 @@ func resourceAliCloudExpressConnectTrafficQosAssociation() *schema.Resource {
 
 func resourceAliCloudExpressConnectTrafficQosAssociationCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "ModifyExpressConnectTrafficQos"
 	var request map[string]interface{}
@@ -111,7 +111,7 @@ func resourceAliCloudExpressConnectTrafficQosAssociationCreate(d *schema.Resourc
 }
 
 func resourceAliCloudExpressConnectTrafficQosAssociationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	expressConnectServiceV2 := ExpressConnectServiceV2{client}
 
 	objectRaw, err := expressConnectServiceV2.DescribeExpressConnectTrafficQosAssociation(d.Id())
@@ -138,7 +138,7 @@ func resourceAliCloudExpressConnectTrafficQosAssociationRead(d *schema.ResourceD
 
 func resourceAliCloudExpressConnectTrafficQosAssociationDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "ModifyExpressConnectTrafficQos"
 	var request map[string]interface{}

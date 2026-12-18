@@ -5,7 +5,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // ServicePackage registers the vpngateway service's SDK v2 resources and data sources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "VpnGateway",
+		Name:     "VpnGateway",
+		Category: "VPN Gateway",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_ssl_vpn_server", Factory: resourceAliyunSslVpnServer},
 			{TypeName: "alicloud_ssl_vpn_client_cert", Factory: resourceAliyunSslVpnClientCert},

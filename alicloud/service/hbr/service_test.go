@@ -9,7 +9,8 @@ import (
 	"testing"
 
 	credentials "github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -17,7 +18,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
-func newHbrListTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func newHbrListTestClient(t *testing.T, handler http.HandlerFunc) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -32,12 +33,12 @@ func newHbrListTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &tfconfig.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-beijing", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +46,7 @@ func newHbrListTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.
 	return client
 }
 
-func readHbrDataSource(t *testing.T, ctx context.Context, factory func() datasource.DataSource, client *connectivity.AliyunClient, config map[string]tftypes.Value, deferralAllowed bool) *datasource.ReadResponse {
+func readHbrDataSource(t *testing.T, ctx context.Context, factory func() datasource.DataSource, client *tfclient.AliyunClient, config map[string]tftypes.Value, deferralAllowed bool) *datasource.ReadResponse {
 	t.Helper()
 	ds := factory()
 	configurable, ok := ds.(datasource.DataSourceWithConfigure)

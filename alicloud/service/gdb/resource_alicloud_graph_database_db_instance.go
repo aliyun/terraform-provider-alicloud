@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -131,7 +131,7 @@ func ResourceGraphDatabaseDbInstance() *schema.Resource {
 }
 
 func resourceGraphDatabaseDbInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateDBInstance"
 	request := make(map[string]interface{})
@@ -184,7 +184,7 @@ func resourceGraphDatabaseDbInstanceCreate(d *schema.ResourceData, meta interfac
 	return resourceGraphDatabaseDbInstanceUpdate(d, meta)
 }
 func resourceGraphDatabaseDbInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gdbService := NewService(client)
 	object, err := gdbService.DescribeGraphDatabaseDbInstance(d.Id())
 	if err != nil {
@@ -232,7 +232,7 @@ func resourceGraphDatabaseDbInstanceRead(d *schema.ResourceData, meta interface{
 	return nil
 }
 func resourceGraphDatabaseDbInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gdbService := NewService(client)
 	var err error
 	var response map[string]interface{}
@@ -385,7 +385,7 @@ func resourceGraphDatabaseDbInstanceUpdate(d *schema.ResourceData, meta interfac
 	return resourceGraphDatabaseDbInstanceRead(d, meta)
 }
 func resourceGraphDatabaseDbInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gdbService := NewService(client)
 	action := "DeleteDBInstance"
 	var response map[string]interface{}

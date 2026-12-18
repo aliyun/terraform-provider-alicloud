@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -554,7 +554,7 @@ func ResourceServiceMeshServiceMesh() *schema.Resource {
 
 func resourceServiceMeshServiceMeshCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateServiceMesh"
 	var request map[string]interface{}
@@ -774,7 +774,7 @@ func resourceServiceMeshServiceMeshCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceServiceMeshServiceMeshRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	serviceMeshServiceV2 := ServiceMeshServiceV2{client}
 
 	objectRaw, err := serviceMeshServiceV2.DescribeServiceMeshServiceMesh(d.Id())
@@ -1139,7 +1139,7 @@ func resourceServiceMeshServiceMeshRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceServiceMeshServiceMeshUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -1935,7 +1935,7 @@ func resourceServiceMeshServiceMeshUpdate(d *schema.ResourceData, meta interface
 
 func resourceServiceMeshServiceMeshDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteServiceMesh"
 	var request map[string]interface{}
 	var response map[string]interface{}

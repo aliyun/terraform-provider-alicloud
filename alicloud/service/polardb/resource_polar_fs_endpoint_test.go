@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	polardb "github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardb"
@@ -30,7 +31,7 @@ func TestAccAliCloudPolarDBPolarFsEndpoint_complete(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, "default", testAccPolarDBPolarFsEndpointDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Beijing})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Beijing})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckPolarDBPolarFsEndpointDestroy,
@@ -52,7 +53,7 @@ func TestAccAliCloudPolarDBPolarFsEndpoint_complete(t *testing.T) {
 }
 
 func testAccCheckPolarDBPolarFsEndpointDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_polardb_polar_fs_endpoint" {
 			continue

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/fcv3"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudFcv3LayerVersion_basic6990(t *testing.T) {
 	resourceId := "alicloud_fcv3_layer_version.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3LayerVersionMap6990)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLayerVersion")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -108,7 +108,7 @@ func TestAccAliCloudFcv3LayerVersion_basic7069(t *testing.T) {
 	resourceId := "alicloud_fcv3_layer_version.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3LayerVersionMap7069)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLayerVersion")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -208,7 +208,7 @@ func TestAccAliCloudFcv3LayerVersion_basic7337(t *testing.T) {
 	resourceId := "alicloud_fcv3_layer_version.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3LayerVersionMap7337)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLayerVersion")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -307,7 +307,7 @@ func TestAccAliCloudFcv3LayerVersion_basic7336(t *testing.T) {
 	resourceId := "alicloud_fcv3_layer_version.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3LayerVersionMap7336)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLayerVersion")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

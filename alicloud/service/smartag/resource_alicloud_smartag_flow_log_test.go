@@ -15,7 +15,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -38,7 +39,7 @@ func init() {
 }
 
 func testSweepSmartagFlowLog(region string) error {
-	if smartagTestSweepPreCheckWithRegions(region, true, connectivity.SmartagSupportedRegions) {
+	if smartagTestSweepPreCheckWithRegions(region, true, config.SmartagSupportedRegions) {
 		log.Printf("[INFO] Skipping Smartag Flow Log unsupported region: %s", region)
 		return nil
 	}
@@ -119,10 +120,10 @@ func testSweepSmartagFlowLog(region string) error {
 func TestAccAliCloudSmartagFlowLog_basic_netflow(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_smartag_flow_log.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SmartagSupportedRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SmartagSupportedRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSmartagFlowLogMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return smartag.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return smartag.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSmartagFlowLog")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -164,10 +165,10 @@ func TestAccAliCloudSmartagFlowLog_basic_netflow(t *testing.T) {
 func TestAccAliCloudSmartagFlowLog_basic_sls(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_smartag_flow_log.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SmartagSupportedRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SmartagSupportedRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSmartagFlowLogMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return smartag.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return smartag.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSmartagFlowLog")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -209,10 +210,10 @@ func TestAccAliCloudSmartagFlowLog_basic_sls(t *testing.T) {
 func TestAccAliCloudSmartagFlowLog_basic_all(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_smartag_flow_log.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SmartagSupportedRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SmartagSupportedRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSmartagFlowLogMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return smartag.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return smartag.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSmartagFlowLog")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -407,7 +408,7 @@ func TestUnitAlicloudSmartagFlowLog(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewSmartagClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewSmartagClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -457,7 +458,7 @@ func TestUnitAlicloudSmartagFlowLog(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewSmartagClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewSmartagClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -683,7 +684,7 @@ func TestUnitAlicloudSmartagFlowLog(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewSmartagClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewSmartagClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),

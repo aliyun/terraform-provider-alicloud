@@ -3,7 +3,8 @@ package hbr
 import (
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -39,9 +40,9 @@ func DataSourceServiceRead(d *schema.ResourceData, meta interface{}) error {
 		return nil
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	err := retry.Retry(3*time.Minute, func() *retry.RetryError {
-		response, err := client.RpcPostWithEndpoint("hbr", "2017-09-08", action, nil, request, false, connectivity.OpenHbrService)
+		response, err := client.RpcPostWithEndpoint("hbr", "2017-09-08", action, nil, request, false, config.OpenHbrService)
 		if err != nil {
 			if helper.NeedRetry(err) {
 				return retry.RetryableError(err)

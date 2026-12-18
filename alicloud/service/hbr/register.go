@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Hbr service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "hbr",
+		Name:     "hbr",
+		Category: "Hybrid Backup Recovery (HBR)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_hbr_cross_account",

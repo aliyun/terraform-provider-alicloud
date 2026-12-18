@@ -9,7 +9,7 @@ import (
 
 	ramsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/ram"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ram"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -32,7 +32,7 @@ func testSweepRamRoles(region string) error {
 	if err != nil {
 		return errs.WrapError(err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -123,7 +123,7 @@ func TestAccAliCloudRamRole_basic5886(t *testing.T) {
 	resourceId := "alicloud_ram_role.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamRoleMap5886)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamRole")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -236,7 +236,7 @@ func TestAccAliCloudRamRole_basic5886_twin(t *testing.T) {
 	resourceId := "alicloud_ram_role.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamRoleMap5886)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamRole")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -290,7 +290,7 @@ func TestAccAliCloudRamRole_basic5888(t *testing.T) {
 	resourceId := "alicloud_ram_role.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamRoleMap5886)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamRole")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -403,7 +403,7 @@ func TestAccAliCloudRamRole_basic5888_twin(t *testing.T) {
 	resourceId := "alicloud_ram_role.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamRoleMap5886)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamRole")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -457,7 +457,7 @@ func TestAccAliCloudRamRole_basic5890(t *testing.T) {
 	resourceId := "alicloud_ram_role.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamRoleMap5886)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamRole")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -572,7 +572,7 @@ func TestAccAliCloudRamRole_basic5890_twin(t *testing.T) {
 	resourceId := "alicloud_ram_role.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamRoleMap5886)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamRole")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -627,7 +627,7 @@ func TestAccAliCloudRamRole_multi(t *testing.T) {
 	resourceId := "alicloud_ram_role.default.5"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamRoleMap5886)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamRole")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -8,7 +8,7 @@ import (
 
 	"encoding/json"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -74,7 +74,7 @@ func isEmptyAccessKeyPolicy(s string) bool {
 // after a write, GetAccessKeyPolicy can keep returning the previous document,
 // so reading immediately would persist a stale value into state and leave a
 // non-empty plan after apply.
-func ramAccessKeyPolicyWaitConsistent(client *connectivity.AliyunClient, id, expected string, timeout time.Duration) error {
+func ramAccessKeyPolicyWaitConsistent(client *tfclient.AliyunClient, id, expected string, timeout time.Duration) error {
 	// A baseline/empty target can never converge to a "present" policy (it is
 	// treated as "not exist"), so there is nothing to wait for.
 	if isEmptyAccessKeyPolicy(expected) {
@@ -151,7 +151,7 @@ func parseRamAccessKeyPolicyId(id string) (userPrincipalName string, userAccessK
 
 func ResourceAccessKeyPolicyCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "SetAccessKeyPolicy"
 	var request map[string]interface{}
@@ -204,7 +204,7 @@ func ResourceAccessKeyPolicyCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func ResourceAccessKeyPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ramServiceV2 := RamServiceV2{client}
 
 	userPrincipalName, userAccessKeyId := parseRamAccessKeyPolicyId(d.Id())
@@ -229,7 +229,7 @@ func ResourceAccessKeyPolicyRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func ResourceAccessKeyPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	query := make(map[string]interface{})
@@ -279,7 +279,7 @@ func ResourceAccessKeyPolicyUpdate(d *schema.ResourceData, meta interface{}) err
 
 func ResourceAccessKeyPolicyDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "SetAccessKeyPolicy"
 	var request map[string]interface{}
 	var response map[string]interface{}

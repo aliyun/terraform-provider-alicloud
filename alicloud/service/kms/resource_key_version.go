@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -36,7 +36,7 @@ func resourceAlicloudKmsKeyVersion() *schema.Resource {
 }
 
 func resourceAlicloudKmsKeyVersionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateKeyVersion"
 	request := make(map[string]interface{})
@@ -64,7 +64,7 @@ func resourceAlicloudKmsKeyVersionCreate(d *schema.ResourceData, meta interface{
 	return resourceAlicloudKmsKeyVersionRead(d, meta)
 }
 func resourceAlicloudKmsKeyVersionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	kmsService := KmsService{client}
 	_, err := kmsService.DescribeKmsKeyVersion(d.Id())
 	if err != nil {

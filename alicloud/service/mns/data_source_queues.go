@@ -2,7 +2,7 @@ package mns
 
 import (
 	ali_mns "github.com/aliyun/aliyun-mns-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -70,7 +70,7 @@ func dataSourceAlicloudMNSQueues() *schema.Resource {
 }
 
 func dataSourceAlicloudMNSQueueRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var namePrefix string
 	if v, ok := d.GetOk("name_prefix"); ok {

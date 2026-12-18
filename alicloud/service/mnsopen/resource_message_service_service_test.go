@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	tfacctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	mnsopen "github.com/aliyun/terraform-provider-alicloud/alicloud/service/mnsopen"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -20,7 +20,7 @@ func TestAccAliCloudMessageServiceService_basic10620(t *testing.T) {
 	resourceId := "alicloud_message_service_service.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AliCloudMessageServiceServiceMap10620)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMessageServiceService")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

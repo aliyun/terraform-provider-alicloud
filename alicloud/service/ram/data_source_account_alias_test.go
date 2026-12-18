@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 )
 
 func TestAccAliCloudRamAccountAliasDataSource(t *testing.T) {
@@ -12,7 +12,7 @@ func TestAccAliCloudRamAccountAliasDataSource(t *testing.T) {
 		ExistConfig: testAccAlicloudRamAccountAliasDataSourceConfig(),
 	}
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.RamNoSkipRegions)
+		acctest.PreCheckWithRegions(t, true, config.RamNoSkipRegions)
 	}
 	accountAliasCheckInfo.DataSourceTestCheckWithPreCheck(t, -1, preCheck, basicConf)
 }

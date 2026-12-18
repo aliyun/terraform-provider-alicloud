@@ -20,7 +20,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
 	fwdschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	fwpath "github.com/hashicorp/terraform-plugin-framework/path"
@@ -116,7 +117,7 @@ func (f *dbInstanceSecurityGroupRuleUnitFixture) form(action string) url.Values 
 
 // dbInstanceSecurityGroupRuleUnitClient starts an RPC fixture and returns a
 // client whose RDS endpoint is the fixture.
-func dbInstanceSecurityGroupRuleUnitClient(t *testing.T, handler func(fixture *dbInstanceSecurityGroupRuleUnitFixture, form url.Values) (int, interface{})) (*connectivity.AliyunClient, *dbInstanceSecurityGroupRuleUnitFixture) {
+func dbInstanceSecurityGroupRuleUnitClient(t *testing.T, handler func(fixture *dbInstanceSecurityGroupRuleUnitFixture, form url.Values) (int, interface{})) (*tfclient.AliyunClient, *dbInstanceSecurityGroupRuleUnitFixture) {
 	t.Helper()
 	fixture := &dbInstanceSecurityGroupRuleUnitFixture{t: t}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -144,7 +145,7 @@ func dbInstanceSecurityGroupRuleUnitClient(t *testing.T, handler func(fixture *d
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := tfclient.NewClient(&config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
@@ -156,7 +157,7 @@ func dbInstanceSecurityGroupRuleUnitClient(t *testing.T, handler func(fixture *d
 	return client, fixture
 }
 
-func dbInstanceSecurityGroupRuleUnitResource(t *testing.T, client *connectivity.AliyunClient) fwresource.Resource {
+func dbInstanceSecurityGroupRuleUnitResource(t *testing.T, client *tfclient.AliyunClient) fwresource.Resource {
 	t.Helper()
 	r := NewDbInstanceSecurityGroupRuleResource()
 	configurable, ok := r.(fwresource.ResourceWithConfigure)
@@ -171,7 +172,7 @@ func dbInstanceSecurityGroupRuleUnitResource(t *testing.T, client *connectivity.
 	return r
 }
 
-func dbInstanceSecurityGroupRuleUnitDataSource(t *testing.T, client *connectivity.AliyunClient) fwdatasource.DataSource {
+func dbInstanceSecurityGroupRuleUnitDataSource(t *testing.T, client *tfclient.AliyunClient) fwdatasource.DataSource {
 	t.Helper()
 	d := NewDbInstanceSecurityGroupRulesDataSource()
 	configurable, ok := d.(fwdatasource.DataSourceWithConfigure)

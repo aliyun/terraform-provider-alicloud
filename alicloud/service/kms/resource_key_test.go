@@ -8,7 +8,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -33,7 +34,7 @@ func testSweepKmsKey(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testacc",
@@ -114,7 +115,7 @@ func TestAccAliCloudKmsKey_basic8855(t *testing.T) {
 	resourceId := "alicloud_kms_key.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKmsKeyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsKey")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -271,7 +272,7 @@ func TestAccAliCloudKmsKey_basic8855_twin(t *testing.T) {
 	resourceId := "alicloud_kms_key.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKmsKeyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsKey")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -349,7 +350,7 @@ func TestAccAliCloudKmsKey_basic8856(t *testing.T) {
 	resourceId := "alicloud_kms_key.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKmsKeyMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsKey")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -359,7 +360,7 @@ func TestAccAliCloudKmsKey_basic8856(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"}) // fixed to cn-hangzhou region
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"}) // fixed to cn-hangzhou region
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -529,7 +530,7 @@ func TestAccAliCloudKmsKey_basic8856_twin(t *testing.T) {
 	resourceId := "alicloud_kms_key.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKmsKeyMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsKey")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -539,7 +540,7 @@ func TestAccAliCloudKmsKey_basic8856_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"}) // fixed to cn-hangzhou region
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"}) // fixed to cn-hangzhou region
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -612,7 +613,7 @@ func TestAccAliCloudKmsKey_basic8857(t *testing.T) {
 	resourceId := "alicloud_kms_key.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKmsKeyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsKey")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -779,7 +780,7 @@ func TestAccAliCloudKmsKey_basic8857_twin(t *testing.T) {
 	resourceId := "alicloud_kms_key.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKmsKeyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsKey")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -857,7 +858,7 @@ func TestAccAliCloudKmsKey_basic8858(t *testing.T) {
 	resourceId := "alicloud_kms_key.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKmsKeyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsKey")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1024,7 +1025,7 @@ func TestAccAliCloudKmsKey_basic8858_twin(t *testing.T) {
 	resourceId := "alicloud_kms_key.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKmsKeyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsKey")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

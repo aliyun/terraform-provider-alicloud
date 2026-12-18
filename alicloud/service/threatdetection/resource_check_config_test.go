@@ -8,7 +8,8 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/threatdetection"
@@ -23,7 +24,7 @@ func TestAccAliCloudThreatDetectionCheckConfig_basic12031(t *testing.T) {
 	resourceId := "alicloud_threat_detection_check_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionCheckConfigMap12031)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionCheckConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -32,7 +33,7 @@ func TestAccAliCloudThreatDetectionCheckConfig_basic12031(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudThreatDetectionCheckConfigBasicDependence12031)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 			testAccThreatDetectionCheckConfigBackup(t)
 		},
@@ -284,7 +285,7 @@ func testAccThreatDetectionCheckConfigBackup(t *testing.T) {
 	if err != nil {
 		t.Fatal("cannot configure check configuration backup client")
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if client.RegionId != "cn-hangzhou" {
 		t.Fatal("unexpected check configuration test region")
 	}

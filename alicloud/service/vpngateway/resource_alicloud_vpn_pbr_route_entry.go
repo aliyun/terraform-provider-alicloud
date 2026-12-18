@@ -11,7 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -88,7 +88,7 @@ func resourceAlicloudVpnPbrRouteEntry() *schema.Resource {
 }
 
 func resourceAlicloudVpnPbrRouteEntryCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	vpcService := VpcService{client}
 	var response map[string]interface{}
 	action := "CreateVpnPbrRouteEntry"
@@ -171,7 +171,7 @@ func vpnPbrRouteEntryReadIdentity(d *schema.ResourceData) []int64 {
 }
 
 func resourceAlicloudVpnPbrRouteEntryRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	vpcService := VpcService{client}
 	object, err := vpcService.DiscoverVpnPbrRouteEntry(d.Id(), vpnPbrRouteEntryReadIdentity(d)...)
 	if err != nil {
@@ -201,7 +201,7 @@ func resourceAlicloudVpnPbrRouteEntryRead(d *schema.ResourceData, meta interface
 }
 
 func resourceAlicloudVpnPbrRouteEntryUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	updateDeadline := time.Now().Add(d.Timeout(schema.TimeoutUpdate))
 	var response map[string]interface{}
 	d.Partial(true)
@@ -353,7 +353,7 @@ func resourceAlicloudVpnPbrRouteEntryUpdate(d *schema.ResourceData, meta interfa
 // policy route modification. Both ModifyVpnPbrRouteEntryPriority and
 // ModifyVpnPbrRouteEntryWeight move the gateway to updating and complete when it
 // returns to active; they cannot run concurrently on the same gateway.
-func waitForActive(client *connectivity.AliyunClient, vpnGatewayId string, timeout time.Duration) error {
+func waitForActive(client *tfclient.AliyunClient, vpnGatewayId string, timeout time.Duration) error {
 	vpnGatewayServiceV2 := VPNGatewayServiceV2{client}
 	stateConf := helper.BuildStateConf([]string{}, []string{"active"}, timeout, 5*time.Second, vpnGatewayServiceV2.VPNGatewayVPNGatewayStateRefreshFunc(vpnGatewayId, "Status", []string{}))
 	_, err := stateConf.WaitForStateContext(context.Background())
@@ -361,7 +361,7 @@ func waitForActive(client *connectivity.AliyunClient, vpnGatewayId string, timeo
 }
 
 func resourceAlicloudVpnPbrRouteEntryDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	vpcService := VpcService{client}
 	var response map[string]interface{}
 	var err error

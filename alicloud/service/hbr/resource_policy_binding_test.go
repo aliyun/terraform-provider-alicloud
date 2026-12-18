@@ -7,7 +7,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hbr"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -23,7 +24,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6221(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHbrPolicyBindingMap6221)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -158,7 +159,7 @@ func TestAccAliCloudHbrPolicyBinding_basic7242(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHbrPolicyBindingMap7242)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -167,7 +168,7 @@ func TestAccAliCloudHbrPolicyBinding_basic7242(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudHbrPolicyBindingBasicDependence7242)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -266,7 +267,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6295(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHbrPolicyBindingMap6295)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -276,7 +277,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6295(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -469,7 +470,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6226(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHbrPolicyBindingMap6226)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -479,7 +480,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6226(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -644,7 +645,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6219(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHbrPolicyBindingMap6219)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -864,7 +865,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6220(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHbrPolicyBindingMap6220)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1084,7 +1085,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6295_twin(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHbrPolicyBindingMap6295)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1094,7 +1095,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6295_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1147,7 +1148,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6226_twin(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHbrPolicyBindingMap6226)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1157,7 +1158,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6226_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1198,7 +1199,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6219_twin(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHbrPolicyBindingMap6219)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1254,7 +1255,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6220_twin(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHbrPolicyBindingMap6220)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1310,7 +1311,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6295_raw(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHbrPolicyBindingMap6295)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1320,7 +1321,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6295_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1434,7 +1435,7 @@ func TestAccAliCloudHbrPolicyBinding_udmEssd(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHbrPolicyBindingMap6295)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1444,7 +1445,7 @@ func TestAccAliCloudHbrPolicyBinding_udmEssd(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),
@@ -1580,7 +1581,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6226_raw(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHbrPolicyBindingMap6226)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1590,7 +1591,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6226_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1645,7 +1646,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6219_raw(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHbrPolicyBindingMap6219)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1721,7 +1722,7 @@ func TestAccAliCloudHbrPolicyBinding_basic6220_raw(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHbrPolicyBindingMap6220)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1797,7 +1798,7 @@ func TestAccAliCloudHbrPolicyBinding_basic7232(t *testing.T) {
 	resourceId := "alicloud_hbr_policy_binding.default.19"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudHbrPolicyBindingMap7232)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1887,13 +1888,13 @@ func TestAccAliCloudHbrPolicyBinding_cpfs(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_hbr_policy_binding.default"
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrPolicyBinding")
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testaccHbrCpfs%d", rand)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

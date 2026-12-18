@@ -8,7 +8,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -18,7 +18,7 @@ import (
 )
 
 type VpcService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewVpcService is the exported constructor for VpcService. The migrated VPC
@@ -27,7 +27,7 @@ type VpcService struct {
 // through this constructor, mirroring the NewService pattern of the other split
 // SDKv2 product packages. Internal production call sites keep using the
 // VpcService{client} composite literal.
-func NewVpcService(client *connectivity.AliyunClient) *VpcService {
+func NewVpcService(client *tfclient.AliyunClient) *VpcService {
 	return &VpcService{client: client}
 }
 

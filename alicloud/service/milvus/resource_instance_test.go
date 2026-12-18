@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/milvus"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -71,7 +72,7 @@ func TestAccAliCloudMilvusInstance_basic11774(t *testing.T) {
 	resourceId := "alicloud_milvus_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMilvusInstanceMap11774)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return milvus.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return milvus.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -81,7 +82,7 @@ func TestAccAliCloudMilvusInstance_basic11774(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMilvusInstanceBasicDependence11774)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -225,7 +226,7 @@ func TestAccAliCloudMilvusInstance_basic11770(t *testing.T) {
 	resourceId := "alicloud_milvus_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMilvusInstanceMap11770)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return milvus.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return milvus.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -235,7 +236,7 @@ func TestAccAliCloudMilvusInstance_basic11770(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMilvusInstanceBasicDependence11770)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -606,7 +607,7 @@ func TestAccAliCloudMilvusInstance_basic11772(t *testing.T) {
 	resourceId := "alicloud_milvus_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMilvusInstanceMap11772)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return milvus.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return milvus.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -616,7 +617,7 @@ func TestAccAliCloudMilvusInstance_basic11772(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMilvusInstanceBasicDependence11772)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -766,7 +767,7 @@ func TestAccAliCloudMilvusInstance_basic11771(t *testing.T) {
 	resourceId := "alicloud_milvus_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMilvusInstanceMap11771)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return milvus.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return milvus.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -776,7 +777,7 @@ func TestAccAliCloudMilvusInstance_basic11771(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMilvusInstanceBasicDependence11771)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -930,7 +931,7 @@ func TestAccAliCloudMilvusInstance_autoPay(t *testing.T) {
 	resourceId := "alicloud_milvus_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMilvusInstanceMapAutoPay)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return milvus.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return milvus.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -940,7 +941,7 @@ func TestAccAliCloudMilvusInstance_autoPay(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMilvusInstanceBasicDependence11771)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,
@@ -1022,7 +1023,7 @@ func TestAccAliCloudMilvusInstance_vswitchIdsOrder(t *testing.T) {
 	resourceId := "alicloud_milvus_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMilvusInstanceMapMultiZone)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return milvus.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return milvus.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1032,7 +1033,7 @@ func TestAccAliCloudMilvusInstance_vswitchIdsOrder(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMilvusInstanceBasicDependenceMultiZone)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

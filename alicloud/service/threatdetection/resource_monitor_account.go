@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -69,7 +69,7 @@ func monitorAccountIdsDiffSuppressFunc(k, old, new string, d *schema.ResourceDat
 }
 
 func resourceAliCloudThreatDetectionMonitorAccountCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateMonitorAccount"
 	var request map[string]interface{}
@@ -109,7 +109,7 @@ func resourceAliCloudThreatDetectionMonitorAccountCreate(d *schema.ResourceData,
 }
 
 func resourceAliCloudThreatDetectionMonitorAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
 	objectRaw, err := threatDetectionServiceV2.DescribeThreatDetectionMonitorAccount(d.Id())
@@ -135,7 +135,7 @@ func resourceAliCloudThreatDetectionMonitorAccountRead(d *schema.ResourceData, m
 }
 
 func resourceAliCloudThreatDetectionMonitorAccountUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 )
 
@@ -25,7 +25,7 @@ func requestCapture(t *testing.T, handler func(ctx context.Context, action strin
 	t.Helper()
 	original := listenerAclAttachmentRpcPost
 	calls := 0
-	listenerAclAttachmentRpcPost = func(ctx context.Context, client *connectivity.AliyunClient, action string, request map[string]interface{}) (map[string]interface{}, error) {
+	listenerAclAttachmentRpcPost = func(ctx context.Context, client *tfclient.AliyunClient, action string, request map[string]interface{}) (map[string]interface{}, error) {
 		calls++
 		return handler(ctx, action, request)
 	}
@@ -34,7 +34,7 @@ func requestCapture(t *testing.T, handler func(ctx context.Context, action strin
 }
 
 func TestUnitListenerAclAttachmentWriteRetry(t *testing.T) {
-	client := &connectivity.AliyunClient{RegionId: "cn-hangzhou"}
+	client := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 
@@ -125,7 +125,7 @@ func (s *sameListenerTransport) install(t *testing.T) {
 }
 
 func TestUnitListenerAclAttachmentSamePortProtocolDispatch(t *testing.T) {
-	client := &connectivity.AliyunClient{RegionId: "cn-hangzhou"}
+	client := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
 	transport := &sameListenerTransport{}
 	transport.install(t)
 
@@ -202,7 +202,7 @@ func TestUnitListenerAclAttachmentErrorClassification(t *testing.T) {
 	}{
 		{name: "empty business code with a 403 status", err: &tea.SDKError{StatusCode: tea.Int(403), Code: tea.String(""), Message: tea.String("The specified resource does not exist."), Data: tea.String("{}")}},
 		{name: "empty code and message with a 404 status", err: &tea.SDKError{StatusCode: tea.Int(404), Code: tea.String(""), Message: tea.String(""), Data: tea.String("{}")}},
-		{name: "gateway 404 without a business body", err: fmt.Errorf("%w: status 404: unexpected EOF", connectivity.ErrRpcRejectedResponse)},
+		{name: "gateway 404 without a business body", err: fmt.Errorf("%w: status 404: unexpected EOF", tfclient.ErrRpcRejectedResponse)},
 		{name: "plain transport failure", err: errors.New(`Post "https://slb.aliyuncs.com/": i/o timeout`), retryable: true},
 	}
 	for _, tc := range notGone {
@@ -246,7 +246,7 @@ func TestUnitListenerAclAttachmentDebugLogIsRedacted(t *testing.T) {
 			"QueryEcho":    "AccessKeyId=unit-test-access-key&Signature=synthetic-signature&SignatureNonce=synthetic-nonce&SecurityToken=synthetic-token",
 		}, nil
 	})
-	client := &connectivity.AliyunClient{RegionId: "cn-hangzhou"}
+	client := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
 	if _, err := describeListenerWithContext(context.Background(), client, "lb-123:http:80"); err != nil {
 		t.Fatalf("unexpected error: %s", err)
 	}
@@ -282,7 +282,7 @@ func TestUnitListenerAclAttachmentWriteOutcomeClassification(t *testing.T) {
 		Message:    tea.String("code: 500, internal error"),
 		Data:       tea.String("{}"),
 	}
-	rejection := fmt.Errorf("%w: status 400: unexpected EOF", connectivity.ErrRpcRejectedResponse)
+	rejection := fmt.Errorf("%w: status 400: unexpected EOF", tfclient.ErrRpcRejectedResponse)
 	transport := errors.New(`Post "https://slb.aliyuncs.com/": i/o timeout`)
 	// The write error reaches the resource wrapped exactly like production: the
 	// retry helper and the action wrapper each add a ComplexError layer.
@@ -349,7 +349,7 @@ func TestUnitListenerAclAttachmentWriteOutcomeClassification(t *testing.T) {
 // it. The attempt counter is what separates that case from a cancellation that
 // interrupted a request already on the wire, which stays an unknown outcome.
 func TestUnitListenerAclAttachmentPreSendCancellationIsRefusal(t *testing.T) {
-	client := &connectivity.AliyunClient{RegionId: "cn-hangzhou"}
+	client := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
 
 	t.Run("cancelled before the first request", func(t *testing.T) {
 		calls := requestCapture(t, func(callCtx context.Context, action string, request map[string]interface{}) (map[string]interface{}, error) {
@@ -427,7 +427,7 @@ func TestUnitListenerAclAttachmentPreSendCancellationIsRefusal(t *testing.T) {
 // The transport layer must keep the not-found and unreadable-response classes
 // distinguishable after the shared retry wrapper and the URL sanitizer.
 func TestUnitListenerAclAttachmentTransportClassification(t *testing.T) {
-	client := &connectivity.AliyunClient{RegionId: "cn-hangzhou"}
+	client := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 
@@ -446,7 +446,7 @@ func TestUnitListenerAclAttachmentTransportClassification(t *testing.T) {
 
 	t.Run("unreadable response is an unknown write", func(t *testing.T) {
 		requestCapture(t, func(callCtx context.Context, action string, request map[string]interface{}) (map[string]interface{}, error) {
-			return nil, fmt.Errorf("%w: unexpected EOF", connectivity.ErrUnreadableResponse)
+			return nil, fmt.Errorf("%w: unexpected EOF", tfclient.ErrUnreadableResponse)
 		})
 		err := updateListenerAcl(ctx, client, "lb-123:http:80", "acl-1", "white", true)
 		if err == nil {
@@ -461,7 +461,7 @@ func TestUnitListenerAclAttachmentTransportClassification(t *testing.T) {
 		calls := 0
 		cancelCtx, cancelAttempt := context.WithCancel(context.Background())
 		original := listenerAclAttachmentRpcPost
-		listenerAclAttachmentRpcPost = func(callCtx context.Context, c *connectivity.AliyunClient, action string, request map[string]interface{}) (map[string]interface{}, error) {
+		listenerAclAttachmentRpcPost = func(callCtx context.Context, c *tfclient.AliyunClient, action string, request map[string]interface{}) (map[string]interface{}, error) {
 			calls++
 			cancelAttempt()
 			return nil, errors.New(`Post "https://slb.aliyuncs.com/?Signature=abc": i/o timeout`)
@@ -583,7 +583,7 @@ func TestUnitListenerAclAttachmentReadTransientTimeout(t *testing.T) {
 
 	// Real transport shape: the first TCP describe answers with the documented
 	// transient code, the second one succeeds.
-	client := &connectivity.AliyunClient{RegionId: "cn-hangzhou"}
+	client := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
 	calls := 0
 	requestCapture(t, func(callCtx context.Context, action string, request map[string]interface{}) (map[string]interface{}, error) {
 		calls++
@@ -612,14 +612,14 @@ func TestUnitListenerAclAttachmentReadTransientTimeout(t *testing.T) {
 // confirmed early.
 func TestUnitListenerAclAttachmentUnreadableResponseClassification(t *testing.T) {
 	unreadable5xx := func(status int) error {
-		return &connectivity.UnreadableResponseError{
+		return &tfclient.UnreadableResponseError{
 			StatusCode: status,
-			Cause:      fmt.Errorf("%w: status %d: unexpected EOF", connectivity.ErrUnreadableResponse, status),
+			Cause:      fmt.Errorf("%w: status %d: unexpected EOF", tfclient.ErrUnreadableResponse, status),
 		}
 	}
-	unreadable4xx := fmt.Errorf("%w: status 400: unexpected EOF", connectivity.ErrRpcRejectedResponse)
-	unreadable3xx := fmt.Errorf("%w: status 302: a signed rpc request is not followed across a redirect", connectivity.ErrRpcRejectedResponse)
-	unreadable2xx := &connectivity.UnreadableResponseError{StatusCode: 200, Cause: fmt.Errorf("%w: status 200: unexpected JSON payload of type []interface {} instead of a JSON object", connectivity.ErrUnreadableResponse)}
+	unreadable4xx := fmt.Errorf("%w: status 400: unexpected EOF", tfclient.ErrRpcRejectedResponse)
+	unreadable3xx := fmt.Errorf("%w: status 302: a signed rpc request is not followed across a redirect", tfclient.ErrRpcRejectedResponse)
+	unreadable2xx := &tfclient.UnreadableResponseError{StatusCode: 200, Cause: fmt.Errorf("%w: status 200: unexpected JSON payload of type []interface {} instead of a JSON object", tfclient.ErrUnreadableResponse)}
 
 	cases := []struct {
 		name      string
@@ -672,7 +672,7 @@ func TestUnitListenerAclAttachmentUnreadableResponseClassification(t *testing.T)
 	}
 
 	// The read path retries the transient 5xx and succeeds on the next answer.
-	client := &connectivity.AliyunClient{RegionId: "cn-hangzhou"}
+	client := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
 	calls := 0
 	requestCapture(t, func(callCtx context.Context, action string, request map[string]interface{}) (map[string]interface{}, error) {
 		calls++

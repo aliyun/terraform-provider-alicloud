@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -17,12 +17,12 @@ import (
 )
 
 type SslCertificatesServiceServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewSslCertificatesServiceServiceV2 is the exported constructor: the client field
 // stays unexported, so external (test) packages build the service through this.
-func NewSslCertificatesServiceServiceV2(client *connectivity.AliyunClient) *SslCertificatesServiceServiceV2 {
+func NewSslCertificatesServiceServiceV2(client *tfclient.AliyunClient) *SslCertificatesServiceServiceV2 {
 	return &SslCertificatesServiceServiceV2{client: client}
 }
 

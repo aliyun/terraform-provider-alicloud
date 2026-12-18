@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -71,7 +71,7 @@ func ResourceAcl() *schema.Resource {
 }
 
 func resourceAclCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateAccessControlList"
 	request := make(map[string]interface{})
@@ -108,7 +108,7 @@ func resourceAclCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAclRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 
 	tagsMap, err := slbService.ListTagResources(d.Id(), "acl")
@@ -150,7 +150,7 @@ func resourceAclRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAclUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	slbService := NewService(client)
 	var response map[string]interface{}
@@ -266,7 +266,7 @@ func resourceAclUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAclDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAccessControlList"
 	var response map[string]interface{}
 	var err error

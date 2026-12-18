@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -109,7 +109,7 @@ func ResourceAliCloudVpcTrafficMirrorFilterIngressRule() *schema.Resource {
 
 func resourceAliCloudVpcTrafficMirrorFilterIngressRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateTrafficMirrorFilterRules"
 	var request map[string]interface{}
@@ -180,7 +180,7 @@ func resourceAliCloudVpcTrafficMirrorFilterIngressRuleCreate(d *schema.ResourceD
 }
 
 func resourceAliCloudVpcTrafficMirrorFilterIngressRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcTrafficMirrorFilterIngressRule(d.Id())
@@ -209,7 +209,7 @@ func resourceAliCloudVpcTrafficMirrorFilterIngressRuleRead(d *schema.ResourceDat
 }
 
 func resourceAliCloudVpcTrafficMirrorFilterIngressRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	update := false
@@ -291,7 +291,7 @@ func resourceAliCloudVpcTrafficMirrorFilterIngressRuleUpdate(d *schema.ResourceD
 
 func resourceAliCloudVpcTrafficMirrorFilterIngressRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteTrafficMirrorFilterRules"
 	var request map[string]interface{}

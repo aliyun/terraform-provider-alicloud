@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/maxcompute"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudMaxComputeRoleUserAttachment_basic9962(t *testing.T) {
 	resourceId := "alicloud_max_compute_role_user_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudMaxComputeRoleUserAttachmentMap9962)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMaxComputeRoleUserAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -109,7 +110,7 @@ func TestAccAliCloudMaxComputeRoleUserAttachment_basic9961(t *testing.T) {
 	resourceId := "alicloud_max_compute_role_user_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudMaxComputeRoleUserAttachmentMap9961)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMaxComputeRoleUserAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -185,7 +186,7 @@ func TestAccAliCloudMaxComputeRoleUserAttachment_basic9966(t *testing.T) {
 	resourceId := "alicloud_max_compute_role_user_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudMaxComputeRoleUserAttachmentMap9966)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMaxComputeRoleUserAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -261,7 +262,7 @@ func TestAccAliCloudMaxComputeRoleUserAttachment_basic9967(t *testing.T) {
 	resourceId := "alicloud_max_compute_role_user_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudMaxComputeRoleUserAttachmentMap9967)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMaxComputeRoleUserAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -337,12 +338,12 @@ func TestAccAliCloudMaxComputeRoleUserAttachment_basic9960(t *testing.T) {
 	resourceId := "alicloud_max_compute_role_user_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudMaxComputeRoleUserAttachmentMap9960)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMaxComputeRoleUserAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MaxComputeProjectSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MaxComputeProjectSupportRegions)
 	name := fmt.Sprintf("tf_testacc%d", rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudMaxComputeRoleUserAttachmentBasicDependence9960)
 	resource.Test(t, resource.TestCase{

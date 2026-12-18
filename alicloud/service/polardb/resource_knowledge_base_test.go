@@ -11,7 +11,8 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardb"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -25,7 +26,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
-func knowledgeBaseUnitResource(t *testing.T, client *connectivity.AliyunClient) (fwresource.Resource, fwschema.Schema, tftypes.Object) {
+func knowledgeBaseUnitResource(t *testing.T, client *tfclient.AliyunClient) (fwresource.Resource, fwschema.Schema, tftypes.Object) {
 	t.Helper()
 	r := polardb.NewKnowledgeBaseResource()
 	configurer, ok := r.(fwresource.ResourceWithConfigure)
@@ -262,13 +263,13 @@ func TestUnitPolarDBKnowledgeBaseReadPreservesResponseNumbers(t *testing.T) {
 // Beijing region: the shared KnowledgeSpace fixture only creates its VPC, bucket and
 // space there, so a run in another region would fail on the fixture, not the resource.
 func testAccPreCheckPolarDBKnowledgeBase(t *testing.T) {
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Beijing})
+	acctest.PreCheckWithRegions(t, true, []tfconfig.Region{tfconfig.Beijing})
 }
 
 // testAccCheckPolarDBKnowledgeBaseDestroy fails while any knowledge base of the test
 // still answers DescribeKnowledgeBaseAttribute.
 func testAccCheckPolarDBKnowledgeBaseDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	service := polardb.NewService(client)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_polardb_knowledge_base" {

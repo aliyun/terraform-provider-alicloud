@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -42,7 +42,7 @@ func ResourceMetaTag() *schema.Resource {
 }
 
 func ResourceMetaTagCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateTags"
 	request := make(map[string]interface{})
@@ -86,7 +86,7 @@ func ResourceMetaTagCreate(d *schema.ResourceData, meta interface{}) error {
 	return ResourceMetaTagRead(d, meta)
 }
 func ResourceMetaTagRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	tagService := NewTagService(client)
 	parts, err := helper.ParseResourceIdN(d.Id(), 2)
 	if err != nil {
@@ -103,7 +103,7 @@ func ResourceMetaTagRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceMetaTagDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteTag"
 	var response map[string]interface{}
 	var err error

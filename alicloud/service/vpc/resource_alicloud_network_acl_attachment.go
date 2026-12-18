@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -82,7 +82,7 @@ func resourceAliyunNetworkAclAttachmentCreate(ctx context.Context, d *schema.Res
 }
 
 func resourceAliyunNetworkAclAttachmentRead(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcService := VpcService{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -126,7 +126,7 @@ func resourceAliyunNetworkAclAttachmentUpdate(ctx context.Context, d *schema.Res
 func resourceAliyunNetworkAclAttachmentUpdateWithDeadline(ctx context.Context, d *schema.ResourceData, meta interface{}, deadline time.Time) diag.Diagnostics {
 	ctx, cancel := context.WithDeadline(ctx, deadline)
 	defer cancel()
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcService := VpcService{client}
 
 	parts, err := helper.ParseResourceId(d.Id(), 2)
@@ -229,7 +229,7 @@ func resourceAliyunNetworkAclAttachmentUpdateWithDeadline(ctx context.Context, d
 }
 
 func resourceAliyunNetworkAclAttachmentDelete(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcService := VpcService{client}
 	deadline := time.Now().Add(d.Timeout(schema.TimeoutDelete))
 	ctx, cancel := context.WithDeadline(ctx, deadline)

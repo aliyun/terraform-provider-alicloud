@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -124,7 +124,7 @@ func ResourceNodeGroup() *schema.Resource {
 
 func resourceNodeGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/webapi/lifecycle/createNodeGroup")
 	var request map[string]interface{}
@@ -212,7 +212,7 @@ func resourceNodeGroupCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceNodeGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	starrocksService := NewService(client)
 
 	objectRaw, err := starrocksService.DescribeNodeGroup(d.Id())
@@ -245,7 +245,7 @@ func resourceNodeGroupRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceNodeGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -536,7 +536,7 @@ func resourceNodeGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceNodeGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := fmt.Sprintf("/webapi/lifecycle/releaseNodeGroup")
 	var request map[string]interface{}

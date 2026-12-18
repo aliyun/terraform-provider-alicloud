@@ -13,7 +13,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/waf"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -26,11 +27,11 @@ import (
 // lintignore: AT001
 func TestAccAliCloudWafInstance_basic(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{config.Hangzhou})
 	resourceId := "alicloud_waf_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, WafInstanceMap)
 	serviceFunc := func() interface{} {
-		return waf.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return waf.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeWafInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -42,7 +43,7 @@ func TestAccAliCloudWafInstance_basic(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			wafPreCheckForCleanUpInstances(t, string(connectivity.Hangzhou), "waf", "waf", "waf", "waf")
+			wafPreCheckForCleanUpInstances(t, string(config.Hangzhou), "waf", "waf", "waf", "waf")
 		},
 
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -192,11 +193,11 @@ func TestAccAliCloudWafInstance_basic(t *testing.T) {
 // lintignore: AT001
 func TestAccAliCloudWafInstance_intl(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{config.Hangzhou})
 	resourceId := "alicloud_waf_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, WafInstanceMap)
 	serviceFunc := func() interface{} {
-		return waf.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return waf.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeWafInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -208,7 +209,7 @@ func TestAccAliCloudWafInstance_intl(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
-			wafPreCheckForCleanUpInstances(t, string(connectivity.Hangzhou), "waf", "waf", "waf", "waf")
+			wafPreCheckForCleanUpInstances(t, string(config.Hangzhou), "waf", "waf", "waf", "waf")
 		},
 
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -388,7 +389,7 @@ func TestUnitAlicloudWAFInstance(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"InstanceInfo": map[string]interface{}{
 			"Status":           1,
@@ -452,7 +453,7 @@ func TestUnitAlicloudWAFInstance(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewBssopenapiClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewBssopenapiClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       tea.String("loadEndpoint error"),
 				Data:       tea.String("loadEndpoint error"),
@@ -538,7 +539,7 @@ func TestUnitAlicloudWAFInstance(t *testing.T) {
 	d.SetId("MockInstanceId")
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewBssopenapiClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewBssopenapiClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       tea.String("loadEndpoint error"),
 				Data:       tea.String("loadEndpoint error"),
@@ -624,7 +625,7 @@ func TestUnitAlicloudWAFInstance(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewWafClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewWafClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       tea.String("loadEndpoint error"),
 				Data:       tea.String("loadEndpoint error"),

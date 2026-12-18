@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tflogs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -214,7 +214,7 @@ func buildMessageServiceSubscriptionRequest(get func(string) interface{}, getOk 
 	return request, nil
 }
 
-func subscribeMessageServiceSubscription(client *connectivity.AliyunClient, d *schema.ResourceData, request map[string]interface{}) (map[string]interface{}, error) {
+func subscribeMessageServiceSubscription(client *tfclient.AliyunClient, d *schema.ResourceData, request map[string]interface{}) (map[string]interface{}, error) {
 	action := "Subscribe"
 	query := make(map[string]interface{})
 	var response map[string]interface{}
@@ -237,7 +237,7 @@ func subscribeMessageServiceSubscription(client *connectivity.AliyunClient, d *s
 
 func ResourceAliCloudMessageServiceSubscriptionCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	request, err := buildMessageServiceSubscriptionRequest(d.Get, func(key string) (interface{}, bool) { return d.GetOk(key) })
 	if err != nil {
@@ -255,7 +255,7 @@ func ResourceAliCloudMessageServiceSubscriptionCreate(d *schema.ResourceData, me
 }
 
 func ResourceAliCloudMessageServiceSubscriptionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	messageServiceServiceV2 := MessageServiceServiceV2{client}
 
 	objectRaw, err := messageServiceServiceV2.DescribeMessageServiceSubscription(d.Id())
@@ -296,7 +296,7 @@ func ResourceAliCloudMessageServiceSubscriptionRead(d *schema.ResourceData, meta
 }
 
 func ResourceAliCloudMessageServiceSubscriptionUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -369,7 +369,7 @@ func ResourceAliCloudMessageServiceSubscriptionUpdate(d *schema.ResourceData, me
 
 func ResourceAliCloudMessageServiceSubscriptionDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	parts, err := tfhelper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return tferrs.WrapError(err)

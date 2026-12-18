@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	ali_mns "github.com/aliyun/aliyun-mns-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -69,7 +69,7 @@ func resourceAlicloudMNSSubscription() *schema.Resource {
 }
 
 func resourceAlicloudMNSSubscriptionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	topicName := d.Get("topic_name").(string)
 	name := d.Get("name").(string)
 	endpoint := d.Get("endpoint").(string)
@@ -99,7 +99,7 @@ func resourceAlicloudMNSSubscriptionCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAlicloudMNSSubscriptionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mnsService := NewMnsService(client)
 
 	object, err := mnsService.DescribeMnsTopicSubscription(d.Id())
@@ -121,7 +121,7 @@ func resourceAlicloudMNSSubscriptionRead(d *schema.ResourceData, meta interface{
 
 func resourceAlicloudMNSSubscriptionUpdate(d *schema.ResourceData, meta interface{}) error {
 	if d.HasChange("notify_strategy") {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		parts, err := helper.ParseResourceId(d.Id(), 2)
 		if err != nil {
 			return errs.WrapError(err)
@@ -140,7 +140,7 @@ func resourceAlicloudMNSSubscriptionUpdate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAlicloudMNSSubscriptionDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mnsService := NewMnsService(client)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

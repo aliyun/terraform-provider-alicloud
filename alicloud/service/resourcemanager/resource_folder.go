@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -52,7 +52,7 @@ func ResourceFolder() *schema.Resource {
 
 func ResourceFolderCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateFolder"
 	var request map[string]interface{}
@@ -90,7 +90,7 @@ func ResourceFolderCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceFolderRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceManagerServiceV2 := ResourceManagerServiceV2{client}
 
 	objectRaw, err := resourceManagerServiceV2.DescribeResourceManagerFolder(d.Id())
@@ -118,7 +118,7 @@ func ResourceFolderRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceFolderUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -164,7 +164,7 @@ func ResourceFolderUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func ResourceFolderDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteFolder"
 	var request map[string]interface{}
 	var response map[string]interface{}

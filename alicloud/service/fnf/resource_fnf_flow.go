@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -64,7 +64,7 @@ func ResourceFnfFlow() *schema.Resource {
 }
 
 func resourceFnfFlowCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateFlow"
 	request := make(map[string]interface{})
@@ -99,7 +99,7 @@ func resourceFnfFlowCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceFnfFlowRead(d, meta)
 }
 func resourceFnfFlowRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	fnfService := NewService(client)
 	object, err := fnfService.DescribeFnfFlow(d.Id())
 	if err != nil {
@@ -121,7 +121,7 @@ func resourceFnfFlowRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceFnfFlowUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	update := false
@@ -166,7 +166,7 @@ func resourceFnfFlowUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceFnfFlowRead(d, meta)
 }
 func resourceFnfFlowDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteFlow"
 	var response map[string]interface{}
 	var err error

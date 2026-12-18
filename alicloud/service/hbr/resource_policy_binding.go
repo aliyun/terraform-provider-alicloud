@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -211,7 +211,7 @@ func ResourcePolicyBindingCreate(d *schema.ResourceData, meta interface{}) error
 	if err := validatePolicyBindingCpfsSourceValue(d.Get("source_type").(string), d.Get("source").(string)); err != nil {
 		return err
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreatePolicyBindings"
 	var request map[string]interface{}
@@ -413,7 +413,7 @@ func ResourcePolicyBindingCreate(d *schema.ResourceData, meta interface{}) error
 }
 
 func ResourcePolicyBindingRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	hbrServiceV2 := HbrServiceV2{client}
 
 	objectRaw, err := hbrServiceV2.DescribeHbrPolicyBinding(d.Id())
@@ -511,7 +511,7 @@ func ResourcePolicyBindingUpdate(d *schema.ResourceData, meta interface{}) error
 	if err := validatePolicyBindingCpfsSourceValue(d.Get("source_type").(string), d.Get("source").(string)); err != nil {
 		return err
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -660,7 +660,7 @@ func ResourcePolicyBindingUpdate(d *schema.ResourceData, meta interface{}) error
 
 func ResourcePolicyBindingDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeletePolicyBinding"
 	var request map[string]interface{}
@@ -712,7 +712,7 @@ func hbrPolicyBindingUdmDetailBool(d *schema.ResourceData, field string) bool {
 // for UdmDetail booleans that CreatePolicyBindings silently coerces (notably
 // snapshot_group=true -> false); UpdatePolicyBinding persists them correctly.
 func hbrPolicyBindingReapplyAdvancedOptions(d *schema.ResourceData, meta interface{}, advancedOptions map[string]interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "UpdatePolicyBinding"
 	request := make(map[string]interface{})

@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/kms"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudKmsInstance_basic4048(t *testing.T) {
 	resourceId := "alicloud_kms_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudKmsInstanceMap4048)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudKmsInstance_basic4048(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.KmsInstanceSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.KmsInstanceSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -436,7 +437,7 @@ func TestAccAliCloudKmsInstance_basic4048_twin(t *testing.T) {
 	resourceId := "alicloud_kms_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudKmsInstanceMap4048)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -447,7 +448,7 @@ func TestAccAliCloudKmsInstance_basic4048_twin(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.KmsInstanceSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.KmsInstanceSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -554,7 +555,7 @@ func TestAccAliCloudKmsInstance_basic4048_postpaid(t *testing.T) {
 	resourceId := "alicloud_kms_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudKmsInstanceMap4048)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -565,7 +566,7 @@ func TestAccAliCloudKmsInstance_basic4048_postpaid(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.KmsInstanceSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.KmsInstanceSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -685,7 +686,7 @@ func TestAccAliCloudKmsInstance_basic4048_postpaid_intl(t *testing.T) {
 	resourceId := "alicloud_kms_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudKmsInstanceMap4048)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -695,7 +696,7 @@ func TestAccAliCloudKmsInstance_basic4048_postpaid_intl(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.KmsInstanceIntlSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.KmsInstanceIntlSupportRegions)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -789,7 +790,7 @@ func TestAccAliCloudKmsInstance_basic4048_intl(t *testing.T) {
 	resourceId := "alicloud_kms_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudKmsInstanceMap4048)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -799,7 +800,7 @@ func TestAccAliCloudKmsInstance_basic4048_intl(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.KmsInstanceIntlSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.KmsInstanceIntlSupportRegions)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -949,7 +950,7 @@ func TestAccAliCloudKmsInstance_basic4048_intl_two_vswitches(t *testing.T) {
 	resourceId := "alicloud_kms_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudKmsInstanceMap4048)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -959,7 +960,7 @@ func TestAccAliCloudKmsInstance_basic4048_intl_two_vswitches(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.KmsInstanceIntlSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.KmsInstanceIntlSupportRegions)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1039,7 +1040,7 @@ func TestAccAliCloudKmsInstance_basic5405(t *testing.T) {
 	resourceId := "alicloud_kms_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudKmsInstanceMap5405)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1049,7 +1050,7 @@ func TestAccAliCloudKmsInstance_basic5405(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.KmsInstanceIntlSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.KmsInstanceIntlSupportRegions)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1259,7 +1260,7 @@ func TestAccAliCloudKmsInstance_basic5405_twin(t *testing.T) {
 	resourceId := "alicloud_kms_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudKmsInstanceMap5405)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1269,7 +1270,7 @@ func TestAccAliCloudKmsInstance_basic5405_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.KmsInstanceIntlSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.KmsInstanceIntlSupportRegions)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1326,7 +1327,7 @@ func TestAccAliCloudKmsInstance_postpaid_log_enabled(t *testing.T) {
 	resourceId := "alicloud_kms_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudKmsInstanceMapLogEnabled)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1337,7 +1338,7 @@ func TestAccAliCloudKmsInstance_postpaid_log_enabled(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-wulanchabu"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-wulanchabu"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

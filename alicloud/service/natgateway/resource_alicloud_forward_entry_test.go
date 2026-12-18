@@ -11,7 +11,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	natgateway "github.com/aliyun/terraform-provider-alicloud/alicloud/service/natgateway"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -416,7 +417,7 @@ func TestAccAliCloudNatGatewayForwardEntry_basic9600(t *testing.T) {
 	resourceId := "alicloud_forward_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayForwardEntryMap9600)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNatGatewayForwardEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -425,7 +426,7 @@ func TestAccAliCloudNatGatewayForwardEntry_basic9600(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayForwardEntryBasicDependence9600)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -536,7 +537,7 @@ func TestAccAliCloudNatGatewayForwardEntry_basic9600_twin(t *testing.T) {
 	resourceId := "alicloud_forward_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayForwardEntryMap9600)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNatGatewayForwardEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -545,7 +546,7 @@ func TestAccAliCloudNatGatewayForwardEntry_basic9600_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayForwardEntryBasicDependence9600)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -590,7 +591,7 @@ func TestAccAliCloudNatGatewayForwardEntry_basic9602(t *testing.T) {
 	resourceId := "alicloud_forward_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayForwardEntryMap9600)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNatGatewayForwardEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -599,7 +600,7 @@ func TestAccAliCloudNatGatewayForwardEntry_basic9602(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayForwardEntryBasicDependence9600)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -710,7 +711,7 @@ func TestAccAliCloudNatGatewayForwardEntry_basic9602_twin(t *testing.T) {
 	resourceId := "alicloud_forward_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayForwardEntryMap9600)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNatGatewayForwardEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -719,7 +720,7 @@ func TestAccAliCloudNatGatewayForwardEntry_basic9602_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayForwardEntryBasicDependence9600)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

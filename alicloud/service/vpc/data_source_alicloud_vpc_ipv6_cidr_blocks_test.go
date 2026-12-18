@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -18,7 +18,7 @@ func TestAccAliCloudVPCIpv6CidrBlockDataSource(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou", "cn-beijing"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou", "cn-beijing"})
 		},
 		ProviderFactories: testAccProviderFactory,
 		Steps: []resource.TestStep{

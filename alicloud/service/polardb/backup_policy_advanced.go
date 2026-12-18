@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
@@ -391,7 +391,7 @@ func expandPolarDBAdvancedPolicyActions(request map[string]interface{}, actions 
 	return nil
 }
 
-func callPolarDBModifyBackupPolicy(client *connectivity.AliyunClient, request map[string]interface{}, timeout time.Duration) error {
+func callPolarDBModifyBackupPolicy(client *tfclient.AliyunClient, request map[string]interface{}, timeout time.Duration) error {
 	var response map[string]interface{}
 	var err error
 	action := "ModifyBackupPolicy"
@@ -411,7 +411,7 @@ func callPolarDBModifyBackupPolicy(client *connectivity.AliyunClient, request ma
 	return err
 }
 
-func waitPolarDBAdvancedPolicyActions(client *connectivity.AliyunClient, clusterID string, actions []polarDBAdvancedPolicyAction, timeout time.Duration) error {
+func waitPolarDBAdvancedPolicyActions(client *tfclient.AliyunClient, clusterID string, actions []polarDBAdvancedPolicyAction, timeout time.Duration) error {
 	service := Service{client}
 	return retry.Retry(timeout, func() *retry.RetryError {
 		object, err := service.DescribeBackupPolicy(clusterID)

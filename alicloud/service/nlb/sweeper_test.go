@@ -6,7 +6,8 @@ import (
 	"sync"
 
 	"github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 )
 
 // nlbTestEndpoints and nlbTestSignVersion stand in for the flat layout's
@@ -32,8 +33,8 @@ func nlbTestClientForRegion(region string) (interface{}, error) {
 	}
 	securityToken := os.Getenv("ALICLOUD_SECURITY_TOKEN")
 
-	conf := connectivity.Config{
-		Region:      connectivity.Region(region),
+	conf := config.Config{
+		Region:      config.Region(region),
 		RegionId:    region,
 		AccessKey:   accessKey,
 		SecretKey:   secretKey,
@@ -55,7 +56,7 @@ func nlbTestClientForRegion(region string) (interface{}, error) {
 		return nil, err
 	}
 	conf.Credential = credential
-	return connectivity.NewClient(&conf)
+	return client.NewClient(&conf)
 }
 
 // sweepAll mirrors the root helper of the same name so the migrated sweeper

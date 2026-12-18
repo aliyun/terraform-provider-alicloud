@@ -1,7 +1,7 @@
 package ots
 
 import (
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -83,7 +83,7 @@ func ResourceOtsInstance() *schema.Resource {
 }
 
 func resourceAliyunOtsInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	otsService := NewService(client)
 
 	instanceTypeStr := d.Get("instance_type").(string)
@@ -182,7 +182,7 @@ func buildCreateInstanceRoaRequest(d *schema.ResourceData, regionId string, inst
 }
 
 func resourceAliyunOtsInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	otsService := NewService(client)
 	instance, err := otsService.DescribeOtsInstance(d.Id())
 	if err != nil {
@@ -227,7 +227,7 @@ func resourceAliyunOtsInstanceRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAliyunOtsInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	otsService := NewService(client)
 
 	d.Partial(true)
@@ -363,7 +363,7 @@ func resourceAliyunOtsInstanceUpdate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAliyunOtsInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	actionPath := "/v2/openapi/deleteinstance"
 	request := make(map[string]interface{})
 	request["RegionId"] = helper.StringPointer(client.RegionId)

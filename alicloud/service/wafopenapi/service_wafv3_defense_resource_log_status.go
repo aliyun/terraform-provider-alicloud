@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -88,7 +88,7 @@ var errWafv3DefenseResourceLogStatusWriteOutcomeUnknown = errors.New("WAF log-st
 // wafv3DefenseResourceLogStatusDefinitiveWriteRejection identifies failures that prove no write was applied.
 func wafv3DefenseResourceLogStatusDefinitiveWriteRejection(err error) bool {
 	for err != nil {
-		if errors.Is(err, connectivity.ErrRpcRequestNotSent) || errors.Is(err, connectivity.ErrRpcRejectedResponse) {
+		if errors.Is(err, client.ErrRpcRequestNotSent) || errors.Is(err, client.ErrRpcRejectedResponse) {
 			return true
 		}
 		var sdkErr *tea.SDKError
@@ -224,7 +224,7 @@ func (s *WafOpenapiService) ModifyWafv3DefenseResourceLogStatus(ctx context.Cont
 			wrapped = errs.WrapErrorf(err, errs.DefaultErrorMsg, resource, action, errs.AlibabaCloudSdkGoERROR)
 		}
 		if !attempted.Load() && opCtx.Err() != nil {
-			return fmt.Errorf("%w: %v", connectivity.ErrRpcRequestNotSent, wrapped)
+			return fmt.Errorf("%w: %v", client.ErrRpcRequestNotSent, wrapped)
 		}
 		if unknownAttempt.Load() {
 			return errs.WrapComplexError(wrapped, errWafv3DefenseResourceLogStatusWriteOutcomeUnknown, "wafopenapi", 0)

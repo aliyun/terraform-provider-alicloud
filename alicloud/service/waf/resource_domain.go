@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -149,7 +149,7 @@ func ResourceDomain() *schema.Resource {
 }
 
 func resourceDomainCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	wafOpenapiService := NewService(client)
 	var response map[string]interface{}
 	action := "CreateDomain"
@@ -245,7 +245,7 @@ func resourceDomainCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceDomainRead(d, meta)
 }
 func resourceDomainRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	wafOpenapiService := NewService(client)
 	object, err := wafOpenapiService.DescribeWafDomain(d.Id())
 	if err != nil {
@@ -337,7 +337,7 @@ func resourceDomainRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceDomainUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	wafOpenapiService := NewService(client)
 	var response map[string]interface{}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
@@ -450,7 +450,7 @@ func resourceDomainUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceDomainRead(d, meta)
 }
 func resourceDomainDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

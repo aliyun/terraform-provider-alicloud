@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -104,7 +104,7 @@ func debugPolarDBGatewayAI(action string, response, request map[string]interface
 	logs.AddDebug(action, redactPolarDBGatewayAISecrets(response), redactPolarDBGatewayAISecrets(request))
 }
 
-func callPolarDBGatewayAI(client *connectivity.AliyunClient, action string, request map[string]interface{}, timeout time.Duration, retryCodes ...string) (map[string]interface{}, error) {
+func callPolarDBGatewayAI(client *tfclient.AliyunClient, action string, request map[string]interface{}, timeout time.Duration, retryCodes ...string) (map[string]interface{}, error) {
 	var response map[string]interface{}
 	var err error
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
@@ -129,7 +129,7 @@ func suppressPolarDBGatewayAIUnsetOptional(_, old, new string, _ *schema.Resourc
 	return old != "" && new == ""
 }
 
-func listPolarDBGatewayAI(client *connectivity.AliyunClient, action string, request map[string]interface{}) ([]map[string]interface{}, error) {
+func listPolarDBGatewayAI(client *tfclient.AliyunClient, action string, request map[string]interface{}) ([]map[string]interface{}, error) {
 	objects := make([]map[string]interface{}, 0)
 	for pageNumber := 1; ; pageNumber++ {
 		pageRequest := make(map[string]interface{}, len(request)+3)
@@ -175,7 +175,7 @@ func polarDBGatewayAIItems(raw interface{}) []map[string]interface{} {
 	return result
 }
 
-func FindPolarDBGatewayAIItem(client *connectivity.AliyunClient, action, gatewayID, requestIDKey, responseIDKey, childID string) (map[string]interface{}, error) {
+func FindPolarDBGatewayAIItem(client *tfclient.AliyunClient, action, gatewayID, requestIDKey, responseIDKey, childID string) (map[string]interface{}, error) {
 	request := map[string]interface{}{"GwClusterId": gatewayID}
 	if requestIDKey != "" {
 		request[requestIDKey] = childID

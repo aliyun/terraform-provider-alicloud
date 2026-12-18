@@ -7,7 +7,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -25,7 +25,7 @@ import (
 // KmsService mirrors root alicloud/service_alicloud_kms.go. Only the Decrypt
 // method is reproduced, as it is the sole member mongodb invokes.
 type KmsService struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 func (s *KmsService) Decrypt(ciphertextBlob string, encryptionContext map[string]interface{}) (plaintext string, err error) {
@@ -70,7 +70,7 @@ func (s *KmsService) Decrypt(ciphertextBlob string, encryptionContext map[string
 // DescribeVSwitch and DescribeVSwitchWithTeadsl methods are reproduced, as
 // they are the sole members mongodb invokes.
 type VpcService struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 func (s *VpcService) DescribeVSwitch(id string) (v vpc.DescribeVSwitchAttributesResponse, err error) {

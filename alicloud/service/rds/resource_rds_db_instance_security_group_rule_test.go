@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rds"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -513,7 +513,7 @@ func testAccCheckRdsDbInstanceSecurityGroupRuleDestroy(s *terraform.State) error
 			return fmt.Errorf("invalid security group rule ID %q", rs.Primary.ID)
 		}
 		instanceId, ruleId := parts[0], parts[1]
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		request := map[string]interface{}{
 			"RegionId":     client.RegionId,
 			"DBInstanceId": instanceId,
@@ -614,7 +614,7 @@ func testAccRdsDbInstanceSecurityGroupRuleJSON(raw interface{}) ([]byte, error) 
 // of a not-found error, so the destroy check falls back to describing the
 // instance: the rule lives in the instance's security group, so once the
 // instance is gone the rule is gone too.
-func testAccRdsDbInstanceSecurityGroupRuleInstanceDeleted(client *connectivity.AliyunClient, instanceId string) bool {
+func testAccRdsDbInstanceSecurityGroupRuleInstanceDeleted(client *tfclient.AliyunClient, instanceId string) bool {
 	request := map[string]interface{}{
 		"RegionId":     client.RegionId,
 		"DBInstanceId": instanceId,

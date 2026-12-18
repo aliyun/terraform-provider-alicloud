@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/oos"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -14,10 +15,10 @@ import (
 func TestAccAliCloudOOSDefaultPatchBaseline_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_oos_default_patch_baseline.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.OOSSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.OOSSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOOSDefaultPatchBaselineMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oos.NewOosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oos.NewOosService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOosDefaultPatchBaseline")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

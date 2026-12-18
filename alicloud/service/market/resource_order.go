@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/market"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -78,7 +78,7 @@ func ResourceOrder() *schema.Resource {
 }
 
 func resourceOrderCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request, err := buildOrderArgs(d, meta)
 	if err != nil {
 		return errs.WrapError(err)
@@ -98,7 +98,7 @@ func resourceOrderCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceOrderRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	marketService := NewMarketService(client)
 
 	object, err := marketService.DescribeMarketOrder(d.Id())

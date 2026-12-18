@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -19,7 +19,7 @@ func TestAccAliCloudVpcHaVip_basic2535(t *testing.T) {
 	resourceId := "alicloud_vpc_ha_vip.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcHaVipMap2535)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcHaVip")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -215,7 +215,7 @@ func TestAccAliCloudVpcHaVip_basic2535_twin(t *testing.T) {
 	resourceId := "alicloud_vpc_ha_vip.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcHaVipMap2535)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcHaVip")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -272,7 +272,7 @@ func TestAccAliCloudVpcHaVip_descriptionLengthBoundary(t *testing.T) {
 	resourceId := "alicloud_vpc_ha_vip.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcHaVipMap2535)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcHaVip")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -349,7 +349,7 @@ func TestAccAliCloudHavip_descriptionLengthBoundary(t *testing.T) {
 	resourceId := "alicloud_havip.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcHaVipMap2535)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcHaVip")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

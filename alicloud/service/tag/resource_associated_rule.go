@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -53,7 +53,7 @@ func ResourceAssociatedRule() *schema.Resource {
 
 func ResourceAssociatedRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAssociatedResourceRules"
 	var request map[string]interface{}
@@ -113,7 +113,7 @@ func ResourceAssociatedRuleCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func ResourceAssociatedRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	tagServiceV2 := NewTagServiceV2(client)
 
 	objectRaw, err := tagServiceV2.DescribeTagAssociatedRule(d.Id())
@@ -140,7 +140,7 @@ func ResourceAssociatedRuleRead(d *schema.ResourceData, meta interface{}) error 
 }
 
 func ResourceAssociatedRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -188,7 +188,7 @@ func ResourceAssociatedRuleUpdate(d *schema.ResourceData, meta interface{}) erro
 
 func ResourceAssociatedRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAssociatedResourceRule"
 	var request map[string]interface{}
 	var response map[string]interface{}

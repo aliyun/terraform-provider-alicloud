@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/oss"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudOssBucketUserDefinedLogFields_basic6647(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_user_defined_log_fields.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketUserDefinedLogFieldsMap6647)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketUserDefinedLogFields")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -183,7 +183,7 @@ func TestAccAliCloudOssBucketUserDefinedLogFields_basic6647_twin(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_user_defined_log_fields.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketUserDefinedLogFieldsMap6647)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketUserDefinedLogFields")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -229,7 +229,7 @@ func TestAccAliCloudOssBucketUserDefinedLogFields_basic6647_raw(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_user_defined_log_fields.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketUserDefinedLogFieldsMap6647)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketUserDefinedLogFields")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudMongodbAccountsDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MongoDBSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MongoDBSupportRegions)
 	allConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudMongodbAccountsDataSourceName(rand, map[string]string{
 			"instance_id":  `"${alicloud_mongodb_account.default.instance_id}"`,
@@ -44,7 +44,7 @@ func TestAccAliCloudMongodbAccountsDataSource(t *testing.T) {
 
 	preCheck := func() {
 		acctest.PreCheck(t)
-		acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+		acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 	}
 	alicloudMongodbAccountsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, allConf)
 }

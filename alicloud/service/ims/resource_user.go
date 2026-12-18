@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -303,7 +303,7 @@ func (r *userResource) ImportState(ctx context.Context, req resource.ImportState
 
 // getUser queries GetUser by user ID and returns the User object from the
 // response, or nil when the user no longer exists.
-func getUser(client *connectivity.AliyunClient, userId string) (map[string]interface{}, error) {
+func getUser(client *tfclient.AliyunClient, userId string) (map[string]interface{}, error) {
 	response, err := client.RpcPost("Ims", "2019-08-15", "GetUser", nil, map[string]interface{}{
 		"UserId": userId,
 	}, true)

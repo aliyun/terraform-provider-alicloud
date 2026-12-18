@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/servicecatalog"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,14 +18,14 @@ func TestAccAliCloudServiceCatalogProvisionedProduct_basic1956(t *testing.T) {
 	resourceId := "alicloud_service_catalog_provisioned_product.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudService_catalogProvisionedProductMap1956)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicecatalog.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicecatalog.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceCatalogProvisionedProduct")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 	// var.name default in the shared fixture is "tf-testAccServiceCatalogDS%d".
 	name := fmt.Sprintf("tf-testAccServiceCatalogDS%d", rand)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ServiceCatalogProvisionedProductSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ServiceCatalogProvisionedProductSupportRegions)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)

@@ -1,9 +1,9 @@
 package mnsopen
 
 import (
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 )
 
-func NewMessageServiceServiceV2(client *connectivity.AliyunClient) *MessageServiceServiceV2 {
+func NewMessageServiceServiceV2(client *tfclient.AliyunClient) *MessageServiceServiceV2 {
 	return &MessageServiceServiceV2{client: client}
 }

@@ -8,7 +8,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rds"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -78,7 +78,7 @@ func TestAccAliCloudRdsUpgradeDBInstancePostgreSQL(t *testing.T) {
 	resourceId := "alicloud_rds_upgrade_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, upgradeInstanceBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -286,7 +286,7 @@ func TestAccAliCloudRdsUpgradeDBInstancePostgreSQL_PG_HBA_CONF(t *testing.T) {
 	resourceId := "alicloud_rds_upgrade_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, upgradeInstanceBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -484,7 +484,7 @@ func TestAccAliCloudRdsUpgradeDBInstancePostgreSQL2(t *testing.T) {
 	resourceId := "alicloud_rds_upgrade_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, upgradeInstanceBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 

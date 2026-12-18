@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -79,7 +79,7 @@ func resourceAliCloudMaxComputeTunnelQuotaTimer() *schema.Resource {
 
 func resourceAliCloudMaxComputeTunnelQuotaTimerCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	nickname := d.Get("nickname")
 	action := fmt.Sprintf("/api/v1/tunnel/%s/timers", nickname)
@@ -144,7 +144,7 @@ func resourceAliCloudMaxComputeTunnelQuotaTimerCreate(d *schema.ResourceData, me
 }
 
 func resourceAliCloudMaxComputeTunnelQuotaTimerRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	maxComputeServiceV2 := MaxComputeServiceV2{client}
 
 	objectRaw, err := maxComputeServiceV2.DescribeMaxComputeTunnelQuotaTimer(d.Id())
@@ -195,7 +195,7 @@ func resourceAliCloudMaxComputeTunnelQuotaTimerRead(d *schema.ResourceData, meta
 }
 
 func resourceAliCloudMaxComputeTunnelQuotaTimerUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string

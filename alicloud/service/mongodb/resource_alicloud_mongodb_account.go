@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func resourceAliCloudMongodbAccount() *schema.Resource {
 
 func resourceAliCloudMongodbAccountCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if v, ok := d.GetOk("character_type"); ok && helper.InArray(fmt.Sprint(v), []string{"db"}) {
 		action := "CreateAccount"
 		var request map[string]interface{}
@@ -163,7 +163,7 @@ func resourceAliCloudMongodbAccountCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudMongodbAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mongodbServiceV2 := NewMongodbServiceV2(client)
 
 	objectRaw, err := mongodbServiceV2.DescribeMongodbAccount(d.Id())
@@ -186,7 +186,7 @@ func resourceAliCloudMongodbAccountRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudMongodbAccountUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

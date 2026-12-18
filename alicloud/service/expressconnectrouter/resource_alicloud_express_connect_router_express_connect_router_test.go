@@ -11,7 +11,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnectrouter"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -27,7 +28,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouter_basic5682(t *testin
 	resourceId := "alicloud_express_connect_router_express_connect_router.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterMap5682)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouter")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -288,7 +289,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouter_basic5682_twin(t *t
 	resourceId := "alicloud_express_connect_router_express_connect_router.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterMap5682)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouter")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -341,7 +342,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouter_basic5682_raw(t *te
 	resourceId := "alicloud_express_connect_router_express_connect_router.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterMap5682)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouter")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -439,7 +440,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouter_regions5682(t *test
 	resourceId := "alicloud_express_connect_router_express_connect_router.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterMap5682)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouter")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -649,12 +650,12 @@ func ecrUnitRead(t *testing.T, fixture *ecrUnitFixture) (*schema.ResourceData, e
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatalf("build fixture client: %v", err)
 	}

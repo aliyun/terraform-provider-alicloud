@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/maxcompute"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,12 +18,12 @@ func TestAccAliCloudMaxComputeProject_basic1968(t *testing.T) {
 	resourceId := "alicloud_maxcompute_project.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMaxComputeProjectMap1968)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMaxComputeProject")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MaxComputeProjectSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MaxComputeProjectSupportRegions)
 	name := fmt.Sprintf("tf_testaccmp%d", rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMaxComputeProjectBasicDependence1968)
 	resource.Test(t, resource.TestCase{
@@ -133,12 +134,12 @@ func TestAccAliCloudMaxComputeProject_basic1968_twin(t *testing.T) {
 	resourceId := "alicloud_maxcompute_project.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMaxComputeProjectMap1968)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMaxComputeProject")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MaxComputeProjectSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MaxComputeProjectSupportRegions)
 	name := fmt.Sprintf("tf_testaccmp%d", rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMaxComputeProjectBasicDependence1968)
 	resource.Test(t, resource.TestCase{
@@ -234,7 +235,7 @@ func TestAccAliCloudMaxComputeProject_basic7168_raw(t *testing.T) {
 	resourceId := "alicloud_maxcompute_project.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMaxComputeProjectMap7168)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return maxcompute.NewMaxComputeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMaxComputeProject")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -244,7 +245,7 @@ func TestAccAliCloudMaxComputeProject_basic7168_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

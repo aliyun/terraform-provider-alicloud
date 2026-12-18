@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the RocketMQ service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "RocketMQ",
+		Name:     "RocketMQ",
+		Category: "RocketMQ",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_rocketmq_acl",

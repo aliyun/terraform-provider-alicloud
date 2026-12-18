@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/fcv3"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudFcv3FunctionVersion_basic7234(t *testing.T) {
 	resourceId := "alicloud_fcv3_function_version.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3FunctionVersionMap7234)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeFunctionVersion")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -89,7 +89,7 @@ func TestAccAliCloudFcv3FunctionVersion_basic7234_raw(t *testing.T) {
 	resourceId := "alicloud_fcv3_function_version.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3FunctionVersionMap7234)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeFunctionVersion")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

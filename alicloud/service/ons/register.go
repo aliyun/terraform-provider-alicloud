@@ -4,7 +4,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Ons",
+		Name:     "Ons",
+		Category: "RocketMQ (Ons)",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_ons_instance", Factory: ResourceOnsInstance},
 			{TypeName: "alicloud_ons_topic", Factory: ResourceOnsTopic},

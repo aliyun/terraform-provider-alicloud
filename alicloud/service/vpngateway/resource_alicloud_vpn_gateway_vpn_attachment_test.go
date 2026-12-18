@@ -25,7 +25,8 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	credential "github.com/aliyun/credentials-go/credentials"
 	tfacctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfconvert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -53,7 +54,7 @@ func init() {
 }
 
 func testSweepVpnGatewayVpnAttachment(region string) error {
-	if tfsweep.SweepPreCheckWithRegions(region, true, connectivity.VpnGatewayVpnAttachmentSupportRegions) {
+	if tfsweep.SweepPreCheckWithRegions(region, true, tfconfig.VpnGatewayVpnAttachmentSupportRegions) {
 		log.Printf("[INFO] Skipping Vpn Gateway Vpn Attachment unsupported region: %s", region)
 		return nil
 	}
@@ -62,7 +63,7 @@ func testSweepVpnGatewayVpnAttachment(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -137,10 +138,10 @@ func testSweepVpnGatewayVpnAttachment(region string) error {
 func TestAccAliCloudVPNGatewayVpnAttachment_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_vpn_gateway_vpn_attachment.default"
-	tfacctest.CheckoutSupportedRegions(t, true, connectivity.VpnGatewayVpnAttachmentSupportRegions)
+	tfacctest.CheckoutSupportedRegions(t, true, tfconfig.VpnGatewayVpnAttachmentSupportRegions)
 	ra := tfacctest.ResourceAttrInit(resourceId, AlicloudVPNGatewayVpnAttachmentMap0)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVpcService(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVpcService(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpnGatewayVpnAttachment")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -302,10 +303,10 @@ func TestUnitAlicloudVPNGatewayVpnAttachmentBasicDependenceUsesUniqueIPs(t *test
 func TestAccAliCloudVPNGatewayVpnAttachment_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_vpn_gateway_vpn_attachment.default"
-	tfacctest.CheckoutSupportedRegions(t, true, connectivity.VpnGatewayVpnAttachmentSupportRegions)
+	tfacctest.CheckoutSupportedRegions(t, true, tfconfig.VpnGatewayVpnAttachmentSupportRegions)
 	ra := tfacctest.ResourceAttrInit(resourceId, AlicloudVPNGatewayVpnAttachmentMap0)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVpcService(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVpcService(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpnGatewayVpnAttachment")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -463,7 +464,7 @@ func TestUnitAccAlicloudVpnGatewayVpnAttachment(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"Name":              "CreateVpnGatewayVpnAttachmentValue",
 		"AttachType":        "CreateVpnGatewayVpnAttachmentValue",
@@ -536,7 +537,7 @@ func TestUnitAccAlicloudVpnGatewayVpnAttachment(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tfhelper.String("loadEndpoint error"),
 			Data:       tfhelper.String("loadEndpoint error"),
@@ -586,7 +587,7 @@ func TestUnitAccAlicloudVpnGatewayVpnAttachment(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tfhelper.String("loadEndpoint error"),
 			Data:       tfhelper.String("loadEndpoint error"),
@@ -763,7 +764,7 @@ func TestUnitAccAlicloudVpnGatewayVpnAttachment(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tfhelper.String("loadEndpoint error"),
 			Data:       tfhelper.String("loadEndpoint error"),
@@ -817,7 +818,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_basic10338(t *testing.T) {
 	resourceId := "alicloud_vpn_gateway_vpn_attachment.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AlicloudVpnGatewayVpnAttachmentMap10338)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpnGatewayVpnAttachment")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -826,7 +827,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_basic10338(t *testing.T) {
 	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AlicloudVpnGatewayVpnAttachmentBasicDependence10338)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-huhehaote"})
+			tfacctest.PreCheckWithRegions(t, true, []tfconfig.Region{"cn-huhehaote"})
 			tfacctest.PreCheck(t)
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
@@ -1268,7 +1269,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_basic10363(t *testing.T) {
 	resourceId := "alicloud_vpn_gateway_vpn_attachment.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AlicloudVpnGatewayVpnAttachmentMap10363)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpnGatewayVpnAttachment")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1277,7 +1278,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_basic10363(t *testing.T) {
 	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AlicloudVpnGatewayVpnAttachmentBasicDependence10363)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-huhehaote"})
+			tfacctest.PreCheckWithRegions(t, true, []tfconfig.Region{"cn-huhehaote"})
 			tfacctest.PreCheck(t)
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
@@ -1483,7 +1484,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_basic5629(t *testing.T) {
 	resourceId := "alicloud_vpn_gateway_vpn_attachment.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AlicloudVpnGatewayVpnAttachmentMap5629)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpnGatewayVpnAttachment")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1492,7 +1493,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_basic5629(t *testing.T) {
 	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AlicloudVpnGatewayVpnAttachmentBasicDependence5629)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			tfacctest.PreCheckWithRegions(t, true, []tfconfig.Region{"eu-central-1"})
 			tfacctest.PreCheck(t)
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
@@ -1685,7 +1686,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_basic5358(t *testing.T) {
 	resourceId := "alicloud_vpn_gateway_vpn_attachment.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AlicloudVpnGatewayVpnAttachmentMap5358)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpnGatewayVpnAttachment")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1694,7 +1695,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_basic5358(t *testing.T) {
 	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AlicloudVpnGatewayVpnAttachmentBasicDependence5358)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			tfacctest.PreCheckWithRegions(t, true, []tfconfig.Region{"eu-central-1"})
 			tfacctest.PreCheck(t)
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
@@ -1929,7 +1930,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_role(t *testing.T) {
 	resourceId := "alicloud_vpn_gateway_vpn_attachment.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AlicloudVpnGatewayVpnAttachmentMapRole)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpnGatewayVpnAttachment")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1938,7 +1939,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_role(t *testing.T) {
 	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AlicloudVpnGatewayVpnAttachmentBasicDependenceRole)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			tfacctest.PreCheckWithRegions(t, true, []tfconfig.Region{"eu-central-1"})
 			tfacctest.PreCheck(t)
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
@@ -2208,7 +2209,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_legacyFields(t *testing.T) {
 	resourceId := "alicloud_vpn_gateway_vpn_attachment.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AlicloudVpnGatewayVpnAttachmentMapLegacy)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpnGatewayVpnAttachment")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2370,7 +2371,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_roleSwitch(t *testing.T) {
 		if originalID != entry.Primary.ID {
 			return fmt.Errorf("SAFE_UNEXPECTED_RECREATION")
 		}
-		service := vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 		obj, err := service.DescribeVpnGatewayVpnAttachment(entry.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("SAFE_VPN_LIVE_READ_FAILED")
@@ -2400,7 +2401,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_roleSwitch(t *testing.T) {
 	resourceId := "alicloud_vpn_gateway_vpn_attachment.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AlicloudVpnGatewayVpnAttachmentMapRoleSwitch)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpnGatewayVpnAttachment")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2409,7 +2410,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_roleSwitch(t *testing.T) {
 	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AlicloudVpnGatewayVpnAttachmentRoleSwitchDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			tfacctest.PreCheckWithRegions(t, true, []tfconfig.Region{"eu-central-1"})
 			tfacctest.PreCheck(t)
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
@@ -2591,7 +2592,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_tunnelBandwidth(t *testing.T) {
 	resourceId := "alicloud_vpn_gateway_vpn_attachment.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AlicloudVpnGatewayVpnAttachmentMapTunnelBandwidth)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpnGatewayVpnAttachment")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2600,7 +2601,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_tunnelBandwidth(t *testing.T) {
 	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AlicloudVpnGatewayVpnAttachmentBasicDependenceTunnelBandwidth)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"ap-southeast-1"})
+			tfacctest.PreCheckWithRegions(t, true, []tfconfig.Region{"ap-southeast-1"})
 			tfacctest.PreCheck(t)
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
@@ -3427,12 +3428,12 @@ func (r *vpnAttachmentUnitRequests) modifyCalls() []url.Values {
 	return append([]url.Values(nil), r.modifies...)
 }
 
-func vpnAttachmentUnitClient(t *testing.T, api map[string]interface{}) (*connectivity.AliyunClient, *vpnAttachmentUnitRequests) {
+func vpnAttachmentUnitClient(t *testing.T, api map[string]interface{}) (*tfclient.AliyunClient, *vpnAttachmentUnitRequests) {
 	t.Helper()
 	return vpnAttachmentUnitClientResponses(t, []map[string]interface{}{api})
 }
 
-func vpnAttachmentUnitClientResponses(t *testing.T, responses []map[string]interface{}) (*connectivity.AliyunClient, *vpnAttachmentUnitRequests) {
+func vpnAttachmentUnitClientResponses(t *testing.T, responses []map[string]interface{}) (*tfclient.AliyunClient, *vpnAttachmentUnitRequests) {
 	t.Helper()
 	requests := &vpnAttachmentUnitRequests{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -3477,12 +3478,12 @@ func vpnAttachmentUnitClientResponses(t *testing.T, responses []map[string]inter
 	if err != nil {
 		t.Fatal(err)
 	}
-	config := &connectivity.Config{
+	config := &tfconfig.Config{
 		AccessKey: "unit-test-access-key", SecretKey: "unit-test-secret-key", Credential: staticCredential,
 		RegionId: "cn-hangzhou", AccountType: "ResourceOwner", Protocol: "HTTP", SkipRegionValidation: true,
 		Endpoints: endpoints, SignVersion: &sync.Map{}, ClientReadTimeout: 5000, ClientConnectTimeout: 5000,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -3618,7 +3619,7 @@ func TestAccAliCloudVPNGatewayVpnAttachment_tunnelOrder(t *testing.T) {
 		if !ok {
 			return fmt.Errorf("SAFE_VPN_STATE_MISSING")
 		}
-		service := vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 		deadline := time.Now().Add(3 * time.Minute)
 		for {
 			obj, err := service.DescribeVpnGatewayVpnAttachment(entry.Primary.ID)
@@ -3717,7 +3718,7 @@ func TestAccAliCloudVPNGatewayVpnAttachment_tunnelOrder(t *testing.T) {
 		return nil
 	}
 	checkDestroy := func(s *terraform.State) error {
-		client := func() *connectivity.AliyunClient { return tfacctest.Provider.Meta().(*connectivity.AliyunClient) }
+		client := func() *tfclient.AliyunClient { return tfacctest.Provider.Meta().(*tfclient.AliyunClient) }
 		checks := []struct {
 			id, method string
 			service    func() interface{}
@@ -3746,7 +3747,7 @@ func TestAccAliCloudVPNGatewayVpnAttachment_tunnelOrder(t *testing.T) {
 	bound := vpnAttachmentCenBackfillConfig(name, true, true)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.EUCentral1})
+			tfacctest.PreCheckWithRegions(t, true, []tfconfig.Region{tfconfig.EUCentral1})
 			tfacctest.PreCheck(t)
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories, CheckDestroy: checkDestroy,
@@ -4311,13 +4312,13 @@ func TestAccAliCloudVPNGatewayVpnAttachment_reorderExplicitIkeBlock(t *testing.T
 	var originalID string
 	const resourceID = "alicloud_vpn_gateway_vpn_attachment.default"
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceID, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpnGatewayVpnAttachment")
 	name := fmt.Sprintf("tfaccvpnreorder%d", acctest.RandIntRange(10000, 99999))
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.EUCentral1})
+			tfacctest.PreCheckWithRegions(t, true, []tfconfig.Region{tfconfig.EUCentral1})
 			tfacctest.PreCheck(t)
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
@@ -4393,7 +4394,7 @@ func TestAccAliCloudVpnGatewayVpnAttachment_partialIkeUpdate(t *testing.T) {
 	var v map[string]interface{}
 	const resourceID = "alicloud_vpn_gateway_vpn_attachment.default"
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceID, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpnGatewayVpnAttachment")
 	name := fmt.Sprintf("tfaccvpnpartial%d", acctest.RandIntRange(10000, 99999))
 	config := func(step int) string {
@@ -4464,7 +4465,7 @@ resource "alicloud_vpn_gateway_vpn_attachment" "default" {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.EUCentral1})
+			tfacctest.PreCheckWithRegions(t, true, []tfconfig.Region{tfconfig.EUCentral1})
 			tfacctest.PreCheck(t)
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
@@ -4498,7 +4499,7 @@ func vpnAttachmentCheckConfiguration(resourceID string, originalID *string, expe
 		if *originalID != entry.Primary.ID {
 			return mismatch
 		}
-		service := vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := vpngateway.NewVPNGatewayServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 		obj, err := service.DescribeVpnGatewayVpnAttachment(entry.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("SAFE_VPN_LIVE_READ_FAILED")

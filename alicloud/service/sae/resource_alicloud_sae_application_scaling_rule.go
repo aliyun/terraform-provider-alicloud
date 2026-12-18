@@ -12,7 +12,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -214,7 +214,7 @@ func ResourceAlicloudSaeApplicationScalingRule() *schema.Resource {
 }
 
 func resourceAlicloudSaeApplicationScalingRuleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "/pop/v1/sam/scale/applicationScalingRule"
 	request := make(map[string]*string)
@@ -336,7 +336,7 @@ func resourceAlicloudSaeApplicationScalingRuleCreate(d *schema.ResourceData, met
 }
 
 func resourceAlicloudSaeApplicationScalingRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	saeService := NewService(client)
 	object, err := saeService.DescribeSaeApplicationScalingRule(d.Id())
 	if err != nil {
@@ -453,7 +453,7 @@ func resourceAlicloudSaeApplicationScalingRuleRead(d *schema.ResourceData, meta 
 }
 
 func resourceAlicloudSaeApplicationScalingRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -651,7 +651,7 @@ func resourceAlicloudSaeApplicationScalingRuleUpdate(d *schema.ResourceData, met
 }
 
 func resourceAlicloudSaeApplicationScalingRuleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "/pop/v1/sam/scale/applicationScalingRule"
 	var response map[string]interface{}
 	var err error

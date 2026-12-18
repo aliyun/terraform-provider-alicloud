@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnect"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -24,7 +24,7 @@ func testAccCheckRouterInterfaceConnectionExists(n string) resource.TestCheckFun
 			return fmt.Errorf("No interface ID is set")
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		vpcService := expressconnect.NewExpressConnectService(client)
 
 		response, err := vpcService.DescribeRouterInterfaceConnection(rs.Primary.ID, client.RegionId)
@@ -47,7 +47,7 @@ func testAccCheckRouterInterfaceConnectionDestroy(s *terraform.State) error {
 		}
 
 		// Try to find the interface
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		vpcService := expressconnect.NewExpressConnectService(client)
 
 		ri, err := vpcService.DescribeRouterInterfaceConnection(rs.Primary.ID, client.RegionId)

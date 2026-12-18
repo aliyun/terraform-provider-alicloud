@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
@@ -52,7 +52,7 @@ func ResourcePolarFsEndpoint() *schema.Resource {
 }
 
 func resourcePolarFsEndpointCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	oldEndpoints, err := DescribePolarDBPolarFsEndpoints(client, d.Get("db_cluster_id").(string), d.Get("polar_fs_instance_id").(string), "")
 	if err != nil {
 		return errs.WrapError(err)
@@ -111,7 +111,7 @@ func resourcePolarFsEndpointCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourcePolarFsEndpointRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)
@@ -146,7 +146,7 @@ func resourcePolarFsEndpointRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourcePolarFsEndpointDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)
@@ -201,7 +201,7 @@ func resourcePolarFsEndpointImport(d *schema.ResourceData, meta interface{}) ([]
 	return []*schema.ResourceData{d}, nil
 }
 
-func DescribePolarDBPolarFsEndpoints(client *connectivity.AliyunClient, dbClusterId, polarFsInstanceId, endpointId string) ([]map[string]interface{}, error) {
+func DescribePolarDBPolarFsEndpoints(client *tfclient.AliyunClient, dbClusterId, polarFsInstanceId, endpointId string) ([]map[string]interface{}, error) {
 	request := map[string]interface{}{"DBClusterId": dbClusterId, "PolarFsInstanceId": polarFsInstanceId}
 	if endpointId != "" {
 		request["DBEndpointId"] = endpointId

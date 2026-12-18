@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -69,7 +69,7 @@ func ResourceServerGroupServerAttachment() *schema.Resource {
 }
 
 func resourceServerGroupServerAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AddVServerGroupBackendServers"
 	request := make(map[string]interface{})
@@ -128,7 +128,7 @@ func resourceServerGroupServerAttachmentCreate(d *schema.ResourceData, meta inte
 }
 
 func resourceServerGroupServerAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 
 	object, err := slbService.DescribeSlbServerGroupServerAttachment(d.Id())
@@ -165,7 +165,7 @@ func resourceServerGroupServerAttachmentRead(d *schema.ResourceData, meta interf
 }
 
 func resourceServerGroupServerAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "RemoveVServerGroupBackendServers"
 	var response map[string]interface{}
 	var err error

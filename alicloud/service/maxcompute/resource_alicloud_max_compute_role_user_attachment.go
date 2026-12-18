@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -54,7 +54,7 @@ func resourceAliCloudMaxComputeRoleUserAttachment() *schema.Resource {
 
 func resourceAliCloudMaxComputeRoleUserAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	projectName := d.Get("project_name")
 	roleName := d.Get("role_name")
@@ -99,7 +99,7 @@ func resourceAliCloudMaxComputeRoleUserAttachmentCreate(d *schema.ResourceData, 
 }
 
 func resourceAliCloudMaxComputeRoleUserAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	maxComputeServiceV2 := MaxComputeServiceV2{client}
 
 	objectRaw, err := maxComputeServiceV2.DescribeMaxComputeRoleUserAttachment(d.Id())
@@ -125,7 +125,7 @@ func resourceAliCloudMaxComputeRoleUserAttachmentRead(d *schema.ResourceData, me
 
 func resourceAliCloudMaxComputeRoleUserAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), "&")
 	projectName := parts[0]
 	roleName := parts[1]

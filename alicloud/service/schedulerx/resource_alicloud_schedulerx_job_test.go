@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/schedulerx"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -23,7 +23,7 @@ func TestAccAliCloudSchedulerxJob_basic9597(t *testing.T) {
 	resourceId := "alicloud_schedulerx_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSchedulerxJobMap9597)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return schedulerx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return schedulerx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -157,7 +157,7 @@ func TestAccAliCloudSchedulerxJob_basic9548(t *testing.T) {
 	resourceId := "alicloud_schedulerx_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSchedulerxJobMap9548)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return schedulerx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return schedulerx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -403,7 +403,7 @@ func TestAccAliCloudSchedulerxJob_contactInfoEmpty(t *testing.T) {
 	resourceId := "alicloud_schedulerx_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSchedulerxJobMapContactInfoEmpty)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return schedulerx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return schedulerx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -527,7 +527,7 @@ func TestAccAliCloudSchedulerxJob_contactInfoOrder(t *testing.T) {
 	resourceId := "alicloud_schedulerx_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSchedulerxJobMapContactInfoOrder)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return schedulerx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return schedulerx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -672,7 +672,7 @@ func TestAccAliCloudSchedulerxJob_timeTypeNone(t *testing.T) {
 	resourceId := "alicloud_schedulerx_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSchedulerxJobMapTimeTypeNone)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return schedulerx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return schedulerx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

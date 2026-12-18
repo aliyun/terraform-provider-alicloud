@@ -13,7 +13,8 @@ import (
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/stretchr/testify/assert"
@@ -23,7 +24,7 @@ func TestAccAliCloudRdsInstanceCrossBackupPolicyMySql(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_rds_instance_cross_backup_policy.default"
 	serverFunc := func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeInstanceCrossBackupPolicy")
 	ra := acctest.ResourceAttrInit(resourceId, nil)
@@ -34,7 +35,7 @@ func TestAccAliCloudRdsInstanceCrossBackupPolicyMySql(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.RDSInstanceClassesSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RDSInstanceClassesSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -158,7 +159,7 @@ func TestAccAliCloudRdsInstanceCrossBackupPolicyPostgreSQL(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_rds_instance_cross_backup_policy.default"
 	serverFunc := func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeInstanceCrossBackupPolicy")
 	ra := acctest.ResourceAttrInit(resourceId, nil)
@@ -169,7 +170,7 @@ func TestAccAliCloudRdsInstanceCrossBackupPolicyPostgreSQL(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.RDSInstanceClassesSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RDSInstanceClassesSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -379,8 +380,8 @@ func TestUnitAlicloudRdsInstanceCrossBackupPolicy(t *testing.T) {
 			})
 		defer patchDescribeCrossBackupPolicy.Reset()
 
-		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
-			func(*connectivity.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
+		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "RpcPost",
+			func(*client.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
 				return responseMock["DeleteNormal"]("")
 			})
 		defer patchRpcPost.Reset()
@@ -403,8 +404,8 @@ func TestUnitAlicloudRdsInstanceCrossBackupPolicy(t *testing.T) {
 			})
 		defer patchDescribeCrossBackupPolicy.Reset()
 
-		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
-			func(*connectivity.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
+		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "RpcPost",
+			func(*client.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
 				return responseMock["DeleteNormal"]("")
 			})
 		defer patchRpcPost.Reset()
@@ -506,8 +507,8 @@ func TestUnitAlicloudRdsInstanceCrossBackupPolicy(t *testing.T) {
 
 		// RpcPost should NOT be called at all
 		rpcCallCount := 0
-		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
-			func(*connectivity.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
+		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "RpcPost",
+			func(*client.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
 				rpcCallCount++
 				return responseMock["DeleteNormal"]("")
 			})
@@ -535,8 +536,8 @@ func TestUnitAlicloudRdsInstanceCrossBackupPolicy(t *testing.T) {
 
 		// RpcPost should NOT be called
 		rpcCallCount := 0
-		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
-			func(*connectivity.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
+		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "RpcPost",
+			func(*client.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
 				rpcCallCount++
 				return responseMock["DeleteNormal"]("")
 			})
@@ -561,8 +562,8 @@ func TestUnitAlicloudRdsInstanceCrossBackupPolicy(t *testing.T) {
 			})
 		defer patchDescribeCrossBackupPolicy.Reset()
 
-		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
-			func(*connectivity.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
+		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "RpcPost",
+			func(*client.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
 				return responseMock["NoRetryError"]("InvalidDBInstanceId.NotFound")
 			})
 		defer patchRpcPost.Reset()
@@ -581,8 +582,8 @@ func TestUnitAlicloudRdsInstanceCrossBackupPolicy(t *testing.T) {
 
 		// Simulate InternalError on first 2 calls, then success
 		rpcCallCount := 0
-		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
-			func(*connectivity.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
+		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "RpcPost",
+			func(*client.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
 				rpcCallCount++
 				if rpcCallCount <= 2 {
 					return responseMock["RetryError"]("InternalError")
@@ -627,8 +628,8 @@ func TestUnitAlicloudRdsInstanceCrossBackupPolicy(t *testing.T) {
 
 		// Return InternalError on first call - the delete should succeed when policy check shows disabled
 		rpcCallCount := 0
-		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
-			func(*connectivity.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
+		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "RpcPost",
+			func(*client.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
 				rpcCallCount++
 				return responseMock["RetryError"]("InternalError")
 			})
@@ -672,8 +673,8 @@ func TestUnitAlicloudRdsInstanceCrossBackupPolicy(t *testing.T) {
 
 		// Return InternalError - should trigger re-check which shows disabled
 		rpcCallCount := 0
-		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
-			func(*connectivity.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
+		patchRpcPost := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "RpcPost",
+			func(*client.AliyunClient, string, string, string, map[string]string, map[string]interface{}, bool) (map[string]interface{}, error) {
 				rpcCallCount++
 				return responseMock["RetryError"]("InternalError")
 			})

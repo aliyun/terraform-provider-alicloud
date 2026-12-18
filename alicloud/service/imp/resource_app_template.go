@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -78,7 +78,7 @@ func ResourceAppTemplate() *schema.Resource {
 }
 
 func resourceAppTemplateCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := make(map[string]interface{})
 	var err error
 	request["AppTemplateName"] = d.Get("app_template_name")
@@ -115,7 +115,7 @@ func resourceAppTemplateCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceAppTemplateRead(d, meta)
 }
 func resourceAppTemplateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	impService := NewService(client)
 	object, err := impService.DescribeAppTemplate(d.Id())
 	if err != nil {
@@ -148,7 +148,7 @@ func resourceAppTemplateRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceAppTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	d.Partial(true)
 	var err error
 
@@ -225,7 +225,7 @@ func resourceAppTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceAppTemplateRead(d, meta)
 }
 func resourceAppTemplateDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	request := map[string]interface{}{
 		"AppTemplateId": d.Id(),

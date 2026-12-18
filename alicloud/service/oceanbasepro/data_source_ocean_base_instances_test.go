@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAlicloudOceanBaseInstancesDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(100, 999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.OceanBaseSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.OceanBaseSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudOceanBaseInstancesDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_ocean_base_instance.default.id}"]`,

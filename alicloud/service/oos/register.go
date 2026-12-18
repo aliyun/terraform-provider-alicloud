@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the OOS service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Oos",
+		Name:     "Oos",
+		Category: "Operation Orchestration Service (OOS)",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_oos_application", Factory: ResourceApplication},
 			{TypeName: "alicloud_oos_application_group", Factory: ResourceApplicationGroup},

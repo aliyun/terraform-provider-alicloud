@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the RAM service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Ram",
+		Name:     "Ram",
+		Category: "RAM",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_ram_access_key", Factory: ResourceAccessKey},
 			{TypeName: "alicloud_ram_access_key_policy", Factory: ResourceAccessKeyPolicy},

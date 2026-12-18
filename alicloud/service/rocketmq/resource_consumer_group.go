@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -96,7 +96,7 @@ func ResourceConsumerGroup() *schema.Resource {
 
 func resourceConsumerGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	instanceId := d.Get("instance_id")
 	consumerGroupId := d.Get("consumer_group_id")
@@ -167,7 +167,7 @@ func resourceConsumerGroupCreate(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceConsumerGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rocketmqService := NewService(client)
 
 	objectRaw, err := rocketmqService.DescribeConsumerGroup(d.Id())
@@ -210,7 +210,7 @@ func resourceConsumerGroupRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceConsumerGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -298,7 +298,7 @@ func resourceConsumerGroupUpdate(d *schema.ResourceData, meta interface{}) error
 
 func resourceConsumerGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	instanceId := parts[0]
 	consumerGroupId := parts[1]

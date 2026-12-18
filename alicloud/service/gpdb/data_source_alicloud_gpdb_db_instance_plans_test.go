@@ -7,14 +7,14 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudGpdbDbInstancePlansDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GPDBDBInstancePlanSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GPDBDBInstancePlanSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudGpdbDbInstancePlansDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_gpdb_db_instance_plan.default.id}"]`,

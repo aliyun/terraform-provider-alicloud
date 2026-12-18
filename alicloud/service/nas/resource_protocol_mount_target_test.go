@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nas"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +18,7 @@ func TestAccAliCloudNasProtocolMountTarget_basic12169(t *testing.T) {
 	resourceId := "alicloud_nas_protocol_mount_target.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasProtocolMountTargetMap12169)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasProtocolMountTarget")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -26,7 +27,7 @@ func TestAccAliCloudNasProtocolMountTarget_basic12169(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudNasProtocolMountTargetBasicDependence12169)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -145,7 +146,7 @@ func TestAccAliCloudNasProtocolMountTarget_basic12171(t *testing.T) {
 	resourceId := "alicloud_nas_protocol_mount_target.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasProtocolMountTargetMap12171)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasProtocolMountTarget")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -154,7 +155,7 @@ func TestAccAliCloudNasProtocolMountTarget_basic12171(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudNasProtocolMountTargetBasicDependence12171)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -267,7 +268,7 @@ func TestAccAliCloudNasProtocolMountTarget_basic12183(t *testing.T) {
 	resourceId := "alicloud_nas_protocol_mount_target.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasProtocolMountTargetMap12183)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasProtocolMountTarget")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -276,7 +277,7 @@ func TestAccAliCloudNasProtocolMountTarget_basic12183(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudNasProtocolMountTargetBasicDependence12183)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

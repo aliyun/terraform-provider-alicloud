@@ -6,7 +6,8 @@ import (
 
 	sdkots "github.com/aliyun/alibaba-cloud-sdk-go/services/ots"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ots"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudOtsInstanceAttachmentBasic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, otsInstanceAttachmentBasicMap)
 
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -33,7 +34,7 @@ func TestAccAliCloudOtsInstanceAttachmentBasic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.OtsCapacityNoSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -63,7 +64,7 @@ func TestAccAliCloudOtsInstanceAttachmentHighPerformance(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, otsInstanceAttachmentBasicMap)
 
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -77,7 +78,7 @@ func TestAccAliCloudOtsInstanceAttachmentHighPerformance(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsHighPerformanceNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.OtsHighPerformanceNoSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

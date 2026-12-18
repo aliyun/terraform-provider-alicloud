@@ -4,7 +4,7 @@ import (
 	"time"
 
 	ali_mns "github.com/aliyun/aliyun-mns-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -39,7 +39,7 @@ func dataSourceAlicloudMnsServiceRead(d *schema.ResourceData, meta interface{}) 
 		d.Set("status", "")
 		return nil
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	err := retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err := client.WithMnsClient(func(client *ali_mns.MNSClient) (interface{}, error) {
 			return ali_mns.NewAccountManager(*client).OpenService()

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/resourcemanager"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -21,7 +21,7 @@ func TestAccAliCloudResourceManagerAutoGroupingRule_basic9952(t *testing.T) {
 	resourceId := "alicloud_resource_manager_auto_grouping_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudResourceManagerAutoGroupingRuleMap9952)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeResourceManagerAutoGroupingRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -247,7 +247,7 @@ func TestAccAliCloudResourceManagerAutoGroupingRule_basic9952_twin(t *testing.T)
 	resourceId := "alicloud_resource_manager_auto_grouping_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudResourceManagerAutoGroupingRuleMap9952)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeResourceManagerAutoGroupingRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -313,7 +313,7 @@ func TestAccAliCloudResourceManagerAutoGroupingRule_basic9958_twin(t *testing.T)
 	resourceId := "alicloud_resource_manager_auto_grouping_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudResourceManagerAutoGroupingRuleMap9952)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeResourceManagerAutoGroupingRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

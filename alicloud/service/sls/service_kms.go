@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -21,7 +21,7 @@ import (
 // (resolve the subpackage dependency without importing another product package,
 // and without independently moving the interrelated shared Service structure).
 type KmsService struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 // Decrypt mirrors alicloud/service_alicloud_kms.go (*KmsService).Decrypt 1:1,

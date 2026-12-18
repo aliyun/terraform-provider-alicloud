@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -196,7 +196,7 @@ func resourceAliCloudNatGateway() *schema.Resource {
 }
 
 func resourceAliCloudNatGatewayCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	vpcService := VpcService{client}
 	var response map[string]interface{}
 	action := "CreateNatGateway"
@@ -424,7 +424,7 @@ func retryWithLateResponseGrace(timeout, grace time.Duration, policy helper.Retr
 // on the CreateNatGateway request through a dedicated TagResources call.
 // TagResources is idempotent, so DefaultWritePolicy applies with
 // autoRetry=false keeping helper.RetryWithPolicy the single retry owner.
-func bindNatGatewayTagsAfterCreate(client *connectivity.AliyunClient, d *schema.ResourceData, emptyValueTags []map[string]interface{}) error {
+func bindNatGatewayTagsAfterCreate(client *tfclient.AliyunClient, d *schema.ResourceData, emptyValueTags []map[string]interface{}) error {
 	action := "TagResources"
 	request := map[string]interface{}{
 		"RegionId":     client.RegionId,
@@ -448,7 +448,7 @@ func bindNatGatewayTagsAfterCreate(client *connectivity.AliyunClient, d *schema.
 }
 
 func resourceAliCloudNatGatewayRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	vpcService := VpcService{client}
 
 	object, err := vpcService.DescribeNatGateway(d.Id())
@@ -529,7 +529,7 @@ func resourceAliCloudNatGatewayRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudNatGatewayUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 	vpcService := VpcService{client}
 	var response map[string]interface{}
@@ -718,7 +718,7 @@ func resourceAliCloudNatGatewayDelete(d *schema.ResourceData, meta interface{}) 
 		return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	vpcService := VpcService{client}
 	action := "DeleteNatGateway"
 	var response map[string]interface{}

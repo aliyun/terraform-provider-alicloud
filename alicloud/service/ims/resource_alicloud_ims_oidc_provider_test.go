@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ims"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudImsOidcProvider_basic0(t *testing.T) {
 	resourceId := "alicloud_ims_oidc_provider.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudImsOidcProviderMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ims.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ims.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeImsOidcProvider")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

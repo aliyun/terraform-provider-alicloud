@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the StarRocks service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "starrocks",
+		Name:     "starrocks",
+		Category: "StarRocks",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_star_rocks_instance",

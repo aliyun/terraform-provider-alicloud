@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the WafOpenapi service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "WafOpenapi",
+		Name:     "WafOpenapi",
+		Category: "Web Application Firewall (WAF)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_wafv3_address_book",

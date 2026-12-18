@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -197,7 +197,7 @@ func resourceAlicloudRosStackInstances() *schema.Resource {
 }
 
 func resourceAlicloudRosStackInstancesCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "CreateStackInstances"
 	request := map[string]interface{}{
 		"RegionId":       client.RegionId,
@@ -285,7 +285,7 @@ func resourceAlicloudRosStackInstancesCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceAlicloudRosStackInstancesRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	stackGroupName := d.Id()
 	if stackGroupName == "" {
@@ -458,7 +458,7 @@ func resourceAlicloudRosStackInstancesRead(d *schema.ResourceData, meta interfac
 }
 
 func resourceAlicloudRosStackInstancesUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "UpdateStackInstances"
 
 	if !d.HasChanges("parameter_overrides", "operation_preferences", "timeout_in_minutes", "operation_description", "deployment_targets") {
@@ -533,7 +533,7 @@ func resourceAlicloudRosStackInstancesUpdate(d *schema.ResourceData, meta interf
 }
 
 func resourceAlicloudRosStackInstancesDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "DeleteStackInstances"
 	stackGroupName := d.Get("stack_group_name").(string)
 
@@ -694,7 +694,7 @@ func expandOperationPreferences(d *schema.ResourceData) string {
 	return string(b)
 }
 
-func waitForRosStackGroupOperationAndCheckResults(client *connectivity.AliyunClient, stackGroupName, operationId string, timeout time.Duration) error {
+func waitForRosStackGroupOperationAndCheckResults(client *tfclient.AliyunClient, stackGroupName, operationId string, timeout time.Duration) error {
 	if err := waitForRosStackGroupOperation(client, operationId, timeout); err != nil {
 		return err
 	}
@@ -737,7 +737,7 @@ func waitForRosStackGroupOperationAndCheckResults(client *connectivity.AliyunCli
 	return nil
 }
 
-func waitForRosStackGroupOperation(client *connectivity.AliyunClient, operationId string, timeout time.Duration) error {
+func waitForRosStackGroupOperation(client *tfclient.AliyunClient, operationId string, timeout time.Duration) error {
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	return retry.Retry(timeout, func() *retry.RetryError {
 		req := map[string]interface{}{"RegionId": client.RegionId, "OperationId": operationId}

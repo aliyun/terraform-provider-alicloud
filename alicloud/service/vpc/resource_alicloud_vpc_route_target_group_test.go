@@ -9,7 +9,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -35,7 +36,7 @@ func TestAccAliCloudVpcRouteTargetGroup_basic(t *testing.T) {
 	resourceId := "alicloud_vpc_route_target_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcRouteTargetGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcRouteTargetGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -44,7 +45,7 @@ func TestAccAliCloudVpcRouteTargetGroup_basic(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcRouteTargetGroupBasicDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-wulanchabu"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-wulanchabu"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,

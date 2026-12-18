@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -77,7 +77,7 @@ func ResourceOnsTopic() *schema.Resource {
 }
 
 func resourceOnsTopicCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "OnsTopicCreate"
 	request := make(map[string]interface{})
@@ -124,7 +124,7 @@ func resourceOnsTopicCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceOnsTopicUpdate(d, meta)
 }
 func resourceOnsTopicRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	onsService := Service{client: client}
 	object, err := onsService.DescribeOnsTopic(d.Id())
 	if err != nil {
@@ -162,7 +162,7 @@ func resourceOnsTopicRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceOnsTopicUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	onsService := Service{client: client}
 	if d.HasChange("tags") {
 		if err := onsService.SetResourceTags(d, "TOPIC"); err != nil {
@@ -172,7 +172,7 @@ func resourceOnsTopicUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceOnsTopicRead(d, meta)
 }
 func resourceOnsTopicDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

@@ -14,13 +14,13 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 type Service struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // saeApplicationNlbPath is shared by BindNlb (POST), UnbindNlb (DELETE) and
@@ -28,7 +28,7 @@ type Service struct {
 const saeApplicationNlbPath = "/pop/v1/sam/app/nlb"
 
 // NewService constructs the SAE (2019-05-06) Service from a connectivity client.
-func NewService(client *connectivity.AliyunClient) *Service {
+func NewService(client *tfclient.AliyunClient) *Service {
 	return &Service{client: client}
 }
 

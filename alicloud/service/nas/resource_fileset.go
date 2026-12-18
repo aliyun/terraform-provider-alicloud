@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -70,7 +70,7 @@ func resourceAliCloudNasFileset() *schema.Resource {
 
 func resourceAliCloudNasFilesetCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateFileset"
 	var request map[string]interface{}
@@ -124,7 +124,7 @@ func resourceAliCloudNasFilesetCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudNasFilesetRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nasServiceV2 := NasServiceV2{client}
 
 	objectRaw, err := nasServiceV2.DescribeNasFileset(d.Id())
@@ -149,7 +149,7 @@ func resourceAliCloudNasFilesetRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudNasFilesetUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -206,7 +206,7 @@ func resourceAliCloudNasFilesetUpdate(d *schema.ResourceData, meta interface{}) 
 
 func resourceAliCloudNasFilesetDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteFileset"
 	var request map[string]interface{}

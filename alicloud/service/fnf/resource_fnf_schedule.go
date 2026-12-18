@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -68,7 +68,7 @@ func ResourceFnfSchedule() *schema.Resource {
 }
 
 func resourceFnfScheduleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateSchedule"
 	request := make(map[string]interface{})
@@ -110,7 +110,7 @@ func resourceFnfScheduleCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceFnfScheduleRead(d, meta)
 }
 func resourceFnfScheduleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	fnfService := NewService(client)
 	object, err := fnfService.DescribeFnfSchedule(d.Id())
 	if err != nil {
@@ -136,7 +136,7 @@ func resourceFnfScheduleRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceFnfScheduleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
@@ -186,7 +186,7 @@ func resourceFnfScheduleUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceFnfScheduleRead(d, meta)
 }
 func resourceFnfScheduleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

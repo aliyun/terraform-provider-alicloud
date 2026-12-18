@@ -5,7 +5,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	ramsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/ram"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -94,7 +94,7 @@ func ResourceAccountPasswordPolicy() *schema.Resource {
 }
 
 func ResourceAccountPasswordPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := ramsdk.CreateSetPasswordPolicyRequest()
 	request.RegionId = client.RegionId
@@ -134,7 +134,7 @@ func ResourceAccountPasswordPolicyUpdate(d *schema.ResourceData, meta interface{
 }
 
 func ResourceAccountPasswordPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ramService := RamService{client}
 	object, err := ramService.DescribeRamAccountPasswordPolicy(d.Id())
 	if err != nil {
@@ -154,7 +154,7 @@ func ResourceAccountPasswordPolicyRead(d *schema.ResourceData, meta interface{})
 }
 
 func ResourceAccountPasswordPolicyDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := ramsdk.CreateSetPasswordPolicyRequest()
 	request.RegionId = client.RegionId

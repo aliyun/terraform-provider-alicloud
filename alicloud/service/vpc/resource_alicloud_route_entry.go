@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -86,7 +86,7 @@ func ResourceAliyunRouteEntry() *schema.Resource {
 var routeEntryTaskLock sync.Mutex
 
 func resourceAliyunRouteEntryCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcService := VpcService{client}
 
 	var cidr string
@@ -250,7 +250,7 @@ func IsRouteEntryWaitTimeout(err error) bool {
 }
 
 func waitAndReadRouteEntry(d *schema.ResourceData, meta interface{}, id string) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcService := VpcService{client}
 
 	if err := vpcService.WaitForRouteEntry(id, Available, DefaultTimeout); err != nil {
@@ -264,7 +264,7 @@ func waitAndReadRouteEntry(d *schema.ResourceData, meta interface{}, id string) 
 }
 
 func resourceAliyunRouteEntryRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcService := VpcService{client}
 
 	parts, err := helper.ParseResourceId(d.Id(), 5)
@@ -293,7 +293,7 @@ func resourceAliyunRouteEntryRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAliyunRouteEntryDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcService := VpcService{client}
 
 	parts, err := helper.ParseResourceId(d.Id(), 5)

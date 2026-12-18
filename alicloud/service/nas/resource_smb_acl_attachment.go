@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -69,7 +69,7 @@ func resourceAlicloudNasSmbAclAttachment() *schema.Resource {
 }
 
 func resourceAlicloudNasSmbAclAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "EnableSmbAcl"
 	request := make(map[string]interface{})
@@ -100,7 +100,7 @@ func resourceAlicloudNasSmbAclAttachmentCreate(d *schema.ResourceData, meta inte
 }
 
 func resourceAlicloudNasSmbAclAttachmentUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	request := map[string]interface{}{
@@ -174,7 +174,7 @@ func resourceAlicloudNasSmbAclAttachmentUpdate(d *schema.ResourceData, meta inte
 }
 
 func resourceAlicloudNasSmbAclAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nasService := NasService{client}
 	object, err := nasService.DescribeNasSmbAcl(d.Id())
 	if err != nil {
@@ -206,7 +206,7 @@ func resourceAlicloudNasSmbAclAttachmentRead(d *schema.ResourceData, meta interf
 }
 
 func resourceAlicloudNasSmbAclAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DisableSmbAcl"
 	var response map[string]interface{}
 	var err error

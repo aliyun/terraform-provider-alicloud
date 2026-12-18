@@ -20,7 +20,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -56,7 +56,7 @@ func needSweepVpc(s *VpcService, vpcId, vswitchId string) (bool, error) {
 	return false, nil
 }
 
-func sweepVSwitch(client *connectivity.AliyunClient, id string) error {
+func sweepVSwitch(client *tfclient.AliyunClient, id string) error {
 	var err error
 	if id == "" {
 		return nil
@@ -85,7 +85,7 @@ func sweepVSwitch(client *connectivity.AliyunClient, id string) error {
 	return errs.WrapError(err)
 }
 
-func sweepNatGateway(client *connectivity.AliyunClient, id string) error {
+func sweepNatGateway(client *tfclient.AliyunClient, id string) error {
 	if id == "" {
 		return nil
 	}
@@ -112,7 +112,7 @@ func sweepNatGateway(client *connectivity.AliyunClient, id string) error {
 // DeleteSecurityGroup call, the 1s success sleep and the WrapError return, so
 // the dependent-resource sweep retains the original retry/error/wait behavior
 // rather than the generic void deleteDependentResource path.
-func sweepSecurityGroup(client *connectivity.AliyunClient, id string) error {
+func sweepSecurityGroup(client *tfclient.AliyunClient, id string) error {
 	if id == "" {
 		return nil
 	}

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -158,7 +158,7 @@ func ResourceDbCluster() *schema.Resource {
 }
 
 func resourceDbClusterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	selectDBService := NewService(client)
 
 	request, err := buildCreateClusterRequest(d, meta)
@@ -185,7 +185,7 @@ func resourceDbClusterCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDbClusterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	selectDBService := NewService(client)
 	d.Partial(true)
 
@@ -290,7 +290,7 @@ func resourceDbClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDbClusterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	selectDBService := NewService(client)
 
 	clusterResp, err := selectDBService.DescribeDbCluster(d.Id())
@@ -342,7 +342,7 @@ func resourceDbClusterRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDbClusterDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	selectDBService := NewService(client)
 
 	stateConf := helper.BuildStateConf([]string{"RESOURCE_PREPARING", "CLASS_CHANGING", "CREATING", "STOPPING", "STARTING", "RESTARTING", "RESTART", "MODIFY_PARAM"},
@@ -376,7 +376,7 @@ func resourceDbClusterDelete(d *schema.ResourceData, meta interface{}) error {
 }
 
 func buildCreateClusterRequest(d *schema.ResourceData, meta interface{}) (map[string]interface{}, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	selectDBService := NewService(client)
 
 	instanceResp, err := selectDBService.DescribeDbInstance(d.Get("db_instance_id").(string))

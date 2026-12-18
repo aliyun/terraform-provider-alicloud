@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfconvert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -138,7 +138,7 @@ func resourceAliCloudMessageServiceQueue() *schema.Resource {
 
 func ResourceAliCloudMessageServiceQueueCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateQueue"
 	var request map[string]interface{}
@@ -237,7 +237,7 @@ func ResourceAliCloudMessageServiceQueueCreate(d *schema.ResourceData, meta inte
 }
 
 func ResourceAliCloudMessageServiceQueueRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	messageServiceServiceV2 := MessageServiceServiceV2{client}
 
 	objectRaw, err := messageServiceServiceV2.DescribeMessageServiceQueue(d.Id())
@@ -292,7 +292,7 @@ func ResourceAliCloudMessageServiceQueueRead(d *schema.ResourceData, meta interf
 }
 
 func ResourceAliCloudMessageServiceQueueUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -430,7 +430,7 @@ func ResourceAliCloudMessageServiceQueueUpdate(d *schema.ResourceData, meta inte
 
 func ResourceAliCloudMessageServiceQueueDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteQueue"
 	var request map[string]interface{}
 	var response map[string]interface{}

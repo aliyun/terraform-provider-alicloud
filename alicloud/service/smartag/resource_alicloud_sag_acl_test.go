@@ -6,7 +6,8 @@ import (
 
 	smartagsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/smartag"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/smartag"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +18,7 @@ func TestAccAliCloudSagAcl_basic(t *testing.T) {
 	resourceId := "alicloud_sag_acl.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	serviceFunc := func() interface{} {
-		return smartag.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return smartag.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &acl, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -27,7 +28,7 @@ func TestAccAliCloudSagAcl_basic(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceSagAclBasicDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.SmartagSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.SmartagSupportedRegions)
 			acctest.PreCheck(t)
 		},
 

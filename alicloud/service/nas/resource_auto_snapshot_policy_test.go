@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nas"
@@ -28,7 +29,7 @@ func init() {
 }
 
 func testSweepNasAutoSnapshotPolicy(region string) error {
-	if nasTestSweepPreCheckWithRegions(region, true, connectivity.NASSupportRegions) {
+	if nasTestSweepPreCheckWithRegions(region, true, config.NASSupportRegions) {
 		log.Printf("[INFO] Skipping Nas Auto Snapshot Policy unsupported region: %s", region)
 		return nil
 	}
@@ -37,7 +38,7 @@ func testSweepNasAutoSnapshotPolicy(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -109,10 +110,10 @@ func testSweepNasAutoSnapshotPolicy(region string) error {
 func TestAccAliCloudNASAutoSnapshotPolicy_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_nas_auto_snapshot_policy.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NASSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NASSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNASAutoSnapshotPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasAutoSnapshotPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -190,10 +191,10 @@ func TestAccAliCloudNASAutoSnapshotPolicy_basic0(t *testing.T) {
 func TestAccAliCloudNASAutoSnapshotPolicy_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_nas_auto_snapshot_policy.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NASSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NASSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNASAutoSnapshotPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasAutoSnapshotPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -265,7 +266,7 @@ func TestAccAliCloudNasAutoSnapshotPolicy_basic6532_raw(t *testing.T) {
 	resourceId := "alicloud_nas_auto_snapshot_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasAutoSnapshotPolicyMap6532)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasAutoSnapshotPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -7,7 +7,8 @@ import (
 
 	sdkpolardb "github.com/aliyun/alibaba-cloud-sdk-go/services/polardb"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	polardb "github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardb"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -17,7 +18,7 @@ func TestAccAliCloudPolarDBBackupPolicy(t *testing.T) {
 	var v *sdkpolardb.DescribeBackupPolicyResponse
 	resourceId := "alicloud_polardb_backup_policy.default"
 	serverFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeBackupPolicy")
 	ra := acctest.ResourceAttrInit(resourceId, nil)
@@ -27,7 +28,7 @@ func TestAccAliCloudPolarDBBackupPolicy(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourcePolarDBBackupPolicyConfigDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -101,7 +102,7 @@ func TestAccAliCloudPolarDBNewBackupPolicy(t *testing.T) {
 	var v *sdkpolardb.DescribeBackupPolicyResponse
 	resourceId := "alicloud_polardb_backup_policy.default"
 	serverFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	var basicMap = map[string]string{
 		"preferred_backup_time":                              CHECKSET,
@@ -123,7 +124,7 @@ func TestAccAliCloudPolarDBNewBackupPolicy(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.PolarDBNewBackupPolicySupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.PolarDBNewBackupPolicySupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -264,7 +265,7 @@ func TestAccAliCloudPolarDBBackupPolicy_advanced(t *testing.T) {
 	testCase := resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 	}
@@ -380,7 +381,7 @@ func TestAccAliCloudPolarDBBackupPolicy_advancedOrder(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		Steps: []resource.TestStep{

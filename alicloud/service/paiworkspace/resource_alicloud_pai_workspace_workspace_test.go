@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/paiworkspace"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -21,7 +22,7 @@ func TestAccAliCloudPaiWorkspaceWorkspace_basic7875(t *testing.T) {
 	resourceId := "alicloud_pai_workspace_workspace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudPaiWorkspaceWorkspaceMap7875)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return paiworkspace.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return paiworkspace.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribePaiWorkspaceWorkspace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -30,7 +31,7 @@ func TestAccAliCloudPaiWorkspaceWorkspace_basic7875(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudPaiWorkspaceWorkspaceBasicDependence7875)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -96,7 +97,7 @@ func TestAccAliCloudPaiWorkspaceWorkspace_basic7875_twin(t *testing.T) {
 	resourceId := "alicloud_pai_workspace_workspace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudPaiWorkspaceWorkspaceMap7875)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return paiworkspace.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return paiworkspace.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribePaiWorkspaceWorkspace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -105,7 +106,7 @@ func TestAccAliCloudPaiWorkspaceWorkspace_basic7875_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudPaiWorkspaceWorkspaceBasicDependence7875)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -163,7 +164,7 @@ func TestAccAliCloudPaiWorkspaceWorkspace_duplicateName(t *testing.T) {
 	name := fmt.Sprintf("tf_testaccworkspace%d", rand)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -188,7 +189,7 @@ func TestAccAliCloudPaiWorkspaceWorkspace_nameRetainedAfterDestroy(t *testing.T)
 	name := fmt.Sprintf("tf_testaccworkspace%d", rand)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -237,7 +238,7 @@ resource "alicloud_pai_workspace_workspace" "duplicate" {
 }
 
 func testAccCheckPaiWorkspaceWorkspaceDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	paiWorkspaceServiceV2 := paiworkspace.NewService(client)
 
 	for _, rs := range s.RootModule().Resources {

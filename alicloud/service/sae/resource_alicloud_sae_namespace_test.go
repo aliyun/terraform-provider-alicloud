@@ -10,7 +10,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sae"
@@ -24,11 +25,11 @@ func testSweepSaeNamespace(region string) error {
 	prefixes := []string{
 		"tftestacc",
 	}
-	rawClient, err := sweep.SharedClientForRegionWithBackendRegions(region, true, connectivity.SaeSupportRegions)
+	rawClient, err := sweep.SharedClientForRegionWithBackendRegions(region, true, config.SaeSupportRegions)
 	if err != nil {
 		return errs.WrapErrorf(err, "Error getting AliCloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	var response map[string]interface{}
 	request := make(map[string]*string)
 
@@ -91,11 +92,11 @@ func testSweepSaeNamespace(region string) error {
 
 func TestAccAliCloudSAENamespace_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_namespace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSAENamespaceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeNamespace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -177,11 +178,11 @@ func TestAccAliCloudSAENamespace_basic0(t *testing.T) {
 
 func TestAccAliCloudSAENamespace_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_namespace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSAENamespaceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeNamespace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

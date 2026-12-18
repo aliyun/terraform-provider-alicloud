@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -51,7 +51,7 @@ func ResourceSddpConfig() *schema.Resource {
 }
 
 func resourceAlicloudSddpConfigCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateConfig"
 	request := make(map[string]interface{})
@@ -90,7 +90,7 @@ func resourceAlicloudSddpConfigCreate(d *schema.ResourceData, meta interface{}) 
 	return resourceAlicloudSddpConfigRead(d, meta)
 }
 func resourceAlicloudSddpConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sddpService := NewService(client)
 	object, err := sddpService.DescribeSddpConfig(d.Id())
 	if err != nil {
@@ -112,7 +112,7 @@ func resourceAlicloudSddpConfigRead(d *schema.ResourceData, meta interface{}) er
 	return nil
 }
 func resourceAlicloudSddpConfigUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	update := false

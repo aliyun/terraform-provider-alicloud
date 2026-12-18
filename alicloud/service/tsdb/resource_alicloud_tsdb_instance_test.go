@@ -10,7 +10,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -37,7 +38,7 @@ func testSweepTsdbInstance(region string) error {
 		"tf-testAcc",
 		"tf-test",
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	request := make(map[string]interface{}, 0)
 	action := "DescribeHiTSDBInstanceList"
 	request["RegionId"] = client.RegionId
@@ -123,14 +124,14 @@ func testSweepTsdbInstance(region string) error {
 // as PASS. The multi-step Config below still declares every schema attribute
 // so the static testing-coverage gate measures full testing + modified coverage.
 func TestAccAliCloudTsdbInstance_basic(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TsdbInstanceSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TsdbInstanceSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_tsdb_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{
 		"status": "ACTIVATION",
 	})
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return tsdb.NewTsdbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return tsdb.NewTsdbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeTsdbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -236,7 +237,7 @@ func SkipTestAccAlicloudTsdbInstance_basic(t *testing.T) {
 		"status": "ACTIVATION",
 	})
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return tsdb.NewTsdbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return tsdb.NewTsdbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeTsdbInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -246,7 +247,7 @@ func SkipTestAccAlicloudTsdbInstance_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.CheckoutSupportedRegions(t, true, connectivity.TsdbInstanceSupportRegions)
+			acctest.CheckoutSupportedRegions(t, true, config.TsdbInstanceSupportRegions)
 		},
 
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

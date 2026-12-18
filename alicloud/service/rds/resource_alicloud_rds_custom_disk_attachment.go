@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -58,7 +58,7 @@ func resourceAliCloudRdsCustomDiskAttachment() *schema.Resource {
 
 func resourceAliCloudRdsCustomDiskAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AttachRCDisk"
 	var request map[string]interface{}
@@ -107,7 +107,7 @@ func resourceAliCloudRdsCustomDiskAttachmentCreate(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudRdsCustomDiskAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsServiceV2 := RdsServiceV2{client}
 
 	objectRaw, err := rdsServiceV2.DescribeRdsCustomDiskAttachment(d.Id())
@@ -131,7 +131,7 @@ func resourceAliCloudRdsCustomDiskAttachmentRead(d *schema.ResourceData, meta in
 
 func resourceAliCloudRdsCustomDiskAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DetachRCDisk"
 	var request map[string]interface{}

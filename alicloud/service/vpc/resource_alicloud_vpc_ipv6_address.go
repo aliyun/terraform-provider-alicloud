@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -76,7 +76,7 @@ func ResourceAliCloudVpcIpv6Address() *schema.Resource {
 
 func resourceAliCloudVpcIpv6AddressCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AllocateIpv6Address"
 	var request map[string]interface{}
@@ -138,7 +138,7 @@ func resourceAliCloudVpcIpv6AddressCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudVpcIpv6AddressRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcIpv6Address(d.Id())
@@ -167,7 +167,7 @@ func resourceAliCloudVpcIpv6AddressRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudVpcIpv6AddressUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -251,7 +251,7 @@ func resourceAliCloudVpcIpv6AddressUpdate(d *schema.ResourceData, meta interface
 
 func resourceAliCloudVpcIpv6AddressDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "ReleaseIpv6Address"
 	var request map[string]interface{}
 	var response map[string]interface{}

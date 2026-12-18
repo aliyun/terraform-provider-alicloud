@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -44,7 +44,7 @@ func ResourceDelegatedAdministrator() *schema.Resource {
 
 func ResourceDelegatedAdministratorCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "RegisterDelegatedAdministrator"
 	var request map[string]interface{}
@@ -79,7 +79,7 @@ func ResourceDelegatedAdministratorCreate(d *schema.ResourceData, meta interface
 }
 
 func ResourceDelegatedAdministratorRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceManagerServiceV2 := ResourceManagerServiceV2{client}
 
 	objectRaw, err := resourceManagerServiceV2.DescribeResourceManagerDelegatedAdministrator(d.Id())
@@ -100,7 +100,7 @@ func ResourceDelegatedAdministratorRead(d *schema.ResourceData, meta interface{}
 
 func ResourceDelegatedAdministratorDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeregisterDelegatedAdministrator"
 	var request map[string]interface{}

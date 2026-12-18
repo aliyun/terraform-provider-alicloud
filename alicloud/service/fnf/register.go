@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the fnf service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "fnf",
+		Name:     "fnf",
+		Category: "Serverless Workflow (FnF)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_fnf_flow",

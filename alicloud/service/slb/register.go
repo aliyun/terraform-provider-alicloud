@@ -12,7 +12,8 @@ import (
 // and alicloud_slb_load_balancers and share their factories.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Slb",
+		Name:     "Slb",
+		Category: "Classic Load Balancer (SLB)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_slb",

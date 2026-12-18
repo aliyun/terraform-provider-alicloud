@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the NAS service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "NAS",
+		Name:     "NAS",
+		Category: "File Storage (NAS)",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_nas_protocol_service", Factory: resourceAliCloudNasProtocolService},
 			{TypeName: "alicloud_nas_protocol_mount_target", Factory: resourceAliCloudNasProtocolMountTarget},

@@ -16,7 +16,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hbr"
@@ -27,14 +28,14 @@ import (
 )
 
 func TestAccAliCloudHBRRestoreJob_basic0(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	acctest.CheckoutAccount(t, true)
 	defer acctest.CheckoutAccount(t, false)
 	var v map[string]interface{}
 	resourceId := "alicloud_hbr_restore_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHBRRestoreJobMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeHbrRestoreJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -44,7 +45,7 @@ func TestAccAliCloudHBRRestoreJob_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HbrSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HbrSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             nil,
@@ -105,7 +106,7 @@ func TestAccAliCloudHBRRestoreJob_basic1(t *testing.T) {
 	resourceId := "alicloud_hbr_restore_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHBRRestoreJobMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeHbrRestoreJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -115,7 +116,7 @@ func TestAccAliCloudHBRRestoreJob_basic1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HbrSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HbrSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             nil,
@@ -160,7 +161,7 @@ func TestAccAliCloudHBRRestoreJob_basic2(t *testing.T) {
 	resourceId := "alicloud_hbr_restore_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHBRRestoreJobMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeHbrRestoreJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -170,7 +171,7 @@ func TestAccAliCloudHBRRestoreJob_basic2(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HbrSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HbrSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             nil,
@@ -213,7 +214,7 @@ func TestAccAliCloudHBRRestoreJob_basic3(t *testing.T) {
 	resourceId := "alicloud_hbr_restore_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHBRRestoreJobMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeHbrRestoreJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -224,7 +225,7 @@ func TestAccAliCloudHBRRestoreJob_basic3(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HbrSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HbrSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             nil,
@@ -269,7 +270,7 @@ func TestAccAliCloudHBRRestoreJob_basic4(t *testing.T) {
 	resourceId := "alicloud_hbr_restore_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHBRRestoreJobMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeHbrRestoreJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -279,7 +280,7 @@ func TestAccAliCloudHBRRestoreJob_basic4(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HbrSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HbrSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             nil,
@@ -461,7 +462,7 @@ func TestUnitAlicloudHBRRestoreJob(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// DescribeRestoreJobs2
 		"RestoreJobs": map[string]interface{}{
@@ -525,7 +526,7 @@ func TestUnitAlicloudHBRRestoreJob(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewHbrClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewHbrClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -701,7 +702,7 @@ func TestUnitAlicloudHBRRestoreJobReadCpfsOptionalReadback(t *testing.T) {
 }
 
 func TestUnitAlicloudHBRRestoreJobReadBackfillAndClearSemantics(t *testing.T) {
-	clientFor := func(restoreJob map[string]interface{}) *connectivity.AliyunClient {
+	clientFor := func(restoreJob map[string]interface{}) *tfclient.AliyunClient {
 		return newHbrRestoreJobReadTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 			if err := json.NewEncoder(w).Encode(map[string]interface{}{
 				"Success": true,

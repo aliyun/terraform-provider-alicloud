@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/mscopensubscription"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -15,7 +15,7 @@ func TestAccAliCloudMscSubContact_basic0(t *testing.T) {
 	resourceId := "alicloud_msc_sub_contact.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudMscSubContactMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mscopensubscription.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mscopensubscription.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeContact")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -112,7 +112,7 @@ func TestAccAliCloudMscSubContact_basic1(t *testing.T) {
 	resourceId := "alicloud_msc_sub_contact.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudMscSubContactMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mscopensubscription.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mscopensubscription.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeContact")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

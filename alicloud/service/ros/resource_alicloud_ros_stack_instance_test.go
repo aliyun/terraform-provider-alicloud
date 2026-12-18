@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ros"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +17,7 @@ func TestAccAliCloudROSStackInstance_basic0(t *testing.T) {
 	resourceId := "alicloud_ros_stack_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudROSStackInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosStackInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -103,7 +103,7 @@ func TestAccAliCloudROSStackInstance_basic1(t *testing.T) {
 	resourceId := "alicloud_ros_stack_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudROSStackInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosStackInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

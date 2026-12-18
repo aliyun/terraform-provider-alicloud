@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -77,7 +77,7 @@ func resourceAliCloudThreatDetectionCycleTask() *schema.Resource {
 
 func resourceAliCloudThreatDetectionCycleTaskCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateCycleTask"
 	var request map[string]interface{}
@@ -124,7 +124,7 @@ func resourceAliCloudThreatDetectionCycleTaskCreate(d *schema.ResourceData, meta
 }
 
 func resourceAliCloudThreatDetectionCycleTaskRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
 	objectRaw, err := threatDetectionServiceV2.DescribeThreatDetectionCycleTask(d.Id())
@@ -151,7 +151,7 @@ func resourceAliCloudThreatDetectionCycleTaskRead(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudThreatDetectionCycleTaskUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -216,7 +216,7 @@ func resourceAliCloudThreatDetectionCycleTaskUpdate(d *schema.ResourceData, meta
 
 func resourceAliCloudThreatDetectionCycleTaskDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteCycleTask"
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -78,7 +78,7 @@ func resourceAlicloudLogtailConfig() *schema.Resource {
 }
 
 func resourceAlicloudLogtailConfigCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var inputConfigInputDetail = make(map[string]interface{})
 	data := d.Get("input_detail").(string)
 	if jsonErr := json.Unmarshal([]byte(data), &inputConfigInputDetail); jsonErr != nil {
@@ -119,7 +119,7 @@ func resourceAlicloudLogtailConfigCreate(d *schema.ResourceData, meta interface{
 }
 
 func getConfig(d *schema.ResourceData, meta interface{}) (*sls.LogConfig, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	logService := Service{client}
 	config, err := logService.DescribeLogtailConfig(d.Id())
 	return config, err
@@ -274,7 +274,7 @@ func resourceAlicloudLogtailConfiglUpdate(d *schema.ResourceData, meta interface
 		}
 		logconfig.InputDetail = covertInput
 
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		var requestInfo *sls.Client
 		params := &sls.LogConfig{
 			Name:        parts[2],
@@ -307,7 +307,7 @@ func resourceAlicloudLogtailConfiglUpdate(d *schema.ResourceData, meta interface
 }
 
 func resourceAlicloudLogtailConfigDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	logService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {

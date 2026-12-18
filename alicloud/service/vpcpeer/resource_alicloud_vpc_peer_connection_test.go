@@ -15,7 +15,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -43,7 +44,7 @@ func testSweepVpcPeerConnection(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -121,7 +122,7 @@ func TestAccAliCloudVPCPeerConnection_basic0(t *testing.T) {
 	resourceId := "alicloud_vpc_peer_connection.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudVPCPeerConnectionMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpcpeer.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpcpeer.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcPeerPeerConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -236,7 +237,7 @@ func TestAccAliCloudVPCPeerConnection_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_vpc_peer_connection.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudVPCPeerConnectionMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpcpeer.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpcpeer.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcPeerPeerConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -496,7 +497,7 @@ func TestAccAliCloudVPCPeerConnection_defaultAcceptingAttributes(t *testing.T) {
 	resourceId := "alicloud_vpc_peer_connection.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudVPCPeerConnectionMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpcpeer.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpcpeer.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcPeerPeerConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -553,7 +554,7 @@ func TestAccAliCloudVPCPeerConnection_linkType(t *testing.T) {
 	resourceId := "alicloud_vpc_peer_connection.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudVPCPeerConnectionMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpcpeer.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpcpeer.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcPeerPeerConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -693,7 +694,7 @@ func AliCloudVPCPeerConnectionBasicDependence1(name string) string {
 }
 
 func testAccCheckVPCPeerConnectionDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	service := vpcpeer.NewService(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -729,7 +730,7 @@ func testAccCheckVPCPeerConnectionDestroyWithProviders(providers *[]*schema.Prov
 }
 
 func testAccCheckVPCPeerConnectionDestroyWithProvider(s *terraform.State, provider *schema.Provider) error {
-	client := provider.Meta().(*connectivity.AliyunClient)
+	client := provider.Meta().(*tfclient.AliyunClient)
 	service := vpcpeer.NewService(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -765,7 +766,7 @@ func testAccCheckVPCPeerConnectionExistsWithProviders(n string, res map[string]i
 				continue
 			}
 
-			client := provider.Meta().(*connectivity.AliyunClient)
+			client := provider.Meta().(*tfclient.AliyunClient)
 			service := vpcpeer.NewService(client)
 
 			resp, err := service.DescribeVpcPeerPeerConnection(rs.Primary.ID)
@@ -816,7 +817,7 @@ func TestUnitAccAliCloudVpcPeerConnection(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"InstanceId":        "CreateVpcPeerConnectionValue",
 		"Name":              "CreateVpcPeerConnectionValue",
@@ -855,7 +856,7 @@ func TestUnitAccAliCloudVpcPeerConnection(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcpeerClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcpeerClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -905,7 +906,7 @@ func TestUnitAccAliCloudVpcPeerConnection(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcpeerClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcpeerClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -1004,7 +1005,7 @@ func TestUnitAccAliCloudVpcPeerConnection(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcpeerClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcpeerClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -1061,7 +1062,7 @@ func TestAccAliCloudVpcPeerPeerConnection_basic7960(t *testing.T) {
 	resourceId := "alicloud_vpc_peer_connection.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcPeerPeerConnectionMap7960)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpcpeer.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpcpeer.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcPeerPeerConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1070,7 +1071,7 @@ func TestAccAliCloudVpcPeerPeerConnection_basic7960(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcPeerPeerConnectionBasicDependence7960)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

@@ -15,7 +15,7 @@ import (
 	"github.com/aliyun/aliyun-tablestore-go-sdk/tablestore"
 	"github.com/aliyun/aliyun-tablestore-go-sdk/tablestore/search"
 	otsTunnel "github.com/aliyun/aliyun-tablestore-go-sdk/tunnel"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -23,11 +23,11 @@ import (
 )
 
 type Service struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewService constructs the OTS (Tablestore) Service from a connectivity client.
-func NewService(client *connectivity.AliyunClient) *Service {
+func NewService(client *tfclient.AliyunClient) *Service {
 	return &Service{client: client}
 }
 
@@ -1011,7 +1011,7 @@ func (s *Service) DeleteSearchIndex(instanceName string, tableName string, index
 // This method directly passes OpenAPI parameters such as product and version, without relying on SDK version upgrades.
 // Retry policy: 3, 3+5, 3+5+5…, retry timeout: d.Timeout(schema.TimeoutCreate)
 // product is openapi product code, version is openapi version, actionPath is restful openapi backend api path, requestBody is request body content
-func OtsRestApiPostWithRetry(client *connectivity.AliyunClient, product string, version string, actionPath string, requestBody map[string]interface{}) (map[string]interface{}, error) {
+func OtsRestApiPostWithRetry(client *tfclient.AliyunClient, product string, version string, actionPath string, requestBody map[string]interface{}) (map[string]interface{}, error) {
 	return invokeOtsRestApiWithRetry(client, product, version, actionPath, "POST", nil, nil, requestBody)
 }
 
@@ -1019,11 +1019,11 @@ func OtsRestApiPostWithRetry(client *connectivity.AliyunClient, product string, 
 // This method directly passes OpenAPI parameters such as product and version, without relying on SDK version upgrades.
 // Retry policy: 3, 3+5, 3+5+5…, retry timeout: d.Timeout(schema.TimeoutCreate)
 // product is openapi product code, version is openapi version, actionPath is restful openapi backend api path, urlQuery is url param
-func OtsRestApiGetWithRetry(client *connectivity.AliyunClient, product string, version string, actionPath string, urlQuery map[string]*string) (map[string]interface{}, error) {
+func OtsRestApiGetWithRetry(client *tfclient.AliyunClient, product string, version string, actionPath string, urlQuery map[string]*string) (map[string]interface{}, error) {
 	return invokeOtsRestApiWithRetry(client, product, version, actionPath, "GET", urlQuery, nil, nil)
 }
 
-func invokeOtsRestApiWithRetry(client *connectivity.AliyunClient, product string, version string, actionPath string, httpMethod string, urlQuery map[string]*string, headers map[string]*string, requestBody map[string]interface{}) (map[string]interface{}, error) {
+func invokeOtsRestApiWithRetry(client *tfclient.AliyunClient, product string, version string, actionPath string, httpMethod string, urlQuery map[string]*string, headers map[string]*string, requestBody map[string]interface{}) (map[string]interface{}, error) {
 	var response map[string]interface{}
 	// sign_version.default = v4 signs the REST data plane through the common
 	// V4 layer; otherwise the legacy ROA client is constructed once outside

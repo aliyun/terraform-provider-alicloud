@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/gpdb"
 
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -20,7 +20,7 @@ func TestAccAliCloudGpdbBackupPolicy_basic3804(t *testing.T) {
 	resourceId := "alicloud_gpdb_backup_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGpdbBackupPolicyMap3804)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeBackupPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -213,7 +213,7 @@ func TestAccAliCloudGpdbBackupPolicy_basic3698(t *testing.T) {
 	resourceId := "alicloud_gpdb_backup_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGpdbBackupPolicyMap3698)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeBackupPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -403,7 +403,7 @@ func TestAccAliCloudGpdbBackupPolicy_basic3804_twin(t *testing.T) {
 	resourceId := "alicloud_gpdb_backup_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGpdbBackupPolicyMap3804)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeBackupPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -453,7 +453,7 @@ func TestAccAliCloudGpdbBackupPolicy_basic3698_twin(t *testing.T) {
 	resourceId := "alicloud_gpdb_backup_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGpdbBackupPolicyMap3698)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeBackupPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

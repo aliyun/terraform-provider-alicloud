@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/resourcemanager"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -22,7 +23,7 @@ func TestAccAliCloudResourceManagerDeliveryChannel_basic11281(t *testing.T) {
 	resourceId := "alicloud_resource_manager_delivery_channel.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudResourceManagerDeliveryChannelMap11281)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeResourceManagerDeliveryChannel")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -31,7 +32,7 @@ func TestAccAliCloudResourceManagerDeliveryChannel_basic11281(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudResourceManagerDeliveryChannelBasicDependence11281)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -188,7 +189,7 @@ func TestAccAliCloudResourceManagerDeliveryChannel_basic6316(t *testing.T) {
 	resourceId := "alicloud_resource_manager_delivery_channel.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudResourceManagerDeliveryChannelMap6316)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return resourcemanager.NewResourceManagerServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeResourceManagerDeliveryChannel")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -197,7 +198,7 @@ func TestAccAliCloudResourceManagerDeliveryChannel_basic6316(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudResourceManagerDeliveryChannelBasicDependence6316)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

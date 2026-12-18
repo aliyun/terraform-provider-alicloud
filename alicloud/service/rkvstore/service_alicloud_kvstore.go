@@ -7,7 +7,7 @@ import (
 	"time"
 
 	r_kvstore "github.com/aliyun/alibaba-cloud-sdk-go/services/r-kvstore"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -17,10 +17,10 @@ import (
 )
 
 type KvstoreService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewKvstoreService(client *connectivity.AliyunClient) *KvstoreService {
+func NewKvstoreService(client *tfclient.AliyunClient) *KvstoreService {
 	return &KvstoreService{client: client}
 }
 

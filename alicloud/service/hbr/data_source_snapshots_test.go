@@ -6,14 +6,14 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudHbrSnapshotsDataSource(t *testing.T) {
 	defer acctest.CheckoutAccount(t, false)
 	acctest.CheckoutAccount(t, true)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 
 	ecsBackupConf := acctest.DataSourceTestAccConfig{
@@ -111,7 +111,7 @@ func TestAccAliCloudHbrSnapshotsDataSource(t *testing.T) {
 	}
 
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.HbrSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.HbrSupportRegions)
 	}
 
 	HbrSnapshotCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, ecsBackupConf, ossBackupConf, nasBackupConf, statusBackupConf, completeTimeBackupConf, betweenTimeBackupConf)

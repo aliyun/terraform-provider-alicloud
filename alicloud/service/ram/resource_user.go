@@ -7,7 +7,7 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	ramsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/ram"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -63,7 +63,7 @@ func ResourceUser() *schema.Resource {
 }
 
 func ResourceUserCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ramService := RamService{client}
 
 	request := ramsdk.CreateCreateUserRequest()
@@ -131,7 +131,7 @@ func ResourceUserCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceUserUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	update := false
@@ -219,7 +219,7 @@ func ResourceUserUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceUserRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	ramService := &RamService{client: client}
 	object, err := ramService.DescribeRamUser(d.Id())
@@ -259,7 +259,7 @@ func ResourceUserRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceUserDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var raw interface{}
 	var wait func()

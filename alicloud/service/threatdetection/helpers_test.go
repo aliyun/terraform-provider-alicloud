@@ -13,7 +13,8 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -37,8 +38,8 @@ func threatdetectionTestClientForRegion(region string) (interface{}, error) {
 	}
 	securityToken := os.Getenv("ALICLOUD_SECURITY_TOKEN")
 
-	conf := connectivity.Config{
-		Region:      connectivity.Region(region),
+	conf := config.Config{
+		Region:      config.Region(region),
 		RegionId:    region,
 		AccessKey:   accessKey,
 		SecretKey:   secretKey,
@@ -59,7 +60,7 @@ func threatdetectionTestClientForRegion(region string) (interface{}, error) {
 	}
 	conf.Credential = credential
 
-	return connectivity.NewClient(&conf)
+	return tfclient.NewClient(&conf)
 }
 
 // threatdetectionSweepAll mirrors the root-package sweepAll gate; it is not
@@ -71,7 +72,7 @@ func threatdetectionSweepAll() bool {
 // threatdetectionTestSweepPreCheckWithRegions mirrors the root-package
 // testSweepPreCheckWithRegions gate; it is not reachable from a service test
 // package.
-func threatdetectionTestSweepPreCheckWithRegions(region string, supported bool, regions []connectivity.Region) bool {
+func threatdetectionTestSweepPreCheckWithRegions(region string, supported bool, regions []config.Region) bool {
 	find := false
 	for _, r := range regions {
 		if region == string(r) {
@@ -85,7 +86,7 @@ func threatdetectionTestSweepPreCheckWithRegions(region string, supported bool, 
 // queryAvailableInstanceList mirrors BssOpenApiService.QueryAvailableInstanceList,
 // which is not constructible from this external test package (its client field
 // is unexported). It reproduces the BssOpenApi QueryAvailableInstances RPC.
-func queryAvailableInstanceList(client *connectivity.AliyunClient, instanceRegion, productCode, productType, productCodeIntl, productTypeIntl string) ([]interface{}, error) {
+func queryAvailableInstanceList(client *tfclient.AliyunClient, instanceRegion, productCode, productType, productCodeIntl, productTypeIntl string) ([]interface{}, error) {
 	var response map[string]interface{}
 	var endpoint string
 	action := "QueryAvailableInstances"
@@ -116,7 +117,7 @@ func queryAvailableInstanceList(client *connectivity.AliyunClient, instanceRegio
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductType"] = productTypeIntl
 				request["ProductCode"] = productCodeIntl
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -142,7 +143,7 @@ func testAccPreCheckForCleanUpInstances(t *testing.T, instanceRegion, productCod
 	if err != nil {
 		t.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	accountId, err := client.AccountId()
 	if err != nil {
 		t.Errorf("error getting AliCloud client: %s", err)

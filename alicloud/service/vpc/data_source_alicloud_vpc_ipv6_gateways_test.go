@@ -5,14 +5,14 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudVPCIpv6GatewaysDataSource(t *testing.T) {
 	resourceId := "data.alicloud_vpc_ipv6_gateways.default"
 	rand := tfacctest.RandIntRange(1000000, 9999999)
-	checkoutSupportedRegions(t, true, connectivity.VpcIpv6GatewaySupportRegions)
+	checkoutSupportedRegions(t, true, config.VpcIpv6GatewaySupportRegions)
 	name := fmt.Sprintf("tf-testacc-vpcipv6gateway-%d", rand)
 	testAccConfig := acctest.DataSourceTestAccConfigFunc(resourceId, name, dataSourceVpcIpv6GatewaysDependence)
 

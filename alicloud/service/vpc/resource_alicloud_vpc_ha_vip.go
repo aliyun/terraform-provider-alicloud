@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -106,7 +106,7 @@ func ResourceAliCloudVpcHaVip() *schema.Resource {
 }
 
 func resourceAlicloudVpcHaVipCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateHaVip"
 	var request map[string]interface{}
@@ -171,7 +171,7 @@ func resourceAlicloudVpcHaVipCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAlicloudVpcHaVipRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcHaVip(d.Id())
@@ -208,7 +208,7 @@ func resourceAlicloudVpcHaVipRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAlicloudVpcHaVipUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	update := false
@@ -310,7 +310,7 @@ func resourceAlicloudVpcHaVipUpdate(d *schema.ResourceData, meta interface{}) er
 
 func resourceAlicloudVpcHaVipDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "DeleteHaVip"
 	var request map[string]interface{}

@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Gdb service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "gdb",
+		Name:     "gdb",
+		Category: "Graph Database",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_graph_database_db_instance",

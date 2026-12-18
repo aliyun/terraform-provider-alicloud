@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -65,7 +65,7 @@ func resourceAliCloudKmsPolicy() *schema.Resource {
 
 func resourceAliCloudKmsPolicyCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreatePolicy"
 	var request map[string]interface{}
@@ -116,7 +116,7 @@ func resourceAliCloudKmsPolicyCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAliCloudKmsPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	kmsServiceV2 := KmsServiceV2{client}
 
 	objectRaw, err := kmsServiceV2.DescribeKmsPolicy(d.Id())
@@ -150,7 +150,7 @@ func resourceAliCloudKmsPolicyRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAliCloudKmsPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	update := false
@@ -210,7 +210,7 @@ func resourceAliCloudKmsPolicyUpdate(d *schema.ResourceData, meta interface{}) e
 
 func resourceAliCloudKmsPolicyDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeletePolicy"
 	var request map[string]interface{}
 	var response map[string]interface{}

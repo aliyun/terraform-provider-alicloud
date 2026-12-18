@@ -6,7 +6,8 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/mse"
@@ -19,10 +20,10 @@ import (
 func TestAccAliCloudMSEZnode_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_mse_znode.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MSESupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MSESupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudMSEZnodeMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMseZnode")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -81,7 +82,7 @@ func TestAccAliCloudMSEZnode_basic0(t *testing.T) {
 // DESTROY_SUCCESS); if the parent is still in a non-destroyed state it keeps
 // waiting rather than swallowing the error.
 func testAccCheckMseZnodeDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	mseService := mse.NewService(client)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_mse_znode" {

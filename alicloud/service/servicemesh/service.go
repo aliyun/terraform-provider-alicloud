@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -13,7 +13,7 @@ import (
 )
 
 type ServicemeshService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewServicemeshService constructs a ServicemeshService for the SDKv2
@@ -21,7 +21,7 @@ type ServicemeshService struct {
 // can build the service without referencing the unexported client field; the
 // two service structs are kept separate because they expose colliding method
 // names (DescribeServiceMeshServiceMesh / ServiceMeshServiceMeshStateRefreshFunc).
-func NewServicemeshService(client *connectivity.AliyunClient) *ServicemeshService {
+func NewServicemeshService(client *tfclient.AliyunClient) *ServicemeshService {
 	return &ServicemeshService{client}
 }
 

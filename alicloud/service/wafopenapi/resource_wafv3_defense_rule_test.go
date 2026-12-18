@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/wafopenapi"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudWafv3DefenseRule_basic12317(t *testing.T) {
 	resourceId := "alicloud_wafv3_defense_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DefenseRuleMap12317)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3DefenseRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudWafv3DefenseRule_basic12317(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudWafv3DefenseRuleBasicDependence12317)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -130,7 +131,7 @@ func TestAccAliCloudWafv3DefenseRule_basic12303(t *testing.T) {
 	resourceId := "alicloud_wafv3_defense_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DefenseRuleMap12303)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3DefenseRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -139,7 +140,7 @@ func TestAccAliCloudWafv3DefenseRule_basic12303(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudWafv3DefenseRuleBasicDependence12303)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -354,7 +355,7 @@ func TestAccAliCloudWafv3DefenseRule_longitude12001(t *testing.T) {
 	resourceId := "alicloud_wafv3_defense_rule.this"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DefenseRuleMapLongitude12001)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3DefenseRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -363,7 +364,7 @@ func TestAccAliCloudWafv3DefenseRule_longitude12001(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudWafv3DefenseRuleBasicDependenceLongitude12001)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -503,7 +504,7 @@ func TestAccAliCloudWafv3DefenseRule_basic12723(t *testing.T) {
 	resourceId := "alicloud_wafv3_defense_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DefenseRuleMap12723)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3DefenseRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -512,7 +513,7 @@ func TestAccAliCloudWafv3DefenseRule_basic12723(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudWafv3DefenseRuleBasicDependence12723)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,
@@ -902,7 +903,7 @@ func TestAccAliCloudWafv3DefenseRule_basic12724(t *testing.T) {
 	resourceId := "alicloud_wafv3_defense_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DefenseRuleMap12724)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3DefenseRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -911,7 +912,7 @@ func TestAccAliCloudWafv3DefenseRule_basic12724(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudWafv3DefenseRuleBasicDependence12724)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,
@@ -1092,7 +1093,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11029(t *testing.T) {
 	resourceId := "alicloud_wafv3_defense_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DefenseRuleMap11029)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3DefenseRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1101,7 +1102,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11029(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudWafv3DefenseRuleBasicDependence11029)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1232,7 +1233,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11017(t *testing.T) {
 	resourceId := "alicloud_wafv3_defense_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DefenseRuleMap11017)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3DefenseRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1241,7 +1242,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11017(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudWafv3DefenseRuleBasicDependence11017)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1610,7 +1611,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11097(t *testing.T) {
 	resourceId := "alicloud_wafv3_defense_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DefenseRuleMap11097)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3DefenseRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1619,7 +1620,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11097(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudWafv3DefenseRuleBasicDependence11097)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1780,7 +1781,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11070(t *testing.T) {
 	resourceId := "alicloud_wafv3_defense_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DefenseRuleMap11070)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3DefenseRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1789,7 +1790,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11070(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudWafv3DefenseRuleBasicDependence11070)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1891,7 +1892,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11081(t *testing.T) {
 	resourceId := "alicloud_wafv3_defense_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DefenseRuleMap11081)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3DefenseRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1900,7 +1901,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11081(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudWafv3DefenseRuleBasicDependence11081)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -2026,7 +2027,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11079(t *testing.T) {
 	resourceId := "alicloud_wafv3_defense_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DefenseRuleMap11079)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3DefenseRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2035,7 +2036,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11079(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudWafv3DefenseRuleBasicDependence11079)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -2137,7 +2138,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11076(t *testing.T) {
 	resourceId := "alicloud_wafv3_defense_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DefenseRuleMap11076)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3DefenseRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2146,7 +2147,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11076(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudWafv3DefenseRuleBasicDependence11076)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -2306,7 +2307,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11084(t *testing.T) {
 	resourceId := "alicloud_wafv3_defense_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DefenseRuleMap11084)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3DefenseRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2315,7 +2316,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11084(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudWafv3DefenseRuleBasicDependence11084)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -2451,7 +2452,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11078(t *testing.T) {
 	resourceId := "alicloud_wafv3_defense_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DefenseRuleMap11078)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3DefenseRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2460,7 +2461,7 @@ func TestAccAliCloudWafv3DefenseRule_basic11078(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudWafv3DefenseRuleBasicDependence11078)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

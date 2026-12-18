@@ -13,7 +13,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -42,7 +43,7 @@ var privatelinkTestSignVersion sync.Map
 // privatelinkTestClientForRegion rebuilds the package-level sweeper client on the
 // exported connectivity API: the flat-suite root helper is not reachable from
 // this package, so a local rebuild mirrors the actiontrail pattern.
-func privatelinkTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func privatelinkTestClientForRegion(region string) (*tfclient.AliyunClient, error) {
 	var accessKey, secretKey string
 	if accessKey = os.Getenv("ALICLOUD_ACCESS_KEY"); accessKey == "" {
 		return nil, fmt.Errorf("empty ALICLOUD_ACCESS_KEY")
@@ -52,8 +53,8 @@ func privatelinkTestClientForRegion(region string) (*connectivity.AliyunClient, 
 	}
 	securityToken := os.Getenv("ALICLOUD_SECURITY_TOKEN")
 
-	conf := connectivity.Config{
-		Region:      connectivity.Region(region),
+	conf := config.Config{
+		Region:      config.Region(region),
 		RegionId:    region,
 		AccessKey:   accessKey,
 		SecretKey:   secretKey,
@@ -74,13 +75,13 @@ func privatelinkTestClientForRegion(region string) (*connectivity.AliyunClient, 
 	}
 	conf.Credential = credential
 
-	return connectivity.NewClient(&conf)
+	return tfclient.NewClient(&conf)
 }
 
 // privatelinkTestSweepPreCheckWithRegions mirrors the root-package
 // testSweepPreCheckWithRegions gate; it is not reachable from a service test
 // package.
-func privatelinkTestSweepPreCheckWithRegions(region string, supported bool, regions []connectivity.Region) bool {
+func privatelinkTestSweepPreCheckWithRegions(region string, supported bool, regions []config.Region) bool {
 	find := false
 	for _, r := range regions {
 		if region == string(r) {
@@ -101,7 +102,7 @@ func init() {
 }
 
 func testSweepPrivatelinkVpcEndpointService(region string) error {
-	if privatelinkTestSweepPreCheckWithRegions(region, false, connectivity.PrivateLinkRegions) {
+	if privatelinkTestSweepPreCheckWithRegions(region, false, config.PrivateLinkRegions) {
 		log.Printf("[INFO] Skipping privatelink unsupported region: %s", region)
 		return nil
 	}
@@ -173,7 +174,7 @@ func TestAccAliCloudPrivatelinkVpcEndpointService_base(t *testing.T) {
 	resourceId := "alicloud_privatelink_vpc_endpoint_service.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudPrivatelinkVpcEndpointServiceMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return privatelink.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatelink.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribePrivatelinkVpcEndpointService")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -183,7 +184,7 @@ func TestAccAliCloudPrivatelinkVpcEndpointService_base(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.PrivateLinkRegions)
+			acctest.PreCheckWithRegions(t, true, config.PrivateLinkRegions)
 		},
 
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -329,13 +330,13 @@ func testAccPrivateLinkVpcEndpointServiceSupportedAllRegionsConfig(name string) 
 
 func testAccPreCheckPrivateLinkCrossRegion(t *testing.T) {
 	acctest.PreCheck(t)
-	if !testAccPrivateLinkRegionInList(connectivity.Hangzhou, connectivity.NLBSupportRegions) {
-		t.Skipf("Skipping unsupported service region %s. NLB supported regions: %v.", connectivity.Hangzhou, connectivity.NLBSupportRegions)
+	if !testAccPrivateLinkRegionInList(config.Hangzhou, config.NLBSupportRegions) {
+		t.Skipf("Skipping unsupported service region %s. NLB supported regions: %v.", config.Hangzhou, config.NLBSupportRegions)
 		t.Skipped()
 	}
 }
 
-func testAccPrivateLinkRegionInList(region connectivity.Region, regions []connectivity.Region) bool {
+func testAccPrivateLinkRegionInList(region config.Region, regions []config.Region) bool {
 	for _, r := range regions {
 		if region == r {
 			return true
@@ -431,7 +432,7 @@ func testAccPrivateLinkNlbZoneIdsFromState(s *terraform.State, resourceName stri
 	return zoneIds, nil
 }
 
-func testAccAttachPrivateLinkVpcEndpointServiceResource(client *connectivity.AliyunClient, serviceId, resourceId, zoneId string) error {
+func testAccAttachPrivateLinkVpcEndpointServiceResource(client *tfclient.AliyunClient, serviceId, resourceId, zoneId string) error {
 	privateLinkServiceV2 := privatelink.NewPrivateLinkServiceV2(client)
 	id := fmt.Sprintf("%s:%s:%s", serviceId, resourceId, zoneId)
 	if _, err := privateLinkServiceV2.DescribePrivateLinkVpcEndpointServiceResource(id); err == nil {
@@ -592,7 +593,7 @@ func TestAccAliCloudPrivatelinkVpcEndpointService_resource(t *testing.T) {
 	resourceId := "alicloud_privatelink_vpc_endpoint_service.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudPrivatelinkVpcEndpointServiceMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return privatelink.NewPrivateLinkServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatelink.NewPrivateLinkServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribePrivateLinkVpcEndpointService")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -602,7 +603,7 @@ func TestAccAliCloudPrivatelinkVpcEndpointService_resource(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.PrivateLinkRegions)
+			acctest.PreCheckWithRegions(t, true, config.PrivateLinkRegions)
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),
@@ -704,7 +705,7 @@ func TestAccAliCloudPrivatelinkVpcEndpointService_sameBackendDualZone(t *testing
 	resourceId := "alicloud_privatelink_vpc_endpoint_service.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudPrivatelinkVpcEndpointServiceMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return privatelink.NewPrivateLinkServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatelink.NewPrivateLinkServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribePrivateLinkVpcEndpointService")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -714,7 +715,7 @@ func TestAccAliCloudPrivatelinkVpcEndpointService_sameBackendDualZone(t *testing
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.PrivateLinkRegions)
+			acctest.PreCheckWithRegions(t, true, config.PrivateLinkRegions)
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),
@@ -862,8 +863,8 @@ func TestAccAliCloudPrivatelinkVpcEndpointService_albCrossRegionDualZone(t *test
 
 func testAccPreCheckPrivateLinkAlbCrossRegion(t *testing.T) {
 	acctest.PreCheck(t)
-	if !testAccPrivateLinkRegionInList(connectivity.Shanghai, connectivity.AlbSupportRegions) {
-		t.Skipf("Skipping unsupported service region %s. ALB supported regions: %v.", connectivity.Shanghai, connectivity.AlbSupportRegions)
+	if !testAccPrivateLinkRegionInList(config.Shanghai, config.AlbSupportRegions) {
+		t.Skipf("Skipping unsupported service region %s. ALB supported regions: %v.", config.Shanghai, config.AlbSupportRegions)
 		t.Skipped()
 	}
 }
@@ -1016,7 +1017,7 @@ func TestAccAliCloudPrivatelinkVpcEndpointService_case4837(t *testing.T) {
 	resourceId := "alicloud_privatelink_vpc_endpoint_service.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudPrivateLinkVpcEndpointServiceMap4837)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return privatelink.NewPrivateLinkServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatelink.NewPrivateLinkServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribePrivateLinkVpcEndpointService")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1025,7 +1026,7 @@ func TestAccAliCloudPrivatelinkVpcEndpointService_case4837(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudPrivateLinkVpcEndpointServiceBasicDependence4837)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1170,7 +1171,7 @@ func TestAccAliCloudPrivatelinkVpcEndpointService_case9628(t *testing.T) {
 	resourceId := "alicloud_privatelink_vpc_endpoint_service.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudPrivateLinkVpcEndpointServiceMap9628)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return privatelink.NewPrivateLinkServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatelink.NewPrivateLinkServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribePrivateLinkVpcEndpointService")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

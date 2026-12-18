@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper/wire"
@@ -167,7 +167,7 @@ func fwJSONDocumentsEqual(left, right string) (bool, error) {
 // An explicit endpoint pins the call to a control region that differs from the
 // provider region; an empty endpoint keeps the client's regional resolution.
 // ctx is the lifecycle context, so cancelling the operation stops the retries.
-func retryRpcPost(ctx context.Context, client *connectivity.AliyunClient, product, version, action string, request map[string]interface{}, timeout time.Duration, endpoint string) (map[string]interface{}, error) {
+func retryRpcPost(ctx context.Context, client *tfclient.AliyunClient, product, version, action string, request map[string]interface{}, timeout time.Duration, endpoint string) (map[string]interface{}, error) {
 	return helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
 		if endpoint == "" {
 			return client.RpcPost(product, version, action, nil, request, true)
@@ -248,7 +248,7 @@ func createdByNotExist(err error) bool {
 
 // createdByGet describes the resource by id. Returns (nil, nil) when it is gone, mirroring
 // v1 GwlbServiceV2.DescribeGwlbListener (Get RPC + retry + ResourceNotFound -> not found).
-func createdByGet(ctx context.Context, client *connectivity.AliyunClient, id string, includeSecondary ...bool) (map[string]interface{}, error) {
+func createdByGet(ctx context.Context, client *tfclient.AliyunClient, id string, includeSecondary ...bool) (map[string]interface{}, error) {
 	completeRead := len(includeSecondary) == 0 || includeSecondary[0]
 	getValues := map[string]interface{}{"RegionId": id}
 	request := map[string]interface{}{}
@@ -288,7 +288,7 @@ func createdByGet(ctx context.Context, client *connectivity.AliyunClient, id str
 	return object, nil
 }
 
-func createdByCompleteRead(client *connectivity.AliyunClient, object map[string]interface{}, id string, includeSecondary bool) (map[string]interface{}, error) {
+func createdByCompleteRead(client *tfclient.AliyunClient, object map[string]interface{}, id string, includeSecondary bool) (map[string]interface{}, error) {
 	object = wire.NormalizeResponse(object, []wire.Mapping{
 		{Source: "$.OpenStatus", Target: "$.OpenStatus", Encoding: "", Constant: "", Repeat: false, Values: map[string]string{}},
 		{Source: "$.RegionId", Target: "$.RegionId", Encoding: "", Constant: "", Repeat: false, Values: map[string]string{}},
@@ -303,7 +303,7 @@ func createdByCompleteRead(client *connectivity.AliyunClient, object map[string]
 // createdByStateRefreshFunc polls the status field; mirrors v1 GwlbListenerStateRefreshFunc.
 // A not-found resource returns a nil result; callers waiting for absence must pass an
 // empty Target, because StateChangeConf only treats a nil result as success in that case.
-func createdByStateRefreshFunc(ctx context.Context, client *connectivity.AliyunClient, id, field string, failStates []string) retry.StateRefreshFunc {
+func createdByStateRefreshFunc(ctx context.Context, client *tfclient.AliyunClient, id, field string, failStates []string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
 		object, err := createdByGet(ctx, client, id, false)
 		if err != nil {
@@ -327,7 +327,7 @@ func createdByStateRefreshFunc(ctx context.Context, client *connectivity.AliyunC
 
 // createdByWaitForState waits for the status field to reach target, mirroring v1 BuildStateConf.
 // Returns the last polled object (nil once the resource disappears).
-func createdByWaitForState(ctx context.Context, client *connectivity.AliyunClient, id, field string, target, failStates []string, timeout time.Duration) (map[string]interface{}, error) {
+func createdByWaitForState(ctx context.Context, client *tfclient.AliyunClient, id, field string, target, failStates []string, timeout time.Duration) (map[string]interface{}, error) {
 	stateConf := &retry.StateChangeConf{
 		Pending:    []string{},
 		Target:     target,
@@ -545,7 +545,7 @@ func fwManagedTagChanges(planned, prior types.Map) ([]interface{}, []interface{}
 	return added, removed, nil
 }
 
-func createdBySetResourceTags(client *connectivity.AliyunClient, id, resourceType string, planned, prior types.Map, dryRun bool) error {
+func createdBySetResourceTags(client *tfclient.AliyunClient, id, resourceType string, planned, prior types.Map, dryRun bool) error {
 	added, removed, err := fwManagedTagChanges(planned, prior)
 	if err != nil {
 		return err

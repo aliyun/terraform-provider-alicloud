@@ -15,7 +15,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	tfacctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tflogs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -41,7 +42,7 @@ func testSweepMessageServiceTopic(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -134,7 +135,7 @@ func TestAccAliCloudMessageServiceTopic_basic9031(t *testing.T) {
 	resourceId := "alicloud_message_service_topic.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AliCloudMessageServiceTopicMap9031)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeMessageServiceTopic")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -150,7 +151,7 @@ func TestAccAliCloudMessageServiceTopic_basic9031(t *testing.T) {
 			// (cn-hangzhou, cn-beijing, cn-shenzhen, cn-hongkong,
 			// cn-zhangjiakou) or reject SSE with FeatureNotEnabled behind an
 			// account whitelist (cn-qingdao).
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			tfacctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -301,7 +302,7 @@ func TestAccAliCloudMessageServiceTopic_basic9031_twin(t *testing.T) {
 	resourceId := "alicloud_message_service_topic.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AliCloudMessageServiceTopicMap9031)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeMessageServiceTopic")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -317,7 +318,7 @@ func TestAccAliCloudMessageServiceTopic_basic9031_twin(t *testing.T) {
 			// (cn-hangzhou, cn-beijing, cn-shenzhen, cn-hongkong,
 			// cn-zhangjiakou) or reject SSE with FeatureNotEnabled behind an
 			// account whitelist (cn-qingdao).
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			tfacctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -368,7 +369,7 @@ func TestAccAliCloudMessageServiceTopic_basic9032(t *testing.T) {
 	resourceId := "alicloud_message_service_topic.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AliCloudMessageServiceTopicMap9031)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeMessageServiceTopic")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -384,7 +385,7 @@ func TestAccAliCloudMessageServiceTopic_basic9032(t *testing.T) {
 			// (cn-hangzhou, cn-beijing, cn-shenzhen, cn-hongkong,
 			// cn-zhangjiakou) or reject SSE with FeatureNotEnabled behind an
 			// account whitelist (cn-qingdao).
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			tfacctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -537,7 +538,7 @@ func TestAccAliCloudMessageServiceTopic_basic9032_twin(t *testing.T) {
 	resourceId := "alicloud_message_service_topic.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AliCloudMessageServiceTopicMap9031)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeMessageServiceTopic")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -553,7 +554,7 @@ func TestAccAliCloudMessageServiceTopic_basic9032_twin(t *testing.T) {
 			// (cn-hangzhou, cn-beijing, cn-shenzhen, cn-hongkong,
 			// cn-zhangjiakou) or reject SSE with FeatureNotEnabled behind an
 			// account whitelist (cn-qingdao).
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			tfacctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -642,7 +643,7 @@ func TestUnitAliCloudMessageServiceTopic(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// GetTopicAttributes
 		"Data": map[string]interface{}{
@@ -670,7 +671,7 @@ func TestUnitAliCloudMessageServiceTopic(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewMnsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewMnsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tfhelper.String("loadEndpoint error"),
 			Data:       tfhelper.String("loadEndpoint error"),
@@ -720,7 +721,7 @@ func TestUnitAliCloudMessageServiceTopic(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewMnsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewMnsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tfhelper.String("loadEndpoint error"),
 			Data:       tfhelper.String("loadEndpoint error"),
@@ -822,7 +823,7 @@ func TestUnitAliCloudMessageServiceTopic(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewMnsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewMnsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tfhelper.String("loadEndpoint error"),
 			Data:       tfhelper.String("loadEndpoint error"),

@@ -6,7 +6,8 @@ import (
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
 	slssvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
@@ -21,7 +22,7 @@ func TestAccAliCloudLogStore_basic(t *testing.T) {
 	resourceId := "alicloud_log_store.default"
 	ra := acctest.ResourceAttrInit(resourceId, logStoreMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -166,7 +167,7 @@ func TestAccAliCloudLogStore_mode(t *testing.T) {
 	resourceId := "alicloud_log_store.default"
 	ra := acctest.ResourceAttrInit(resourceId, logStoreMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -178,7 +179,7 @@ func TestAccAliCloudLogStore_mode(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SlsTestRegions)
+			acctest.PreCheckWithRegions(t, true, config.SlsTestRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -227,7 +228,7 @@ func TestAccAliCloudLogStore_lite(t *testing.T) {
 	resourceId := "alicloud_log_store.default"
 	ra := acctest.ResourceAttrInit(resourceId, logStoreMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -239,7 +240,7 @@ func TestAccAliCloudLogStore_lite(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SlsTestRegions)
+			acctest.PreCheckWithRegions(t, true, config.SlsTestRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -288,7 +289,7 @@ func TestAccAliCloudLogStore_metric(t *testing.T) {
 	resourceId := "alicloud_log_store.default"
 	ra := acctest.ResourceAttrInit(resourceId, logStoreMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -384,7 +385,7 @@ func TestAccAliCloudLogStore_telemetry_type_switch(t *testing.T) {
 	resourceId := "alicloud_log_store.default"
 	ra := acctest.ResourceAttrInit(resourceId, logStoreMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -465,7 +466,7 @@ func TestAccAliCloudLogStore_metric_fix_bug_using_logstoreName(t *testing.T) {
 	resourceId := "alicloud_log_store.default"
 	ra := acctest.ResourceAttrInit(resourceId, logStoreMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -591,7 +592,7 @@ func TestAccAliCloudLogStore_metric_fix_bug_using_projectName(t *testing.T) {
 	resourceId := "alicloud_log_store.default"
 	ra := acctest.ResourceAttrInit(resourceId, logStoreMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -717,7 +718,7 @@ func TestAccAliCloudLogStore_metric_fix_bug_using_projectName_and_logstoreName(t
 	resourceId := "alicloud_log_store.default"
 	ra := acctest.ResourceAttrInit(resourceId, logStoreMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -843,7 +844,7 @@ func TestAccAliCloudLogStore_create_with_encrypt(t *testing.T) {
 	resourceId := "alicloud_log_store.default"
 	ra := acctest.ResourceAttrInit(resourceId, logStoreMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -981,7 +982,7 @@ func TestAccAliCloudLogStore_create_with_encrypt_bugfix(t *testing.T) {
 	resourceId := "alicloud_log_store.default"
 	ra := acctest.ResourceAttrInit(resourceId, logStoreMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1112,7 +1113,7 @@ func TestAccAliCloudLogStore_create_with_encrypt_enable(t *testing.T) {
 	resourceId := "alicloud_log_store.default"
 	ra := acctest.ResourceAttrInit(resourceId, logStoreMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1198,7 +1199,7 @@ func TestAccAliCloudLogStore_multi(t *testing.T) {
 	resourceId := "alicloud_log_store.default.4"
 	ra := acctest.ResourceAttrInit(resourceId, logStoreMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1307,7 +1308,7 @@ func testAccCheckSLSLogStoreDestroyWithProviders(providers *[]*schema.Provider) 
 }
 
 func testAccCheckSLSLogStoreDestroyWithProvider(s *terraform.State, provider *schema.Provider) error {
-	client := provider.Meta().(*connectivity.AliyunClient)
+	client := provider.Meta().(*client.AliyunClient)
 	slsServiceV2 := slssvc.NewService(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -1345,7 +1346,7 @@ func TestAccAliCloudSlsLogStore_basic5614_old(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SLSLiteSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.SLSLiteSupportRegions)
 		},
 		ProviderFactories: providerFactories,
 		CheckDestroy:      testAccCheckSLSLogStoreDestroyWithProviders(&providers),
@@ -1776,7 +1777,7 @@ func TestAccAliCloudSlsLogStore_basic5614_old_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SLSLiteSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.SLSLiteSupportRegions)
 		},
 		ProviderFactories: providerFactories,
 		CheckDestroy:      testAccCheckSLSLogStoreDestroyWithProviders(&providers),
@@ -1863,7 +1864,7 @@ func TestAccAliCloudLogStore_infrequest_access_ttl(t *testing.T) {
 	resourceId := "alicloud_log_store.default"
 	ra := acctest.ResourceAttrInit(resourceId, logStoreMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

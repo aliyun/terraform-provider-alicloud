@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the MscOpenSubscription service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "MscOpenSubscription",
+		Name:     "MscOpenSubscription",
+		Category: "Message Center (MscSub)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_msc_sub_contact",

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -69,7 +69,7 @@ func resourceAliCloudThreatDetectionMaliciousFileWhitelistConfig() *schema.Resou
 
 func resourceAliCloudThreatDetectionMaliciousFileWhitelistConfigCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateMaliciousFileWhitelistConfig"
 	var request map[string]interface{}
@@ -125,7 +125,7 @@ func resourceAliCloudThreatDetectionMaliciousFileWhitelistConfigCreate(d *schema
 }
 
 func resourceAliCloudThreatDetectionMaliciousFileWhitelistConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
 	objectRaw, err := threatDetectionServiceV2.DescribeThreatDetectionMaliciousFileWhitelistConfig(d.Id())
@@ -150,7 +150,7 @@ func resourceAliCloudThreatDetectionMaliciousFileWhitelistConfigRead(d *schema.R
 }
 
 func resourceAliCloudThreatDetectionMaliciousFileWhitelistConfigUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -215,7 +215,7 @@ func resourceAliCloudThreatDetectionMaliciousFileWhitelistConfigUpdate(d *schema
 
 func resourceAliCloudThreatDetectionMaliciousFileWhitelistConfigDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteMaliciousFileWhitelistConfig"
 	var request map[string]interface{}
 	var response map[string]interface{}

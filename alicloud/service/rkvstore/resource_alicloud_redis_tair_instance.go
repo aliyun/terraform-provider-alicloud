@@ -14,7 +14,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -436,7 +436,7 @@ func ResourceAliCloudRedisTairInstance() *schema.Resource {
 
 func ResourceAliCloudRedisTairInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateTairInstance"
 	var request map[string]interface{}
@@ -561,7 +561,7 @@ func ResourceAliCloudRedisTairInstanceCreate(d *schema.ResourceData, meta interf
 }
 
 func ResourceAliCloudRedisTairInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	redisServiceV2 := RedisServiceV2{client}
 
 	objectRaw, err := redisServiceV2.DescribeRedisTairInstance(d.Id())
@@ -832,7 +832,7 @@ func ResourceAliCloudRedisTairInstanceRead(d *schema.ResourceData, meta interfac
 }
 
 func ResourceAliCloudRedisTairInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -1614,7 +1614,7 @@ func ResourceAliCloudRedisTairInstanceDelete(d *schema.ResourceData, meta interf
 			return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please convert it to 'PayAsYouGo' (set payment_type = \"PayAsYouGo\" and re-apply) or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
 		}
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteInstance"
 	var request map[string]interface{}
 	var response map[string]interface{}

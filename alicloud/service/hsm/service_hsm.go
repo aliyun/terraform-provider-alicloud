@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -72,10 +72,10 @@ var hsmRetryableCodes = []string{"Conflict", "Cluster.Conflict", "InternalError"
 var hsmCreateRetryableCodes = []string{"Conflict", "Cluster.Conflict"}
 
 type hsmService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func newHsmService(client *connectivity.AliyunClient) *hsmService {
+func newHsmService(client *tfclient.AliyunClient) *hsmService {
 	return &hsmService{client: client}
 }
 
@@ -120,7 +120,7 @@ func hsmMaskSensitiveResponse(response map[string]interface{}) map[string]interf
 // hsmReadCall runs an idempotent read RPC through the shared retry path, so
 // the call shares the lifecycle cancellation and the transient classification
 // with the write calls.
-func hsmReadCall(ctx context.Context, client *connectivity.AliyunClient, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
+func hsmReadCall(ctx context.Context, client *tfclient.AliyunClient, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
 	response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultReadPolicy().WithExtraCodes(hsmRetryableCodes...), func() (map[string]interface{}, error) {
 		return client.RpcPostWithContext(ctx, hsmProduct, hsmAPIVersion, action, nil, request)
 	})
@@ -133,7 +133,7 @@ func hsmReadCall(ctx context.Context, client *connectivity.AliyunClient, action 
 
 // hsmWriteCall runs an idempotent write RPC (config changes and deletes)
 // through the shared retry path with the write policy's 5xx budget.
-func hsmWriteCall(ctx context.Context, client *connectivity.AliyunClient, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
+func hsmWriteCall(ctx context.Context, client *tfclient.AliyunClient, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
 	response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraCodes(hsmRetryableCodes...), func() (map[string]interface{}, error) {
 		return client.RpcPostWithContext(ctx, hsmProduct, hsmAPIVersion, action, nil, request)
 	})
@@ -149,7 +149,7 @@ func hsmWriteCall(ctx context.Context, client *connectivity.AliyunClient, action
 // transport failure or 5xx could deploy a second cluster and lose the first
 // response. Throttling rejections and 409 conflict codes are still retried
 // because the server rejects those before executing the request.
-func hsmCreateCall(ctx context.Context, client *connectivity.AliyunClient, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
+func hsmCreateCall(ctx context.Context, client *tfclient.AliyunClient, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
 	response, err := helper.RetryWithPolicy(ctx, timeout, helper.NonIdempotentWritePolicy().WithExtraCodes(hsmCreateRetryableCodes...), func() (map[string]interface{}, error) {
 		return client.RpcPostWithContext(ctx, hsmProduct, hsmAPIVersion, action, nil, request)
 	})
@@ -190,10 +190,10 @@ func hsmCreateResultUncertainDepth(err error, depth int) bool {
 	if errors.Is(err, context.Canceled) {
 		return true
 	}
-	if errors.Is(err, connectivity.ErrRpcRejectedResponse) {
+	if errors.Is(err, tfclient.ErrRpcRejectedResponse) {
 		return false
 	}
-	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, connectivity.ErrUnreadableResponse) {
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, tfclient.ErrUnreadableResponse) {
 		return true
 	}
 	var netErr net.Error

@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -93,7 +93,7 @@ func resourceAliCloudThreatDetectionOssScanConfig() *schema.Resource {
 
 func resourceAliCloudThreatDetectionOssScanConfigCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateOssScanConfig"
 	var request map[string]interface{}
@@ -174,7 +174,7 @@ func resourceAliCloudThreatDetectionOssScanConfigCreate(d *schema.ResourceData, 
 }
 
 func resourceAliCloudThreatDetectionOssScanConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
 	objectRaw, err := threatDetectionServiceV2.DescribeThreatDetectionOssScanConfig(d.Id())
@@ -231,7 +231,7 @@ func resourceAliCloudThreatDetectionOssScanConfigRead(d *schema.ResourceData, me
 }
 
 func resourceAliCloudThreatDetectionOssScanConfigUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -347,7 +347,7 @@ func resourceAliCloudThreatDetectionOssScanConfigUpdate(d *schema.ResourceData, 
 
 func resourceAliCloudThreatDetectionOssScanConfigDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteOssScanConfig"
 	var request map[string]interface{}
 	var response map[string]interface{}

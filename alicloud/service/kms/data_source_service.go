@@ -3,7 +3,8 @@ package kms
 import (
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -39,12 +40,12 @@ func dataSourceAlicloudKmsServiceRead(d *schema.ResourceData, meta interface{}) 
 	action := "OpenKmsService"
 	request := map[string]interface{}{}
 	var err error
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if err != nil {
 		return errs.WrapError(err)
 	}
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-		response, err := client.RpcPostWithEndpoint("Kms", "2016-01-20", action, nil, request, false, connectivity.OpenKmsService)
+		response, err := client.RpcPostWithEndpoint("Kms", "2016-01-20", action, nil, request, false, config.OpenKmsService)
 		if err != nil {
 			if errs.IsExpectedErrors(err, []string{"QPS Limit Exceeded"}) || helper.NeedRetry(err) {
 				return retry.RetryableError(err)

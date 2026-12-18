@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -125,7 +125,7 @@ func ResourceAppGroup() *schema.Resource {
 }
 
 func resourceAppGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "/v4/openapi/app-groups"
 	body := make(map[string]interface{})
@@ -179,7 +179,7 @@ func resourceAppGroupCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceAppGroupUpdate(d, meta)
 }
 func resourceAppGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	openSearchService := NewService(client)
 	object, err := openSearchService.DescribeAppGroup(d.Id())
 	if err != nil {
@@ -213,7 +213,7 @@ func resourceAppGroupRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAppGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	openSearchService := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -301,7 +301,7 @@ func resourceAppGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAppGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	if d.Get("payment_type").(string) == "Subscription" {
 		log.Printf("[WARN] Cannot destroy resource: alicloud_open_search_app_group. Terraform will remove this resource from the state file, however resources may remain.")

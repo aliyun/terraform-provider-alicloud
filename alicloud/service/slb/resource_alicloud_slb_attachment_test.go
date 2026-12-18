@@ -6,7 +6,8 @@ import (
 
 	slbsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/slb"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -17,7 +18,7 @@ func TestAccAliCloudSLBAttachment_basic(t *testing.T) {
 	resourceId := "alicloud_slb_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, attachmentMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlb")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -107,7 +108,7 @@ func TestAccAliCloudSLBAttachment_multi(t *testing.T) {
 	resourceId := "alicloud_slb_attachment.default.9"
 	ra := acctest.ResourceAttrInit(resourceId, attachmentMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlb")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -143,7 +144,7 @@ func TestAccAliCloudSLBAttachment_classic_basic(t *testing.T) {
 	resourceId := "alicloud_slb_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, attachmentMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlb")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -151,7 +152,7 @@ func TestAccAliCloudSLBAttachment_classic_basic(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceSlbAttachmentClassBasicdependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, false, connectivity.SlbClassicNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.SlbClassicNoSupportedRegions)
 		},
 
 		// module name

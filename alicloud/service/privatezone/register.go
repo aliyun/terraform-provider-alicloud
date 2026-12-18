@@ -9,7 +9,8 @@ import (
 // the package name "privatezone" is the Go import path only.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "pvtz",
+		Name:     "pvtz",
+		Category: "PrivateZone",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_pvtz_zone", Factory: ResourceZone},
 			{TypeName: "alicloud_pvtz_zone_attachment", Factory: ResourceZoneAttachment},

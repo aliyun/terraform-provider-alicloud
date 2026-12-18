@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -58,7 +58,7 @@ func ResourcePaiWorkspaceRun() *schema.Resource {
 
 func resourceAliCloudPaiWorkspaceRunCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/api/v1/runs")
 	var request map[string]interface{}
@@ -103,7 +103,7 @@ func resourceAliCloudPaiWorkspaceRunCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudPaiWorkspaceRunRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	paiWorkspaceServiceV2 := NewService(client)
 
 	objectRaw, err := paiWorkspaceServiceV2.DescribePaiWorkspaceRun(d.Id())
@@ -136,7 +136,7 @@ func resourceAliCloudPaiWorkspaceRunRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudPaiWorkspaceRunUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -182,7 +182,7 @@ func resourceAliCloudPaiWorkspaceRunUpdate(d *schema.ResourceData, meta interfac
 
 func resourceAliCloudPaiWorkspaceRunDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	RunId := d.Id()
 	action := fmt.Sprintf("/api/v1/runs/%s", RunId)
 	var request map[string]interface{}

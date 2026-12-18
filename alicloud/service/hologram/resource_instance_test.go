@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hologram"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudHologramInstance_basic3920(t *testing.T) {
 	resourceId := "alicloud_hologram_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHologramInstanceMap3920)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hologram.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hologram.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudHologramInstance_basic3920(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HologramSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HologramSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -286,7 +287,7 @@ func TestAccAliCloudHologramInstance_basic4132(t *testing.T) {
 	resourceId := "alicloud_hologram_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHologramInstanceMap4132)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hologram.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hologram.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -296,7 +297,7 @@ func TestAccAliCloudHologramInstance_basic4132(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HologramSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HologramSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -523,7 +524,7 @@ func TestAccAliCloudHologramInstance_basic4785(t *testing.T) {
 	resourceId := "alicloud_hologram_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHologramInstanceMap4785)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hologram.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hologram.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -533,7 +534,7 @@ func TestAccAliCloudHologramInstance_basic4785(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HologramSharedSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HologramSharedSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -787,7 +788,7 @@ func TestAccAliCloudHologramInstance_basic3916(t *testing.T) {
 	resourceId := "alicloud_hologram_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHologramInstanceMap3916)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hologram.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hologram.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -799,7 +800,7 @@ func TestAccAliCloudHologramInstance_basic3916(t *testing.T) {
 			acctest.PreCheck(t)
 			acctest.PreCheckPrePaidResources(t)
 			acctest.PreCheckWithTime(t, []int{22})
-			acctest.PreCheckWithRegions(t, true, connectivity.HologramSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HologramSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1002,7 +1003,7 @@ func TestAccAliCloudHologramInstance_basic4858(t *testing.T) {
 	resourceId := "alicloud_hologram_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHologramInstanceMap4858)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hologram.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hologram.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1012,7 +1013,7 @@ func TestAccAliCloudHologramInstance_basic4858(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HologramSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HologramSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1310,7 +1311,7 @@ func TestAccAliCloudHologramInstance_basic4783(t *testing.T) {
 	resourceId := "alicloud_hologram_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHologramInstanceMap4783)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hologram.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hologram.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1320,7 +1321,7 @@ func TestAccAliCloudHologramInstance_basic4783(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HologramSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HologramSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1612,7 +1613,7 @@ func TestAccAliCloudHologramInstance_basic3920_twin(t *testing.T) {
 	resourceId := "alicloud_hologram_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHologramInstanceMap3920)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hologram.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hologram.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1622,7 +1623,7 @@ func TestAccAliCloudHologramInstance_basic3920_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HologramSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HologramSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1691,7 +1692,7 @@ func TestAccAliCloudHologramInstance_basic4132_twin(t *testing.T) {
 	resourceId := "alicloud_hologram_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHologramInstanceMap4132)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hologram.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hologram.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1701,7 +1702,7 @@ func TestAccAliCloudHologramInstance_basic4132_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HologramSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HologramSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1766,7 +1767,7 @@ func TestAccAliCloudHologramInstance_basic4785_twin(t *testing.T) {
 	resourceId := "alicloud_hologram_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHologramInstanceMap4785)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hologram.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hologram.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1777,7 +1778,7 @@ func TestAccAliCloudHologramInstance_basic4785_twin(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckPrePaidResources(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HologramSharedSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HologramSharedSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1846,7 +1847,7 @@ func SkipTestAccAliCloudHologramInstance_basic3916_twin(t *testing.T) {
 	resourceId := "alicloud_hologram_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHologramInstanceMap3916)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hologram.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hologram.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1856,7 +1857,7 @@ func SkipTestAccAliCloudHologramInstance_basic3916_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HologramSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HologramSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1927,7 +1928,7 @@ func TestAccAliCloudHologramInstance_basic4858_twin(t *testing.T) {
 	resourceId := "alicloud_hologram_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHologramInstanceMap4858)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hologram.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hologram.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1937,7 +1938,7 @@ func TestAccAliCloudHologramInstance_basic4858_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HologramSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HologramSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -2012,7 +2013,7 @@ func SkipTestAccAliCloudHologramInstance_basic4783_twin(t *testing.T) {
 	resourceId := "alicloud_hologram_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHologramInstanceMap4783)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hologram.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hologram.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2022,7 +2023,7 @@ func SkipTestAccAliCloudHologramInstance_basic4783_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.HologramSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.HologramSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

@@ -7,7 +7,8 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpngateway"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,10 +18,10 @@ import (
 func TestAccAliCloudVPNGatewayVcoRoute_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_vpn_gateway_vco_route.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VpnGatewayVpnAttachmentSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VpnGatewayVpnAttachmentSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPNGatewayVcoRouteMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVpcService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVpcService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpnGatewayVcoRoute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

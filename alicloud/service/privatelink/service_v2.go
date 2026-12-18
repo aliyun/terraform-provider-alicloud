@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -17,13 +17,13 @@ import (
 )
 
 type PrivateLinkServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewPrivateLinkServiceV2 is the exported constructor: the client field stays
 // unexported, so callers outside the package (including the acceptance tests)
 // build values with it.
-func NewPrivateLinkServiceV2(client *connectivity.AliyunClient) *PrivateLinkServiceV2 {
+func NewPrivateLinkServiceV2(client *tfclient.AliyunClient) *PrivateLinkServiceV2 {
 	return &PrivateLinkServiceV2{client: client}
 }
 

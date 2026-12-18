@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -45,7 +45,7 @@ func resourceAlicloudNasRecycleBin() *schema.Resource {
 }
 
 func resourceAlicloudNasRecycleBinCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "EnableRecycleBin"
 	request := make(map[string]interface{})
@@ -76,7 +76,7 @@ func resourceAlicloudNasRecycleBinCreate(d *schema.ResourceData, meta interface{
 	return resourceAlicloudNasRecycleBinRead(d, meta)
 }
 func resourceAlicloudNasRecycleBinRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nasService := NasService{client}
 	object, err := nasService.DescribeNasRecycleBin(d.Id())
 	if err != nil {
@@ -98,7 +98,7 @@ func resourceAlicloudNasRecycleBinRead(d *schema.ResourceData, meta interface{})
 	return nil
 }
 func resourceAlicloudNasRecycleBinUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := map[string]interface{}{
 		"FileSystemId": d.Id(),
 	}
@@ -129,7 +129,7 @@ func resourceAlicloudNasRecycleBinUpdate(d *schema.ResourceData, meta interface{
 	return resourceAlicloudNasRecycleBinRead(d, meta)
 }
 func resourceAlicloudNasRecycleBinDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DisableAndCleanRecycleBin"
 	var response map[string]interface{}
 	var err error

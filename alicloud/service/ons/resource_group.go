@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -74,7 +74,7 @@ func ResourceOnsGroup() *schema.Resource {
 }
 
 func resourceOnsGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "OnsGroupCreate"
 	request := make(map[string]interface{})
@@ -118,7 +118,7 @@ func resourceOnsGroupCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceOnsGroupUpdate(d, meta)
 }
 func resourceOnsGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	onsService := Service{client: client}
 	object, err := onsService.DescribeOnsGroup(d.Id())
 	if err != nil {
@@ -142,7 +142,7 @@ func resourceOnsGroupRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceOnsGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	onsService := Service{client: client}
 	var err error
 	var response map[string]interface{}
@@ -185,7 +185,7 @@ func resourceOnsGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceOnsGroupRead(d, meta)
 }
 func resourceOnsGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

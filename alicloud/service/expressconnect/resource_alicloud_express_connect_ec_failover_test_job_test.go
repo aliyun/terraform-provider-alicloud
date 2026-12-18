@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnect"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudExpressConnectEcFailoverTestJob_basic5403(t *testing.T) {
 	resourceId := "alicloud_express_connect_ec_failover_test_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectEcFailoverTestJobMap5403)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectEcFailoverTestJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudExpressConnectEcFailoverTestJob_basic5403(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+			acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -84,7 +85,7 @@ func TestAccAliCloudExpressConnectEcFailoverTestJob_basic5369(t *testing.T) {
 	resourceId := "alicloud_express_connect_ec_failover_test_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectEcFailoverTestJobMap5369)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectEcFailoverTestJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -94,7 +95,7 @@ func TestAccAliCloudExpressConnectEcFailoverTestJob_basic5369(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+			acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -262,7 +263,7 @@ func TestAccAliCloudExpressConnectEcFailoverTestJob_basic5403_twin(t *testing.T)
 	resourceId := "alicloud_express_connect_ec_failover_test_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectEcFailoverTestJobMap5403)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectEcFailoverTestJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -272,7 +273,7 @@ func TestAccAliCloudExpressConnectEcFailoverTestJob_basic5403_twin(t *testing.T)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+			acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -314,7 +315,7 @@ func TestAccAliCloudExpressConnectEcFailoverTestJob_basic5369_twin(t *testing.T)
 	resourceId := "alicloud_express_connect_ec_failover_test_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectEcFailoverTestJobMap5369)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectEcFailoverTestJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -324,7 +325,7 @@ func TestAccAliCloudExpressConnectEcFailoverTestJob_basic5369_twin(t *testing.T)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+			acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

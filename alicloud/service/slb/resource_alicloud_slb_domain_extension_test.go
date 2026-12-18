@@ -9,7 +9,7 @@ import (
 
 	slbsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/slb"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -23,7 +23,7 @@ func TestAccAliCloudSLBDomainExtensionBasic(t *testing.T) {
 	resourceId := "alicloud_slb_domain_extension.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDomainExtensionAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -95,7 +95,7 @@ func TestAccAliCloudSLBDomainExtensionListenerPort(t *testing.T) {
 	resourceId := "alicloud_slb_domain_extension.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDomainExtensionAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -133,7 +133,7 @@ func TestAccAliCloudSLBDomainExtensionListenerPort(t *testing.T) {
 						if !ok || resourceState.Primary == nil || resourceState.Primary.ID == "" {
 							return fmt.Errorf("G1 evidence: %s has no primary ID", resourceId)
 						}
-						client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+						client := acctest.Provider.Meta().(*client.AliyunClient)
 						if client.RegionId != "cn-beijing" {
 							return fmt.Errorf("G1 evidence: expected cn-beijing, got %q", client.RegionId)
 						}

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -48,7 +48,7 @@ func ResourceLoadbalancerCommonBandwidthPackageAttachment() *schema.Resource {
 
 func resourceLoadbalancerCommonBandwidthPackageAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AttachCommonBandwidthPackageToLoadBalancer"
 	var request map[string]interface{}
@@ -93,7 +93,7 @@ func resourceLoadbalancerCommonBandwidthPackageAttachmentCreate(d *schema.Resour
 }
 
 func resourceLoadbalancerCommonBandwidthPackageAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nlbServiceV2 := NewService(client)
 
 	objectRaw, err := nlbServiceV2.DescribeNlbLoadbalancerCommonBandwidthPackageAttachment(d.Id())
@@ -120,7 +120,7 @@ func resourceLoadbalancerCommonBandwidthPackageAttachmentUpdate(d *schema.Resour
 
 func resourceLoadbalancerCommonBandwidthPackageAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DetachCommonBandwidthPackageFromLoadBalancer"
 	var request map[string]interface{}

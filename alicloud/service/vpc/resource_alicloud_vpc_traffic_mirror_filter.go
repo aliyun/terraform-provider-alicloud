@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -162,7 +162,7 @@ func ResourceAliCloudVpcTrafficMirrorFilter() *schema.Resource {
 }
 
 func resourceAliCloudVpcTrafficMirrorFilterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateTrafficMirrorFilter"
 	var request map[string]interface{}
@@ -250,7 +250,7 @@ func resourceAliCloudVpcTrafficMirrorFilterCreate(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudVpcTrafficMirrorFilterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcTrafficMirrorFilter(d.Id())
@@ -310,7 +310,7 @@ func resourceAliCloudVpcTrafficMirrorFilterRead(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudVpcTrafficMirrorFilterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	update := false
@@ -401,7 +401,7 @@ func resourceAliCloudVpcTrafficMirrorFilterUpdate(d *schema.ResourceData, meta i
 
 func resourceAliCloudVpcTrafficMirrorFilterDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "DeleteTrafficMirrorFilter"
 	var request map[string]interface{}

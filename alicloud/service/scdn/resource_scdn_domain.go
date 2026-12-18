@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -126,7 +126,7 @@ func ResourceScdnDomain() *schema.Resource {
 }
 
 func resourceScdnDomainCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AddScdnDomain"
 	request := make(map[string]interface{})
@@ -181,7 +181,7 @@ func resourceScdnDomainCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceScdnDomainUpdate(d, meta)
 }
 func resourceScdnDomainRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	scdnService := NewService(client)
 	object, err := scdnService.DescribeScdnDomain(d.Id())
 	if err != nil {
@@ -239,7 +239,7 @@ func resourceScdnDomainRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceScdnDomainUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	scdnService := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -422,7 +422,7 @@ func resourceScdnDomainUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceScdnDomainRead(d, meta)
 }
 func resourceScdnDomainDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	scdnService := NewService(client)
 	action := "DeleteScdnDomain"
 	var response map[string]interface{}

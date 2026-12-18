@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -142,7 +142,7 @@ func validateVpcEndpointServiceUserIdSegments(parts []string) error {
 
 func resourceAliCloudPrivateLinkVpcEndpointServiceUserCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AddUserToVpcEndpointService"
 	var request map[string]interface{}
@@ -210,7 +210,7 @@ func resourceAliCloudPrivateLinkVpcEndpointServiceUserCreate(d *schema.ResourceD
 }
 
 func resourceAliCloudPrivateLinkVpcEndpointServiceUserRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	privateLinkServiceV2 := PrivateLinkServiceV2{client}
 
 	objectRaw, err := privateLinkServiceV2.DescribePrivateLinkVpcEndpointServiceUser(d.Id())
@@ -266,7 +266,7 @@ func resourceAliCloudPrivateLinkVpcEndpointServiceUserRead(d *schema.ResourceDat
 
 func resourceAliCloudPrivateLinkVpcEndpointServiceUserUpdate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	// service_id and user_id are ForceNew, so only user_arn can change here.
 	// The whitelist membership has no in-place modify API: changing user_arn
@@ -419,7 +419,7 @@ func resourceAliCloudPrivateLinkVpcEndpointServiceUserUpdate(d *schema.ResourceD
 
 func resourceAliCloudPrivateLinkVpcEndpointServiceUserDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	// The id is <service_id>:<user_id> or <service_id>:<user_id>:<user_arn>;
 	// the middle segment is empty for pure ARN entries such as "*".
@@ -480,7 +480,7 @@ func resourceAliCloudPrivateLinkVpcEndpointServiceUserDelete(d *schema.ResourceD
 // entry must be retried within the operation timeout instead of being read
 // as not-found (which would silently clear the resource id).
 func resourceAliCloudPrivateLinkVpcEndpointServiceUserWaitVisible(id string, meta interface{}, timeout time.Duration) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	privateLinkServiceV2 := PrivateLinkServiceV2{client}
 	_, err := helper.RetryWithPolicy(context.Background(), timeout, helper.DefaultReadPolicy().WithExtraRetryable(func(err error) bool {
 		return errs.NotFoundError(err)

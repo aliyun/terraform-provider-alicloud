@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -91,7 +91,7 @@ func ResourceAliCloudVpcVswitchCidrReservation() *schema.Resource {
 }
 
 func resourceAlicloudVpcVswitchCidrReservationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateVSwitchCidrReservation"
 	var request map[string]interface{}
@@ -158,7 +158,7 @@ func resourceAlicloudVpcVswitchCidrReservationCreate(d *schema.ResourceData, met
 }
 
 func resourceAlicloudVpcVswitchCidrReservationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcVswitchCidrReservation(d.Id())
@@ -186,7 +186,7 @@ func resourceAlicloudVpcVswitchCidrReservationRead(d *schema.ResourceData, meta 
 }
 
 func resourceAlicloudVpcVswitchCidrReservationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	update := false
@@ -238,7 +238,7 @@ func resourceAlicloudVpcVswitchCidrReservationUpdate(d *schema.ResourceData, met
 
 func resourceAlicloudVpcVswitchCidrReservationDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "DeleteVSwitchCidrReservation"
 	var request map[string]interface{}

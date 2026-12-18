@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -155,7 +155,7 @@ func resourceAlicloudRosStack() *schema.Resource {
 }
 
 func resourceAlicloudRosStackCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rosService := RosService{client}
 	var response map[string]interface{}
 	action := "CreateStack"
@@ -244,7 +244,7 @@ func resourceAlicloudRosStackCreate(d *schema.ResourceData, meta interface{}) er
 	return resourceAlicloudRosStackUpdate(d, meta)
 }
 func resourceAlicloudRosStackRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rosService := RosService{client}
 	stackId := d.Id()
 	object, err := rosService.DescribeRosStack(stackId)
@@ -315,7 +315,7 @@ func resourceAlicloudRosStackRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAlicloudRosStackUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rosService := RosService{client}
 	var response map[string]interface{}
 	var err error
@@ -409,7 +409,7 @@ func resourceAlicloudRosStackUpdate(d *schema.ResourceData, meta interface{}) er
 	return resourceAlicloudRosStackRead(d, meta)
 }
 func resourceAlicloudRosStackDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rosService := RosService{client}
 	action := "DeleteStack"
 	var response map[string]interface{}

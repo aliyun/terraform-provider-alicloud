@@ -5,7 +5,7 @@ import (
 	"time"
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -52,7 +52,7 @@ func resourceAlicloudLogResourceRecord() *schema.Resource {
 }
 
 func resourceAlicloudLogResourceRecordCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	recordId := d.Get("record_id").(string)
 	tag := d.Get("tag").(string)
 	value := d.Get("value").(string)
@@ -84,7 +84,7 @@ func resourceAlicloudLogResourceRecordCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceAlicloudLogResourceRecordRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	logService := Service{client}
 
 	parts, err := helper.ParseResourceId(d.Id(), 2)
@@ -115,7 +115,7 @@ func resourceAlicloudLogResourceRecordUpdate(d *schema.ResourceData, meta interf
 	}
 
 	resourceName, recordId := parts[0], parts[1]
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	params := &sls.ResourceRecord{
 		Id:    recordId,
 		Tag:   d.Get("tag").(string),
@@ -142,7 +142,7 @@ func resourceAlicloudLogResourceRecordUpdate(d *schema.ResourceData, meta interf
 }
 
 func resourceAlicloudLogResourceRecordDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	logService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

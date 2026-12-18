@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -172,7 +172,7 @@ func resourceAliCloudKmsKey() *schema.Resource {
 
 func resourceAliCloudKmsKeyCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateKey"
 	var request map[string]interface{}
@@ -247,7 +247,7 @@ func resourceAliCloudKmsKeyCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAliCloudKmsKeyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	kmsServiceV2 := KmsServiceV2{client}
 
 	objectRaw, err := kmsServiceV2.DescribeKmsKey(d.Id())
@@ -338,7 +338,7 @@ func resourceAliCloudKmsKeyRead(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceAliCloudKmsKeyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	kmsServiceV2 := KmsServiceV2{client}
 
 	var request map[string]interface{}
@@ -591,7 +591,7 @@ func resourceAliCloudKmsKeyUpdate(d *schema.ResourceData, meta interface{}) erro
 
 func resourceAliCloudKmsKeyDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "ScheduleKeyDeletion"
 	var request map[string]interface{}
 	var response map[string]interface{}

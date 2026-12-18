@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -79,7 +79,7 @@ func resourceAliCloudThreatDetectionImageEventOperation() *schema.Resource {
 
 func resourceAliCloudThreatDetectionImageEventOperationCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AddImageEventOperation"
 	var request map[string]interface{}
@@ -131,7 +131,7 @@ func resourceAliCloudThreatDetectionImageEventOperationCreate(d *schema.Resource
 }
 
 func resourceAliCloudThreatDetectionImageEventOperationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
 	objectRaw, err := threatDetectionServiceV2.DescribeThreatDetectionImageEventOperation(d.Id())
@@ -157,7 +157,7 @@ func resourceAliCloudThreatDetectionImageEventOperationRead(d *schema.ResourceDa
 }
 
 func resourceAliCloudThreatDetectionImageEventOperationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -212,7 +212,7 @@ func resourceAliCloudThreatDetectionImageEventOperationUpdate(d *schema.Resource
 
 func resourceAliCloudThreatDetectionImageEventOperationDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteImageEventOperation"
 	var request map[string]interface{}
 	var response map[string]interface{}

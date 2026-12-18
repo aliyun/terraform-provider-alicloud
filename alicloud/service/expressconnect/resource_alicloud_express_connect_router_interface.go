@@ -6,7 +6,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -239,7 +240,7 @@ func resourceAliCloudExpressConnectRouterInterface() *schema.Resource {
 
 func resourceAliCloudExpressConnectRouterInterfaceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateRouterInterface"
 	var request map[string]interface{}
@@ -336,7 +337,7 @@ func resourceAliCloudExpressConnectRouterInterfaceCreate(d *schema.ResourceData,
 }
 
 func resourceAliCloudExpressConnectRouterInterfaceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	expressConnectServiceV2 := ExpressConnectServiceV2{client}
 
 	objectRaw, err := expressConnectServiceV2.DescribeExpressConnectRouterInterface(d.Id())
@@ -408,7 +409,7 @@ func resourceAliCloudExpressConnectRouterInterfaceRead(d *schema.ResourceData, m
 }
 
 func resourceAliCloudExpressConnectRouterInterfaceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -638,7 +639,7 @@ func resourceAliCloudExpressConnectRouterInterfaceDelete(d *schema.ResourceData,
 		}
 	}
 	if enableDelete {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		action := "DeleteExpressConnect"
 		var request map[string]interface{}
 		var response map[string]interface{}
@@ -687,7 +688,7 @@ func resourceAliCloudExpressConnectRouterInterfaceDelete(d *schema.ResourceData,
 			}
 		}
 		if enableDelete {
-			client := meta.(*connectivity.AliyunClient)
+			client := meta.(*client.AliyunClient)
 			action := "DeleteRouterInterface"
 			var request map[string]interface{}
 			var response map[string]interface{}
@@ -742,7 +743,7 @@ func resourceAliCloudExpressConnectRouterInterfaceDelete(d *schema.ResourceData,
 			}
 		}
 		if enableDelete {
-			client := meta.(*connectivity.AliyunClient)
+			client := meta.(*client.AliyunClient)
 			action := "RefundInstance"
 			var request map[string]interface{}
 			var response map[string]interface{}
@@ -771,7 +772,7 @@ func resourceAliCloudExpressConnectRouterInterfaceDelete(d *schema.ResourceData,
 					if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 						request["ProductCode"] = "ri_pre_intl"
 						request["ProductType"] = ""
-						endpoint = connectivity.BssOpenAPIEndpointInternational
+						endpoint = config.BssOpenAPIEndpointInternational
 						return retry.RetryableError(err)
 					}
 					return retry.NonRetryableError(err)

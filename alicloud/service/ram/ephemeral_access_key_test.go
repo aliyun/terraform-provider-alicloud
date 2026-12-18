@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	sdkacctest "github.com/hashicorp/terraform-plugin-sdk/v2/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
@@ -93,7 +93,7 @@ resource "echo" "open" {}
 // a missing or ineffective Close.
 func testAccCheckRamAccessKeyRevoked(userName string) resource.TestCheckFunc {
 	return func(_ *terraform.State) error {
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		response, err := client.RpcPost("Ram", "2015-05-01", "ListAccessKeys",
 			map[string]interface{}{}, map[string]interface{}{"UserName": userName}, true)
 		if err != nil {

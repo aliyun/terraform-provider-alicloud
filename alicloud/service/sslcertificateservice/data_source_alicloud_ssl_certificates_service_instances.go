@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -194,7 +194,7 @@ func dataSourceAliCloudSslCertificatesServiceInstances() *schema.Resource {
 }
 
 func dataSourceAliCloudSslCertificatesServiceInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var objects []map[string]interface{}
 
@@ -318,7 +318,7 @@ func dataSourceAliCloudSslCertificatesServiceInstanceRead(d *schema.ResourceData
 }
 
 func dataSourceAliCloudSslCertificatesServiceInstanceReadDescription(d *schema.ResourceData, id string, object map[string]interface{}, meta interface{}) (map[string]interface{}, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	sslCertificatesServiceServiceV2 := SslCertificatesServiceServiceV2{client}
 	getResp, err := sslCertificatesServiceServiceV2.DescribeSslCertificatesServiceInstance(id)

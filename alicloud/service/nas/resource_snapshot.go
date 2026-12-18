@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -60,7 +60,7 @@ func resourceAlicloudNasSnapshot() *schema.Resource {
 }
 
 func resourceAlicloudNasSnapshotCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateSnapshot"
 	request := make(map[string]interface{})
@@ -102,7 +102,7 @@ func resourceAlicloudNasSnapshotCreate(d *schema.ResourceData, meta interface{})
 	return resourceAlicloudNasSnapshotRead(d, meta)
 }
 func resourceAlicloudNasSnapshotRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nasService := NasService{client}
 	object, err := nasService.DescribeNasSnapshot(d.Id())
 	if err != nil {
@@ -127,7 +127,7 @@ func resourceAlicloudNasSnapshotRead(d *schema.ResourceData, meta interface{}) e
 	return nil
 }
 func resourceAlicloudNasSnapshotDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nasService := NasService{client}
 	action := "DeleteSnapshot"
 	var response map[string]interface{}

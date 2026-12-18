@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -426,7 +426,7 @@ func ResourceWafv3DefenseRule() *schema.Resource {
 
 func resourceWafv3DefenseRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateDefenseRule"
 	var request map[string]interface{}
@@ -817,7 +817,7 @@ func resourceWafv3DefenseRuleCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceWafv3DefenseRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	wafv3ServiceV2 := Wafv3ServiceV2{client}
 
 	objectRaw, err := wafv3ServiceV2.DescribeWafv3DefenseRule(d.Id())
@@ -1135,7 +1135,7 @@ func resourceWafv3DefenseRuleRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceWafv3DefenseRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -1590,7 +1590,7 @@ func resourceWafv3DefenseRuleUpdate(d *schema.ResourceData, meta interface{}) er
 
 func resourceWafv3DefenseRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteDefenseRule"
 	var request map[string]interface{}

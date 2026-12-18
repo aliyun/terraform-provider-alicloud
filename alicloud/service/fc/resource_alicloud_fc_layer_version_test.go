@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	fcsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/fc"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func SkipTestAccAlicloudFCLayerVersion_basic0(t *testing.T) {
 	resourceId := "alicloud_fc_layer_version.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcLayerVersionMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcsvc.NewFcOpenService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcsvc.NewFcOpenService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeFcLayerVersion")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

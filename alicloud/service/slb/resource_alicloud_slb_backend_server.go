@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -68,7 +68,7 @@ func ResourceBackendServer() *schema.Resource {
 }
 
 func resourceBackendServersCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := slb.CreateAddBackendServersRequest()
 	request.RegionId = client.RegionId
 	request.LoadBalancerId = d.Get("load_balancer_id").(string)
@@ -100,7 +100,7 @@ func resourceBackendServersCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceBackendServersRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 	resource_id := d.Id()
 	object, err := slbService.DescribeSlb(resource_id)
@@ -135,7 +135,7 @@ func resourceBackendServersRead(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceBackendServersUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	d.Partial(true)
 	step := 20
@@ -274,7 +274,7 @@ func resourceBackendServersUpdate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceBackendServersDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	instanceSet := d.Get("backend_servers").(*schema.Set)
 	step := 20
 	if len(instanceSet.List()) > 0 {

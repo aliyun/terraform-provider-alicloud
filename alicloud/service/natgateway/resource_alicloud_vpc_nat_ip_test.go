@@ -13,7 +13,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	natgateway "github.com/aliyun/terraform-provider-alicloud/alicloud/service/natgateway"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -30,7 +31,7 @@ func TestAccAliCloudNatGatewayNatIp_basic9590(t *testing.T) {
 	resourceId := "alicloud_vpc_nat_ip.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayNatIpMap9590)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNatGatewayNatIp")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -39,7 +40,7 @@ func TestAccAliCloudNatGatewayNatIp_basic9590(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayNatIpBasicDependence9590)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -92,7 +93,7 @@ func TestAccAliCloudNatGatewayNatIp_basic9590_twin(t *testing.T) {
 	resourceId := "alicloud_vpc_nat_ip.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayNatIpMap9590)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNatGatewayNatIp")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -101,7 +102,7 @@ func TestAccAliCloudNatGatewayNatIp_basic9590_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayNatIpBasicDependence9590)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -178,7 +179,7 @@ func TestAccAliCloudNatGatewayNatIp_basic0(t *testing.T) {
 	resourceId := "alicloud_vpc_nat_ip.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayNatIpMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNatGatewayNatIp")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -187,7 +188,7 @@ func TestAccAliCloudNatGatewayNatIp_basic0(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayNatIpBasicDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -240,7 +241,7 @@ func TestAccAliCloudNatGatewayNatIp_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_vpc_nat_ip.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayNatIpMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNatGatewayNatIp")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -249,7 +250,7 @@ func TestAccAliCloudNatGatewayNatIp_basic0_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayNatIpBasicDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -334,7 +335,7 @@ func TestAccAliCloudNatGatewayNatIp_ipv4Prefix(t *testing.T) {
 	resourceId := "alicloud_vpc_nat_ip.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayNatIpIpv4PrefixMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNatGatewayNatIp")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -342,7 +343,7 @@ func TestAccAliCloudNatGatewayNatIp_ipv4Prefix(t *testing.T) {
 	name := fmt.Sprintf("tf-testaccnatipipv4prefix%d", rand)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.VpcVSwitchCidrReservationSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.VpcVSwitchCidrReservationSupportRegions)
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -383,7 +384,7 @@ func TestAccAliCloudNatGatewayNatIp_ipv4PrefixCount(t *testing.T) {
 	resourceId := "alicloud_vpc_nat_ip.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayNatIpIpv4PrefixCountMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNatGatewayNatIp")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -391,7 +392,7 @@ func TestAccAliCloudNatGatewayNatIp_ipv4PrefixCount(t *testing.T) {
 	name := fmt.Sprintf("tf-testaccnatipipv4prefixcount%d", rand)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.VpcVSwitchCidrReservationSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.VpcVSwitchCidrReservationSupportRegions)
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -434,7 +435,7 @@ func TestAccAliCloudNatGatewayNatIp_identity(t *testing.T) {
 	otherId := "alicloud_vpc_nat_ip.other"
 	ra := acctest.ResourceAttrInit(targetId, AliCloudNatGatewayNatIpMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(targetId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNatGatewayNatIp")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -442,7 +443,7 @@ func TestAccAliCloudNatGatewayNatIp_identity(t *testing.T) {
 	name := fmt.Sprintf("tf-testaccnatipidentity%d", rand)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -610,9 +611,9 @@ func TestUnitAliCloudNatGatewayNatIpMissingCreateId(t *testing.T) {
 			if tc.ipv4Prefix != "" {
 				assert.Nil(t, d.Set("ipv4_prefix", tc.ipv4Prefix))
 			}
-			rawClient := &connectivity.AliyunClient{}
+			rawClient := &tfclient.AliyunClient{}
 			actions := make([]string, 0, 2)
-			patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, request map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, request map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
 				actions = append(actions, action)
 				if action == "CreateNatIp" {
 					return tc.response, nil
@@ -709,9 +710,9 @@ func TestUnitAliCloudNatGatewayNatIpCreateIdentitySelection(t *testing.T) {
 					"Ipv4Prefix":   tc.ipv4Prefix,
 				}
 			}
-			rawClient := &connectivity.AliyunClient{}
+			rawClient := &tfclient.AliyunClient{}
 			listCalls := 0
-			patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, request map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, request map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
 				if action == "CreateNatIp" {
 					return tc.response, nil
 				}
@@ -766,7 +767,7 @@ func TestUnitAliCloudNatGatewayNatIp(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"NatIps": []interface{}{
 			map[string]interface{}{
@@ -828,7 +829,7 @@ func TestUnitAliCloudNatGatewayNatIp(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       tea.String("loadEndpoint error"),
 				Data:       tea.String("loadEndpoint error"),
@@ -897,7 +898,7 @@ func TestUnitAliCloudNatGatewayNatIp(t *testing.T) {
 	d.SetId(fmt.Sprint(d.Get("nat_gateway_id"), ":", "MockNatIpId"))
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       tea.String("loadEndpoint error"),
 				Data:       tea.String("loadEndpoint error"),
@@ -977,7 +978,7 @@ func TestUnitAliCloudNatGatewayNatIp(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       tea.String("loadEndpoint error"),
 				Data:       tea.String("loadEndpoint error"),

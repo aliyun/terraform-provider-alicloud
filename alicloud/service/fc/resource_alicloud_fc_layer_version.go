@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -90,7 +90,7 @@ func resourceAlicloudFcLayerVersion() *schema.Resource {
 }
 
 func resourceAlicloudFcLayerVersionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	layerName := d.Get("layer_name")
 	action := fmt.Sprintf("/2021-04-06/layers/%s/versions", layerName)
 
@@ -146,7 +146,7 @@ func resourceAlicloudFcLayerVersionCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAlicloudFcLayerVersionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	fcOpenService := FcOpenService{client}
 
 	object, err := fcOpenService.DescribeFcLayerVersion(d.Id())
@@ -178,7 +178,7 @@ func resourceAlicloudFcLayerVersionUpdate(d *schema.ResourceData, meta interface
 }
 
 func resourceAlicloudFcLayerVersionDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	if v, ok := d.GetOkExists("skip_destroy"); ok && v.(bool) {
 		log.Printf("[INFO] Setting `skip_destroy` to `true` means that the Alicloud Provider will not destroy any layer version, even when running `terraform destroy`. Layer versions are thus intentional dangling resources that are not managed by Terraform and may incur extra expense in your Alicloud account.")

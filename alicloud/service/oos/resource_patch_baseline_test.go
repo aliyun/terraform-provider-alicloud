@@ -16,7 +16,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -40,7 +41,7 @@ func init() {
 }
 
 func testSweepOosPatchBaseline(region string) error {
-	if sweep.SweepPreCheckWithRegions(region, true, connectivity.OOSSupportRegions) {
+	if sweep.SweepPreCheckWithRegions(region, true, config.OOSSupportRegions) {
 		log.Printf("[INFO] Skipping Oos Patch Baseline unsupported region: %s", region)
 		return nil
 	}
@@ -49,7 +50,7 @@ func testSweepOosPatchBaseline(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -119,10 +120,10 @@ func testSweepOosPatchBaseline(region string) error {
 func TestAccAliCloudOOSPatchBaseline_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_oos_patch_baseline.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.OOSSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.OOSSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOOSPatchBaselineMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oos.NewOosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oos.NewOosService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeOosPatchBaseline")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -250,10 +251,10 @@ func TestAccAliCloudOOSPatchBaseline_basic0(t *testing.T) {
 func TestAccAliCloudOOSPatchBaseline_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_oos_patch_baseline.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.OOSSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.OOSSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOOSPatchBaselineMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oos.NewOosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oos.NewOosService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeOosPatchBaseline")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -329,7 +330,7 @@ func TestUnitAlicloudOOSPatchBaseline(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"PatchBaseline": map[string]interface{}{
 			"Name":            "MockName",
@@ -384,7 +385,7 @@ func TestUnitAlicloudOOSPatchBaseline(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewOosClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewOosClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       tea.String("loadEndpoint error"),
 				Data:       tea.String("loadEndpoint error"),
@@ -436,7 +437,7 @@ func TestUnitAlicloudOOSPatchBaseline(t *testing.T) {
 
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewOosClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewOosClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       tea.String("loadEndpoint error"),
 				Data:       tea.String("loadEndpoint error"),
@@ -522,7 +523,7 @@ func TestUnitAlicloudOOSPatchBaseline(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewOosClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewOosClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       tea.String("loadEndpoint error"),
 				Data:       tea.String("loadEndpoint error"),
@@ -610,7 +611,7 @@ func TestAccAliCloudOosPatchBaseline_basic5946(t *testing.T) {
 	resourceId := "alicloud_oos_patch_baseline.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOosPatchBaselineMap5946)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oos.NewOosServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oos.NewOosServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeOosPatchBaseline")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -783,7 +784,7 @@ func TestAccAliCloudOosPatchBaseline_basic5945(t *testing.T) {
 	resourceId := "alicloud_oos_patch_baseline.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOosPatchBaselineMap5945)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oos.NewOosServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oos.NewOosServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeOosPatchBaseline")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -792,7 +793,7 @@ func TestAccAliCloudOosPatchBaseline_basic5945(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudOosPatchBaselineBasicDependence5945)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -915,7 +916,7 @@ func TestAccAliCloudOosPatchBaseline_basic5947(t *testing.T) {
 	resourceId := "alicloud_oos_patch_baseline.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOosPatchBaselineMap5947)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oos.NewOosServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oos.NewOosServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeOosPatchBaseline")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -924,7 +925,7 @@ func TestAccAliCloudOosPatchBaseline_basic5947(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudOosPatchBaselineBasicDependence5947)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1047,7 +1048,7 @@ func TestAccAliCloudOosPatchBaseline_basic5944(t *testing.T) {
 	resourceId := "alicloud_oos_patch_baseline.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOosPatchBaselineMap5944)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oos.NewOosServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oos.NewOosServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeOosPatchBaseline")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1056,7 +1057,7 @@ func TestAccAliCloudOosPatchBaseline_basic5944(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudOosPatchBaselineBasicDependence5944)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1179,7 +1180,7 @@ func TestAccAliCloudOosPatchBaseline_basic4719(t *testing.T) {
 	resourceId := "alicloud_oos_patch_baseline.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOosPatchBaselineMap4719)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oos.NewOosServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oos.NewOosServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeOosPatchBaseline")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1188,7 +1189,7 @@ func TestAccAliCloudOosPatchBaseline_basic4719(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudOosPatchBaselineBasicDependence4719)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1311,7 +1312,7 @@ func TestAccAliCloudOosPatchBaseline_basic3681(t *testing.T) {
 	resourceId := "alicloud_oos_patch_baseline.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOosPatchBaselineMap3681)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oos.NewOosServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oos.NewOosServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeOosPatchBaseline")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1320,7 +1321,7 @@ func TestAccAliCloudOosPatchBaseline_basic3681(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudOosPatchBaselineBasicDependence3681)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1446,7 +1447,7 @@ func TestAccAliCloudOosPatchBaseline_basic3648(t *testing.T) {
 	resourceId := "alicloud_oos_patch_baseline.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOosPatchBaselineMap3648)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oos.NewOosServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oos.NewOosServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeOosPatchBaseline")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1455,7 +1456,7 @@ func TestAccAliCloudOosPatchBaseline_basic3648(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudOosPatchBaselineBasicDependence3648)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1552,7 +1553,7 @@ func TestAccAliCloudOosPatchBaseline_basic3558(t *testing.T) {
 	resourceId := "alicloud_oos_patch_baseline.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOosPatchBaselineMap3558)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oos.NewOosServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oos.NewOosServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeOosPatchBaseline")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1561,7 +1562,7 @@ func TestAccAliCloudOosPatchBaseline_basic3558(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudOosPatchBaselineBasicDependence3558)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

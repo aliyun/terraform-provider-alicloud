@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -94,7 +94,7 @@ func resourceAliyunSslVpnServer() *schema.Resource {
 }
 
 func resourceAliyunSslVpnServerCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpnGatewayService := VpnGatewayService{client}
 	request := vpc.CreateCreateSslVpnServerRequest()
 	request.RegionId = string(client.Region)
@@ -136,7 +136,7 @@ func resourceAliyunSslVpnServerCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliyunSslVpnServerRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpnGatewayService := VpnGatewayService{client}
 
 	object, err := vpnGatewayService.DescribeSslVpnServer(d.Id())
@@ -165,7 +165,7 @@ func resourceAliyunSslVpnServerRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliyunSslVpnServerUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := vpc.CreateModifySslVpnServerRequest()
 	request.RegionId = client.RegionId
 	request.SslVpnServerId = d.Id()
@@ -215,7 +215,7 @@ func resourceAliyunSslVpnServerUpdate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliyunSslVpnServerDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpnGatewayService := VpnGatewayService{client}
 	request := vpc.CreateDeleteSslVpnServerRequest()
 	request.RegionId = client.RegionId

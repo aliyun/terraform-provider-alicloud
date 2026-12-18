@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -44,7 +44,7 @@ func resourceAliCloudRedisGlobalSecurityIpGroup() *schema.Resource {
 
 func resourceAliCloudRedisGlobalSecurityIpGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateGlobalSecurityIPGroup"
 	var request map[string]interface{}
@@ -82,7 +82,7 @@ func resourceAliCloudRedisGlobalSecurityIpGroupCreate(d *schema.ResourceData, me
 }
 
 func resourceAliCloudRedisGlobalSecurityIpGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	redisServiceV2 := RedisServiceV2{client}
 
 	objectRaw, err := redisServiceV2.DescribeRedisGlobalSecurityIpGroup(d.Id())
@@ -102,7 +102,7 @@ func resourceAliCloudRedisGlobalSecurityIpGroupRead(d *schema.ResourceData, meta
 }
 
 func resourceAliCloudRedisGlobalSecurityIpGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -180,7 +180,7 @@ func resourceAliCloudRedisGlobalSecurityIpGroupUpdate(d *schema.ResourceData, me
 
 func resourceAliCloudRedisGlobalSecurityIpGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteGlobalSecurityIPGroup"
 	var request map[string]interface{}
 	var response map[string]interface{}

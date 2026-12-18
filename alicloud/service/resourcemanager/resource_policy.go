@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -59,7 +59,7 @@ func ResourcePolicy() *schema.Resource {
 }
 
 func ResourcePolicyCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreatePolicy"
 	request := make(map[string]interface{})
@@ -92,7 +92,7 @@ func ResourcePolicyCreate(d *schema.ResourceData, meta interface{}) error {
 	return ResourcePolicyUpdate(d, meta)
 }
 func ResourcePolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourcemanagerService := ResourcemanagerService{client}
 	object, err := resourcemanagerService.DescribeResourceManagerPolicy(d.Id())
 	if err != nil {
@@ -117,7 +117,7 @@ func ResourcePolicyRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func ResourcePolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	if !d.IsNewResource() && d.HasChange("default_version") {
@@ -146,7 +146,7 @@ func ResourcePolicyUpdate(d *schema.ResourceData, meta interface{}) error {
 	return ResourcePolicyRead(d, meta)
 }
 func ResourcePolicyDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeletePolicy"
 	var response map[string]interface{}
 	var err error

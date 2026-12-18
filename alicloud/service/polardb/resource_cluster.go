@@ -12,7 +12,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/polardb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -667,7 +667,7 @@ func ResourceCluster() *schema.Resource {
 }
 
 func resourceClusterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	polarDBService := Service{client}
 	request, err := buildPolarDBCreateRequest(d, meta)
 	if err != nil {
@@ -758,7 +758,7 @@ func resourceClusterCreate(d *schema.ResourceData, meta interface{}) error {
 var hotStandbyArchWaitDelay = 4 * time.Minute
 
 func resourceClusterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	polarDBService := Service{client}
 	d.Partial(true)
 
@@ -1825,7 +1825,7 @@ func polarDBParameterModificationPendingStates() []string {
 }
 
 func resourceClusterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	polarDBService := Service{client}
 
 	clusterAttribute, err := polarDBService.DescribePolarDBClusterAttribute(d.Id())
@@ -2281,7 +2281,7 @@ func resourceClusterRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceClusterDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	polarDBService := Service{client}
 
 	cluster, err := polarDBService.DescribePolarDBClusterAttribute(d.Id())
@@ -2374,7 +2374,7 @@ func polarDBClusterDbMinorVersionDiffSuppress(_, old, new string, _ *schema.Reso
 }
 
 func buildPolarDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[string]interface{}, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	vpcService := VpcService{client}
 
 	request := map[string]interface{}{
@@ -2801,7 +2801,7 @@ func countPolarDBDistributedSubGroups(nodes []map[string]interface{}) (int, erro
 	return len(subGroups), nil
 }
 
-func reconcilePolarDBDistributedNodes(d *schema.ResourceData, client *connectivity.AliyunClient, service *Service) error {
+func reconcilePolarDBDistributedNodes(d *schema.ResourceData, client *tfclient.AliyunClient, service *Service) error {
 	clusterInfo, err := service.DescribeDBClusterAttribute(d.Id())
 	if err != nil {
 		return errs.WrapError(err)
@@ -2914,7 +2914,7 @@ func collectPolarDBDistributedNodes(clusterInfo map[string]interface{}, clusterI
 	return nodesByType, classesByType, nil
 }
 
-func modifyPolarDBDistributedNodeClass(d *schema.ResourceData, client *connectivity.AliyunClient, service *Service, targetClass string, nodes []map[string]interface{}) error {
+func modifyPolarDBDistributedNodeClass(d *schema.ResourceData, client *tfclient.AliyunClient, service *Service, targetClass string, nodes []map[string]interface{}) error {
 	action := "ModifyDBNodesClass"
 	targetNodes := make([]map[string]interface{}, 0, len(nodes))
 	seenSubGroups := map[string]struct{}{}
@@ -2962,7 +2962,7 @@ func modifyPolarDBDistributedNodeClass(d *schema.ResourceData, client *connectiv
 	return nil
 }
 
-func resizePolarDBDistributedNodes(d *schema.ResourceData, client *connectivity.AliyunClient, service *Service, nodeType string, delta int, nodes []map[string]interface{}) error {
+func resizePolarDBDistributedNodes(d *schema.ResourceData, client *tfclient.AliyunClient, service *Service, nodeType string, delta int, nodes []map[string]interface{}) error {
 	dbNodeType := convertPolarDBNodeTypeToDBNodeType(nodeType)
 	pendingState := "DBNodeCreating"
 	if delta > 0 {

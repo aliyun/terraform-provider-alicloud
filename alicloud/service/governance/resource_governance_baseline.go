@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -66,7 +66,7 @@ func ResourceGovernanceBaseline() *schema.Resource {
 
 func resourceGovernanceBaselineCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAccountFactoryBaseline"
 	var request map[string]interface{}
@@ -119,7 +119,7 @@ func resourceGovernanceBaselineCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceGovernanceBaselineRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	service := NewService(client)
 
 	objectRaw, err := service.DescribeGovernanceBaseline(d.Id())
@@ -162,7 +162,7 @@ func resourceGovernanceBaselineRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceGovernanceBaselineUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -223,7 +223,7 @@ func resourceGovernanceBaselineUpdate(d *schema.ResourceData, meta interface{}) 
 
 func resourceGovernanceBaselineDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAccountFactoryBaseline"
 	var request map[string]interface{}
 	var response map[string]interface{}

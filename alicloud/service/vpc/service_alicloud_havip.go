@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -14,7 +14,7 @@ import (
 )
 
 type HaVipService struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 func (s *HaVipService) DescribeHaVip(haVipId string) (v vpc.HaVip, err error) {

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	r_kvstore "github.com/aliyun/alibaba-cloud-sdk-go/services/r-kvstore"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -50,7 +50,7 @@ func resourceAlicloudKvstoreConnection() *schema.Resource {
 }
 
 func resourceAlicloudKvstoreConnectionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	r_kvstoreService := R_kvstoreService{client}
 
 	request := r_kvstore.CreateAllocateInstancePublicConnectionRequest()
@@ -75,7 +75,7 @@ func resourceAlicloudKvstoreConnectionCreate(d *schema.ResourceData, meta interf
 	return resourceAlicloudKvstoreConnectionUpdate(d, meta)
 }
 func resourceAlicloudKvstoreConnectionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	r_kvstoreService := R_kvstoreService{client}
 	object, err := r_kvstoreService.DescribeKvstoreConnection(d.Id())
 	if err != nil {
@@ -97,7 +97,7 @@ func resourceAlicloudKvstoreConnectionRead(d *schema.ResourceData, meta interfac
 	return nil
 }
 func resourceAlicloudKvstoreConnectionUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	r_kvstoreService := R_kvstoreService{client}
 	update := false
 	request := r_kvstore.CreateModifyDBInstanceConnectionStringRequest()
@@ -129,7 +129,7 @@ func resourceAlicloudKvstoreConnectionUpdate(d *schema.ResourceData, meta interf
 	return resourceAlicloudKvstoreConnectionRead(d, meta)
 }
 func resourceAlicloudKvstoreConnectionDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	r_kvstoreService := R_kvstoreService{client}
 	request := r_kvstore.CreateReleaseInstancePublicConnectionRequest()
 	request.InstanceId = d.Id()

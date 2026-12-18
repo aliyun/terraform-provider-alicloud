@@ -9,7 +9,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rds"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -37,7 +37,7 @@ func TestAccAliCloudRdsDBReadonlyInstance_update(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, DBReadonlyMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBReadonlyInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -284,7 +284,7 @@ func TestAccAliCloudRdsDBReadonlyInstancePostgreSQL_update(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, DBReadonlyMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBReadonlyInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -526,7 +526,7 @@ func TestAccAliCloudRdsDBReadonlyInstanceMySQL_updatePayType(t *testing.T) {
 	var DBReadonlyMap = map[string]string{}
 	ra := acctest.ResourceAttrInit(resourceId, DBReadonlyMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBReadonlyInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -623,7 +623,7 @@ func TestAccAliCloudRdsDBReadonlyInstanceMySQL_downgrade(t *testing.T) {
 	var DBReadonlyMap = map[string]string{}
 	ra := acctest.ResourceAttrInit(resourceId, DBReadonlyMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBReadonlyInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -714,7 +714,7 @@ func TestAccAliCloudRdsDBReadonlyInstancePostgreSQL_updateDBInstanceSSL(t *testi
 	}
 	ra := acctest.ResourceAttrInit(resourceId, DBReadonlyMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBReadonlyInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -935,7 +935,7 @@ func TestAccAliCloudRdsDBReadonlyInstancePostgreSQL_updatePayType(t *testing.T) 
 	var DBReadonlyMap = map[string]string{}
 	ra := acctest.ResourceAttrInit(resourceId, DBReadonlyMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBReadonlyInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1030,7 +1030,7 @@ func TestAccAliCloudRdsDBReadonlyInstanceSQLServer_updatePayType(t *testing.T) {
 	var DBReadonlyMap = map[string]string{}
 	ra := acctest.ResourceAttrInit(resourceId, DBReadonlyMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBReadonlyInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1519,7 +1519,7 @@ func TestAccAliCloudRdsDBReadonlyInstance_general_essd(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, DBReadonlyGeneralEssdMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBReadonlyInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

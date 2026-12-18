@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -53,7 +53,7 @@ func resourceAliCloudExpressConnectBgpNetwork() *schema.Resource {
 
 func resourceAliCloudExpressConnectBgpNetworkCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AddBgpNetwork"
 	var request map[string]interface{}
@@ -99,7 +99,7 @@ func resourceAliCloudExpressConnectBgpNetworkCreate(d *schema.ResourceData, meta
 }
 
 func resourceAliCloudExpressConnectBgpNetworkRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	expressConnectServiceV2 := ExpressConnectServiceV2{client}
 
 	objectRaw, err := expressConnectServiceV2.DescribeExpressConnectBgpNetwork(d.Id())
@@ -122,7 +122,7 @@ func resourceAliCloudExpressConnectBgpNetworkRead(d *schema.ResourceData, meta i
 
 func resourceAliCloudExpressConnectBgpNetworkDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteBgpNetwork"
 	var request map[string]interface{}

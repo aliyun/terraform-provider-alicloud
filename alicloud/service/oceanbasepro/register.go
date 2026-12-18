@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the OceanBasePro service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "OceanBasePro",
+		Name:     "OceanBasePro",
+		Category: "OceanBase",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_ocean_base_instance",

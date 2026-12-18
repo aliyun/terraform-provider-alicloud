@@ -9,7 +9,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -68,7 +68,7 @@ func ResourceRealtimeComputeVariable() *schema.Resource {
 
 func resourceAliCloudRealtimeComputeVariableCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	namespace := d.Get("namespace")
 	action := fmt.Sprintf("/api/v2/namespaces/%s/variables", namespace)
@@ -115,7 +115,7 @@ func resourceAliCloudRealtimeComputeVariableCreate(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudRealtimeComputeVariableRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	realtimeComputeServiceV2 := Service{client}
 
 	objectRaw, err := realtimeComputeServiceV2.DescribeRealtimeComputeVariable(d.Id())
@@ -143,7 +143,7 @@ func resourceAliCloudRealtimeComputeVariableRead(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudRealtimeComputeVariableUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -196,7 +196,7 @@ func resourceAliCloudRealtimeComputeVariableUpdate(d *schema.ResourceData, meta 
 
 func resourceAliCloudRealtimeComputeVariableDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	namespace := parts[1]
 	name := parts[2]

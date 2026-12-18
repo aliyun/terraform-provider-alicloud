@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -176,7 +176,7 @@ func (d *pcaPrivateKeyDataSource) Read(ctx context.Context, req datasource.ReadR
 // DescribeCertificatePrivateKey. The API reports NotFound for END_ENTITY certificates and
 // OperationDenied.NotSupport for certificates covered by the isolation policy; both surface as
 // errors because neither produces an exportable key.
-func pcaPrivateKeyDescribe(ctx context.Context, client *connectivity.AliyunClient, identifier, encryptedCode, resourceGroupId string) (string, error) {
+func pcaPrivateKeyDescribe(ctx context.Context, client *tfclient.AliyunClient, identifier, encryptedCode, resourceGroupId string) (string, error) {
 	request := map[string]interface{}{
 		"Identifier":    identifier,
 		"EncryptedCode": encryptedCode,

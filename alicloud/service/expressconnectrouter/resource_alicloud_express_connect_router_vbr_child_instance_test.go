@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnectrouter"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterVbrChildInstance_bas
 	resourceId := "alicloud_express_connect_router_vbr_child_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudExpressConnectRouterExpressConnectRouterVbrChildInstanceMap6368)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouterVbrChildInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterVbrChildInstance_bas
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -74,7 +75,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterVbrChildInstance_bas
 	resourceId := "alicloud_express_connect_router_vbr_child_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudExpressConnectRouterExpressConnectRouterVbrChildInstanceMap6368)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouterVbrChildInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -84,7 +85,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterVbrChildInstance_bas
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

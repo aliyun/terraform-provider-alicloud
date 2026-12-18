@@ -11,7 +11,8 @@ import (
 
 	"github.com/aliyun/fc-go-sdk"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/fcv2"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -21,11 +22,11 @@ import (
 // Case 3393
 func TestAccAliCloudFcv2Function_basic3393(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{config.Hangzhou})
 	resourceId := "alicloud_fcv2_function.default"
 	ra := resourceAttrInit(resourceId, AlicloudFcv2FunctionMap3393)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv2.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv2.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeFcv2Function")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -35,7 +36,7 @@ func TestAccAliCloudFcv2Function_basic3393(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -782,7 +783,7 @@ func TestAccAliCloudFcv2Function_basic3270(t *testing.T) {
 	resourceId := "alicloud_fcv2_function.default"
 	ra := resourceAttrInit(resourceId, AlicloudFcv2FunctionMap3270)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv2.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv2.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeFcv2Function")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -792,7 +793,7 @@ func TestAccAliCloudFcv2Function_basic3270(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -1318,7 +1319,7 @@ func TestAccAliCloudFcv2Function_basic3395(t *testing.T) {
 	resourceId := "alicloud_fcv2_function.default"
 	ra := resourceAttrInit(resourceId, AlicloudFcv2FunctionMap3395)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv2.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv2.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeFcv2Function")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -1328,7 +1329,7 @@ func TestAccAliCloudFcv2Function_basic3395(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -1934,7 +1935,7 @@ func TestAccAliCloudFcv2Function_basic3393_twin(t *testing.T) {
 	resourceId := "alicloud_fcv2_function.default"
 	ra := resourceAttrInit(resourceId, AlicloudFcv2FunctionMap3393)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv2.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv2.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeFcv2Function")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -1944,7 +1945,7 @@ func TestAccAliCloudFcv2Function_basic3393_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -2072,7 +2073,7 @@ func TestAccAliCloudFcv2Function_basic3270_twin(t *testing.T) {
 	resourceId := "alicloud_fcv2_function.default"
 	ra := resourceAttrInit(resourceId, AlicloudFcv2FunctionMap3270)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv2.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv2.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeFcv2Function")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -2082,7 +2083,7 @@ func TestAccAliCloudFcv2Function_basic3270_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -2167,7 +2168,7 @@ func TestAccAliCloudFcv2Function_basic3395_twin(t *testing.T) {
 	resourceId := "alicloud_fcv2_function.default"
 	ra := resourceAttrInit(resourceId, AlicloudFcv2FunctionMap3395)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv2.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv2.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeFcv2Function")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -2177,7 +2178,7 @@ func TestAccAliCloudFcv2Function_basic3395_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),

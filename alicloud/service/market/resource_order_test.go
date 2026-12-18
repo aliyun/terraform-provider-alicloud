@@ -5,7 +5,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/market"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	marketsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/market"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -16,7 +16,7 @@ func TestAccAliCloudMarketOrder_basic(t *testing.T) {
 	resourceId := "alicloud_market_order.default"
 	ra := acctest.ResourceAttrInit(resourceId, marketOrderMap)
 	serviceFunc := func() interface{} {
-		return marketsvc.NewMarketService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return marketsvc.NewMarketService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

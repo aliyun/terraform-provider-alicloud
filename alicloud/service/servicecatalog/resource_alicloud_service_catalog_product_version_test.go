@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/servicecatalog"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,10 +17,10 @@ import (
 func TestAccAliCloudServiceCatalogProductVersion_basic7448(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_service_catalog_product_version.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ServiceCatalogProvisionedProductSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ServiceCatalogProvisionedProductSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceCatalogProductVersionMap7448)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicecatalog.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicecatalog.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceCatalogProductVersion")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -105,10 +106,10 @@ resource "alicloud_service_catalog_product" "defaultmaeTcE" {
 func TestAccAliCloudServiceCatalogProductVersion_basic5655(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_service_catalog_product_version.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ServiceCatalogProvisionedProductSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ServiceCatalogProvisionedProductSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceCatalogProductVersionMap5655)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicecatalog.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicecatalog.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceCatalogProductVersion")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

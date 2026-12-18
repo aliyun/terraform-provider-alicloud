@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -243,7 +243,7 @@ func resourceAliCloudOpenApiExplorerApiMcpServer() *schema.Resource {
 
 func resourceAliCloudOpenApiExplorerApiMcpServerCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/apimcpserver")
 	var request map[string]interface{}
@@ -396,7 +396,7 @@ func resourceAliCloudOpenApiExplorerApiMcpServerCreate(d *schema.ResourceData, m
 }
 
 func resourceAliCloudOpenApiExplorerApiMcpServerRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	openApiExplorerServiceV2 := OpenApiExplorerServiceV2{client}
 
 	objectRaw, err := openApiExplorerServiceV2.DescribeOpenApiExplorerApiMcpServer(d.Id())
@@ -539,7 +539,7 @@ func resourceAliCloudOpenApiExplorerApiMcpServerRead(d *schema.ResourceData, met
 }
 
 func resourceAliCloudOpenApiExplorerApiMcpServerUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var header map[string]*string
@@ -741,7 +741,7 @@ func resourceAliCloudOpenApiExplorerApiMcpServerUpdate(d *schema.ResourceData, m
 
 func resourceAliCloudOpenApiExplorerApiMcpServerDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := fmt.Sprintf("/apimcpserver")
 	var request map[string]interface{}
 	var response map[string]interface{}

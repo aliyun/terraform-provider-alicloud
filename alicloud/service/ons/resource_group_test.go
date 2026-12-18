@@ -9,7 +9,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	ons "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ons"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -29,7 +29,7 @@ func testSweepOnsGroup(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "error getting Alicloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"GID-tf-testAcc",
@@ -109,7 +109,7 @@ func TestAccAliCloudOnsGroup_basic(t *testing.T) {
 	resourceId := "alicloud_ons_group.default"
 	ra := resourceAttrInit(resourceId, onsGroupBasicMap)
 	serviceFunc := func() interface{} {
-		return ons.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ons.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -238,7 +238,7 @@ func TestAccAliCloudOnsGroup_multi(t *testing.T) {
 	resourceId := "alicloud_ons_group.default"
 	ra := resourceAttrInit(resourceId, onsGroupBasicMap)
 	serviceFunc := func() interface{} {
-		return ons.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ons.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)

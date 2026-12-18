@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func ResourceMessageContact() *schema.Resource {
 
 func ResourceMessageContactCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AddMessageContact"
 	var request map[string]interface{}
@@ -112,7 +112,7 @@ func ResourceMessageContactCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func ResourceMessageContactRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceManagerServiceV2 := ResourceManagerServiceV2{client}
 
 	objectRaw, err := resourceManagerServiceV2.DescribeResourceManagerMessageContact(d.Id())
@@ -143,7 +143,7 @@ func ResourceMessageContactRead(d *schema.ResourceData, meta interface{}) error 
 }
 
 func ResourceMessageContactUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -204,7 +204,7 @@ func ResourceMessageContactUpdate(d *schema.ResourceData, meta interface{}) erro
 
 func ResourceMessageContactDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteMessageContact"
 	var request map[string]interface{}
 	var response map[string]interface{}

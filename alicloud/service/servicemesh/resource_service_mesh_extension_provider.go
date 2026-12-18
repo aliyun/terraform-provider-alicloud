@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -53,7 +53,7 @@ func ResourceServiceMeshExtensionProvider() *schema.Resource {
 }
 
 func resourceServiceMeshExtensionProviderCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateExtensionProvider"
 	request := make(map[string]interface{})
@@ -88,7 +88,7 @@ func resourceServiceMeshExtensionProviderCreate(d *schema.ResourceData, meta int
 }
 
 func resourceServiceMeshExtensionProviderRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	servicemeshService := ServicemeshService{client}
 	object, err := servicemeshService.DescribeServiceMeshExtensionProvider(d.Id())
 	if err != nil {
@@ -113,7 +113,7 @@ func resourceServiceMeshExtensionProviderRead(d *schema.ResourceData, meta inter
 }
 
 func resourceServiceMeshExtensionProviderUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	update := false
 	parts, err := helper.ParseResourceId(d.Id(), 3)
@@ -159,7 +159,7 @@ func resourceServiceMeshExtensionProviderUpdate(d *schema.ResourceData, meta int
 }
 
 func resourceServiceMeshExtensionProviderDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteExtensionProvider"
 	var response map[string]interface{}
 	var err error

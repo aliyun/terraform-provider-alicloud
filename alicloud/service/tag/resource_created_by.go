@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper/wire"
@@ -33,7 +33,7 @@ const createdByTypeName = "alicloud_tag_created_by"
 const createdByControlRegion = "cn-shanghai"
 
 func createdByEndpoint() string {
-	return connectivity.LoadRegionalEndpoint(createdByControlRegion, "tag")
+	return config.LoadRegionalEndpoint(createdByControlRegion, "tag")
 }
 
 var (

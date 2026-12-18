@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -52,7 +52,7 @@ func ResourceAliCloudOssBucketDataRedundancyTransition() *schema.Resource {
 
 func resourceAliCloudOssBucketDataRedundancyTransitionCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/?redundancyTransition")
 	var request map[string]interface{}
@@ -91,7 +91,7 @@ func resourceAliCloudOssBucketDataRedundancyTransitionCreate(d *schema.ResourceD
 }
 
 func resourceAliCloudOssBucketDataRedundancyTransitionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ossServiceV2 := OssServiceV2{client}
 
 	objectRaw, err := ossServiceV2.DescribeOssBucketDataRedundancyTransition(d.Id())
@@ -122,7 +122,7 @@ func resourceAliCloudOssBucketDataRedundancyTransitionRead(d *schema.ResourceDat
 
 func resourceAliCloudOssBucketDataRedundancyTransitionDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := fmt.Sprintf("/?redundancyTransition")
 	var request map[string]interface{}

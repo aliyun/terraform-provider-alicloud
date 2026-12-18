@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -138,7 +138,7 @@ func ResourceAliCloudVpcPrefixList() *schema.Resource {
 }
 
 func resourceAlicloudVpcPrefixListCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateVpcPrefixList"
 	var request map[string]interface{}
@@ -213,7 +213,7 @@ func resourceAlicloudVpcPrefixListCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAlicloudVpcPrefixListRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcPrefixList(d.Id())
@@ -284,7 +284,7 @@ func resourceAlicloudVpcPrefixListRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAlicloudVpcPrefixListUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	update := false
@@ -479,7 +479,7 @@ func resourceAlicloudVpcPrefixListUpdate(d *schema.ResourceData, meta interface{
 
 func resourceAlicloudVpcPrefixListDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "DeleteVpcPrefixList"
 	var request map[string]interface{}

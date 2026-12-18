@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -145,7 +145,7 @@ func dataSourceAliCloudDBInstanceClasses() *schema.Resource {
 }
 
 func dataSourceAliCloudDBInstanceClassesRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	instanceChargeType := d.Get("instance_charge_type").(string)
 	zoneId, zoneIdOk := d.GetOk("zone_id")
 	engine, engineOk := d.GetOk("engine")

@@ -13,7 +13,7 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/quotas"
@@ -31,7 +31,7 @@ func SkipTestAccAliCloudQuotasQuotaApplication_basic(t *testing.T) {
 	resourceId := "alicloud_quotas_quota_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudQuotasQuotaApplicationMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return quotas.NewQuotasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return quotas.NewQuotasService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeQuotasQuotaApplication")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -122,7 +122,7 @@ func TestUnitAlicloudQuotasQuotaApplication(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// GetQuotaApplication
 		"QuotaApplication": map[string]interface{}{
@@ -168,7 +168,7 @@ func TestUnitAlicloudQuotasQuotaApplication(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewQuotasClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewQuotasClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -265,7 +265,7 @@ func SkipTestAccAliCloudQuotasQuotaApplication_basic3294(t *testing.T) {
 	resourceId := "alicloud_quotas_quota_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudQuotasQuotaApplicationMap3294)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return quotas.NewQuotasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return quotas.NewQuotasServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeQuotasQuotaApplication")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -342,7 +342,7 @@ func TestAccAliCloudQuotasQuotaApplication_basic3289(t *testing.T) {
 	resourceId := "alicloud_quotas_quota_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudQuotasQuotaApplicationMap3289)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return quotas.NewQuotasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return quotas.NewQuotasServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeQuotasQuotaApplication")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

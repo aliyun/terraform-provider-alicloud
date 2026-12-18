@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -92,7 +92,7 @@ func ResourceTsdbInstance() *schema.Resource {
 }
 
 func ResourceTsdbInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	tsdbService := NewTsdbService(client)
 	var response map[string]interface{}
 	action := "CreateHiTSDBInstance"
@@ -157,7 +157,7 @@ func ResourceTsdbInstanceCreate(d *schema.ResourceData, meta interface{}) error 
 	return ResourceTsdbInstanceRead(d, meta)
 }
 func ResourceTsdbInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	tsdbService := NewTsdbService(client)
 	object, err := tsdbService.DescribeTsdbInstance(d.Id())
 	if err != nil {
@@ -180,7 +180,7 @@ func ResourceTsdbInstanceRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func ResourceTsdbInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	tsdbService := NewTsdbService(client)
 	var response map[string]interface{}
 	var err error
@@ -258,7 +258,7 @@ func ResourceTsdbInstanceUpdate(d *schema.ResourceData, meta interface{}) error 
 	return ResourceTsdbInstanceRead(d, meta)
 }
 func ResourceTsdbInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteHiTSDBInstance"
 	var response map[string]interface{}
 	var err error

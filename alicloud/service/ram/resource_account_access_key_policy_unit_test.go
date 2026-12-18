@@ -13,8 +13,8 @@ import (
 
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
@@ -129,18 +129,18 @@ func TestUnitAliCloudRamAccountAccessKeyPolicyWriteResultUnknown(t *testing.T) {
 func TestUnitAliCloudRamAccountAccessKeyPolicyRetryRpc(t *testing.T) {
 	actions := []struct {
 		name string
-		call func(context.Context, *connectivity.AliyunClient) error
+		call func(context.Context, *tfclient.AliyunClient) error
 	}{
 		{
 			name: "get",
-			call: func(ctx context.Context, client *connectivity.AliyunClient) error {
+			call: func(ctx context.Context, client *tfclient.AliyunClient) error {
 				_, _, err := getAccountAccessKeyPolicy(ctx, client)
 				return err
 			},
 		},
 		{
 			name: "set",
-			call: func(ctx context.Context, client *connectivity.AliyunClient) error {
+			call: func(ctx context.Context, client *tfclient.AliyunClient) error {
 				return setAccountAccessKeyPolicy(ctx, client, `{"Status":"Active","Statements":[]}`)
 			},
 		},
@@ -1034,7 +1034,7 @@ func TestUnitAliCloudRamAccountAccessKeyPolicyDeleteReconcilesTransportFailure(t
 	}
 }
 
-func newAccountAccessKeyPolicyRPCTestClient(t *testing.T, endpoint string) *connectivity.AliyunClient {
+func newAccountAccessKeyPolicyRPCTestClient(t *testing.T, endpoint string) *tfclient.AliyunClient {
 	t.Helper()
 	t.Setenv("NO_PROXY", "127.0.0.1")
 	t.Setenv("no_proxy", "127.0.0.1")
@@ -1045,7 +1045,7 @@ func newAccountAccessKeyPolicyRPCTestClient(t *testing.T, endpoint string) *conn
 		t.Fatalf("build credential failed: %v", err)
 	}
 	endpoints := new(sync.Map)
-	client, err := connectivity.NewClient(&config.Config{
+	client, err := tfclient.NewClient(&config.Config{
 		AccessKey:            "test-access-key-id",
 		SecretKey:            "test-access-key-secret",
 		Credential:           credential,

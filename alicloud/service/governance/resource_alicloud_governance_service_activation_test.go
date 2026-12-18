@@ -13,7 +13,8 @@ import (
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/governance"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
@@ -115,7 +116,7 @@ func testAccCheckGovernanceServiceActivationDestroy(s *terraform.State) error {
 		if region == "" {
 			region = rs.Primary.ID
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		// The service sends RegionId in the request body for this API family; mirror that call shape
 		// with the region of the resource instead of the harness provider region.
 		body := map[string]interface{}{"RegionId": region}
@@ -138,16 +139,16 @@ func testAccCheckGovernanceServiceActivationDestroy(s *terraform.State) error {
 var (
 	governanceServiceActivationBaselineMu sync.Mutex
 	governanceServiceActivationBaseline   string
-	governanceServiceActivationClient     *connectivity.AliyunClient
+	governanceServiceActivationClient     *tfclient.AliyunClient
 )
 
-func governanceServiceActivationCapturedClient() *connectivity.AliyunClient {
+func governanceServiceActivationCapturedClient() *tfclient.AliyunClient {
 	governanceServiceActivationBaselineMu.Lock()
 	defer governanceServiceActivationBaselineMu.Unlock()
 	return governanceServiceActivationClient
 }
 
-func governanceServiceActivationStatus(client *connectivity.AliyunClient, region string) (string, error) {
+func governanceServiceActivationStatus(client *tfclient.AliyunClient, region string) (string, error) {
 	body := map[string]interface{}{"RegionId": region}
 	response, err := client.RpcPost("governance", "2021-01-20", "GetGovernanceServiceStatus", nil, body, true)
 	if err != nil {
@@ -170,7 +171,7 @@ func captureGovernanceServiceActivationBaseline(t *testing.T, region string) {
 			t.Fatalf("configuring the provider for the pre-test baseline read: %v", diagnostics)
 		}
 	}
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	status, err := governanceServiceActivationStatus(client, region)
 	if err != nil {
 		t.Fatalf("reading the pre-test governance service status in %s: %v", region, err)
@@ -195,7 +196,7 @@ func governanceServiceActivationNeedsRestore(baseline string) bool {
 	return false
 }
 
-func restoreGovernanceServiceActivationBaseline(client *connectivity.AliyunClient, region string) error {
+func restoreGovernanceServiceActivationBaseline(client *tfclient.AliyunClient, region string) error {
 	governanceServiceActivationBaselineMu.Lock()
 	baseline := governanceServiceActivationBaseline
 	governanceServiceActivationBaselineMu.Unlock()
@@ -454,7 +455,7 @@ func TestUnitAliCloudGovernanceServiceActivationModifyPlanRegion(t *testing.T) {
 	if !ok {
 		t.Fatal("resource does not accept a provider client")
 	}
-	client := &connectivity.AliyunClient{RegionId: "cn-hangzhou"}
+	client := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
 	var configureResp fwresource.ConfigureResponse
 	configured.Configure(context.Background(), fwresource.ConfigureRequest{ProviderData: client}, &configureResp)
 	if configureResp.Diagnostics.HasError() {
@@ -563,12 +564,12 @@ func TestUnitGovernanceServiceActivationDeleteWaitsForInFlightChange(t *testing.
 	}
 	endpoints := new(sync.Map)
 	t.Setenv("NO_PROXY", "127.0.0.1,localhost")
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -616,7 +617,7 @@ func TestUnitGovernanceServiceActivationDeleteWaitsForInFlightChange(t *testing.
 
 // governanceUnitClient points the governance endpoint at a hermetic server so the resource
 // lifecycle can be driven without cloud credentials or a real activation.
-func governanceUnitClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func governanceUnitClient(t *testing.T, handler http.HandlerFunc) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -628,12 +629,12 @@ func governanceUnitClient(t *testing.T, handler http.HandlerFunc) *connectivity.
 	}
 	endpoints := new(sync.Map)
 	t.Setenv("NO_PROXY", "127.0.0.1,localhost")
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -641,7 +642,7 @@ func governanceUnitClient(t *testing.T, handler http.HandlerFunc) *connectivity.
 	return client
 }
 
-func governanceUnitResource(t *testing.T, client *connectivity.AliyunClient) (fwresource.Resource, schema.Schema) {
+func governanceUnitResource(t *testing.T, client *tfclient.AliyunClient) (fwresource.Resource, schema.Schema) {
 	t.Helper()
 	r := governance.NewServiceActivationResource()
 	configured, ok := r.(fwresource.ResourceWithConfigure)

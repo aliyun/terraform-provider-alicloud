@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -173,7 +173,7 @@ func lockPrefixListEntry(ctx context.Context, prefixListId string) (func(), bool
 // GetVpcPrefixListEntries, while this resource must abort retries on context
 // cancellation and read entries past the first page.
 type prefixListEntryService struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 // DescribePrefixList returns the ListPrefixLists object of one prefix list. A missing

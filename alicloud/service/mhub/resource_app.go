@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -62,7 +62,7 @@ func ResourceApp() *schema.Resource {
 }
 
 func resourceAppCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateApp"
 	request := make(map[string]interface{})
@@ -101,7 +101,7 @@ func resourceAppCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceAppUpdate(d, meta)
 }
 func resourceAppRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mhubService := NewService(client)
 	object, err := mhubService.DescribeMhubApp(d.Id())
 	if err != nil {
@@ -135,7 +135,7 @@ func resourceAppRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceAppUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	update := false
@@ -184,7 +184,7 @@ func resourceAppUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceAppRead(d, meta)
 }
 func resourceAppDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteApp"
 	var response map[string]interface{}
 	var err error

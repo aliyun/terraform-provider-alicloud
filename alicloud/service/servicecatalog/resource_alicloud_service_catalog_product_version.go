@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -75,7 +75,7 @@ func resourceAliCloudServiceCatalogProductVersion() *schema.Resource {
 
 func resourceAliCloudServiceCatalogProductVersionCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateProductVersion"
 	var request map[string]interface{}
@@ -121,7 +121,7 @@ func resourceAliCloudServiceCatalogProductVersionCreate(d *schema.ResourceData, 
 }
 
 func resourceAliCloudServiceCatalogProductVersionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	serviceCatalogServiceV2 := NewService(client)
 
 	objectRaw, err := serviceCatalogServiceV2.DescribeServiceCatalogProductVersion(d.Id())
@@ -163,7 +163,7 @@ func resourceAliCloudServiceCatalogProductVersionRead(d *schema.ResourceData, me
 }
 
 func resourceAliCloudServiceCatalogProductVersionUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -217,7 +217,7 @@ func resourceAliCloudServiceCatalogProductVersionUpdate(d *schema.ResourceData, 
 
 func resourceAliCloudServiceCatalogProductVersionDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteProductVersion"
 	var request map[string]interface{}
 	var response map[string]interface{}

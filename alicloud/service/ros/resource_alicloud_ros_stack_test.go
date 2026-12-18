@@ -9,7 +9,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ros"
@@ -33,7 +33,7 @@ func testSweepRosStack(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "Error getting Alicloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -101,7 +101,7 @@ func TestAccAliCloudROSStack_basic(t *testing.T) {
 	resourceId := "alicloud_ros_stack.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRosStackMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosStack")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -115,7 +115,7 @@ func TestAccAliCloudROSStack_basic(t *testing.T) {
 
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy: func(state *terraform.State) error {
-			rosServiceClient := ros.NewRosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+			rosServiceClient := ros.NewRosService(acctest.Provider.Meta().(*client.AliyunClient))
 			for _, rs := range state.RootModule().Resources {
 				if "alicloud_ros_stack" != rs.Type {
 					continue

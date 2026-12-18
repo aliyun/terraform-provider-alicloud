@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -38,7 +38,7 @@ func ResourceAccountAlias() *schema.Resource {
 
 func ResourceAccountAliasCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "SetAccountAlias"
 	var request map[string]interface{}
@@ -73,7 +73,7 @@ func ResourceAccountAliasCreate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func ResourceAccountAliasRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ramServiceV2 := RamServiceV2{client}
 
 	objectRaw, err := ramServiceV2.DescribeRamAccountAlias(d.Id())
@@ -92,7 +92,7 @@ func ResourceAccountAliasRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAccountAliasUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

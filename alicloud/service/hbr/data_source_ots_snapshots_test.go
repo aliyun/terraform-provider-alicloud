@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -16,7 +16,7 @@ func TestAccAliCloudHbrOtsSnapshotsDataSource(t *testing.T) {
 		ExistConfig: testAccCheckAlicloudHbrOtsSnapshotsSourceConfig(rand, map[string]string{}),
 	}
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.HbrSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.HbrSupportRegions)
 	}
 
 	HbrOtsSnapshotsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, allConf)

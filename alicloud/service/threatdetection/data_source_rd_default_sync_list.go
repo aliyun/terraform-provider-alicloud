@@ -3,7 +3,7 @@ package threatdetection
 import (
 	"strings"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -23,7 +23,7 @@ func dataSourceAliCloudThreatDetectionRdDefaultSyncList() *schema.Resource {
 }
 
 func dataSourceAliCloudThreatDetectionRdDefaultSyncListRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
 	// The default synchronization list is an account-level singleton, so the

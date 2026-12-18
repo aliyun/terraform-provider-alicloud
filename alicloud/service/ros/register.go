@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the ROS service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "ROS",
+		Name:     "ROS",
+		Category: "ROS",
 		DataSources: []conns.DataSource{
 			{
 				TypeName: "alicloud_ros_template_estimate_cost",

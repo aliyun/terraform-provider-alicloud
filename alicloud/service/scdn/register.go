@@ -10,7 +10,8 @@ import (
 // import and plan unchanged.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "scdn",
+		Name:     "scdn",
+		Category: "SCDN",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_scdn_domain",

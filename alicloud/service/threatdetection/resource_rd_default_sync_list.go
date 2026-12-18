@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -46,7 +46,7 @@ func resourceAliCloudThreatDetectionRdDefaultSyncList() *schema.Resource {
 }
 
 func resourceAliCloudThreatDetectionRdDefaultSyncListCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "CreateRdDefaultSyncList"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -94,7 +94,7 @@ func resourceAliCloudThreatDetectionRdDefaultSyncListCreate(d *schema.ResourceDa
 }
 
 func resourceAliCloudThreatDetectionRdDefaultSyncListRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
 	object, err := threatDetectionServiceV2.DescribeThreatDetectionRdDefaultSyncList(d.Id())
@@ -129,7 +129,7 @@ func resourceAliCloudThreatDetectionRdDefaultSyncListRead(d *schema.ResourceData
 }
 
 func resourceAliCloudThreatDetectionRdDefaultSyncListUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "CreateRdDefaultSyncList"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -168,7 +168,7 @@ func resourceAliCloudThreatDetectionRdDefaultSyncListUpdate(d *schema.ResourceDa
 }
 
 func resourceAliCloudThreatDetectionRdDefaultSyncListDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "CreateRdDefaultSyncList"
 	var request map[string]interface{}
 	var response map[string]interface{}

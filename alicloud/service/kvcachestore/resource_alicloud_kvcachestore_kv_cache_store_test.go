@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/kvcachestore"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -42,7 +42,7 @@ func TestAccAliCloudKvcachestoreKvCacheStore_basic(t *testing.T) {
 	resourceId := "alicloud_kvcachestore_kv_cache_store.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKvcachestoreKvCacheStoreMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kvcachestore.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kvcachestore.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKvCacheStore")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -5,7 +5,7 @@ import (
 	"time"
 
 	smartagsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/smartag"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -38,7 +38,7 @@ func resourceAlicloudCloudConnectNetworkAttachment() *schema.Resource {
 }
 
 func resourceAlicloudCloudConnectNetworkAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := smartagsdk.CreateBindSmartAccessGatewayRequest()
 
 	request.RegionId = client.RegionId
@@ -71,7 +71,7 @@ func resourceAlicloudCloudConnectNetworkAttachmentCreate(d *schema.ResourceData,
 }
 
 func resourceAlicloudCloudConnectNetworkAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	sagService := Service{meta.(*connectivity.AliyunClient)}
+	sagService := Service{meta.(*client.AliyunClient)}
 	object, err := sagService.DescribeCloudConnectNetworkAttachment(d.Id())
 	if err != nil {
 		if errs.NotFoundError(err) {
@@ -88,7 +88,7 @@ func resourceAlicloudCloudConnectNetworkAttachmentRead(d *schema.ResourceData, m
 }
 
 func resourceAlicloudCloudConnectNetworkAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sagService := Service{client}
 
 	parts, err := helper.ParseResourceId(d.Id(), 2)

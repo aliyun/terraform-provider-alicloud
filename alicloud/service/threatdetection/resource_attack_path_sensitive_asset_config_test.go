@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/threatdetection"
 	tFacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudThreatDetectionAttackPathSensitiveAssetConfig_basic10276(t *
 	resourceId := "alicloud_threat_detection_attack_path_sensitive_asset_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudThreatDetectionAttackPathSensitiveAssetConfigMap10276)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionAttackPathSensitiveAssetConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudThreatDetectionAttackPathSensitiveAssetConfig_basic10276(t *
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudThreatDetectionAttackPathSensitiveAssetConfigBasicDependence10276)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -117,7 +118,7 @@ func TestAccAliCloudThreatDetectionAttackPathSensitiveAssetConfig_basic10276_twi
 	resourceId := "alicloud_threat_detection_attack_path_sensitive_asset_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudThreatDetectionAttackPathSensitiveAssetConfigMap10276)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionAttackPathSensitiveAssetConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -126,7 +127,7 @@ func TestAccAliCloudThreatDetectionAttackPathSensitiveAssetConfig_basic10276_twi
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudThreatDetectionAttackPathSensitiveAssetConfigBasicDependence10276)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

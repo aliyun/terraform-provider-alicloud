@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -84,7 +84,7 @@ func ResourcePolarFs() *schema.Resource {
 }
 
 func resourcePolarFsCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "CreatePolarFs"
 	request := buildPolarDBPolarFsCreateRequest(d, client.RegionId)
 	response, err := polarDBRpcPost(client, action, request, d.Timeout(schema.TimeoutCreate))
@@ -128,7 +128,7 @@ func buildPolarDBPolarFsCreateRequest(d *schema.ResourceData, regionId string) m
 }
 
 func resourcePolarFsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	object, err := DescribePolarDBPolarFsAttribute(client, d.Id(), d.Get("db_cluster_id").(string))
 	if err != nil {
 		if errs.NotFoundError(err) {
@@ -224,7 +224,7 @@ func normalizePolarDBPolarFsInteger(value interface{}) (int, error) {
 }
 
 func resourcePolarFsDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	request := map[string]interface{}{"PolarFsInstanceId": d.Id()}
 	if value, ok := d.GetOk("db_cluster_id"); ok {
 		request["DBClusterId"] = value
@@ -240,7 +240,7 @@ func resourcePolarFsDelete(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 
-func polarDBRpcPost(client *connectivity.AliyunClient, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
+func polarDBRpcPost(client *tfclient.AliyunClient, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
 	var response map[string]interface{}
 	var err error
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
@@ -295,7 +295,7 @@ func redactPolarDBSensitiveValue(value interface{}) interface{} {
 	}
 }
 
-func DescribePolarDBPolarFsAttribute(client *connectivity.AliyunClient, instanceId, dbClusterId string) (map[string]interface{}, error) {
+func DescribePolarDBPolarFsAttribute(client *tfclient.AliyunClient, instanceId, dbClusterId string) (map[string]interface{}, error) {
 	request := map[string]interface{}{"PolarFsInstanceId": instanceId}
 	if dbClusterId != "" {
 		request["DBClusterId"] = dbClusterId
@@ -313,7 +313,7 @@ func DescribePolarDBPolarFsAttribute(client *connectivity.AliyunClient, instance
 	return response, nil
 }
 
-func polarDBPolarFsStateRefreshFunc(client *connectivity.AliyunClient, instanceId, dbClusterId string) retry.StateRefreshFunc {
+func polarDBPolarFsStateRefreshFunc(client *tfclient.AliyunClient, instanceId, dbClusterId string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
 		object, err := DescribePolarDBPolarFsAttribute(client, instanceId, dbClusterId)
 		if err != nil {

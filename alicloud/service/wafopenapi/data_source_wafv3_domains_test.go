@@ -7,14 +7,14 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudWafv3DomainDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(1000000, 99999999)
 	// cn region needs icp domain, and using intl region instead
-	acctest.CheckoutSupportedRegions(t, true, connectivity.WAFSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.WAFSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAliCloudWafv3DomainSourceConfig(rand, map[string]string{
 			"ids": `["${alicloud_wafv3_domain.default.id}"]`,
@@ -54,7 +54,7 @@ func TestAccAliCloudWafv3DomainDataSource(t *testing.T) {
 
 	preCheck := func() {
 		acctest.PreCheck(t)
-		testAccPreCheckForCleanUpInstances(t, string(connectivity.APSouthEast1), "waf", "waf", "waf", "waf")
+		testAccPreCheckForCleanUpInstances(t, string(config.APSouthEast1), "waf", "waf", "waf", "waf")
 	}
 
 	Wafv3DomainCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, DomainConf, backendConf, allConf)

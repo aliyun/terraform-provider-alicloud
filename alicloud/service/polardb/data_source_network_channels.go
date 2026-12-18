@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -67,7 +67,7 @@ func DataSourceNetworkChannels() *schema.Resource {
 func dataSourceNetworkChannelsRead(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
 	ctx, cancel := context.WithTimeout(ctx, d.Timeout(schema.TimeoutRead))
 	defer cancel()
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	clusterID := strings.TrimSpace(d.Get("db_cluster_id").(string))
 	channelName := strings.TrimSpace(d.Get("channel_name").(string))
 	request := map[string]interface{}{
