@@ -46,6 +46,7 @@ func TestAccAliCloudApigService_basic8886(t *testing.T) {
 					"express_type":            "Standard",
 					"protocol":                "HTTP",
 					"healthy_panic_threshold": "50",
+					"use_socks5_proxy":        "true",
 					"health_check_config": []map[string]interface{}{
 						{
 							"enable":              "true",
@@ -78,6 +79,7 @@ func TestAccAliCloudApigService_basic8886(t *testing.T) {
 						"namespace":                  "default",
 						"protocol":                   "HTTP",
 						"healthy_panic_threshold":    "50",
+						"use_socks5_proxy":           "true",
 						"ports.#":                    "1",
 						"health_check_config.#":      "1",
 						"outlier_detection_config.#": "1",
@@ -89,6 +91,7 @@ func TestAccAliCloudApigService_basic8886(t *testing.T) {
 					"addresses": []string{
 						"${var.address_1}"},
 					"healthy_panic_threshold": "60",
+					"use_socks5_proxy":        "false",
 					"health_check_config": []map[string]interface{}{
 						{
 							"enable":              "true",
@@ -116,6 +119,7 @@ func TestAccAliCloudApigService_basic8886(t *testing.T) {
 					testAccCheck(map[string]string{
 						"addresses.#":             "1",
 						"healthy_panic_threshold": "60",
+						"use_socks5_proxy":        "false",
 					}),
 				),
 			},
