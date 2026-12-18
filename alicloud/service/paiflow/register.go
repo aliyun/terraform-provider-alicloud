@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the PAIFlow service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "PAIFlow",
+		Name:     "PAIFlow",
+		Category: "PAI Flow",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_pai_flow_pipeline",

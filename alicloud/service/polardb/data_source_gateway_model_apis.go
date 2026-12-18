@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
@@ -32,7 +32,7 @@ func DataSourceGatewayModelAPIs() *schema.Resource {
 }
 
 func dataSourceGatewayModelAPIsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := map[string]interface{}{"GwClusterId": d.Get("gateway_id")}
 	configuredIDs := stringListFromSchema(d.Get("ids"))
 	if len(configuredIDs) > 0 {

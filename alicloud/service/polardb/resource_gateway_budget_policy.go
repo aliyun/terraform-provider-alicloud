@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -109,7 +109,7 @@ func validatePolarDBGatewayBudgetPolicyDiff(_ context.Context, diff *schema.Reso
 }
 
 func resourceGatewayBudgetPolicyCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "CreateBudgetPolicy"
 	request := polarDBGatewayBudgetPolicyRequest(d, client.RegionId)
 	response, err := callPolarDBGatewayAI(client, action, request, d.Timeout(schema.TimeoutCreate))
@@ -125,7 +125,7 @@ func resourceGatewayBudgetPolicyCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceGatewayBudgetPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gatewayID, budgetPolicyID, err := ParsePolarDBGatewayAIChildID(d.Id())
 	if err != nil {
 		return errs.WrapError(err)
@@ -200,7 +200,7 @@ func flattenPolarDBGatewayBudgetType(budgetType string) string {
 }
 
 func resourceGatewayBudgetPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gatewayID, budgetPolicyID, err := ParsePolarDBGatewayAIChildID(d.Id())
 	if err != nil {
 		return errs.WrapError(err)
@@ -219,7 +219,7 @@ func resourceGatewayBudgetPolicyUpdate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceGatewayBudgetPolicyDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gatewayID, budgetPolicyID, err := ParsePolarDBGatewayAIChildID(d.Id())
 	if err != nil {
 		return errs.WrapError(err)

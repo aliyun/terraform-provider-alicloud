@@ -6,7 +6,8 @@ import (
 
 	"github.com/aliyun/fc-go-sdk"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	fcsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/fc"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -22,7 +23,7 @@ func TestAccAliCloudFCAliasUpdate(t *testing.T) {
 	resourceId := "alicloud_fc_alias.default"
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return fcsvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcsvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -30,7 +31,7 @@ func TestAccAliCloudFCAliasUpdate(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceFcAliasConfigDependence)
 
 	resource.Test(t, resource.TestCase{
-		PreCheck:          func() { acctest.PreCheckWithRegions(t, false, connectivity.FcNoSupportedRegions) },
+		PreCheck:          func() { acctest.PreCheckWithRegions(t, false, config.FcNoSupportedRegions) },
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{

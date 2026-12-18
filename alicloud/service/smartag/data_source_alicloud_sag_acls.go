@@ -5,7 +5,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	smartagsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/smartag"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -61,7 +61,7 @@ func dataSourceAlicloudSagAcls() *schema.Resource {
 }
 
 func dataSourceAlicloudSagAclsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := smartagsdk.CreateDescribeACLsRequest()
 
 	var allAcls []smartagsdk.Acl

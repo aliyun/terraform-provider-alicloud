@@ -6,7 +6,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // migrated into this package from the root alicloud package.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "mse",
+		Name:     "mse",
+		Category: "Microservice Engine (MSE)",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_mse_cluster", Factory: ResourceMseCluster},
 			{TypeName: "alicloud_mse_gateway", Factory: ResourceMseGateway},

@@ -7,7 +7,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -20,14 +20,14 @@ import (
 // or the root package; the original root definition is retained for unmigrated
 // consumers. Behavior is unchanged.
 type VpcService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewVpcService constructs a VpcService for the acceptance sweepers, which live
 // in the external test package and therefore cannot populate the unexported
 // client field via a struct literal. Behavior matches the root package's
 // implicit construction.
-func NewVpcService(client *connectivity.AliyunClient) *VpcService {
+func NewVpcService(client *tfclient.AliyunClient) *VpcService {
 	return &VpcService{client: client}
 }
 

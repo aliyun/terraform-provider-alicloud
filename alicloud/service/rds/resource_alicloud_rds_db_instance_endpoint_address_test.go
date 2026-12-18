@@ -7,7 +7,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rds"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -16,7 +16,7 @@ func TestAccAliCloudRdsDBInstanceEndpointAddressMySql(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_rds_db_instance_endpoint_address.default"
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstanceEndpointPublicAddress")
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

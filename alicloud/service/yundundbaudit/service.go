@@ -8,7 +8,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ram"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -19,10 +20,10 @@ import (
 )
 
 type Service struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewService(client *connectivity.AliyunClient) *Service {
+func NewService(client *tfclient.AliyunClient) *Service {
 	return &Service{client: client}
 }
 
@@ -164,7 +165,7 @@ func (s *Service) UpdateInstanceSpec(schemaName string, specName string, d *sche
 				return retry.RetryableError(err)
 			}
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

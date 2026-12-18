@@ -4,7 +4,7 @@ package hbr_test
 import (
 	"os"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 )
 
@@ -32,7 +32,7 @@ func hbrSweepAll() bool {
 // hbrTestSweepPreCheckWithRegions mirrors the root-package
 // testSweepPreCheckWithRegions gate; it is not reachable from a service test
 // package.
-func hbrTestSweepPreCheckWithRegions(region string, supported bool, regions []connectivity.Region) bool {
+func hbrTestSweepPreCheckWithRegions(region string, supported bool, regions []config.Region) bool {
 	find := false
 	for _, r := range regions {
 		if region == string(r) {

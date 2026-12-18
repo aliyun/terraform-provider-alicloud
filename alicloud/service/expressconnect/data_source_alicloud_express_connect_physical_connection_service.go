@@ -3,7 +3,7 @@ package expressconnect
 import (
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -36,7 +36,7 @@ func dataSourceAlicloudPhysicalConnectionServiceRead(d *schema.ResourceData, met
 		d.Set("status", "")
 		return nil
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "OpenPhysicalConnectionService"
 	var response map[string]interface{}
 	request := map[string]interface{}{

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -18,7 +18,7 @@ import (
 const maxNumPerTime = 50
 
 type HbrService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (s *HbrService) convertDetailToString(details []interface{}) (string, error) {
@@ -851,6 +851,6 @@ func (s *HbrService) HbrHanaBackupClientStateRefreshFunc(id string, failStates [
 }
 
 // NewHbrService constructs an HbrService with the given client.
-func NewHbrService(client *connectivity.AliyunClient) *HbrService {
+func NewHbrService(client *tfclient.AliyunClient) *HbrService {
 	return &HbrService{client: client}
 }

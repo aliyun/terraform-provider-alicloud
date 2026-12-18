@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -15,11 +15,11 @@ import (
 // Service wraps the SMS (Dysmsapi) API calls used by the resources and data
 // sources of this package.
 type Service struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewService constructs an SMS Service from an AliyunClient.
-func NewService(client *connectivity.AliyunClient) *Service {
+func NewService(client *tfclient.AliyunClient) *Service {
 	return &Service{client: client}
 }
 

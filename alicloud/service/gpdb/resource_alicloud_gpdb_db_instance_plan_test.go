@@ -6,7 +6,8 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	gpdb "github.com/aliyun/terraform-provider-alicloud/alicloud/service/gpdb"
 
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -17,11 +18,11 @@ import (
 
 func TestAccAliCloudGpdbDbInstancePlan_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GPDBDBInstancePlanSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GPDBDBInstancePlanSupportRegions)
 	resourceId := "alicloud_gpdb_db_instance_plan.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGpdbDbInstancePlanMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDbInstancePlan")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -166,11 +167,11 @@ func TestAccAliCloudGpdbDbInstancePlan_basic0(t *testing.T) {
 
 func TestAccAliCloudGpdbDbInstancePlan_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GPDBDBInstancePlanSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GPDBDBInstancePlanSupportRegions)
 	resourceId := "alicloud_gpdb_db_instance_plan.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGpdbDbInstancePlanMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDbInstancePlan")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -238,11 +239,11 @@ func TestAccAliCloudGpdbDbInstancePlan_basic0_twin(t *testing.T) {
 
 func TestAccAliCloudGpdbDbInstancePlan_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GPDBDBInstancePlanSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GPDBDBInstancePlanSupportRegions)
 	resourceId := "alicloud_gpdb_db_instance_plan.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGpdbDbInstancePlanMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDbInstancePlan")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -383,11 +384,11 @@ func TestAccAliCloudGpdbDbInstancePlan_basic1(t *testing.T) {
 
 func TestAccAliCloudGpdbDbInstancePlan_basic1_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GPDBDBInstancePlanSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GPDBDBInstancePlanSupportRegions)
 	resourceId := "alicloud_gpdb_db_instance_plan.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGpdbDbInstancePlanMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDbInstancePlan")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -453,11 +454,11 @@ func TestAccAliCloudGpdbDbInstancePlan_basic1_twin(t *testing.T) {
 
 func TestAccAliCloudGpdbDbInstancePlan_basic2(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GPDBDBInstancePlanSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GPDBDBInstancePlanSupportRegions)
 	resourceId := "alicloud_gpdb_db_instance_plan.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGpdbDbInstancePlanMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDbInstancePlan")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -606,11 +607,11 @@ func TestAccAliCloudGpdbDbInstancePlan_basic2(t *testing.T) {
 
 func TestAccAliCloudGpdbDbInstancePlan_basic2_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GPDBDBInstancePlanSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GPDBDBInstancePlanSupportRegions)
 	resourceId := "alicloud_gpdb_db_instance_plan.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGpdbDbInstancePlanMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDbInstancePlan")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -680,11 +681,11 @@ func TestAccAliCloudGpdbDbInstancePlan_basic2_twin(t *testing.T) {
 
 func TestAccAliCloudGpdbDbInstancePlan_basic3(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GPDBDBInstancePlanSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GPDBDBInstancePlanSupportRegions)
 	resourceId := "alicloud_gpdb_db_instance_plan.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGpdbDbInstancePlanMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDbInstancePlan")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -829,11 +830,11 @@ func TestAccAliCloudGpdbDbInstancePlan_basic3(t *testing.T) {
 
 func TestAccAliCloudGpdbDbInstancePlan_basic3_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GPDBDBInstancePlanSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GPDBDBInstancePlanSupportRegions)
 	resourceId := "alicloud_gpdb_db_instance_plan.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGpdbDbInstancePlanMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDbInstancePlan")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

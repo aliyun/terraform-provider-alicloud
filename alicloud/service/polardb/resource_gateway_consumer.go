@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -126,7 +126,7 @@ func ResourceGatewayConsumer() *schema.Resource {
 }
 
 func resourceGatewayConsumerCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "CreateConsumer"
 	request := polarDBGatewayConsumerRequest(d, client.RegionId)
 	response, err := client.RpcPost(polarDBGatewayAIProduct, polarDBGatewayAIVersion, action, nil, request, false)
@@ -163,7 +163,7 @@ func resourceGatewayConsumerCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceGatewayConsumerRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gatewayID, consumerID, err := ParsePolarDBGatewayAIChildID(d.Id())
 	if err != nil {
 		return errs.WrapError(err)
@@ -221,7 +221,7 @@ func resourceGatewayConsumerRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceGatewayConsumerUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gatewayID, consumerID, err := ParsePolarDBGatewayAIChildID(d.Id())
 	if err != nil {
 		return errs.WrapError(err)
@@ -251,7 +251,7 @@ func resourceGatewayConsumerUpdate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceGatewayConsumerDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gatewayID, consumerID, err := ParsePolarDBGatewayAIChildID(d.Id())
 	if err != nil {
 		return errs.WrapError(err)

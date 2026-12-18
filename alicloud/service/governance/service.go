@@ -16,7 +16,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -26,7 +26,7 @@ import (
 // retryRpcPost wraps RpcPost in the helper retry loop with the governance retry classifier.
 // RpcPost returns *tea.SDKError for RPC failures. ctx carries the lifecycle deadline, so a
 // cancelled operation stops retrying.
-func retryRpcPost(ctx context.Context, client *connectivity.AliyunClient, product, version, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
+func retryRpcPost(ctx context.Context, client *tfclient.AliyunClient, product, version, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
 	return helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
 		return client.RpcPost(product, version, action, nil, request, true)
 	}, timeout, retryableGovernanceError)
@@ -73,7 +73,7 @@ func statusQueryBudget(ctx context.Context) time.Duration {
 // serviceActivationGet describes the singleton activation by its region id. It returns (nil, nil)
 // when the response carries no object; a deactivated service is still described, with Status
 // "Disabled", because GetGovernanceServiceStatus keeps answering after decommission.
-func serviceActivationGet(ctx context.Context, client *connectivity.AliyunClient, id string) (map[string]interface{}, error) {
+func serviceActivationGet(ctx context.Context, client *tfclient.AliyunClient, id string) (map[string]interface{}, error) {
 	if id == "" || id != client.RegionId {
 		return nil, fmt.Errorf("building GetGovernanceServiceStatus request: the activation region %q does not match the provider region %q", id, client.RegionId)
 	}
@@ -108,7 +108,7 @@ func serviceActivationCompleteRead(object map[string]interface{}, id string) map
 
 // serviceActivationStateRefreshFunc polls the activation status. A nil object reports state "" so
 // the caller's wait can distinguish "no object" from every declared status.
-func serviceActivationStateRefreshFunc(ctx context.Context, client *connectivity.AliyunClient, id, field string, failStates []string) retry.StateRefreshFunc {
+func serviceActivationStateRefreshFunc(ctx context.Context, client *tfclient.AliyunClient, id, field string, failStates []string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
 		object, err := serviceActivationGet(ctx, client, id)
 		if err != nil {
@@ -133,7 +133,7 @@ func serviceActivationStateRefreshFunc(ctx context.Context, client *connectivity
 // serviceActivationWaitForState polls field until it reaches one of target; a value in failStates
 // aborts the wait with an error. Returns the last polled object, or nil when no object was seen.
 // ctx bounds the wait as well as the timeout, so cancelling the operation stops the polling.
-func serviceActivationWaitForState(ctx context.Context, client *connectivity.AliyunClient, id, field string, target, failStates []string, timeout time.Duration) (map[string]interface{}, error) {
+func serviceActivationWaitForState(ctx context.Context, client *tfclient.AliyunClient, id, field string, target, failStates []string, timeout time.Duration) (map[string]interface{}, error) {
 	stateConf := &retry.StateChangeConf{
 		Pending:    []string{},
 		Target:     target,
@@ -174,11 +174,11 @@ func serviceActivationFailureDetail(object map[string]interface{}) string {
 // Service carries the SDKv2 governance client for the account and baseline resources. It holds the
 // shared connectivity.AliyunClient; callers obtain it through NewService.
 type Service struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewService builds the SDKv2 governance service from the provider client.
-func NewService(client *connectivity.AliyunClient) *Service {
+func NewService(client *tfclient.AliyunClient) *Service {
 	return &Service{client: client}
 }
 

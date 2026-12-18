@@ -6,7 +6,8 @@ import (
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	slssvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +18,7 @@ func TestAccAliCloudLogResourceRecord_basic(t *testing.T) {
 	resourceId := "alicloud_log_resource_record.default"
 	ra := acctest.ResourceAttrInit(resourceId, logResourceRecordMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -31,7 +32,7 @@ func TestAccAliCloudLogResourceRecord_basic(t *testing.T) {
 
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.LogResourceSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.LogResourceSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -91,7 +92,7 @@ func TestAccAliCloudLogResourceRecord_resourceName_update(t *testing.T) {
 	resourceId := "alicloud_log_resource_record.default"
 	ra := acctest.ResourceAttrInit(resourceId, logResourceRecordMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -105,7 +106,7 @@ func TestAccAliCloudLogResourceRecord_resourceName_update(t *testing.T) {
 
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.LogResourceSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.LogResourceSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

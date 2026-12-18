@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -69,7 +69,7 @@ func ResourceAliCloudVpcHaVipAttachment() *schema.Resource {
 
 func resourceAliCloudVpcHaVipAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AssociateHaVip"
 	var request map[string]interface{}
@@ -121,7 +121,7 @@ func resourceAliCloudVpcHaVipAttachmentCreate(d *schema.ResourceData, meta inter
 }
 
 func resourceAliCloudVpcHaVipAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcHaVipAttachment(d.Id())
@@ -154,7 +154,7 @@ func resourceAliCloudVpcHaVipAttachmentUpdate(d *schema.ResourceData, meta inter
 
 func resourceAliCloudVpcHaVipAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "UnassociateHaVip"
 	var request map[string]interface{}

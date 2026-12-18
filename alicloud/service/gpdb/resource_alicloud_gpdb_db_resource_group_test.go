@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/gpdb"
 
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -17,7 +18,7 @@ func TestAccAliCloudGpdbDbResourceGroup_basic6919(t *testing.T) {
 	resourceId := "alicloud_gpdb_db_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGpdbDbResourceGroupMap6919)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDbResourceGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudGpdbDbResourceGroup_basic6919(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.GPDBDBInstancePlanSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.GPDBDBInstancePlanSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -166,7 +167,7 @@ func TestAccAliCloudGpdbDbResourceGroup_basic6919_twin(t *testing.T) {
 	resourceId := "alicloud_gpdb_db_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGpdbDbResourceGroupMap6919)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDbResourceGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -176,7 +177,7 @@ func TestAccAliCloudGpdbDbResourceGroup_basic6919_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.GPDBDBInstancePlanSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.GPDBDBInstancePlanSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

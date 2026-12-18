@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -489,7 +489,7 @@ func parameterToHashDdr(v interface{}) int {
 }
 
 func resourceAlicloudRdsDdrInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	var err error
 	var response map[string]interface{}
@@ -572,7 +572,7 @@ func resourceAlicloudRdsDdrInstanceCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAlicloudRdsDdrInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	d.Partial(true)
 	if d.HasChange("parameters") {
@@ -1348,7 +1348,7 @@ func resourceAlicloudRdsDdrInstanceUpdate(d *schema.ResourceData, meta interface
 }
 
 func resourceAlicloudRdsDdrInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 
 	instance, err := rdsService.DescribeDBInstance(d.Id())
@@ -1555,7 +1555,7 @@ func resourceAlicloudRdsDdrInstanceRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAlicloudRdsDdrInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 
 	instance, err := rdsService.DescribeDBInstance(d.Id())
@@ -1601,7 +1601,7 @@ func resourceAlicloudRdsDdrInstanceDelete(d *schema.ResourceData, meta interface
 }
 
 func buildRdsDdrDBInstanceRequest(d *schema.ResourceData, meta interface{}) (map[string]interface{}, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	vpcService := VpcService{client}
 	request := map[string]interface{}{

@@ -9,7 +9,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/slb"
@@ -31,7 +31,7 @@ func testSweepSlbAcl(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -107,7 +107,7 @@ func TestAccAliCloudSLBAcl_basic0(t *testing.T) {
 	resourceId := "alicloud_slb_acl.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlbAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -222,7 +222,7 @@ func TestAccAliCloudSLBAcl_basic1(t *testing.T) {
 	resourceId := "alicloud_slb_acl.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlbAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -282,7 +282,7 @@ func TestAccAliCloudSLBAcl_basic_ipv6(t *testing.T) {
 	resourceId := "alicloud_slb_acl.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlbAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

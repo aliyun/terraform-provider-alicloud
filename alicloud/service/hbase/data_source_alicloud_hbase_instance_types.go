@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/hbase"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -245,7 +245,7 @@ func dataSourceAlicloudHBaseInstanceTypesRead(d *schema.ResourceData, meta inter
 }
 
 func describeAvaiableResource(d *schema.ResourceData, meta interface{}) (result hbase.DescribeAvailableResourceResponse, err error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := hbase.CreateDescribeAvailableResourceRequest()
 	if chargeType, ok := d.GetOk("charge_type"); ok {
 		request.ChargeType = strings.TrimSpace(chargeType.(string))

@@ -6,12 +6,12 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 const (
-	sddpDataLimitsDataSourceTestRegion = connectivity.APSouthEast1 // Singapore
+	sddpDataLimitsDataSourceTestRegion = config.APSouthEast1 // Singapore
 )
 
 func TestAccAliCloudSddpDataLimitsDataSource(t *testing.T) {
@@ -85,7 +85,7 @@ func TestAccAliCloudSddpDataLimitsDataSource(t *testing.T) {
 
 	preCheck := func() {
 		acctest.PreCheck(t)
-		acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{sddpDataLimitsDataSourceTestRegion})
+		acctest.CheckoutSupportedRegions(t, true, []config.Region{sddpDataLimitsDataSourceTestRegion})
 	}
 	alicloudSddpDataLimitsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, resourceTypeConf, parentIdConf, allConf)
 }

@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -27,7 +27,7 @@ func TestAccAliCloudVpcRouteTargetGroupsDataSource(t *testing.T) {
 	// RouteTargetGroup + GatewayLoadBalancer endpoints are validated against
 	// cn-wulanchabu (a GWLB-supported region; the fixture backs each endpoint
 	// service with a GWLB load balancer via an endpoint_service_resource).
-	testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-wulanchabu"})
+	testAccPreCheckWithRegions(t, true, []config.Region{"cn-wulanchabu"})
 	rand := tfacctest.RandIntRange(10000, 99999)
 
 	idsConf := dataSourceTestAccConfig{

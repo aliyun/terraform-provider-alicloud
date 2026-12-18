@@ -22,7 +22,7 @@ import (
 
 	"github.com/alibabacloud-go/tea/tea"
 	sdkerrors "github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -38,7 +38,7 @@ type vpcHologramAPI struct {
 	maxPolls       int
 }
 
-func nativeVpcHologramAPI(client *connectivity.AliyunClient) vpcHologramAPI {
+func nativeVpcHologramAPI(client *tfclient.AliyunClient) vpcHologramAPI {
 	return vpcHologramAPI{region: client.RegionId,
 		// Official ListInstances has a single optional opaque body and a complete
 		// InstanceList response: no page/size/next-token fields exist in its schema.

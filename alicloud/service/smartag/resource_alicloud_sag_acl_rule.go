@@ -5,7 +5,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	smartagsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/smartag"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -70,7 +70,7 @@ func resourceAlicloudSagAclRule() *schema.Resource {
 }
 
 func resourceAlicloudSagAclRuleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := smartagsdk.CreateAddACLRuleRequest()
 	request.AclId = d.Get("acl_id").(string)
 	request.Policy = d.Get("policy").(string)
@@ -103,7 +103,7 @@ func resourceAlicloudSagAclRuleCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAlicloudSagAclRuleRead(d *schema.ResourceData, meta interface{}) error {
-	sagService := Service{meta.(*connectivity.AliyunClient)}
+	sagService := Service{meta.(*client.AliyunClient)}
 	object, err := sagService.DescribeSagAclRule(d.Id())
 	if err != nil {
 		if errs.NotFoundError(err) {
@@ -128,7 +128,7 @@ func resourceAlicloudSagAclRuleRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAlicloudSagAclRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	update := false
 	request := smartagsdk.CreateModifyACLRuleRequest()
@@ -189,7 +189,7 @@ func resourceAlicloudSagAclRuleUpdate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAlicloudSagAclRuleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sagService := Service{client}
 	request := smartagsdk.CreateDeleteACLRuleRequest()
 	parts, err := helper.ParseResourceId(d.Id(), 2)

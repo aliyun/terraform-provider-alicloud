@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardb"
 	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
 	fwschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -20,7 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-func knowledgeBasesUnitDataSource(t *testing.T, client *connectivity.AliyunClient) (fwdatasource.DataSource, fwschema.Schema, tftypes.Object) {
+func knowledgeBasesUnitDataSource(t *testing.T, client *tfclient.AliyunClient) (fwdatasource.DataSource, fwschema.Schema, tftypes.Object) {
 	t.Helper()
 	d := polardb.NewKnowledgeBasesDataSource()
 	configurer, ok := d.(fwdatasource.DataSourceWithConfigure)

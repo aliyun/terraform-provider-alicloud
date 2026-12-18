@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudHbrHanaBackupClientsDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudHbrHanaBackupClientsDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_hbr_hana_backup_client.default.id}"]`,

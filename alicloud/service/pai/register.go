@@ -9,7 +9,8 @@ import (
 // the same package and may call them directly.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "PAI",
+		Name:     "PAI",
+		Category: "PAI",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_pai_service", Factory: resourceAliCloudPaiService},
 		},

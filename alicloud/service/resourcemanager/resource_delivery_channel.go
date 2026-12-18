@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -138,7 +138,7 @@ func ResourceDeliveryChannel() *schema.Resource {
 
 func ResourceDeliveryChannelCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateDeliveryChannel"
 	var request map[string]interface{}
@@ -269,7 +269,7 @@ func ResourceDeliveryChannelCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func ResourceDeliveryChannelRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceManagerServiceV2 := ResourceManagerServiceV2{client}
 
 	objectRaw, err := resourceManagerServiceV2.DescribeResourceManagerDeliveryChannel(d.Id())
@@ -365,7 +365,7 @@ func ResourceDeliveryChannelRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func ResourceDeliveryChannelUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -533,7 +533,7 @@ func ResourceDeliveryChannelUpdate(d *schema.ResourceData, meta interface{}) err
 
 func ResourceDeliveryChannelDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDeliveryChannel"
 	var request map[string]interface{}
 	var response map[string]interface{}

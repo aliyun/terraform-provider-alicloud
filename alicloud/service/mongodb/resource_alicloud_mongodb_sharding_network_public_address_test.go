@@ -12,7 +12,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/mongodb"
@@ -26,10 +27,10 @@ import (
 func TestAccAliCloudMongoDBShardingNetworkPublicAddress_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_mongodb_sharding_network_public_address.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MongoDBSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MongoDBSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudMongoDBShardingNetworkPublicAddressMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeMongodbShardingNetworkPublicAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -39,7 +40,7 @@ func TestAccAliCloudMongoDBShardingNetworkPublicAddress_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -154,7 +155,7 @@ func TestUnitAlicloudMongoDBShardingNetworkPublicAddress(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"NetworkAddresses": map[string]interface{}{
 			"NetworkAddress": []interface{}{
@@ -203,7 +204,7 @@ func TestUnitAlicloudMongoDBShardingNetworkPublicAddress(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewDdsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewDdsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -292,7 +293,7 @@ func TestUnitAlicloudMongoDBShardingNetworkPublicAddress(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewDdsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewDdsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),

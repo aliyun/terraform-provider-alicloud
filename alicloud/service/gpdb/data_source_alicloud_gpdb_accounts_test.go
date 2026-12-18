@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAlicloudGPDBAccountsDataSource(t *testing.T) {
-	acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+	acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 	rand := tfacctest.RandIntRange(1000, 9999)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudGpdbAccountsDataSourceName(rand, map[string]string{
@@ -78,7 +78,7 @@ func TestAccAlicloudGPDBAccountsDataSource(t *testing.T) {
 
 	preCheck := func() {
 		acctest.PreCheck(t)
-		acctest.PreCheckWithRegions(t, true, connectivity.GPDBDBInstancePlanSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.GPDBDBInstancePlanSupportRegions)
 	}
 	alicloudGpdbAccountsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, nameRegexConf, statusConf, allConf)
 }

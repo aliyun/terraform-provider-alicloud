@@ -18,7 +18,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	tea "github.com/alibabacloud-go/tea/tea"
 	credentials "github.com/aliyun/credentials-go/credentials"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	schema "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -61,8 +62,8 @@ func threatdetectionTestClientForRegion(region string) (interface{}, error) {
 		return nil, fmt.Errorf("empty ALICLOUD_SECRET_KEY")
 	}
 	securityToken := os.Getenv("ALICLOUD_SECURITY_TOKEN")
-	conf := connectivity.Config{
-		Region:      connectivity.Region(region),
+	conf := config.Config{
+		Region:      config.Region(region),
 		RegionId:    region,
 		AccessKey:   accessKey,
 		SecretKey:   secretKey,
@@ -82,7 +83,7 @@ func threatdetectionTestClientForRegion(region string) (interface{}, error) {
 		return nil, err
 	}
 	conf.Credential = credential
-	return connectivity.NewClient(&conf)
+	return tfclient.NewClient(&conf)
 }
 
 func TestUnitAlicloudSASGroup(t *testing.T) {
@@ -104,7 +105,7 @@ func TestUnitAlicloudSASGroup(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"Groups": []interface{}{
 			map[string]interface{}{
@@ -154,7 +155,7 @@ func TestUnitAlicloudSASGroup(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewSasClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewSasClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -205,7 +206,7 @@ func TestUnitAlicloudSASGroup(t *testing.T) {
 	d.SetId("MockGroupId")
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewSasClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewSasClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -291,7 +292,7 @@ func TestUnitAlicloudSASGroup(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewSasClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewSasClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -387,7 +388,7 @@ func TestUnitAlicloudSASServiceLinkedRole(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"RoleStatus": map[string]interface{}{
 			"Status":      true,
@@ -434,7 +435,7 @@ func TestUnitAlicloudSASServiceLinkedRole(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewSasClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewSasClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -486,7 +487,7 @@ func TestUnitAlicloudSASServiceLinkedRole(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewResourcemanagerClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewResourcemanagerClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),

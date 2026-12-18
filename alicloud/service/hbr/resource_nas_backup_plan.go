@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -98,7 +98,7 @@ func ResourceNasBackupPlan() *schema.Resource {
 }
 
 func ResourceNasBackupPlanCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateBackupPlan"
 	request := make(map[string]interface{})
@@ -158,7 +158,7 @@ func ResourceNasBackupPlanCreate(d *schema.ResourceData, meta interface{}) error
 }
 
 func ResourceNasBackupPlanRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	hbrService := HbrService{client}
 	object, err := hbrService.DescribeHbrNasBackupPlan(d.Id())
 	if err != nil {
@@ -203,7 +203,7 @@ func ResourceNasBackupPlanRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceNasBackupPlanUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	hbrService := HbrService{client}
 	var response map[string]interface{}
 	var err error
@@ -311,7 +311,7 @@ func ResourceNasBackupPlanUpdate(d *schema.ResourceData, meta interface{}) error
 }
 
 func ResourceNasBackupPlanDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteBackupPlan"
 	var response map[string]interface{}
 	var err error

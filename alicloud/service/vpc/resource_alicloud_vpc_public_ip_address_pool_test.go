@@ -15,7 +15,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -38,7 +39,7 @@ func testSweepVpcPublicIpAddressPool(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -121,7 +122,7 @@ func TestAccAliCloudVpcPublicIpAddressPool_basic0(t *testing.T) {
 	resourceId := "alicloud_vpc_public_ip_address_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAlicloudVpcPublicIpAddressPoolMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcPublicIpAddressPool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -177,7 +178,7 @@ func TestAccAliCloudVpcPublicIpAddressPool_basic1(t *testing.T) {
 	resourceId := "alicloud_vpc_public_ip_address_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAlicloudVpcPublicIpAddressPoolMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcPublicIpAddressPool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -187,7 +188,7 @@ func TestAccAliCloudVpcPublicIpAddressPool_basic1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"ap-northeast-2"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"ap-northeast-2"})
 		},
 		ProviderFactories: testAccProviderFactory,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -271,7 +272,7 @@ func TestUnitAlicloudVpcPublicIpAddressPool(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// ListPublicIpAddressPools
 		"PublicIpAddressPoolList": []interface{}{
@@ -312,7 +313,7 @@ func TestUnitAlicloudVpcPublicIpAddressPool(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -362,7 +363,7 @@ func TestUnitAlicloudVpcPublicIpAddressPool(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -474,7 +475,7 @@ func TestUnitAlicloudVpcPublicIpAddressPool(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -526,7 +527,7 @@ func TestAccAliCloudVpcPublicIpAddressPool_basic2534(t *testing.T) {
 	resourceId := "alicloud_vpc_public_ip_address_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcPublicIpAddressPoolMap2534)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcPublicIpAddressPool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

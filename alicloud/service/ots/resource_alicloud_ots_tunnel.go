@@ -9,7 +9,7 @@ import (
 
 	otsTunnel "github.com/aliyun/aliyun-tablestore-go-sdk/tunnel"
 	"github.com/aliyun/aliyun-tablestore-go-sdk/tunnel/protocol"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -167,7 +167,7 @@ func resourceAliyunOtsTunnelCreate(d *schema.ResourceData, meta interface{}) err
 		return err
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	otsService := NewService(client)
 	// check table exists
 	if err := retry.Retry(1*time.Minute, func() *retry.RetryError {
@@ -226,7 +226,7 @@ func resourceAliyunOtsTunnelCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAliyunOtsTunnelRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	otsService := NewService(client)
 	object, err := otsService.DescribeOtsTunnel(d.Id())
 
@@ -289,7 +289,7 @@ func resourceAliyunOtsTunnelRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceAliyunOtsTunnelDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	otsService := NewService(client)
 
 	parts, err := helper.ParseResourceId(d.Id(), 3)

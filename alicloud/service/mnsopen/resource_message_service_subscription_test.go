@@ -13,7 +13,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	tfacctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
@@ -62,7 +63,7 @@ func TestUnitAliCloudMessageServiceSubscription(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// GetSubscriptionAttributes
 		"Data": map[string]interface{}{
@@ -93,7 +94,7 @@ func TestUnitAliCloudMessageServiceSubscription(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewMnsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewMnsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tfhelper.String("loadEndpoint error"),
 			Data:       tfhelper.String("loadEndpoint error"),
@@ -146,7 +147,7 @@ func TestUnitAliCloudMessageServiceSubscription(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewMnsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewMnsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tfhelper.String("loadEndpoint error"),
 			Data:       tfhelper.String("loadEndpoint error"),
@@ -248,7 +249,7 @@ func TestUnitAliCloudMessageServiceSubscription(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewMnsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewMnsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tfhelper.String("loadEndpoint error"),
 			Data:       tfhelper.String("loadEndpoint error"),
@@ -315,7 +316,7 @@ func TestAccAliCloudMessageServiceSubscription_basic9850(t *testing.T) {
 	resourceId := "alicloud_message_service_subscription.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AliCloudMessageServiceSubscriptionMap9850)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeMessageServiceSubscription")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -324,7 +325,7 @@ func TestAccAliCloudMessageServiceSubscription_basic9850(t *testing.T) {
 	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AliCloudMessageServiceSubscriptionBasicDependence9850)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			tfacctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			tfacctest.PreCheck(t)
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
@@ -415,7 +416,7 @@ func TestAccAliCloudMessageServiceSubscription_basic9850_twin(t *testing.T) {
 	resourceId := "alicloud_message_service_subscription.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AliCloudMessageServiceSubscriptionMap9850)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeMessageServiceSubscription")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -424,7 +425,7 @@ func TestAccAliCloudMessageServiceSubscription_basic9850_twin(t *testing.T) {
 	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AliCloudMessageServiceSubscriptionBasicDependence9850)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			tfacctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			tfacctest.PreCheck(t)
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
@@ -475,7 +476,7 @@ func TestAccAliCloudMessageServiceSubscription_dmAttributes(t *testing.T) {
 	resourceId := "alicloud_message_service_subscription.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AliCloudMessageServiceSubscriptionMap9850)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeMessageServiceSubscription")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -484,7 +485,7 @@ func TestAccAliCloudMessageServiceSubscription_dmAttributes(t *testing.T) {
 	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AliCloudMessageServiceSubscriptionDmBasicDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			tfacctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			tfacctest.PreCheck(t)
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,

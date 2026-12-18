@@ -7,7 +7,7 @@ import (
 	"time"
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -214,7 +214,7 @@ func buildSlsMetricStoreEncrypt(d *schema.ResourceData) *sls.MetricStoreEncryptC
 }
 
 func resourceAliCloudSlsMetricStoreCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	projectName := d.Get("project_name").(string)
 	metricStoreName := d.Get("metric_store_name").(string)
 	metricStore := buildSlsMetricStore(d)
@@ -246,7 +246,7 @@ func resourceAliCloudSlsMetricStoreCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudSlsMetricStoreRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slsServiceV2 := Service{client}
 
 	objectRaw, err := slsServiceV2.DescribeSlsLogStore(d.Id())
@@ -321,7 +321,7 @@ func resourceAliCloudSlsMetricStoreRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudSlsMetricStoreUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	projectName := parts[0]
 
@@ -352,7 +352,7 @@ func resourceAliCloudSlsMetricStoreUpdate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudSlsMetricStoreDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	projectName := parts[0]
 	metricStoreName := parts[1]

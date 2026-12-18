@@ -5,7 +5,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	smartagsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/smartag"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -76,7 +76,7 @@ func resourceAlicloudSagClientUser() *schema.Resource {
 }
 
 func resourceAlicloudSagClientUserCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := smartagsdk.CreateCreateSmartAccessGatewayClientUserRequest()
 
 	request.SmartAGId = d.Get("sag_id").(string)
@@ -121,7 +121,7 @@ func resourceAlicloudSagClientUserCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAlicloudSagClientUserRead(d *schema.ResourceData, meta interface{}) error {
-	sagService := Service{meta.(*connectivity.AliyunClient)}
+	sagService := Service{meta.(*client.AliyunClient)}
 	object, err := sagService.DescribeSagClientUser(d.Id())
 	if err != nil {
 		if errs.NotFoundError(err) {
@@ -143,7 +143,7 @@ func resourceAlicloudSagClientUserRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAlicloudSagClientUserUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)
@@ -166,7 +166,7 @@ func resourceAlicloudSagClientUserUpdate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAlicloudSagClientUserDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sagService := Service{client}
 	request := smartagsdk.CreateDeleteSmartAccessGatewayClientUserRequest()
 	parts, err := helper.ParseResourceId(d.Id(), 2)

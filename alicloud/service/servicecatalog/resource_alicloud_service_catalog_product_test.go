@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/servicecatalog"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,10 +17,10 @@ import (
 func TestAccAliCloudServiceCatalogProduct_basic7497(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_service_catalog_product.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ServiceCatalogProvisionedProductSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ServiceCatalogProvisionedProductSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceCatalogProductMap7497)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicecatalog.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicecatalog.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceCatalogProduct")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -131,10 +132,10 @@ variable "name" {
 func TestAccAliCloudServiceCatalogProduct_basic5469(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_service_catalog_product.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ServiceCatalogProvisionedProductSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ServiceCatalogProvisionedProductSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceCatalogProductMap5469)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicecatalog.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicecatalog.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceCatalogProduct")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -276,10 +277,10 @@ variable "name" {
 func TestAccAliCloudServiceCatalogProduct_basic7497_twin(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_service_catalog_product.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ServiceCatalogProvisionedProductSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ServiceCatalogProvisionedProductSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceCatalogProductMap7497)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicecatalog.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicecatalog.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceCatalogProduct")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -323,10 +324,10 @@ func TestAccAliCloudServiceCatalogProduct_basic7497_twin(t *testing.T) {
 func TestAccAliCloudServiceCatalogProduct_basic5469_twin(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_service_catalog_product.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ServiceCatalogProvisionedProductSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ServiceCatalogProvisionedProductSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceCatalogProductMap5469)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicecatalog.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicecatalog.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceCatalogProduct")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -370,10 +371,10 @@ func TestAccAliCloudServiceCatalogProduct_basic5469_twin(t *testing.T) {
 func TestAccAliCloudServiceCatalogProduct_basic7497_raw(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_service_catalog_product.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ServiceCatalogProvisionedProductSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ServiceCatalogProvisionedProductSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceCatalogProductMap7497)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicecatalog.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicecatalog.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceCatalogProduct")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -431,10 +432,10 @@ func TestAccAliCloudServiceCatalogProduct_basic7497_raw(t *testing.T) {
 func TestAccAliCloudServiceCatalogProduct_basic5469_raw(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_service_catalog_product.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ServiceCatalogProvisionedProductSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ServiceCatalogProvisionedProductSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceCatalogProductMap5469)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicecatalog.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicecatalog.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceCatalogProduct")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

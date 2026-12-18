@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -103,7 +103,7 @@ func resourceAliCloudMongodbShardingNetworkPrivateAddress() *schema.Resource {
 }
 
 func resourceAliCloudMongodbShardingNetworkPrivateAddressCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ddsService := NewMongoDBService(client)
 	var response map[string]interface{}
 	action := "AllocateNodePrivateNetworkAddress"
@@ -151,7 +151,7 @@ func resourceAliCloudMongodbShardingNetworkPrivateAddressCreate(d *schema.Resour
 }
 
 func resourceAliCloudMongodbShardingNetworkPrivateAddressRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ddsService := NewMongoDBService(client)
 
 	object, err := ddsService.DescribeMongodbShardingNetworkPrivateAddress(d.Id())
@@ -237,7 +237,7 @@ func resourceAliCloudMongodbShardingNetworkPrivateAddressUpdate(d *schema.Resour
 }
 
 func resourceAliCloudMongodbShardingNetworkPrivateAddressDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ddsService := NewMongoDBService(client)
 	action := "ReleaseNodePrivateNetworkAddress"
 	var response map[string]interface{}

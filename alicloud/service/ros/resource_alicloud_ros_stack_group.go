@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -138,7 +138,7 @@ func resourceAliCloudRosStackGroup() *schema.Resource {
 
 func resourceAliCloudRosStackGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateStackGroup"
 	var request map[string]interface{}
@@ -247,7 +247,7 @@ func resourceAliCloudRosStackGroupCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudRosStackGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rosServiceV2 := RosServiceV2{client}
 
 	objectRaw, err := rosServiceV2.DescribeRosStackGroup(d.Id())
@@ -320,7 +320,7 @@ func resourceAliCloudRosStackGroupRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudRosStackGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -474,7 +474,7 @@ func resourceAliCloudRosStackGroupUpdate(d *schema.ResourceData, meta interface{
 
 func resourceAliCloudRosStackGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteStackGroup"
 	var request map[string]interface{}
 	var response map[string]interface{}

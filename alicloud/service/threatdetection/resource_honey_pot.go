@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -70,7 +70,7 @@ func resourceAlicloudThreatDetectionHoneyPot() *schema.Resource {
 }
 
 func resourceAlicloudThreatDetectionHoneyPotCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := make(map[string]interface{})
 	var err error
 
@@ -117,7 +117,7 @@ func resourceAlicloudThreatDetectionHoneyPotCreate(d *schema.ResourceData, meta 
 }
 
 func resourceAlicloudThreatDetectionHoneyPotRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sasService := SasService{client}
 
 	object, err := sasService.DescribeThreatDetectionHoneyPot(d.Id())
@@ -142,7 +142,7 @@ func resourceAlicloudThreatDetectionHoneyPotRead(d *schema.ResourceData, meta in
 }
 
 func resourceAlicloudThreatDetectionHoneyPotUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var err error
 	update := false
@@ -181,7 +181,7 @@ func resourceAlicloudThreatDetectionHoneyPotUpdate(d *schema.ResourceData, meta 
 }
 
 func resourceAlicloudThreatDetectionHoneyPotDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sasService := SasService{client}
 	var err error
 

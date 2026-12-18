@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -73,7 +73,7 @@ func ResourceAliCloudVpcIpv6EgressRule() *schema.Resource {
 
 func resourceAliCloudVpcIpv6EgressRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateIpv6EgressOnlyRule"
 	var request map[string]interface{}
@@ -127,7 +127,7 @@ func resourceAliCloudVpcIpv6EgressRuleCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudVpcIpv6EgressRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcIpv6EgressRule(d.Id())
@@ -156,7 +156,7 @@ func resourceAliCloudVpcIpv6EgressRuleRead(d *schema.ResourceData, meta interfac
 
 func resourceAliCloudVpcIpv6EgressRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteIpv6EgressOnlyRule"
 	var request map[string]interface{}

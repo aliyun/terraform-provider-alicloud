@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -13,7 +13,7 @@ func TestAccAlicloudMnsServiceDataSource(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, []connectivity.Region{connectivity.EUCentral1})
+			acctest.PreCheckWithRegions(t, false, []config.Region{config.EUCentral1})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		Steps: []resource.TestStep{

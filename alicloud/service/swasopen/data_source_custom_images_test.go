@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -70,7 +70,7 @@ func TestAccAlicloudSimpleApplicationServerCustomImagesDataSource(t *testing.T) 
 	preCheck := func() {
 		acctest.PreCheck(t)
 		acctest.PreCheckPrePaidResources(t)
-		acctest.PreCheckWithRegions(t, false, connectivity.SimpleApplicationServerNotSupportRegions)
+		acctest.PreCheckWithRegions(t, false, config.SimpleApplicationServerNotSupportRegions)
 	}
 
 	SimpleApplicationServerCustomImageCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, nameRegexConf, idsConf, allConf)

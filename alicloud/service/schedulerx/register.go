@@ -10,7 +10,8 @@ import (
 // root provider endpoint configuration, and it does not change with the package name.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "schedulerx2",
+		Name:     "schedulerx2",
+		Category: "SchedulerX",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_schedulerx_app_group",

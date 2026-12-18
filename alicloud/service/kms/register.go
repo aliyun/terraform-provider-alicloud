@@ -6,7 +6,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // and framework ephemeral resources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Kms",
+		Name:     "Kms",
+		Category: "KMS",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_kms_alias", Factory: resourceAlicloudKmsAlias},
 			{TypeName: "alicloud_kms_application_access_point", Factory: resourceAliCloudKmsApplicationAccessPoint},

@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -77,7 +77,7 @@ func ResourceVpcIpamIpam() *schema.Resource {
 
 func resourceAliCloudVpcIpamIpamCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateIpam"
 	var request map[string]interface{}
@@ -132,7 +132,7 @@ func resourceAliCloudVpcIpamIpamCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudVpcIpamIpamRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcIpamServiceV2 := NewService(client)
 
 	objectRaw, err := vpcIpamServiceV2.DescribeVpcIpamIpam(d.Id())
@@ -167,7 +167,7 @@ func resourceAliCloudVpcIpamIpamRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAliCloudVpcIpamIpamUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -320,7 +320,7 @@ func resourceAliCloudVpcIpamIpamUpdate(d *schema.ResourceData, meta interface{})
 
 func resourceAliCloudVpcIpamIpamDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteIpam"
 	var request map[string]interface{}
 	var response map[string]interface{}

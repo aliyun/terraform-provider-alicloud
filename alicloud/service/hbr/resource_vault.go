@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -100,7 +100,7 @@ func ResourceVault() *schema.Resource {
 
 func ResourceVaultCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateVault"
 	var request map[string]interface{}
@@ -159,7 +159,7 @@ func ResourceVaultCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceVaultRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	hbrServiceV2 := HbrServiceV2{client}
 
 	objectRaw, err := hbrServiceV2.DescribeHbrVault(d.Id())
@@ -191,7 +191,7 @@ func ResourceVaultRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceVaultUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -284,7 +284,7 @@ func ResourceVaultUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func ResourceVaultDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteVault"
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -53,7 +53,7 @@ func resourceAliCloudThreatDetectionSasTrail() *schema.Resource {
 
 func resourceAliCloudThreatDetectionSasTrailCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateServiceTrail"
 	var request map[string]interface{}
@@ -89,7 +89,7 @@ func resourceAliCloudThreatDetectionSasTrailCreate(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudThreatDetectionSasTrailRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
 	objectRaw, err := threatDetectionServiceV2.DescribeThreatDetectionSasTrail(d.Id())
@@ -119,7 +119,7 @@ func resourceAliCloudThreatDetectionSasTrailRead(d *schema.ResourceData, meta in
 
 func resourceAliCloudThreatDetectionSasTrailDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteServiceTrail"
 	var request map[string]interface{}
 	var response map[string]interface{}

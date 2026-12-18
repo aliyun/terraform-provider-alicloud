@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ros"
@@ -29,7 +30,7 @@ func init() {
 }
 
 func testSweepRosTemplateScratch(region string) error {
-	if sweep.SweepPreCheckWithRegions(region, true, connectivity.ROSSupportRegions) {
+	if sweep.SweepPreCheckWithRegions(region, true, config.ROSSupportRegions) {
 		log.Printf("[INFO] Skipping Ros Template Scratch unsupported region: %s", region)
 		return nil
 	}
@@ -38,7 +39,7 @@ func testSweepRosTemplateScratch(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -114,10 +115,10 @@ func testSweepRosTemplateScratch(region string) error {
 func TestAccAliCloudROSTemplateScratch_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ros_template_scratch.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ROSSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ROSSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudROSTemplateScratchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosTemplateScratch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -209,10 +210,10 @@ func TestAccAliCloudROSTemplateScratch_basic0(t *testing.T) {
 func TestAccAliCloudROSTemplateScratch_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ros_template_scratch.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ROSSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ROSSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudROSTemplateScratchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosTemplateScratch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -304,10 +305,10 @@ func TestAccAliCloudROSTemplateScratch_basic1(t *testing.T) {
 func TestAccAliCloudROSTemplateScratch_basic2(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ros_template_scratch.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ROSSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ROSSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudROSTemplateScratchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosTemplateScratch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -424,10 +425,10 @@ func TestAccAliCloudROSTemplateScratch_basic2(t *testing.T) {
 func TestAccAliCloudROSTemplateScratch_basic3(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ros_template_scratch.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ROSSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ROSSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudROSTemplateScratchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRosTemplateScratch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

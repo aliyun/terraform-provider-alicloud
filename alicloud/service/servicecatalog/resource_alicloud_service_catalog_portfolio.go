@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -55,7 +55,7 @@ func resourceAliCloudServiceCatalogPortfolio() *schema.Resource {
 
 func resourceAliCloudServiceCatalogPortfolioCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreatePortfolio"
 	var request map[string]interface{}
@@ -94,7 +94,7 @@ func resourceAliCloudServiceCatalogPortfolioCreate(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudServiceCatalogPortfolioRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	serviceCatalogServiceV2 := NewService(client)
 
 	objectRaw, err := serviceCatalogServiceV2.DescribeServiceCatalogPortfolio(d.Id())
@@ -127,7 +127,7 @@ func resourceAliCloudServiceCatalogPortfolioRead(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudServiceCatalogPortfolioUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -175,7 +175,7 @@ func resourceAliCloudServiceCatalogPortfolioUpdate(d *schema.ResourceData, meta 
 
 func resourceAliCloudServiceCatalogPortfolioDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeletePortfolio"
 	var request map[string]interface{}
 	var response map[string]interface{}

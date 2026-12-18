@@ -9,7 +9,8 @@ import (
 
 	ramsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/ram"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ram"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -29,7 +30,7 @@ func testSweepAccountAliases(region string) error {
 	if err != nil {
 		return errs.WrapError(err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -80,7 +81,7 @@ func TestAccAliCloudRAMAccountAlias_basic(t *testing.T) {
 	resourceId := "alicloud_ram_account_alias.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	serviceFunc := func() interface{} {
-		return ram.NewRamService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -88,7 +89,7 @@ func TestAccAliCloudRAMAccountAlias_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.RamNoSkipRegions)
+			acctest.PreCheckWithRegions(t, true, config.RamNoSkipRegions)
 		},
 
 		// module name
@@ -128,7 +129,7 @@ func testAccCheckRamAccountAliasDestroy(s *terraform.State) error {
 		}
 
 		// Try to find the alias
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 
 		request := ramsdk.CreateGetAccountAliasRequest()
 		_, err := client.WithRamClient(func(ramClient *ramsdk.Client) (interface{}, error) {
@@ -150,7 +151,7 @@ func TestAccAliCloudRamAccountAlias_basic9000(t *testing.T) {
 	resourceId := "alicloud_ram_account_alias.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRamAccountAliasMap9000)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamAccountAlias")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -161,7 +162,7 @@ func TestAccAliCloudRamAccountAlias_basic9000(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRamAccountAliasBasicDependence9000)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

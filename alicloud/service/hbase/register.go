@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the HBase service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "HBase",
+		Name:     "HBase",
+		Category: "HBase",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_hbase_instance",

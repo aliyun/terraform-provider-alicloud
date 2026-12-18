@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -282,7 +282,7 @@ func resourceAliCloudNasFileSystem() *schema.Resource {
 
 func resourceAliCloudNasFileSystemCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateFileSystem"
 	var request map[string]interface{}
@@ -376,7 +376,7 @@ func resourceAliCloudNasFileSystemCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudNasFileSystemRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nasServiceV2 := NasServiceV2{client}
 
 	objectRaw, err := nasServiceV2.DescribeNasFileSystem(d.Id())
@@ -550,7 +550,7 @@ func resourceAliCloudNasFileSystemRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudNasFileSystemUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -1081,7 +1081,7 @@ func resourceAliCloudNasFileSystemUpdate(d *schema.ResourceData, meta interface{
 
 func resourceAliCloudNasFileSystemDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteFileSystem"
 	var request map[string]interface{}
 	var response map[string]interface{}

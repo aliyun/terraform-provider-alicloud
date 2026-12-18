@@ -7,7 +7,8 @@ import (
 // ServicePackage registers the mns service's SDK v2 resources and data sources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Mns",
+		Name:     "Mns",
+		Category: "Message Service",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_mns_queue", Factory: resourceAlicloudMNSQueue},
 			{TypeName: "alicloud_mns_topic", Factory: resourceAlicloudMNSTopic},

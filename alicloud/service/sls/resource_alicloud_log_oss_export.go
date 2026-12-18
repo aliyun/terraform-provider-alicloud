@@ -7,7 +7,7 @@ import (
 	"time"
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -156,7 +156,7 @@ func resourceAlicloudLogOssExport() *schema.Resource {
 }
 
 func resourceAlicloudLogOssExportCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var requestInfo *sls.Client
 	projectName := d.Get("project_name").(string)
 	logstoreName := d.Get("logstore_name").(string)
@@ -187,7 +187,7 @@ func resourceAlicloudLogOssExportCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAlicloudLogOssExportRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	logService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {
@@ -254,7 +254,7 @@ func resourceAlicloudLogOssExportRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAlicloudLogOssExportUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {
 		return errs.WrapError(err)
@@ -280,7 +280,7 @@ func resourceAlicloudLogOssExportUpdate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAlicloudLogOssExportDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	logService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {

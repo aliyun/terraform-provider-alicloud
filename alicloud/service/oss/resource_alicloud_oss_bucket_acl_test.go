@@ -7,7 +7,7 @@ import (
 	ossclient "github.com/alibabacloud-go/alibabacloud-gateway-oss-util/client"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/oss"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -35,7 +35,7 @@ func TestAccAliCloudOssBucketAcl_pointerResponse(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_acl.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketAclMap6192)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -79,7 +79,7 @@ func TestAccAliCloudOssBucketAcl_basic6192(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_acl.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketAclMap6192)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -161,7 +161,7 @@ func TestAccAliCloudOssBucketAcl_basic6192_twin(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_acl.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketAclMap6192)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -214,7 +214,7 @@ func TestAccAliCloudOssBucketAcl_aclStaticSkip(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_acl.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketAclMap6192)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -9,7 +9,8 @@ import (
 // encapsulated VPC API calls live here with the resources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Vpc",
+		Name:     "Vpc",
+		Category: "VPC",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_havip", Factory: ResourceAliCloudVpcHaVip},
 			{TypeName: "alicloud_havip_attachment", Factory: ResourceAliCloudVpcHaVipAttachment},

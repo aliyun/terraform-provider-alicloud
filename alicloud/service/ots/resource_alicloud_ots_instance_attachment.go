@@ -4,7 +4,7 @@ import (
 	"github.com/alibabacloud-go/tea/dara"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ots"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -44,7 +44,7 @@ func ResourceOtsInstanceAttachment() *schema.Resource {
 }
 
 func resourceAliyunOtsInstanceAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	otsService := NewService(client)
 
 	request := ots.CreateBindInstance2VpcRequest()
@@ -85,7 +85,7 @@ func resourceAliyunOtsInstanceAttachmentCreate(d *schema.ResourceData, meta inte
 }
 
 func resourceAliyunOtsInstanceAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	otsService := NewService(client)
 	object, err := otsService.DescribeOtsInstanceAttachment(d.Id())
 	if err != nil {
@@ -103,7 +103,7 @@ func resourceAliyunOtsInstanceAttachmentRead(d *schema.ResourceData, meta interf
 }
 
 func resourceAliyunOtsInstanceAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	otsService := NewService(client)
 	object, err := otsService.DescribeOtsInstanceAttachment(d.Id())
 	if err != nil {

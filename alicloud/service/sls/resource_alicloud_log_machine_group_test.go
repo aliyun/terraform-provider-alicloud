@@ -6,7 +6,7 @@ import (
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	slssvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +17,7 @@ func TestAccAliCloudLogMachineGroup_basic(t *testing.T) {
 	resourceId := "alicloud_log_machine_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, logMachineGroupMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -96,7 +96,7 @@ func TestAccAliCloudLogMachineGroup_multi(t *testing.T) {
 	resourceId := "alicloud_log_machine_group.default.4"
 	ra := acctest.ResourceAttrInit(resourceId, logMachineGroupMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -149,7 +149,7 @@ var logMachineGroupMap = map[string]string{
 // for v4 signature regression testing. It drives a resource whose CRUD is
 // entirely on the legacy WithLogClient path (aliyun-log-go-sdk/*sls.Client)
 // under a provider configured with sign_version.sls = "v4", exercising the
-// applyLogClientSignVersion wiring added in alicloud/connectivity/client.go.
+// applyLogClientSignVersion wiring added in alicloud/client/client.go.
 //
 // Coverage map — two acceptance tests validate v4 signing across all 22
 // alicloud_sls_* / alicloud_log_* resources:
@@ -193,7 +193,7 @@ func TestAccAliCloudLogMachineGroup_signVersionV4(t *testing.T) {
 	resourceId := "alicloud_log_machine_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, logMachineGroupMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

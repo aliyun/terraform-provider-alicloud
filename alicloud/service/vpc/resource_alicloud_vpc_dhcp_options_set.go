@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -102,7 +102,7 @@ func ResourceAliCloudVpcDhcpOptionsSet() *schema.Resource {
 
 func resourceAliCloudVpcDhcpOptionsSetCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateDhcpOptionsSet"
 	var request map[string]interface{}
@@ -174,7 +174,7 @@ func resourceAliCloudVpcDhcpOptionsSetCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudVpcDhcpOptionsSetRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcDhcpOptionsSet(d.Id())
@@ -223,7 +223,7 @@ func resourceAliCloudVpcDhcpOptionsSetRead(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudVpcDhcpOptionsSetUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -440,7 +440,7 @@ func resourceAliCloudVpcDhcpOptionsSetUpdate(d *schema.ResourceData, meta interf
 
 func resourceAliCloudVpcDhcpOptionsSetDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDhcpOptionsSet"
 	var request map[string]interface{}
 	var response map[string]interface{}

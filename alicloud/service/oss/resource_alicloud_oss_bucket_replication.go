@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -685,7 +685,7 @@ func flattenReplicationRule(d *schema.ResourceData, rc *ReplicationConfiguration
 	return nil
 }
 
-func retrieveReplicationRules(client *connectivity.AliyunClient, bucket string) (*ReplicationConfiguration, error) {
+func retrieveReplicationRules(client *tfclient.AliyunClient, bucket string) (*ReplicationConfiguration, error) {
 	// Read the replication configuration
 	var requestInfo *oss.Client
 	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
@@ -709,7 +709,7 @@ func retrieveReplicationRules(client *connectivity.AliyunClient, bucket string) 
 	return &rc, nil
 }
 
-func isReplicationRuleExist(client *connectivity.AliyunClient, bucket string, ruleId string) (bool, error) {
+func isReplicationRuleExist(client *tfclient.AliyunClient, bucket string, ruleId string) (bool, error) {
 	// Read the replication Progress by rule id
 	_, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
 		return ossClient.GetBucketReplicationProgress(bucket, ruleId)
@@ -726,7 +726,7 @@ func isReplicationRuleExist(client *connectivity.AliyunClient, bucket string, ru
 	return false, err
 }
 
-func retrieveReplicationRuleProgress(client *connectivity.AliyunClient, bucket string, ruleId string) (ReplicationProgress, error) {
+func retrieveReplicationRuleProgress(client *tfclient.AliyunClient, bucket string, ruleId string) (ReplicationProgress, error) {
 	var rp ReplicationProgress
 	var requestInfo *oss.Client
 
@@ -758,7 +758,7 @@ func hasProgressBlock(d *schema.ResourceData) bool {
 }
 
 func resourceAlicloudOssBucketReplicationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	bucket := d.Get("bucket").(string)
 
 	rules := make([]ReplicationRule, 0)
@@ -874,7 +874,7 @@ func ossReplicationRuleNotVisibleRetryable(err error) bool {
 }
 
 func resourceAlicloudOssBucketReplicationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)
@@ -913,7 +913,7 @@ func resourceAlicloudOssBucketReplicationRead(d *schema.ResourceData, meta inter
 }
 
 func resourceAlicloudOssBucketReplicationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	d.Partial(true)
 
@@ -927,7 +927,7 @@ func resourceAlicloudOssBucketReplicationUpdate(d *schema.ResourceData, meta int
 	return resourceAlicloudOssBucketReplicationRead(d, meta)
 }
 
-func resourceAlicloudOssBucketReplicationRtcUpdate(client *connectivity.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketReplicationRtcUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)
@@ -965,7 +965,7 @@ func resourceAlicloudOssBucketReplicationRtcUpdate(client *connectivity.AliyunCl
 }
 
 func resourceAlicloudOssBucketReplicationDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

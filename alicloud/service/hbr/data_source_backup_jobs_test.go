@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -284,7 +284,7 @@ func TestAccAliCloudHbrBackupJobsDataSource(t *testing.T) {
 	}
 
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.HbrSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.HbrSupportRegions)
 	}
 	HbrBackupJobCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, planIdBackupConf, jobIdBackupConf, ecsBackupConf, ossBackupConf, nasBackupConf, statusBackupConf, completeTimeBackupConf, betweenTimeBackupConf)
 }
@@ -307,7 +307,7 @@ func TestAccAliCloudHbrBackupJobsDataSource_ots(t *testing.T) {
 		}),
 	}
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.HbrSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.HbrSupportRegions)
 	}
 	HbrBackupJobCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, otsBackupConf)
 }

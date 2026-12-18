@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -68,7 +68,7 @@ func ResourceWafv3AddressBook() *schema.Resource {
 
 func resourceWafv3AddressBookCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateDefenseRule"
 	var request map[string]interface{}
@@ -129,7 +129,7 @@ func resourceWafv3AddressBookCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceWafv3AddressBookRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	wafv3ServiceV2 := Wafv3ServiceV2{client}
 
 	objectRaw, err := wafv3ServiceV2.DescribeWafv3AddressBook(d.Id())
@@ -178,7 +178,7 @@ func resourceWafv3AddressBookRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceWafv3AddressBookUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -304,7 +304,7 @@ func resourceWafv3AddressBookUpdate(d *schema.ResourceData, meta interface{}) er
 
 func resourceWafv3AddressBookDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteDefenseRule"
 	var request map[string]interface{}

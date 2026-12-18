@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/oss"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudOssBucketServerSideEncryption_basic6458(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_server_side_encryption.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketServerSideEncryptionMap6458)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketServerSideEncryption")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -118,7 +118,7 @@ func TestAccAliCloudOssBucketServerSideEncryption_basic6458_twin(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_server_side_encryption.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketServerSideEncryptionMap6458)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketServerSideEncryption")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -8,7 +8,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/privatezone"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -105,7 +105,7 @@ func TestAccAliCloudPvtzZone_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, pvtzZoneBasicMap)
 
 	serviceFunc := func() interface{} {
-		return privatezone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatezone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeZone")
 
@@ -277,7 +277,7 @@ func TestAccAliCloudPvtzZone_dnsGroup(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, pvtzZoneBasicMap)
 
 	serviceFunc := func() interface{} {
-		return privatezone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatezone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeZone")
 
@@ -336,7 +336,7 @@ func TestAccAliCloudPvtzZone_multi(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, pvtzZoneBasicMap)
 
 	serviceFunc := func() interface{} {
-		return privatezone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatezone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeZone")
 
@@ -373,7 +373,7 @@ func TestAccAliCloudPvtzZone_syncTask(t *testing.T) {
 	resourceId := "alicloud_pvtz_zone.default"
 	ra := acctest.ResourceAttrInit(resourceId, pvtzZoneBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return privatezone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatezone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeZone")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -509,7 +509,7 @@ func TestAccAliCloudPvtzZone_syncTask1(t *testing.T) {
 	resourceId := "alicloud_pvtz_zone.default"
 	ra := acctest.ResourceAttrInit(resourceId, pvtzZoneBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return privatezone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatezone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeZone")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

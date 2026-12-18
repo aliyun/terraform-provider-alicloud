@@ -6,7 +6,8 @@ import (
 
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "selectdb",
+		Name:     "selectdb",
+		Category: "SelectDB",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_selectdb_db_cluster",

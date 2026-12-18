@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -88,7 +88,7 @@ func ResourceSecretParameter() *schema.Resource {
 
 func resourceAliCloudOosSecretParameterCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateSecretParameter"
 	var request map[string]interface{}
@@ -152,7 +152,7 @@ func resourceAliCloudOosSecretParameterCreate(d *schema.ResourceData, meta inter
 }
 
 func resourceAliCloudOosSecretParameterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	oosServiceV2 := OosServiceV2{client}
 
 	objectRaw, err := oosServiceV2.DescribeOosSecretParameter(d.Id())
@@ -213,7 +213,7 @@ func resourceAliCloudOosSecretParameterRead(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudOosSecretParameterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -285,7 +285,7 @@ func resourceAliCloudOosSecretParameterUpdate(d *schema.ResourceData, meta inter
 
 func resourceAliCloudOosSecretParameterDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteSecretParameter"
 	var request map[string]interface{}
 	var response map[string]interface{}

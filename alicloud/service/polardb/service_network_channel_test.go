@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 )
 
@@ -102,7 +102,7 @@ func TestUnitPolarDBNetworkChannelNotSentWriteIsDefiniteFailure(t *testing.T) {
 	wrapped := func(err error) error {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, networkChannelTypeName, "CreateNetworkChannel", errs.AlibabaCloudSdkGoERROR)
 	}
-	notSent := wrapped(fmt.Errorf("%w: %s was not sent: %w", connectivity.ErrRpcRequestNotSent, "CreateNetworkChannel", context.Canceled))
+	notSent := wrapped(fmt.Errorf("%w: %s was not sent: %w", client.ErrRpcRequestNotSent, "CreateNetworkChannel", context.Canceled))
 	for _, tc := range []struct {
 		name string
 		err  error

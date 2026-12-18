@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -107,7 +107,7 @@ func ResourceAutoGroupingRule() *schema.Resource {
 
 func ResourceAutoGroupingRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAutoGroupingRule"
 	var request map[string]interface{}
@@ -182,7 +182,7 @@ func ResourceAutoGroupingRuleCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func ResourceAutoGroupingRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceManagerServiceV2 := ResourceManagerServiceV2{client}
 
 	objectRaw, err := resourceManagerServiceV2.DescribeResourceManagerAutoGroupingRule(d.Id())
@@ -227,7 +227,7 @@ func ResourceAutoGroupingRuleRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func ResourceAutoGroupingRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -351,7 +351,7 @@ func ResourceAutoGroupingRuleUpdate(d *schema.ResourceData, meta interface{}) er
 
 func ResourceAutoGroupingRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAutoGroupingRule"
 	var request map[string]interface{}
 	var response map[string]interface{}

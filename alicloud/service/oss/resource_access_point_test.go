@@ -12,7 +12,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/oss"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -25,7 +26,7 @@ import (
 func TestAccAliCloudOssAccessPoint_basic6642(t *testing.T) {
 	resourceId := "alicloud_oss_access_point.default"
 	rand := tfacctest.RandIntRange(10000, 99999)
-	region := string(connectivity.Hangzhou)
+	region := string(config.Hangzhou)
 	// OSS bucket and access point names only accept lowercase letters, digits
 	// and hyphens.
 	name := fmt.Sprintf("tf-testacc%sossaccesspoint%d", region, rand)
@@ -70,7 +71,7 @@ func testAccPreCheckOssAccessPoint(t *testing.T) {
 	// Access points are served from cn-hangzhou; the flat-suite gate this case
 	// was migrated from converged to cn-hangzhou for every configured region, so
 	// pin it here instead of skipping the case.
-	os.Setenv("ALICLOUD_REGION", string(connectivity.Hangzhou))
+	os.Setenv("ALICLOUD_REGION", string(config.Hangzhou))
 }
 
 func testAccCheckOssAccessPointDestroy(s *terraform.State) error {
@@ -78,7 +79,7 @@ func testAccCheckOssAccessPointDestroy(s *terraform.State) error {
 		if rs.Type != "alicloud_oss_access_point" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		_, err := oss.NewService(client).DescribeAccessPoint(rs.Primary.ID)
 		if err != nil {
 			if errs.NotFoundError(err) {
@@ -216,7 +217,7 @@ func TestUnitAliCloudOssAccessPointRefreshVpcConfiguration(t *testing.T) {
 	}
 }
 
-func ossAccessPointTestClient(t *testing.T, networkOrigin, vpcId string, omitVpcConfiguration bool) *connectivity.AliyunClient {
+func ossAccessPointTestClient(t *testing.T, networkOrigin, vpcId string, omitVpcConfiguration bool) *client.AliyunClient {
 	t.Helper()
 	vpcConfiguration := ""
 	if !omitVpcConfiguration {
@@ -250,12 +251,12 @@ func ossAccessPointTestClient(t *testing.T, networkOrigin, vpcId string, omitVpc
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

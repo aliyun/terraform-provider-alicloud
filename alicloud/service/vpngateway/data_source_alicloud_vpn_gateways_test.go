@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -227,7 +227,7 @@ var vpnGatewaysCheckInfo = acctest.DataSourceAttr{
 // (interface conversion: interface {} is nil, not string). It also exercises the new
 // gateway_type query argument.
 func TestAccAliCloudVPNGatewaysDataSourceEnhanced(t *testing.T) {
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{"ap-southeast-3"})
+	acctest.PreCheckWithRegions(t, true, []config.Region{"ap-southeast-3"})
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 	preCheck := func() {
 		acctest.PreCheck(t)

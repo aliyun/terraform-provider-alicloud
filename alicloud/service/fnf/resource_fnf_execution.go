@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -59,7 +59,7 @@ func ResourceFnFExecution() *schema.Resource {
 }
 
 func resourceFnFExecutionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "StartExecution"
 	request := make(map[string]interface{})
@@ -98,7 +98,7 @@ func resourceFnFExecutionCreate(d *schema.ResourceData, meta interface{}) error 
 	return resourceFnFExecutionUpdate(d, meta)
 }
 func resourceFnFExecutionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	fnfService := NewService(client)
 	object, err := fnfService.DescribeFnFExecution(d.Id())
 	if err != nil {
@@ -120,7 +120,7 @@ func resourceFnFExecutionRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceFnFExecutionUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	fnfService := NewService(client)
 	var err error
 	var response map[string]interface{}

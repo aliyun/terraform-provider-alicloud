@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -87,7 +87,7 @@ func resourceAlicloudMongoDBReplicaSetRoleCreate(d *schema.ResourceData, meta in
 func resourceAlicloudMongoDBReplicaSetRoleUpdate(d *schema.ResourceData, meta interface{}) error {
 	instanceId := d.Get("db_instance_id").(string)
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ddsService := NewMongoDBService(client)
 
 	replicaSetsObjects, err := ddsService.DescribeReplicaSetRole(instanceId)
@@ -157,7 +157,7 @@ func resourceAlicloudMongoDBReplicaSetRoleUpdate(d *schema.ResourceData, meta in
 
 func resourceAlicloudMongoDBReplicaSetRoleRead(d *schema.ResourceData, meta interface{}) error {
 	instanceId, networkType, roleId := parseKeyOfMongoReplica(d.Id())
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ddsService := NewMongoDBService(client)
 
 	replicaSetsObjects, err := ddsService.DescribeReplicaSetRole(instanceId)

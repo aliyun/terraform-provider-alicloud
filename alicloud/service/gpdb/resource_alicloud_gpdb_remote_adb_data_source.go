@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -89,7 +89,7 @@ func ResourceRemoteADBDataSource() *schema.Resource {
 
 func resourceRemoteADBDataSourceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateRemoteADBDataSource"
 	var request map[string]interface{}
@@ -141,7 +141,7 @@ func resourceRemoteADBDataSourceCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceRemoteADBDataSourceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gpdbServiceV2 := NewServiceV2(client)
 
 	objectRaw, err := gpdbServiceV2.DescribeRemoteADBDataSource(d.Id())
@@ -189,7 +189,7 @@ func resourceRemoteADBDataSourceRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceRemoteADBDataSourceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -244,7 +244,7 @@ func resourceRemoteADBDataSourceUpdate(d *schema.ResourceData, meta interface{})
 
 func resourceRemoteADBDataSourceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteRemoteADBDataSource"
 	var request map[string]interface{}

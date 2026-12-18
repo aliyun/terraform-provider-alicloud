@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudVpcPublicIpAddressPoolCidrBlocksDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	checkoutSupportedRegions(t, true, connectivity.VPCPublicIpAddressPoolCidrBlockSupportRegions)
+	checkoutSupportedRegions(t, true, config.VPCPublicIpAddressPoolCidrBlockSupportRegions)
 	idsConf := dataSourceTestAccConfig{
 		existConfig: testAccCheckAlicloudVpcPublicIpAddressPoolCidrBlocksDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_vpc_public_ip_address_pool_cidr_block.default.id}"]`,

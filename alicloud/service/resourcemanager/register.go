@@ -7,7 +7,8 @@ import (
 // ServicePackage registers all ResourceManager Resource/Data Source factories with the provider registry.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "ResourceManager",
+		Name:     "ResourceManager",
+		Category: "Resource Manager",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_resource_manager_account", Factory: ResourceAccount},
 			{TypeName: "alicloud_resource_manager_auto_grouping_rule", Factory: ResourceAutoGroupingRule},

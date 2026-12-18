@@ -3,7 +3,7 @@ package rds
 import (
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -91,7 +91,7 @@ func resourceAlicloudRdsInstanceCrossBackupPolicyCreate(d *schema.ResourceData, 
 }
 
 func resourceAlicloudRdsInstanceCrossBackupPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	object, err := rdsService.DescribeInstanceCrossBackupPolicy(d.Id())
 	if err != nil {
@@ -120,7 +120,7 @@ func resourceAlicloudRdsInstanceCrossBackupPolicyRead(d *schema.ResourceData, me
 }
 
 func resourceAlicloudRdsInstanceCrossBackupPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if d.HasChanges("log_backup_enabled", "cross_backup_region", "retention") {
 		action := "ModifyInstanceCrossBackupPolicy"
 		request := map[string]interface{}{
@@ -163,7 +163,7 @@ func resourceAlicloudRdsInstanceCrossBackupPolicyUpdate(d *schema.ResourceData, 
 }
 
 func resourceAlicloudRdsInstanceCrossBackupPolicyDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 
 	// Check if DB instance exists - if not, the policy is already gone

@@ -8,7 +8,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -21,11 +22,11 @@ import (
 // 2022-07-18) client and the product-specific API helpers used by the SDKv2
 // realtimecompute resources and data sources migrated into this package.
 type Service struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewService constructs the realtimecompute Service from a connectivity client.
-func NewService(client *connectivity.AliyunClient) *Service {
+func NewService(client *tfclient.AliyunClient) *Service {
 	return &Service{client: client}
 }
 
@@ -712,7 +713,7 @@ func (s *Service) QueryAvailableInstances(id, instanceRegion, productCode, produ
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductCode"] = productCodeIntl
 				request["ProductType"] = productTypeIntl
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -723,7 +724,7 @@ func (s *Service) QueryAvailableInstances(id, instanceRegion, productCode, produ
 			if productTypeIntl != "" {
 				request["ProductType"] = productTypeIntl
 			}
-			endpoint = connectivity.BssOpenAPIEndpointInternational
+			endpoint = config.BssOpenAPIEndpointInternational
 			response, err = client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, nil, request, true, endpoint)
 			if err != nil {
 				if helper.NeedRetry(err) {

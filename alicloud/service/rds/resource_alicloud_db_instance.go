@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -809,7 +809,7 @@ func parameterToHash(v interface{}) int {
 }
 
 func resourceAliCloudDBInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	rdsService := RdsService{client}
 	var err error
 	action := "CreateDBInstance"
@@ -834,7 +834,7 @@ func resourceAliCloudDBInstanceCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	rdsService := RdsService{client}
 	d.Partial(true)
 
@@ -2281,7 +2281,7 @@ func ParseDBInstanceParamGroupId(response map[string]interface{}) (string, bool)
 }
 
 func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	rdsService := RdsService{client}
 
 	instance, err := rdsService.DescribeDBInstance(d.Id())
@@ -2670,7 +2670,7 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 // It mirrors the TransformDBInstancePayType orchestration used by Update, but forces PayType to Postpaid
 // so the subsequent DeleteDBInstance can proceed. The remaining subscription period is settled by the cloud.
 func transformDBInstancePayTypeForDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	rdsService := RdsService{client}
 	action := "TransformDBInstancePayType"
 	request := map[string]interface{}{
@@ -2706,7 +2706,7 @@ func transformDBInstancePayTypeForDelete(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudDBInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	rdsService := RdsService{client}
 
 	instance, err := rdsService.DescribeDBInstance(d.Id())
@@ -2757,7 +2757,7 @@ func resourceAliCloudDBInstanceDelete(d *schema.ResourceData, meta interface{}) 
 }
 
 func buildDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[string]interface{}, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	vpcService := VpcService{client}
 	request := map[string]interface{}{
 		"RegionId":              client.RegionId,
@@ -2965,7 +2965,7 @@ func buildDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[string]
 	return request, nil
 }
 
-func findKmsRoleArn(client *connectivity.AliyunClient, k string) (string, error) {
+func findKmsRoleArn(client *tfclient.AliyunClient, k string) (string, error) {
 	action := "DescribeKey"
 	var response map[string]interface{}
 	var err error
@@ -3050,7 +3050,7 @@ func ConvertMySQLInstanceOptimizedWritesResponse(source string) string {
 }
 
 func modifyDBInstanceIpArrays(d *schema.ResourceData, meta interface{}, updateDeadline time.Time) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	rdsService := RdsService{client}
 	return modifyDBInstanceIpArraysWithService(d, &rdsService, updateDeadline)
 }
@@ -3593,7 +3593,7 @@ func checkDBInstanceIpArraysOwnership(groups *schema.Set, managed map[string]str
 // remaining time of the one deadline that also bounds the later writes, so a
 // precheck retry cannot hand the writes a fresh full update window.
 func precheckDBInstanceIpArraysOwnership(d *schema.ResourceData, meta interface{}, deadline time.Time) error {
-	client, ok := meta.(*connectivity.AliyunClient)
+	client, ok := meta.(*tfclient.AliyunClient)
 	if !ok || client == nil {
 		return nil
 	}
@@ -3686,7 +3686,7 @@ func validateDBInstanceIpArraysOwnership(ctx context.Context, d *schema.Resource
 	if !ok || (groups.Len() == 0 && len(managed) == 0) {
 		return nil
 	}
-	client, ok := meta.(*connectivity.AliyunClient)
+	client, ok := meta.(*tfclient.AliyunClient)
 	if !ok || client == nil {
 		return nil
 	}

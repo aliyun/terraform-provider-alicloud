@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/live"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudLiveDomain_basic11928(t *testing.T) {
 	resourceId := "alicloud_live_domain.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudLiveDomainMap11928)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return live.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return live.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLiveDomain")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudLiveDomain_basic11928(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudLiveDomainBasicDependence11928)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -145,7 +146,7 @@ func TestAccAliCloudLiveDomain_basic11928_twin(t *testing.T) {
 	resourceId := "alicloud_live_domain.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudLiveDomainMap11928)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return live.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return live.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLiveDomain")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -154,7 +155,7 @@ func TestAccAliCloudLiveDomain_basic11928_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudLiveDomainBasicDependence11928)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

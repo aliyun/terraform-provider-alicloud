@@ -6,7 +6,8 @@ import (
 
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "imm",
+		Name:     "imm",
+		Category: "Intelligent Media Management (IMM)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_imm_project",

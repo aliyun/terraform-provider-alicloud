@@ -5,7 +5,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	smartagsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/smartag"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -55,7 +55,7 @@ func resourceAlicloudCloudConnectNetwork() *schema.Resource {
 }
 
 func resourceAlicloudCloudConnectNetworkCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ccnService := Service{client}
 	request := smartagsdk.CreateCreateCloudConnectNetworkRequest()
 
@@ -103,7 +103,7 @@ func resourceAlicloudCloudConnectNetworkCreate(d *schema.ResourceData, meta inte
 }
 
 func resourceAlicloudCloudConnectNetworkRead(d *schema.ResourceData, meta interface{}) error {
-	ccnService := Service{meta.(*connectivity.AliyunClient)}
+	ccnService := Service{meta.(*client.AliyunClient)}
 	object, err := ccnService.DescribeCloudConnectNetwork(d.Id())
 	if err != nil {
 		if errs.NotFoundError(err) {
@@ -122,7 +122,7 @@ func resourceAlicloudCloudConnectNetworkRead(d *schema.ResourceData, meta interf
 }
 
 func resourceAlicloudCloudConnectNetworkUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ccnService := Service{client}
 
 	update := false
@@ -161,7 +161,7 @@ func resourceAlicloudCloudConnectNetworkUpdate(d *schema.ResourceData, meta inte
 }
 
 func resourceAlicloudCloudConnectNetworkDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sagService := Service{client}
 	request := smartagsdk.CreateDeleteCloudConnectNetworkRequest()
 	request.CcnId = d.Id()

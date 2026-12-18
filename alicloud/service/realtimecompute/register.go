@@ -12,7 +12,8 @@ import (
 // and alicloud_realtime_compute_custom_roles are Framework.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "RealtimeCompute",
+		Name:     "RealtimeCompute",
+		Category: "Realtime Compute",
 		SDKDataSources: []conns.SDKDataSource{
 			{
 				TypeName: "alicloud_realtime_compute_variables",

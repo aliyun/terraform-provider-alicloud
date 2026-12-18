@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/oss"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudOssBucketReferer_basic6182(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_referer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketRefererMap6182)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketReferer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -186,7 +186,7 @@ func TestAccAliCloudOssBucketReferer_basic6182_twin(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_referer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketRefererMap6182)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketReferer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

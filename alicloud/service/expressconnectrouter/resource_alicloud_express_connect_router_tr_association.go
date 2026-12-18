@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -172,7 +172,7 @@ func suppressTRAssociationPrefixReorder(_, _, _ string, d *schema.ResourceData) 
 
 func resourceTRAssociationCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	if err := validateTRAssociationPrefixModeApply(d); err != nil {
 		return err
 	}
@@ -263,7 +263,7 @@ func resourceTRAssociationRead(d *schema.ResourceData, meta interface{}) error {
 // and state waits; the standalone Read and Import paths keep their original
 // behaviour with a background context.
 func resourceTRAssociationReadWithContext(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	objectRaw, err := describeTRAssociation(ctx, client, d.Id())
 	if err != nil {
@@ -323,7 +323,7 @@ func operationTimeoutRemaining(deadline time.Time, operation string) (time.Durat
 	return remaining, nil
 }
 
-func trAssociationRpcPost(ctx context.Context, client *connectivity.AliyunClient, product, version, action string, query, body map[string]interface{}) (map[string]interface{}, error) {
+func trAssociationRpcPost(ctx context.Context, client *tfclient.AliyunClient, product, version, action string, query, body map[string]interface{}) (map[string]interface{}, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -398,7 +398,7 @@ func trAssociationEmptyBusinessObject(response map[string]interface{}) bool {
 // client.RpcPost cannot be bounded by the caller's deadline. NotFound
 // classification matches the shared path: a missing parent ECR or an empty
 // association list both mean the target no longer exists.
-func describeTRAssociation(ctx context.Context, client *connectivity.AliyunClient, id string) (map[string]interface{}, error) {
+func describeTRAssociation(ctx context.Context, client *tfclient.AliyunClient, id string) (map[string]interface{}, error) {
 	parts := strings.Split(id, ":")
 	if len(parts) != 3 {
 		return nil, errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 3, len(parts)))
@@ -463,7 +463,7 @@ func describeTRAssociation(ctx context.Context, client *connectivity.AliyunClien
 // trAssociationStateRefresh builds the state refresh for one association using
 // the same operation context. It does not use the shared Service describe path,
 // whose internal retry loop cannot be cancelled by the operation deadline.
-func trAssociationStateRefresh(ctx context.Context, client *connectivity.AliyunClient, id string) retry.StateRefreshFunc {
+func trAssociationStateRefresh(ctx context.Context, client *tfclient.AliyunClient, id string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
 		association, err := describeTRAssociation(ctx, client, id)
 		if err != nil {
@@ -477,7 +477,7 @@ func trAssociationStateRefresh(ctx context.Context, client *connectivity.AliyunC
 }
 
 func resourceTRAssociationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	if err := validateTRAssociationPrefixModeApply(d); err != nil {
 		return err
 	}
@@ -584,7 +584,7 @@ func resourceTRAssociationUpdate(d *schema.ResourceData, meta interface{}) error
 
 func resourceTRAssociationDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	if len(parts) != 3 {
 		return errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", d.Id(), 3, len(parts)))

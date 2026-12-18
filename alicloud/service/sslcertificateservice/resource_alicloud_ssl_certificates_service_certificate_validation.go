@@ -7,7 +7,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -65,7 +65,7 @@ func resourceAliCloudSslCertificatesServiceCertificateValidation() *schema.Resou
 }
 
 func resourceAliCloudSslCertificatesServiceCertificateValidationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sslCertificatesServiceServiceV2 := SslCertificatesServiceServiceV2{client}
 
 	// This resource creates nothing. The application was already submitted by
@@ -87,7 +87,7 @@ func resourceAliCloudSslCertificatesServiceCertificateValidationCreate(d *schema
 }
 
 func resourceAliCloudSslCertificatesServiceCertificateValidationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sslCertificatesServiceServiceV2 := SslCertificatesServiceServiceV2{client}
 
 	objectRaw, err := sslCertificatesServiceServiceV2.DescribeSslCertificatesServiceCertificateValidation(d.Id())

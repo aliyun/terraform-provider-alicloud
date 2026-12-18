@@ -18,7 +18,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnectrouter"
 	"github.com/hashicorp/go-cty/cty"
@@ -46,7 +47,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterVpcAssociation_basic
 	resourceId := "alicloud_express_connect_router_vpc_association.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterVpcAssociationMap6348)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouterVpcAssociation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -196,7 +197,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterVpcAssociation_basic
 	resourceId := "alicloud_express_connect_router_vpc_association.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterVpcAssociationMap6348)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouterVpcAssociation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -240,7 +241,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterVpcAssociation_basic
 	resourceId := "alicloud_express_connect_router_vpc_association.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterVpcAssociationMap6348)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouterVpcAssociation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -320,7 +321,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterVpcAssociation_allow
 	resourceId := "alicloud_express_connect_router_vpc_association.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterVpcAssociationMap6348)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouterVpcAssociation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -407,7 +408,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterVpcAssociation_compl
 	resourceId := "alicloud_express_connect_router_vpc_association.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterVpcAssociationMap6348)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouterVpcAssociation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -542,7 +543,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterVpcAssociation_modeO
 	resourceId := "alicloud_express_connect_router_vpc_association.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterVpcAssociationMap6348)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouterVpcAssociation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -630,7 +631,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterVpcAssociation_modeO
 
 // Test ExpressConnectRouter ExpressConnectRouterVpcAssociation. <<< Resource test cases, automatically generated.
 
-func newVpcAssociationUnitClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func newVpcAssociationUnitClient(t *testing.T, handler http.HandlerFunc) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -645,12 +646,12 @@ func newVpcAssociationUnitClient(t *testing.T, handler http.HandlerFunc) *connec
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatalf("build client: %v", err)
 	}
@@ -775,7 +776,7 @@ func vpcAssociationRawConfigWithValues(config map[string]interface{}, mode, pref
 	return cty.ObjectVal(values)
 }
 
-func vpcAssociationApply(t *testing.T, r *schema.Resource, state *terraform.InstanceState, config map[string]interface{}, client *connectivity.AliyunClient) (*terraform.InstanceState, diag.Diagnostics) {
+func vpcAssociationApply(t *testing.T, r *schema.Resource, state *terraform.InstanceState, config map[string]interface{}, client *tfclient.AliyunClient) (*terraform.InstanceState, diag.Diagnostics) {
 	t.Helper()
 	rawConfig := vpcAssociationRawConfig(config)
 	if state != nil {
@@ -792,7 +793,7 @@ func vpcAssociationApply(t *testing.T, r *schema.Resource, state *terraform.Inst
 	return r.Apply(context.Background(), state, diff, client)
 }
 
-func vpcAssociationApplyWithPlanRaw(t *testing.T, r *schema.Resource, state *terraform.InstanceState, config map[string]interface{}, planMode, planPrefixes cty.Value, client *connectivity.AliyunClient) (*terraform.InstanceDiff, *terraform.InstanceState, diag.Diagnostics) {
+func vpcAssociationApplyWithPlanRaw(t *testing.T, r *schema.Resource, state *terraform.InstanceState, config map[string]interface{}, planMode, planPrefixes cty.Value, client *tfclient.AliyunClient) (*terraform.InstanceDiff, *terraform.InstanceState, diag.Diagnostics) {
 	t.Helper()
 	resolvedConfig := vpcAssociationRawConfig(config)
 	if state == nil {

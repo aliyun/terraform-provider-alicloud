@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -333,7 +334,7 @@ func ResourceInstance() *schema.Resource {
 
 func resourceInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := fmt.Sprintf("/instances")
 	var request map[string]interface{}
@@ -498,7 +499,7 @@ func resourceInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	rocketmqService := NewService(client)
 
 	objectRaw, err := rocketmqService.DescribeInstance(d.Id())
@@ -734,7 +735,7 @@ func isInstanceIpWhitelistRequestConflict(err error) bool {
 }
 
 func resourceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -975,7 +976,7 @@ func resourceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 					return retry.RetryableError(err)
 				}
 				if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -1088,7 +1089,7 @@ func resourceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	instanceId := d.Id()
 
 	// Read the actual billing identity from the cloud rather than the Terraform
@@ -1150,7 +1151,7 @@ func resourceInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 // mirroring the SetRenewal fallback pattern. It is idempotent: an
 // already-absent or already-refunded instance succeeds, so a repeated
 // terraform destroy does not error out.
-func refundRocketMQSubscriptionInstance(d *schema.ResourceData, client *connectivity.AliyunClient, instanceId, commodityCode string) error {
+func refundRocketMQSubscriptionInstance(d *schema.ResourceData, client *tfclient.AliyunClient, instanceId, commodityCode string) error {
 	action := "RefundInstance"
 	var (
 		request  map[string]interface{}
@@ -1183,7 +1184,7 @@ func refundRocketMQSubscriptionInstance(d *schema.ResourceData, client *connecti
 			// BSS endpoint; mirror the SetRenewal fallback pattern. The
 			// ProductType is the real commodityCode, so it needs no override.
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			// BssOpenApi RefundInstance reports "InternalError" (HTTP 500,
@@ -1210,7 +1211,7 @@ func refundRocketMQSubscriptionInstance(d *schema.ResourceData, client *connecti
 // deleteRocketMQPaygInstance releases a PayAsYouGo (postpaid) RocketMQ
 // instance through the RocketMQ RoaDelete API. This path is unchanged from
 // the previous behavior; only Subscription destroy was extended to refund.
-func deleteRocketMQPaygInstance(d *schema.ResourceData, client *connectivity.AliyunClient, instanceId string) error {
+func deleteRocketMQPaygInstance(d *schema.ResourceData, client *tfclient.AliyunClient, instanceId string) error {
 	action := fmt.Sprintf("/instances/%s", instanceId)
 	var (
 		request  map[string]interface{}

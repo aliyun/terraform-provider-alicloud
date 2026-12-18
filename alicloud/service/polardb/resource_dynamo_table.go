@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -201,7 +201,7 @@ func ResourceDynamoTable() *schema.Resource {
 }
 
 func resourceDynamoTableCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	tableName := d.Get("table_name").(string)
 
 	conn, err := resolvePolarDBDynamoConn(d, meta, d.Get("db_cluster_id").(string))
@@ -533,7 +533,7 @@ func resourceDynamoTableRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDynamoTableUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)
@@ -689,7 +689,7 @@ func resourceDynamoTableUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDynamoTableDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)
@@ -799,7 +799,7 @@ type polarDBDynamoConn struct {
 // import; the endpoint rejects the provider AK/SK). Resolved values are
 // persisted into state so follow-up operations can reuse them.
 func resolvePolarDBDynamoConn(d *schema.ResourceData, meta interface{}, dbClusterId string) (*polarDBDynamoConn, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 
 	endpoint := d.Get("endpoint").(string)

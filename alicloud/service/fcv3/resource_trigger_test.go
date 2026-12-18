@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/fcv3"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -241,7 +242,7 @@ func TestAccAliCloudFcv3Trigger_basic6980_raw(t *testing.T) {
 	resourceId := "alicloud_fcv3_trigger.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3TriggerMap6980)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeTrigger")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -303,7 +304,7 @@ func TestAccAliCloudFcv3Trigger_basic6982_raw(t *testing.T) {
 	resourceId := "alicloud_fcv3_trigger.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3TriggerMap6982)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeTrigger")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -365,7 +366,7 @@ func TestAccAliCloudFcv3Trigger_basic6981_raw(t *testing.T) {
 	resourceId := "alicloud_fcv3_trigger.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3TriggerMap6981)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeTrigger")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -375,7 +376,7 @@ func TestAccAliCloudFcv3Trigger_basic6981_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -434,7 +435,7 @@ func TestAccAliCloudFcv3Trigger_basic6983_raw(t *testing.T) {
 	resourceId := "alicloud_fcv3_trigger.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3TriggerMap6983)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeTrigger")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -444,7 +445,7 @@ func TestAccAliCloudFcv3Trigger_basic6983_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -512,7 +513,7 @@ func TestAccAliCloudFcv3Trigger_basic6985_raw(t *testing.T) {
 	resourceId := "alicloud_fcv3_trigger.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3TriggerMap6985)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeTrigger")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

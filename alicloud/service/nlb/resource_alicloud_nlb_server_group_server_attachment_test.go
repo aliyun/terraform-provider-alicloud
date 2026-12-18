@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nlb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +17,7 @@ func TestAccAliCloudNlbServerGroupServerAttachment_basic0(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group_server_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupServerAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroupServerAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -26,7 +27,7 @@ func TestAccAliCloudNlbServerGroupServerAttachment_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -101,7 +102,7 @@ func TestAccAliCloudNlbServerGroupServerAttachment_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group_server_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupServerAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroupServerAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -111,7 +112,7 @@ func TestAccAliCloudNlbServerGroupServerAttachment_basic0_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -226,7 +227,7 @@ func TestAccAliCloudNlbServerGroupServerAttachment_basic1(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group_server_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupServerAttachmentMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroupServerAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -312,7 +313,7 @@ func TestAccAliCloudNlbServerGroupServerAttachment_basic1_twin(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group_server_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupServerAttachmentMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroupServerAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

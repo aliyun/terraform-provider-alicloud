@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -108,7 +108,7 @@ func resourceAliCloudRdsDatabase() *schema.Resource {
 
 func resourceAliCloudRdsDatabaseCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateDatabase"
 	var request map[string]interface{}
@@ -168,7 +168,7 @@ func resourceAliCloudRdsDatabaseCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudRdsDatabaseRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsServiceV2 := RdsServiceV2{client}
 
 	objectRaw, err := rdsServiceV2.DescribeRdsDatabase(d.Id())
@@ -198,7 +198,7 @@ func resourceAliCloudRdsDatabaseRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAliCloudRdsDatabaseUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -243,7 +243,7 @@ func resourceAliCloudRdsDatabaseUpdate(d *schema.ResourceData, meta interface{})
 
 func resourceAliCloudRdsDatabaseDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

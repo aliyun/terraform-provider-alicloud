@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -100,7 +100,7 @@ func ResourceHadoopDataSource() *schema.Resource {
 
 func resourceHadoopDataSourceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateHadoopDataSource"
 	var request map[string]interface{}
@@ -174,7 +174,7 @@ func resourceHadoopDataSourceCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceHadoopDataSourceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gpdbServiceV2 := NewServiceV2(client)
 
 	objectRaw, err := gpdbServiceV2.DescribeHadoopDataSource(d.Id())
@@ -241,7 +241,7 @@ func resourceHadoopDataSourceRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceHadoopDataSourceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -333,7 +333,7 @@ func resourceHadoopDataSourceUpdate(d *schema.ResourceData, meta interface{}) er
 
 func resourceHadoopDataSourceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteHadoopDataSource"
 	var request map[string]interface{}

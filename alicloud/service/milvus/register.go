@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Milvus service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "milvus",
+		Name:     "milvus",
+		Category: "Milvus",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_milvus_instance",

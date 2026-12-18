@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -46,7 +46,7 @@ func ResourceGlobalDatabaseNetwork() *schema.Resource {
 }
 
 func resourceGlobalDatabaseNetworkCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 	var response map[string]interface{}
 	action := "CreateGlobalDatabaseNetwork"
@@ -86,7 +86,7 @@ func resourceGlobalDatabaseNetworkCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceGlobalDatabaseNetworkRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 	object, err := polarDBService.DescribePolarDBGlobalDatabaseNetwork(d.Id())
 	if err != nil {
@@ -105,7 +105,7 @@ func resourceGlobalDatabaseNetworkRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceGlobalDatabaseNetworkUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	update := false
@@ -144,7 +144,7 @@ func resourceGlobalDatabaseNetworkUpdate(d *schema.ResourceData, meta interface{
 }
 
 func resourceGlobalDatabaseNetworkDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 	action := "DeleteGlobalDatabaseNetwork"
 	var response map[string]interface{}

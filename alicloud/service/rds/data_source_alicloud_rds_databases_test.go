@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rds"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -86,7 +86,7 @@ func databasesNamesFromState(t *testing.T, value types.List) []string {
 // databasesRead drives one data source Read against the mock client and
 // decodes the resulting state. It returns a nil state when the Read reported
 // an error diagnostic.
-func databasesRead(ctx context.Context, t *testing.T, client *connectivity.AliyunClient, config map[string]string) (*datasource.ReadResponse, *databasesStateModel) {
+func databasesRead(ctx context.Context, t *testing.T, client *tfclient.AliyunClient, config map[string]string) (*datasource.ReadResponse, *databasesStateModel) {
 	t.Helper()
 	ds := rds.NewDatabasesDataSource()
 

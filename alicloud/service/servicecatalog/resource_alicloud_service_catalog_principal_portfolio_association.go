@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -49,7 +49,7 @@ func resourceAliCloudServiceCatalogPrincipalPortfolioAssociation() *schema.Resou
 
 func resourceAliCloudServiceCatalogPrincipalPortfolioAssociationCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AssociatePrincipalWithPortfolio"
 	var request map[string]interface{}
@@ -85,7 +85,7 @@ func resourceAliCloudServiceCatalogPrincipalPortfolioAssociationCreate(d *schema
 }
 
 func resourceAliCloudServiceCatalogPrincipalPortfolioAssociationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	serviceCatalogServiceV2 := NewService(client)
 
 	objectRaw, err := serviceCatalogServiceV2.DescribeServiceCatalogPrincipalPortfolioAssociation(d.Id())
@@ -115,7 +115,7 @@ func resourceAliCloudServiceCatalogPrincipalPortfolioAssociationRead(d *schema.R
 
 func resourceAliCloudServiceCatalogPrincipalPortfolioAssociationDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DisassociatePrincipalFromPortfolio"
 	var request map[string]interface{}

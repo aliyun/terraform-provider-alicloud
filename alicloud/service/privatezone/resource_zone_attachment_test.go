@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/privatezone"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudPvtzZoneAttachment_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, pvtzZoneAttachmentBasicMap)
 
 	serviceFunc := func() interface{} {
-		return privatezone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatezone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeZoneAttachment")
 
@@ -141,7 +141,7 @@ func TestAccAliCloudPvtzZoneAttachment_multi(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, pvtzZoneAttachmentBasicMap)
 
 	serviceFunc := func() interface{} {
-		return privatezone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatezone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeZoneAttachment")
 

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -43,7 +43,7 @@ func ResourcePolicyAttachment() *schema.Resource {
 }
 
 func ResourcePolicyAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AttachPolicy"
 	request := make(map[string]interface{})
@@ -74,7 +74,7 @@ func ResourcePolicyAttachmentCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func ResourcePolicyAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	tagService := NewTagService(client)
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {
@@ -95,7 +95,7 @@ func ResourcePolicyAttachmentRead(d *schema.ResourceData, meta interface{}) erro
 	return nil
 }
 func ResourcePolicyAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DetachPolicy"
 	var response map[string]interface{}
 	var err error

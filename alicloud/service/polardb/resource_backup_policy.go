@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -178,7 +178,7 @@ func resourceBackupPolicyCreate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceBackupPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polardbService := Service{client}
 	object, err := polardbService.DescribeBackupPolicy(d.Id())
 	if err != nil {
@@ -244,7 +244,7 @@ func resourceBackupPolicyRead(d *schema.ResourceData, meta interface{}) error {
 
 func resourceBackupPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if d.Get("backup_policy_level") == "Advanced" {
 		if d.HasChange("backup_policy_level") {
 			service := Service{client}
@@ -448,7 +448,7 @@ func resourceBackupPolicyDelete(d *schema.ResourceData, meta interface{}) error 
 				if err := expandPolarDBAdvancedPolicyActions(request, actions); err != nil {
 					return errs.WrapError(err)
 				}
-				client := meta.(*connectivity.AliyunClient)
+				client := meta.(*client.AliyunClient)
 				if err := callPolarDBModifyBackupPolicy(client, request, d.Timeout(schema.TimeoutDelete)); err != nil {
 					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "ModifyBackupPolicy", errs.AlibabaCloudSdkGoERROR)
 				}

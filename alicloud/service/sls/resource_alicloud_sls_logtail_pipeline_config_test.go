@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +19,7 @@ func TestAccAliCloudSlsLogtailPipelineConfig_basic12633(t *testing.T) {
 	resourceId := "alicloud_sls_logtail_pipeline_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsLogtailPipelineConfigMap12633)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsLogtailPipelineConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -524,7 +524,7 @@ func TestAccAliCloudSlsLogtailPipelineConfig_memberOrder(t *testing.T) {
 	resourceId := "alicloud_sls_logtail_pipeline_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsLogtailPipelineConfigMap12633)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsLogtailPipelineConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

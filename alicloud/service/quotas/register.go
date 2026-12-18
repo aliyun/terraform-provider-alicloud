@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Quotas service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Quotas",
+		Name:     "Quotas",
+		Category: "Quotas",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_quotas_template_service", Factory: ResourceTemplateService},
 			{TypeName: "alicloud_quotas_template_applications", Factory: ResourceTemplateApplications},

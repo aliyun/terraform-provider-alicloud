@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/opensearch"
@@ -31,7 +32,7 @@ func testSweepOpenSearchAppGroup(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -114,12 +115,12 @@ func testSweepOpenSearchAppGroup(region string) error {
 }
 
 func TestAccAliCloudOpenSearchAppGroup_basic0(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.OpenSearchSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.OpenSearchSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_open_search_app_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudOpenSearchAppGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return opensearch.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return opensearch.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAppGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -204,12 +205,12 @@ func TestAccAliCloudOpenSearchAppGroup_basic0(t *testing.T) {
 // There is an api error： InternalError. Reopen it after the error has been fixed.
 func TestAccAliCloudOpenSearchAppGroup_basic1(t *testing.T) {
 	t.Skip("InternalError. Reopen it after the error has been fixed.")
-	acctest.CheckoutSupportedRegions(t, true, connectivity.OpenSearchSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.OpenSearchSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_open_search_app_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudOpenSearchAppGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return opensearch.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return opensearch.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAppGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

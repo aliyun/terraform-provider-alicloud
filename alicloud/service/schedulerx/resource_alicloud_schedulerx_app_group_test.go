@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/schedulerx"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudSchedulerxAppGroup_basic9957(t *testing.T) {
 	resourceId := "alicloud_schedulerx_app_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSchedulerxAppGroupMap9957)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return schedulerx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return schedulerx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAppGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -112,7 +112,7 @@ func TestAccAliCloudSchedulerxAppGroup_basic9957_twin(t *testing.T) {
 	resourceId := "alicloud_schedulerx_app_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSchedulerxAppGroupMap9957)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return schedulerx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return schedulerx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAppGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

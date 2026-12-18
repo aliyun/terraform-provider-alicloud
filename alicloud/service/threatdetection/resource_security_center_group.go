@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -41,7 +41,7 @@ func resourceAlicloudSecurityCenterGroup() *schema.Resource {
 	}
 }
 func resourceAlicloudSecurityCenterGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateOrUpdateAssetGroup"
 	request := make(map[string]interface{})
@@ -73,7 +73,7 @@ func resourceAlicloudSecurityCenterGroupCreate(d *schema.ResourceData, meta inte
 	return resourceAlicloudSecurityCenterGroupRead(d, meta)
 }
 func resourceAlicloudSecurityCenterGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sasService := SasService{client}
 	describeAllGroupsObject, err := sasService.DescribeAllGroups(d.Id())
 	if err != nil {
@@ -84,7 +84,7 @@ func resourceAlicloudSecurityCenterGroupRead(d *schema.ResourceData, meta interf
 	return nil
 }
 func resourceAlicloudSecurityCenterGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var response map[string]interface{}
 	request := map[string]interface{}{
@@ -115,7 +115,7 @@ func resourceAlicloudSecurityCenterGroupUpdate(d *schema.ResourceData, meta inte
 	return resourceAlicloudSecurityCenterGroupRead(d, meta)
 }
 func resourceAlicloudSecurityCenterGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteGroup"
 	var response map[string]interface{}
 	var err error

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -220,7 +220,7 @@ func resourceAlicloudLogETL() *schema.Resource {
 }
 
 func resourceAlicloudLogETLCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var requestinfo *sls.Client
 	logService := Service{client}
 	etlJob, err := getETLJob(d, meta)
@@ -263,7 +263,7 @@ func resourceAlicloudLogETLCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAlicloudLogETLRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	logService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -316,7 +316,7 @@ func resourceAlicloudLogETLRead(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceAlicloudLogETLUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -405,7 +405,7 @@ func resourceAlicloudLogETLUpdate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAlicloudLogETLDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	logService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -440,7 +440,7 @@ func resourceAlicloudLogETLDelete(d *schema.ResourceData, meta interface{}) erro
 }
 
 func getETLJob(d *schema.ResourceData, meta interface{}) (sls.ETL, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var etlSinks = []sls.ETLSink{}
 	var config = sls.ETLConfiguration{}
 	var etlJob = sls.ETL{}
@@ -520,7 +520,7 @@ func getETLJob(d *schema.ResourceData, meta interface{}) (sls.ETL, error) {
 	return etlJob, nil
 }
 
-func permissionParameterCheck(v map[string]interface{}, client *connectivity.AliyunClient, d *schema.ResourceData) (map[string]string, error) {
+func permissionParameterCheck(v map[string]interface{}, client *tfclient.AliyunClient, d *schema.ResourceData) (map[string]string, error) {
 	if v != nil {
 		akId := v["access_key_id"].(string)
 		ak := v["access_key_secret"].(string)

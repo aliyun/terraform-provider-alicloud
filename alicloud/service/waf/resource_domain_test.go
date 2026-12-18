@@ -8,7 +8,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/waf"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -27,7 +28,7 @@ func testSweepWafDomains(region string) error {
 	if err != nil {
 		return errs.WrapError(err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		fmt.Sprintf("tf-testacc%s", region),
@@ -101,13 +102,13 @@ func testSweepWafDomains(region string) error {
 
 func TestAccAliCloudWafDomain(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.WAFSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.WAFSupportRegions)
 
 	resourceId := "alicloud_waf_domain.domain"
 	ra := acctest.ResourceAttrInit(resourceId, wafDomainBasicMap)
 
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return waf.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return waf.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafDomain")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

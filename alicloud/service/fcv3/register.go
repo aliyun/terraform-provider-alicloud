@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Fcv3 (FC 2023-03-30) service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "FC",
+		Name:     "FC",
+		Category: "Function Compute Service V3 (FCV3)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_fcv3_alias",

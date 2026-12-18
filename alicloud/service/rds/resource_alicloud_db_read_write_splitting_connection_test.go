@@ -7,7 +7,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rds"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -23,7 +23,7 @@ func TestAccAliCloudRdsDBReadWriteSplittingConnectionMssql_create(t *testing.T) 
 
 	ra := acctest.ResourceAttrInit(resourceId, dbRwSplitConnMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstanceNetInfo")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

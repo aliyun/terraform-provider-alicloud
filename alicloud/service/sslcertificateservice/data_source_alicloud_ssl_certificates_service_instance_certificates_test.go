@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -15,7 +15,7 @@ import (
 // issued can be neither refunded nor deleted — so the test queries one of those instances instead
 // of buying an instance and issuing its own.
 func TestAccAliCloudSslCertificatesServiceInstanceCertificateDataSource(t *testing.T) {
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+	acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 	rand := tfacctest.RandIntRange(10000, 99999)
 
 	instanceIdConf := acctest.DataSourceTestAccConfig{

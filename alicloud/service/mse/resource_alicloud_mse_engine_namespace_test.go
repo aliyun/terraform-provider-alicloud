@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/mse"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -14,10 +15,10 @@ import (
 func TestAccAliCloudMSEEngineNamespace_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_mse_engine_namespace.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MSESupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MSESupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudMSEEngineNamespaceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeMseEngineNamespace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

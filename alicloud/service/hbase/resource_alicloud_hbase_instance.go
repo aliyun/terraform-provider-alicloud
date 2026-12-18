@@ -8,7 +8,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/hbase"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -276,7 +276,7 @@ func checkParams(request *hbase.CreateClusterRequest) error {
 }
 
 func (s *Service) buildHBaseCreateRequest(d *schema.ResourceData, meta interface{}) (*hbase.CreateClusterRequest, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	request := hbase.CreateCreateClusterRequest()
 	request.ClusterName = helper.Trim(d.Get("name").(string))
 	request.RegionId = string(client.Region)
@@ -344,7 +344,7 @@ func (s *Service) buildHBaseCreateRequest(d *schema.ResourceData, meta interface
 }
 
 func resourceAlicloudHBaseInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	hBaseService := NewService(client)
 
 	request, err := hBaseService.buildHBaseCreateRequest(d, meta)
@@ -375,7 +375,7 @@ func resourceAlicloudHBaseInstanceCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAlicloudHBaseInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	hbaseService := NewService(client)
 
 	instance, err := hbaseService.DescribeHBaseInstance(d.Id())
@@ -573,7 +573,7 @@ func ipWhitelistGroups(raw interface{}) (map[string]map[string]interface{}, erro
 	return groups, nil
 }
 
-func modifyIpWhitelist(client *connectivity.AliyunClient, clusterId, groupName, ipVersion, ipList string) error {
+func modifyIpWhitelist(client *tfclient.AliyunClient, clusterId, groupName, ipVersion, ipList string) error {
 	request := hbase.CreateModifyIpWhitelistRequest()
 	request.ClusterId = clusterId
 	request.GroupName = groupName
@@ -590,7 +590,7 @@ func modifyIpWhitelist(client *connectivity.AliyunClient, clusterId, groupName, 
 }
 
 func resourceAlicloudHBaseInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	hBaseService := NewService(client)
 	d.Partial(true)
 	if d.HasChange("pay_type") {
@@ -882,7 +882,7 @@ func resourceAlicloudHBaseInstanceUpdate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAlicloudHBaseInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	hbaseService := NewService(client)
 
 	request := hbase.CreateDeleteInstanceRequest()

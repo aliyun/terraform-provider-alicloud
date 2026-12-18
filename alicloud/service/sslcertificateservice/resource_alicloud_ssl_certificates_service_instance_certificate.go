@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -115,7 +115,7 @@ func resourceAliCloudSslCertificatesServiceInstanceCertificateCreate(d *schema.R
 }
 
 func resourceAliCloudSslCertificatesServiceInstanceCertificateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sslCertificatesServiceServiceV2 := SslCertificatesServiceServiceV2{client}
 
 	objectRaw, err := sslCertificatesServiceServiceV2.DescribeSslCertificatesServiceInstanceCertificate(d.Id())

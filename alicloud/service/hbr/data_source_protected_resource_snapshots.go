@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
@@ -243,7 +243,7 @@ func (d *protectedResourceSnapshotsDataSource) Read(ctx context.Context, req dat
 	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
 }
 
-func listProtectedResourceSnapshots(ctx context.Context, client *connectivity.AliyunClient, filters map[string]interface{}, deadline time.Time) ([]map[string]interface{}, error) {
+func listProtectedResourceSnapshots(ctx context.Context, client *tfclient.AliyunClient, filters map[string]interface{}, deadline time.Time) ([]map[string]interface{}, error) {
 	request := make(map[string]interface{}, len(filters)+2)
 	for k, v := range filters {
 		request[k] = v

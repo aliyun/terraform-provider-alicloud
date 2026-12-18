@@ -2,7 +2,7 @@ package smartag
 
 import (
 	smartagsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/smartag"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -30,7 +30,7 @@ func resourceAlicloudSagQos() *schema.Resource {
 }
 
 func resourceAlicloudSagQosCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := smartagsdk.CreateCreateQosRequest()
 
 	request.QosName = d.Get("name").(string)
@@ -49,7 +49,7 @@ func resourceAlicloudSagQosCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAlicloudSagQosRead(d *schema.ResourceData, meta interface{}) error {
-	sagService := Service{meta.(*connectivity.AliyunClient)}
+	sagService := Service{meta.(*client.AliyunClient)}
 	object, err := sagService.DescribeSagQos(d.Id())
 	if err != nil {
 		if errs.NotFoundError(err) {
@@ -64,7 +64,7 @@ func resourceAlicloudSagQosRead(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceAlicloudSagQosUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	if d.HasChange("name") {
 		request := smartagsdk.CreateModifyQosRequest()
@@ -82,7 +82,7 @@ func resourceAlicloudSagQosUpdate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAlicloudSagQosDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sagService := Service{client}
 	request := smartagsdk.CreateDeleteQosRequest()
 	request.QosId = d.Id()

@@ -13,7 +13,8 @@ import (
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpngateway"
@@ -32,7 +33,7 @@ func TestAccAliCloudVPNPbrRouteEntry_basic0(t *testing.T) {
 	resourceId := "alicloud_vpn_pbr_route_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpnPbrRouteEntryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVpcService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVpcService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpnPbrRouteEntry", "weight", "priority")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -240,7 +241,7 @@ func TestAccAliCloudVPNPbrRouteEntry_defaultPriority(t *testing.T) {
 	resourceId := "alicloud_vpn_pbr_route_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpnPbrRouteEntryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVpcService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVpcService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpnPbrRouteEntry", "weight", "priority")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1573,7 +1574,7 @@ func vpnPbrRouteEntryUnitRawStateValue(r *schema.Resource, config map[string]int
 	return cty.ObjectVal(values)
 }
 
-func vpnPbrRouteEntryUnitClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func vpnPbrRouteEntryUnitClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -1585,12 +1586,12 @@ func vpnPbrRouteEntryUnitClient(t *testing.T, handler http.HandlerFunc) *connect
 	endpoints := &sync.Map{}
 	endpoints.Store("vpc", strings.TrimPrefix(server.URL, "http://"))
 	t.Setenv("NO_PROXY", "127.0.0.1,localhost")
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "unit-test-access-key", SecretKey: "unit-test-secret-key", Credential: staticCredential,
 		RegionId: "cn-hangzhou", AccountType: "ResourceOwner", Protocol: "HTTP", SkipRegionValidation: true,
 		Endpoints: endpoints, SignVersion: &sync.Map{}, ClientReadTimeout: 5000, ClientConnectTimeout: 5000,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

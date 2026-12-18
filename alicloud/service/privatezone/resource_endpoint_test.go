@@ -10,7 +10,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -112,12 +113,12 @@ func testSweepPrivateZoneEndpoint(region string) error {
 }
 
 func TestAccAliCloudPvtzEndpoint_basic0(t *testing.T) {
-	acctest.PreCheckWithRegions(t, true, connectivity.TestPvtzRegions)
+	acctest.PreCheckWithRegions(t, true, config.TestPvtzRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_pvtz_endpoint.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudPrivateZoneEndpointMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return privatezone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return privatezone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEndpoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

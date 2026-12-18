@@ -48,7 +48,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardb"
@@ -81,7 +81,7 @@ type polarDBKnowledgeSpaceFixture struct {
 	mu       sync.Mutex
 	refs     int
 	created  bool
-	client   *connectivity.AliyunClient
+	client   *tfclient.AliyunClient
 	name     string
 	bucket   string
 	spaceId  string
@@ -221,16 +221,16 @@ func (f *polarDBKnowledgeSpaceFixture) release(t *testing.T) {
 // polarDBKnowledgeSpaceTestClient returns the shared provider's client, configuring
 // the provider from the environment first if no earlier test has done so. PreCheck
 // runs before any Terraform command, so Meta() can still be nil at fixture time.
-func polarDBKnowledgeSpaceTestClient(t *testing.T) *connectivity.AliyunClient {
+func polarDBKnowledgeSpaceTestClient(t *testing.T) *tfclient.AliyunClient {
 	t.Helper()
 	if meta := acctest.Provider.Meta(); meta != nil {
-		return meta.(*connectivity.AliyunClient)
+		return meta.(*tfclient.AliyunClient)
 	}
 	raw := sdkterraform.NewResourceConfigRaw(map[string]interface{}{"region": polarDBKnowledgeSpaceRegion})
 	if diagnostics := acctest.Provider.Configure(context.Background(), raw); diagnostics.HasError() {
 		t.Fatalf("configuring the provider for the KnowledgeSpace fixture: %v", diagnostics)
 	}
-	return acctest.Provider.Meta().(*connectivity.AliyunClient)
+	return acctest.Provider.Meta().(*tfclient.AliyunClient)
 }
 
 // polarDBKnowledgeSpaceDefaultNetwork resolves the shared network prerequisites: the
@@ -253,7 +253,7 @@ func polarDBKnowledgeSpaceTestClient(t *testing.T) *connectivity.AliyunClient {
 // validated client side, and the failure message reports the unfiltered scan
 // count, the server TotalCount and per-candidate rejection reasons, which makes
 // any future discovery failure self-explaining.
-func polarDBKnowledgeSpaceDefaultNetwork(client *connectivity.AliyunClient) (string, string, string, string, error) {
+func polarDBKnowledgeSpaceDefaultNetwork(client *tfclient.AliyunClient) (string, string, string, string, error) {
 	const (
 		vpcName    = "default-NODELETING"
 		probeLimit = 40
@@ -353,7 +353,7 @@ func polarDBKnowledgeSpaceLooksLikeTestName(name string) bool {
 
 // polarDBKnowledgeSpaceDescribeVpcs runs one DescribeVpcs request through the typed
 // SDK path with the shared retry catcher used by the production VPC readers.
-func polarDBKnowledgeSpaceDescribeVpcs(client *connectivity.AliyunClient, request *vpc.DescribeVpcsRequest) (*vpc.DescribeVpcsResponse, error) {
+func polarDBKnowledgeSpaceDescribeVpcs(client *tfclient.AliyunClient, request *vpc.DescribeVpcsRequest) (*vpc.DescribeVpcsResponse, error) {
 	var response *vpc.DescribeVpcsResponse
 	invoker := helper.NewInvoker()
 	err := invoker.Run(func() error {
@@ -385,7 +385,7 @@ func polarDBKnowledgeSpaceScanDone(itemCount, page, totalCount, pageSize int) bo
 // polarDBKnowledgeSpaceFindVSwitch returns the first available vswitch of the VPC and
 // its zone, or empty strings when the VPC has none. The VpcId filter is re-checked
 // client side so a dropped filter can never resolve to another VPC's vswitch.
-func polarDBKnowledgeSpaceFindVSwitch(client *connectivity.AliyunClient, vpcId string) (string, string, error) {
+func polarDBKnowledgeSpaceFindVSwitch(client *tfclient.AliyunClient, vpcId string) (string, string, error) {
 	for page := 1; page <= 50; page++ {
 		request := vpc.CreateDescribeVSwitchesRequest()
 		request.RegionId = polarDBKnowledgeSpaceRegion
@@ -430,7 +430,7 @@ func polarDBKnowledgeSpaceFindVSwitch(client *connectivity.AliyunClient, vpcId s
 // Groups created by other tests are sweepable debris, so a group whose name does
 // not carry the test prefixes is preferred. The VpcId filter is re-checked client
 // side so a dropped filter can never resolve to another VPC's security group.
-func polarDBKnowledgeSpaceFindSecurityGroup(client *connectivity.AliyunClient, vpcId string) (string, error) {
+func polarDBKnowledgeSpaceFindSecurityGroup(client *tfclient.AliyunClient, vpcId string) (string, error) {
 	var fallback string
 	for page := 1; page <= 50; page++ {
 		request := ecs.CreateDescribeSecurityGroupsRequest()
@@ -474,7 +474,7 @@ func polarDBKnowledgeSpaceFindSecurityGroup(client *connectivity.AliyunClient, v
 	return fallback, nil
 }
 
-func polarDBKnowledgeSpaceCreateBucket(client *connectivity.AliyunClient, bucket string) error {
+func polarDBKnowledgeSpaceCreateBucket(client *tfclient.AliyunClient, bucket string) error {
 	_, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
 		return nil, ossClient.CreateBucket(bucket)
 	})
@@ -485,7 +485,7 @@ func polarDBKnowledgeSpaceCreateBucket(client *connectivity.AliyunClient, bucket
 // KnowledgeSpace ingestion setup leaves objects behind, so a plain DeleteBucket answers
 // BucketNotEmpty (409) and the teardown would report a leak that is actually expected
 // product behavior.
-func polarDBKnowledgeSpaceDeleteBucket(client *connectivity.AliyunClient, bucket string) error {
+func polarDBKnowledgeSpaceDeleteBucket(client *tfclient.AliyunClient, bucket string) error {
 	_, err := client.WithOssBucketByName(bucket, func(bucketHandle *oss.Bucket) (interface{}, error) {
 		nextMarker := ""
 		for {
@@ -517,7 +517,7 @@ func polarDBKnowledgeSpaceDeleteBucket(client *connectivity.AliyunClient, bucket
 // OSSSecretKey must be durable keys with OSS permissions; the provider's static keys
 // are used, and a credentials setup that provides none is a fixture precondition
 // failure rather than something the test can work around.
-func polarDBKnowledgeSpaceCreateSpace(ctx context.Context, client *connectivity.AliyunClient, name, bucket, vpcId, vswId, zoneId, sgId string) (string, string, error) {
+func polarDBKnowledgeSpaceCreateSpace(ctx context.Context, client *tfclient.AliyunClient, name, bucket, vpcId, vswId, zoneId, sgId string) (string, string, error) {
 	if client.AccessKey == "" || client.SecretKey == "" {
 		return "", "", fmt.Errorf("the KnowledgeSpace fixture needs static ALICLOUD_ACCESS_KEY/ALICLOUD_SECRET_KEY credentials to pass OSSAccessKey/OSSSecretKey; the provider was configured without them")
 	}
@@ -554,7 +554,7 @@ func polarDBKnowledgeSpaceCreateSpace(ctx context.Context, client *connectivity.
 // polarDBKnowledgeSpaceWaitActivation polls DescribeKnowledgeSpaceAttribute until the
 // space reports Status Activation. The space provisions a paid DBCluster, so this can
 // take many minutes; every other status keeps polling and the deadline bounds the wait.
-func polarDBKnowledgeSpaceWaitActivation(ctx context.Context, client *connectivity.AliyunClient, spaceId string) error {
+func polarDBKnowledgeSpaceWaitActivation(ctx context.Context, client *tfclient.AliyunClient, spaceId string) error {
 	action := "DescribeKnowledgeSpaceAttribute"
 	request := map[string]interface{}{
 		"RegionId":         polarDBKnowledgeSpaceRegion,
@@ -589,7 +589,7 @@ var polarDBKnowledgeSpaceDBClusterNotFoundCodes = []string{"InvalidDBClusterId.N
 // polarDBKnowledgeSpaceDeleteCluster deletes the space's auto-provisioned DBCluster and
 // waits until it disappears from DescribeDBClusters, so the release only returns once
 // the cluster's billing has actually stopped.
-func polarDBKnowledgeSpaceDeleteCluster(ctx context.Context, client *connectivity.AliyunClient, clusterId string) error {
+func polarDBKnowledgeSpaceDeleteCluster(ctx context.Context, client *tfclient.AliyunClient, clusterId string) error {
 	if clusterId == "" {
 		return nil
 	}
@@ -659,7 +659,7 @@ func polarDBKnowledgeSpaceDeleteCluster(ctx context.Context, client *connectivit
 // polarDBKnowledgeSpaceDeleteRemainingBases deletes every knowledge base still present
 // in the fixture's space. resource.Test destroys the knowledge bases on the normal
 // path; this covers failed or skipped runs so the DBCluster can be released anyway.
-func polarDBKnowledgeSpaceDeleteRemainingBases(ctx context.Context, client *connectivity.AliyunClient, spaceId string) error {
+func polarDBKnowledgeSpaceDeleteRemainingBases(ctx context.Context, client *tfclient.AliyunClient, spaceId string) error {
 	service := polardb.NewService(client)
 	objects, err := service.ListKnowledgeBases(ctx, map[string]interface{}{
 		"KnowledgeSpaceId": spaceId,
@@ -730,7 +730,7 @@ func testSweepPolarDBKnowledgeBases(region string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 	defer cancel()
 
-	service := polardb.NewService(client.(*connectivity.AliyunClient))
+	service := polardb.NewService(client.(*tfclient.AliyunClient))
 	prefixes := []string{"tf-testacc", "tf_testacc", "terraform-example"}
 	objects, err := service.ListKnowledgeBases(ctx, map[string]interface{}{})
 	if err != nil {

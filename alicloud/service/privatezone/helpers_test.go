@@ -17,7 +17,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 )
 
@@ -27,12 +27,12 @@ import (
 // preserves the original typed (*connectivity.AliyunClient, error) contract:
 // on error it returns (nil, err), otherwise it type-asserts the shared client
 // to *connectivity.AliyunClient.
-func privatezoneTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func privatezoneTestClientForRegion(region string) (*tfclient.AliyunClient, error) {
 	client, err := sweep.SharedClientForRegion(region)
 	if err != nil {
 		return nil, err
 	}
-	return client.(*connectivity.AliyunClient), nil
+	return client.(*tfclient.AliyunClient), nil
 }
 
 // privatezoneSweepAll mirrors the root-package sweepAll gate; it is not

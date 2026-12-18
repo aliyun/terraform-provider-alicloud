@@ -15,7 +15,7 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -42,7 +42,7 @@ func testSweepVpcPrefixList(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -122,7 +122,7 @@ func TestAccAliCloudVPCPrefixList_basic0(t *testing.T) {
 	resourceId := "alicloud_vpc_prefix_list.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPCPrefixListMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcPrefixList")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -188,7 +188,7 @@ func TestAccAliCloudVPCPrefixList_basic1(t *testing.T) {
 	resourceId := "alicloud_vpc_prefix_list.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPCPrefixListMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcPrefixList")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -280,7 +280,7 @@ func TestAccAliCloudVPCPrefixList_basic2(t *testing.T) {
 	resourceId := "alicloud_vpc_prefix_list.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPCPrefixListMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcPrefixList")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -361,7 +361,7 @@ func TestUnitAccAlicloudVpcPrefixList(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"PrefixLists": []interface{}{
 			map[string]interface{}{
@@ -410,7 +410,7 @@ func TestUnitAccAlicloudVpcPrefixList(t *testing.T) {
 		return ReadEntriesMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -463,7 +463,7 @@ func TestUnitAccAlicloudVpcPrefixList(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -588,7 +588,7 @@ func TestUnitAccAlicloudVpcPrefixList(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -642,7 +642,7 @@ func TestAccAliCloudVpcPrefixList_basic3120(t *testing.T) {
 	resourceId := "alicloud_vpc_prefix_list.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcPrefixListMap3120)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcPrefixList")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -881,7 +881,7 @@ func TestAccAliCloudVpcPrefixList_basic3120_twin(t *testing.T) {
 	resourceId := "alicloud_vpc_prefix_list.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcPrefixListMap3120)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcPrefixList")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

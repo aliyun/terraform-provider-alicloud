@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -95,7 +95,7 @@ func resourceAliCloudMongodbBackup() *schema.Resource {
 }
 
 func resourceAliCloudMongodbBackupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateBackup"
 	var request map[string]interface{}
@@ -153,7 +153,7 @@ func resourceAliCloudMongodbBackupCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudMongodbBackupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mongodbServiceV2 := NewMongodbServiceV2(client)
 
 	objectRaw, err := mongodbServiceV2.DescribeMongodbBackup(d.Id())
@@ -186,7 +186,7 @@ func resourceAliCloudMongodbBackupRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudMongodbBackupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteBackup"
 	var request map[string]interface{}

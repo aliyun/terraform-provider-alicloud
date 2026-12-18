@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hbr"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudHbrCrossAccount_basic9417(t *testing.T) {
 	resourceId := "alicloud_hbr_cross_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHbrCrossAccountMap9417)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrCrossAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudHbrCrossAccount_basic9417(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudHbrCrossAccountBasicDependence9417)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-guangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-guangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

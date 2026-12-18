@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -51,7 +51,7 @@ func ResourceGroupPolicyAttachment() *schema.Resource {
 
 func ResourceGroupPolicyAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AttachPolicyToGroup"
 	var request map[string]interface{}
@@ -93,7 +93,7 @@ func ResourceGroupPolicyAttachmentCreate(d *schema.ResourceData, meta interface{
 }
 
 func ResourceGroupPolicyAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ramServiceV2 := RamServiceV2{client}
 
 	objectRaw, err := ramServiceV2.DescribeRamGroupPolicyAttachment(d.Id())
@@ -122,7 +122,7 @@ func ResourceGroupPolicyAttachmentRead(d *schema.ResourceData, meta interface{})
 
 func ResourceGroupPolicyAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DetachPolicyFromGroup"
 	var request map[string]interface{}

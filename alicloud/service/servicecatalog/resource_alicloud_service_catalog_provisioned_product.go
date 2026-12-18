@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -151,7 +151,7 @@ func resourceAlicloudServiceCatalogProvisionedProduct() *schema.Resource {
 }
 
 func resourceAlicloudServiceCatalogProvisionedProductCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	servicecatalogService := NewService(client)
 	request := make(map[string]interface{})
 	var err error
@@ -220,7 +220,7 @@ func resourceAlicloudServiceCatalogProvisionedProductCreate(d *schema.ResourceDa
 }
 
 func resourceAlicloudServiceCatalogProvisionedProductRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	servicecatalogService := NewService(client)
 
 	object, err := servicecatalogService.DescribeServiceCatalogProvisionedProduct(d.Id())
@@ -281,7 +281,7 @@ func resourceAlicloudServiceCatalogProvisionedProductRead(d *schema.ResourceData
 }
 
 func resourceAlicloudServiceCatalogProvisionedProductUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	servicecatalogService := NewService(client)
 	var err error
@@ -351,7 +351,7 @@ func resourceAlicloudServiceCatalogProvisionedProductUpdate(d *schema.ResourceDa
 }
 
 func resourceAlicloudServiceCatalogProvisionedProductDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	servicecatalogService := NewService(client)
 	var err error
 

@@ -2,7 +2,7 @@ package mns
 
 import (
 	ali_mns "github.com/aliyun/aliyun-mns-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -63,7 +63,7 @@ func resourceAlicloudMNSQueue() *schema.Resource {
 }
 
 func resourceAlicloudMNSQueueCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	name := d.Get("name").(string)
 	var delaySeconds, maximumMessageSize, messageRetentionPeriod, visibilityTimeout, pollingWaitSeconds int
 	if v, ok := d.GetOk("delay_seconds"); ok {
@@ -94,7 +94,7 @@ func resourceAlicloudMNSQueueCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAlicloudMNSQueueRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mnsService := NewMnsService(client)
 
 	object, err := mnsService.DescribeMnsQueue(d.Id())
@@ -117,7 +117,7 @@ func resourceAlicloudMNSQueueRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAlicloudMNSQueueUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	attributeUpdate := false
 	var delaySeconds, maximumMessageSize, messageRetentionPeriod, visibilityTimeouts, pollingWaitSeconds int
 	delaySeconds = d.Get("delay_seconds").(int)
@@ -157,7 +157,7 @@ func resourceAlicloudMNSQueueUpdate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAlicloudMNSQueueDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mnsService := NewMnsService(client)
 	name := d.Id()
 	raw, err := client.WithMnsQueueManager(func(queueManager ali_mns.AliQueueManager) (interface{}, error) {

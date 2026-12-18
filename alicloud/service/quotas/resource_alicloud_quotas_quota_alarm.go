@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -90,7 +90,7 @@ func ResourceQuotaAlarm() *schema.Resource {
 }
 
 func resourceQuotaAlarmCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateQuotaAlarm"
 	var request map[string]interface{}
@@ -149,7 +149,7 @@ func resourceQuotaAlarmCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceQuotaAlarmRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	quotasServiceV2 := QuotasServiceV2{client}
 
 	objectRaw, err := quotasServiceV2.DescribeQuotasQuotaAlarm(d.Id())
@@ -179,7 +179,7 @@ func resourceQuotaAlarmRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceQuotaAlarmUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	update := false
@@ -237,7 +237,7 @@ func resourceQuotaAlarmUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceQuotaAlarmDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "DeleteQuotaAlarm"
 	var request map[string]interface{}

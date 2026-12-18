@@ -3,7 +3,7 @@ package nas
 import (
 	"fmt"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -35,7 +35,7 @@ func dataSourceAlicloudNasServiceRead(d *schema.ResourceData, meta interface{}) 
 		return nil
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	response, err := client.OpenNasService()
 	logs.AddDebug("OpenNASService", response, nil)
 	if err != nil {

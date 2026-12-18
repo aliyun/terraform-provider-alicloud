@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -65,7 +65,7 @@ func ResourceControlPolicy() *schema.Resource {
 
 func ResourceControlPolicyCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateControlPolicy"
 	var request map[string]interface{}
@@ -105,7 +105,7 @@ func ResourceControlPolicyCreate(d *schema.ResourceData, meta interface{}) error
 }
 
 func ResourceControlPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceManagerServiceV2 := ResourceManagerServiceV2{client}
 
 	objectRaw, err := resourceManagerServiceV2.DescribeResourceManagerControlPolicy(d.Id())
@@ -136,7 +136,7 @@ func ResourceControlPolicyRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceControlPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -191,7 +191,7 @@ func ResourceControlPolicyUpdate(d *schema.ResourceData, meta interface{}) error
 
 func ResourceControlPolicyDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteControlPolicy"
 	var request map[string]interface{}
 	var response map[string]interface{}

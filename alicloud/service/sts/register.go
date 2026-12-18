@@ -8,6 +8,7 @@ import (
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name:           "Sts",
+		Category:       "RAM",
 		SDKDataSources: []conns.SDKDataSource{{TypeName: "alicloud_caller_identity", Factory: dataSourceAlicloudCallerIdentity}},
 		EphemeralResources: []conns.EphemeralResource{
 			{

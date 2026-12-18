@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -69,7 +69,7 @@ func ResourceAttachment() *schema.Resource {
 }
 
 func resourceAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 	object, err := slbService.DescribeSlb(d.Get("load_balancer_id").(string))
 	if err != nil {
@@ -81,7 +81,7 @@ func resourceAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 	object, err := slbService.DescribeSlb(d.Id())
 	if err != nil {
@@ -115,7 +115,7 @@ func resourceAttachmentRead(d *schema.ResourceData, meta interface{}) error {
 
 func resourceAttachmentUpdate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	update := false
 	weight := d.Get("weight").(int)
 	oldServerType, serverType := d.GetChange("server_type")
@@ -208,7 +208,7 @@ func resourceAttachmentUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 
 	if d.Get("delete_protection_validation").(bool) {

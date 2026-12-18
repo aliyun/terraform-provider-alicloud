@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -17,7 +18,7 @@ func TestAccAliCloudVpcGatewayEndpoint_basic10173(t *testing.T) {
 	resourceId := "alicloud_vpc_gateway_endpoint.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcGatewayEndpointMap10173)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcGatewayEndpoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -26,7 +27,7 @@ func TestAccAliCloudVpcGatewayEndpoint_basic10173(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcGatewayEndpointBasicDependence10173)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -182,7 +183,7 @@ func TestAccAliCloudVpcGatewayEndpoint_basic3630(t *testing.T) {
 	resourceId := "alicloud_vpc_gateway_endpoint.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcGatewayEndpointMap3630)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcGatewayEndpoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -191,7 +192,7 @@ func TestAccAliCloudVpcGatewayEndpoint_basic3630(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcGatewayEndpointBasicDependence3630)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -322,7 +323,7 @@ func TestAccAliCloudVpcGatewayEndpoint_basic3621(t *testing.T) {
 	resourceId := "alicloud_vpc_gateway_endpoint.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcGatewayEndpointMap3621)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcGatewayEndpoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -331,7 +332,7 @@ func TestAccAliCloudVpcGatewayEndpoint_basic3621(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcGatewayEndpointBasicDependence3621)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -500,7 +501,7 @@ func TestAccAliCloudVpcGatewayEndpoint_basic3620(t *testing.T) {
 	resourceId := "alicloud_vpc_gateway_endpoint.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcGatewayEndpointMap3620)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcGatewayEndpoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -509,7 +510,7 @@ func TestAccAliCloudVpcGatewayEndpoint_basic3620(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcGatewayEndpointBasicDependence3620)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -678,7 +679,7 @@ func TestAccAliCloudVpcGatewayEndpoint_basic3619(t *testing.T) {
 	resourceId := "alicloud_vpc_gateway_endpoint.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcGatewayEndpointMap3619)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcGatewayEndpoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -687,7 +688,7 @@ func TestAccAliCloudVpcGatewayEndpoint_basic3619(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcGatewayEndpointBasicDependence3619)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -856,7 +857,7 @@ func TestAccAliCloudVpcGatewayEndpoint_basic3617(t *testing.T) {
 	resourceId := "alicloud_vpc_gateway_endpoint.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcGatewayEndpointMap3617)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcGatewayEndpoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -865,7 +866,7 @@ func TestAccAliCloudVpcGatewayEndpoint_basic3617(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcGatewayEndpointBasicDependence3617)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -1034,7 +1035,7 @@ func TestAccAliCloudVpcGatewayEndpoint_basic3615(t *testing.T) {
 	resourceId := "alicloud_vpc_gateway_endpoint.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcGatewayEndpointMap3615)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcGatewayEndpoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1043,7 +1044,7 @@ func TestAccAliCloudVpcGatewayEndpoint_basic3615(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcGatewayEndpointBasicDependence3615)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -584,7 +584,7 @@ func dbInstanceSecurityGroupRulePoll(ctx context.Context, timeout time.Duration,
 // sgr ID exists and its described attributes equal the planned ones. Locating
 // the rule by ID keeps the managed identity stable when the instance holds
 // several rules with equal attributes.
-func dbInstanceSecurityGroupRulePollForModify(ctx context.Context, client *connectivity.AliyunClient, timeout time.Duration, instanceId, ruleId string, plan *dbInstanceSecurityGroupRuleResourceModel) (*dbInstanceSecurityGroupRulePermission, error) {
+func dbInstanceSecurityGroupRulePollForModify(ctx context.Context, client *tfclient.AliyunClient, timeout time.Duration, instanceId, ruleId string, plan *dbInstanceSecurityGroupRuleResourceModel) (*dbInstanceSecurityGroupRulePermission, error) {
 	expectedDescription := dbInstanceSecurityGroupRuleExpectedDescription(plan)
 	var permission *dbInstanceSecurityGroupRulePermission
 	err := dbInstanceSecurityGroupRulePoll(ctx, timeout, func() (bool, error) {
@@ -618,7 +618,7 @@ func dbInstanceSecurityGroupRulePollForModify(ctx context.Context, client *conne
 // binding it could silently take over a rule this resource did not create.
 // Without a new match the create fails (and the caller rolls the created rules
 // back); an existing rule can be managed through `terraform import` instead.
-func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *connectivity.AliyunClient, plan *dbInstanceSecurityGroupRuleResourceModel, preExisting map[string]struct{}) (*dbInstanceSecurityGroupRulePermission, error) {
+func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *tfclient.AliyunClient, plan *dbInstanceSecurityGroupRuleResourceModel, preExisting map[string]struct{}) (*dbInstanceSecurityGroupRulePermission, error) {
 	deadline, ok := ctx.Deadline()
 	if !ok {
 		deadline = time.Now().Add(dbInstanceSecurityGroupRuleCreateTimeout)
@@ -672,7 +672,7 @@ func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *connec
 // failed read-back on an echo quirk. Failures are logged rather than raised,
 // because the read-back error that triggered the rollback is the actionable
 // one.
-func dbInstanceSecurityGroupRuleRollbackCreated(ctx context.Context, client *connectivity.AliyunClient, plan *dbInstanceSecurityGroupRuleResourceModel, preExisting map[string]struct{}) {
+func dbInstanceSecurityGroupRuleRollbackCreated(ctx context.Context, client *tfclient.AliyunClient, plan *dbInstanceSecurityGroupRuleResourceModel, preExisting map[string]struct{}) {
 	// Bound the describe so a slow rule list leaves time for the deletes.
 	describeCtx, describeCancel := context.WithTimeout(ctx, 1*time.Minute)
 	permissions, _, err := dbInstanceSecurityGroupRuleDescribe(describeCtx, client, plan.InstanceId.ValueString())

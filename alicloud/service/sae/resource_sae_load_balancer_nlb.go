@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -1261,7 +1261,7 @@ func loadBalancerNlbInt64(raw interface{}) (int64, bool) {
 	return 0, false
 }
 
-func loadBalancerNlbResolveNetwork(ctx context.Context, client *connectivity.AliyunClient, nlbId, addressType string, zoneMappings []loadBalancerNlbZoneMappingModel) (string, []loadBalancerNlbZoneMappingModel, error) {
+func loadBalancerNlbResolveNetwork(ctx context.Context, client *tfclient.AliyunClient, nlbId, addressType string, zoneMappings []loadBalancerNlbZoneMappingModel) (string, []loadBalancerNlbZoneMappingModel, error) {
 	if addressType != "" && len(zoneMappings) >= 2 {
 		return addressType, zoneMappings, nil
 	}
@@ -1284,7 +1284,7 @@ func loadBalancerNlbResolveNetwork(ctx context.Context, client *connectivity.Ali
 // loadBalancerNlbNetworkFromInstance reads the address type and zone mappings
 // of the NLB instance. BindNlb needs both, and SAE's own description endpoint
 // does not return them.
-func loadBalancerNlbNetworkFromInstance(ctx context.Context, client *connectivity.AliyunClient, nlbId string) (string, []loadBalancerNlbZoneMappingModel, error) {
+func loadBalancerNlbNetworkFromInstance(ctx context.Context, client *tfclient.AliyunClient, nlbId string) (string, []loadBalancerNlbZoneMappingModel, error) {
 	action := "GetLoadBalancerAttribute"
 	request := map[string]interface{}{
 		"LoadBalancerId": nlbId,

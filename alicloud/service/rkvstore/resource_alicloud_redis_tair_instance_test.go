@@ -19,7 +19,8 @@ import (
 	tea "github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rkvstore"
@@ -41,7 +42,7 @@ func TestAccAliCloudRedisTairInstance_basic3314(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap3314)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -268,7 +269,7 @@ func TestAccAliCloudRedisTairInstance_basic3340(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap3340)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -280,7 +281,7 @@ func TestAccAliCloudRedisTairInstance_basic3340(t *testing.T) {
 			acctest.PreCheck(t)
 			// Distributed instances cannot be created in cn-beijing.
 			// GDC creation succeeds in cn-hangzhou; keep the full lifecycle coverage.
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -474,7 +475,7 @@ func TestAccAliCloudRedisTairInstance_basic3340_withPasswordCreate(t *testing.T)
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap3340)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -486,7 +487,7 @@ func TestAccAliCloudRedisTairInstance_basic3340_withPasswordCreate(t *testing.T)
 			acctest.PreCheck(t)
 			// Distributed instances cannot be created in cn-beijing.
 			// GDC creation succeeds in cn-hangzhou; keep the full lifecycle coverage.
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -535,7 +536,7 @@ func TestAccAliCloudRedisTairInstance_basic3340_withPasswordUPdate(t *testing.T)
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap3340)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -547,7 +548,7 @@ func TestAccAliCloudRedisTairInstance_basic3340_withPasswordUPdate(t *testing.T)
 			acctest.PreCheck(t)
 			// Distributed instances cannot be created in cn-beijing.
 			// GDC creation succeeds in cn-hangzhou; keep the full lifecycle coverage.
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -678,7 +679,7 @@ func TestAccAliCloudRedisTairInstance_basic3549(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap3549)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -904,7 +905,7 @@ func TestAccAliCloudRedisTairInstance_basic3314_twin(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap3314)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -986,7 +987,7 @@ func TestAccAliCloudRedisTairInstance_basic3340_twin(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap3340)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -996,7 +997,7 @@ func TestAccAliCloudRedisTairInstance_basic3340_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.RedisTariInstanceSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RedisTariInstanceSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1055,7 +1056,7 @@ func TestAccAliCloudRedisTairInstance_basic3549_twin(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap3549)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1121,7 +1122,7 @@ func TestAccAliCloudRedisTairInstance_basic4491_twin(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap4491)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1131,7 +1132,7 @@ func TestAccAliCloudRedisTairInstance_basic4491_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1396,7 +1397,7 @@ func TestAccAliCloudRedisTairInstance_basic6500_raw(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap6500)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1406,7 +1407,7 @@ func TestAccAliCloudRedisTairInstance_basic6500_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1479,7 +1480,7 @@ func TestAccAliCloudRedisTairInstance_basic6639_raw(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap6639)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1489,7 +1490,7 @@ func TestAccAliCloudRedisTairInstance_basic6639_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1554,7 +1555,7 @@ func TestAccAliCloudRedisTairInstance_basic6473_raw(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap6473)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1564,7 +1565,7 @@ func TestAccAliCloudRedisTairInstance_basic6473_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1740,7 +1741,7 @@ func TestAccAliCloudRedisTairInstance_basic6823_raw(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap6823)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1750,7 +1751,7 @@ func TestAccAliCloudRedisTairInstance_basic6823_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1860,7 +1861,7 @@ func TestAccAliCloudRedisTairInstance_basic8747(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap8747)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1869,7 +1870,7 @@ func TestAccAliCloudRedisTairInstance_basic8747(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRedisTairInstanceBasicDependence8747)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1956,7 +1957,7 @@ func testAccCheckTairInstanceParam(resourceId, paramKey, expected string) resour
 		if !ok {
 			return fmt.Errorf("can't find resource by id: %s", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		service := rkvstore.NewRedisServiceV2(client)
 		deadline := time.Now().Add(10 * time.Minute)
 		last := "<unset>"
@@ -2025,7 +2026,7 @@ func TestAccAliCloudRedisTairInstance_basic8703(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap8703)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2034,7 +2035,7 @@ func TestAccAliCloudRedisTairInstance_basic8703(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRedisTairInstanceBasicDependence8703)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -2207,7 +2208,7 @@ func TestAccAliCloudRedisTairInstance_noLooseSentinel(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceNoLooseSentinelMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2216,7 +2217,7 @@ func TestAccAliCloudRedisTairInstance_noLooseSentinel(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRedisTairInstanceNoLooseSentinelDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -2362,7 +2363,7 @@ func TestAccAliCloudRedisTairInstance_basic8729(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap8729)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2371,13 +2372,13 @@ func TestAccAliCloudRedisTairInstance_basic8729(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRedisTairInstanceBasicDependence8729)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 			rawClient, err := sweep.SharedClientForRegion(acctest.DefaultRegionToTest)
 			if err != nil {
 				t.Fatalf("Tair TDE fixture: initialize KMS client in %s: %s", acctest.DefaultRegionToTest, err)
 			}
-			client := rawClient.(*connectivity.AliyunClient)
+			client := rawClient.(*client.AliyunClient)
 			id, err := testAccRedisTairKMSInstanceID(func(action string, request map[string]interface{}) (map[string]interface{}, error) {
 				return client.RpcPost("Kms", "2016-01-20", action, nil, request, true)
 			})
@@ -2741,7 +2742,7 @@ func TestAccAliCloudRedisTairInstance_basic8732(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap8732)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2750,7 +2751,7 @@ func TestAccAliCloudRedisTairInstance_basic8732(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRedisTairInstanceBasicDependence8732)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -2931,7 +2932,7 @@ func TestAccAliCloudRedisTairInstance_multiSecurityGroup(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMultiSecurityGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2941,7 +2942,7 @@ func TestAccAliCloudRedisTairInstance_multiSecurityGroup(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),
@@ -3216,7 +3217,7 @@ func TestAccAliCloudRedisTairInstance_tdeUnsupported(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMapTdeUnsupported)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3226,7 +3227,7 @@ func TestAccAliCloudRedisTairInstance_tdeUnsupported(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),
@@ -3331,7 +3332,7 @@ func TestAccAliCloudRedisTairInstance_cloneFromBackup(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMapCloneFromBackup)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3341,7 +3342,7 @@ func TestAccAliCloudRedisTairInstance_cloneFromBackup(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),
@@ -3428,7 +3429,7 @@ func TestAccAliCloudRedisTairInstance_restoreFromClusterBackup(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMapClusterRestore)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3438,7 +3439,7 @@ func TestAccAliCloudRedisTairInstance_restoreFromClusterBackup(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheckWithEnvVariable(t, "KVSTORE_CLUSTER_SRC_INSTANCE_ID")
 			acctest.PreCheckWithEnvVariable(t, "KVSTORE_CLUSTER_BACKUP_ID")
 		},
@@ -3534,7 +3535,7 @@ func TestAccAliCloudRedisTairInstance_config(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap3314)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3646,7 +3647,7 @@ func TestAccAliCloudRedisTairInstance_elastic_burst(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMap3314)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3942,7 +3943,7 @@ func TestAccAliCloudRedisTairInstance_replicaCount(t *testing.T) {
 	var v map[string]interface{}
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceReplicaCountMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4067,7 +4068,7 @@ func TestAccAliCloudRedisTairInstance_replicaCountUpdateZero(t *testing.T) {
 	var v map[string]interface{}
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceReplicaCountMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4121,7 +4122,7 @@ func TestAccAliCloudRedisTairInstance_replicaCountUpdateZero(t *testing.T) {
 
 // redisTairInstanceTestClient returns a client whose R-kvstore RPC calls go to a
 // local httptest server, so request parameters are observable without cloud credentials.
-func redisTairInstanceTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func redisTairInstanceTestClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -4138,12 +4139,12 @@ func redisTairInstanceTestClient(t *testing.T, handler http.HandlerFunc) *connec
 	var endpoints, signVersion sync.Map
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: &endpoints, SignVersion: &signVersion, SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -4230,7 +4231,7 @@ func (c *replicaPublicCapture) describeCounts() (int, int) {
 	return c.replicaCount, c.slaveReplicaCount
 }
 
-func (c *replicaPublicCapture) client(t *testing.T) *connectivity.AliyunClient {
+func (c *replicaPublicCapture) client(t *testing.T) *client.AliyunClient {
 	return redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.Form.Get("Action") {
 		case "CreateTairInstance":
@@ -4716,7 +4717,7 @@ func TestAccAliCloudRedisTairInstance_backupPolicy(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMapBackupPolicy)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4800,7 +4801,7 @@ func TestAccAliCloudRedisTairInstance_backupPolicyOnCreate(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMapBackupPolicy)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4865,7 +4866,7 @@ func TestAccAliCloudRedisTairInstance_backupPolicyRequiresPair(t *testing.T) {
 	resourceId := "alicloud_redis_tair_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceMapBackupPolicy)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -4938,7 +4939,7 @@ type backupPolicyCapture struct {
 	describeCalls          int
 }
 
-func (c *backupPolicyCapture) client(t *testing.T) *connectivity.AliyunClient {
+func (c *backupPolicyCapture) client(t *testing.T) *client.AliyunClient {
 	return redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		c.total++
 		c.actions = append(c.actions, r.Form.Get("Action"))

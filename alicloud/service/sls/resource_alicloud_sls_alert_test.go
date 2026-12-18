@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudSlsAlert_basic5844(t *testing.T) {
 	resourceId := "alicloud_sls_alert.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsAlertMap5844)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsAlert")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -672,7 +672,7 @@ func TestAccAliCloudSlsAlert_basic6423(t *testing.T) {
 	resourceId := "alicloud_sls_alert.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsAlertMap6423)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsAlert")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1358,7 +1358,7 @@ func TestAccAliCloudSlsAlert_basic5844_twin(t *testing.T) {
 	resourceId := "alicloud_sls_alert.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsAlertMap5844)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsAlert")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1543,7 +1543,7 @@ func TestAccAliCloudSlsAlert_basic6423_twin(t *testing.T) {
 	resourceId := "alicloud_sls_alert.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsAlertMap6423)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsAlert")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1734,7 +1734,7 @@ func TestAccAliCloudSlsAlert_typeListOrder_memberOrder_annotations(t *testing.T)
 	resourceId := "alicloud_sls_alert.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsAlertMap5844)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsAlert")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1990,7 +1990,7 @@ func TestAccAliCloudSlsAlert_typeListOrder_memberOrder_groupConfigurationFields(
 	resourceId := "alicloud_sls_alert.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsAlertMap5844)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsAlert")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2246,7 +2246,7 @@ func TestAccAliCloudSlsAlert_typeListOrder_memberOrder_joinConfigurations(t *tes
 	resourceId := "alicloud_sls_alert.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsAlertMap5844)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsAlert")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2502,7 +2502,7 @@ func TestAccAliCloudSlsAlert_typeListOrder_memberOrder_labels(t *testing.T) {
 	resourceId := "alicloud_sls_alert.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsAlertMap5844)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsAlert")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2758,7 +2758,7 @@ func TestAccAliCloudSlsAlert_typeListOrder_memberOrder_queryList(t *testing.T) {
 	resourceId := "alicloud_sls_alert.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsAlertMap5844)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsAlert")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3014,7 +3014,7 @@ func TestAccAliCloudSlsAlert_typeListOrder_memberOrder_severityConfigurations(t 
 	resourceId := "alicloud_sls_alert.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsAlertMap5844)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsAlert")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3270,7 +3270,7 @@ func TestAccAliCloudSlsAlert_typeListOrder_memberOrder_tags(t *testing.T) {
 	resourceId := "alicloud_sls_alert.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsAlertMap5844)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsAlert")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

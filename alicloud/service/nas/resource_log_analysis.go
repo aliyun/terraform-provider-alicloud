@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -55,7 +55,7 @@ func resourceAliCloudNasLogAnalysis() *schema.Resource {
 
 func resourceAliCloudNasLogAnalysisCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateLogAnalysis"
 	var request map[string]interface{}
@@ -92,7 +92,7 @@ func resourceAliCloudNasLogAnalysisCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudNasLogAnalysisRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nasServiceV2 := NasServiceV2{client}
 
 	objectRaw, err := nasServiceV2.DescribeNasLogAnalysis(d.Id())
@@ -122,7 +122,7 @@ func resourceAliCloudNasLogAnalysisRead(d *schema.ResourceData, meta interface{}
 
 func resourceAliCloudNasLogAnalysisDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteLogAnalysis"
 	var request map[string]interface{}
 	var response map[string]interface{}

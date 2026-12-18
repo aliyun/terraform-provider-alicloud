@@ -6,7 +6,7 @@ import (
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -129,7 +129,7 @@ func TestAccAliCloudRdsDBInstanceClassesDatasource(t *testing.T) {
 	}
 
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.RDSInstanceClassesSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.RDSInstanceClassesSupportRegions)
 	}
 
 	DBInstanceCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, ZoneIDConf, EngineVersionConf, ChargeTypeConfPrepaid,

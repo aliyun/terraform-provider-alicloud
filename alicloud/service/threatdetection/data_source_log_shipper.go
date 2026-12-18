@@ -3,7 +3,7 @@ package threatdetection
 import (
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -51,7 +51,7 @@ func dataSourceAlicloudThreatDetectionLogShipper() *schema.Resource {
 }
 
 func dataSourceAlicloudThreatDetectionLogShipperRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionService := Service{client}
 	var response map[string]interface{}
 	action := "ModifyOpenLogShipper"

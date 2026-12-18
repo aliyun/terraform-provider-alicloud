@@ -5,20 +5,21 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnect"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 func TestAccAliCloudVPCBgpPeer_basic0(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_vpc_bgp_peer.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VPCBgpGroupSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VPCBgpGroupSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPCBgpPeerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectBgpPeer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -75,13 +76,13 @@ func TestAccAliCloudVPCBgpPeer_basic0(t *testing.T) {
 	})
 }
 func TestAccAliCloudVPCBgpPeer_basic1(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_vpc_bgp_peer.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VPCBgpGroupSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VPCBgpGroupSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPCBgpPeerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectBgpPeer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

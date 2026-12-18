@@ -11,7 +11,8 @@ import (
 	slbsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/slb"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -26,7 +27,7 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_vpc(t *testing.T) {
 	resourceId := "alicloud_slb_master_slave_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, testAccSlbMasterSlaveServerGroupCheckMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -151,7 +152,7 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_multi_vpc(t *testing.T) {
 	planResourceId := "alicloud_slb_master_slave_server_group.default[1]"
 	ra := acctest.ResourceAttrInit(resourceId, testAccSlbMasterSlaveServerGroupCheckMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -401,7 +402,7 @@ func checkMasterSlaveServerGroupDescriptionRead(resourceId string, expected map[
 		if !ok || rs.Primary == nil || rs.Primary.ID == "" {
 			return fmt.Errorf("master slave server group %s has no ID for Describe", resourceId)
 		}
-		service := slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 		response, err := service.DescribeSlbMasterSlaveServerGroup(rs.Primary.ID)
 		if err != nil {
 			return err
@@ -582,7 +583,7 @@ func masterSlaveServerGroupUnitTestServers() []interface{} {
 	}
 }
 
-func newMasterSlaveServerGroupUnitTestClient(t *testing.T) (*connectivity.AliyunClient, func() (bool, string)) {
+func newMasterSlaveServerGroupUnitTestClient(t *testing.T) (*client.AliyunClient, func() (bool, string)) {
 	t.Helper()
 
 	var (
@@ -620,12 +621,12 @@ func newMasterSlaveServerGroupUnitTestClient(t *testing.T) (*connectivity.Aliyun
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints.Store("slb", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

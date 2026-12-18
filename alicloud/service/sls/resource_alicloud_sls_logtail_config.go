@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -111,7 +111,7 @@ func resourceAliCloudSlsLogtailConfig() *schema.Resource {
 
 func resourceAliCloudSlsLogtailConfigCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/configs")
 	var request map[string]interface{}
@@ -183,7 +183,7 @@ func resourceAliCloudSlsLogtailConfigCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudSlsLogtailConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slsServiceV2 := Service{client}
 
 	objectRaw, err := slsServiceV2.DescribeSlsLogtailConfig(d.Id())
@@ -231,7 +231,7 @@ func resourceAliCloudSlsLogtailConfigRead(d *schema.ResourceData, meta interface
 
 func resourceAliCloudSlsLogtailConfigDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	configName := parts[1]
 	action := fmt.Sprintf("/configs/%s", configName)

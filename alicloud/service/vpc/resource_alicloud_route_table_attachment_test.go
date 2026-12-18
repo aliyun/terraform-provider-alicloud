@@ -14,7 +14,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	vpcservice "github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpc"
@@ -34,7 +35,7 @@ func init() {
 }
 
 func testSweepRouteTableAttachment(region string) error {
-	if testSweepPreCheckWithRegions(region, false, connectivity.RouteTableNoSupportedRegions) {
+	if testSweepPreCheckWithRegions(region, false, config.RouteTableNoSupportedRegions) {
 		log.Printf("[INFO] Skipping Route Table unsupported region: %s", region)
 		return nil
 	}
@@ -42,7 +43,7 @@ func testSweepRouteTableAttachment(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -111,7 +112,7 @@ func testSweepRouteTableAttachment(region string) error {
 }
 
 func testAccCheckRouteTableAttachmentDestroy(s *terraform.State) error {
-	client := testAccProvider.Meta().(*connectivity.AliyunClient)
+	client := testAccProvider.Meta().(*client.AliyunClient)
 	vpcService := NewVpcService(client)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_route_table_attachment" {
@@ -139,7 +140,7 @@ func TestAccAliCloudVPCRouteTableAttachmentBasic(t *testing.T) {
 	rand := tfacctest.RandIntRange(1000, 9999)
 	ra := acctest.ResourceAttrInit(resourceId, testAccRouteTableAttachmentBasicCheckMap)
 	serviceFunc := func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -147,7 +148,7 @@ func TestAccAliCloudVPCRouteTableAttachmentBasic(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, false, connectivity.RouteTableNoSupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.RouteTableNoSupportedRegions)
 		},
 		// module name
 		ProviderFactories: testAccProviderFactory,
@@ -174,7 +175,7 @@ func TestAccAliCloudVPCRouteTableAttachmentMulti(t *testing.T) {
 	rand := tfacctest.RandIntRange(1000, 9999)
 	ra := acctest.ResourceAttrInit(resourceId, testAccRouteTableAttachmentBasicCheckMap)
 	serviceFunc := func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -182,7 +183,7 @@ func TestAccAliCloudVPCRouteTableAttachmentMulti(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, false, connectivity.RouteTableNoSupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.RouteTableNoSupportedRegions)
 		},
 		// module name
 		ProviderFactories: testAccProviderFactory,
@@ -204,7 +205,7 @@ func TestAccAliCloudVPCRouteTableAttachmentMulti_bugfix(t *testing.T) {
 	rand := tfacctest.RandIntRange(1000, 9999)
 	ra := acctest.ResourceAttrInit(resourceId, testAccRouteTableAttachmentBasicCheckMap)
 	serviceFunc := func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -212,7 +213,7 @@ func TestAccAliCloudVPCRouteTableAttachmentMulti_bugfix(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, false, connectivity.RouteTableNoSupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.RouteTableNoSupportedRegions)
 		},
 		// module name
 		ProviderFactories: testAccProviderFactory,
@@ -234,7 +235,7 @@ func TestAccAliCloudVPCRouteTableAttachmentWithEcsNetworkInterface(t *testing.T)
 	rand := tfacctest.RandIntRange(1000, 9999)
 	ra := acctest.ResourceAttrInit(resourceId, testAccRouteTableAttachmentBasicCheckMap)
 	serviceFunc := func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -242,7 +243,7 @@ func TestAccAliCloudVPCRouteTableAttachmentWithEcsNetworkInterface(t *testing.T)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, false, connectivity.RouteTableNoSupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.RouteTableNoSupportedRegions)
 		},
 		ProviderFactories: testAccProviderFactory,
 		CheckDestroy:      testAccCheckRouteTableAttachmentDestroy,
@@ -290,7 +291,7 @@ func testAccCheckVSwitchAvailable(resourceName string) resource.TestCheckFunc {
 		if !ok {
 			return fmt.Errorf("not found: %s", resourceName)
 		}
-		client := testAccProvider.Meta().(*connectivity.AliyunClient)
+		client := testAccProvider.Meta().(*client.AliyunClient)
 		v, err := NewVpcService(client).DescribeVSwitch(rs.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("describe vSwitch %s: %s", rs.Primary.ID, err)
@@ -476,7 +477,7 @@ var testAccRouteTableAttachmentBasicCheckMap = map[string]string{
 
 // newRouteTableAttachmentMockClient points the Vpc product at an isolated HTTP
 // server so Delete can be exercised through the public resource entry.
-func newRouteTableAttachmentMockClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func newRouteTableAttachmentMockClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -488,12 +489,12 @@ func newRouteTableAttachmentMockClient(t *testing.T, handler http.HandlerFunc) *
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

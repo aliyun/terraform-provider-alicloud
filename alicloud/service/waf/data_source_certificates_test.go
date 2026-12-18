@@ -7,13 +7,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudWafCertificateDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.WAFSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.WAFSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudWafCertificateDataSourceName(rand, map[string]string{
 			"ids":         `["${alicloud_waf_certificate.default.id}"]`,
@@ -74,7 +74,7 @@ func TestAccAliCloudWafCertificateDataSource(t *testing.T) {
 	}
 	preCheck := func() {
 		acctest.PreCheck(t)
-		wafPreCheckForCleanUpInstances(t, string(connectivity.APSouthEast1), "waf", "waf", "waf", "waf")
+		wafPreCheckForCleanUpInstances(t, string(config.APSouthEast1), "waf", "waf", "waf", "waf")
 	}
 	alicloudWafCertificateCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, nameRegexConf, allConf)
 }

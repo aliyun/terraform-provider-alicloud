@@ -16,7 +16,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -40,7 +41,7 @@ func testSweepRouterInterfaces(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -121,7 +122,7 @@ func testAccCheckRouterInterfaceExists(n string, ri *vpc.RouterInterfaceType) re
 			return fmt.Errorf("No interface ID is set")
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		vpcService := expressconnect.NewExpressConnectService(client)
 
 		response, err := vpcService.DescribeRouterInterface(rs.Primary.ID, client.RegionId)
@@ -141,7 +142,7 @@ func testAccCheckRouterInterfaceDestroy(s *terraform.State) error {
 		}
 
 		// Try to find the interface
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		vpcService := expressconnect.NewExpressConnectService(client)
 
 		ri, err := vpcService.DescribeRouterInterface(rs.Primary.ID, client.RegionId)
@@ -477,7 +478,7 @@ func TestAccAliCloudRouterInterface_crossRegionDelete(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []tfconfig.Region{"cn-hangzhou"})
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
 		},
 		ProviderFactories: acctest.SDKProviderFactoriesAlternate(),
@@ -575,7 +576,7 @@ func testAccCheckCrossRegionRouterInterfaceDestroy(s *terraform.State) error {
 		if err != nil {
 			return err
 		}
-		client := rawClient.(*connectivity.AliyunClient)
+		client := rawClient.(*tfclient.AliyunClient)
 		switch rs.Type {
 		case "alicloud_router_interface":
 			service := expressconnect.NewExpressConnectService(client)
@@ -609,7 +610,7 @@ func testAccCheckCrossRegionRouterInterfacesActive(s *terraform.State) error {
 		if err != nil {
 			return err
 		}
-		service := expressconnect.NewExpressConnectService(rawClient.(*connectivity.AliyunClient))
+		service := expressconnect.NewExpressConnectService(rawClient.(*tfclient.AliyunClient))
 		if err := service.WaitForRouterInterface(rs.Primary.ID, region, expressconnect.Active, expressconnect.DefaultTimeout); err != nil {
 			return err
 		}
@@ -617,7 +618,7 @@ func testAccCheckCrossRegionRouterInterfacesActive(s *terraform.State) error {
 	return nil
 }
 
-func routerInterfaceDeleteTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func routerInterfaceDeleteTestClient(t *testing.T, handler http.HandlerFunc) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -637,8 +638,8 @@ func routerInterfaceDeleteTestClient(t *testing.T, handler http.HandlerFunc) *co
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{AccessKey: "test-key", SecretKey: "test-secret", Credential: credential, RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http", Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true}
-	client, err := connectivity.NewClient(config)
+	config := &tfconfig.Config{AccessKey: "test-key", SecretKey: "test-secret", Credential: credential, RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http", Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true}
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -739,11 +740,11 @@ func TestUnitRouterInterfaceRegionalEndpoints(t *testing.T) {
 	// Rebuild A after B as well: a new regional client must not inherit B's endpoint.
 	for _, i := range []int{0, 1, 0, 1} {
 		region := regions[i]
-		config := &connectivity.Config{Region: connectivity.Region(region), RegionId: region,
+		config := &tfconfig.Config{Region: tfconfig.Region(region), RegionId: region,
 			AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 			AccountType: "test", Protocol: "http", SkipRegionValidation: true,
 			Endpoints: sharedEndpointCacheForRegion(region), SignVersion: new(sync.Map)}
-		client, err := connectivity.NewClient(config)
+		client, err := tfclient.NewClient(config)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -767,7 +768,7 @@ func TestUnitRouterInterfaceRegionalEndpoints(t *testing.T) {
 // import the root VpcServiceV2, so this restores the baseline DescribeVpcVpc
 // protocol (RpcPost params, 1m retry/backoff/NeedRetry, addDebug and
 // NotFound classification/wrap) using the exported leaf-package equivalents.
-func describeVpcExistsForTest(client *connectivity.AliyunClient, id string) error {
+func describeVpcExistsForTest(client *tfclient.AliyunClient, id string) error {
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -806,7 +807,7 @@ func TestAccAliCloudVPCRouterInterfaceVbrHealthCheck(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []tfconfig.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      testAccCheckRouterInterfaceDestroy,

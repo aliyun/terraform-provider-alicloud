@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -50,7 +50,7 @@ func resourceAliCloudThreatDetectionAssetSelectionConfig() *schema.Resource {
 
 func resourceAliCloudThreatDetectionAssetSelectionConfigCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAssetSelectionConfig"
 	var request map[string]interface{}
@@ -90,7 +90,7 @@ func resourceAliCloudThreatDetectionAssetSelectionConfigCreate(d *schema.Resourc
 }
 
 func resourceAliCloudThreatDetectionAssetSelectionConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
 	objectRaw, err := threatDetectionServiceV2.DescribeThreatDetectionAssetSelectionConfig(d.Id())

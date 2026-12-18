@@ -7,7 +7,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rds"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -27,13 +27,13 @@ func TestAccAliCloudRdsDBProxy_Public_MySQL(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, DBProxyMap)
 	rc_proxypublic := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &proxypublic, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBProxy")
 	rc_instance := acctest.ResourceCheckInitWithDescribeMethod("alicloud_db_instance.default", &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rc_proxy := acctest.ResourceCheckInitWithDescribeMethod("alicloud_rds_db_proxy.default", &proxy, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBProxy")
 
 	rand := tfacctest.RandString(5)
@@ -95,13 +95,13 @@ func TestAccAliCloudRdsDBProxy_Public_MySQL_Update(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, DBProxyMap)
 	rc_proxypublic := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &proxypublic, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBProxy")
 	rc_instance := acctest.ResourceCheckInitWithDescribeMethod("alicloud_db_instance.default", &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rc_proxy := acctest.ResourceCheckInitWithDescribeMethod("alicloud_rds_db_proxy.default", &proxy, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBProxy")
 
 	rand := tfacctest.RandString(5)

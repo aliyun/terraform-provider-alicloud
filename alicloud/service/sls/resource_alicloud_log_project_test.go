@@ -17,7 +17,8 @@ import (
 	sls "github.com/aliyun/aliyun-log-go-sdk"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	slssvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -137,7 +138,7 @@ func TestUnitAliCloudLogProjectDataRedundancyTypeCreate(t *testing.T) {
 			t.Setenv("HTTP_PROXY", server.URL)
 			credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").SetAccessKeyId("test-ak").SetAccessKeySecret("test-sk"))
 			require.NoError(t, err)
-			conf := connectivity.Config{
+			conf := config.Config{
 				RegionId:             "cn-hangzhou",
 				AccountType:          "Domestic",
 				Credential:           credential,
@@ -148,7 +149,7 @@ func TestUnitAliCloudLogProjectDataRedundancyTypeCreate(t *testing.T) {
 				Endpoints:            new(sync.Map),
 				SignVersion:          new(sync.Map),
 			}
-			client, err := connectivity.NewClient(&conf)
+			client, err := client.NewClient(&conf)
 			require.NoError(t, err)
 			proxy, err := url.Parse(server.URL)
 			require.NoError(t, err)
@@ -270,7 +271,7 @@ func TestUnitAliCloudLogProjectPolicyLifecycle(t *testing.T) {
 			t.Setenv("HTTP_PROXY", server.URL)
 			credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").SetAccessKeyId("test-ak").SetAccessKeySecret("test-sk"))
 			require.NoError(t, err)
-			conf := connectivity.Config{
+			conf := config.Config{
 				RegionId:             "cn-hangzhou",
 				AccountType:          "Domestic",
 				Credential:           credential,
@@ -281,7 +282,7 @@ func TestUnitAliCloudLogProjectPolicyLifecycle(t *testing.T) {
 				Endpoints:            new(sync.Map),
 				SignVersion:          new(sync.Map),
 			}
-			client, err := connectivity.NewClient(&conf)
+			client, err := client.NewClient(&conf)
 			require.NoError(t, err)
 			proxy, err := url.Parse(server.URL)
 			require.NoError(t, err)
@@ -354,7 +355,7 @@ func testSweepLogProjectsWithPrefixAndSuffix(region string, prefixes, suffixes [
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	raw, err := client.WithLogClient(func(slsClient *sls.Client) (interface{}, error) {
 		return slsClient.ListProject()
@@ -421,7 +422,7 @@ func TestAccAliCloudLogProject_basic(t *testing.T) {
 	resourceId := "alicloud_log_project.default"
 	ra := acctest.ResourceAttrInit(resourceId, logProjectMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -511,7 +512,7 @@ func TestAccAliCloudLogProject_tags(t *testing.T) {
 	resourceId := "alicloud_log_project.default"
 	ra := acctest.ResourceAttrInit(resourceId, logProjectMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -582,7 +583,7 @@ func TestAccAliCloudLogProject_multi(t *testing.T) {
 	resourceId := "alicloud_log_project.default.4"
 	ra := acctest.ResourceAttrInit(resourceId, logProjectMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -616,7 +617,7 @@ func TestAccAliCloudLogProject_dataRedundancyType(t *testing.T) {
 	resourceId := "alicloud_log_project.default"
 	ra := acctest.ResourceAttrInit(resourceId, logProjectMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -698,7 +699,7 @@ func TestAccAliCloudSlsProject_basic4209(t *testing.T) {
 	resourceId := "alicloud_log_project.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsProjectMap4209)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsProject")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -871,7 +872,7 @@ func TestAccAliCloudSlsProject_basic4209_twin(t *testing.T) {
 	resourceId := "alicloud_log_project.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsProjectMap4209)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsProject")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -958,7 +959,7 @@ func TestAccAliCloudSlsProject_signVersionV4(t *testing.T) {
 	resourceId := "alicloud_log_project.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsProjectMap4209)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsProject")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1092,7 +1093,7 @@ func TestAccAliCloudProviderLog(t *testing.T) {
 	resourceId := "alicloud_log_project.default"
 	ra := acctest.ResourceAttrInit(resourceId, logProjectMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

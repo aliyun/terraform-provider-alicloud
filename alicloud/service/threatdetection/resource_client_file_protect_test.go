@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/threatdetection"
 	tFacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudThreatDetectionClientFileProtect_basic4514(t *testing.T) {
 	resourceId := "alicloud_threat_detection_client_file_protect.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionClientFileProtectMap4514)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionClientFileProtect")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -316,7 +316,7 @@ func TestAccAliCloudThreatDetectionClientFileProtect_basic4514_twin(t *testing.T
 	resourceId := "alicloud_threat_detection_client_file_protect.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionClientFileProtectMap4514)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionClientFileProtect")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -11,7 +11,8 @@ import (
 	"time"
 
 	"github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -326,7 +327,7 @@ func TestUnitPolarDBClusterDbMinorVersionPlanKeepsCreateInput(t *testing.T) {
 // polarDBClusterTDEHTTPClient returns a client whose polardb endpoint is a local server. The server
 // records the serialized ModifyDBClusterTDE request and rejects it, so the update returns before the
 // provider's hardcoded three minute TDE state wait; assertions run on the request that was sent.
-func polarDBClusterTDEHTTPClient(t *testing.T, capture func(url.Values)) *connectivity.AliyunClient {
+func polarDBClusterTDEHTTPClient(t *testing.T, capture func(url.Values)) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -353,12 +354,12 @@ func polarDBClusterTDEHTTPClient(t *testing.T, capture func(url.Values)) *connec
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatalf("build client: %s", err)
 	}
@@ -473,7 +474,7 @@ func TestUnitPolarDBClusterTDEEncryptNewTablesRequest(t *testing.T) {
 
 // polarDBClusterLocalClient points the polardb endpoint of a test client at a local
 // server so update-path unit tests can assert on the requests that were sent.
-func polarDBClusterLocalClient(t *testing.T, handler http.Handler) *connectivity.AliyunClient {
+func polarDBClusterLocalClient(t *testing.T, handler http.Handler) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -486,12 +487,12 @@ func polarDBClusterLocalClient(t *testing.T, handler http.Handler) *connectivity
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatalf("build client: %s", err)
 	}
@@ -504,7 +505,7 @@ func polarDBClusterLocalClient(t *testing.T, handler http.Handler) *connectivity
 // lock request when expected, and rejects ModifyDBClusterArch so the update returns
 // before the provider's StandbyTransing state wait; assertions run on the requests
 // that were sent.
-func polarDBClusterDeletionLockHTTPClient(t *testing.T, deletionLockExpected bool, capture func(action string, form url.Values)) *connectivity.AliyunClient {
+func polarDBClusterDeletionLockHTTPClient(t *testing.T, deletionLockExpected bool, capture func(action string, form url.Values)) *client.AliyunClient {
 	t.Helper()
 	return polarDBClusterLocalClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -535,7 +536,7 @@ func polarDBClusterDeletionLockHTTPClient(t *testing.T, deletionLockExpected boo
 // polarDBClusterHotStandbyPrecheckHTTPClient serves DescribeDBClusterAttribute with the
 // given body and rejects ModifyDBClusterArch, so precheck unit tests fail loudly if the
 // in-place switch is attempted anyway.
-func polarDBClusterHotStandbyPrecheckHTTPClient(t *testing.T, attributeBody string, capture func(action string, form url.Values)) *connectivity.AliyunClient {
+func polarDBClusterHotStandbyPrecheckHTTPClient(t *testing.T, attributeBody string, capture func(action string, form url.Values)) *client.AliyunClient {
 	t.Helper()
 	return polarDBClusterLocalClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -831,7 +832,7 @@ func TestUnitPolarDBClusterHotStandbyClusterUpdateGuard(t *testing.T) {
 // succeeds, while ModifyDBClusterPrimaryZone and the trailing Read's
 // DescribeDBClusters are rejected, so assertions can run on the requests that
 // were sent.
-func polarDBClusterStandbyAzHTTPClient(t *testing.T, capture func(action string, form url.Values)) *connectivity.AliyunClient {
+func polarDBClusterStandbyAzHTTPClient(t *testing.T, capture func(action string, form url.Values)) *client.AliyunClient {
 	t.Helper()
 	return polarDBClusterLocalClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/threatdetection"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -15,7 +15,7 @@ func TestAccAliCloudSASServiceLinkedRole_basic0(t *testing.T) {
 	resourceId := "alicloud_security_center_service_linked_role.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSecurityCenterServiceLinkedRoleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewSasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewSasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSecurityCenterServiceLinkedRole")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

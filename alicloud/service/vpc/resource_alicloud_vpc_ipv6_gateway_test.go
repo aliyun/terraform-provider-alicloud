@@ -17,7 +17,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -39,7 +40,7 @@ func init() {
 }
 
 func testSweepVpcIpv6Gateway(region string) error {
-	if testSweepPreCheckWithRegions(region, true, connectivity.VpcIpv6GatewaySupportRegions) {
+	if testSweepPreCheckWithRegions(region, true, config.VpcIpv6GatewaySupportRegions) {
 		log.Printf("[INFO] Skipping Vpc Ipv6 Gateway unsupported region: %s", region)
 		return nil
 	}
@@ -48,7 +49,7 @@ func testSweepVpcIpv6Gateway(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -123,10 +124,10 @@ func testSweepVpcIpv6Gateway(region string) error {
 
 func TestAccAliCloudVpcIpv6Gateway_validationBoundary(t *testing.T) {
 	var v map[string]interface{}
-	checkoutSupportedRegions(t, true, connectivity.VpcIpv6GatewaySupportRegions)
+	checkoutSupportedRegions(t, true, config.VpcIpv6GatewaySupportRegions)
 	resourceId := "alicloud_vpc_ipv6_gateway.default"
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcIpv6Gateway")
 	rand := tfacctest.RandIntRange(10000, 99999)
 	vpcName := fmt.Sprintf("tf-testAcc%svpcipv6gateway%d", defaultRegionToTest, rand)
@@ -142,7 +143,7 @@ func TestAccAliCloudVpcIpv6Gateway_validationBoundary(t *testing.T) {
 			if !ok {
 				return fmt.Errorf("can't find resource by id: %s", resourceId)
 			}
-			client := testAccProvider.Meta().(*connectivity.AliyunClient)
+			client := testAccProvider.Meta().(*tfclient.AliyunClient)
 			object, err := NewVpcServiceV2(client).DescribeVpcIpv6Gateway(rs.Primary.ID)
 			if err != nil {
 				return fmt.Errorf("DescribeIpv6GatewayAttribute %s failed: %s", rs.Primary.ID, err)
@@ -278,11 +279,11 @@ resource "alicloud_vpc_ipv6_gateway" "default" {
 
 func TestAccAliCloudVpcIpv6Gateway_basic0(t *testing.T) {
 	var v map[string]interface{}
-	checkoutSupportedRegions(t, true, connectivity.VpcIpv6GatewaySupportRegions)
+	checkoutSupportedRegions(t, true, config.VpcIpv6GatewaySupportRegions)
 	resourceId := "alicloud_vpc_ipv6_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPCIpv6GatewayMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcIpv6Gateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -416,7 +417,7 @@ func TestUnitAlicloudVPCIpv6Gateway(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"Ipv6GatewayId": "MockIpv6GatewayId",
 		"Description":   "description",
@@ -473,7 +474,7 @@ func TestUnitAlicloudVPCIpv6Gateway(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -542,7 +543,7 @@ func TestUnitAlicloudVPCIpv6Gateway(t *testing.T) {
 	d.SetId(fmt.Sprint(d.Get("nat_gateway_id"), ":", "MockNatIpCidrId"))
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -687,7 +688,7 @@ func TestUnitAlicloudVPCIpv6Gateway(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -780,7 +781,7 @@ func TestAccAliCloudVpcIpv6Gateway_basic1897(t *testing.T) {
 	resourceId := "alicloud_vpc_ipv6_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpv6GatewayMap1897)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcIpv6Gateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -997,7 +998,7 @@ func TestAccAliCloudVpcIpv6Gateway_basic1897_twin(t *testing.T) {
 	resourceId := "alicloud_vpc_ipv6_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpv6GatewayMap1897)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcIpv6Gateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

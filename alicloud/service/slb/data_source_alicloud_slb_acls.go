@@ -4,7 +4,7 @@ import (
 	"regexp"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -115,7 +115,7 @@ func DataSourceAcls() *schema.Resource {
 }
 
 func dataSourceAclsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	request := slb.CreateDescribeAccessControlListsRequest()
 	request.RegionId = client.RegionId
 	request.ResourceGroupId = d.Get("resource_group_id").(string)
@@ -177,7 +177,7 @@ func dataSourceAclsRead(d *schema.ResourceData, meta interface{}) error {
 	return slbAclsDescriptionAttributes(d, filteredAclsTemp, client, meta)
 }
 
-func slbAclsDescriptionAttributes(d *schema.ResourceData, acls []slb.Acl, client *connectivity.AliyunClient, meta interface{}) error {
+func slbAclsDescriptionAttributes(d *schema.ResourceData, acls []slb.Acl, client *tfclient.AliyunClient, meta interface{}) error {
 
 	var ids []string
 	var names []string

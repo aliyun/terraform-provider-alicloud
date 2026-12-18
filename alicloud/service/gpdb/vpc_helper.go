@@ -1,7 +1,7 @@
 package gpdb
 
 import (
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 )
@@ -12,7 +12,7 @@ import (
 // not import the root package or another product's service package. Behavior is
 // preserved, including the InvalidVswitchID.NotFound mapping and the response
 // VSwitchId guard.
-func describeVSwitchWithTeadsl(client *connectivity.AliyunClient, id string) (map[string]interface{}, error) {
+func describeVSwitchWithTeadsl(client *tfclient.AliyunClient, id string) (map[string]interface{}, error) {
 	action := "DescribeVSwitchAttributes"
 	request := map[string]interface{}{
 		"RegionId":  client.RegionId,

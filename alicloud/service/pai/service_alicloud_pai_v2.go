@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -17,10 +17,10 @@ import (
 )
 
 type PaiServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewPaiServiceV2(client *connectivity.AliyunClient) *PaiServiceV2 {
+func NewPaiServiceV2(client *tfclient.AliyunClient) *PaiServiceV2 {
 	return &PaiServiceV2{client: client}
 }
 

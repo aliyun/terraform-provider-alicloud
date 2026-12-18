@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
@@ -228,7 +228,7 @@ func (d *routeMapAssociationsDataSource) listAllRouteMapAssociations(ctx context
 // call with the shared transient retry, validates the collection container and
 // returns the page with its NextToken. A non-string NextToken is an error: the
 // alternative is to read it as the end of the pages and return a partial list.
-func routeMapAssociationsFetchPage(ctx context.Context, client *connectivity.AliyunClient, pageRequest map[string]interface{}) ([]map[string]interface{}, string, error) {
+func routeMapAssociationsFetchPage(ctx context.Context, client *tfclient.AliyunClient, pageRequest map[string]interface{}) ([]map[string]interface{}, string, error) {
 	response, err := routeMapAssociationRpcPost(ctx, client, routeMapAssociationsAction, pageRequest, 5*time.Minute)
 	if err != nil {
 		return nil, "", errs.WrapErrorf(err, errs.DataDefaultErrorMsg, routeMapAssociationsTypeName, routeMapAssociationsAction, errs.AlibabaCloudSdkGoERROR)

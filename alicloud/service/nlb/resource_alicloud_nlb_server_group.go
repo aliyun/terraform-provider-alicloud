@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -212,7 +212,7 @@ func ResourceServerGroup() *schema.Resource {
 
 func resourceServerGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateServerGroup"
 	var request map[string]interface{}
@@ -356,7 +356,7 @@ func resourceServerGroupCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceServerGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nlbServiceV2 := NewService(client)
 
 	objectRaw, err := nlbServiceV2.DescribeNlbServerGroup(d.Id())
@@ -419,7 +419,7 @@ func resourceServerGroupRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceServerGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -599,7 +599,7 @@ func resourceServerGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceServerGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteServerGroup"
 	var request map[string]interface{}
 	var response map[string]interface{}

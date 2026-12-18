@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/gwlb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudGwlbListener_basic8508(t *testing.T) {
 	resourceId := "alicloud_gwlb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGwlbListenerMap8508)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gwlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gwlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudGwlbListener_basic8508(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudGwlbListenerBasicDependence8508)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-wulanchabu"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-wulanchabu"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -270,7 +271,7 @@ func TestAccAliCloudGwlbListener_tcpIdleTimeout8508(t *testing.T) {
 	resourceId := "alicloud_gwlb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGwlbListenerMap8508)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gwlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gwlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -279,7 +280,7 @@ func TestAccAliCloudGwlbListener_tcpIdleTimeout8508(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudGwlbListenerBasicDependence8508)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-wulanchabu"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-wulanchabu"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,

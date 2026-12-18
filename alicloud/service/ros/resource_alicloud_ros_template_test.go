@@ -10,7 +10,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ros"
@@ -34,7 +34,7 @@ func testSweepRosTemplate(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "Error getting Alicloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -97,7 +97,7 @@ func TestAccAliCloudROSTemplate_basic(t *testing.T) {
 	resourceId := "alicloud_ros_template.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRosTemplateMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeRosTemplate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -223,7 +223,7 @@ func TestAccAliCloudROSTemplate_complete_rotate_strategy(t *testing.T) {
 	resourceId := "alicloud_ros_template.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRosTemplateMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeRosTemplate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -329,7 +329,7 @@ func TestAccAliCloudROSTemplate_complete_rotate_strategy_version_limit(t *testin
 	resourceId := "alicloud_ros_template.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRosTemplateMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ros.NewRosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ros.NewRosService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeRosTemplate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -438,7 +438,7 @@ func TestAccAliCloudROSTemplate_complete_rotate_strategy_version_limit(t *testin
 // records the observed quota for the later rotation check.
 func testAccCheckRosTemplatePumpVersions(resourceId string, quota *int) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		rs, ok := s.RootModule().Resources[resourceId]
 		if !ok || rs.Primary == nil {
 			return fmt.Errorf("resource %s not found in state", resourceId)
@@ -501,7 +501,7 @@ func testAccCheckRosTemplatePumpVersions(resourceId string, quota *int) resource
 
 // testAccCountRosTemplateVersions counts all template versions by walking the
 // ListTemplateVersions NextToken pagination.
-func testAccCountRosTemplateVersions(client *connectivity.AliyunClient, templateId string) (int, error) {
+func testAccCountRosTemplateVersions(client *tfclient.AliyunClient, templateId string) (int, error) {
 	count := 0
 	nextToken := ""
 	for page := 0; page < 20; page++ {
@@ -539,7 +539,7 @@ func testAccCountRosTemplateVersions(client *connectivity.AliyunClient, template
 // at or below the recorded quota.
 func testAccCheckRosTemplateVersionCount(resourceId string, quota *int) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		rs, ok := s.RootModule().Resources[resourceId]
 		if !ok || rs.Primary == nil {
 			return fmt.Errorf("resource %s not found in state", resourceId)
@@ -560,7 +560,7 @@ func testAccCheckRosTemplateVersionCount(resourceId string, quota *int) resource
 // so a later step can assert that a metadata-only edit left it unchanged.
 func testAccCheckRosTemplateRecordVersionCount(resourceId string, count *int) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		rs, ok := s.RootModule().Resources[resourceId]
 		if !ok || rs.Primary == nil {
 			return fmt.Errorf("resource %s not found in state", resourceId)
@@ -581,7 +581,7 @@ func testAccCheckRosTemplateRecordVersionCount(resourceId string, count *int) re
 // recorded it.
 func testAccCheckRosTemplateVersionUnchanged(resourceId string, recorded *int) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		rs, ok := s.RootModule().Resources[resourceId]
 		if !ok || rs.Primary == nil {
 			return fmt.Errorf("resource %s not found in state", resourceId)

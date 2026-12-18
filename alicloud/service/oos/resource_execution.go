@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -137,7 +137,7 @@ func ResourceExecution() *schema.Resource {
 }
 
 func resourceAlicloudOosExecutionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var response map[string]interface{}
 	action := "StartExecution"
 	request := make(map[string]interface{})
@@ -263,7 +263,7 @@ func oosIsTriggerExecutionCategory(category string) bool {
 	return false
 }
 func resourceAlicloudOosExecutionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	oosService := OosService{client}
 	object, err := oosService.DescribeOosExecution(d.Id())
 	if err != nil {
@@ -320,7 +320,7 @@ func resourceAlicloudOosExecutionRead(d *schema.ResourceData, meta interface{}) 
 	return nil
 }
 func resourceAlicloudOosExecutionDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "DeleteExecutions"
 	request := map[string]interface{}{
 		"ExecutionIds": convert.ConvertListToJsonString(convert.ConvertListStringToListInterface([]string{d.Id()})),
@@ -344,7 +344,7 @@ func resourceAlicloudOosExecutionDelete(d *schema.ResourceData, meta interface{}
 	return nil
 }
 
-func oosDeleteExecutions(client *connectivity.AliyunClient, request map[string]interface{}, timeout time.Duration) error {
+func oosDeleteExecutions(client *tfclient.AliyunClient, request map[string]interface{}, timeout time.Duration) error {
 	var response map[string]interface{}
 	var err error
 	action := "DeleteExecutions"

@@ -11,7 +11,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	gpdbsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/gpdb"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -36,7 +36,7 @@ func testSweepGpdbElasticInstances(region string) error {
 	if err != nil {
 		return errs.WrapError(err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -122,7 +122,7 @@ func TestAccAliCloudGPDBElasticInstanceVpc(t *testing.T) {
 	var instance gpdbsdk.DBInstanceAttribute
 	resourceId := "alicloud_gpdb_elastic_instance.default"
 	serverFunc := func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, serverFunc, "DescribeElasticInstance")
 	ra := acctest.ResourceAttrInit(resourceId, nil)
@@ -239,7 +239,7 @@ func TestAccAliCloudGPDBElasticInstance_basic0(t *testing.T) {
 	resourceId := "alicloud_gpdb_elastic_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGpdbElasticInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

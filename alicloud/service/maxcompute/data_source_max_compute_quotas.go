@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -300,7 +300,7 @@ func (d *quotasDataSource) quotasList(ctx context.Context, paymentType types.Str
 }
 
 // quotasCollectPages walks the ListQuotas marker cursor for one billing type.
-func quotasCollectPages(ctx context.Context, client *connectivity.AliyunClient, billingType string) ([]map[string]interface{}, error) {
+func quotasCollectPages(ctx context.Context, client *tfclient.AliyunClient, billingType string) ([]map[string]interface{}, error) {
 	items := make([]map[string]interface{}, 0)
 	marker := ""
 	for {

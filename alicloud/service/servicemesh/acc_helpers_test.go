@@ -11,7 +11,8 @@ import (
 	roacs "github.com/alibabacloud-go/cs-20151215/v8/client"
 	tea "github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -56,7 +57,7 @@ func testAccPreCheck(t *testing.T) {
 }
 
 // testAccPreCheckWithRegions mirrors alicloud/acctest.PreCheckWithRegions.
-func testAccPreCheckWithRegions(t *testing.T, supported bool, regions []connectivity.Region) {
+func testAccPreCheckWithRegions(t *testing.T, supported bool, regions []config.Region) {
 	acctest.PreCheckWithRegions(t, supported, regions)
 }
 
@@ -172,7 +173,7 @@ type vpcACKAPI struct {
 	initialAttempts int
 }
 
-func nativeVpcACKAPI(client *connectivity.AliyunClient, region string) vpcACKAPI {
+func nativeVpcACKAPI(client *tfclient.AliyunClient, region string) vpcACKAPI {
 	var once sync.Once
 	var csClient *roacs.Client
 	var initErr error

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -64,7 +64,7 @@ func ResourceGrantAssociation() *schema.Resource {
 
 func resourceGrantAssociationCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "GrantInstanceToExpressConnectRouter"
 	var request map[string]interface{}
@@ -107,7 +107,7 @@ func resourceGrantAssociationCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceGrantAssociationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	expressConnectRouterServiceV2 := NewService(client)
 
 	objectRaw, err := expressConnectRouterServiceV2.DescribeExpressConnectRouterGrantAssociation(d.Id())
@@ -144,7 +144,7 @@ func resourceGrantAssociationRead(d *schema.ResourceData, meta interface{}) erro
 
 func resourceGrantAssociationDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "RevokeInstanceFromExpressConnectRouter"
 	var request map[string]interface{}

@@ -5,7 +5,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // ServicePackage registers the natgateway service's SDK v2 resources and data sources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "NatGateway",
+		Name:     "NatGateway",
+		Category: "NAT Gateway",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_forward_entry", Factory: resourceAliCloudNatGatewayForwardEntry},
 			{TypeName: "alicloud_nat_gateway", Factory: resourceAliCloudNatGateway},

@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -42,7 +42,7 @@ func resourceAliCloudMongodbPrivateSrvNetworkAddress() *schema.Resource {
 
 func resourceAliCloudMongodbPrivateSrvNetworkAddressCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AllocateDBInstanceSrvNetworkAddress"
 	var request map[string]interface{}
@@ -86,7 +86,7 @@ func resourceAliCloudMongodbPrivateSrvNetworkAddressCreate(d *schema.ResourceDat
 }
 
 func resourceAliCloudMongodbPrivateSrvNetworkAddressRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mongodbServiceV2 := NewMongodbServiceV2(client)
 
 	objectRaw, err := mongodbServiceV2.DescribeMongodbPrivateSrvNetworkAddress(d.Id())
@@ -108,7 +108,7 @@ func resourceAliCloudMongodbPrivateSrvNetworkAddressRead(d *schema.ResourceData,
 
 func resourceAliCloudMongodbPrivateSrvNetworkAddressDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "ReleaseNodePrivateNetworkAddress"
 	var request map[string]interface{}
 	var response map[string]interface{}

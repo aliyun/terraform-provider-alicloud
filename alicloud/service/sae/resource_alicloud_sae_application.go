@@ -12,7 +12,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -836,7 +836,7 @@ func resourceAliCloudSaeApplication() *schema.Resource {
 }
 
 func resourceAliCloudSaeApplicationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	saeService := NewService(client)
 	var response map[string]interface{}
 	action := "/pop/v1/sam/app/createApplication"
@@ -1514,7 +1514,7 @@ func resourceAliCloudSaeApplicationCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudSaeApplicationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	saeService := NewService(client)
 
 	object, err := saeService.DescribeSaeApplication(d.Id())
@@ -2210,7 +2210,7 @@ func resourceAliCloudSaeApplicationRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudSaeApplicationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	saeService := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -3277,7 +3277,7 @@ func resourceAliCloudSaeApplicationUpdate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudSaeApplicationDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "/pop/v1/sam/app/deleteApplication"
 	var response map[string]interface{}
 

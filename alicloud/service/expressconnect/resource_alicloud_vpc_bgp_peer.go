@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -76,7 +76,7 @@ func resourceAliCloudExpressConnectBgpPeer() *schema.Resource {
 
 func resourceAliCloudExpressConnectBgpPeerCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateBgpPeer"
 	var request map[string]interface{}
@@ -130,7 +130,7 @@ func resourceAliCloudExpressConnectBgpPeerCreate(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudExpressConnectBgpPeerRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	expressConnectServiceV2 := ExpressConnectServiceV2{client}
 
 	objectRaw, err := expressConnectServiceV2.DescribeExpressConnectBgpPeer(d.Id())
@@ -161,7 +161,7 @@ func resourceAliCloudExpressConnectBgpPeerRead(d *schema.ResourceData, meta inte
 }
 
 func resourceAliCloudExpressConnectBgpPeerUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -221,7 +221,7 @@ func resourceAliCloudExpressConnectBgpPeerUpdate(d *schema.ResourceData, meta in
 
 func resourceAliCloudExpressConnectBgpPeerDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteBgpPeer"
 	var request map[string]interface{}
 	var response map[string]interface{}

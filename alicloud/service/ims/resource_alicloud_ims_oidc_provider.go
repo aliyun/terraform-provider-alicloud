@@ -8,7 +8,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -77,7 +77,7 @@ func ResourceImsOidcProvider() *schema.Resource {
 
 func resourceAliCloudImsOidcProviderCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateOIDCProvider"
 	var request map[string]interface{}
@@ -133,7 +133,7 @@ func resourceAliCloudImsOidcProviderCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudImsOidcProviderRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	imsService := NewService(client)
 
 	objectRaw, err := imsService.DescribeImsOidcProvider(d.Id())
@@ -166,7 +166,7 @@ func resourceAliCloudImsOidcProviderRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudImsOidcProviderUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -475,7 +475,7 @@ func resourceAliCloudImsOidcProviderUpdate(d *schema.ResourceData, meta interfac
 
 func resourceAliCloudImsOidcProviderDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteOIDCProvider"
 	var request map[string]interface{}
 	var response map[string]interface{}

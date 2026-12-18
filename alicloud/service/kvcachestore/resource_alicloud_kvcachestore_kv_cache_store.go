@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -69,7 +69,7 @@ func ResourceKvCacheStore() *schema.Resource {
 }
 
 func resourceKvCacheStoreCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateKVCacheStore"
 	var request map[string]interface{}
@@ -122,7 +122,7 @@ func resourceKvCacheStoreCreate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceKvCacheStoreRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	kvCacheStoreService := NewService(client)
 
 	objectRaw, err := kvCacheStoreService.DescribeKvCacheStore(d.Id())
@@ -148,7 +148,7 @@ func resourceKvCacheStoreRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceKvCacheStoreUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -247,7 +247,7 @@ func resourceKvCacheStoreUpdate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceKvCacheStoreDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteKVCacheStore"
 	var request map[string]interface{}
 	var response map[string]interface{}

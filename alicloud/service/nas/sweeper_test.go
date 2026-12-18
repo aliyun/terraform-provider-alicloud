@@ -1,7 +1,7 @@
 package nas_test
 
 import (
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 )
 
@@ -18,6 +18,6 @@ func nasSweepAll() bool {
 	return sweep.SweepAll()
 }
 
-func nasTestSweepPreCheckWithRegions(region string, supported bool, regions []connectivity.Region) bool {
+func nasTestSweepPreCheckWithRegions(region string, supported bool, regions []config.Region) bool {
 	return sweep.SweepPreCheckWithRegions(region, supported, regions)
 }

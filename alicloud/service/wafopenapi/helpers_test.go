@@ -12,7 +12,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -52,7 +53,7 @@ func sendMessage(msg string) {
 // which is root-private and not importable from a service test package. It
 // reproduces the BssOpenApi QueryAvailableInstances call with the same
 // international fallback semantics.
-func queryAvailableInstanceList(client *connectivity.AliyunClient, instanceRegion, productCode, productType, productCodeIntl, productTypeIntl string) (object []interface{}, err error) {
+func queryAvailableInstanceList(client *tfclient.AliyunClient, instanceRegion, productCode, productType, productCodeIntl, productTypeIntl string) (object []interface{}, err error) {
 	var response map[string]interface{}
 	var endpoint string
 	action := "QueryAvailableInstances"
@@ -81,7 +82,7 @@ func queryAvailableInstanceList(client *connectivity.AliyunClient, instanceRegio
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductType"] = productTypeIntl
 				request["ProductCode"] = productCodeIntl
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -108,7 +109,7 @@ func testAccPreCheckForCleanUpInstances(t *testing.T, instanceRegion, productCod
 	if err != nil {
 		t.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	accountId, err := client.AccountId()
 	if err != nil {
 		t.Errorf("error getting AliCloud client: %s", err)

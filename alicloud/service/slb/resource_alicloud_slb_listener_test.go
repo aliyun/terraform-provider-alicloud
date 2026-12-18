@@ -26,7 +26,8 @@ import (
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/slb"
 	"github.com/hashicorp/go-cty/cty"
@@ -37,15 +38,15 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
-var slbListenerXForwardedPortRegions = []connectivity.Region{
-	connectivity.Hangzhou,
-	connectivity.Shanghai,
-	connectivity.Qingdao,
-	connectivity.Beijing,
-	connectivity.Zhangjiakou,
-	connectivity.Shenzhen,
-	connectivity.Hongkong,
-	connectivity.APSouthEast1,
+var slbListenerXForwardedPortRegions = []config.Region{
+	config.Hangzhou,
+	config.Shanghai,
+	config.Qingdao,
+	config.Beijing,
+	config.Zhangjiakou,
+	config.Shenzhen,
+	config.Hongkong,
+	config.APSouthEast1,
 }
 
 func TestAccAliCloudSLBListener_http_basic(t *testing.T) {
@@ -53,7 +54,7 @@ func TestAccAliCloudSLBListener_http_basic(t *testing.T) {
 	resourceId := "alicloud_slb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -331,7 +332,7 @@ func TestAccAliCloudSLBListener_Forward(t *testing.T) {
 	resourceId := "alicloud_slb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -396,7 +397,7 @@ func TestAccAliCloudSLBListener_same_port(t *testing.T) {
 	resourceId := "alicloud_slb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -441,7 +442,7 @@ func testAccCheckSlbListenerDescribeEvidence(t *testing.T, resourceId, phase str
 		if !ok {
 			return fmt.Errorf("can't find resource %s", resourceId)
 		}
-		object, err := slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient)).DescribeSlbListener(rs.Primary.ID)
+		object, err := slb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient)).DescribeSlbListener(rs.Primary.ID)
 		if err != nil {
 			return err
 		}
@@ -474,7 +475,7 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 	resourceId := "alicloud_slb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(1000, 9999)
@@ -912,7 +913,7 @@ func TestAccAliCloudSLBListener_tcp_basic(t *testing.T) {
 	resourceId := "alicloud_slb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1105,7 +1106,7 @@ func TestAccAliCloudSLBListener_tcp_server_group(t *testing.T) {
 	resourceId := "alicloud_slb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1114,7 +1115,7 @@ func TestAccAliCloudSLBListener_tcp_server_group(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceSlbListenerServerGroupConfigDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Beijing})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Beijing})
 			acctest.PreCheck(t)
 		},
 		// module name
@@ -1190,7 +1191,7 @@ func TestAccAliCloudSLBListener_udp_basic(t *testing.T) {
 	resourceId := "alicloud_slb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1342,7 +1343,7 @@ func TestAccAliCloudSLBListener_http_healcheckmethod(t *testing.T) {
 	resourceId := "alicloud_slb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1351,7 +1352,7 @@ func TestAccAliCloudSLBListener_http_healcheckmethod(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceSlbListenerConfigDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.HttpHttpsHealthCheckMehtodSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.HttpHttpsHealthCheckMehtodSupportedRegions)
 			acctest.PreCheck(t)
 		},
 
@@ -1453,7 +1454,7 @@ func TestAccAliCloudSLBListener_https_healcheckmethod(t *testing.T) {
 	resourceId := "alicloud_slb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(1000, 9999)
@@ -1462,7 +1463,7 @@ func TestAccAliCloudSLBListener_https_healcheckmethod(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.HttpHttpsHealthCheckMehtodSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.HttpHttpsHealthCheckMehtodSupportedRegions)
 			acctest.PreCheck(t)
 		},
 		// module name
@@ -1591,7 +1592,7 @@ func TestAccAliCloudSLBListener_tcp_ProxyProtocolV2Enabled(t *testing.T) {
 	resourceId := "alicloud_slb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1684,7 +1685,7 @@ func TestAccAliCloudSLBListener_udp_ProxyProtocolV2Enabled(t *testing.T) {
 	resourceId := "alicloud_slb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1768,7 +1769,7 @@ func TestAccAliCloudSLBListener_http_xforwardedfor(t *testing.T) {
 	resourceId := "alicloud_slb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1867,7 +1868,7 @@ func TestAccAliCloudSLBListener_tcp_ConnectionDrain(t *testing.T) {
 	resourceId := "alicloud_slb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2011,7 +2012,7 @@ func TestAccAliCloudSLBListener_udp_HealthCheck(t *testing.T) {
 	resourceId := "alicloud_slb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeSlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2277,7 +2278,7 @@ func testAccCheckSlbListenerCertificateSwitched(resourceId, attrName, newCertRes
 }
 
 func testAccCheckSlbListenerDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	slbService := slb.NewService(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -2490,7 +2491,7 @@ func unitTestSlbListenerCertificate(t *testing.T) (tls.Certificate, []byte) {
 	return unitTestSlbListenerCert, unitTestSlbListenerCertPEM
 }
 
-func newUnitTestSlbListenerClient(t *testing.T, mock *unitTestSlbListenerMock) *connectivity.AliyunClient {
+func newUnitTestSlbListenerClient(t *testing.T, mock *unitTestSlbListenerMock) *tfclient.AliyunClient {
 	t.Helper()
 	cert, certPEM := unitTestSlbListenerCertificate(t)
 	caFile := filepath.Join(t.TempDir(), "unit-test-slb-listener-ca.pem")
@@ -2511,7 +2512,7 @@ func newUnitTestSlbListenerClient(t *testing.T, mock *unitTestSlbListenerMock) *
 	}
 	endpoints := new(sync.Map)
 	endpoints.Store("slb", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey:            "test-key",
 		SecretKey:            "test-secret",
 		Credential:           credential,
@@ -2522,7 +2523,7 @@ func newUnitTestSlbListenerClient(t *testing.T, mock *unitTestSlbListenerMock) *
 		SignVersion:          new(sync.Map),
 		SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2884,7 +2885,7 @@ func unitTestSlbListenerXFF(values map[string]cty.Value) cty.Value {
 	return cty.ListVal([]cty.Value{cty.ObjectVal(attrs)})
 }
 
-func unitTestSlbListenerApplyCreate(t *testing.T, r *sdkschema.Resource, client *connectivity.AliyunClient, raw cty.Value, config *sdktf.ResourceConfig) {
+func unitTestSlbListenerApplyCreate(t *testing.T, r *sdkschema.Resource, client *tfclient.AliyunClient, raw cty.Value, config *sdktf.ResourceConfig) {
 	t.Helper()
 	diff, err := r.Diff(context.Background(), nil, config, nil)
 	if err != nil {
@@ -2899,7 +2900,7 @@ func unitTestSlbListenerApplyCreate(t *testing.T, r *sdkschema.Resource, client 
 	}
 }
 
-func unitTestSlbListenerApplyUpdate(t *testing.T, r *sdkschema.Resource, client *connectivity.AliyunClient, state *sdktf.InstanceState, raw cty.Value, config *sdktf.ResourceConfig) *sdktf.InstanceState {
+func unitTestSlbListenerApplyUpdate(t *testing.T, r *sdkschema.Resource, client *tfclient.AliyunClient, state *sdktf.InstanceState, raw cty.Value, config *sdktf.ResourceConfig) *sdktf.InstanceState {
 	t.Helper()
 	diff, err := r.Diff(context.Background(), state, config, nil)
 	if err != nil {

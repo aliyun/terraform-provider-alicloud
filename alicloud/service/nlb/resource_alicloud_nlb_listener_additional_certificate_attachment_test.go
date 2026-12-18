@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nlb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudNlbListenerAdditionalCertificateAttachment_basic5384(t *test
 	resourceId := "alicloud_nlb_listener_additional_certificate_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNlbListenerAdditionalCertificateAttachmentMap5384)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbListenerAdditionalCertificateAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudNlbListenerAdditionalCertificateAttachment_basic5384(t *test
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.NLBSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.NLBSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

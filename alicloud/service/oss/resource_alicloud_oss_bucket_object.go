@@ -13,7 +13,7 @@ import (
 
 	ossv2 "github.com/aliyun/alibabacloud-oss-go-sdk-v2/oss"
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -170,7 +170,7 @@ func resourceAlicloudOssBucketObjectUpdate(d *schema.ResourceData, meta interfac
 		return resourceAlicloudOssBucketObjectUpload(d, meta)
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	bucket := d.Get("bucket").(string)
 	key := d.Get("key").(string)
 
@@ -209,7 +209,7 @@ func resourceAlicloudOssBucketObjectUpdate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAlicloudOssBucketObjectUpload(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var requestInfo *oss.Client
 	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
 		requestInfo = ossClient
@@ -271,7 +271,7 @@ func resourceAlicloudOssBucketObjectUpload(d *schema.ResourceData, meta interfac
 }
 
 func resourceAlicloudOssBucketObjectRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var requestInfo *oss.Client
 	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
 		requestInfo = ossClient
@@ -322,7 +322,7 @@ func resourceAlicloudOssBucketObjectRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAlicloudOssBucketObjectDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ossService := OssService{client}
 	var requestInfo *oss.Client
 	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {

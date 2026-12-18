@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -109,7 +109,7 @@ func ResourceSddpRule() *schema.Resource {
 }
 
 func resourceAliCloudSddpRuleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateRule"
 	request := make(map[string]interface{})
@@ -187,7 +187,7 @@ func resourceAliCloudSddpRuleCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudSddpRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sddpService := NewService(client)
 
 	object, err := sddpService.DescribeSddpRule(d.Id())
@@ -240,7 +240,7 @@ func resourceAliCloudSddpRuleRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAliCloudSddpRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	d.Partial(true)
 
@@ -374,7 +374,7 @@ func resourceAliCloudSddpRuleUpdate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudSddpRuleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteRule"
 	var response map[string]interface{}
 	var err error

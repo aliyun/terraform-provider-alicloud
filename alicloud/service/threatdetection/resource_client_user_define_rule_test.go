@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/threatdetection"
 	tFacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudThreatDetectionClientUserDefineRule_basic4405(t *testing.T) 
 	resourceId := "alicloud_threat_detection_client_user_define_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionClientUserDefineRuleMap4405)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionClientUserDefineRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -275,7 +275,7 @@ func TestAccAliCloudThreatDetectionClientUserDefineRule_basic4350(t *testing.T) 
 	resourceId := "alicloud_threat_detection_client_user_define_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionClientUserDefineRuleMap4350)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionClientUserDefineRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -416,7 +416,7 @@ func TestAccAliCloudThreatDetectionClientUserDefineRule_basic4404(t *testing.T) 
 	resourceId := "alicloud_threat_detection_client_user_define_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionClientUserDefineRuleMap4404)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionClientUserDefineRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -647,7 +647,7 @@ func TestAccAliCloudThreatDetectionClientUserDefineRule_basic4353(t *testing.T) 
 	resourceId := "alicloud_threat_detection_client_user_define_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionClientUserDefineRuleMap4353)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionClientUserDefineRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -858,7 +858,7 @@ func TestAccAliCloudThreatDetectionClientUserDefineRule_basic4403(t *testing.T) 
 	resourceId := "alicloud_threat_detection_client_user_define_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionClientUserDefineRuleMap4403)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionClientUserDefineRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1063,7 +1063,7 @@ func TestAccAliCloudThreatDetectionClientUserDefineRule_basic4407(t *testing.T) 
 	resourceId := "alicloud_threat_detection_client_user_define_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionClientUserDefineRuleMap4407)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionClientUserDefineRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1308,7 +1308,7 @@ func TestAccAliCloudThreatDetectionClientUserDefineRule_basic4405_twin(t *testin
 	resourceId := "alicloud_threat_detection_client_user_define_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionClientUserDefineRuleMap4405)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionClientUserDefineRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1366,7 +1366,7 @@ func TestAccAliCloudThreatDetectionClientUserDefineRule_basic4350_twin(t *testin
 	resourceId := "alicloud_threat_detection_client_user_define_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionClientUserDefineRuleMap4350)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionClientUserDefineRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1414,7 +1414,7 @@ func TestAccAliCloudThreatDetectionClientUserDefineRule_basic4404_twin(t *testin
 	resourceId := "alicloud_threat_detection_client_user_define_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionClientUserDefineRuleMap4404)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionClientUserDefineRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1472,7 +1472,7 @@ func TestAccAliCloudThreatDetectionClientUserDefineRule_basic4353_twin(t *testin
 	resourceId := "alicloud_threat_detection_client_user_define_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionClientUserDefineRuleMap4353)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionClientUserDefineRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1528,7 +1528,7 @@ func TestAccAliCloudThreatDetectionClientUserDefineRule_basic4403_twin(t *testin
 	resourceId := "alicloud_threat_detection_client_user_define_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionClientUserDefineRuleMap4403)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionClientUserDefineRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1586,7 +1586,7 @@ func TestAccAliCloudThreatDetectionClientUserDefineRule_basic4407_twin(t *testin
 	resourceId := "alicloud_threat_detection_client_user_define_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudThreatDetectionClientUserDefineRuleMap4407)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionClientUserDefineRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

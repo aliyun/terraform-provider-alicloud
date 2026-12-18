@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-var resourceManagerHandshakeRpcPost = func(client *connectivity.AliyunClient, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
+var resourceManagerHandshakeRpcPost = func(client *tfclient.AliyunClient, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
 	return client.RpcPost(apiProductCode, apiVersion, apiName, query, body, autoRetry)
 }
 
@@ -81,7 +81,7 @@ func ResourceHandshake() *schema.Resource {
 
 func ResourceHandshakeCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "InviteAccountToResourceDirectory"
 	var request map[string]interface{}
@@ -120,7 +120,7 @@ func ResourceHandshakeCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceHandshakeRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	resourceManagerServiceV2 := ResourceManagerServiceV2{client}
 
 	objectRaw, err := resourceManagerServiceV2.DescribeResourceManagerHandshake(d.Id())
@@ -149,7 +149,7 @@ func ResourceHandshakeRead(d *schema.ResourceData, meta interface{}) error {
 
 func ResourceHandshakeDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "CancelHandshake"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -194,7 +194,7 @@ func ResourceHandshakeRemoveAcceptedAccount(d *schema.ResourceData, meta interfa
 		return nil
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "RemoveCloudAccount"
 	request := map[string]interface{}{
 		"AccountId": accountId,

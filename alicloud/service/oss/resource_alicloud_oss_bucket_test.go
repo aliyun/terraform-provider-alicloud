@@ -6,7 +6,8 @@ import (
 
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	osssvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/oss"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -27,7 +28,7 @@ func TestAccAliCloudOssBucketBasic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -394,7 +395,7 @@ func TestAccAliCloudOssBucketVersioning(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -524,7 +525,7 @@ func TestAccAliCloudOssBucketCheckSseRule(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -663,7 +664,7 @@ func TestAccAliCloudOssBucketCreateWithSseRuleKms(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -750,7 +751,7 @@ func TestAccAliCloudOssBucketCreateWithSseRuleKmsId(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -836,7 +837,7 @@ func TestAccAliCloudOssBucketCreateWithSseRuleKmsSm4(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -927,7 +928,7 @@ func TestAccAliCloudOssBucketCreateWithSseRuleKmsIdSm4(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1018,7 +1019,7 @@ func TestAccAliCloudOssBucketCheckTransferAcc(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1094,7 +1095,7 @@ func TestAccAliCloudOssBucketBasic1(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1144,7 +1145,7 @@ func TestAccAliCloudOssBucketBasic_no_set_name(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1190,7 +1191,7 @@ func TestAccAliCloudOssBucketColdArchive(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1275,7 +1276,7 @@ func TestAccAliCloudOssBucketLifeCycleRuleOverlap(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1369,7 +1370,7 @@ func TestAccAliCloudOssBucketAccessMonitor(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1679,7 +1680,7 @@ func TestAccAliCloudOssBucketDeepColdArchive(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1692,7 +1693,7 @@ func TestAccAliCloudOssBucketDeepColdArchive(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.OssDeepColdArchiveSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.OssDeepColdArchiveSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1823,7 +1824,7 @@ func TestAccAliCloudOssBucketLifeCycleTags(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -2020,7 +2021,7 @@ func TestAccAliCloudOssBucketLifeCycleFilter(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -2365,7 +2366,7 @@ func TestAccAliCloudOssBucketResourceGroup(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -2463,7 +2464,7 @@ func TestAccAliCloudOssBucket_policyStaticSkip(t *testing.T) {
 	resourceId := "alicloud_oss_bucket.default"
 	ra := acctest.ResourceAttrInit(resourceId, ossBucketBasicMap)
 	serviceFunc := func() interface{} {
-		return osssvc.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return osssvc.NewOssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

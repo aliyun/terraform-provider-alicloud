@@ -7,7 +7,8 @@ import (
 
 	smartagsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/smartag"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
@@ -40,7 +41,7 @@ func TestAccAliCloudCloudConnectNetworkGrant_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SmartagSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.SmartagSupportedRegions)
 		},
 
 		// module name
@@ -90,7 +91,7 @@ func TestAccAliCloudCloudConnectNetworkGrant_multi(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SmartagSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.SmartagSupportedRegions)
 		},
 
 		// module name
@@ -153,7 +154,7 @@ func testAccPrimaryAccountUid(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("failed to build shared client for account id: %s", err)
 	}
-	client, ok := raw.(*connectivity.AliyunClient)
+	client, ok := raw.(*client.AliyunClient)
 	if !ok {
 		t.Fatalf("unexpected shared client type %T", raw)
 	}
@@ -179,7 +180,7 @@ func testAccCheckCcnGrantDestroyWithProviders(providers *[]*schema.Provider) res
 }
 
 func testAccCheckCcnGrantDestroyWithProvider(s *terraform.State, provider *schema.Provider) error {
-	client := provider.Meta().(*connectivity.AliyunClient)
+	client := provider.Meta().(*client.AliyunClient)
 	sagService := smartag.NewService(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -228,7 +229,7 @@ func testAccCheckCcnGrantExistsWithProviders(n string, rule *smartagsdk.GrantRul
 				continue
 			}
 
-			client := provider.Meta().(*connectivity.AliyunClient)
+			client := provider.Meta().(*client.AliyunClient)
 			sagService := smartag.NewService(client)
 
 			resp, err := sagService.DescribeCloudConnectNetworkGrant(rs.Primary.ID)

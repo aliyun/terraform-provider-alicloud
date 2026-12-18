@@ -15,7 +15,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnect"
@@ -42,7 +43,7 @@ func testSweepExpressConnectVirtualBorderRouters(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -164,7 +165,7 @@ func TestUnitAliCloudExpressConnectVirtualBorderRouter(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// DescribeVirtualBorderRouters
 		"VirtualBorderRouterSet": map[string]interface{}{
@@ -215,7 +216,7 @@ func TestUnitAliCloudExpressConnectVirtualBorderRouter(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -274,7 +275,7 @@ func TestUnitAliCloudExpressConnectVirtualBorderRouter(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -512,7 +513,7 @@ func TestUnitAliCloudExpressConnectVirtualBorderRouter(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -561,7 +562,7 @@ func TestAccAliCloudExpressConnectVirtualBorderRouter_basic11568(t *testing.T) {
 	resourceId := "alicloud_express_connect_virtual_border_router.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudExpressConnectVirtualBorderRouterMap11568)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeExpressConnectVirtualBorderRouter")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -570,7 +571,7 @@ func TestAccAliCloudExpressConnectVirtualBorderRouter_basic11568(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudExpressConnectVirtualBorderRouterBasicDependence11568)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -857,7 +858,7 @@ func TestAccAliCloudExpressConnectVirtualBorderRouter_basic11568_twin(t *testing
 	resourceId := "alicloud_express_connect_virtual_border_router.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudExpressConnectVirtualBorderRouterMap11568)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeExpressConnectVirtualBorderRouter")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -866,7 +867,7 @@ func TestAccAliCloudExpressConnectVirtualBorderRouter_basic11568_twin(t *testing
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudExpressConnectVirtualBorderRouterBasicDependence11568)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -973,7 +974,7 @@ func TestAccAliCloudExpressConnectVirtualBorderRouter_basic11569(t *testing.T) {
 	resourceId := "alicloud_express_connect_virtual_border_router.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudExpressConnectVirtualBorderRouterMap11569)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeExpressConnectVirtualBorderRouter")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -982,7 +983,7 @@ func TestAccAliCloudExpressConnectVirtualBorderRouter_basic11569(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudExpressConnectVirtualBorderRouterBasicDependence11569)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1249,7 +1250,7 @@ func TestAccAliCloudExpressConnectVirtualBorderRouter_basic11569_twin(t *testing
 	resourceId := "alicloud_express_connect_virtual_border_router.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudExpressConnectVirtualBorderRouterMap11569)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeExpressConnectVirtualBorderRouter")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1258,7 +1259,7 @@ func TestAccAliCloudExpressConnectVirtualBorderRouter_basic11569_twin(t *testing
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudExpressConnectVirtualBorderRouterBasicDependence11569)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

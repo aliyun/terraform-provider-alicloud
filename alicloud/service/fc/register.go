@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the FC service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "FC",
+		Name:     "FC",
+		Category: "Function Compute Service (FC)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_fc_service",

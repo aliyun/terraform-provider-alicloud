@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func ResourceVpcEndpointServiceResource() *schema.Resource {
 
 func resourceAliCloudPrivateLinkVpcEndpointServiceResourceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AttachResourceToVpcEndpointService"
 	var request map[string]interface{}
@@ -119,7 +119,7 @@ func resourceAliCloudPrivateLinkVpcEndpointServiceResourceCreate(d *schema.Resou
 }
 
 func resourceAliCloudPrivateLinkVpcEndpointServiceResourceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	privateLinkServiceV2 := PrivateLinkServiceV2{client}
 
 	objectRaw, err := privateLinkServiceV2.DescribePrivateLinkVpcEndpointServiceResource(d.Id())
@@ -158,7 +158,7 @@ func resourceAliCloudPrivateLinkVpcEndpointServiceResourceUpdate(d *schema.Resou
 
 func resourceAliCloudPrivateLinkVpcEndpointServiceResourceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DetachResourceFromVpcEndpointService"
 	var request map[string]interface{}

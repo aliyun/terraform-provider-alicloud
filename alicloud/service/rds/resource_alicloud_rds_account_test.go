@@ -8,7 +8,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rds"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -18,7 +19,7 @@ func TestAccAliCloudRdsAccount_basic(t *testing.T) {
 	resourceId := "alicloud_rds_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRdsAccountMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRdsAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -171,7 +172,7 @@ func TestAccAliCloudRdsAccount_basic2(t *testing.T) {
 	resourceId := "alicloud_rds_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRdsAccountMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRdsAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -221,7 +222,7 @@ func TestAccAliCloudRdsAccount_normal(t *testing.T) {
 	resourceId := "alicloud_rds_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRdsAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -378,7 +379,7 @@ func TestAccAliCloudRdsAccount_super(t *testing.T) {
 	resourceId := "alicloud_rds_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRdsAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -457,7 +458,7 @@ func TestAccAliCloudRdsAccount_basic11761(t *testing.T) {
 	resourceId := "alicloud_rds_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRdsAccountMap11761)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRdsAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -466,7 +467,7 @@ func TestAccAliCloudRdsAccount_basic11761(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRdsAccountBasicDependence11761)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,
@@ -538,7 +539,7 @@ func TestAccAliCloudRdsAccount_basic11761_2(t *testing.T) {
 	resourceId := "alicloud_rds_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRdsAccountMap11761)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRdsAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -547,7 +548,7 @@ func TestAccAliCloudRdsAccount_basic11761_2(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRdsAccountBasicDependence11761)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,
@@ -661,7 +662,7 @@ func TestAccAliCloudRdsAccount_basic11752(t *testing.T) {
 	resourceId := "alicloud_rds_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRdsAccountMap11752)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRdsAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -670,7 +671,7 @@ func TestAccAliCloudRdsAccount_basic11752(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRdsAccountBasicDependence11752)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,
@@ -821,7 +822,7 @@ func TestAccAliCloudRdsAccount_passwordWo(t *testing.T) {
 	resourceId := "alicloud_rds_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRdsAccountMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRdsAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the quickbi service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "quickbi-public",
+		Name:     "quickbi-public",
+		Category: "Quick BI",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_quick_bi_user",

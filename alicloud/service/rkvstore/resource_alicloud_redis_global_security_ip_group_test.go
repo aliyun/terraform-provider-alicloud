@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rkvstore"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudRedisGlobalSecurityIpGroup_basic12846(t *testing.T) {
 	resourceId := "alicloud_redis_global_security_ip_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRedisGlobalSecurityIpGroupMap12846)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisGlobalSecurityIpGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -29,7 +30,7 @@ func TestAccAliCloudRedisGlobalSecurityIpGroup_basic12846(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),
@@ -91,7 +92,7 @@ func TestAccAliCloudRedisGlobalSecurityIpGroup_basic12846_twin(t *testing.T) {
 	resourceId := "alicloud_redis_global_security_ip_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRedisGlobalSecurityIpGroupMap12846)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisGlobalSecurityIpGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -101,7 +102,7 @@ func TestAccAliCloudRedisGlobalSecurityIpGroup_basic12846_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),
@@ -133,7 +134,7 @@ func TestAccAliCloudRedisGlobalSecurityIpGroup_multi(t *testing.T) {
 	resourceId := "alicloud_redis_global_security_ip_group.default.5"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRedisGlobalSecurityIpGroupMap12846)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisGlobalSecurityIpGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -143,7 +144,7 @@ func TestAccAliCloudRedisGlobalSecurityIpGroup_multi(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),
@@ -188,7 +189,7 @@ func TestAccAliCloudRedisGlobalSecurityIpGroup_count(t *testing.T) {
 	resourceId := "alicloud_redis_global_security_ip_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRedisGlobalSecurityIpGroupMap12846)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisGlobalSecurityIpGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -202,7 +203,7 @@ resource "alicloud_redis_global_security_ip_group" "default" {
 `, name)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,

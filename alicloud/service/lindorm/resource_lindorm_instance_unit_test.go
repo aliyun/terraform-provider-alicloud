@@ -12,7 +12,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
@@ -222,7 +223,7 @@ func TestUnitValidateLindormRenewalUpdate(t *testing.T) {
 // pattern). RpcPost is a one-line tail call into rpcRequest and gets inlined
 // by the toolchain, so gomonkey patches on it are bypassed: the requests are
 // captured at the transport instead.
-func lindormUnitClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func lindormUnitClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -243,7 +244,7 @@ func lindormUnitClient(t *testing.T, handler http.HandlerFunc) *connectivity.Ali
 	}
 	endpoints := &sync.Map{}
 	endpoints.Store("hitsdb", endpoint)
-	conf := connectivity.Config{
+	conf := config.Config{
 		RegionId:             "cn-hangzhou",
 		AccessKey:            "unit-access-key",
 		SecretKey:            "unit-secret-key",
@@ -253,7 +254,7 @@ func lindormUnitClient(t *testing.T, handler http.HandlerFunc) *connectivity.Ali
 		SkipRegionValidation: true,
 		Credential:           credential,
 	}
-	client, err := connectivity.NewClient(&conf)
+	client, err := client.NewClient(&conf)
 	if err != nil {
 		t.Fatalf("create unit client: %s", err)
 	}

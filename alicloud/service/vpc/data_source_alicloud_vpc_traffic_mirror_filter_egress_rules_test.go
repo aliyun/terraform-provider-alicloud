@@ -5,14 +5,14 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudVPCTrafficMirrorFilterEgressRulesDataSource(t *testing.T) {
 	resourceId := "data.alicloud_vpc_traffic_mirror_filter_egress_rules.default"
 	rand := tfacctest.RandIntRange(1000000, 9999999)
-	checkoutSupportedRegions(t, true, connectivity.VpcTrafficMirrorSupportRegions)
+	checkoutSupportedRegions(t, true, config.VpcTrafficMirrorSupportRegions)
 	name := fmt.Sprintf("tf-testacc-vpctrafficmirrorfilteregressrule-%d", rand)
 	testAccConfig := acctest.DataSourceTestAccConfigFunc(resourceId, name, dataSourceVpcTrafficMirrorFilterEgressRulesDependence)
 

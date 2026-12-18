@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -90,7 +90,7 @@ func resourceAliCloudNasProtocolService() *schema.Resource {
 
 func resourceAliCloudNasProtocolServiceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateProtocolService"
 	var request map[string]interface{}
@@ -151,7 +151,7 @@ func resourceAliCloudNasProtocolServiceCreate(d *schema.ResourceData, meta inter
 }
 
 func resourceAliCloudNasProtocolServiceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nasServiceV2 := NasServiceV2{client}
 
 	objectRaw, err := nasServiceV2.DescribeNasProtocolService(d.Id())
@@ -179,7 +179,7 @@ func resourceAliCloudNasProtocolServiceRead(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudNasProtocolServiceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -230,7 +230,7 @@ func resourceAliCloudNasProtocolServiceUpdate(d *schema.ResourceData, meta inter
 
 func resourceAliCloudNasProtocolServiceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteProtocolService"
 	var request map[string]interface{}

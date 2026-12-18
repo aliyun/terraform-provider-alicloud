@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sslcertificateservice"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -32,7 +33,7 @@ func TestAccAliCloudSslCertificatesServiceCertificateValidation_basic(t *testing
 	resourceId := "alicloud_ssl_certificates_service_certificate_validation.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSslCertificatesServiceCertificateValidationMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sslcertificateservice.NewSslCertificatesServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sslcertificateservice.NewSslCertificatesServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSslCertificatesServiceCertificateValidation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -41,7 +42,7 @@ func TestAccAliCloudSslCertificatesServiceCertificateValidation_basic(t *testing
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudSslCertificatesServiceCertificateValidationBasicDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers: acctest.SDKProviders,
@@ -107,7 +108,7 @@ func TestAccAliCloudSslCertificatesServiceCertificateValidation_unissuable(t *te
 	name := fmt.Sprintf("tfaccsslcasvalidation%d", rand)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers: acctest.SDKProviders,

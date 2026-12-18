@@ -17,7 +17,7 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -68,7 +68,7 @@ func testSweepVSwitches(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -148,7 +148,7 @@ func TestAccAliCloudVPCVSwitch_basic(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -245,7 +245,7 @@ func TestAccAliCloudVPCVSwitch_basic1(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -292,7 +292,7 @@ func TestAccAliCloudVPCVSwitch_basic2(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -349,7 +349,7 @@ func TestAccAliCloudVPCVSwitch_basic3(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -400,7 +400,7 @@ func TestAccAliCloudVPCVSwitch_basic4(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -481,7 +481,7 @@ func TestAccAliCloudVPCVSwitch_basic5(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -604,7 +604,7 @@ func TestAccAliCloudVPCVSwitch_ipv6MaskRemoval(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -679,7 +679,7 @@ func TestAccAliCloudVPCVSwitch_ipv6MaskSetZero(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -749,7 +749,7 @@ func TestAccAliCloudVPCVSwitch_enableIpv6FalseAfterComputedTrue(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -804,7 +804,7 @@ func TestAccAliCloudVPCVSwitch_ipv6EnableZeroMaskFromDisabled(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -853,7 +853,7 @@ func TestAccAliCloudVPCVSwitch_ipv6EnableNoMask(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -896,7 +896,7 @@ func TestAccAliCloudVPCVSwitch_ipv6EnableWithMask(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -945,7 +945,7 @@ func TestAccAliCloudVPCVSwitch_ipv6MaskWhileDisabled(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -990,7 +990,7 @@ func TestAccAliCloudVPCVSwitch_ipv6ReenableSameMaskAfterDisable(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -1047,7 +1047,7 @@ func TestAccAliCloudVPCVSwitch_isDefault(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1086,7 +1086,7 @@ func TestAccAliCloudVPCVSwitch_isDefault_twin(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVswitchMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1194,7 +1194,7 @@ func TestUnitAlicloudVPCVSwitch(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"VSwitchId":   "MockId",
 		"CidrBlock":   "cidr_block",
@@ -1257,7 +1257,7 @@ func TestUnitAlicloudVPCVSwitch(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -1326,7 +1326,7 @@ func TestUnitAlicloudVPCVSwitch(t *testing.T) {
 
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -1437,7 +1437,7 @@ func TestUnitAlicloudVPCVSwitch(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -1558,7 +1558,7 @@ func TestAccAliCloudVPCVSwitch_basic3078(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcVswitchMap3078)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1720,7 +1720,7 @@ func TestAccAliCloudVPCVSwitch_basic3078_twin(t *testing.T) {
 	resourceId := "alicloud_vswitch.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcVswitchMap3078)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcVswitch")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

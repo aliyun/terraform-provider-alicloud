@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -82,7 +82,7 @@ func resourceAlicloudNasDataFlow() *schema.Resource {
 }
 
 func resourceAlicloudNasDataFlowCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateDataFlow"
 	request := make(map[string]interface{})
@@ -128,7 +128,7 @@ func resourceAlicloudNasDataFlowCreate(d *schema.ResourceData, meta interface{})
 	return resourceAlicloudNasDataFlowRead(d, meta)
 }
 func resourceAlicloudNasDataFlowRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nasService := NasService{client}
 	object, err := nasService.DescribeNasDataFlow(d.Id())
 	if err != nil {
@@ -154,7 +154,7 @@ func resourceAlicloudNasDataFlowRead(d *schema.ResourceData, meta interface{}) e
 	return nil
 }
 func resourceAlicloudNasDataFlowUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nasService := NasService{client}
 	var err error
 	var response map[string]interface{}
@@ -282,7 +282,7 @@ func resourceAlicloudNasDataFlowUpdate(d *schema.ResourceData, meta interface{})
 	return resourceAlicloudNasDataFlowRead(d, meta)
 }
 func resourceAlicloudNasDataFlowDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

@@ -12,7 +12,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpcipam"
@@ -31,7 +32,7 @@ func testSweepVpcIpamIpamPoolCidr(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	// First, get all IPAM Pools
 	poolAction := "ListIpamPools"
@@ -131,7 +132,7 @@ func TestAccAliCloudVpcIpamIpamPoolCidr_basic10812(t *testing.T) {
 	resourceId := "alicloud_vpc_ipam_ipam_pool_cidr.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpamIpamPoolCidrMap10812)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpcipam.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpcipam.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcIpamIpamPoolCidr")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -141,7 +142,7 @@ func TestAccAliCloudVpcIpamIpamPoolCidr_basic10812(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -211,7 +212,7 @@ func TestAccAliCloudVpcIpamIpamPoolCidr_basic11310(t *testing.T) {
 	resourceId := "alicloud_vpc_ipam_ipam_pool_cidr.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpamIpamPoolCidrMap11310)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpcipam.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpcipam.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcIpamIpamPoolCidr")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -221,7 +222,7 @@ func TestAccAliCloudVpcIpamIpamPoolCidr_basic11310(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -279,7 +280,7 @@ func TestAccAliCloudVpcIpamIpamPoolCidr_basic8028(t *testing.T) {
 	resourceId := "alicloud_vpc_ipam_ipam_pool_cidr.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpamIpamPoolCidrMap8028)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpcipam.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpcipam.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcIpamIpamPoolCidr")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -288,7 +289,7 @@ func TestAccAliCloudVpcIpamIpamPoolCidr_basic8028(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcIpamIpamPoolCidrBasicDependence8028)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

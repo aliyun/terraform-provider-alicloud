@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ram"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudRamLoginProfile_basic0(t *testing.T) {
 	resourceId := "alicloud_ram_login_profile.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamLoginProfileMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamLoginProfile")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -96,7 +96,7 @@ func TestAccAliCloudRamLoginProfile_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_ram_login_profile.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamLoginProfileMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamLoginProfile")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -160,7 +160,7 @@ func TestAccAliCloudRamLoginProfile_basic10093(t *testing.T) {
 	resourceId := "alicloud_ram_login_profile.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRamLoginProfileMap10093)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamLoginProfile")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

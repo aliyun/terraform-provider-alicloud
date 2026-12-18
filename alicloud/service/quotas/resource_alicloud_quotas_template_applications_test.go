@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/quotas"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -21,7 +21,7 @@ func TestAccAliCloudQuotasTemplateApplications_basic5294(t *testing.T) {
 	resourceId := "alicloud_quotas_template_applications.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudQuotasTemplateApplicationsMap5294)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return quotas.NewQuotasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return quotas.NewQuotasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeQuotasTemplateApplications")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -110,7 +110,7 @@ func TestAccAliCloudQuotasTemplateApplications_basic5284(t *testing.T) {
 	resourceId := "alicloud_quotas_template_applications.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudQuotasTemplateApplicationsMap5284)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return quotas.NewQuotasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return quotas.NewQuotasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeQuotasTemplateApplications")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -184,7 +184,7 @@ func TestAccAliCloudQuotasTemplateApplications_basic5278(t *testing.T) {
 	resourceId := "alicloud_quotas_template_applications.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudQuotasTemplateApplicationsMap5278)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return quotas.NewQuotasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return quotas.NewQuotasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeQuotasTemplateApplications")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

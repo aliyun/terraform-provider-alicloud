@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the OSS service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Oss",
+		Name:     "Oss",
+		Category: "OSS",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_oss_access_point", Factory: ResourceAccessPoint},
 			{TypeName: "alicloud_oss_bucket", Factory: ResourceAlicloudOssBucket},

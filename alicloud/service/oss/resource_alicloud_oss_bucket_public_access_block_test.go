@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/oss"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudOssBucketPublicAccessBlock_basic6640(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_public_access_block.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketPublicAccessBlockMap6640)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketPublicAccessBlock")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -99,7 +99,7 @@ func TestAccAliCloudOssBucketPublicAccessBlock_basic6640_twin(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_public_access_block.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketPublicAccessBlockMap6640)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketPublicAccessBlock")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -141,7 +141,7 @@ func TestAccAliCloudOssBucketPublicAccessBlock_basic6640_raw(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_public_access_block.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketPublicAccessBlockMap6640)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketPublicAccessBlock")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

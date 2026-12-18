@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -103,7 +103,7 @@ func ResourceAccount() *schema.Resource {
 
 func ResourceAccountCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateResourceAccount"
 	var request map[string]interface{}
@@ -155,7 +155,7 @@ func ResourceAccountCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceManagerServiceV2 := ResourceManagerServiceV2{client}
 
 	objectRaw, err := resourceManagerServiceV2.DescribeResourceManagerAccount(d.Id())
@@ -194,7 +194,7 @@ func ResourceAccountRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAccountUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -303,7 +303,7 @@ func ResourceAccountUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func ResourceAccountDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAccount"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -365,7 +365,7 @@ func ResourceAccountDelete(d *schema.ResourceData, meta interface{}) error {
 }
 
 func preCheckResourceManagerAccountDelete(d *schema.ResourceData, meta interface{}) ([]string, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceManagerService := ResourcemanagerService{client}
 	var response map[string]interface{}
 	action := "CheckAccountDelete"

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/threatdetection"
 	tFacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudThreatDetectionImageEventOperation_basic4600(t *testing.T) {
 	resourceId := "alicloud_threat_detection_image_event_operation.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudThreatDetectionImageEventOperationMap4600)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionImageEventOperation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -108,7 +108,7 @@ func TestAccAliCloudThreatDetectionImageEventOperation_basic4588(t *testing.T) {
 	resourceId := "alicloud_threat_detection_image_event_operation.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudThreatDetectionImageEventOperationMap4588)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionImageEventOperation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -198,7 +198,7 @@ func TestAccAliCloudThreatDetectionImageEventOperation_basic4600_twin(t *testing
 	resourceId := "alicloud_threat_detection_image_event_operation.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudThreatDetectionImageEventOperationMap4600)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionImageEventOperation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -252,7 +252,7 @@ func TestAccAliCloudThreatDetectionImageEventOperation_basic4588_twin(t *testing
 	resourceId := "alicloud_threat_detection_image_event_operation.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudThreatDetectionImageEventOperationMap4588)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return threatdetection.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeThreatDetectionImageEventOperation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

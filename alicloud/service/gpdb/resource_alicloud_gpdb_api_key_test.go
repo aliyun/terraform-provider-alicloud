@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/gpdb"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 
@@ -24,7 +25,7 @@ import (
 // build a client from the acceptance credentials (sharedClientForRegion) and
 // create the workspace up front, guarded by TF_ACC so non-acceptance runs
 // (plain `go test`, vet, CI compile) never touch the API.
-func gpdbApiKeyTestCreateWorkspace(t *testing.T, rand int) (*connectivity.AliyunClient, string) {
+func gpdbApiKeyTestCreateWorkspace(t *testing.T, rand int) (*tfclient.AliyunClient, string) {
 	region := os.Getenv("ALICLOUD_REGION")
 	if region == "" {
 		region = "cn-beijing"
@@ -33,7 +34,7 @@ func gpdbApiKeyTestCreateWorkspace(t *testing.T, rand int) (*connectivity.Aliyun
 	if err != nil {
 		t.Fatalf("failed to get AliCloud client for gpdb workspace: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	request := map[string]interface{}{
 		"WorkspaceName": fmt.Sprintf("tfacc-gpdb-ws-%d", rand),
 		"RegionId":      client.RegionId,
@@ -45,7 +46,7 @@ func gpdbApiKeyTestCreateWorkspace(t *testing.T, rand int) (*connectivity.Aliyun
 	return client, fmt.Sprint(response["WorkspaceId"])
 }
 
-func gpdbApiKeyTestDeleteWorkspace(client *connectivity.AliyunClient, workspaceId string) {
+func gpdbApiKeyTestDeleteWorkspace(client *tfclient.AliyunClient, workspaceId string) {
 	if client == nil || workspaceId == "" {
 		return
 	}
@@ -63,7 +64,7 @@ func TestAccAliCloudGpdbApiKey_basic(t *testing.T) {
 	resourceId := "alicloud_gpdb_api_key.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGpdbApiKeyMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiKey")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -72,7 +73,7 @@ func TestAccAliCloudGpdbApiKey_basic(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudGpdbApiKeyBasicDependence)
 
 	var workspaceId string
-	var wsClient *connectivity.AliyunClient
+	var wsClient *tfclient.AliyunClient
 	if os.Getenv("TF_ACC") != "" {
 		wsClient, workspaceId = gpdbApiKeyTestCreateWorkspace(t, rand)
 		defer gpdbApiKeyTestDeleteWorkspace(wsClient, workspaceId)
@@ -80,7 +81,7 @@ func TestAccAliCloudGpdbApiKey_basic(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,
@@ -116,7 +117,7 @@ func TestAccAliCloudGpdbApiKey_twin(t *testing.T) {
 	resourceId := "alicloud_gpdb_api_key.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGpdbApiKeyMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gpdb.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiKey")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -125,7 +126,7 @@ func TestAccAliCloudGpdbApiKey_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudGpdbApiKeyBasicDependence)
 
 	var workspaceId string
-	var wsClient *connectivity.AliyunClient
+	var wsClient *tfclient.AliyunClient
 	if os.Getenv("TF_ACC") != "" {
 		wsClient, workspaceId = gpdbApiKeyTestCreateWorkspace(t, rand)
 		defer gpdbApiKeyTestDeleteWorkspace(wsClient, workspaceId)
@@ -133,7 +134,7 @@ func TestAccAliCloudGpdbApiKey_twin(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,

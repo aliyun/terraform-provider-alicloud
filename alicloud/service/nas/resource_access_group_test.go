@@ -8,7 +8,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nas"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -30,7 +31,7 @@ func testSweepNasAccessGroup(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testacc",
@@ -93,7 +94,7 @@ func TestAccAliCloudNasAccessGroup_basic(t *testing.T) {
 	resourceId := "alicloud_nas_access_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNasAccessGroup0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasAccessGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -154,7 +155,7 @@ func TestAccAliCloudNasAccessGroup_basic1(t *testing.T) {
 	resourceId := "alicloud_nas_access_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNasAccessGroup0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasAccessGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -229,7 +230,7 @@ func TestAccAliCloudNasAccessGroup_basic12381(t *testing.T) {
 	resourceId := "alicloud_nas_access_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasAccessGroupMap12381)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasAccessGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -291,7 +292,7 @@ func TestAccAliCloudNasAccessGroup_basic12382(t *testing.T) {
 	resourceId := "alicloud_nas_access_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasAccessGroupMap12382)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasAccessGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -355,7 +356,7 @@ func TestAccAliCloudNasAccessGroup_basic12392(t *testing.T) {
 	resourceId := "alicloud_nas_access_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasAccessGroupMap12392)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasAccessGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -419,7 +420,7 @@ func TestAccAliCloudNasAccessGroup_basic8082(t *testing.T) {
 	resourceId := "alicloud_nas_access_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNasAccessGroupMap8082)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nas.NewNasServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNasAccessGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -428,7 +429,7 @@ func TestAccAliCloudNasAccessGroup_basic8082(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudNasAccessGroupBasicDependence8082)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

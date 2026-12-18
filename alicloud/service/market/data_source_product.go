@@ -2,7 +2,7 @@ package market
 
 import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/market"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -101,7 +101,7 @@ func DataSourceProduct() *schema.Resource {
 }
 
 func dataSourceProductRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := market.CreateDescribeProductRequest()
 	request.Code = d.Get("product_code").(string)
 	raw, err := client.WithMarketClient(func(marketClient *market.Client) (interface{}, error) {

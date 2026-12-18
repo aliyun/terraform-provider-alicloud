@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/mongodb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +17,7 @@ func TestAccAliCloudMongoDBReplicaSetRole_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_mongodb_replica_set_role.default"
 	serverFunc := func() interface{} {
-		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudMongoDBReplicaSetRoleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "TestCheckResourceMongoDBReplicaSetRoleExist")
@@ -33,7 +34,7 @@ func TestAccAliCloudMongoDBReplicaSetRole_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      checkDestroy,

@@ -8,7 +8,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -28,7 +29,7 @@ func testSweepSlsCollectionPolicies(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"xc-test-oss-",
@@ -103,7 +104,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic8160(t *testing.T) {
 	resourceId := "alicloud_sls_collection_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsCollectionPolicyMap8160)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsCollectionPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -114,7 +115,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic8160(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -406,7 +407,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic8140(t *testing.T) {
 	resourceId := "alicloud_sls_collection_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsCollectionPolicyMap8140)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsCollectionPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -417,7 +418,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic8140(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -716,7 +717,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic7850(t *testing.T) {
 	resourceId := "alicloud_sls_collection_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsCollectionPolicyMap7850)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsCollectionPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -727,7 +728,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic7850(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -865,7 +866,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic8160_twin(t *testing.T) {
 	resourceId := "alicloud_sls_collection_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsCollectionPolicyMap8160)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsCollectionPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -876,7 +877,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic8160_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -942,7 +943,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic8140_twin(t *testing.T) {
 	resourceId := "alicloud_sls_collection_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsCollectionPolicyMap8140)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsCollectionPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -953,7 +954,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic8140_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1016,7 +1017,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic7850_twin(t *testing.T) {
 	resourceId := "alicloud_sls_collection_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsCollectionPolicyMap7850)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsCollectionPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1027,7 +1028,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic7850_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1070,7 +1071,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic8160_raw(t *testing.T) {
 	resourceId := "alicloud_sls_collection_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsCollectionPolicyMap8160)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsCollectionPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1081,7 +1082,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic8160_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1234,7 +1235,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic8140_raw(t *testing.T) {
 	resourceId := "alicloud_sls_collection_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsCollectionPolicyMap8140)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsCollectionPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1245,7 +1246,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic8140_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1396,7 +1397,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic7850_raw(t *testing.T) {
 	resourceId := "alicloud_sls_collection_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsCollectionPolicyMap7850)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsCollectionPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1407,7 +1408,7 @@ func TestAccAliCloudSlsCollectionPolicy_basic7850_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1497,7 +1498,7 @@ func TestAccAliCloudSlsCollectionPolicy_memberOrder_policyConfigInstanceIds(t *t
 	resourceId := "alicloud_sls_collection_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsCollectionPolicyMap8160)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsCollectionPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1508,7 +1509,7 @@ func TestAccAliCloudSlsCollectionPolicy_memberOrder_policyConfigInstanceIds(t *t
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1579,7 +1580,7 @@ func TestAccAliCloudSlsCollectionPolicy_memberOrder_policyConfigRegions(t *testi
 	resourceId := "alicloud_sls_collection_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsCollectionPolicyMap8160)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsCollectionPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1590,7 +1591,7 @@ func TestAccAliCloudSlsCollectionPolicy_memberOrder_policyConfigRegions(t *testi
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1661,7 +1662,7 @@ func TestAccAliCloudSlsCollectionPolicy_memberOrder_resourceDirectoryMembers(t *
 	resourceId := "alicloud_sls_collection_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsCollectionPolicyMap8160)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsCollectionPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1672,7 +1673,7 @@ func TestAccAliCloudSlsCollectionPolicy_memberOrder_resourceDirectoryMembers(t *
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1784,7 +1785,7 @@ func TestAccAliCloudSlsCollectionPolicy_resourceDirectoryRemove(t *testing.T) {
 	resourceId := "alicloud_sls_collection_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsCollectionPolicyMap8160)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSlsCollectionPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1795,7 +1796,7 @@ func TestAccAliCloudSlsCollectionPolicy_resourceDirectoryRemove(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

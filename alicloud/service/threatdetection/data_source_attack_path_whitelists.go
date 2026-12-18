@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -123,7 +123,7 @@ func dataSourceAliCloudThreatDetectionAttackPathWhitelists() *schema.Resource {
 }
 
 func dataSourceAliCloudThreatDetectionAttackPathWhitelistRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var objects []map[string]interface{}
 
@@ -243,7 +243,7 @@ func dataSourceAliCloudThreatDetectionAttackPathWhitelistRead(d *schema.Resource
 }
 
 func dataSourceAliCloudThreatDetectionAttackPathWhitelistReadDescription(d *schema.ResourceData, id string, object map[string]interface{}, meta interface{}) (map[string]interface{}, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	threatDetectionServiceV2 := ServiceV2{client}
 	getResp, err := threatDetectionServiceV2.DescribeThreatDetectionAttackPathWhitelist(id)

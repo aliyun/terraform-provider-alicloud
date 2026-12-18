@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -236,7 +236,7 @@ func ResourceDbInstancePlan() *schema.Resource {
 }
 
 func resourceDbInstancePlanCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gpdbService := NewService(client)
 	var response map[string]interface{}
 	action := "CreateDBInstancePlan"
@@ -420,7 +420,7 @@ func resourceDbInstancePlanCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceDbInstancePlanRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gpdbService := NewService(client)
 
 	object, err := gpdbService.DescribeDbInstancePlan(d.Id())
@@ -609,7 +609,7 @@ func resourceDbInstancePlanRead(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceDbInstancePlanUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gpdbService := NewService(client)
 	var response map[string]interface{}
 	d.Partial(true)
@@ -864,7 +864,7 @@ func resourceDbInstancePlanUpdate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceDbInstancePlanDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gpdbService := NewService(client)
 	action := "DeleteDBInstancePlan"
 	var response map[string]interface{}

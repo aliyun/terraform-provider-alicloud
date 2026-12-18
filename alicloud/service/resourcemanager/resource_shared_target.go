@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -60,7 +60,7 @@ func ResourceSharedTarget() *schema.Resource {
 
 func ResourceSharedTargetCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AssociateResourceShare"
 	var request map[string]interface{}
@@ -125,7 +125,7 @@ func ResourceSharedTargetCreate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func ResourceSharedTargetRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceManagerServiceV2 := ResourceManagerServiceV2{client}
 
 	objectRaw, err := resourceManagerServiceV2.DescribeResourceManagerSharedTarget(d.Id())
@@ -166,7 +166,7 @@ func ResourceSharedTargetUpdate(d *schema.ResourceData, meta interface{}) error 
 
 func ResourceSharedTargetDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DisassociateResourceShare"
 	var request map[string]interface{}

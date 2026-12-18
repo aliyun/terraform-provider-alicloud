@@ -6,7 +6,7 @@ import (
 
 	gpdbsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/gpdb"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/gpdb"
 
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -25,7 +25,7 @@ func SkipTestAccAlicloudGPDBConnectionUpdate(t *testing.T) {
 
 	resourceId := "alicloud_gpdb_connection.default"
 	serverFunc := func() interface{} {
-		return gpdb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gpdb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeConnection")
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)

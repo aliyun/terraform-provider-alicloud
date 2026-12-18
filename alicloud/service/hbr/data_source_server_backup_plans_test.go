@@ -5,13 +5,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudHbrServerBackupPlansDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(1000000, 9999999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.HbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.HbrSupportRegions)
 	resourceId := "data.alicloud_hbr_server_backup_plans.default"
 	name := fmt.Sprintf("tf-testAccHbrServerBackupPlanTest%d", rand)
 	testAccConfig := acctest.DataSourceTestAccConfigFunc(resourceId, name, dataSourceHbrServerBackupPlanSourceConfig)

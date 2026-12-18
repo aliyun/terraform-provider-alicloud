@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func resourceAliCloudRdsCustomDeploymentSet() *schema.Resource {
 
 func resourceAliCloudRdsCustomDeploymentSetCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateRCDeploymentSet"
 	var request map[string]interface{}
@@ -117,7 +117,7 @@ func resourceAliCloudRdsCustomDeploymentSetCreate(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudRdsCustomDeploymentSetRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsServiceV2 := RdsServiceV2{client}
 
 	objectRaw, err := rdsServiceV2.DescribeRdsCustomDeploymentSet(d.Id())
@@ -153,7 +153,7 @@ func resourceAliCloudRdsCustomDeploymentSetUpdate(d *schema.ResourceData, meta i
 
 func resourceAliCloudRdsCustomDeploymentSetDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteRCDeploymentSet"
 	var request map[string]interface{}
 	var response map[string]interface{}

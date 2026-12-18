@@ -10,7 +10,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -485,7 +485,7 @@ func resourceListenerCreate(d *schema.ResourceData, meta interface{}) error {
 		return errs.WrapError(err)
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 	httpForward := false
 	protocol := d.Get("protocol").(string)
@@ -603,7 +603,7 @@ func resourceListenerCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceListenerRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 
 	lb_id, protocol, port, err := parseListenerId(d, meta)
@@ -647,7 +647,7 @@ func resourceListenerUpdate(d *schema.ResourceData, meta interface{}) error {
 	frontend := d.Get("frontend_port").(int)
 	d.SetId(lb_id + ":" + proto + ":" + strconv.Itoa(frontend))
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	protocol := helper.Protocol(d.Get("protocol").(string))
 	commonRequest, err := buildListenerCommonArgs(d, meta)
 	if err != nil {
@@ -962,7 +962,7 @@ func resourceListenerUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceListenerDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 
 	lbId, protocol, port, err := parseListenerId(d, meta)
@@ -1011,7 +1011,7 @@ func resourceListenerDelete(d *schema.ResourceData, meta interface{}) error {
 }
 
 func buildListenerCommonArgs(d *schema.ResourceData, meta interface{}) (*requests.CommonRequest, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 
 	request, err := slbService.BuildSlbCommonRequest()
@@ -1151,7 +1151,7 @@ func buildHttpForwardArgs(d *schema.ResourceData, req *requests.CommonRequest) (
 }
 
 func parseListenerId(d *schema.ResourceData, meta interface{}) (string, string, int, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 
 	parts, err := ParseSlbListenerId(d.Id())

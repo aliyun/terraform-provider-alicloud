@@ -19,7 +19,8 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -558,7 +559,7 @@ func TestUnitSweepInboundEndpointsMatchesPrefixes(t *testing.T) {
 }
 
 func TestAccAliCloudPvtzInboundEndpoint_basic0(t *testing.T) {
-	acctest.PreCheckWithRegions(t, true, connectivity.TestPvtzRegions)
+	acctest.PreCheckWithRegions(t, true, config.TestPvtzRegions)
 	resourceId := "alicloud_pvtz_inbound_endpoint.default"
 	rand := tfacctest.RandIntRange(1000, 9999999)
 	name := fmt.Sprintf("tf-testAcc%d", rand)
@@ -678,7 +679,7 @@ func TestAccAliCloudPvtzInboundEndpoint_basic0(t *testing.T) {
 }
 
 func TestAccAliCloudPvtzInboundEndpoint_complete(t *testing.T) {
-	acctest.PreCheckWithRegions(t, true, connectivity.TestPvtzRegions)
+	acctest.PreCheckWithRegions(t, true, config.TestPvtzRegions)
 	resourceId := "alicloud_pvtz_inbound_endpoint.default"
 	rand := tfacctest.RandIntRange(1000, 9999999)
 	name := fmt.Sprintf("tf-testAcc%d", rand)
@@ -918,7 +919,7 @@ func appendUniqueID(ids []string, id string) []string {
 // verifyDestroyed confirms every dependency created by the test is gone. A failed terraform
 // destroy already fails the test, but the cleanup evidence needs an authoritative per-object
 // readback instead of inferring deletion from an empty workspace state.
-func (d *inboundEndpointTestDependencies) verifyDestroyed(client *connectivity.AliyunClient) error {
+func (d *inboundEndpointTestDependencies) verifyDestroyed(client *tfclient.AliyunClient) error {
 	vpcConn := vpc.NewVpcService(client)
 	for _, id := range d.vpcIds {
 		if _, err := vpcConn.DescribeVpc(id); err == nil {
@@ -953,7 +954,7 @@ func (d *inboundEndpointTestDependencies) verifyDestroyed(client *connectivity.A
 // or other non-404 failure must surface as a cleanup failure instead of
 // pretending the endpoint was deleted.
 func testAccCheckPrivateZoneInboundEndpointDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	pvtzService := privatezone.NewService(client)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_pvtz_inbound_endpoint" {
@@ -976,7 +977,7 @@ func testAccCheckPrivateZoneInboundEndpointDestroyWithDependencies(deps *inbound
 		if err := testAccCheckPrivateZoneInboundEndpointDestroy(s); err != nil {
 			return err
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		return deps.verifyDestroyed(client)
 	}
 }
@@ -1121,7 +1122,7 @@ resource "alicloud_pvtz_inbound_endpoint" "default" {
 // unexported request, waiter and response-mapping helpers are exercised through
 // Create, Update, Delete and Read instead of being reached directly.
 
-func inboundEndpointUnitClient(t *testing.T, handler func(http.ResponseWriter, url.Values)) *connectivity.AliyunClient {
+func inboundEndpointUnitClient(t *testing.T, handler func(http.ResponseWriter, url.Values)) *tfclient.AliyunClient {
 	t.Helper()
 	return inboundEndpointUnitRequestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -1131,7 +1132,7 @@ func inboundEndpointUnitClient(t *testing.T, handler func(http.ResponseWriter, u
 	})
 }
 
-func inboundEndpointUnitRequestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func inboundEndpointUnitRequestClient(t *testing.T, handler http.HandlerFunc) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -1144,7 +1145,7 @@ func inboundEndpointUnitRequestClient(t *testing.T, handler http.HandlerFunc) *c
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := tfclient.NewClient(&config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
@@ -1156,7 +1157,7 @@ func inboundEndpointUnitRequestClient(t *testing.T, handler http.HandlerFunc) *c
 	return client
 }
 
-func inboundEndpointUnitResource(t *testing.T, client *connectivity.AliyunClient) fwresource.Resource {
+func inboundEndpointUnitResource(t *testing.T, client *tfclient.AliyunClient) fwresource.Resource {
 	t.Helper()
 	r := privatezone.NewInboundEndpointResource()
 	configurable, ok := r.(fwresource.ResourceWithConfigure)
@@ -1222,7 +1223,7 @@ func inboundEndpointUnitTimeouts(t *testing.T, objType tftypes.Object, values ma
 }
 
 func TestUnitInboundEndpointIpRejectsOnlyExplicitEmptyString(t *testing.T) {
-	r := inboundEndpointUnitResource(t, &connectivity.AliyunClient{})
+	r := inboundEndpointUnitResource(t, &tfclient.AliyunClient{})
 	resourceSchema, _ := inboundEndpointUnitSchema(t, r)
 	block, ok := resourceSchema.Blocks["ip_configs"].(fwschema.SetNestedBlock)
 	if !ok {
@@ -1260,7 +1261,7 @@ func TestUnitInboundEndpointIpRejectsOnlyExplicitEmptyString(t *testing.T) {
 }
 
 func TestUnitInboundEndpointTimeoutsSchema(t *testing.T) {
-	r := inboundEndpointUnitResource(t, &connectivity.AliyunClient{})
+	r := inboundEndpointUnitResource(t, &tfclient.AliyunClient{})
 	resourceSchema, _ := inboundEndpointUnitSchema(t, r)
 	block, ok := resourceSchema.Blocks["timeouts"].(fwschema.SingleNestedBlock)
 	if !ok {
@@ -1306,7 +1307,7 @@ func TestUnitInboundEndpointTimeoutsSchema(t *testing.T) {
 
 func TestUnitInboundEndpointTimeoutsStateCompatibility(t *testing.T) {
 	ctx := context.Background()
-	r := inboundEndpointUnitResource(t, &connectivity.AliyunClient{})
+	r := inboundEndpointUnitResource(t, &tfclient.AliyunClient{})
 	resourceSchema, objType := inboundEndpointUnitSchema(t, r)
 	decode := func(t *testing.T, rawTimeouts tftypes.Value) timeouts.Value {
 		t.Helper()
@@ -1462,7 +1463,7 @@ func inboundEndpointUnitStateValue(t *testing.T, resourceSchema fwschema.Schema,
 
 func TestUnitInboundEndpointModifyPlanPreservesUnknownIpConfigs(t *testing.T) {
 	ctx := context.Background()
-	r := inboundEndpointUnitResource(t, &connectivity.AliyunClient{})
+	r := inboundEndpointUnitResource(t, &tfclient.AliyunClient{})
 	resourceSchema, objType := inboundEndpointUnitSchema(t, r)
 	modifyPlan, ok := r.(fwresource.ResourceWithModifyPlan)
 	if !ok {

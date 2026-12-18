@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -19,7 +19,7 @@ import (
 )
 
 type MaxComputeServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // DescribeMaxComputeProject <<< Encapsulated get interface for MaxCompute Project.
@@ -806,6 +806,6 @@ func (s *MaxComputeServiceV2) MaxComputeTenantRoleUserAttachmentStateRefreshFunc
 // DescribeMaxComputeTenantRoleUserAttachment >>> Encapsulated.
 
 // NewMaxComputeServiceV2 constructs a MaxComputeServiceV2 from the shared AliyunClient.
-func NewMaxComputeServiceV2(client *connectivity.AliyunClient) *MaxComputeServiceV2 {
+func NewMaxComputeServiceV2(client *tfclient.AliyunClient) *MaxComputeServiceV2 {
 	return &MaxComputeServiceV2{client: client}
 }

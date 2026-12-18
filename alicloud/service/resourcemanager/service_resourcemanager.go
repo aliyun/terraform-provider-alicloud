@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -16,10 +16,10 @@ import (
 )
 
 type ResourcemanagerService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewResourcemanagerService(client *connectivity.AliyunClient) *ResourcemanagerService {
+func NewResourcemanagerService(client *tfclient.AliyunClient) *ResourcemanagerService {
 	return &ResourcemanagerService{client: client}
 }
 

@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -433,7 +433,7 @@ func (r *accountAccessKeyPolicyResource) ImportState(ctx context.Context, req re
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), accountId)...)
 }
 
-func resolveAccountAccessKeyPolicyAccountId(client *connectivity.AliyunClient) (string, error) {
+func resolveAccountAccessKeyPolicyAccountId(client *tfclient.AliyunClient) (string, error) {
 	accountId, err := client.AccountId()
 	if err != nil {
 		return "", err
@@ -444,7 +444,7 @@ func resolveAccountAccessKeyPolicyAccountId(client *connectivity.AliyunClient) (
 	return accountId, nil
 }
 
-func validateAccountAccessKeyPolicyAccountId(client *connectivity.AliyunClient, id string) (string, error) {
+func validateAccountAccessKeyPolicyAccountId(client *tfclient.AliyunClient, id string) (string, error) {
 	accountId, err := resolveAccountAccessKeyPolicyAccountId(client)
 	if err != nil {
 		return "", err
@@ -459,7 +459,7 @@ func validateAccountAccessKeyPolicyAccountId(client *connectivity.AliyunClient, 
 // the resource model. The second return value is false when no managed policy
 // exists (the "no policy" baseline), in which case the resource must be removed
 // from state.
-func loadAccountAccessKeyPolicyState(ctx context.Context, client *connectivity.AliyunClient, id string) (accountAccessKeyPolicyResourceModel, bool, error) {
+func loadAccountAccessKeyPolicyState(ctx context.Context, client *tfclient.AliyunClient, id string) (accountAccessKeyPolicyResourceModel, bool, error) {
 	policy, exists, err := getAccountAccessKeyPolicy(ctx, client)
 	if err != nil {
 		return accountAccessKeyPolicyResourceModel{}, false, err
@@ -476,7 +476,7 @@ func loadAccountAccessKeyPolicyState(ctx context.Context, client *connectivity.A
 // getAccountAccessKeyPolicy reads the account-level policy. The second return
 // value reports whether a managed policy exists: a missing document, or a
 // disabled document with no statements, is the "no policy" baseline.
-func getAccountAccessKeyPolicy(ctx context.Context, client *connectivity.AliyunClient) (string, bool, error) {
+func getAccountAccessKeyPolicy(ctx context.Context, client *tfclient.AliyunClient) (string, bool, error) {
 	response, callErr := helper.RetryWithPolicy(ctx, 1*time.Minute, helper.DefaultReadPolicy().WithExtraRetryable(accountAccessKeyPolicyRetryable), func() (map[string]interface{}, error) {
 		return client.RpcPostWithContext(ctx, imsProduct, imsVersion, "GetAccessKeyPolicyForAccount", nil, map[string]interface{}{})
 	})
@@ -506,7 +506,7 @@ var accountAccessKeyPolicySetRetry = func(ctx context.Context, timeout time.Dura
 // setAccountAccessKeyPolicy calls SetAccessKeyPolicyForAccount with the policy
 // in the request body slot. Transient errors are retried; every other error is
 // returned immediately, including a console-only restriction, which is terminal.
-func setAccountAccessKeyPolicy(ctx context.Context, client *connectivity.AliyunClient, policy string) error {
+func setAccountAccessKeyPolicy(ctx context.Context, client *tfclient.AliyunClient, policy string) error {
 	request := map[string]interface{}{"AccessKeyPolicy": policy}
 	writeCtx, cancel := context.WithTimeout(ctx, accountAccessKeyPolicyWriteTimeout)
 	defer cancel()
@@ -587,7 +587,7 @@ func accountAccessKeyPolicyHasUnknownSDKWriteResult(err error) bool {
 
 func accountAccessKeyPolicyUnreadableStatusCode(err error) (int, bool) {
 	for err != nil {
-		if responseErr, ok := err.(*connectivity.UnreadableResponseError); ok {
+		if responseErr, ok := err.(*tfclient.UnreadableResponseError); ok {
 			return responseErr.StatusCode, true
 		}
 		switch typed := err.(type) {
@@ -611,7 +611,7 @@ func accountAccessKeyPolicyUnreadableStatusCode(err error) (int, bool) {
 
 // waitAccountAccessKeyPolicyConsistent polls until the policy read back equals
 // the document just submitted.
-func waitAccountAccessKeyPolicyConsistent(ctx context.Context, client *connectivity.AliyunClient, id, expected string, timeout time.Duration) error {
+func waitAccountAccessKeyPolicyConsistent(ctx context.Context, client *tfclient.AliyunClient, id, expected string, timeout time.Duration) error {
 	return retry.RetryContext(ctx, timeout, func() *retry.RetryError {
 		policy, exists, err := getAccountAccessKeyPolicy(ctx, client)
 		if err != nil {
@@ -630,7 +630,7 @@ func waitAccountAccessKeyPolicyConsistent(ctx context.Context, client *connectiv
 // waitAccountAccessKeyPolicyGone polls until the account reads back as the
 // "no policy" baseline twice in succession after a reset, absorbing both the
 // initial write-to-read lag and a stale read following an already empty result.
-func waitAccountAccessKeyPolicyGone(ctx context.Context, client *connectivity.AliyunClient, timeout time.Duration) error {
+func waitAccountAccessKeyPolicyGone(ctx context.Context, client *tfclient.AliyunClient, timeout time.Duration) error {
 	consecutiveEmptyReads := 0
 	return retry.RetryContext(ctx, timeout, func() *retry.RetryError {
 		_, exists, err := getAccountAccessKeyPolicy(ctx, client)

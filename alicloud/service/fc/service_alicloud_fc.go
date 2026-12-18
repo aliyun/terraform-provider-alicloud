@@ -9,7 +9,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/fc-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -19,10 +19,10 @@ import (
 )
 
 type Service struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewService(client *connectivity.AliyunClient) *Service {
+func NewService(client *tfclient.AliyunClient) *Service {
 	return &Service{client: client}
 }
 
@@ -517,7 +517,7 @@ func (s *Service) WaitForFcFunctionAsyncInvokeConfig(id string, status Status, t
 // (alicloud/service_alicloud_vpc.go) for FC vpc_config parsing. VpcService lives
 // in the root package and cannot be imported by the FC subpackage without a cycle,
 // so this local copy preserves the required vswitch lookup behavior 1:1.
-func describeVSwitch(client *connectivity.AliyunClient, id string) (v vpc.DescribeVSwitchAttributesResponse, err error) {
+func describeVSwitch(client *tfclient.AliyunClient, id string) (v vpc.DescribeVSwitchAttributesResponse, err error) {
 	request := vpc.CreateDescribeVSwitchAttributesRequest()
 	request.RegionId = client.RegionId
 	request.VSwitchId = id

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/fcv3"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudFcv3ConcurrencyConfig_basic7303(t *testing.T) {
 	resourceId := "alicloud_fcv3_concurrency_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3ConcurrencyConfigMap7303)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeConcurrencyConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -107,7 +107,7 @@ func TestAccAliCloudFcv3ConcurrencyConfig_basic7180(t *testing.T) {
 	resourceId := "alicloud_fcv3_concurrency_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3ConcurrencyConfigMap7180)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeConcurrencyConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -206,7 +206,7 @@ func TestAccAliCloudFcv3ConcurrencyConfig_basic7303_twin(t *testing.T) {
 	resourceId := "alicloud_fcv3_concurrency_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3ConcurrencyConfigMap7303)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeConcurrencyConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -248,7 +248,7 @@ func TestAccAliCloudFcv3ConcurrencyConfig_basic7180_twin(t *testing.T) {
 	resourceId := "alicloud_fcv3_concurrency_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3ConcurrencyConfigMap7180)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeConcurrencyConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -290,7 +290,7 @@ func TestAccAliCloudFcv3ConcurrencyConfig_basic7303_raw(t *testing.T) {
 	resourceId := "alicloud_fcv3_concurrency_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3ConcurrencyConfigMap7303)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeConcurrencyConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -342,7 +342,7 @@ func TestAccAliCloudFcv3ConcurrencyConfig_basic7180_raw(t *testing.T) {
 	resourceId := "alicloud_fcv3_concurrency_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3ConcurrencyConfigMap7180)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeConcurrencyConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

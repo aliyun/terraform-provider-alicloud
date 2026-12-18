@@ -10,7 +10,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/mscopensubscription"
@@ -24,12 +24,12 @@ import (
 // per-region endpoint cache isolation (SharedEndpointCacheForRegion) and
 // account metadata handling as the flat-suite sharedClientForRegion, instead
 // of a lossy copy that shares one package-level endpoint cache across regions.
-func mscSubTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func mscSubTestClientForRegion(region string) (*tfclient.AliyunClient, error) {
 	client, err := sweep.SharedClientForRegion(region)
 	if err != nil {
 		return nil, err
 	}
-	return client.(*connectivity.AliyunClient), nil
+	return client.(*tfclient.AliyunClient), nil
 }
 
 func init() {
@@ -117,7 +117,7 @@ func TestAccAliCloudMscSubWebhook_basic0(t *testing.T) {
 	resourceId := "alicloud_msc_sub_webhook.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudMscSubWebhookMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mscopensubscription.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mscopensubscription.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeWebhook")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -6,7 +6,7 @@ import (
 
 	ramsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/ram"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ram"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -19,7 +19,7 @@ func TestAccAliCloudRAMGroupMembership_basic(t *testing.T) {
 	resourceId := "alicloud_ram_group_membership.default"
 	ra := acctest.ResourceAttrInit(resourceId, groupMenbershipMap)
 	serviceFunc := func() interface{} {
-		return ram.NewRamService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -178,7 +178,7 @@ func testAccCheckRamGroupMembershipDestroy(s *terraform.State) error {
 		}
 
 		// Try to find the membership
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 
 		request := ramsdk.CreateListUsersForGroupRequest()
 		request.GroupName = rs.Primary.ID

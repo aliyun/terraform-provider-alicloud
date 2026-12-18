@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -16,7 +16,7 @@ import (
 )
 
 type HbrServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // DescribeHbrPolicy <<< Encapsulated get interface for Hbr Policy.
@@ -599,6 +599,6 @@ func (s *HbrServiceV2) HbrUdmSnapshotStateRefreshFunc(id string, field string, f
 // DescribeHbrUdmSnapshot >>> Encapsulated.
 
 // NewHbrServiceV2 constructs an HbrServiceV2 with the given client.
-func NewHbrServiceV2(client *connectivity.AliyunClient) *HbrServiceV2 {
+func NewHbrServiceV2(client *tfclient.AliyunClient) *HbrServiceV2 {
 	return &HbrServiceV2{client: client}
 }

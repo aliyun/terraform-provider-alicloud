@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardbx"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudDrdsPolardbxInstance_basic4504(t *testing.T) {
 	resourceId := "alicloud_drds_polardbx_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDrdsPolardbxInstanceMap4504)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return polardbx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardbx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDrdsPolardbxInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudDrdsPolardbxInstance_basic4504(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.DRDSPolarDbxSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.DRDSPolarDbxSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -160,7 +161,7 @@ func TestAccAliCloudDrdsPolardbxInstance_basic12277(t *testing.T) {
 	resourceId := "alicloud_drds_polardbx_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDrdsPolardbxInstanceMap12277)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return polardbx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardbx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDrdsPolardbxInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -169,7 +170,7 @@ func TestAccAliCloudDrdsPolardbxInstance_basic12277(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudDrdsPolardbxInstanceBasicDependence12277)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -260,7 +261,7 @@ func TestAccAliCloudDrdsPolardbxInstance_basic12278(t *testing.T) {
 	resourceId := "alicloud_drds_polardbx_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDrdsPolardbxInstanceMap12278)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return polardbx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardbx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDrdsPolardbxInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -269,7 +270,7 @@ func TestAccAliCloudDrdsPolardbxInstance_basic12278(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudDrdsPolardbxInstanceBasicDependence12278)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -360,7 +361,7 @@ func TestAccAliCloudDrdsPolardbxInstance_basic12257(t *testing.T) {
 	resourceId := "alicloud_drds_polardbx_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDrdsPolardbxInstanceMap12257)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return polardbx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardbx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDrdsPolardbxInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -369,7 +370,7 @@ func TestAccAliCloudDrdsPolardbxInstance_basic12257(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudDrdsPolardbxInstanceBasicDependence12257)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -479,7 +480,7 @@ func TestAccAliCloudDrdsPolardbxInstance_basic12261(t *testing.T) {
 	resourceId := "alicloud_drds_polardbx_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDrdsPolardbxInstanceMap12261)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return polardbx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardbx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDrdsPolardbxInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -488,7 +489,7 @@ func TestAccAliCloudDrdsPolardbxInstance_basic12261(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudDrdsPolardbxInstanceBasicDependence12261)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -582,7 +583,7 @@ func TestAccAliCloudDrdsPolardbxInstance_basic83815836(t *testing.T) {
 	resourceId := "alicloud_drds_polardbx_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDrdsPolardbxInstanceMap83815836)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return polardbx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardbx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDrdsPolardbxInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -591,7 +592,7 @@ func TestAccAliCloudDrdsPolardbxInstance_basic83815836(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudDrdsPolardbxInstanceBasicDependence83815836)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,
@@ -694,7 +695,7 @@ func TestAccAliCloudDrdsPolardbxInstance_basic83815836_cloudauto(t *testing.T) {
 	resourceId := "alicloud_drds_polardbx_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDrdsPolardbxInstanceMap83815836)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return polardbx.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardbx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDrdsPolardbxInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -703,7 +704,7 @@ func TestAccAliCloudDrdsPolardbxInstance_basic83815836_cloudauto(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudDrdsPolardbxInstanceBasicDependence83815836)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 			acctest.PreCheckWithEnvVariable(t, "ALICLOUD_TEST_DRDS_POLARDBX_CLOUDAUTO")
 		},

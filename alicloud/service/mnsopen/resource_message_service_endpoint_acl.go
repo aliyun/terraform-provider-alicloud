@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tflogs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -52,7 +52,7 @@ func resourceAliCloudMessageServiceEndpointAcl() *schema.Resource {
 
 func resourceAliCloudMessageServiceEndpointAclCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AuthorizeEndpointAcl"
 	var request map[string]interface{}
@@ -90,7 +90,7 @@ func resourceAliCloudMessageServiceEndpointAclCreate(d *schema.ResourceData, met
 }
 
 func resourceAliCloudMessageServiceEndpointAclRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	messageServiceServiceV2 := MessageServiceServiceV2{client}
 
 	objectRaw, err := messageServiceServiceV2.DescribeMessageServiceEndpointAcl(d.Id())
@@ -118,7 +118,7 @@ func resourceAliCloudMessageServiceEndpointAclRead(d *schema.ResourceData, meta 
 
 func resourceAliCloudMessageServiceEndpointAclDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "RevokeEndpointAcl"
 	var request map[string]interface{}

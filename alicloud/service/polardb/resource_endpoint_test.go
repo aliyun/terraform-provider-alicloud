@@ -14,7 +14,8 @@ import (
 	sdkpolardb "github.com/aliyun/alibaba-cloud-sdk-go/services/polardb"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	polardb "github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardb"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -34,7 +35,7 @@ func TestAccAliCloudPolarDBEndpointConfigUpdate(t *testing.T) {
 	resourceId := "alicloud_polardb_endpoint.default"
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterEndpoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -169,7 +170,7 @@ func TestAccAliCloudPolarDBEndpointConfigUpdate_SslConnectionStringAndConnection
 	resourceId := "alicloud_polardb_endpoint.default"
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterEndpoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -272,7 +273,7 @@ func TestAccAliCloudPolarDBEndpointSccModeCreate(t *testing.T) {
 	resourceId := "alicloud_polardb_endpoint.default"
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterEndpoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -416,7 +417,7 @@ func TestAccAliCloudPolarDBEndpoint_dynamoDB(t *testing.T) {
 	resourceId := "alicloud_polardb_endpoint.default"
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterEndpoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -424,7 +425,7 @@ func TestAccAliCloudPolarDBEndpoint_dynamoDB(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourcePolarDBEndpointDynamoDBDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -578,7 +579,7 @@ func copySccModeForm(form map[string][]string) map[string][]string {
 	return result
 }
 
-func newSccModeTestClient(t *testing.T, serverURL string) *connectivity.AliyunClient {
+func newSccModeTestClient(t *testing.T, serverURL string) *client.AliyunClient {
 	t.Helper()
 	credential, err := credentials.NewCredential(new(credentials.Config).
 		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
@@ -588,12 +589,12 @@ func newSccModeTestClient(t *testing.T, serverURL string) *connectivity.AliyunCl
 	endpoint := strings.TrimPrefix(serverURL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

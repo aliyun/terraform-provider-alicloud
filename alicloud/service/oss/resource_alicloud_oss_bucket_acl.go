@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -44,7 +44,7 @@ func ResourceAliCloudOssBucketAcl() *schema.Resource {
 
 func resourceAliCloudOssBucketAclCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/?acl")
 	var request map[string]interface{}
@@ -86,7 +86,7 @@ func resourceAliCloudOssBucketAclCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudOssBucketAclRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ossServiceV2 := OssServiceV2{client}
 
 	objectRaw, err := ossServiceV2.DescribeOssBucketAcl(d.Id())
@@ -107,7 +107,7 @@ func resourceAliCloudOssBucketAclRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudOssBucketAclUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string

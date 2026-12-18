@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -65,9 +65,9 @@ func networkChannelWritePolicy() helper.RetryPolicy {
 // classification instead. An attempt still in flight when the budget ends keeps
 // the outcome unknown: its completion races with the return, and a write that
 // applied after the last refusal would be misjudged.
-func networkChannelRpcPostWithPolicy(ctx context.Context, client *connectivity.AliyunClient, typeName, action string, request map[string]interface{}, policy helper.RetryPolicy) (map[string]interface{}, error) {
+func networkChannelRpcPostWithPolicy(ctx context.Context, client *tfclient.AliyunClient, typeName, action string, request map[string]interface{}, policy helper.RetryPolicy) (map[string]interface{}, error) {
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		return nil, errs.WrapErrorf(fmt.Errorf("%w: %s was not sent: %w", connectivity.ErrRpcRequestNotSent, action, ctxErr), errs.DefaultErrorMsg, typeName, action, errs.AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(fmt.Errorf("%w: %s was not sent: %w", tfclient.ErrRpcRequestNotSent, action, ctxErr), errs.DefaultErrorMsg, typeName, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	opCtx, cancel := context.WithTimeout(ctx, networkChannelCallBudget)
 	defer cancel()
@@ -100,7 +100,7 @@ func networkChannelRpcPostWithPolicy(ctx context.Context, client *connectivity.A
 			// The context ended before RetryWithPolicy launched the attempt, so
 			// it reports the bare context error: the request provably never
 			// left the client, and the sentinel records that for the callers.
-			err = fmt.Errorf("%w: %s was not sent: %w", connectivity.ErrRpcRequestNotSent, action, err)
+			err = fmt.Errorf("%w: %s was not sent: %w", tfclient.ErrRpcRequestNotSent, action, err)
 		} else if inFlight == 0 && lastErr != nil && (errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled)) && networkChannelRefused(lastErr) {
 			// The budget ended after every attempt completed, and the retry
 			// loop replaced the service's final refusal with the context
@@ -123,7 +123,7 @@ func networkChannelRpcPostWithPolicy(ctx context.Context, client *connectivity.A
 // created with a VPC is listed without it), so the vpcId filter keeps a channel
 // whose echo is empty and drops one only when a non-empty echo proves it lives
 // in another VPC.
-func networkChannelDescribe(ctx context.Context, client *connectivity.AliyunClient, typeName, dbClusterId, channelName, vpcId, resourceGroupId string) ([]map[string]interface{}, error) {
+func networkChannelDescribe(ctx context.Context, client *tfclient.AliyunClient, typeName, dbClusterId, channelName, vpcId, resourceGroupId string) ([]map[string]interface{}, error) {
 	request := map[string]interface{}{
 		"RegionId":    client.RegionId,
 		"DBClusterId": dbClusterId,
@@ -167,7 +167,7 @@ func networkChannelDescribe(ctx context.Context, client *connectivity.AliyunClie
 // channel and guessing would manage the wrong one. With vpcId given, a match
 // count above one means the service did not report the VPC of those channels,
 // so they cannot be told apart.
-func networkChannelFind(ctx context.Context, client *connectivity.AliyunClient, dbClusterId, channelName, vpcId string) (map[string]interface{}, error) {
+func networkChannelFind(ctx context.Context, client *tfclient.AliyunClient, dbClusterId, channelName, vpcId string) (map[string]interface{}, error) {
 	channels, err := networkChannelDescribe(ctx, client, networkChannelTypeName, dbClusterId, channelName, vpcId, "")
 	if err != nil {
 		return nil, err
@@ -210,7 +210,7 @@ const networkChannelClusterStatusDeniedCode = "OperationDenied.DBClusterStatus"
 // no longer appears is gone and takes the channel with it. The plain cluster
 // ID encoding follows the package's existing DescribeDBClusters calls: the
 // list filter does not accept the JSON array form.
-func networkChannelClusterStatus(ctx context.Context, client *connectivity.AliyunClient, dbClusterId string) (status string, found bool, err error) {
+func networkChannelClusterStatus(ctx context.Context, client *tfclient.AliyunClient, dbClusterId string) (status string, found bool, err error) {
 	request := map[string]interface{}{
 		"RegionId":     client.RegionId,
 		"DBClusterIds": dbClusterId,
@@ -265,7 +265,7 @@ func networkChannelClusterStatus(ctx context.Context, client *connectivity.Aliyu
 //
 // The delete confirmation requires this same proof: once the cluster settles,
 // the wait ends with the absence settled instead of polling the budget away.
-func networkChannelAbsenceCorroborated(ctx context.Context, client *connectivity.AliyunClient, dbClusterId, channelName, vpcId string) (bool, error) {
+func networkChannelAbsenceCorroborated(ctx context.Context, client *tfclient.AliyunClient, dbClusterId, channelName, vpcId string) (bool, error) {
 	channel, err := networkChannelFind(ctx, client, dbClusterId, channelName, vpcId)
 	if err != nil {
 		// A missing cluster takes the channel with it; any other failure keeps
@@ -420,10 +420,10 @@ func networkChannelRefused(err error) bool {
 	if err == nil {
 		return false
 	}
-	if networkChannelErrorMatches(err, connectivity.ErrRpcRequestNotSent) {
+	if networkChannelErrorMatches(err, tfclient.ErrRpcRequestNotSent) {
 		return true
 	}
-	if networkChannelErrorMatches(err, connectivity.ErrRpcRejectedResponse) {
+	if networkChannelErrorMatches(err, tfclient.ErrRpcRejectedResponse) {
 		return true
 	}
 	sdkErr := networkChannelSdkError(err)

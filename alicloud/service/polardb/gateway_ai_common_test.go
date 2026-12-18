@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	polardb "github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardb"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -177,7 +178,7 @@ resource "alicloud_polardb_gateway_budget_policy" "dependency" {
 `
 }
 func testAccPreCheckPolarDBGatewayAI(t *testing.T) {
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Beijing})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Beijing})
 }
 func testAccCheckPolarDBGatewayCostRuleDestroy(s *terraform.State) error {
 	return testAccCheckPolarDBGatewayAIChildDestroy(s, "alicloud_polardb_gateway_cost_rule", "DescribeCostRules", "", "CostRuleId")
@@ -195,7 +196,7 @@ func testAccCheckPolarDBGatewayModelServiceDestroy(s *terraform.State) error {
 	return testAccCheckPolarDBGatewayAIChildDestroy(s, "alicloud_polardb_gateway_model_service", "DescribeModelServices", "ModelServiceIds", "ModelServiceId")
 }
 func testAccCheckPolarDBGatewayAIChildDestroy(s *terraform.State, resourceType, action, requestIDKey, responseIDKey string) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != resourceType {
 			continue

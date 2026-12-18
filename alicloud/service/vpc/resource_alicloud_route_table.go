@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -83,7 +83,7 @@ func ResourceAliCloudVpcRouteTable() *schema.Resource {
 
 func resourceAliCloudVpcRouteTableCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateRouteTable"
 	var request map[string]interface{}
@@ -143,7 +143,7 @@ func resourceAliCloudVpcRouteTableCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudVpcRouteTableRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcRouteTable(d.Id())
@@ -173,7 +173,7 @@ func resourceAliCloudVpcRouteTableRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudVpcRouteTableUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -242,7 +242,7 @@ func resourceAliCloudVpcRouteTableUpdate(d *schema.ResourceData, meta interface{
 
 func resourceAliCloudVpcRouteTableDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteRouteTable"
 	var request map[string]interface{}
 	var response map[string]interface{}

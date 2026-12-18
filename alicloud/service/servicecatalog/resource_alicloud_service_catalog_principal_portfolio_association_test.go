@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/servicecatalog"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,10 +17,10 @@ import (
 func TestAccAliCloudServiceCatalogPrincipalPortfolioAssociation_basic7656(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_service_catalog_principal_portfolio_association.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ServiceCatalogProvisionedProductSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ServiceCatalogProvisionedProductSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudServiceCatalogPrincipalPortfolioAssociationMap7656)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return servicecatalog.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return servicecatalog.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceCatalogPrincipalPortfolioAssociation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

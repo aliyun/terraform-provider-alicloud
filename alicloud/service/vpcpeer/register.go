@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the VpcPeer service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "VpcPeer",
+		Name:     "VpcPeer",
+		Category: "VPC",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_vpc_peer_connection", Factory: ResourcePeerConnection},
 			{TypeName: "alicloud_vpc_peer_connection_accepter", Factory: ResourcePeerConnectionAccepter},

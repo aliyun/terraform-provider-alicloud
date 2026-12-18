@@ -22,7 +22,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	credentials "github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -36,7 +37,7 @@ func TestAccAliCloudRdsBackup_MySQL(t *testing.T) {
 	resourceId := "alicloud_rds_backup.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRdsBackupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeRdsBackup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -158,7 +159,7 @@ func TestAccAliCloudRdsBackup_PostgreSQL(t *testing.T) {
 	resourceId := "alicloud_rds_backup.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRdsBackupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeRdsBackup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -287,7 +288,7 @@ func TestAccAliCloudRdsBackup_SQLServer(t *testing.T) {
 	resourceId := "alicloud_rds_backup.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRdsBackupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeRdsBackup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -332,7 +333,7 @@ func TestAccAliCloudRdsBackup_SQLServer1(t *testing.T) {
 	resourceId := "alicloud_rds_backup.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRdsBackupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeRdsBackup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -560,7 +561,7 @@ func TestUnitAlicloudRdsBackup(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"Items": map[string]interface{}{
 			"Backup": []interface{}{
@@ -622,7 +623,7 @@ func TestUnitAlicloudRdsBackup(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewRdsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewRdsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       String("loadEndpoint error"),
 				Data:       String("loadEndpoint error"),
@@ -763,7 +764,7 @@ func TestUnitAlicloudRdsBackup(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewRdsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewRdsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       String("loadEndpoint error"),
 				Data:       String("loadEndpoint error"),
@@ -932,7 +933,7 @@ func testAccCheckAlicloudRdsBackupDestroy(s *terraform.State) error {
 		if rs.Type != "alicloud_rds_backup" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		rdsServiceV2 := rds.NewRdsServiceV2(client)
 		_, err := rdsServiceV2.DescribeRdsBackup(rs.Primary.ID)
 		if err != nil {
@@ -946,7 +947,7 @@ func testAccCheckAlicloudRdsBackupDestroy(s *terraform.State) error {
 	return nil
 }
 
-func rdsBackupDeleteTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func rdsBackupDeleteTestClient(t *testing.T, handler http.HandlerFunc) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -958,12 +959,12 @@ func rdsBackupDeleteTestClient(t *testing.T, handler http.HandlerFunc) *connecti
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

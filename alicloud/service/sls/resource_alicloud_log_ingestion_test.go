@@ -6,7 +6,7 @@ import (
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	slssvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +17,7 @@ func TestAccAliCloudLogIngestion_basic(t *testing.T) {
 	resourceId := "alicloud_log_ingestion.default"
 	ra := acctest.ResourceAttrInit(resourceId, logIngestionMap)
 	serviceFunc := func() interface{} {
-		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &inges, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

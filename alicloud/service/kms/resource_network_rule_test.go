@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/kms"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +19,7 @@ func TestAccAliCloudKmsNetworkRule_basic3872(t *testing.T) {
 	resourceId := "alicloud_kms_network_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudKmsNetworkRuleMap3872)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsNetworkRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -122,7 +122,7 @@ func TestAccAliCloudKmsNetworkRule_basic3872_twin(t *testing.T) {
 	resourceId := "alicloud_kms_network_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudKmsNetworkRuleMap3872)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKmsNetworkRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

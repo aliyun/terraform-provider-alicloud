@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -90,7 +90,7 @@ func resourceAlicloudRosStackInstance() *schema.Resource {
 }
 
 func resourceAlicloudRosStackInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateStackInstances"
 	request := make(map[string]interface{})
@@ -139,7 +139,7 @@ func resourceAlicloudRosStackInstanceCreate(d *schema.ResourceData, meta interfa
 	return resourceAlicloudRosStackInstanceRead(d, meta)
 }
 func resourceAlicloudRosStackInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rosService := RosService{client}
 	object, err := rosService.DescribeRosStackInstance(d.Id())
 	if err != nil {
@@ -174,7 +174,7 @@ func resourceAlicloudRosStackInstanceRead(d *schema.ResourceData, meta interface
 	return nil
 }
 func resourceAlicloudRosStackInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {
@@ -239,7 +239,7 @@ func resourceAlicloudRosStackInstanceUpdate(d *schema.ResourceData, meta interfa
 	return resourceAlicloudRosStackInstanceRead(d, meta)
 }
 func resourceAlicloudRosStackInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rosService := RosService{client}
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {

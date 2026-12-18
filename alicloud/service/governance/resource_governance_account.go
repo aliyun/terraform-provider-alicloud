@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -91,7 +91,7 @@ func ResourceGovernanceAccount() *schema.Resource {
 
 func resourceGovernanceAccountCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "EnrollAccount"
 	var request map[string]interface{}
@@ -174,7 +174,7 @@ func resourceGovernanceAccountCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceGovernanceAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	service := NewService(client)
 
 	objectRaw, err := service.DescribeGovernanceAccount(d.Id())
@@ -229,7 +229,7 @@ func resourceGovernanceAccountRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceGovernanceAccountUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

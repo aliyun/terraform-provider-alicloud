@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -143,7 +143,7 @@ var applicationConfigurationFields = []struct {
 }
 
 func resourceAliCloudSslCertificatesServiceCertificateApplyCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sslCertificatesServiceServiceV2 := SslCertificatesServiceServiceV2{client}
 
 	instanceId := d.Get("instance_id").(string)
@@ -224,7 +224,7 @@ func resourceAliCloudSslCertificatesServiceCertificateApplyCreate(d *schema.Reso
 }
 
 func resourceAliCloudSslCertificatesServiceCertificateApplyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sslCertificatesServiceServiceV2 := SslCertificatesServiceServiceV2{client}
 
 	objectRaw, err := sslCertificatesServiceServiceV2.DescribeSslCertificatesServiceCertificateApply(d.Id())
@@ -289,7 +289,7 @@ func resourceAliCloudSslCertificatesServiceCertificateApplyRead(d *schema.Resour
 }
 
 func resourceAliCloudSslCertificatesServiceCertificateApplyDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sslCertificatesServiceServiceV2 := SslCertificatesServiceServiceV2{client}
 	action := "CancelPendingCertificate"
 	var request map[string]interface{}

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 )
 
 type knowledgeBaseUnitRecorder struct {
@@ -36,7 +36,7 @@ func (r *knowledgeBaseUnitRecorder) count(action string) int {
 	return count
 }
 
-func knowledgeBaseUnitClient(t *testing.T, handler func(action string, form url.Values) (int, map[string]interface{}, bool)) (*connectivity.AliyunClient, *knowledgeBaseUnitRecorder) {
+func knowledgeBaseUnitClient(t *testing.T, handler func(action string, form url.Values) (int, map[string]interface{}, bool)) (*tfclient.AliyunClient, *knowledgeBaseUnitRecorder) {
 	t.Helper()
 	recorder := &knowledgeBaseUnitRecorder{}
 	client := polarDBClusterLocalClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -7,7 +7,8 @@ import (
 
 	smartagsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/smartag"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/smartag"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudSagClientUser_basic(t *testing.T) {
 	resourceId := "alicloud_sag_client_user.default"
 	ra := acctest.ResourceAttrInit(resourceId, sagClientUserMap)
 	serviceFunc := func() interface{} {
-		return smartag.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return smartag.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &user, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -29,7 +30,7 @@ func TestAccAliCloudSagClientUser_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SmartagSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.SmartagSupportedRegions)
 			acctest.PreCheckWithEnvVariable(t, "SAG_APP_INSTANCE_ID")
 		},
 
@@ -99,7 +100,7 @@ func TestAccAliCloudSagClientUser_multi(t *testing.T) {
 	resourceId := "alicloud_sag_client_user.default.9"
 	ra := acctest.ResourceAttrInit(resourceId, sagClientUserMap)
 	serviceFunc := func() interface{} {
-		return smartag.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return smartag.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &user, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -110,7 +111,7 @@ func TestAccAliCloudSagClientUser_multi(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SmartagSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.SmartagSupportedRegions)
 			acctest.PreCheckWithEnvVariable(t, "SAG_APP_INSTANCE_ID")
 		},
 

@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -15,7 +15,7 @@ import (
 )
 
 type ServiceMeshServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 // DescribeServiceMeshServiceMesh <<< Encapsulated get interface for ServiceMesh ServiceMesh.

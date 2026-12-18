@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -57,7 +57,7 @@ func ResourceLoadBalancerZoneShiftedAttachment() *schema.Resource {
 
 func resourceLoadBalancerZoneShiftedAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "StartShiftLoadBalancerZones"
 	var request map[string]interface{}
@@ -102,7 +102,7 @@ func resourceLoadBalancerZoneShiftedAttachmentCreate(d *schema.ResourceData, met
 }
 
 func resourceLoadBalancerZoneShiftedAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nlbServiceV2 := NewService(client)
 
 	objectRaw, err := nlbServiceV2.DescribeNlbLoadBalancerZoneShiftedAttachment(d.Id())
@@ -127,7 +127,7 @@ func resourceLoadBalancerZoneShiftedAttachmentRead(d *schema.ResourceData, meta 
 
 func resourceLoadBalancerZoneShiftedAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "CancelShiftLoadBalancerZones"
 	var request map[string]interface{}

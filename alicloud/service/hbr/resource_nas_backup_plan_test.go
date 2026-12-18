@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hbr"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -20,7 +20,7 @@ func TestAccAliCloudHbrNasBackupPlan_basic0(t *testing.T) {
 	resourceId := "alicloud_hbr_nas_backup_plan.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHBRNasBackupPlanMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrNasBackupPlan")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

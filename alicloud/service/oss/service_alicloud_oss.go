@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -13,10 +13,10 @@ import (
 
 // OssService *connectivity.AliyunClient
 type OssService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewOssService(client *connectivity.AliyunClient) *OssService { return &OssService{client: client} }
+func NewOssService(client *tfclient.AliyunClient) *OssService { return &OssService{client: client} }
 
 func (s *OssService) DescribeOssBucket(id string) (response oss.GetBucketInfoResult, err error) {
 	request := map[string]string{"bucketName": id}

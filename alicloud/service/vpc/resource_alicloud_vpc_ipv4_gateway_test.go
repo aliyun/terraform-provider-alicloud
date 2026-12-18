@@ -15,7 +15,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -40,7 +41,7 @@ func testSweepVpcIpv4Gateway(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -117,7 +118,7 @@ func TestAccAliCloudVPCIpv4Gateway_basic0(t *testing.T) {
 	resourceId := "alicloud_vpc_ipv4_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPCIpv4GatewayMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcIpv4Gateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -233,7 +234,7 @@ func TestUnitAccAlicloudVpcIpv4Gateway(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"VpcId":                  "CreateVpcIpv4GatewayValue",
 		"Status":                 "Created",
@@ -263,7 +264,7 @@ func TestUnitAccAlicloudVpcIpv4Gateway(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -313,7 +314,7 @@ func TestUnitAccAlicloudVpcIpv4Gateway(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -410,7 +411,7 @@ func TestUnitAccAlicloudVpcIpv4Gateway(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -467,7 +468,7 @@ func TestAccAliCloudVpcIpv4Gateway_basic10302(t *testing.T) {
 	resourceId := "alicloud_vpc_ipv4_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpv4GatewayMap10302)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcIpv4Gateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -476,7 +477,7 @@ func TestAccAliCloudVpcIpv4Gateway_basic10302(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcIpv4GatewayBasicDependence10302)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -601,7 +602,7 @@ func TestAccAliCloudVpcIpv4Gateway_basic10297(t *testing.T) {
 	resourceId := "alicloud_vpc_ipv4_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpv4GatewayMap10297)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcIpv4Gateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -610,7 +611,7 @@ func TestAccAliCloudVpcIpv4Gateway_basic10297(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcIpv4GatewayBasicDependence10297)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -741,7 +742,7 @@ func TestAccAliCloudVpcIpv4Gateway_basic10316(t *testing.T) {
 	resourceId := "alicloud_vpc_ipv4_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpv4GatewayMap10316)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcIpv4Gateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -750,7 +751,7 @@ func TestAccAliCloudVpcIpv4Gateway_basic10316(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcIpv4GatewayBasicDependence10316)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -863,7 +864,7 @@ func TestAccAliCloudVpcIpv4Gateway_basic10315(t *testing.T) {
 	resourceId := "alicloud_vpc_ipv4_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpv4GatewayMap10315)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcIpv4Gateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -872,7 +873,7 @@ func TestAccAliCloudVpcIpv4Gateway_basic10315(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcIpv4GatewayBasicDependence10315)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,

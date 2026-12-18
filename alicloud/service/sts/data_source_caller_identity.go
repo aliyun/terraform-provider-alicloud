@@ -1,7 +1,7 @@
 package sts
 
 import (
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -26,7 +26,7 @@ func dataSourceAlicloudCallerIdentity() *schema.Resource {
 }
 
 func dataSourceAlicloudCallerIdentityRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resp, err := client.GetCallerIdentity()
 	if err != nil {
 		return err

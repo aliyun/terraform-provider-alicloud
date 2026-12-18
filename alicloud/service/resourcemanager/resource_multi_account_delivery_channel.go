@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -144,7 +144,7 @@ func ResourceMultiAccountDeliveryChannel() *schema.Resource {
 
 func ResourceMultiAccountDeliveryChannelCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateMultiAccountDeliveryChannel"
 	var request map[string]interface{}
@@ -277,7 +277,7 @@ func ResourceMultiAccountDeliveryChannelCreate(d *schema.ResourceData, meta inte
 }
 
 func ResourceMultiAccountDeliveryChannelRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceManagerServiceV2 := ResourceManagerServiceV2{client}
 
 	objectRaw, err := resourceManagerServiceV2.DescribeResourceManagerMultiAccountDeliveryChannel(d.Id())
@@ -389,7 +389,7 @@ func ResourceMultiAccountDeliveryChannelRead(d *schema.ResourceData, meta interf
 }
 
 func ResourceMultiAccountDeliveryChannelUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -560,7 +560,7 @@ func ResourceMultiAccountDeliveryChannelUpdate(d *schema.ResourceData, meta inte
 
 func ResourceMultiAccountDeliveryChannelDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteMultiAccountDeliveryChannel"
 	var request map[string]interface{}
 	var response map[string]interface{}

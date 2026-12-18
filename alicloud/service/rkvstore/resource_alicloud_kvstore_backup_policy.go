@@ -5,7 +5,7 @@ import (
 	"time"
 
 	r_kvstore "github.com/aliyun/alibaba-cloud-sdk-go/services/r-kvstore"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -60,7 +60,7 @@ func resourceAliCloudKvStoreBackupPolicyCreate(d *schema.ResourceData, meta inte
 }
 
 func resourceAliCloudKvStoreBackupPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	kvstoreService := KvstoreService{client}
 
 	object, err := kvstoreService.DescribeKVstoreBackupPolicy(d.Id())
@@ -80,7 +80,7 @@ func resourceAliCloudKvStoreBackupPolicyRead(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudKvStoreBackupPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	r_kvstoreService := R_kvstoreService{client}
 	kvstoreService := KvstoreService{client}
 
@@ -131,7 +131,7 @@ func resourceAliCloudKvStoreBackupPolicyUpdate(d *schema.ResourceData, meta inte
 
 func resourceAliCloudKvStoreBackupPolicyDelete(d *schema.ResourceData, meta interface{}) error {
 	// In case of a delete we are resetting to default values which is Monday - Sunday each 3am-4am
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	r_kvstoreService := R_kvstoreService{client}
 
 	request := r_kvstore.CreateModifyBackupPolicyRequest()

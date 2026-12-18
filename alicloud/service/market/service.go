@@ -6,20 +6,20 @@ package market
 
 import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/market"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 )
 
 // MarketService wraps the market API calls used by the resources of this package.
 type MarketService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewMarketService is the exported constructor: the client field stays
 // unexported, so callers outside the package (including the acceptance
 // tests) build values with it.
-func NewMarketService(client *connectivity.AliyunClient) *MarketService {
+func NewMarketService(client *tfclient.AliyunClient) *MarketService {
 	return &MarketService{client: client}
 }
 

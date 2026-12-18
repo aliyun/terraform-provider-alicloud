@@ -6,7 +6,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // All public types are native Framework implementations.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Hsm",
+		Name:     "Hsm",
+		Category: "HSM",
 		Resources: []conns.Resource{
 			{TypeName: "alicloud_hsm_cluster", Factory: NewClusterResource},
 		},

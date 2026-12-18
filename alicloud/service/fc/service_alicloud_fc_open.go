@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -12,10 +12,10 @@ import (
 )
 
 type FcOpenService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewFcOpenService(client *connectivity.AliyunClient) *FcOpenService {
+func NewFcOpenService(client *tfclient.AliyunClient) *FcOpenService {
 	return &FcOpenService{client: client}
 }
 

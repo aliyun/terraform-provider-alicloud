@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -131,7 +131,7 @@ func ResourceLiveCaster() *schema.Resource {
 
 func resourceLiveCasterCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateCaster"
 	var request map[string]interface{}
@@ -179,7 +179,7 @@ func resourceLiveCasterCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceLiveCasterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	liveService := NewService(client)
 
 	objectRaw, err := liveService.DescribeLiveCaster(d.Id())
@@ -215,7 +215,7 @@ func resourceLiveCasterRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceLiveCasterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var err error
@@ -340,7 +340,7 @@ func resourceLiveCasterUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceLiveCasterDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteCaster"
 	var request map[string]interface{}
 	var response map[string]interface{}

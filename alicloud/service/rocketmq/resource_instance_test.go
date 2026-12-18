@@ -19,7 +19,8 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rocketmq"
@@ -45,7 +46,7 @@ func TestAccAliCloudRocketmqInstance_SendReceiveRatioValidation(t *testing.T) {
 	resourceId := "alicloud_rocketmq_instance.validation_test"
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	//testAccCheck is not being used
@@ -58,7 +59,7 @@ func TestAccAliCloudRocketmqInstance_SendReceiveRatioValidation(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -160,7 +161,7 @@ func TestAccAliCloudRocketmqInstance_CommodityCodeIntlEnum(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		Steps: []resource.TestStep{
@@ -249,7 +250,7 @@ func testSweepRocketMq(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "error getting AliCloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	action := "/instances"
 	instances, err := listRocketmqInstances(func(pageNumber, pageSize int) ([]interface{}, error) {
@@ -608,7 +609,7 @@ func TestAccAliCloudRocketmqInstance_bugfix(t *testing.T) {
 	resourceId := "alicloud_rocketmq_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqInstanceMap4101)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -619,7 +620,7 @@ func TestAccAliCloudRocketmqInstance_bugfix(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -692,7 +693,7 @@ func TestAccAliCloudRocketmqInstance_basic4665(t *testing.T) {
 	resourceId := "alicloud_rocketmq_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqInstanceMap4665)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -703,7 +704,7 @@ func TestAccAliCloudRocketmqInstance_basic4665(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1001,7 +1002,7 @@ func SkipTestAccAliCloudRocketmqInstance_basic4652(t *testing.T) {
 	resourceId := "alicloud_rocketmq_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqInstanceMap4652)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1012,7 +1013,7 @@ func SkipTestAccAliCloudRocketmqInstance_basic4652(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1263,7 +1264,7 @@ func TestAccAliCloudRocketmqInstance_basic4128(t *testing.T) {
 	resourceId := "alicloud_rocketmq_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqInstanceMap4128)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1275,7 +1276,7 @@ func TestAccAliCloudRocketmqInstance_basic4128(t *testing.T) {
 			acctest.PreCheck(t)
 			acctest.PreCheckPrePaidResources(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1605,7 +1606,7 @@ func TestAccAliCloudRocketmqInstance_basic4101(t *testing.T) {
 	resourceId := "alicloud_rocketmq_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqInstanceMap4101)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1616,7 +1617,7 @@ func TestAccAliCloudRocketmqInstance_basic4101(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1939,7 +1940,7 @@ func TestAccAliCloudRocketmqInstance_basic4665_twin(t *testing.T) {
 	resourceId := "alicloud_rocketmq_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqInstanceMap4665)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1950,7 +1951,7 @@ func TestAccAliCloudRocketmqInstance_basic4665_twin(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -2029,7 +2030,7 @@ func SkipTestAccAliCloudRocketmqInstance_basic4652_twin(t *testing.T) {
 	resourceId := "alicloud_rocketmq_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqInstanceMap4652)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2040,7 +2041,7 @@ func SkipTestAccAliCloudRocketmqInstance_basic4652_twin(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -2109,7 +2110,7 @@ func TestAccAliCloudRocketmqInstance_basic4128_twin(t *testing.T) {
 	resourceId := "alicloud_rocketmq_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqInstanceMap4128)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2121,7 +2122,7 @@ func TestAccAliCloudRocketmqInstance_basic4128_twin(t *testing.T) {
 			acctest.PreCheck(t)
 			acctest.PreCheckPrePaidResources(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -2240,7 +2241,7 @@ func TestAccAliCloudRocketmqInstance_basic4101_twin(t *testing.T) {
 	resourceId := "alicloud_rocketmq_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqInstanceMap4101)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2251,7 +2252,7 @@ func TestAccAliCloudRocketmqInstance_basic4101_twin(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -2335,7 +2336,7 @@ func TestAccAliCloudRocketmqInstance_basic6747(t *testing.T) {
 	resourceId := "alicloud_rocketmq_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqInstanceMap6747)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2346,7 +2347,7 @@ func TestAccAliCloudRocketmqInstance_basic6747(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -2495,7 +2496,7 @@ func TestAccAliCloudRocketmqInstance_traceOn(t *testing.T) {
 	resourceId := "alicloud_rocketmq_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqInstanceMap6747)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2517,7 +2518,7 @@ func TestAccAliCloudRocketmqInstance_traceOn(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -2618,7 +2619,7 @@ func TestAccAliCloudRocketmqInstance_autoScalingNoDrift(t *testing.T) {
 	resourceId := "alicloud_rocketmq_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqInstanceMap6747)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2679,7 +2680,7 @@ func TestAccAliCloudRocketmqInstance_autoScalingNoDrift(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -2725,7 +2726,7 @@ func SkipTestAccAliCloudRocketmqInstance_basic7144(t *testing.T) {
 	resourceId := "alicloud_rocketmq_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqInstanceMap7144)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rocketmq.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2736,7 +2737,7 @@ func SkipTestAccAliCloudRocketmqInstance_basic7144(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.RocketMQSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -3120,7 +3121,7 @@ func (f *rocketmqTraceOnFixture) refundQuery() url.Values {
 	return values
 }
 
-func newRocketmqTraceOnFixture(t *testing.T) (*rocketmqTraceOnFixture, *connectivity.AliyunClient) {
+func newRocketmqTraceOnFixture(t *testing.T) (*rocketmqTraceOnFixture, *client.AliyunClient) {
 	t.Helper()
 	fixture := &rocketmqTraceOnFixture{}
 	server := httptest.NewServer(http.HandlerFunc(fixture.serveHTTP))
@@ -3134,13 +3135,13 @@ func newRocketmqTraceOnFixture(t *testing.T) (*rocketmqTraceOnFixture, *connecti
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		AccountId: "1234567890123456",
 		RegionId:  "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatalf("failed to build the fixture client: %s", err)
 	}

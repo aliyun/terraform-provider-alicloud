@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the VOD service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "vod",
+		Name:     "vod",
+		Category: "ApsaraVideo VoD (VOD)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_vod_domain",

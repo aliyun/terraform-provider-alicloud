@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -62,7 +62,7 @@ func resourceAlicloudThreatDetectionHoneypotNode() *schema.Resource {
 }
 
 func resourceAlicloudThreatDetectionHoneypotNodeCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionService := Service{client}
 	request := make(map[string]interface{})
 	var err error
@@ -109,7 +109,7 @@ func resourceAlicloudThreatDetectionHoneypotNodeCreate(d *schema.ResourceData, m
 }
 
 func resourceAlicloudThreatDetectionHoneypotNodeRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionService := Service{client}
 
 	object, err := threatDetectionService.DescribeThreatDetectionHoneypotNode(d.Id())
@@ -133,7 +133,7 @@ func resourceAlicloudThreatDetectionHoneypotNodeRead(d *schema.ResourceData, met
 }
 
 func resourceAlicloudThreatDetectionHoneypotNodeUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var err error
 	threatDetectionService := Service{client}
@@ -185,7 +185,7 @@ func resourceAlicloudThreatDetectionHoneypotNodeUpdate(d *schema.ResourceData, m
 }
 
 func resourceAlicloudThreatDetectionHoneypotNodeDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionService := Service{client}
 	var err error
 

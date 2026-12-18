@@ -18,7 +18,8 @@ import (
 	"github.com/aliyun/aliyun-tablestore-go-sdk/tablestore/otsprotocol"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ots"
@@ -39,7 +40,7 @@ func TestAccAliCloudOtsTable_basic(t *testing.T) {
 	resourceId := "alicloud_ots_table.default"
 	ra := acctest.ResourceAttrInit(resourceId, otsTableBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -53,7 +54,7 @@ func TestAccAliCloudOtsTable_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, tfconfig.OtsCapacityNoSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -190,7 +191,7 @@ func TestAccAliCloudOtsTable_stream(t *testing.T) {
 	resourceId := "alicloud_ots_table.default"
 	ra := acctest.ResourceAttrInit(resourceId, otsTableBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -204,7 +205,7 @@ func TestAccAliCloudOtsTable_stream(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, tfconfig.OtsCapacityNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -417,7 +418,7 @@ func TestAccAliCloudOtsTable_streamEnabledOutsideConfig(t *testing.T) {
 	resourceId := "alicloud_ots_table.default"
 	ra := acctest.ResourceAttrInit(resourceId, otsTableBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -443,7 +444,7 @@ func TestAccAliCloudOtsTable_streamEnabledOutsideConfig(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, tfconfig.OtsCapacityNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -466,7 +467,7 @@ func TestAccAliCloudOtsTable_streamEnabledOutsideConfig(t *testing.T) {
 						}
 						ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 						defer cancel()
-						client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 						if err := retry.RetryContext(ctx, 2*time.Minute, func() *retry.RetryError {
 							raw, err := client.WithTableStoreClientContext(ctx, parts[0], func(tableStoreClient *tablestore.TableStoreClient) (interface{}, error) {
 								return tableStoreClient.DescribeTable(&tablestore.DescribeTableRequest{TableName: parts[1]})
@@ -512,7 +513,7 @@ func TestAccAliCloudOtsTable_streamEnabledOutsideConfig(t *testing.T) {
 
 // otsTableTestTarget resolves the instance name, table name and client for a table created
 // by the test from its resource state.
-func otsTableTestTarget(state *terraform.State, resourceId string) (string, string, *connectivity.AliyunClient, error) {
+func otsTableTestTarget(state *terraform.State, resourceId string) (string, string, *tfclient.AliyunClient, error) {
 	tableState, ok := state.RootModule().Resources[resourceId]
 	if !ok || tableState.Primary == nil {
 		return "", "", nil, fmt.Errorf("table state %s was not found", resourceId)
@@ -521,9 +522,9 @@ func otsTableTestTarget(state *terraform.State, resourceId string) (string, stri
 	if err != nil {
 		return "", "", nil, err
 	}
-	client, ok := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client, ok := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	if !ok || client == nil {
-		return "", "", nil, fmt.Errorf("provider meta is %T, want *connectivity.AliyunClient", acctest.Provider.Meta())
+		return "", "", nil, fmt.Errorf("provider meta is %T, want *client.AliyunClient", acctest.Provider.Meta())
 	}
 	return parts[0], parts[1], client, nil
 }
@@ -619,7 +620,7 @@ func TestAccAliCloudOtsTable_streamAdoptedByConfig(t *testing.T) {
 	resourceId := "alicloud_ots_table.default"
 	ra := acctest.ResourceAttrInit(resourceId, otsTableBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -645,7 +646,7 @@ func TestAccAliCloudOtsTable_streamAdoptedByConfig(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, tfconfig.OtsCapacityNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -701,7 +702,7 @@ func TestAccAliCloudOtsTable_highPerformance(t *testing.T) {
 	resourceId := "alicloud_ots_table.default"
 	ra := acctest.ResourceAttrInit(resourceId, otsTableBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -715,7 +716,7 @@ func TestAccAliCloudOtsTable_highPerformance(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsHighPerformanceNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, tfconfig.OtsHighPerformanceNoSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -827,7 +828,7 @@ func TestAccAliCloudOtsTable_multi(t *testing.T) {
 	resourceId := "alicloud_ots_table.default.4"
 	ra := acctest.ResourceAttrInit(resourceId, otsTableBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -841,7 +842,7 @@ func TestAccAliCloudOtsTable_multi(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, tfconfig.OtsCapacityNoSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -881,7 +882,7 @@ func TestAccAliCloudOtsTable_withTableEncryption(t *testing.T) {
 	resourceId := "alicloud_ots_table.default"
 	ra := acctest.ResourceAttrInit(resourceId, otsTableBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -895,7 +896,7 @@ func TestAccAliCloudOtsTable_withTableEncryption(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, tfconfig.OtsCapacityNoSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -971,7 +972,7 @@ func TestAccAliCloudOtsTable_withTableByOKEncryption(t *testing.T) {
 	resourceId := "alicloud_ots_table.default"
 	ra := acctest.ResourceAttrInit(resourceId, otsTableBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -985,7 +986,7 @@ func TestAccAliCloudOtsTable_withTableByOKEncryption(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, tfconfig.OtsCapacityNoSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1075,7 +1076,7 @@ func TestAccAliCloudOtsTable_withAutoIncrementPrimaryKey(t *testing.T) {
 		"max_version":                  "1",
 	})
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1089,7 +1090,7 @@ func TestAccAliCloudOtsTable_withAutoIncrementPrimaryKey(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, tfconfig.OtsCapacityNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1138,7 +1139,7 @@ func TestAccAliCloudOtsTable_withLocalTxn(t *testing.T) {
 		"enable_local_txn":   "true",
 	})
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1152,7 +1153,7 @@ func TestAccAliCloudOtsTable_withLocalTxn(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, tfconfig.OtsCapacityNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1215,7 +1216,7 @@ func TestAccAliCloudOtsTable_withAllowUpdate(t *testing.T) {
 		"allow_update":       "false",
 	})
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1229,7 +1230,7 @@ func TestAccAliCloudOtsTable_withAllowUpdate(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, tfconfig.OtsCapacityNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1290,7 +1291,7 @@ func TestAccAliCloudOtsTable_primaryKeyOrder(t *testing.T) {
 		"max_version":        "1",
 	})
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1304,7 +1305,7 @@ func TestAccAliCloudOtsTable_primaryKeyOrder(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, tfconfig.OtsCapacityNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1393,7 +1394,7 @@ func TestAccAliCloudOtsTable_autoIncrementValidation(t *testing.T) {
 	resourceId := "alicloud_ots_table.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1406,7 +1407,7 @@ func TestAccAliCloudOtsTable_autoIncrementValidation(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, tfconfig.OtsCapacityNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1639,7 +1640,7 @@ func testAccCheckOtsTableExist(n string, table *tablestore.DescribeTableResponse
 			return fmt.Errorf("no OTS table ID is set")
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		otsService := ots.NewService(client)
 
 		response, err := otsService.DescribeOtsTable(rs.Primary.ID)
@@ -1659,7 +1660,7 @@ func testAccCheckOtsTableDestroy(s *terraform.State) error {
 			continue
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		otsService := ots.NewService(client)
 
 		if _, err := otsService.DescribeOtsTable(rs.Primary.ID); err != nil {
@@ -1913,7 +1914,7 @@ func unitUpdateResponse(stream unitStream) *otsprotocol.UpdateTableResponse {
 	}
 }
 
-func newUnitClient(t *testing.T, server *httptest.Server) *connectivity.AliyunClient {
+func newUnitClient(t *testing.T, server *httptest.Server) *tfclient.AliyunClient {
 	t.Helper()
 	credential, err := credentials.NewCredential(new(credentials.Config).
 		SetType("access_key").
@@ -1925,8 +1926,8 @@ func newUnitClient(t *testing.T, server *httptest.Server) *connectivity.AliyunCl
 	endpoints := &sync.Map{}
 	// The ROA client appends the path to this value directly, so it must stay a bare host.
 	endpoints.Store("tablestore", server.Listener.Addr().String())
-	config := &connectivity.Config{
-		Region:               connectivity.Hangzhou,
+	config := &tfconfig.Config{
+		Region:               tfconfig.Hangzhou,
 		RegionId:             "cn-hangzhou",
 		AccessKey:            "unit-access-key",
 		SecretKey:            "unit-secret-key",
@@ -1937,7 +1938,7 @@ func newUnitClient(t *testing.T, server *httptest.Server) *connectivity.AliyunCl
 		SkipRegionValidation: true,
 		Credential:           credential,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatalf("create unit client: %s", err)
 	}
@@ -2049,7 +2050,7 @@ func unitApplyResource(unitResource *schema.Resource, ctx context.Context, state
 	return d, nil
 }
 
-func unitCreateResource(t *testing.T, ctx context.Context, spec []interface{}, client *connectivity.AliyunClient) (*schema.ResourceData, error) {
+func unitCreateResource(t *testing.T, ctx context.Context, spec []interface{}, client *tfclient.AliyunClient) (*schema.ResourceData, error) {
 	t.Helper()
 	unitResource := ots.ResourceOtsTable()
 	diff, err := unitDiffResource(unitResource, ctx, nil, unitStreamRawConfig(spec), unitRaw(spec), client)
@@ -2074,7 +2075,7 @@ func unitTableState(t *testing.T, unitResource *schema.Resource, spec []interfac
 	return data.State()
 }
 
-func unitUpdateResource(t *testing.T, ctx context.Context, unitResource *schema.Resource, oldState *sdkterraform.InstanceState, spec []interface{}, client *connectivity.AliyunClient) (*schema.ResourceData, error) {
+func unitUpdateResource(t *testing.T, ctx context.Context, unitResource *schema.Resource, oldState *sdkterraform.InstanceState, spec []interface{}, client *tfclient.AliyunClient) (*schema.ResourceData, error) {
 	t.Helper()
 	oldState.RawConfig = unitStreamRawConfig(spec)
 	diff, err := unitDiffResource(unitResource, ctx, oldState, unitStreamRawConfig(spec), unitRaw(spec), client)
@@ -3480,10 +3481,10 @@ func createTableThroughFixture(t *testing.T, config map[string]interface{}) (*ot
 	}
 	endpoints := &sync.Map{}
 	endpoints.Store("tablestore", strings.TrimPrefix(server.URL, "http://"))
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := tfclient.NewClient(&tfconfig.Config{
 		AccessKey:            "test-access-key",
 		SecretKey:            "test-secret-key",
-		Region:               connectivity.Region("cn-beijing"),
+		Region:               tfconfig.Region("cn-beijing"),
 		RegionId:             "cn-beijing",
 		AccountType:          "Domestic",
 		Protocol:             "HTTP",

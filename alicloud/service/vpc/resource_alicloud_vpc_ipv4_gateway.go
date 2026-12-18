@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -88,7 +88,7 @@ func ResourceAliCloudVpcIpv4Gateway() *schema.Resource {
 
 func resourceAliCloudVpcIpv4GatewayCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateIpv4Gateway"
 	var request map[string]interface{}
@@ -145,7 +145,7 @@ func resourceAliCloudVpcIpv4GatewayCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudVpcIpv4GatewayRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcIpv4Gateway(d.Id())
@@ -175,7 +175,7 @@ func resourceAliCloudVpcIpv4GatewayRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudVpcIpv4GatewayUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -304,7 +304,7 @@ func resourceAliCloudVpcIpv4GatewayUpdate(d *schema.ResourceData, meta interface
 
 func resourceAliCloudVpcIpv4GatewayDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteIpv4Gateway"
 	var request map[string]interface{}
 	var response map[string]interface{}

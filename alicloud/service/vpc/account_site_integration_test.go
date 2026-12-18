@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -14,7 +14,7 @@ func TestAccAliCloudVPC_internationalAccount(t *testing.T) {
 	var v map[string]interface{}
 	id := "alicloud_vpc.default"
 	ra := acctest.ResourceAttrInit(id, AlicloudVpcMap)
-	rc := acctest.ResourceCheckInitWithDescribeMethod(id, &v, func() interface{} { return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient)) }, "DescribeVpc")
+	rc := acctest.ResourceCheckInitWithDescribeMethod(id, &v, func() interface{} { return NewVpcService(testAccProvider.Meta().(*client.AliyunClient)) }, "DescribeVpc")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	name := fmt.Sprintf("tf-testAcc-intl-vpc-%d", tfacctest.RandIntRange(1000000, 9999999))
 	config := func(description string) string {

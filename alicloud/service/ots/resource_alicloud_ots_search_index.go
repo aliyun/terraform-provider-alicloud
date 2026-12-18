@@ -8,7 +8,7 @@ import (
 
 	"github.com/aliyun/aliyun-tablestore-go-sdk/tablestore"
 	"github.com/aliyun/aliyun-tablestore-go-sdk/tablestore/search"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/go-cty/cty"
@@ -928,7 +928,7 @@ func resourceAliyunOtsSearchIndexCreate(d *schema.ResourceData, meta interface{}
 		return errs.WrapError(err)
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	otsService := NewService(client)
 	// check table exists
 	tableResp, err := otsService.LoopWaitTable(args.instanceName, args.tableName)
@@ -1232,7 +1232,7 @@ func flattenSearchIndexSortOrder(order search.SortOrder) (string, error) {
 }
 
 func resourceAliyunOtsSearchIndexRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	otsService := NewService(client)
 	idx, err := otsService.DescribeOtsSearchIndex(d.Id())
 	if err != nil {
@@ -1309,7 +1309,7 @@ func resourceAliyunOtsSearchIndexDelete(d *schema.ResourceData, meta interface{}
 		return errs.WrapError(err)
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	otsService := NewService(client)
 
 	if err := otsService.DeleteSearchIndex(instanceName, tableName, indexName); err != nil {

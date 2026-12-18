@@ -10,7 +10,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/mongodb"
@@ -32,7 +33,7 @@ func testSweepMongoDBShardingInstances(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -109,9 +110,9 @@ func testSweepMongoDBShardingInstances(region string) error {
 func TestAccAliCloudMongoDBShardingInstance_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_mongodb_sharding_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(mongodbTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(mongodbTestRegion())})
 	serverFunc := func() interface{} {
-		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMongoDBShardingInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeMongoDBShardingInstance")
@@ -387,9 +388,9 @@ func TestAccAliCloudMongoDBShardingInstance_basic0(t *testing.T) {
 func TestAccAliCloudMongoDBShardingInstance_securityIpGroups(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_mongodb_sharding_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(mongodbTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(mongodbTestRegion())})
 	serverFunc := func() interface{} {
-		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMongoDBShardingInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeMongoDBShardingInstance")
@@ -513,9 +514,9 @@ func TestAccAliCloudMongoDBShardingInstance_securityIpGroups(t *testing.T) {
 func TestAccAliCloudMongoDBShardingInstance_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_mongodb_sharding_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(mongodbTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(mongodbTestRegion())})
 	serverFunc := func() interface{} {
-		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMongoDBShardingInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeMongoDBShardingInstance")
@@ -631,9 +632,9 @@ func TestAccAliCloudMongoDBShardingInstance_basic0_twin(t *testing.T) {
 func TestAccAliCloudMongoDBShardingInstance_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_mongodb_sharding_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(mongodbTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(mongodbTestRegion())})
 	serverFunc := func() interface{} {
-		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMongoDBShardingInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeMongoDBShardingInstance")
@@ -1154,9 +1155,9 @@ func TestAccAliCloudMongoDBShardingInstance_basic1(t *testing.T) {
 func TestAccAliCloudMongoDBShardingInstance_basic1_twin(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_mongodb_sharding_instance.default"
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(mongodbTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(mongodbTestRegion())})
 	serverFunc := func() interface{} {
-		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudMongoDBShardingInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeMongoDBShardingInstance")
@@ -1408,7 +1409,7 @@ func AliCloudMongoDBShardingInstanceBasicDependence1(name string) string {
 func TestAccAliCloudMongoDBShardingInstance_mongoListReorder(t *testing.T) {
 	// Pin the region to mongodbTestRegion so it matches the zones emitted by
 	// the shared mongodbTestZone* helpers in BasicDependence1.
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(mongodbTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(mongodbTestRegion())})
 	resourceId := "alicloud_mongodb_sharding_instance.default"
 	rand := tfacctest.RandIntRange(1000, 9999)
 	name := fmt.Sprintf("tf-testAccMongoDBShardingInstance%d", rand)
@@ -1461,7 +1462,7 @@ func TestAccAliCloudMongoDBShardingInstance_mongoListReorder(t *testing.T) {
 func TestAccAliCloudMongoDBShardingInstance_shardListReorder(t *testing.T) {
 	// Pin the region to mongodbTestRegion so it matches the zones emitted by
 	// the shared mongodbTestZone* helpers in BasicDependence1.
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(mongodbTestRegion())})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(mongodbTestRegion())})
 	resourceId := "alicloud_mongodb_sharding_instance.default"
 	rand := tfacctest.RandIntRange(1000, 9999)
 	name := fmt.Sprintf("tf-testAccMongoDBShardingInstance%d", rand)

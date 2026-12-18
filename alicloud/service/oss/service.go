@@ -1,12 +1,12 @@
 package oss
 
 import (
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 )
 
 // Service wraps the OSS API calls used by the SDKv2 resources of this package.
 type Service struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewService is the exported constructor: the client field stays unexported,
@@ -28,6 +28,6 @@ const DefaultTimeoutMedium = 500
 // package. The value and semantics are identical to the root definition.
 const COLON_SEPARATED = ":"
 
-func NewService(client *connectivity.AliyunClient) *Service {
+func NewService(client *tfclient.AliyunClient) *Service {
 	return &Service{client: client}
 }

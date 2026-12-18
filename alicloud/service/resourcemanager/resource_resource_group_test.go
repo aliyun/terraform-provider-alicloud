@@ -16,7 +16,8 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/resourcemanager"
@@ -40,7 +41,7 @@ func testSweepResourceManagerResourceGroup(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "Error getting AliCloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-",
 		"tf-rd",
@@ -182,7 +183,7 @@ func TestAccAliCloudResourceManagerResourceGroup_basic0(t *testing.T) {
 	resourceId := "alicloud_resource_manager_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudResourceManagerResourceGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return resourcemanager.NewResourcemanagerService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return resourcemanager.NewResourcemanagerService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeResourceManagerResourceGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -247,7 +248,7 @@ func TestAccAliCloudResourceManagerResourceGroup_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_resource_manager_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudResourceManagerResourceGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return resourcemanager.NewResourcemanagerService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return resourcemanager.NewResourcemanagerService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeResourceManagerResourceGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -294,7 +295,7 @@ func TestAccAliCloudResourceManagerResourceGroup_basic1(t *testing.T) {
 	resourceId := "alicloud_resource_manager_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudResourceManagerResourceGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return resourcemanager.NewResourcemanagerService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return resourcemanager.NewResourcemanagerService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeResourceManagerResourceGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -359,7 +360,7 @@ func TestAccAliCloudResourceManagerResourceGroup_basic1_twin(t *testing.T) {
 	resourceId := "alicloud_resource_manager_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudResourceManagerResourceGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return resourcemanager.NewResourcemanagerService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return resourcemanager.NewResourcemanagerService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeResourceManagerResourceGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -462,11 +463,11 @@ func TestUnitAliCloudResourceManagerResourceGroup(t *testing.T) {
 	}
 	endpoints := new(sync.Map)
 	endpoints.Store("resourcemanager", "resourcemanager.aliyuncs.com")
-	rawClient, err := connectivity.NewClient(&connectivity.Config{
+	rawClient, err := tfclient.NewClient(&config.Config{
 		AccessKey:            "mock-access-key",
 		SecretKey:            "mock-secret-key",
 		Credential:           credential,
-		Region:               connectivity.Region("cn-hangzhou"),
+		Region:               config.Region("cn-hangzhou"),
 		RegionId:             "cn-hangzhou",
 		AccountType:          "test",
 		Protocol:             "https",
@@ -765,7 +766,7 @@ func TestUnitAliCloudResourceManagerResourceGroup(t *testing.T) {
 	// conflict was no longer retried; a much longer run would mean the
 	// timeout stopped bounding the loop.
 	timeoutAttempts := 0
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "GetRetryTimeout", func(_ *connectivity.AliyunClient, _ time.Duration) time.Duration {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "GetRetryTimeout", func(_ *tfclient.AliyunClient, _ time.Duration) time.Duration {
 		return 300 * time.Millisecond
 	})
 	patches.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {

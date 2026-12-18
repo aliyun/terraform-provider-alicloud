@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -37,7 +37,7 @@ func TestAccAlicloudPrivatelinkVpcEndpointServiceResourcesDataSource(t *testing.
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SlbPrivateNetSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.SlbPrivateNetSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		Steps: []resource.TestStep{

@@ -23,7 +23,7 @@ import (
 
 	"github.com/alibabacloud-go/tea/tea"
 	sdkerrors "github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -41,7 +41,7 @@ type vpcASMAPI struct {
 	releaseTimeout   time.Duration
 }
 
-func nativeVpcASMAPI(client *connectivity.AliyunClient, region string) vpcASMAPI {
+func nativeVpcASMAPI(client *tfclient.AliyunClient, region string) vpcASMAPI {
 	ack := nativeVpcACKAPI(client, region)
 	return vpcASMAPI{region: region,
 		list: func() (map[string]interface{}, error) {

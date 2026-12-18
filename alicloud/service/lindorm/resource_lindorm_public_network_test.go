@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/lindorm"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -20,7 +21,7 @@ func TestAccAliCloudLindormPublicNetwork_basic10782(t *testing.T) {
 	resourceId := "alicloud_lindorm_public_network.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudLindormPublicNetworkMap10782)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return lindorm.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return lindorm.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLindormPublicNetwork")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -29,7 +30,7 @@ func TestAccAliCloudLindormPublicNetwork_basic10782(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudLindormPublicNetworkBasicDependence10782)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -112,7 +113,7 @@ func TestAccAliCloudLindormPublicNetwork_basic10758(t *testing.T) {
 	resourceId := "alicloud_lindorm_public_network.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudLindormPublicNetworkMap10758)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return lindorm.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return lindorm.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLindormPublicNetwork")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -121,7 +122,7 @@ func TestAccAliCloudLindormPublicNetwork_basic10758(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudLindormPublicNetworkBasicDependence10758)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

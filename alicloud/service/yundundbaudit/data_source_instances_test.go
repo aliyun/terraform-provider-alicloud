@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -96,7 +96,7 @@ func TestAccAliCloudYundunDbauditInstanceDataSource_basic(t *testing.T) {
 	preCheck := func() {
 		acctest.PreCheck(t)
 		acctest.PreCheckPrePaidResources(t)
-		acctest.PreCheckWithRegions(t, true, connectivity.YundunDbauditSupportedRegions)
+		acctest.PreCheckWithRegions(t, true, config.YundunDbauditSupportedRegions)
 		acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
 	}
 

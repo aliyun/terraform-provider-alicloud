@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAlicloudPolarDBClusterAccountsDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	checkoutSupportedRegions(t, true, connectivity.EcsClassicSupportedRegions)
+	checkoutSupportedRegions(t, true, config.EcsClassicSupportedRegions)
 	idConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudPolarClusterAccountsDataSourceConfig(rand, map[string]string{
 			"db_cluster_id": `"${alicloud_polardb_account.account.db_cluster_id}"`,

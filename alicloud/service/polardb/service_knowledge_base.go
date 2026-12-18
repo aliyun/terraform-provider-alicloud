@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -471,10 +471,10 @@ func knowledgeBaseWriteOutcomeUnknown(err error) bool {
 		}
 		cause = complexErr.Cause
 	}
-	if errors.Is(cause, connectivity.ErrRpcRejectedResponse) {
+	if errors.Is(cause, tfclient.ErrRpcRejectedResponse) {
 		return false
 	}
-	if errors.Is(cause, connectivity.ErrUnreadableResponse) {
+	if errors.Is(cause, tfclient.ErrUnreadableResponse) {
 		return true
 	}
 	var sdkErr *tea.SDKError

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -15,13 +15,13 @@ import (
 )
 
 type DrdsServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewService is the exported constructor used by external test packages
 // (package polardbx_test) to build a DrdsServiceV2, since the client field
 // is unexported. It mirrors the established migrated-package convention.
-func NewService(client *connectivity.AliyunClient) *DrdsServiceV2 {
+func NewService(client *tfclient.AliyunClient) *DrdsServiceV2 {
 	return &DrdsServiceV2{client: client}
 }
 

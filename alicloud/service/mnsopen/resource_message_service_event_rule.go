@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tflogs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -106,7 +106,7 @@ func resourceAliCloudMessageServiceEventRule() *schema.Resource {
 
 func resourceAliCloudMessageServiceEventRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateEventRule"
 	var request map[string]interface{}
@@ -206,7 +206,7 @@ func resourceAliCloudMessageServiceEventRuleCreate(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudMessageServiceEventRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	messageServiceServiceV2 := MessageServiceServiceV2{client}
 
 	objectRaw, err := messageServiceServiceV2.DescribeMessageServiceEventRule(d.Id())
@@ -280,7 +280,7 @@ func resourceAliCloudMessageServiceEventRuleRead(d *schema.ResourceData, meta in
 
 func resourceAliCloudMessageServiceEventRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteEventRule"
 	var request map[string]interface{}
 	var response map[string]interface{}

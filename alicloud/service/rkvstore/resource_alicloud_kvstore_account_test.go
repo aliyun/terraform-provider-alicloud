@@ -6,7 +6,8 @@ import (
 
 	r_kvstore "github.com/aliyun/alibaba-cloud-sdk-go/services/r-kvstore"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rkvstore"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +18,7 @@ func TestAccAliCloudKvstoreAccount_basic(t *testing.T) {
 	resourceId := "alicloud_kvstore_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKVStoreAccountMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKvstoreAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudKvstoreAccount_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.KvStoreSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.KvStoreSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -105,7 +106,7 @@ func TestAccAliCloudKvstoreAccount_kms_encrypted_password(t *testing.T) {
 	resourceId := "alicloud_kvstore_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKVStoreAccountMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKvstoreAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -115,7 +116,7 @@ func TestAccAliCloudKvstoreAccount_kms_encrypted_password(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.KvStoreSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.KvStoreSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -167,7 +168,7 @@ func TestAccAliCloudKvstoreAccount_basic_v5(t *testing.T) {
 	resourceId := "alicloud_kvstore_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKVStoreAccountMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKvstoreAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -177,7 +178,7 @@ func TestAccAliCloudKvstoreAccount_basic_v5(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.KvStoreSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.KvStoreSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -375,7 +376,7 @@ func TestAccAliCloudRedisAccount_basic11424(t *testing.T) {
 	resourceId := "alicloud_kvstore_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisAccountMap11424)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRedisAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -384,7 +385,7 @@ func TestAccAliCloudRedisAccount_basic11424(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRedisAccountBasicDependence11424)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -475,7 +476,7 @@ func TestAccAliCloudKvstoreAccount_passwordWo(t *testing.T) {
 	resourceId := "alicloud_kvstore_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKVStoreAccountMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKvstoreAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -485,7 +486,7 @@ func TestAccAliCloudKvstoreAccount_passwordWo(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.KvStoreSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.KvStoreSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

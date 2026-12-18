@@ -13,7 +13,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardb"
 )
 
@@ -40,7 +41,7 @@ func (r *knowledgeBaseServiceUnitRecorder) count(action string) int {
 	return count
 }
 
-func knowledgeBaseServiceUnitClient(t *testing.T, handler func(action string, form url.Values) (int, map[string]interface{})) (*connectivity.AliyunClient, *knowledgeBaseServiceUnitRecorder) {
+func knowledgeBaseServiceUnitClient(t *testing.T, handler func(action string, form url.Values) (int, map[string]interface{})) (*tfclient.AliyunClient, *knowledgeBaseServiceUnitRecorder) {
 	t.Helper()
 	recorder := &knowledgeBaseServiceUnitRecorder{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -72,12 +73,12 @@ func knowledgeBaseServiceUnitClient(t *testing.T, handler func(action string, fo
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &tfconfig.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatalf("build client: %s", err)
 	}

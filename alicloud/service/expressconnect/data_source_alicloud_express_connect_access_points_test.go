@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -105,18 +105,18 @@ func dataSourceExpressConnectAccessPointsConfigDependence(name string) string {
 }
 
 var AccessPointNamePrefixMap = map[string]string{
-	string(connectivity.Hangzhou):     "杭州-余杭-B",
-	string(connectivity.Beijing):      "北京-朝阳-A",
-	string(connectivity.Shanghai):     "上海-宝山-D",
-	string(connectivity.APSouthEast1): "新加坡-A",
-	string(connectivity.EUCentral1):   "^欧洲-法兰克福-B",
+	string(config.Hangzhou):     "杭州-余杭-B",
+	string(config.Beijing):      "北京-朝阳-A",
+	string(config.Shanghai):     "上海-宝山-D",
+	string(config.APSouthEast1): "新加坡-A",
+	string(config.EUCentral1):   "^欧洲-法兰克福-B",
 }
 var AccessPointIdMap = map[string]string{
-	string(connectivity.Hangzhou):     "ap-cn-hangzhou-yh-B",
-	string(connectivity.Beijing):      "ap-cn-beijing-cy-A",
-	string(connectivity.Shanghai):     "ap-cn-shanghai-pd-D",
-	string(connectivity.APSouthEast1): "ap-sg-singpore-A",
-	string(connectivity.EUCentral1):   "ap-eu-frankfurt-B",
+	string(config.Hangzhou):     "ap-cn-hangzhou-yh-B",
+	string(config.Beijing):      "ap-cn-beijing-cy-A",
+	string(config.Shanghai):     "ap-cn-shanghai-pd-D",
+	string(config.APSouthEast1): "ap-sg-singpore-A",
+	string(config.EUCentral1):   "ap-eu-frankfurt-B",
 }
 
 func getAccessPointNamePrefix() string {

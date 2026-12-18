@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/gwlb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudGwlbServerGroup_basic8419(t *testing.T) {
 	resourceId := "alicloud_gwlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGwlbServerGroupMap8419)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gwlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gwlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudGwlbServerGroup_basic8419(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudGwlbServerGroupBasicDependence8419)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -261,7 +262,7 @@ func TestAccAliCloudGwlbServerGroup_basic8500(t *testing.T) {
 	resourceId := "alicloud_gwlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGwlbServerGroupMap8500)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gwlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gwlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -270,7 +271,7 @@ func TestAccAliCloudGwlbServerGroup_basic8500(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudGwlbServerGroupBasicDependence8500)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -498,7 +499,7 @@ func TestAccAliCloudGwlbServerGroup_basic8564(t *testing.T) {
 	resourceId := "alicloud_gwlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGwlbServerGroupMap8564)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gwlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gwlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -507,7 +508,7 @@ func TestAccAliCloudGwlbServerGroup_basic8564(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudGwlbServerGroupBasicDependence8564)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -735,7 +736,7 @@ func TestAccAliCloudGwlbServerGroupDraining8570(t *testing.T) {
 	resourceId := "alicloud_gwlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGwlbServerGroupMap8570)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gwlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gwlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -744,7 +745,7 @@ func TestAccAliCloudGwlbServerGroupDraining8570(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudGwlbServerGroupBasicDependence8570)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,

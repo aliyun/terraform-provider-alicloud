@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Iot service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Iot",
+		Name:     "Iot",
+		Category: "Internet of Things (IoT)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_iot_device_group",

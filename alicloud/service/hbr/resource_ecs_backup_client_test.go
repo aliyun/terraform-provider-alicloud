@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hbr"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -13,13 +14,13 @@ import (
 
 func TestAccAliCloudHbrEcsBackupClient_basic0(t *testing.T) {
 	acctest.CheckoutAccount(t, true)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	defer acctest.CheckoutAccount(t, false)
 	var v map[string]interface{}
 	resourceId := "alicloud_hbr_ecs_backup_client.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudHBREcsBackupClientMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return hbr.NewHbrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return hbr.NewHbrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeHbrEcsBackupClient")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

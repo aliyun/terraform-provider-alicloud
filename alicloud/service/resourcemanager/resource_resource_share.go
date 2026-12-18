@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -110,7 +110,7 @@ func ResourceResourceShare() *schema.Resource {
 
 func ResourceResourceShareCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateResourceShare"
 	var request map[string]interface{}
@@ -205,7 +205,7 @@ func ResourceResourceShareCreate(d *schema.ResourceData, meta interface{}) error
 }
 
 func ResourceResourceShareRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceManagerServiceV2 := ResourceManagerServiceV2{client}
 
 	objectRaw, err := resourceManagerServiceV2.DescribeResourceManagerResourceShare(d.Id())
@@ -232,7 +232,7 @@ func ResourceResourceShareRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceResourceShareUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -323,7 +323,7 @@ func ResourceResourceShareUpdate(d *schema.ResourceData, meta interface{}) error
 
 func ResourceResourceShareDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteResourceShare"
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -11,7 +11,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	natgateway "github.com/aliyun/terraform-provider-alicloud/alicloud/service/natgateway"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -27,7 +28,7 @@ func TestAccAliCloudNatGatewayNatIpCidr_basic12366(t *testing.T) {
 	resourceId := "alicloud_vpc_nat_ip_cidr.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayNatIpCidrMap12366)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNatGatewayNatIpCidr")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -36,7 +37,7 @@ func TestAccAliCloudNatGatewayNatIpCidr_basic12366(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayNatIpCidrBasicDependence12366)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -91,7 +92,7 @@ func TestAccAliCloudNatGatewayNatIpCidr_basic12366_twin(t *testing.T) {
 	resourceId := "alicloud_vpc_nat_ip_cidr.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayNatIpCidrMap12366)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNatGatewayNatIpCidr")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -100,7 +101,7 @@ func TestAccAliCloudNatGatewayNatIpCidr_basic12366_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayNatIpCidrBasicDependence12366)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -180,7 +181,7 @@ func TestAccAliCloudVPCNatIpCidr_basic0(t *testing.T) {
 	resourceId := "alicloud_vpc_nat_ip_cidr.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudVPCNatIpCidrMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNatGatewayNatIpCidr")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -189,7 +190,7 @@ func TestAccAliCloudVPCNatIpCidr_basic0(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudVPCNatIpCidrBasicDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -244,7 +245,7 @@ func TestAccAliCloudVPCNatIpCidr_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_vpc_nat_ip_cidr.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudVPCNatIpCidrMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeNatGatewayNatIpCidr")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -253,7 +254,7 @@ func TestAccAliCloudVPCNatIpCidr_basic0_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudVPCNatIpCidrBasicDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

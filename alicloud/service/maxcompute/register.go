@@ -6,7 +6,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // plus the framework data sources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "MaxCompute",
+		Name:     "MaxCompute",
+		Category: "MaxCompute",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_maxcompute_project", Factory: resourceAliCloudMaxComputeProject},
 			{TypeName: "alicloud_max_compute_quota", Factory: resourceAliCloudMaxComputeQuota},

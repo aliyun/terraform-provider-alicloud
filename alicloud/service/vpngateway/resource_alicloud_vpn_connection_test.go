@@ -9,7 +9,8 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpngateway"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -165,7 +166,7 @@ func testAccVpnConnectionTunnelsMatchDescribe(resourceId string, s *terraform.St
 	if !ok {
 		return fmt.Errorf("resource %s not found in state", resourceId)
 	}
-	object, err := vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient)).DescribeVPNGatewayVpnConnection(rs.Primary.ID)
+	object, err := vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient)).DescribeVPNGatewayVpnConnection(rs.Primary.ID)
 	if err != nil {
 		return fmt.Errorf("DescribeVpnConnection(%s) of %s failed: %w", rs.Primary.ID, resourceId, err)
 	}
@@ -257,7 +258,7 @@ func TestAccAliCloudVPNConnectionBasic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, testAccVpnConnectionCheckMap)
 
 	serviceFunc := func() interface{} {
-		return vpngateway.NewVpnGatewayService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVpnGatewayService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -272,7 +273,7 @@ func TestAccAliCloudVPNConnectionBasic(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.APSouthEast1})
 		},
 
 		// module name
@@ -674,7 +675,7 @@ func TestAccAliCloudVPNConnection_basic2(t *testing.T) {
 	resourceId := "alicloud_vpn_connection.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpnConnectionMap3)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVPNGatewayVpnConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -685,7 +686,7 @@ func TestAccAliCloudVPNConnection_basic2(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.APSouthEast1})
 		},
 
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -981,7 +982,7 @@ func TestAccAliCloudVPNGatewayVpnConnection_basic5678(t *testing.T) {
 	resourceId := "alicloud_vpn_connection.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPNGatewayVpnConnectionMap5678)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVPNGatewayVpnConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -992,7 +993,7 @@ func TestAccAliCloudVPNGatewayVpnConnection_basic5678(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.APSouthEast1})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1329,7 +1330,7 @@ func TestAccAliCloudVPNGatewayVpnConnection_basic3783(t *testing.T) {
 	resourceId := "alicloud_vpn_connection.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPNGatewayVpnConnectionMap3783)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVPNGatewayVpnConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1340,7 +1341,7 @@ func TestAccAliCloudVPNGatewayVpnConnection_basic3783(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.APSouthEast1})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1742,7 +1743,7 @@ func TestAccAliCloudVPNGatewayVpnConnection_basic5663(t *testing.T) {
 	resourceId := "alicloud_vpn_connection.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPNGatewayVpnConnectionMap5663)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVPNGatewayVpnConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1753,7 +1754,7 @@ func TestAccAliCloudVPNGatewayVpnConnection_basic5663(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.APSouthEast1})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		// CheckDestroy:  rac.CheckResourceDestroy(),
@@ -2340,7 +2341,7 @@ func TestAccAliCloudVPNGatewayVpnConnection_basic5678_twin(t *testing.T) {
 	resourceId := "alicloud_vpn_connection.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPNGatewayVpnConnectionMap5678)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVPNGatewayVpnConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2351,7 +2352,7 @@ func TestAccAliCloudVPNGatewayVpnConnection_basic5678_twin(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.APSouthEast1})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -2468,7 +2469,7 @@ func TestAccAliCloudVPNGatewayVpnConnection_basic3783_twin(t *testing.T) {
 	resourceId := "alicloud_vpn_connection.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPNGatewayVpnConnectionMap3783)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVPNGatewayVpnConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2479,7 +2480,7 @@ func TestAccAliCloudVPNGatewayVpnConnection_basic3783_twin(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.APSouthEast1})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		// CheckDestroy:  rac.CheckResourceDestroy(),
@@ -2590,7 +2591,7 @@ func TestAccAliCloudVPNGatewayVpnConnection_basic5663_twin(t *testing.T) {
 	resourceId := "alicloud_vpn_connection.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPNGatewayVpnConnectionMap5663)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVPNGatewayVpnConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2601,7 +2602,7 @@ func TestAccAliCloudVPNGatewayVpnConnection_basic5663_twin(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.APSouthEast1})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

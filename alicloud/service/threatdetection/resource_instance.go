@@ -8,7 +8,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -315,7 +316,7 @@ func resourceAliCloudThreatDetectionInstance() *schema.Resource {
 
 func resourceAliCloudThreatDetectionInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateInstance"
 	var request map[string]interface{}
@@ -517,7 +518,7 @@ func resourceAliCloudThreatDetectionInstanceCreate(d *schema.ResourceData, meta 
 					request["ProductCode"] = "sas"
 					request["ProductType"] = "sas_postpaid_public_intl"
 				}
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -537,7 +538,7 @@ func resourceAliCloudThreatDetectionInstanceCreate(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudThreatDetectionInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
 	objectRaw, err := threatDetectionServiceV2.DescribeThreatDetectionInstance(d.Id())
@@ -638,7 +639,7 @@ func resourceAliCloudThreatDetectionInstanceRead(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudThreatDetectionInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -836,7 +837,7 @@ func resourceAliCloudThreatDetectionInstanceUpdate(d *schema.ResourceData, meta 
 						request["ProductCode"] = "sas"
 						request["ProductType"] = "sas_postpaid_public_intl"
 					}
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -903,7 +904,7 @@ func resourceAliCloudThreatDetectionInstanceUpdate(d *schema.ResourceData, meta 
 						request["ProductCode"] = "sas"
 						request["ProductType"] = "sas_postpaid_public_intl"
 					}
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)

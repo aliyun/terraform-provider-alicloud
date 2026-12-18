@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -129,7 +129,7 @@ func ResourceRdsAiInstance() *schema.Resource {
 
 func resourceRdsAiInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAppInstance"
 	var request map[string]interface{}
@@ -192,7 +192,7 @@ func resourceRdsAiInstanceCreate(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceRdsAiInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsAiServiceV2 := NewService(client)
 
 	objectRaw, err := rdsAiServiceV2.DescribeRdsAiInstance(d.Id())
@@ -295,7 +295,7 @@ func resourceRdsAiInstanceRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceRdsAiInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -576,7 +576,7 @@ func resourceRdsAiInstanceUpdate(d *schema.ResourceData, meta interface{}) error
 
 func resourceRdsAiInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAppInstance"
 	var request map[string]interface{}
 	var response map[string]interface{}

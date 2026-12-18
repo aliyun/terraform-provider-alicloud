@@ -4,7 +4,7 @@ import (
 	"regexp"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -114,7 +114,7 @@ func DataSourceServerCertificates() *schema.Resource {
 }
 
 func severCertificateTagsMappings(id string, meta interface{}) map[string]interface{} {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 	tagsMap, err := slbService.ListTagResources(id, "certificate")
 	if err != nil {
@@ -125,7 +125,7 @@ func severCertificateTagsMappings(id string, meta interface{}) map[string]interf
 }
 
 func dataSourceServerCertificatesRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := slb.CreateDescribeServerCertificatesRequest()
 	request.RegionId = client.RegionId

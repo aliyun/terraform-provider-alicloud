@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -68,7 +68,7 @@ func resourceAliCloudExpressConnectTrafficQosQueue() *schema.Resource {
 
 func resourceAliCloudExpressConnectTrafficQosQueueCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateExpressConnectTrafficQosQueue"
 	var request map[string]interface{}
@@ -122,7 +122,7 @@ func resourceAliCloudExpressConnectTrafficQosQueueCreate(d *schema.ResourceData,
 }
 
 func resourceAliCloudExpressConnectTrafficQosQueueRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	expressConnectServiceV2 := ExpressConnectServiceV2{client}
 
 	objectRaw, err := expressConnectServiceV2.DescribeExpressConnectTrafficQosQueue(d.Id())
@@ -147,7 +147,7 @@ func resourceAliCloudExpressConnectTrafficQosQueueRead(d *schema.ResourceData, m
 }
 
 func resourceAliCloudExpressConnectTrafficQosQueueUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -206,7 +206,7 @@ func resourceAliCloudExpressConnectTrafficQosQueueUpdate(d *schema.ResourceData,
 
 func resourceAliCloudExpressConnectTrafficQosQueueDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteExpressConnectTrafficQosQueue"
 	var request map[string]interface{}

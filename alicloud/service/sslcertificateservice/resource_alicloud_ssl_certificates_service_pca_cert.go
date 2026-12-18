@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -143,7 +143,7 @@ func resourceAliCloudSslCertificatesServicePcaCert() *schema.Resource {
 
 func resourceAliCloudSslCertificatesServicePcaCertCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateClientCertificate"
 	var request map[string]interface{}
@@ -241,7 +241,7 @@ func resourceAliCloudSslCertificatesServicePcaCertCreate(d *schema.ResourceData,
 }
 
 func resourceAliCloudSslCertificatesServicePcaCertRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sslCertificatesServiceServiceV2 := SslCertificatesServiceServiceV2{client}
 
 	objectRaw, err := sslCertificatesServiceServiceV2.DescribeSslCertificatesServicePcaCert(d.Id())
@@ -276,7 +276,7 @@ func resourceAliCloudSslCertificatesServicePcaCertRead(d *schema.ResourceData, m
 }
 
 func resourceAliCloudSslCertificatesServicePcaCertUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -434,7 +434,7 @@ func resourceAliCloudSslCertificatesServicePcaCertUpdate(d *schema.ResourceData,
 
 func resourceAliCloudSslCertificatesServicePcaCertDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteClientCertificate"
 	var request map[string]interface{}
 	var response map[string]interface{}

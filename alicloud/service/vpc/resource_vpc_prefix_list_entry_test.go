@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -1214,8 +1214,8 @@ resource "alicloud_instance" "default" {
 
 // testAccVpcPrefixListEntryClient returns the provider's shared client for the
 // out-of-band checks.
-func testAccVpcPrefixListEntryClient() *connectivity.AliyunClient {
-	return testAccProvider.Meta().(*connectivity.AliyunClient)
+func testAccVpcPrefixListEntryClient() *tfclient.AliyunClient {
+	return testAccProvider.Meta().(*tfclient.AliyunClient)
 }
 
 // testAccVpcPrefixListEntryIdParts splits the composite resource ID
@@ -1231,7 +1231,7 @@ func testAccVpcPrefixListEntryIdParts(id string) (string, string, error) {
 
 // testAccVpcPrefixListEntryDescribePrefixList reads one prefix list through
 // ListPrefixLists. A missing list answers an empty array, returned as (nil, nil).
-func testAccVpcPrefixListEntryDescribePrefixList(client *connectivity.AliyunClient, prefixListId string) (map[string]interface{}, error) {
+func testAccVpcPrefixListEntryDescribePrefixList(client *tfclient.AliyunClient, prefixListId string) (map[string]interface{}, error) {
 	action := "ListPrefixLists"
 	request := map[string]interface{}{
 		"PrefixListIds.1": prefixListId,
@@ -1255,7 +1255,7 @@ func testAccVpcPrefixListEntryDescribePrefixList(client *connectivity.AliyunClie
 
 // testAccVpcPrefixListEntryWaitStatus polls ListPrefixLists until the prefix
 // list reaches status ("Created"), or until it is gone ("Deleted").
-func testAccVpcPrefixListEntryWaitStatus(client *connectivity.AliyunClient, prefixListId, status string, timeout time.Duration) error {
+func testAccVpcPrefixListEntryWaitStatus(client *tfclient.AliyunClient, prefixListId, status string, timeout time.Duration) error {
 	deadline := time.Now().Add(timeout)
 	for {
 		parent, err := testAccVpcPrefixListEntryDescribePrefixList(client, prefixListId)
@@ -1283,7 +1283,7 @@ func testAccVpcPrefixListEntryWaitStatus(client *connectivity.AliyunClient, pref
 // resource's 100) and returns its entries plus the NextToken, so callers can
 // assert the API's pagination contract on a boundary the resource's own walk
 // would not reach, instead of trusting the resource's reader.
-func testAccVpcPrefixListEntryGetEntriesPage(client *connectivity.AliyunClient, prefixListId, nextToken string) ([]map[string]interface{}, string, error) {
+func testAccVpcPrefixListEntryGetEntriesPage(client *tfclient.AliyunClient, prefixListId, nextToken string) ([]map[string]interface{}, string, error) {
 	action := "GetVpcPrefixListEntries"
 	body := map[string]interface{}{
 		"PrefixListId": prefixListId,
@@ -1314,7 +1314,7 @@ func testAccVpcPrefixListEntryGetEntriesPage(client *connectivity.AliyunClient, 
 
 // testAccVpcPrefixListEntryListEntries reads the whole entry set of one prefix
 // list by following the NextToken pagination to the end.
-func testAccVpcPrefixListEntryListEntries(client *connectivity.AliyunClient, prefixListId string) ([]map[string]interface{}, error) {
+func testAccVpcPrefixListEntryListEntries(client *tfclient.AliyunClient, prefixListId string) ([]map[string]interface{}, error) {
 	entries := make([]map[string]interface{}, 0)
 	nextToken := ""
 	for {
@@ -1348,7 +1348,7 @@ func testAccVpcPrefixListEntryCidrEqual(a, b string) bool {
 // testAccVpcPrefixListEntryFindCloud returns the cloud entry whose Cidr matches
 // cidr by network equality, or nil when the prefix list holds no such entry
 // (including when the prefix list itself no longer exists).
-func testAccVpcPrefixListEntryFindCloud(client *connectivity.AliyunClient, prefixListId, cidr string) (map[string]interface{}, error) {
+func testAccVpcPrefixListEntryFindCloud(client *tfclient.AliyunClient, prefixListId, cidr string) (map[string]interface{}, error) {
 	parent, err := testAccVpcPrefixListEntryDescribePrefixList(client, prefixListId)
 	if err != nil {
 		return nil, err
@@ -1372,7 +1372,7 @@ func testAccVpcPrefixListEntryFindCloud(client *connectivity.AliyunClient, prefi
 // ModifyVpcPrefixList with the given add/remove payloads, mirroring the map
 // request shape of the SDKv2 prefix list resource. The ClientToken is rebuilt
 // per attempt so retries do not collide with LastTokenProcessing.
-func testAccVpcPrefixListEntryModifyCloud(client *connectivity.AliyunClient, prefixListId string, add, remove []map[string]interface{}) error {
+func testAccVpcPrefixListEntryModifyCloud(client *tfclient.AliyunClient, prefixListId string, add, remove []map[string]interface{}) error {
 	action := "ModifyVpcPrefixList"
 	request := map[string]interface{}{
 		"PrefixListId": prefixListId,
@@ -1402,7 +1402,7 @@ func testAccVpcPrefixListEntryModifyCloud(client *connectivity.AliyunClient, pre
 
 // testAccVpcPrefixListEntryDeletePrefixListCloud deletes a prefix list
 // out-of-band, standing in for a parent removed outside Terraform.
-func testAccVpcPrefixListEntryDeletePrefixListCloud(client *connectivity.AliyunClient, prefixListId string) error {
+func testAccVpcPrefixListEntryDeletePrefixListCloud(client *tfclient.AliyunClient, prefixListId string) error {
 	action := "DeleteVpcPrefixList"
 	request := map[string]interface{}{
 		"PrefixListId": prefixListId,
@@ -1426,7 +1426,7 @@ func testAccVpcPrefixListEntryDeletePrefixListCloud(client *connectivity.AliyunC
 
 // testAccVpcPrefixListEntryGetAssociations reads every association of one
 // prefix list through GetVpcPrefixListAssociations, following NextToken.
-func testAccVpcPrefixListEntryGetAssociations(client *connectivity.AliyunClient, prefixListId string) ([]map[string]interface{}, error) {
+func testAccVpcPrefixListEntryGetAssociations(client *tfclient.AliyunClient, prefixListId string) ([]map[string]interface{}, error) {
 	action := "GetVpcPrefixListAssociations"
 	body := map[string]interface{}{
 		"PrefixListId": prefixListId,
@@ -1461,7 +1461,7 @@ func testAccVpcPrefixListEntryGetAssociations(client *connectivity.AliyunClient,
 // until the prefix list holds one association of resourceType whose Status
 // reached target, proving the re-pushed CIDR list reached the associated
 // resource.
-func testAccVpcPrefixListEntryWaitAssociation(client *connectivity.AliyunClient, prefixListId, resourceType, status string, timeout time.Duration) ([]map[string]interface{}, error) {
+func testAccVpcPrefixListEntryWaitAssociation(client *tfclient.AliyunClient, prefixListId, resourceType, status string, timeout time.Duration) ([]map[string]interface{}, error) {
 	deadline := time.Now().Add(timeout)
 	for {
 		associations, err := testAccVpcPrefixListEntryGetAssociations(client, prefixListId)

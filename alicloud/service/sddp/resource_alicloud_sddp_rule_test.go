@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sddp"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -13,11 +14,11 @@ import (
 
 func TestAccAliCloudSDDPRule_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SddpSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SddpSupportRegions)
 	resourceId := "alicloud_sddp_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSDDPRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sddp.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sddp.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSddpRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -157,11 +158,11 @@ func TestAccAliCloudSDDPRule_basic0(t *testing.T) {
 
 func TestAccAliCloudSDDPRule_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SddpSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SddpSupportRegions)
 	resourceId := "alicloud_sddp_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudSDDPRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sddp.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sddp.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSddpRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

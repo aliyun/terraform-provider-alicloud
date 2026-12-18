@@ -11,7 +11,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sae"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -31,7 +32,7 @@ func testSweepSaeIngress(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		fmt.Sprintf("%s:tftestacc", region),
@@ -112,11 +113,11 @@ func testSweepSaeIngress(region string) error {
 
 func TestAccAliCloudSAEIngress_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_ingress.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSAEIngressMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeIngress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -273,11 +274,11 @@ func TestAccAliCloudSAEIngress_basic0(t *testing.T) {
 
 func TestAccAliCloudSAEIngress_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	resourceId := "alicloud_sae_ingress.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSAEIngressMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sae.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sae.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSaeIngress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

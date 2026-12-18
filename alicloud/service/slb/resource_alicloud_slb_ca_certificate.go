@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -57,7 +57,7 @@ func ResourceCaCertificate() *schema.Resource {
 }
 
 func resourceCaCertificateCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "UploadCACertificate"
 	request := make(map[string]interface{})
@@ -96,7 +96,7 @@ func resourceCaCertificateCreate(d *schema.ResourceData, meta interface{}) error
 	return resourceCaCertificateUpdate(d, meta)
 }
 func resourceCaCertificateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 	object, err := slbService.DescribeSlbCaCertificate(d.Id())
 	if err != nil {
@@ -116,7 +116,7 @@ func resourceCaCertificateRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceCaCertificateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 	var err error
 	var response map[string]interface{}
@@ -162,7 +162,7 @@ func resourceCaCertificateUpdate(d *schema.ResourceData, meta interface{}) error
 	return resourceCaCertificateRead(d, meta)
 }
 func resourceCaCertificateDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteCACertificate"
 	var response map[string]interface{}
 	var err error

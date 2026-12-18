@@ -33,7 +33,8 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -71,7 +72,7 @@ func testSweepVpcs(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	if sweepAllVpcs() {
 		rpc := throttledVpcSweepRPC(nativeVpcSweepRPC(client))
 		cenRPCForVpc := newVpcCenInventory(client.RegionId, rpc)
@@ -140,11 +141,11 @@ func sweepVpcsWithCallbacks(region string, rpc vpcSweepRPC, deleteSelected func(
 	return runVpcSweeps(vpcIds, workers, deleteSelected)
 }
 
-func sweepSelectedVpc(client *connectivity.AliyunClient, id string, scopedRPC ...vpcSweepRPC) error {
+func sweepSelectedVpc(client *tfclient.AliyunClient, id string, scopedRPC ...vpcSweepRPC) error {
 	return sweepSelectedVpcWithAvailability(client, id, nil, scopedRPC...)
 }
 
-func sweepSelectedVpcWithAvailability(client *connectivity.AliyunClient, id string, availability func(string) (bool, error), scopedRPC ...vpcSweepRPC) error {
+func sweepSelectedVpcWithAvailability(client *tfclient.AliyunClient, id string, availability func(string) (bool, error), scopedRPC ...vpcSweepRPC) error {
 	log.Printf("[INFO] Deleting VPC: (%s)", id)
 	if sweepAllVpcs() {
 		rpc := throttledVpcSweepRPC(nativeVpcSweepRPC(client))
@@ -178,7 +179,7 @@ func sweepSelectedVpcWithAvailability(client *connectivity.AliyunClient, id stri
 // listDependentResources queries resources filtered by a parameter (typically
 // VpcId, or ResourceId for FlowLogs) and returns the raw item maps. It handles
 // pagination and returns an empty slice when no resources are found.
-func listDependentResources(client *connectivity.AliyunClient, product, version, action, responsePath, paramKey, paramValue string) []map[string]interface{} {
+func listDependentResources(client *tfclient.AliyunClient, product, version, action, responsePath, paramKey, paramValue string) []map[string]interface{} {
 	items := make([]map[string]interface{}, 0)
 	request := map[string]interface{}{
 		"RegionId":   client.RegionId,
@@ -217,7 +218,7 @@ func listDependentResources(client *connectivity.AliyunClient, product, version,
 }
 
 // deleteDependentResource deletes a single resource by ID using RpcPost with retry.
-func deleteDependentResource(client *connectivity.AliyunClient, product, version, action, idField, id string) {
+func deleteDependentResource(client *tfclient.AliyunClient, product, version, action, idField, id string) {
 	log.Printf("[INFO] Deleting %s: %s", action, id)
 	request := map[string]interface{}{
 		idField:    id,
@@ -247,7 +248,7 @@ func deleteDependentResource(client *connectivity.AliyunClient, product, version
 // The deletion order follows Alibaba Cloud VPC dependency constraints:
 // VSwitches, NAT Gateways, Security Groups, custom Route Tables, Network ACLs,
 // VPN Gateways, HaVips, Flow Logs, and IPv6 Gateways.
-func sweepVpcDependentResources(client *connectivity.AliyunClient, vpcId string) {
+func sweepVpcDependentResources(client *tfclient.AliyunClient, vpcId string) {
 	// Ordinary prefix/age cleanup retains its legacy nine-resource order.
 	// 1. Delete VSwitches in the VPC
 	for _, item := range listDependentResources(client, "Vpc", "2016-04-28", "DescribeVSwitches", "$.VSwitches.VSwitch", "VpcId", vpcId) {
@@ -327,7 +328,7 @@ func TestAccAliCloudVPC_basic(t *testing.T) {
 	resourceId := "alicloud_vpc.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpc")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -337,7 +338,7 @@ func TestAccAliCloudVPC_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, true, connectivity.VpcIpv6SupportRegions)
+			testAccPreCheckWithRegions(t, true, config.VpcIpv6SupportRegions)
 		},
 
 		ProviderFactories: testAccProviderFactory,
@@ -481,7 +482,7 @@ func TestAccAliCloudVPC_enableIpv6(t *testing.T) {
 	resourceId := "alicloud_vpc.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpc")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -491,7 +492,7 @@ func TestAccAliCloudVPC_enableIpv6(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, true, connectivity.VpcIpv6SupportRegions)
+			testAccPreCheckWithRegions(t, true, config.VpcIpv6SupportRegions)
 		},
 
 		ProviderFactories: testAccProviderFactory,
@@ -630,7 +631,7 @@ func TestAccAliCloudVPC_basic1(t *testing.T) {
 	resourceId := "alicloud_vpc.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpc")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -640,7 +641,7 @@ func TestAccAliCloudVPC_basic1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, true, connectivity.VpcIpv6SupportRegions)
+			testAccPreCheckWithRegions(t, true, config.VpcIpv6SupportRegions)
 		},
 
 		ProviderFactories: testAccProviderFactory,
@@ -697,7 +698,7 @@ func TestAccAliCloudVPC_basic2(t *testing.T) {
 	resourceId := "alicloud_vpc.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpc")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -707,7 +708,7 @@ func TestAccAliCloudVPC_basic2(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, true, connectivity.VpcIpv6SupportRegions)
+			testAccPreCheckWithRegions(t, true, config.VpcIpv6SupportRegions)
 		},
 
 		ProviderFactories: testAccProviderFactory,
@@ -771,7 +772,7 @@ func TestAccAliCloudVPC_systemRouteTableDescriptionComputed(t *testing.T) {
 	resourceId := "alicloud_vpc.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpc")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -846,7 +847,7 @@ func TestAccAliCloudVPC_systemRouteTableNameComputed(t *testing.T) {
 	resourceId := "alicloud_vpc.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpc")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -917,7 +918,7 @@ func TestAccAliCloudVPC_systemRouteTableOmittedAtCreate(t *testing.T) {
 	resourceId := "alicloud_vpc.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpc")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -975,7 +976,7 @@ func TestAccAliCloudVPC_isNotDefault(t *testing.T) {
 	resourceId := "alicloud_vpc.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpc")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -985,7 +986,7 @@ func TestAccAliCloudVPC_isNotDefault(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, true, connectivity.VpcIpv6SupportRegions)
+			testAccPreCheckWithRegions(t, true, config.VpcIpv6SupportRegions)
 		},
 
 		ProviderFactories: testAccProviderFactory,
@@ -1037,7 +1038,7 @@ func TestAccAliCloudVPC_isDefault(t *testing.T) {
 	resourceId := "alicloud_vpc.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpc")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1047,7 +1048,7 @@ func TestAccAliCloudVPC_isDefault(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-chengdu"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-chengdu"})
 		},
 
 		ProviderFactories: testAccProviderFactory,
@@ -1131,7 +1132,7 @@ func TestUnitAlicloudVPCdsafa(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"Vpcs": map[string]interface{}{
 			"Vpc": []interface{}{
@@ -1204,7 +1205,7 @@ func TestUnitAlicloudVPCdsafa(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -1253,7 +1254,7 @@ func TestUnitAlicloudVPCdsafa(t *testing.T) {
 
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -1443,7 +1444,7 @@ func TestUnitAlicloudVPCdsafa(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -1544,7 +1545,7 @@ func TestAccAliCloudVPCVPC_basic3113(t *testing.T) {
 	resourceId := "alicloud_vpc.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcVpcMap3113)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcVpc")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1760,7 +1761,7 @@ func TestAccAliCloudVPCVPC_basic3113_twin(t *testing.T) {
 	resourceId := "alicloud_vpc.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcVpcMap3113)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcVpc")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1871,7 +1872,7 @@ func TestAccAliCloudVPCVPC_basic9656(t *testing.T) {
 	resourceId := "alicloud_vpc.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcVpcMap9656)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcVpc")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1880,7 +1881,7 @@ func TestAccAliCloudVPCVPC_basic9656(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcVpcBasicDependence9656)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -1997,7 +1998,7 @@ resource "alicloud_vpc_ipam_ipam_pool_cidr" "defaultIpamPoolCidr" {
 
 // DataWorks 2024 read actions require GET; other scoped RPC owners retain
 // their native POST transport. Keep the distinction in the production adapter.
-func nativeVpcSweepRPC(client *connectivity.AliyunClient) vpcSweepRPC {
+func nativeVpcSweepRPC(client *tfclient.AliyunClient) vpcSweepRPC {
 	return routedVpcSweepRPC(client.RpcGet, client.RpcPost)
 }
 
@@ -2911,7 +2912,7 @@ func TestUnitVpcPolarDBSharedGuardPrecedesMutation(t *testing.T) {
 	}
 }
 
-func nativeVpcFlinkRPC(client *connectivity.AliyunClient) vpcSweepRPC {
+func nativeVpcFlinkRPC(client *tfclient.AliyunClient) vpcSweepRPC {
 	return func(product, version, action string, query, body map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
 		if product != "foasconsole" || version != "2019-06-01" {
 			return nil, fmt.Errorf("unsupported Flink product/version")
@@ -5195,7 +5196,7 @@ func vpcACKSweeper(region, vpcID string, api vpcACKAPI) *resource.Sweeper {
 	}}
 }
 
-func nativeVpcACKAPI(client *connectivity.AliyunClient, region string) vpcACKAPI {
+func nativeVpcACKAPI(client *tfclient.AliyunClient, region string) vpcACKAPI {
 	var once sync.Once
 	var csClient *roacs.Client
 	var initErr error
@@ -6429,7 +6430,7 @@ func TestUnitVpcSweepNetworkACLRetryPolicy(t *testing.T) {
 
 // Each factory owns its cache: never share account-specific capability across
 // clients, regions, credentials, or independent sweeps.
-func nativeVpcServiceAvailability(client *connectivity.AliyunClient) func(string) (bool, error) {
+func nativeVpcServiceAvailability(client *tfclient.AliyunClient) func(string) (bool, error) {
 	region := client.RegionId
 	// Snapshot before probes: RpcGet itself caches a discovered endpoint. That
 	// internal discovery must not be mistaken for a new custom override later.
@@ -6680,7 +6681,7 @@ func TestUnitVpcServiceAvailabilitySkipsOnlyUnavailableOwnerNotVpcRoot(t *testin
 // The official dataworks-public-20240518 SDK uses GET for these list/detail
 // actions and POST for deletion. Callers keep the sweeper RPC contract; this
 // adapter relocates GET parameters from body to query without changing callers.
-func nativeVpcDataWorksRPC(client *connectivity.AliyunClient) vpcSweepRPC {
+func nativeVpcDataWorksRPC(client *tfclient.AliyunClient) vpcSweepRPC {
 	return dataWorksVpcCleanupRPC(client.RpcGet, client.RpcPost)
 }
 
@@ -8861,7 +8862,7 @@ type vpcStarrocksAPI struct {
 
 type starrocksVpcRoaPost func(string, string, string, string, map[string]*string, map[string]*string, interface{}, bool) (map[string]interface{}, error)
 
-func nativeVpcStarrocksAPI(client *connectivity.AliyunClient) vpcStarrocksAPI {
+func nativeVpcStarrocksAPI(client *tfclient.AliyunClient) vpcStarrocksAPI {
 	return starrocksVpcAPIWithTransport(client.RegionId, client.RoaPostWithApiName, throttledVpcSweepRPC(client.RpcPost))
 }
 

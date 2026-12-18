@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -64,7 +64,7 @@ func TestAccAlicloudOtsInstanceAttachmentsDataSourceBasic(t *testing.T) {
 		FakeMapFunc:  fakeOtsInstanceAttachmentsMapFunc,
 	}
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+		acctest.PreCheckWithRegions(t, false, config.OtsCapacityNoSupportedRegions)
 	}
 	otsInstanceAttachmentsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, instanceNameConf, allConf)
 }

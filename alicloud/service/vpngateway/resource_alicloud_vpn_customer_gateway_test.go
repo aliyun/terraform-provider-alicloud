@@ -17,7 +17,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	credential "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -42,7 +43,7 @@ func testSweepVPNCustomerGateways(region string) error {
 	if err != nil {
 		return errs.WrapError(err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -117,7 +118,7 @@ func testSweepVPNCustomerGateways(region string) error {
 }
 
 func testAccCheckVpnCustomerGatewayDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	vpnGatewayService := vpngateway.NewVPNGatewayServiceV2(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -144,7 +145,7 @@ func TestAccAliCloudVPNCustomerGatewayBasic(t *testing.T) {
 	resourceId := "alicloud_vpn_customer_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	serviceFunc := func() interface{} {
-		return vpngateway.NewVpnGatewayService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVpnGatewayService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -210,7 +211,7 @@ func TestAccAliCloudVPNCustomerGatewayMulti(t *testing.T) {
 	resourceId := "alicloud_vpn_customer_gateway.default.4"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	serviceFunc := func() interface{} {
-		return vpngateway.NewVpnGatewayService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVpnGatewayService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -293,7 +294,7 @@ func TestAccAliCloudVPNCustomerGateway_basic2(t *testing.T) {
 	resourceId := "alicloud_vpn_customer_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpnCustomerGatewayMap3)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVPNGatewayCustomerGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -357,7 +358,7 @@ func TestAccAliCloudVPNGatewayCustomerGateway_basic3650(t *testing.T) {
 	resourceId := "alicloud_vpn_customer_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPNGatewayCustomerGatewayMap3650)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVPNGatewayCustomerGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -511,7 +512,7 @@ func TestAccAliCloudVPNGatewayCustomerGateway_basic3650_twin(t *testing.T) {
 	resourceId := "alicloud_vpn_customer_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPNGatewayCustomerGatewayMap3650)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVPNGatewayCustomerGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -565,7 +566,7 @@ func TestAccAliCloudVPNGatewayCustomerGateway_resourceGroup3650(t *testing.T) {
 	resourceId := "alicloud_vpn_customer_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPNGatewayCustomerGatewayMap3650)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVPNGatewayCustomerGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -850,7 +851,7 @@ func TestUnitVPNGatewayCustomerGatewayCombinedUpdateWithRetry(t *testing.T) {
 	}
 }
 
-func customerGatewayUnitClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func customerGatewayUnitClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -861,12 +862,12 @@ func customerGatewayUnitClient(t *testing.T, handler http.HandlerFunc) *connecti
 	if err != nil {
 		t.Fatal(err)
 	}
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "unit-test-access-key", SecretKey: "unit-test-secret-key", Credential: staticCredential,
 		RegionId: "cn-hangzhou", AccountType: "ResourceOwner", Protocol: "HTTP", SkipRegionValidation: true,
 		Endpoints: endpoints, SignVersion: &sync.Map{}, ClientReadTimeout: 5000, ClientConnectTimeout: 5000,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

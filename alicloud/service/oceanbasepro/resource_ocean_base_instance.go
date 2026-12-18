@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -168,7 +168,7 @@ func ResourceAliCloudOceanBaseInstance() *schema.Resource {
 
 func resourceAliCloudOceanBaseInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateInstance"
 	var request map[string]interface{}
@@ -250,7 +250,7 @@ func resourceAliCloudOceanBaseInstanceCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudOceanBaseInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	oceanBaseServiceV2 := NewService(client)
 
 	objectRaw, err := oceanBaseServiceV2.DescribeOceanBaseInstance(d.Id())
@@ -336,7 +336,7 @@ func resourceAliCloudOceanBaseInstanceRead(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudOceanBaseInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -456,7 +456,7 @@ func resourceAliCloudOceanBaseInstanceDelete(d *schema.ResourceData, meta interf
 		return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteInstances"
 	var request map[string]interface{}
 	var response map[string]interface{}

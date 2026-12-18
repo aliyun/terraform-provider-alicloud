@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -82,7 +82,7 @@ func ResourceEndpoint() *schema.Resource {
 }
 
 func resourceEndpointCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AddResolverEndpoint"
 	request := make(map[string]interface{})
@@ -126,7 +126,7 @@ func resourceEndpointCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceEndpointRead(d, meta)
 }
 func resourceEndpointRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	pvtzService := Service{client}
 	object, err := pvtzService.DescribeEndpoint(d.Id())
 	if err != nil {
@@ -158,7 +158,7 @@ func resourceEndpointRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceEndpointUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	request := map[string]interface{}{
@@ -214,7 +214,7 @@ func resourceEndpointUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceEndpointRead(d, meta)
 }
 func resourceEndpointDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteResolverEndpoint"
 	var response map[string]interface{}
 	var err error

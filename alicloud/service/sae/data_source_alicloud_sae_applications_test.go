@@ -7,13 +7,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudSAEApplicationDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(1, 1000)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.SaeSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.SaeSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudSaeApplicationDataSourceName(rand, map[string]string{
 			"ids":            `["${alicloud_sae_application.default.id}"]`,

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -74,7 +74,7 @@ func resourceAclEntryAttachmentCreate(d *schema.ResourceData, meta interface{}) 
 	if _, ok := d.GetOk("entries"); ok {
 		return resourceAclEntryAttachmentCreateBatch(d, meta)
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var response map[string]interface{}
 	action := "AddAccessControlListEntry"
 	request := make(map[string]interface{})
@@ -117,7 +117,7 @@ func resourceAclEntryAttachmentCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAclEntryAttachmentCreateBatch(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	aclId := d.Get("acl_id").(string)
 	entries := d.Get("entries").(*schema.Set).List()
 	if len(entries) == 0 {
@@ -133,7 +133,7 @@ func resourceAclEntryAttachmentCreateBatch(d *schema.ResourceData, meta interfac
 }
 
 func resourceAclEntryAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	slbService := NewService(client)
 	// batch mode: the ID is the acl ID and the attachment owns all entries of the acl
 	if !strings.Contains(d.Id(), ":") {
@@ -184,7 +184,7 @@ func resourceAclEntryAttachmentRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAclEntryAttachmentUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	// `acl_id`, `entry` and `comment` are ForceNew: in-place update only applies to `entries` (batch mode)
 	if !d.HasChange("entries") {
 		return nil
@@ -211,7 +211,7 @@ func resourceAclEntryAttachmentUpdate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAclEntryAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	slbService := NewService(client)
 	// batch mode: remove all entries owned by this attachment from the acl
 	if !strings.Contains(d.Id(), ":") {
@@ -278,7 +278,7 @@ func resourceAclEntryAttachmentDelete(d *schema.ResourceData, meta interface{}) 
 
 // addSlbAclEntries adds the given acl entries in batches of at most 50 entries
 // per call, which is the limit of the AddAccessControlListEntry API.
-func addSlbAclEntries(client *connectivity.AliyunClient, aclId string, entries []interface{}, timeout time.Duration) error {
+func addSlbAclEntries(client *tfclient.AliyunClient, aclId string, entries []interface{}, timeout time.Duration) error {
 	action := "AddAccessControlListEntry"
 	for _, item := range helper.SplitSlice(entries, max_num_per_time) {
 		aclMaps := make([]map[string]interface{}, 0, len(item))
@@ -324,7 +324,7 @@ func addSlbAclEntries(client *connectivity.AliyunClient, aclId string, entries [
 
 // removeSlbAclEntries removes the given acl entries in batches of at most 50
 // entries per call, which is the limit of the RemoveAccessControlListEntry API.
-func removeSlbAclEntries(client *connectivity.AliyunClient, aclId string, entries []interface{}, timeout time.Duration) error {
+func removeSlbAclEntries(client *tfclient.AliyunClient, aclId string, entries []interface{}, timeout time.Duration) error {
 	action := "RemoveAccessControlListEntry"
 	for _, item := range helper.SplitSlice(entries, max_num_per_time) {
 		aclMaps := make([]map[string]interface{}, 0, len(item))

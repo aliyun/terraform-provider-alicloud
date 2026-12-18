@@ -9,7 +9,8 @@ import (
 // within this package, matching the handwritten stock split-layout precedent.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Dds",
+		Name:     "Dds",
+		Category: "MongoDB",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_mongodb_instance", Factory: resourceAliCloudMongoDBInstance},
 			{TypeName: "alicloud_mongodb_account", Factory: resourceAliCloudMongodbAccount},

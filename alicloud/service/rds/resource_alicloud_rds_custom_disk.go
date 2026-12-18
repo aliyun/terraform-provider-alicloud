@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -134,7 +134,7 @@ func resourceAliCloudRdsCustomDisk() *schema.Resource {
 
 func resourceAliCloudRdsCustomDiskCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateRCDisk"
 	var request map[string]interface{}
@@ -209,7 +209,7 @@ func resourceAliCloudRdsCustomDiskCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudRdsCustomDiskRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsServiceV2 := RdsServiceV2{client}
 
 	objectRaw, err := rdsServiceV2.DescribeRdsCustomDisk(d.Id())
@@ -245,7 +245,7 @@ func resourceAliCloudRdsCustomDiskRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudRdsCustomDiskUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -451,7 +451,7 @@ func resourceAliCloudRdsCustomDiskUpdate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudRdsCustomDiskDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	rdsServiceV2 := RdsServiceV2{client}
 	objectRaw, err := rdsServiceV2.DescribeRdsCustomDisk(d.Id())

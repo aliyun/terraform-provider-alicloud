@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -50,7 +50,7 @@ func ResourceUserPolicyAttachment() *schema.Resource {
 
 func ResourceUserPolicyAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AttachPolicyToUser"
 	var request map[string]interface{}
@@ -87,7 +87,7 @@ func ResourceUserPolicyAttachmentCreate(d *schema.ResourceData, meta interface{}
 }
 
 func ResourceUserPolicyAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ramServiceV2 := RamServiceV2{client}
 
 	// In order to be compatible with previous Id (before 1.9.6) which format to user:<policy_name>:<policy_type>:<user_name>
@@ -121,7 +121,7 @@ func ResourceUserPolicyAttachmentRead(d *schema.ResourceData, meta interface{}) 
 
 func ResourceUserPolicyAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DetachPolicyFromUser"
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -56,7 +56,7 @@ func resourceAlicloudLogAlertResource() *schema.Resource {
 }
 
 func resourcelicloudLogAlertResourceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	resourceType := d.Get("type").(string)
 	lang, _ := d.Get("lang").(string)
 	project, _ := d.Get("project").(string)
@@ -83,7 +83,7 @@ func resourcelicloudLogAlertResourceCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourcelicloudLogAlertResourceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {
 		return errs.WrapError(err)
@@ -108,7 +108,7 @@ func resourcelicloudLogAlertResourceRead(d *schema.ResourceData, meta interface{
 	return nil
 }
 
-func readLogAlertResourceOnce(client *connectivity.AliyunClient, resourceType string, parts []string, d *schema.ResourceData) error {
+func readLogAlertResourceOnce(client *tfclient.AliyunClient, resourceType string, parts []string, d *schema.ResourceData) error {
 	switch resourceType {
 	case "user":
 		_, err := client.WithLogClient(func(slsClient *sls.Client) (interface{}, error) {

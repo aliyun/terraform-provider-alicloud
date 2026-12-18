@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	natgateway "github.com/aliyun/terraform-provider-alicloud/alicloud/service/natgateway"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudNATGatewaySnatEntry_basic8016(t *testing.T) {
 	resourceId := "alicloud_snat_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNATGatewaySnatEntryMap8016)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNATGatewaySnatEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -100,7 +100,7 @@ func TestAccAliCloudNATGatewaySnatEntry_basic8016_twin(t *testing.T) {
 	resourceId := "alicloud_snat_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNATGatewaySnatEntryMap8016)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNATGatewaySnatEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -147,7 +147,7 @@ func TestAccAliCloudNATGatewaySnatEntry_basic8018(t *testing.T) {
 	resourceId := "alicloud_snat_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNATGatewaySnatEntryMap8016)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNATGatewaySnatEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -229,7 +229,7 @@ func TestAccAliCloudNATGatewaySnatEntry_basic8018_twin(t *testing.T) {
 	resourceId := "alicloud_snat_entry.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNATGatewaySnatEntryMap8016)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNATGatewaySnatEntry")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

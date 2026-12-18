@@ -9,7 +9,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -35,7 +35,7 @@ func testSweepRamPolicies(region string) error {
 	if err != nil {
 		return errs.WrapError(err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	action := "ListPolicies"
 	request := map[string]interface{}{
 		"PolicyType": "Custom",
@@ -106,7 +106,7 @@ func TestAccAliCloudRamPolicy_basic10003(t *testing.T) {
 	resourceId := "alicloud_ram_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamPolicyMap10003)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -210,7 +210,7 @@ func TestAccAliCloudRamPolicy_basic10003_twin(t *testing.T) {
 	resourceId := "alicloud_ram_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamPolicyMap10003)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -264,7 +264,7 @@ func TestAccAliCloudRamPolicy_basic10005(t *testing.T) {
 	resourceId := "alicloud_ram_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamPolicyMap10003)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -368,7 +368,7 @@ func TestAccAliCloudRamPolicy_basic10005_twin(t *testing.T) {
 	resourceId := "alicloud_ram_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamPolicyMap10003)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -422,7 +422,7 @@ func TestAccAliCloudRamPolicy_basic10006(t *testing.T) {
 	resourceId := "alicloud_ram_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamPolicyMap10003)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -539,7 +539,7 @@ func TestAccAliCloudRamPolicy_basic10006_twin(t *testing.T) {
 	resourceId := "alicloud_ram_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamPolicyMap10003)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -601,7 +601,7 @@ func TestAccAliCloudRamPolicy_statementListOrder(t *testing.T) {
 	resourceId := "alicloud_ram_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamPolicyMap10003)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -679,7 +679,7 @@ func TestAccAliCloudRamPolicy_multi(t *testing.T) {
 	resourceId := "alicloud_ram_policy.default.5"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRamPolicyMap10003)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ram.NewRamServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ram.NewRamServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

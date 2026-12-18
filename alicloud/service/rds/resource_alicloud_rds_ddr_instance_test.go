@@ -16,7 +16,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -38,7 +38,7 @@ func testSweepDBDdrInstances(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -189,7 +189,7 @@ func SkipTestAccAliCloudRdsDdrInstanceMysql(t *testing.T) {
 	resourceId := "alicloud_rds_ddr_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, ddrinstanceBasicMap2)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -437,7 +437,7 @@ func SkipTestAccAliCloudRdsDdrInstanceMysqlTime(t *testing.T) {
 	resourceId := "alicloud_rds_ddr_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, ddrinstanceBasicMap2)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -769,7 +769,7 @@ func SkipTestAccAliCloudRdsDdrInstanceSQLServer(t *testing.T) {
 	resourceId := "alicloud_rds_ddr_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, ddrinstanceBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -911,7 +911,7 @@ func SkipTestAccAliCloudRdsDdrInstanceSQLServerTime(t *testing.T) {
 	resourceId := "alicloud_rds_ddr_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, ddrinstanceBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1120,7 +1120,7 @@ func testAccCheckDdrSecurityIpExists(n string, ips []map[string]interface{}) res
 			return fmt.Errorf("No DB Instance ID is set")
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		rdsService := rds.NewRdsService(client)
 		resp, err := rdsService.DescribeDBSecurityIps(rs.Primary.ID)
 		log.Printf("[DEBUG] check instance %s security ip %#v", rs.Primary.ID, resp)

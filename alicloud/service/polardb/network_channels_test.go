@@ -12,7 +12,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -127,7 +128,7 @@ func TestUnitPolarDBNetworkChannelsRejectMalformedResponse(t *testing.T) {
 	}
 }
 
-func networkChannelsUnitClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func networkChannelsUnitClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -138,7 +139,7 @@ func networkChannelsUnitClient(t *testing.T, handler http.HandlerFunc) *connecti
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := client.NewClient(&config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential, RegionId: "cn-beijing",
 		AccountType: "test", Protocol: "http", Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	})

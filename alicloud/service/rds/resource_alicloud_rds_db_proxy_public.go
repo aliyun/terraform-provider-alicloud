@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -58,7 +58,7 @@ func resourceAliCloudRdsDBProxyPublic() *schema.Resource {
 }
 
 func resourceAliCloudRdsDBProxyPublicCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	action := "CreateDBProxyEndpointAddress"
 	request := map[string]interface{}{
@@ -94,7 +94,7 @@ func resourceAliCloudRdsDBProxyPublicCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudRdsDBProxyPublicRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	proxy, proxyErr := rdsService.DescribeDBProxy(d.Id())
 	if proxyErr != nil {
@@ -122,7 +122,7 @@ func resourceAliCloudRdsDBProxyPublicRead(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudRdsDBProxyPublicUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	if d.IsNewResource() {
 		return resourceAliCloudRdsDBProxyPublicRead(d, meta)
@@ -168,7 +168,7 @@ func resourceAliCloudRdsDBProxyPublicUpdate(d *schema.ResourceData, meta interfa
 	return resourceAliCloudRdsDBProxyPublicRead(d, meta)
 }
 func resourceAliCloudRdsDBProxyPublicDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	if d.Id() == "" {
 		return nil

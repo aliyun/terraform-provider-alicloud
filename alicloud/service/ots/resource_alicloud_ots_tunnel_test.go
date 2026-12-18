@@ -11,7 +11,8 @@ import (
 	"github.com/aliyun/aliyun-tablestore-go-sdk/tablestore"
 	otsTunnel "github.com/aliyun/aliyun-tablestore-go-sdk/tunnel"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ots"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -71,7 +72,7 @@ func otsTunnelInstanceName(s *terraform.State) (string, bool) {
 }
 
 func otsParentInstanceExists(instanceName string) (bool, error) {
-	svc := ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	svc := ots.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	_, err := svc.DescribeOtsInstance(instanceName)
 	if err == nil {
 		return true, nil
@@ -169,7 +170,7 @@ func TestAccAliCloudOtsTunnel_basic(t *testing.T) {
 	resourceId := "alicloud_ots_tunnel.default"
 	ra := acctest.ResourceAttrInit(resourceId, otsTunnelBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -182,7 +183,7 @@ func TestAccAliCloudOtsTunnel_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.OtsCapacityNoSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -262,7 +263,7 @@ func TestAccAliCloudOtsTunnel_stream(t *testing.T) {
 	resourceId := "alicloud_ots_tunnel.default"
 	ra := acctest.ResourceAttrInit(resourceId, otsTunnelBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -280,7 +281,7 @@ func TestAccAliCloudOtsTunnel_stream(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.OtsCapacityNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             checkOtsTunnelDestroy(rac.CheckResourceDestroy()),
@@ -443,7 +444,7 @@ func TestAccAliCloudOtsTunnel_stream(t *testing.T) {
 // was created immediately after UpdateTable).
 func enableOtsTableStreamForAcc(name string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		instanceName := "tf-" + name
 		tableName := name
 		request := new(tablestore.UpdateTableRequest)
@@ -499,7 +500,7 @@ func TestAccAliCloudOtsTunnel_streamOffset(t *testing.T) {
 	resourceId := "alicloud_ots_tunnel.default"
 	ra := acctest.ResourceAttrInit(resourceId, otsTunnelBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -537,7 +538,7 @@ func TestAccAliCloudOtsTunnel_streamOffset(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.OtsCapacityNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             checkOtsTunnelDestroy(rac.CheckResourceDestroy()),
@@ -598,7 +599,7 @@ func TestAccAliCloudOtsTunnel_nonStreamWithOffset(t *testing.T) {
 	resourceId := "alicloud_ots_tunnel.default"
 	ra := acctest.ResourceAttrInit(resourceId, otsTunnelBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -624,7 +625,7 @@ func TestAccAliCloudOtsTunnel_nonStreamWithOffset(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.OtsCapacityNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             checkOtsTunnelDestroy(rac.CheckResourceDestroy()),
@@ -683,7 +684,7 @@ func TestAccAliCloudOtsTunnel_offsetValidation(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.OtsCapacityNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		Steps: []resource.TestStep{

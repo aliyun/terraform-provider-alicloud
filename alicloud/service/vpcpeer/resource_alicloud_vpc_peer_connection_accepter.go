@@ -8,7 +8,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -106,7 +106,7 @@ func ResourcePeerConnectionAccepter() *schema.Resource {
 
 func resourcePeerConnectionAccepterCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AcceptVpcPeerConnection"
 	var request map[string]interface{}
@@ -159,7 +159,7 @@ func resourcePeerConnectionAccepterCreate(d *schema.ResourceData, meta interface
 }
 
 func resourcePeerConnectionAccepterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcPeerServiceV2 := Service{client}
 
 	objectRaw, err := vpcPeerServiceV2.DescribeVpcPeerPeerConnectionAccepter(d.Id())
@@ -230,7 +230,7 @@ func resourcePeerConnectionAccepterRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourcePeerConnectionAccepterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -330,7 +330,7 @@ func resourcePeerConnectionAccepterUpdate(d *schema.ResourceData, meta interface
 
 func resourcePeerConnectionAccepterDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteVpcPeerConnection"
 	var request map[string]interface{}
 	var response map[string]interface{}

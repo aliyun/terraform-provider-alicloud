@@ -9,7 +9,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
@@ -41,7 +42,7 @@ func TestAccAliCloudPolarDBNetworkChannel_basic(t *testing.T) {
 			acctest.PreCheck(t)
 			// The whole scenario was validated in cn-hangzhou, and the case
 			// builds its own clusters instead of reusing billed fixtures.
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckPolarDBNetworkChannelDestroy,
@@ -196,7 +197,7 @@ func TestAccAliCloudPolarDBNetworkChannel_externalTarget(t *testing.T) {
 			acctest.PreCheck(t)
 			// The whole scenario was validated in cn-hangzhou, and the case
 			// builds its own cluster instead of reusing billed fixtures.
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckPolarDBNetworkChannelDestroy,
@@ -422,7 +423,7 @@ func testAccCheckPolarDBNetworkChannelDestroy(s *terraform.State) error {
 			return fmt.Errorf("the ID of %s is not <db_cluster_id>:<channel_name>[:<vpc_id>]: %q", rs.Primary.ID, rs.Primary.ID)
 		}
 		dbClusterId, channelName := parts[0], parts[1]
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		request := map[string]interface{}{
 			"RegionId":    client.RegionId,
 			"DBClusterId": dbClusterId,

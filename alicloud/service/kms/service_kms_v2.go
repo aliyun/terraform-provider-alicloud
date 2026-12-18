@@ -7,7 +7,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -17,10 +18,10 @@ import (
 )
 
 type KmsServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewKmsServiceV2(client *connectivity.AliyunClient) *KmsServiceV2 {
+func NewKmsServiceV2(client *tfclient.AliyunClient) *KmsServiceV2 {
 	return &KmsServiceV2{client: client}
 }
 
@@ -110,7 +111,7 @@ func (s *KmsServiceV2) DescribeInstanceQueryAvailableInstances(d *schema.Resourc
 					request["ProductCode"] = "kms"
 					request["ProductType"] = "kms_ppi_public_intl"
 				}
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -752,7 +753,7 @@ func (s *KmsServiceV2) DescribeKmsValueAddedService(id string) (object map[strin
 			}
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductType"] = "kms_ddi_public_intl"
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -813,7 +814,7 @@ func (s *KmsServiceV2) ListKmsValueAddedServiceInstancesByPrefix(prefix string) 
 					return retry.RetryableError(err)
 				}
 				if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)

@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -53,7 +53,7 @@ func ResourceFirewallRule() *schema.Resource {
 }
 
 func resourceFirewallRuleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateFirewallRule"
 	request := make(map[string]interface{})
@@ -88,7 +88,7 @@ func resourceFirewallRuleCreate(d *schema.ResourceData, meta interface{}) error 
 	return resourceFirewallRuleRead(d, meta)
 }
 func resourceFirewallRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	swasOpenService := NewSwasOpenService(client)
 	object, err := swasOpenService.DescribeSimpleApplicationServerFirewallRule(d.Id())
 	if err != nil {
@@ -111,7 +111,7 @@ func resourceFirewallRuleRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceFirewallRuleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	swasOpenService := NewSwasOpenService(client)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

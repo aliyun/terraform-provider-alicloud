@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -291,7 +291,7 @@ func ResourceWafv3Domain() *schema.Resource {
 
 func resourceWafv3DomainCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateDomain"
 	var request map[string]interface{}
@@ -528,7 +528,7 @@ func resourceWafv3DomainCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceWafv3DomainRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	wafv3ServiceV2 := Wafv3ServiceV2{client}
 
 	objectRaw, err := wafv3ServiceV2.DescribeWafv3Domain(d.Id())
@@ -668,7 +668,7 @@ func resourceWafv3DomainRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceWafv3DomainUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -912,7 +912,7 @@ func resourceWafv3DomainUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceWafv3DomainDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteDomain"
 	var request map[string]interface{}

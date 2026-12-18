@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudMongodbShardingNetworkPrivateAddressesDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MongoDBSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MongoDBSupportRegions)
 	allConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudMongodbShardingNetworkPrivateAddressesDataSourceName(rand, map[string]string{
 			"node_id": `"${alicloud_mongodb_sharding_network_private_address.default.node_id}"`,
@@ -49,7 +49,7 @@ func TestAccAliCloudMongodbShardingNetworkPrivateAddressesDataSource(t *testing.
 
 	preCheck := func() {
 		acctest.PreCheck(t)
-		acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+		acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 	}
 	alicloudMongodbShardingNetworkPrivateAddressesCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, allConf)
 }

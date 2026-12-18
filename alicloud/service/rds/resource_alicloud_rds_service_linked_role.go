@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -48,7 +48,7 @@ func resourceAlicloudRdsServiceLinkedRole() *schema.Resource {
 }
 
 func resourceAlicloudRdsServiceLinkedRoleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateServiceLinkedRole"
 	request := make(map[string]interface{})
@@ -76,7 +76,7 @@ func resourceAlicloudRdsServiceLinkedRoleCreate(d *schema.ResourceData, meta int
 	return resourceAlicloudRdsServiceLinkedRoleRead(d, meta)
 }
 func resourceAlicloudRdsServiceLinkedRoleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	object, err := rdsService.DescribeRdsServiceLinkedRole(d.Id())
 	if err != nil {
@@ -95,7 +95,7 @@ func resourceAlicloudRdsServiceLinkedRoleRead(d *schema.ResourceData, meta inter
 }
 
 func resourceAlicloudRdsServiceLinkedRoleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "DeleteServiceLinkedRole"
 	request := make(map[string]interface{})

@@ -7,7 +7,7 @@ import (
 
 	ali_mns "github.com/aliyun/aliyun-mns-go-sdk"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/mns"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudMnsTopicSubscription_basic(t *testing.T) {
 	resourceId := "alicloud_mns_topic_subscription.default"
 	ra := acctest.ResourceAttrInit(resourceId, mnsTopicSubscriptionMap)
 	serviceFunc := func() interface{} {
-		return mns.NewMnsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mns.NewMnsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -85,7 +85,7 @@ func TestAccAliCloudMnsTopicSubscription_queue(t *testing.T) {
 	resourceId := "alicloud_mns_topic_subscription.default"
 	ra := acctest.ResourceAttrInit(resourceId, mnsTopicSubscriptionMap)
 	serviceFunc := func() interface{} {
-		return mns.NewMnsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mns.NewMnsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -151,7 +151,7 @@ func TestAccAliCloudMnsTopicSubscription_multi(t *testing.T) {
 	resourceId := "alicloud_mns_topic_subscription.default.4"
 	ra := acctest.ResourceAttrInit(resourceId, mnsTopicSubscriptionMap)
 	serviceFunc := func() interface{} {
-		return mns.NewMnsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mns.NewMnsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

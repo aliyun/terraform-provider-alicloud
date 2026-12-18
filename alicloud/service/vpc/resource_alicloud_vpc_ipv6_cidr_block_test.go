@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -18,7 +18,7 @@ func TestAccAliCloudVPCIpv6CidrBlock_basic12802(t *testing.T) {
 	resourceId := "alicloud_vpc_ipv6_cidr_block.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpv6CidrBlockMap12802)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcIpv6CidrBlock")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -98,7 +98,7 @@ func TestAccAliCloudVPCIpv6CidrBlock_basic12801(t *testing.T) {
 	resourceId := "alicloud_vpc_ipv6_cidr_block.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpv6CidrBlockMap12801)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcIpv6CidrBlock")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

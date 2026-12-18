@@ -7,7 +7,7 @@ import (
 
 	slsPop "github.com/aliyun/alibaba-cloud-sdk-go/services/sls"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudLogAudit_basic(t *testing.T) {
 	resourceId := "alicloud_log_audit.foo"
 	ra := acctest.ResourceAttrInit(resourceId, logAuditMap)
 	serviceFunc := func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -127,7 +127,7 @@ func TestAccAliCloudLogAudit_resourceDirectoryType(t *testing.T) {
 	resourceId := "alicloud_log_audit.foo"
 	ra := acctest.ResourceAttrInit(resourceId, logAuditMap)
 	serviceFunc := func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -193,7 +193,7 @@ func TestAccAliCloudLogAudit_display_name_fallback(t *testing.T) {
 	resourceId := "alicloud_log_audit.foo"
 	ra := acctest.ResourceAttrInit(resourceId, logAuditMap)
 	serviceFunc := func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

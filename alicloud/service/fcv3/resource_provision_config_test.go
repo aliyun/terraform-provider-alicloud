@@ -15,7 +15,8 @@ import (
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/fcv3"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
@@ -35,7 +36,7 @@ func TestAccAliCloudFcv3ProvisionConfig_basic7182(t *testing.T) {
 	resourceId := "alicloud_fcv3_provision_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3ProvisionConfigMap7182)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeProvisionConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -45,7 +46,7 @@ func TestAccAliCloudFcv3ProvisionConfig_basic7182(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy: resource.ComposeTestCheckFunc(
@@ -243,7 +244,7 @@ func TestAccAliCloudFcv3ProvisionConfig_basic7183(t *testing.T) {
 	resourceId := "alicloud_fcv3_provision_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3ProvisionConfigMap7183)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeProvisionConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -253,7 +254,7 @@ func TestAccAliCloudFcv3ProvisionConfig_basic7183(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy: resource.ComposeTestCheckFunc(
@@ -427,7 +428,7 @@ func TestAccAliCloudFcv3ProvisionConfig_createWithoutTarget(t *testing.T) {
 	resourceId := "alicloud_fcv3_provision_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3ProvisionConfigMap7183)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeProvisionConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -437,7 +438,7 @@ func TestAccAliCloudFcv3ProvisionConfig_createWithoutTarget(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy: resource.ComposeTestCheckFunc(
@@ -485,7 +486,7 @@ func TestAccAliCloudFcv3ProvisionConfig_memberOrder(t *testing.T) {
 	resourceId := "alicloud_fcv3_provision_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3ProvisionConfigMap7183)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeProvisionConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -495,7 +496,7 @@ func TestAccAliCloudFcv3ProvisionConfig_memberOrder(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy: resource.ComposeTestCheckFunc(
@@ -669,7 +670,7 @@ func TestAccAliCloudFcv3ProvisionConfig_memberOrderPair(t *testing.T) {
 	resourceId := "alicloud_fcv3_provision_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3ProvisionConfigMap7183)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeProvisionConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -679,7 +680,7 @@ func TestAccAliCloudFcv3ProvisionConfig_memberOrderPair(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy: resource.ComposeTestCheckFunc(
@@ -806,7 +807,7 @@ func TestAccAliCloudFcv3ProvisionConfig_memberOrderPair(t *testing.T) {
 // guarantee that the policy-computed runtime target is already visible.
 func waitForProvisionConfigTarget(name, wantTarget, wantDefaultTarget string) resource.TestCheckFunc {
 	return func(*terraform.State) error {
-		service := fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 		deadline := time.Now().Add(6 * time.Minute)
 		var last string
 		for {
@@ -839,7 +840,7 @@ func TestAccAliCloudFcv3ProvisionConfig_policyTarget(t *testing.T) {
 	resourceId := "alicloud_fcv3_provision_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3ProvisionConfigMap7183)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeProvisionConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -860,7 +861,7 @@ func TestAccAliCloudFcv3ProvisionConfig_policyTarget(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy: resource.ComposeTestCheckFunc(
@@ -953,7 +954,7 @@ func TestAccAliCloudFcv3ProvisionConfig_targetZero(t *testing.T) {
 	resourceId := "alicloud_fcv3_provision_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3ProvisionConfigMap7183)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeProvisionConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -963,7 +964,7 @@ func TestAccAliCloudFcv3ProvisionConfig_targetZero(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy: resource.ComposeTestCheckFunc(
@@ -1025,7 +1026,7 @@ func TestAccAliCloudFcv3ProvisionConfig_policyRemovalBaseline(t *testing.T) {
 	resourceId := "alicloud_fcv3_provision_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudFcv3ProvisionConfigMap7183)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeProvisionConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1035,7 +1036,7 @@ func TestAccAliCloudFcv3ProvisionConfig_policyRemovalBaseline(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy: resource.ComposeTestCheckFunc(
@@ -1165,7 +1166,7 @@ func checkProvisionConfigQualifierTarget(qualifier string, want int) resource.Te
 		if err != nil {
 			return err
 		}
-		service := fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 		object, err := service.DescribeProvisionConfigWithQualifier(functionName, qualifier)
 		if err != nil {
 			return fmt.Errorf("read provision config for qualifier %q: %w", qualifier, err)
@@ -1187,7 +1188,7 @@ func checkProvisionConfigQualifierAbsent(qualifier string) resource.TestCheckFun
 		if err != nil {
 			return err
 		}
-		service := fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 		_, err = service.DescribeProvisionConfigWithQualifier(functionName, qualifier)
 		if errs.NotFoundError(err) {
 			return nil
@@ -1205,7 +1206,7 @@ func checkProvisionConfigQualifiersDestroyed(qualifiers ...string) resource.Test
 		if err != nil {
 			return err
 		}
-		service := fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 		for _, qualifier := range qualifiers {
 			_, err := service.DescribeProvisionConfigWithQualifier(functionName, qualifier)
 			if errs.NotFoundError(err) {
@@ -1229,7 +1230,7 @@ func TestAccAliCloudFcv3ProvisionConfig_qualifierReplacement(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy: resource.ComposeTestCheckFunc(
@@ -1278,7 +1279,7 @@ func TestAccAliCloudFcv3ProvisionConfig_qualifierCollision(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy: resource.ComposeTestCheckFunc(
@@ -1325,7 +1326,7 @@ func TestAccAliCloudFcv3ProvisionConfig_qualifierEquivalence(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy: resource.ComposeTestCheckFunc(
@@ -2525,7 +2526,7 @@ func TestUnitProvisionConfigFunctionNameImport(t *testing.T) {
 // would go unnoticed.
 func checkProvisionConfigDependenciesDestroyed() resource.TestCheckFunc {
 	return func(state *terraform.State) error {
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		fcv3Service := fcv3.NewService(client)
 		slsService := sls.NewService(client)
 		for _, rs := range state.RootModule().Resources {
@@ -2587,7 +2588,7 @@ func waitProvisionConfigDependencyDestroyed(resourceType, id string, describe fu
 	}
 }
 
-func provisionConfigUnitTestClient(t *testing.T, server *httptest.Server) *connectivity.AliyunClient {
+func provisionConfigUnitTestClient(t *testing.T, server *httptest.Server) *client.AliyunClient {
 	t.Helper()
 	credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
 	if err != nil {
@@ -2596,7 +2597,7 @@ func provisionConfigUnitTestClient(t *testing.T, server *httptest.Server) *conne
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey:            "test-key",
 		SecretKey:            "test-secret",
 		Credential:           credential,
@@ -2608,7 +2609,7 @@ func provisionConfigUnitTestClient(t *testing.T, server *httptest.Server) *conne
 		SignVersion:          new(sync.Map),
 		SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

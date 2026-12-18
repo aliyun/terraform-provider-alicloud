@@ -8,7 +8,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -165,7 +165,7 @@ func resourceAliCloudRdsAccount() *schema.Resource {
 
 func resourceAliCloudRdsAccountCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	rdsService := RdsService{client}
 	var response map[string]interface{}
 	action := "CreateAccount"
@@ -253,7 +253,7 @@ func resourceAliCloudRdsAccountCreate(d *schema.ResourceData, meta interface{}) 
 	return resourceAliCloudRdsAccountRead(d, meta)
 }
 func resourceAliCloudRdsAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	rdsService := RdsService{client}
 	object, err := rdsService.DescribeRdsAccount(d.Id())
 	if err != nil {
@@ -282,7 +282,7 @@ func resourceAliCloudRdsAccountRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudRdsAccountUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	rdsService := RdsService{client}
 	var err error
 	var response map[string]interface{}
@@ -401,7 +401,7 @@ func resourceAliCloudRdsAccountUpdate(d *schema.ResourceData, meta interface{}) 
 	} else if d.HasChange("kms_encrypted_password") {
 		update = true
 		kmsPassword := d.Get("kms_encrypted_password").(string)
-		kmsService := KmsService{meta.(*connectivity.AliyunClient)}
+		kmsService := KmsService{meta.(*tfclient.AliyunClient)}
 		decryptResp, err := kmsService.Decrypt(kmsPassword, d.Get("kms_encryption_context").(map[string]interface{}))
 		if err != nil {
 			return errs.WrapError(err)
@@ -520,7 +520,7 @@ func resourceAliCloudRdsAccountUpdate(d *schema.ResourceData, meta interface{}) 
 
 func resourceAliCloudRdsAccountDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

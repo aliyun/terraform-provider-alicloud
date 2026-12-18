@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/polardb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -62,7 +62,7 @@ func ResourceZonalAccount() *schema.Resource {
 }
 
 func resourceZonalAccountCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBServiceV2 := PolarDbServiceV2{client}
 	request := polardb.CreateCreateAccountRequest()
 	request.RegionId = client.RegionId
@@ -113,7 +113,7 @@ func resourceZonalAccountCreate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceZonalAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := PolarDbServiceV2{client}
 	object, err := polarDBService.DescribePolarDBAccount(d.Id())
 	if err != nil {
@@ -137,7 +137,7 @@ func resourceZonalAccountRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceZonalAccountUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := PolarDbServiceV2{client}
 	parts := strings.Split(d.Id(), COLON_SEPARATED)
 	instanceId := parts[0]
@@ -198,7 +198,7 @@ func resourceZonalAccountUpdate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceZonalAccountDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := PolarDbServiceV2{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

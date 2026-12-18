@@ -10,7 +10,7 @@ import (
 	"time"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -126,7 +126,7 @@ func ResourceVpcAssociation() *schema.Resource {
 
 func resourceVpcAssociationCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if err := validateVpcAssociationPrefixModeRawConfig(d.GetRawConfig(), nil); err != nil {
 		return err
 	}
@@ -202,7 +202,7 @@ func resourceVpcAssociationCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceVpcAssociationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	expressConnectRouterServiceV2 := NewService(client)
 
 	objectRaw, err := expressConnectRouterServiceV2.DescribeExpressConnectRouterExpressConnectRouterVpcAssociation(d.Id())
@@ -241,7 +241,7 @@ func resourceVpcAssociationRead(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceVpcAssociationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	previousPrefixes, _ := d.GetChange("allowed_prefixes")
 	if err := validateVpcAssociationPrefixModeRawConfig(d.GetRawConfig(), previousPrefixes); err != nil {
 		return err
@@ -357,7 +357,7 @@ func resourceVpcAssociationUpdate(d *schema.ResourceData, meta interface{}) erro
 
 func resourceVpcAssociationDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteExpressConnectRouterAssociation"
 	var request map[string]interface{}

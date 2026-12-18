@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -439,7 +439,7 @@ func resourceAliCloudSlsAlert() *schema.Resource {
 
 func resourceAliCloudSlsAlertCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := fmt.Sprintf("/alerts")
 	var request map[string]interface{}
@@ -755,7 +755,7 @@ func resourceAliCloudSlsAlertCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudSlsAlertRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	slsServiceV2 := Service{client}
 
 	objectRaw, err := slsServiceV2.DescribeSlsAlert(d.Id())
@@ -1016,7 +1016,7 @@ func resourceAliCloudSlsAlertRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAliCloudSlsAlertUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -1340,7 +1340,7 @@ func resourceAliCloudSlsAlertUpdate(d *schema.ResourceData, meta interface{}) er
 	}
 
 	if d.HasChange("status") {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*tfclient.AliyunClient)
 		slsServiceV2 := Service{client}
 		object, err := slsServiceV2.DescribeSlsAlert(d.Id())
 		if err != nil {
@@ -1413,7 +1413,7 @@ func resourceAliCloudSlsAlertUpdate(d *schema.ResourceData, meta interface{}) er
 
 func resourceAliCloudSlsAlertDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	alertName := parts[1]
 	action := fmt.Sprintf("/alerts/%s", alertName)

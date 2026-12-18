@@ -9,7 +9,7 @@ import (
 	"time"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -81,7 +81,7 @@ func ResourceVbrChildInstance() *schema.Resource {
 
 func resourceVbrChildInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AttachExpressConnectRouterChildInstance"
 	var request map[string]interface{}
@@ -134,7 +134,7 @@ func resourceVbrChildInstanceCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceVbrChildInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	expressConnectRouterServiceV2 := NewService(client)
 
 	objectRaw, err := expressConnectRouterServiceV2.DescribeExpressConnectRouterExpressConnectRouterVbrChildInstance(d.Id())
@@ -176,7 +176,7 @@ func resourceVbrChildInstanceRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceVbrChildInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -223,7 +223,7 @@ func resourceVbrChildInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 
 func resourceVbrChildInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DetachExpressConnectRouterChildInstance"
 	var request map[string]interface{}

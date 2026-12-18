@@ -29,7 +29,8 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	credentials "github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/go-cty/cty/gocty"
 	"github.com/hashicorp/go-cty/cty/msgpack"
@@ -62,7 +63,7 @@ func testSweepDBInstances(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -214,7 +215,7 @@ func TestAccAliCloudRdsDBInstance_Mysql_8_0(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -726,7 +727,7 @@ func TestAccAliCloudRdsDBInstance_VpcId(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap2)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -991,7 +992,7 @@ func TestAccAliCloudRdsDBInstance_Mysql_5_7_HighAvailabilityInstance(t *testing.
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap2)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1114,7 +1115,7 @@ func TestAccAliCloudRdsDBInstance_SQLServer(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap4)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1408,7 +1409,7 @@ func TestAccAliCloudRdsDBInstance_PostgreSQL_12_0(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instancePostgreSQLBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1684,7 +1685,7 @@ func TestAccAliCloudRdsDBInstance_PostgreSQL_13_0_SSL(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -2062,7 +2063,7 @@ func TestAccAliCloudRdsDBInstance_PostgreSQL_15_0_Babelfish(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2388,7 +2389,7 @@ func TestAccAliCloudRdsDBInstance_MariaDB_10_3(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap4)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -2611,7 +2612,7 @@ func TestAccAliCloudRdsDBInstance_Mysql_8_0_MultiAZ(t *testing.T) {
 	var instance map[string]interface{}
 	resourceId := "alicloud_db_instance.default"
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -2663,7 +2664,7 @@ func TestAccAliCloudRdsDBInstance_Mysql_8_0_PrePaid(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap3)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -2762,7 +2763,7 @@ func TestAccAliCloudRdsDBInstance_Mysql_8_0_PrePaidForceDelete(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap3)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -2822,7 +2823,7 @@ func TestAccAliCloudRdsDBInstance_Mysql_8_0_Cluster(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap6)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -2880,7 +2881,7 @@ func TestAccAliCloudRdsDBInstance_MySQL_8_0_ServerlessBasic(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceServerlessMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -2893,7 +2894,7 @@ func TestAccAliCloudRdsDBInstance_MySQL_8_0_ServerlessBasic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ServerlessSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.ServerlessSupportRegions)
 		},
 
 		// module name
@@ -3078,7 +3079,7 @@ func TestAccAliCloudRdsDBInstance_PostgreSQL_14_0_Serverless(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceServerlessMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -3091,7 +3092,7 @@ func TestAccAliCloudRdsDBInstance_PostgreSQL_14_0_Serverless(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ServerlessSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.ServerlessSupportRegions)
 		},
 
 		// module name
@@ -3287,7 +3288,7 @@ func TestAccAliCloudRdsDBInstanceMySQL_ServerlessStandard(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceServerlessMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -3299,7 +3300,7 @@ func TestAccAliCloudRdsDBInstanceMySQL_ServerlessStandard(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 		},
 
 		// module name
@@ -3449,7 +3450,7 @@ func TestAccAliCloudRdsDBInstance_SQLServer_2019_ServerlessHA(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceServerlessMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -3462,7 +3463,7 @@ func TestAccAliCloudRdsDBInstance_SQLServer_2019_ServerlessHA(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.RDSInstanceClassesSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RDSInstanceClassesSupportRegions)
 		},
 
 		// module name
@@ -3661,7 +3662,7 @@ func TestAccAliCloudRdsDBInstanceMysql_Downgrade(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -3777,7 +3778,7 @@ func TestAccAliCloudRdsDBInstanceMysql_DBEncryptionKey(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -3787,7 +3788,7 @@ func TestAccAliCloudRdsDBInstanceMysql_DBEncryptionKey(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ServerlessSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.ServerlessSupportRegions)
 		},
 
 		// module name
@@ -3835,7 +3836,7 @@ func TestAccAliCloudRdsDBInstanceMysql_DBParamGroupId(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -4204,7 +4205,7 @@ func TestAccAliCloudRdsDBInstanceMysql_general_essd(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -4324,7 +4325,7 @@ func TestAccAliCloudRdsDBInstanceMysql_general_essd_supplement(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -4382,7 +4383,7 @@ func TestAccAliCloudRdsDBInstancePostgreSQL(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap7)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -4478,7 +4479,7 @@ func TestAccAliCloudRdsDBInstance_PG_MajorVersionUpgrade_Prepaid(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap7)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -4617,7 +4618,7 @@ func TestAccAliCloudRdsDBInstanceSqlService_general_essd(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap8)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -4747,7 +4748,7 @@ func testAccCheckSecurityIpExists(n string, ips []map[string]interface{}) resour
 			return fmt.Errorf("No DB Instance ID is set")
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		rdsService := rds.NewRdsService(client)
 		resp, err := rdsService.DescribeDBSecurityIps(rs.Primary.ID)
 		log.Printf("[DEBUG] check instance %s security ip %#v", rs.Primary.ID, resp)
@@ -5024,7 +5025,7 @@ func testAccCheckDBInstanceIpArrayInCloud(resourceId, groupName, wantIps string,
 		if !ok {
 			return fmt.Errorf("resource %s not found", resourceId)
 		}
-		service := rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 		ipArrays, err := service.DescribeDBSecurityIpsWithTimeout(rs.Primary.ID, 5*time.Minute)
 		if err != nil {
 			return err
@@ -5062,7 +5063,7 @@ func testAccCheckDBInstanceIpArrayAttribute(resourceId, groupName, wantAttribute
 		if !ok {
 			return fmt.Errorf("resource %s not found", resourceId)
 		}
-		service := rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 		ipArrays, err := service.DescribeDBSecurityIpsWithTimeout(rs.Primary.ID, 5*time.Minute)
 		if err != nil {
 			return err
@@ -5097,7 +5098,7 @@ type whitelistTemplateDestroyReader interface {
 }
 
 var newWhitelistTemplateDestroyReader = func() whitelistTemplateDestroyReader {
-	return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 }
 
 func testAccCheckDBInstanceWhitelistTemplateDeleted(resourceId, templateName string) resource.TestCheckFunc {
@@ -5237,7 +5238,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5412,7 +5413,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					if driftInstanceId == "" {
 						t.Fatal("the instance ID is not available for the out-of-band whitelist change")
 					}
-					service := rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+					service := rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 					if err := service.ModifyDBSecurityIpsGroup(driftInstanceId, "officev2", "10.99.0.0/24", 5*time.Minute); err != nil {
 						t.Fatalf("out-of-band whitelist change failed: %s", err)
 					}
@@ -5440,7 +5441,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 			},
 			{
 				PreConfig: func() {
-					service := rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+					service := rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 					if err := service.ModifyDBSecurityIpsGroup(driftInstanceId, "externaldrift", "10.98.0.0/24", 5*time.Minute); err != nil {
 						t.Fatalf("out-of-band unmanaged group creation failed: %s", err)
 					}
@@ -5459,7 +5460,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 			},
 			{
 				PreConfig: func() {
-					service := rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+					service := rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 					confirmed, err := service.DeleteDBSecurityIpsGroup(driftInstanceId, "officev2", "10.10.10.0/24,10.10.12.0/24", 5*time.Minute)
 					if err != nil {
 						t.Fatalf("out-of-band managed group deletion failed: %s", err)
@@ -5969,7 +5970,7 @@ func TestAccAliCloudDBInstance_ipArrayTemplateBoundary(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -6089,7 +6090,7 @@ func TestAccAliCloudDBInstance_ipArraysPostgreSQL(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -6220,7 +6221,7 @@ func TestAccAliCloudDBInstance_ipArraysSQLServer(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -6244,7 +6245,7 @@ func TestAccAliCloudDBInstance_ipArraysSQLServer(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.RDSInstanceClassesSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RDSInstanceClassesSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -6352,7 +6353,7 @@ func TestAccAliCloudDBInstance_ipArraySingleGroup(t *testing.T) {
 	resourceId := "alicloud_db_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
-		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDBInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -6535,7 +6536,7 @@ type ipArrayWriteCall struct {
 	ips  string
 }
 
-func rdsAccountTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func rdsAccountTestClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -6552,12 +6553,12 @@ func rdsAccountTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

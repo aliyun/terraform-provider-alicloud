@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -78,7 +78,7 @@ func natIpIdFromPrefixResponse(response map[string]interface{}, natGatewayId, ip
 	return "", false
 }
 
-func recoverNatIpIdByPrefix(client *connectivity.AliyunClient, createRequest map[string]interface{}) (string, error) {
+func recoverNatIpIdByPrefix(client *tfclient.AliyunClient, createRequest map[string]interface{}) (string, error) {
 	natGatewayId := createRequest["NatGatewayId"].(string)
 	ipv4Prefix := createRequest["Ipv4Prefix"].(string)
 	action := "ListNatIps"
@@ -172,7 +172,7 @@ func resourceAliCloudNatGatewayNatIp() *schema.Resource {
 
 func resourceAliCloudNatGatewayNatIpCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "CreateNatIp"
 	var request map[string]interface{}
@@ -253,7 +253,7 @@ func resourceAliCloudNatGatewayNatIpCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudNatGatewayNatIpRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	nATGatewayServiceV2 := NATGatewayServiceV2{client}
 
 	objectRaw, err := nATGatewayServiceV2.DescribeNatGatewayNatIp(d.Id())
@@ -279,7 +279,7 @@ func resourceAliCloudNatGatewayNatIpRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudNatGatewayNatIpUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -330,7 +330,7 @@ func resourceAliCloudNatGatewayNatIpUpdate(d *schema.ResourceData, meta interfac
 
 func resourceAliCloudNatGatewayNatIpDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteNatIp"
 	var request map[string]interface{}

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -98,7 +98,7 @@ func ResourceSupabaseProject() *schema.Resource {
 
 func resourceSupabaseProjectCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateSupabaseProject"
 	var request map[string]interface{}
@@ -155,7 +155,7 @@ func resourceSupabaseProjectCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceSupabaseProjectRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gpdbServiceV2 := NewServiceV2(client)
 
 	objectRaw, err := gpdbServiceV2.DescribeSupabaseProject(d.Id())
@@ -187,7 +187,7 @@ func resourceSupabaseProjectRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceSupabaseProjectUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -261,7 +261,7 @@ func resourceSupabaseProjectUpdate(d *schema.ResourceData, meta interface{}) err
 
 func resourceSupabaseProjectDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteSupabaseProject"
 	var request map[string]interface{}
 	var response map[string]interface{}

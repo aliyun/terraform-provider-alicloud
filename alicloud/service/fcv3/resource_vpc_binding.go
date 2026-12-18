@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -45,7 +45,7 @@ func ResourceVpcBinding() *schema.Resource {
 
 func resourceVpcBindingCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	functionName := d.Get("function_name")
 	action := fmt.Sprintf("/2023-03-30/functions/%s/vpc-bindings", functionName)
@@ -82,7 +82,7 @@ func resourceVpcBindingCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceVpcBindingRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	service := NewService(client)
 
 	objectRaw, err := service.DescribeVpcBinding(d.Id())
@@ -108,7 +108,7 @@ func resourceVpcBindingRead(d *schema.ResourceData, meta interface{}) error {
 
 func resourceVpcBindingDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	functionName := parts[0]
 	vpcId := parts[1]

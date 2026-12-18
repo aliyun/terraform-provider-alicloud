@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpngateway"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -21,7 +22,7 @@ func TestAccAliCloudVpnGatewayEnhancedVpnGateway_basic12764(t *testing.T) {
 	resourceId := "alicloud_vpn_gateway_enhanced_vpn_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpnGatewayEnhancedVpnGatewayMap12764)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpnGatewayEnhancedVpnGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -30,7 +31,7 @@ func TestAccAliCloudVpnGatewayEnhancedVpnGateway_basic12764(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpnGatewayEnhancedVpnGatewayBasicDependence12764)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"ap-southeast-3"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"ap-southeast-3"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,

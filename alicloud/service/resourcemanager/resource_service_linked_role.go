@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -53,7 +53,7 @@ func ResourceServiceLinkedRole() *schema.Resource {
 }
 
 func ResourceServiceLinkedRoleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateServiceLinkedRole"
 	request := make(map[string]interface{})
@@ -88,7 +88,7 @@ func ResourceServiceLinkedRoleCreate(d *schema.ResourceData, meta interface{}) e
 	return ResourceServiceLinkedRoleRead(d, meta)
 }
 func ResourceServiceLinkedRoleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceManagerService := NewResourceManagerService(client)
 	parts, _ := helper.ParseResourceId(d.Id(), 2)
 
@@ -109,7 +109,7 @@ func ResourceServiceLinkedRoleRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func ResourceServiceLinkedRoleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceManagerService := ResourceManagerService{client}
 	var response map[string]interface{}
 	action := "DeleteServiceLinkedRole"

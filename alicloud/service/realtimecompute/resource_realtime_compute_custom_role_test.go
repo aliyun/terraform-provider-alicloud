@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/realtimecompute"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -446,7 +446,7 @@ func testAccRealtimeComputeCustomRoleReplaced(roleID string, previousRoleID *str
 		}
 		workspace := rs.Primary.Attributes["workspace"]
 		namespace := rs.Primary.Attributes["namespace"]
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		oldID := fmt.Sprintf("%s:%s:%s", workspace, namespace, *previousRoleID)
 		object, err := realtimecompute.DescribeRealtimeComputeCustomRole(client, oldID)
 		if err != nil {
@@ -461,7 +461,7 @@ func testAccRealtimeComputeCustomRoleReplaced(roleID string, previousRoleID *str
 }
 
 func testAccCheckRealtimeComputeCustomRoleDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_realtime_compute_custom_role" {
 			continue

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sslcertificateservice"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +19,7 @@ func TestAccAliCloudSslCertificatesServiceCompany_basic12894(t *testing.T) {
 	resourceId := "alicloud_ssl_certificates_service_company.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSslCertificatesServiceCompanyMap12894)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return sslcertificateservice.NewSslCertificatesServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sslcertificateservice.NewSslCertificatesServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSslCertificatesServiceCompany")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

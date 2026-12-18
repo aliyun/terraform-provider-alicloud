@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -21,12 +21,12 @@ func TestMain(m *testing.M) {
 // alicloud_sweeper_test.go, instead of a divergent per-package copy that omits
 // the account metadata and shares endpoints across regions. The returned
 // client is the concrete *connectivity.AliyunClient used by the sweeper helpers.
-func scdnTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func scdnTestClientForRegion(region string) (*tfclient.AliyunClient, error) {
 	client, err := sweep.SharedClientForRegion(region)
 	if err != nil {
 		return nil, err
 	}
-	scdnClient, ok := client.(*connectivity.AliyunClient)
+	scdnClient, ok := client.(*tfclient.AliyunClient)
 	if !ok {
 		return nil, fmt.Errorf("sweep.SharedClientForRegion(%q) returned unexpected client type %T", region, client)
 	}

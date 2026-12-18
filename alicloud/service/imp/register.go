@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the imp service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "imp",
+		Name:     "imp",
+		Category: "Apsara Agile Live (IMP)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_imp_app_template",

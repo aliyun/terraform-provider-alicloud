@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 )
@@ -27,7 +27,7 @@ import (
 // handling and the same tf-test prefix matching used to decide whether a
 // Router Interface should be swept when its name did not match the prefix.
 
-func needSweepVpc(client *connectivity.AliyunClient, vpcId, vswitchId string) (bool, error) {
+func needSweepVpc(client *tfclient.AliyunClient, vpcId, vswitchId string) (bool, error) {
 	if vpcId == "" && vswitchId != "" {
 		object, err := describeVswitchForSweep(client, vswitchId)
 		if err != nil && !errs.NotFoundError(err) {
@@ -57,7 +57,7 @@ func needSweepVpc(client *connectivity.AliyunClient, vpcId, vswitchId string) (b
 	return false, nil
 }
 
-func describeVpcForSweep(client *connectivity.AliyunClient, id string) (object map[string]interface{}, err error) {
+func describeVpcForSweep(client *tfclient.AliyunClient, id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	action := "DescribeVpcs"
 	request := map[string]interface{}{
@@ -89,7 +89,7 @@ func describeVpcForSweep(client *connectivity.AliyunClient, id string) (object m
 	return object, nil
 }
 
-func describeVswitchForSweep(client *connectivity.AliyunClient, id string) (object map[string]interface{}, err error) {
+func describeVswitchForSweep(client *tfclient.AliyunClient, id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	action := "DescribeVSwitchAttributes"
 	request := map[string]interface{}{

@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 )
 
@@ -61,17 +61,17 @@ func TestUnitRouteMapAssociationCreateOutcomeUnknown(t *testing.T) {
 		},
 		{
 			name: "redirect of a signed request is an explicit rejection",
-			err:  routeMapAssociationTestWrap(fmt.Errorf("%w: status 302: a signed rpc request is not followed across a redirect", connectivity.ErrRpcRejectedResponse)),
+			err:  routeMapAssociationTestWrap(fmt.Errorf("%w: status 302: a signed rpc request is not followed across a redirect", client.ErrRpcRejectedResponse)),
 			want: false,
 		},
 		{
 			name: "undecodable 4xx is an explicit rejection",
-			err:  routeMapAssociationTestWrap(fmt.Errorf("%w: status 404: unexpected EOF", connectivity.ErrRpcRejectedResponse)),
+			err:  routeMapAssociationTestWrap(fmt.Errorf("%w: status 404: unexpected EOF", client.ErrRpcRejectedResponse)),
 			want: false,
 		},
 		{
 			name: "undecodable 5xx keeps the outcome unknown",
-			err:  routeMapAssociationTestWrap(fmt.Errorf("%w: status 502: unexpected EOF", connectivity.ErrUnreadableResponse)),
+			err:  routeMapAssociationTestWrap(fmt.Errorf("%w: status 502: unexpected EOF", client.ErrUnreadableResponse)),
 			want: true,
 		},
 		{

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudLogtailAttachmentBasic(t *testing.T) {
 	resourceId := "alicloud_logtail_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, logtailAttachmentMap)
 	serviceFunc := func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -61,7 +61,7 @@ func TestAccAliCloudLogtailAttachmentMultipleGroup(t *testing.T) {
 	resourceId := "alicloud_logtail_attachment.default.1"
 	ra := acctest.ResourceAttrInit(resourceId, logtailAttachmentMap)
 	serviceFunc := func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -97,7 +97,7 @@ func TestAccAliCloudLogtailAttachmentMultipleConfig(t *testing.T) {
 	resourceId := "alicloud_logtail_attachment.default.1"
 	ra := acctest.ResourceAttrInit(resourceId, logtailAttachmentMap)
 	serviceFunc := func() interface{} {
-		return sls.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

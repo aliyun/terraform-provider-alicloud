@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	swasopen "github.com/aliyun/terraform-provider-alicloud/alicloud/service/swasopen"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +17,7 @@ func TestAccAliCloudSimpleApplicationServerFirewallRule_basic0(t *testing.T) {
 	resourceId := "alicloud_simple_application_server_firewall_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSimpleApplicationServerFirewallRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return swasopen.NewSwasOpenService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return swasopen.NewSwasOpenService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeSimpleApplicationServerFirewallRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudSimpleApplicationServerFirewallRule_basic0(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckPrePaidResources(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.SimpleApplicationServerNotSupportRegions)
+			acctest.PreCheckWithRegions(t, false, config.SimpleApplicationServerNotSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

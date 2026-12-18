@@ -10,7 +10,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -24,12 +25,12 @@ import (
 // lindormTestClientForRegion delegates the package-level sweeper client to the
 // shared sweep.SharedClientForRegion, which isolates the per-region endpoint
 // cache and keeps signVersion, AK/STS, AccountId and AccountType.
-func lindormTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func lindormTestClientForRegion(region string) (*client.AliyunClient, error) {
 	rawClient, err := sweep.SharedClientForRegion(region)
 	if err != nil {
 		return nil, err
 	}
-	return rawClient.(*connectivity.AliyunClient), nil
+	return rawClient.(*client.AliyunClient), nil
 }
 
 func init() {
@@ -127,11 +128,11 @@ func testSweepLindormInstances(region string) error {
 
 func TestAccAliCloudLindormInstance_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{"eu-central-1"})
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{"eu-central-1"})
 	resourceId := "alicloud_lindorm_instance.default_0"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudLindormInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return lindorm.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return lindorm.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLindormInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -466,11 +467,11 @@ func TestAccAliCloudLindormInstance_basic0(t *testing.T) {
 
 func TestAccAliCloudLindormInstance_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{"eu-central-1"})
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{"eu-central-1"})
 	resourceId := "alicloud_lindorm_instance.default_1"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudLindormInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return lindorm.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return lindorm.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLindormInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -554,11 +555,11 @@ func TestAccAliCloudLindormInstance_basic1(t *testing.T) {
 
 func TestAccAliCloudLindormInstance_basic2(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.LindormInstanceRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.LindormInstanceRegions)
 	resourceId := "alicloud_lindorm_instance.default_1"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudLindormInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return lindorm.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return lindorm.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLindormInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -675,11 +676,11 @@ func TestAccAliCloudLindormInstance_basic2(t *testing.T) {
 
 func TestAccAliCloudLindormInstance_basic3(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{"eu-central-1"})
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{"eu-central-1"})
 	resourceId := "alicloud_lindorm_instance.default_0"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudLindormInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return lindorm.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return lindorm.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLindormInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -777,11 +778,11 @@ func TestAccAliCloudLindormInstance_basic3(t *testing.T) {
 
 func TestAccAliCloudLindormInstance_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{"eu-central-1"})
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{"eu-central-1"})
 	resourceId := "alicloud_lindorm_instance.default_1"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudLindormInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return lindorm.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return lindorm.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLindormInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -911,11 +912,11 @@ func TestAccAliCloudLindormInstance_twin(t *testing.T) {
 
 func TestAccAliCloudLindormInstance_autoRenew(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{"cn-hangzhou"})
 	resourceId := "alicloud_lindorm_instance.default_1"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudLindormInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return lindorm.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return lindorm.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLindormInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

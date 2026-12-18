@@ -13,7 +13,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpcipam"
@@ -35,7 +36,7 @@ func testSweepVpcIpamIpamPool(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -132,7 +133,7 @@ func TestAccAliCloudVpcIpamIpamPool_basic8026(t *testing.T) {
 	resourceId := "alicloud_vpc_ipam_ipam_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpamIpamPoolMap8026)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpcipam.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpcipam.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcIpamIpamPool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -142,7 +143,7 @@ func TestAccAliCloudVpcIpamIpamPool_basic8026(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -270,7 +271,7 @@ func TestAccAliCloudVpcIpamIpamPool_basic10807(t *testing.T) {
 	resourceId := "alicloud_vpc_ipam_ipam_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpamIpamPoolMap10807)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpcipam.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpcipam.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcIpamIpamPool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -280,7 +281,7 @@ func TestAccAliCloudVpcIpamIpamPool_basic10807(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -390,7 +391,7 @@ func TestAccAliCloudVpcIpamIpamPool_basic10806(t *testing.T) {
 	resourceId := "alicloud_vpc_ipam_ipam_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpamIpamPoolMap10806)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpcipam.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpcipam.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcIpamIpamPool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -400,7 +401,7 @@ func TestAccAliCloudVpcIpamIpamPool_basic10806(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -544,7 +545,7 @@ func TestAccAliCloudVpcIpamIpamPool_basic11457(t *testing.T) {
 	resourceId := "alicloud_vpc_ipam_ipam_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcIpamIpamPoolMap11457)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vpcipam.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vpcipam.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcIpamIpamPool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -554,7 +555,7 @@ func TestAccAliCloudVpcIpamIpamPool_basic11457(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

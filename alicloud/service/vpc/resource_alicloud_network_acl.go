@@ -7,7 +7,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -190,7 +190,7 @@ func ResourceAliCloudVpcNetworkAcl() *schema.Resource {
 
 func resourceAliCloudVpcNetworkAclCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateNetworkAcl"
 	var request map[string]interface{}
@@ -250,7 +250,7 @@ func resourceAliCloudVpcNetworkAclCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudVpcNetworkAclRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcNetworkAcl(d.Id())
@@ -335,7 +335,7 @@ func resourceAliCloudVpcNetworkAclRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -607,13 +607,13 @@ func resourceAliCloudVpcNetworkAclUpdate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudVpcNetworkAclDelete(d *schema.ResourceData, meta interface{}) error {
-	vpcService := VpcService{meta.(*connectivity.AliyunClient)}
+	vpcService := VpcService{meta.(*client.AliyunClient)}
 	_, err := vpcService.DeleteAclResources(d.Id())
 	if err != nil {
 		return errs.WrapError(err)
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteNetworkAcl"
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -11,7 +11,7 @@ import (
 
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -353,7 +353,7 @@ func testAccCheckAlicloudOssBucketObjectDeleteOutOfBand(n, bucket string) resour
 			if provider.Meta() == nil {
 				continue
 			}
-			client := provider.Meta().(*connectivity.AliyunClient)
+			client := provider.Meta().(*client.AliyunClient)
 			raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
 				return ossClient.Bucket(bucket)
 			})
@@ -440,7 +440,7 @@ func testAccCheckOssBucketObjectExistsWithProviders(n string, bucket string, obj
 			if provider.Meta() == nil {
 				continue
 			}
-			client := provider.Meta().(*connectivity.AliyunClient)
+			client := provider.Meta().(*client.AliyunClient)
 			raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
 				return ossClient.Bucket(bucket)
 			})
@@ -470,7 +470,7 @@ func testAccCheckAlicloudOssBucketObjectDestroy(s *terraform.State) error {
 }
 
 func testAccCheckOssBucketObjectDestroyWithProvider(s *terraform.State, provider *schema.Provider) error {
-	client := provider.Meta().(*connectivity.AliyunClient)
+	client := provider.Meta().(*client.AliyunClient)
 	var bucket *oss.Bucket
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_oss_bucket" {

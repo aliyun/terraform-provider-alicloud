@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
@@ -651,7 +651,7 @@ func (r *networkChannelResource) Delete(ctx context.Context, req resource.Delete
 // both the write and the confirming read wait for the cluster to settle within
 // the operation's deadline instead of failing the destroy while the window
 // lasts.
-func networkChannelDelete(ctx context.Context, client *connectivity.AliyunClient, dbClusterId, channelName, vpcId string, request map[string]interface{}) error {
+func networkChannelDelete(ctx context.Context, client *tfclient.AliyunClient, dbClusterId, channelName, vpcId string, request map[string]interface{}) error {
 	for {
 		_, err := networkChannelRpcPostWithPolicy(ctx, client, networkChannelTypeName, "DeleteNetworkChannel", request, networkChannelWritePolicy())
 		if err == nil {
@@ -705,7 +705,7 @@ func networkChannelDelete(ctx context.Context, client *connectivity.AliyunClient
 // Running, the statuses in which its channel answers settle the channel's
 // fate. It reports false when the operation context ended first, leaving the
 // refused write to be reported.
-func networkChannelAwaitClusterOperable(ctx context.Context, client *connectivity.AliyunClient, dbClusterId string) bool {
+func networkChannelAwaitClusterOperable(ctx context.Context, client *tfclient.AliyunClient, dbClusterId string) bool {
 	for {
 		if status, found, err := networkChannelClusterStatus(ctx, client, dbClusterId); err == nil {
 			if !found || status == networkChannelStableClusterStatus {
@@ -857,7 +857,7 @@ func networkChannelObjectString(raw interface{}) types.String {
 // prove the channel is absent — a cluster in its maintenance window hides the
 // channels it holds — so the poll continues to the deadline, and the deadline
 // or a cancelled context returns the read that never succeeded.
-func networkChannelWaitForCreated(ctx context.Context, client *connectivity.AliyunClient, dbClusterId, channelName, vpcId string, window time.Duration) (map[string]interface{}, error) {
+func networkChannelWaitForCreated(ctx context.Context, client *tfclient.AliyunClient, dbClusterId, channelName, vpcId string, window time.Duration) (map[string]interface{}, error) {
 	deadline := time.Now().Add(window)
 	var lastErr error
 	for {
@@ -894,7 +894,7 @@ func networkChannelWaitForCreated(ctx context.Context, client *connectivity.Aliy
 // context, which carries the lifecycle delete budget: the delete the service
 // accepted owes the whole budget before the destroy reports failure, and the
 // failure keeps the channel in state for a retry.
-func networkChannelWaitForDeleted(ctx context.Context, client *connectivity.AliyunClient, dbClusterId, channelName, vpcId string) error {
+func networkChannelWaitForDeleted(ctx context.Context, client *tfclient.AliyunClient, dbClusterId, channelName, vpcId string) error {
 	var lastErr error
 	unprovenEmpty := false
 	for {

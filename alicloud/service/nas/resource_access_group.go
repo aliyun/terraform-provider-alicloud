@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -84,7 +84,7 @@ func resourceAliCloudNasAccessGroup() *schema.Resource {
 
 func resourceAliCloudNasAccessGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAccessGroup"
 	var request map[string]interface{}
@@ -136,7 +136,7 @@ func resourceAliCloudNasAccessGroupCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudNasAccessGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nasServiceV2 := NasServiceV2{client}
 
 	objectRaw, err := nasServiceV2.DescribeNasAccessGroup(d.Id())
@@ -162,7 +162,7 @@ func resourceAliCloudNasAccessGroupRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudNasAccessGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -205,7 +205,7 @@ func resourceAliCloudNasAccessGroupUpdate(d *schema.ResourceData, meta interface
 
 func resourceAliCloudNasAccessGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteAccessGroup"
 	var request map[string]interface{}

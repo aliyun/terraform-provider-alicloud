@@ -22,7 +22,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ots"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -34,7 +34,7 @@ type vpcOtsAttachmentAPI struct {
 	attempts     int
 }
 
-func nativeVpcOtsAttachmentSweeper(region, vpcID string, client *connectivity.AliyunClient) *resource.Sweeper {
+func nativeVpcOtsAttachmentSweeper(region, vpcID string, client *tfclient.AliyunClient) *resource.Sweeper {
 	api := vpcOtsAttachmentAPI{
 		listVpc: func(id string, page, size int) (*ots.ListVpcInfoByVpcResponse, error) {
 			request := ots.CreateListVpcInfoByVpcRequest()

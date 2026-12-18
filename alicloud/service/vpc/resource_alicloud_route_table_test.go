@@ -16,7 +16,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -40,7 +41,7 @@ func init() {
 }
 
 func testSweepRouteTable(region string) error {
-	if testSweepPreCheckWithRegions(region, false, connectivity.RouteTableNoSupportedRegions) {
+	if testSweepPreCheckWithRegions(region, false, config.RouteTableNoSupportedRegions) {
 		log.Printf("[INFO] Skipping Route Table unsupported region: %s", region)
 		return nil
 	}
@@ -48,7 +49,7 @@ func testSweepRouteTable(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -132,7 +133,7 @@ func TestAccAliCloudVPCRouteTable_basic(t *testing.T) {
 	resourceId := "alicloud_route_table.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRouteTableMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeRouteTable")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -142,7 +143,7 @@ func TestAccAliCloudVPCRouteTable_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, false, connectivity.RouteTableNoSupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.RouteTableNoSupportedRegions)
 		},
 
 		ProviderFactories: testAccProviderFactory,
@@ -226,7 +227,7 @@ func TestAccAliCloudVPCRouteTable_basic1(t *testing.T) {
 	resourceId := "alicloud_route_table.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRouteTableMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeRouteTable")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -236,7 +237,7 @@ func TestAccAliCloudVPCRouteTable_basic1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, false, connectivity.RouteTableNoSupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.RouteTableNoSupportedRegions)
 		},
 
 		ProviderFactories: testAccProviderFactory,
@@ -283,7 +284,7 @@ func TestAccAliCloudVPCRouteTable_basic2(t *testing.T) {
 	// while associate_type set to Gateway, the default value of route_propagation_enable is false
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRouteTableMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcService(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeRouteTable")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -293,7 +294,7 @@ func TestAccAliCloudVPCRouteTable_basic2(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, false, connectivity.RouteTableNoSupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.RouteTableNoSupportedRegions)
 		},
 
 		ProviderFactories: testAccProviderFactory,
@@ -360,7 +361,7 @@ func TestAccAliCloudVPCRouteTable_RoutePropagationEnableOnCreate(t *testing.T) {
 	resourceId := "alicloud_route_table.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRouteTableMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcRouteTable")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -370,7 +371,7 @@ func TestAccAliCloudVPCRouteTable_RoutePropagationEnableOnCreate(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			testAccPreCheckWithRegions(t, false, connectivity.RouteTableNoSupportedRegions)
+			testAccPreCheckWithRegions(t, false, config.RouteTableNoSupportedRegions)
 		},
 
 		ProviderFactories: testAccProviderFactory,
@@ -454,7 +455,7 @@ func TestUnitAlicloudVPCRouteTable(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"RouterTableList": map[string]interface{}{
 			"RouterTableListType": []interface{}{
@@ -524,7 +525,7 @@ func TestUnitAlicloudVPCRouteTable(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -593,7 +594,7 @@ func TestUnitAlicloudVPCRouteTable(t *testing.T) {
 	d.SetId("MockRouteTableId")
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -707,7 +708,7 @@ func TestUnitAlicloudVPCRouteTable(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -795,7 +796,7 @@ func TestAccAliCloudVpcRouteTable_basic10268(t *testing.T) {
 	resourceId := "alicloud_route_table.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcRouteTableMap10268)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcRouteTable")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -804,7 +805,7 @@ func TestAccAliCloudVpcRouteTable_basic10268(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcRouteTableBasicDependence10268)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -939,7 +940,7 @@ func TestAccAliCloudVpcRouteTable_basic10267(t *testing.T) {
 	resourceId := "alicloud_route_table.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcRouteTableMap10267)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcRouteTable")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -948,7 +949,7 @@ func TestAccAliCloudVpcRouteTable_basic10267(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcRouteTableBasicDependence10267)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -1049,7 +1050,7 @@ func TestAccAliCloudVpcRouteTable_basic10258(t *testing.T) {
 	resourceId := "alicloud_route_table.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcRouteTableMap10258)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcRouteTable")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1058,7 +1059,7 @@ func TestAccAliCloudVpcRouteTable_basic10258(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcRouteTableBasicDependence10258)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,
@@ -1193,7 +1194,7 @@ func TestAccAliCloudVpcRouteTable_basic10259(t *testing.T) {
 	resourceId := "alicloud_route_table.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcRouteTableMap10259)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcRouteTable")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1202,7 +1203,7 @@ func TestAccAliCloudVpcRouteTable_basic10259(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcRouteTableBasicDependence10259)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			testAccPreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			testAccPreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			testAccPreCheck(t)
 		},
 		ProviderFactories: testAccProviderFactory,

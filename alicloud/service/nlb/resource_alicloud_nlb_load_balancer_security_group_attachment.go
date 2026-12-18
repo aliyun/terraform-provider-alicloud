@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -50,7 +50,7 @@ func ResourceLoadBalancerSecurityGroupAttachment() *schema.Resource {
 
 func resourceLoadBalancerSecurityGroupAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "LoadBalancerJoinSecurityGroup"
 	var request map[string]interface{}
@@ -98,7 +98,7 @@ func resourceLoadBalancerSecurityGroupAttachmentCreate(d *schema.ResourceData, m
 }
 
 func resourceLoadBalancerSecurityGroupAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nlbServiceV2 := NewService(client)
 
 	_, err := nlbServiceV2.DescribeNlbLoadBalancerSecurityGroupAttachment(d.Id())
@@ -129,7 +129,7 @@ func resourceLoadBalancerSecurityGroupAttachmentUpdate(d *schema.ResourceData, m
 
 func resourceLoadBalancerSecurityGroupAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "LoadBalancerLeaveSecurityGroup"
 	var request map[string]interface{}

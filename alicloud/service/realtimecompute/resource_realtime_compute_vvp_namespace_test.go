@@ -29,7 +29,8 @@ import (
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
 	ossservice "github.com/aliyun/terraform-provider-alicloud/alicloud/service/oss"
@@ -968,7 +969,7 @@ func testAccRealtimeComputeVvpCheckNamespaceSpec(instanceId *string, namespace s
 		if *instanceId == "" {
 			return fmt.Errorf("workspace id was not captured before checking namespace %s", namespace)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		object, err := realtimecompute.DescribeVvpNamespace(client, fmt.Sprintf("%s:%s", *instanceId, namespace))
 		if err != nil {
 			return fmt.Errorf("describing namespace %s failed: %s", namespace, err)
@@ -999,7 +1000,7 @@ func testAccRealtimeComputeVvpCreateSideNamespace(instanceId *string, namespace 
 		if *instanceId == "" {
 			return fmt.Errorf("workspace id was not captured before creating namespace %s", namespace)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		specJSON, err := json.Marshal(map[string]int{"Cpu": cpu, "MemoryGB": memoryGb})
 		if err != nil {
 			return fmt.Errorf("encoding the side namespace spec %d/%d failed: %s", cpu, memoryGb, err)
@@ -1042,7 +1043,7 @@ func testAccRealtimeComputeVvpCheckDefaultNamespace(workspaceName string, cpu, m
 			return fmt.Errorf("cannot find alicloud_realtime_compute_vvp_instance.default in state")
 		}
 		instanceId := rs.Primary.ID
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		candidates := []string{
 			fmt.Sprintf("%s-default", workspaceName),
 			fmt.Sprintf("%s-default-ha", workspaceName),
@@ -1081,7 +1082,7 @@ func testAccRealtimeComputeVvpCheckDefaultNamespace(workspaceName string, cpu, m
 
 // testAccRealtimeComputeVvpListNamespaces lists the namespace names of a workspace. It is only
 // used to explain a failed default-namespace assertion, so a failing call is reported, not fatal.
-func testAccRealtimeComputeVvpListNamespaces(client *connectivity.AliyunClient, instanceId string) ([]string, error) {
+func testAccRealtimeComputeVvpListNamespaces(client *tfclient.AliyunClient, instanceId string) ([]string, error) {
 	response, err := client.RpcGet("foasconsole", "2021-10-28", "DescribeNamespaces", map[string]interface{}{
 		"Region":     client.RegionId,
 		"InstanceId": instanceId,
@@ -1104,7 +1105,7 @@ func testAccRealtimeComputeVvpListNamespaces(client *connectivity.AliyunClient, 
 // testAccRealtimeComputeVvpPurchaseCapacity buys additional pay-as-you-go capacity for the
 // workspace and waits until DescribeInstances reports it.
 func testAccRealtimeComputeVvpPurchaseCapacity(instanceId string, cpu, memoryGb int) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	region := client.RegionId
 	// ModifyInstanceSpec declares ResourceSpec with the json style, so it has to be sent as
 	// an encoded object instead of the dotted parameters used by the flat RPC calls.
@@ -1165,7 +1166,7 @@ func testAccRealtimeComputeVvpRequireHaWorkspace(t *testing.T) string {
 			t.Fatalf("configuring the provider for the HA workspace lookup failed: %v", diagnostics)
 		}
 	}
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	response, err := client.RpcGet("foasconsole", "2021-10-28", "DescribeInstances",
 		map[string]interface{}{"Region": "cn-hangzhou", "PageSize": 100}, nil)
 	if err != nil {
@@ -1266,7 +1267,7 @@ func realtimeComputeTestZone(region string) string {
 func testAccCheckRealtimeComputeVvpNamespaceFixtureDestroy(withOwnedNetwork bool) resource.TestCheckFunc {
 	var bucketObject oss.GetBucketInfoResult
 	bucketCheck := acctest.ResourceCheckInit("alicloud_oss_bucket.default", &bucketObject, func() interface{} {
-		return ossservice.NewOssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ossservice.NewOssService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	})
 	checks := []resource.TestCheckFunc{
 		testAccCheckRealtimeComputeVvpNamespaceDestroy,
@@ -1276,10 +1277,10 @@ func testAccCheckRealtimeComputeVvpNamespaceFixtureDestroy(withOwnedNetwork bool
 	if withOwnedNetwork {
 		var vpcObject, vswitchObject map[string]interface{}
 		vpcCheck := acctest.ResourceCheckInit("alicloud_vpc.default", &vpcObject, func() interface{} {
-			return vpcservice.NewVpcService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+			return vpcservice.NewVpcService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 		})
 		vswitchCheck := acctest.ResourceCheckInit("alicloud_vswitch.default", &vswitchObject, func() interface{} {
-			return vpcservice.NewVpcService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+			return vpcservice.NewVpcService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 		})
 		checks = append(checks, vswitchCheck.CheckResourceDestroy(), vpcCheck.CheckResourceDestroy())
 	}
@@ -1293,7 +1294,7 @@ func testAccCheckRealtimeComputeVvpNamespaceFixtureDestroy(withOwnedNetwork bool
 // workspace. Checking the workspace is gone therefore retains the strict side-namespace cleanup
 // assertion instead of treating a standalone namespace deletion as sufficient.
 func testAccCheckRealtimeComputeVvpDefaultWorkspaceDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_realtime_compute_vvp_instance" {
 			continue
@@ -1310,7 +1311,7 @@ func testAccCheckRealtimeComputeVvpDefaultWorkspaceDestroy(s *terraform.State) e
 // proves absence: an omitted, null or mistyped collection is an unreadable response, and reading it
 // as "deleted" would let the destroy check pass while the workspace, and every namespace it owns
 // including ones created outside state, still exists. Other errors keep the bounded wait.
-func testAccRealtimeComputeVvpWaitWorkspaceGone(client *connectivity.AliyunClient, instanceId string, interval, timeout time.Duration) error {
+func testAccRealtimeComputeVvpWaitWorkspaceGone(client *tfclient.AliyunClient, instanceId string, interval, timeout time.Duration) error {
 	deadline := time.Now().Add(timeout)
 	var lastErr error
 	for {
@@ -1364,7 +1365,7 @@ func testAccCheckRealtimeComputeVvpNamespaceDestroy(s *terraform.State) error {
 		if rs.Type != "alicloud_realtime_compute_vvp_namespace" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		object, err := realtimecompute.DescribeVvpNamespace(client, rs.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("describing namespace %s failed: %s", rs.Primary.ID, err)
@@ -1452,7 +1453,7 @@ func testAccRealtimeComputeVvpIntlCall(client *sdk.Client, method, product, vers
 // that account instead of only the environment having been rewritten.
 func testAccRealtimeComputeVvpProviderIdentity(expectedAccountId string) resource.TestCheckFunc {
 	return func(*terraform.State) error {
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		identity, err := client.GetCallerIdentity()
 		if err != nil {
 			return fmt.Errorf("reading the configured provider caller identity failed: %s", err)
@@ -1469,13 +1470,13 @@ const (
 	testAccRealtimeComputeVvpSharedVSwitchEnv = "ALICLOUD_REALTIME_COMPUTE_TEST_VSWITCH_ID"
 )
 
-func testAccRealtimeComputeVvpSharedNetworkClient(ctx context.Context, region string) (*connectivity.AliyunClient, error) {
+func testAccRealtimeComputeVvpSharedNetworkClient(ctx context.Context, region string) (*tfclient.AliyunClient, error) {
 	provider := sdkv2.Provider()
 	raw := sdkterraform.NewResourceConfigRaw(map[string]interface{}{"region": region})
 	if diagnostics := provider.Configure(ctx, raw); diagnostics.HasError() {
 		return nil, fmt.Errorf("provider configuration failed: %v", diagnostics)
 	}
-	client, ok := provider.Meta().(*connectivity.AliyunClient)
+	client, ok := provider.Meta().(*tfclient.AliyunClient)
 	if !ok {
 		return nil, fmt.Errorf("provider configuration returned unexpected client type %T", provider.Meta())
 	}
@@ -1607,7 +1608,7 @@ func testAccRealtimeComputeVvpNetworkRows(response map[string]interface{}, colle
 
 func TestUnitRealtimeComputeVvpSharedNetworkClientIgnoresStaleGlobalProvider(t *testing.T) {
 	previousMeta := acctest.Provider.Meta()
-	staleClient := &connectivity.AliyunClient{RegionId: "ap-southeast-1"}
+	staleClient := &tfclient.AliyunClient{RegionId: "ap-southeast-1"}
 	acctest.Provider.SetMeta(staleClient)
 	t.Cleanup(func() { acctest.Provider.SetMeta(previousMeta) })
 
@@ -2270,12 +2271,12 @@ func vvpNamespaceUpdateTestResource(t *testing.T, endpoint string) (fwresource.R
 
 // vvpNamespaceTestClient builds a foasconsole client whose endpoint is the given local stub, so a
 // test can drive code that takes the client directly (the acceptance destroy helpers included).
-func vvpNamespaceTestClient(t *testing.T, endpoint string) *connectivity.AliyunClient {
+func vvpNamespaceTestClient(t *testing.T, endpoint string) *tfclient.AliyunClient {
 	t.Helper()
 	return vvpNamespaceTestClientWithReadTimeout(t, endpoint, 0)
 }
 
-func vvpNamespaceTestClientWithReadTimeout(t *testing.T, endpoint string, readTimeoutMs int) *connectivity.AliyunClient {
+func vvpNamespaceTestClientWithReadTimeout(t *testing.T, endpoint string, readTimeoutMs int) *tfclient.AliyunClient {
 	t.Helper()
 	t.Setenv("NO_PROXY", "127.0.0.1")
 	t.Setenv("no_proxy", "127.0.0.1")
@@ -2286,7 +2287,7 @@ func vvpNamespaceTestClientWithReadTimeout(t *testing.T, endpoint string, readTi
 		t.Fatalf("build credential failed: %v", err)
 	}
 	endpoints := new(sync.Map)
-	config := connectivity.Config{
+	config := config.Config{
 		AccessKey:            "test-access-key-id",
 		SecretKey:            "test-access-key-secret",
 		Credential:           credential,
@@ -2298,7 +2299,7 @@ func vvpNamespaceTestClientWithReadTimeout(t *testing.T, endpoint string, readTi
 		SignVersion:          new(sync.Map),
 		ClientReadTimeout:    readTimeoutMs,
 	}
-	client, err := connectivity.NewClient(&config)
+	client, err := tfclient.NewClient(&config)
 	if err != nil {
 		t.Fatalf("build client failed: %v", err)
 	}
@@ -4101,7 +4102,7 @@ func TestUnitRealtimeComputeVvpNamespaceCreateUncertainExistingIdentityIsTracked
 }
 
 type vvpNamespaceCoreTestProvider struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (p *vvpNamespaceCoreTestProvider) Metadata(ctx context.Context, req fwprovider.MetadataRequest, resp *fwprovider.MetadataResponse) {

@@ -2,7 +2,7 @@ package mns
 
 import (
 	ali_mns "github.com/aliyun/aliyun-mns-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -44,7 +44,7 @@ func resourceAlicloudMNSTopic() *schema.Resource {
 }
 
 func resourceAlicloudMNSTopicCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	name := d.Get("name").(string)
 	maximumMessageSize := d.Get("maximum_message_size").(int)
 	loggingEnabled := d.Get("logging_enabled").(bool)
@@ -60,7 +60,7 @@ func resourceAlicloudMNSTopicCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAlicloudMNSTopicRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mnsService := NewMnsService(client)
 	object, err := mnsService.DescribeMnsTopic(d.Id())
 	if err != nil {
@@ -77,7 +77,7 @@ func resourceAlicloudMNSTopicRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAlicloudMNSTopicUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	attributeUpdate := false
 	maximumMessageSize := d.Get("maximum_message_size").(int)
 	loggingEnabled := d.Get("logging_enabled").(bool)
@@ -102,7 +102,7 @@ func resourceAlicloudMNSTopicUpdate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAlicloudMNSTopicDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mnsService := NewMnsService(client)
 	raw, err := client.WithMnsTopicManager(func(topicManager ali_mns.AliTopicManager) (interface{}, error) {
 		return nil, topicManager.DeleteTopic(d.Id())

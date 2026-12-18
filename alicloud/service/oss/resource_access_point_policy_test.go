@@ -9,7 +9,8 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -27,7 +28,7 @@ import (
 func TestAccAliCloudOssAccessPointPolicy_basic(t *testing.T) {
 	resourceId := "alicloud_oss_access_point_policy.default"
 	rand := tfacctest.RandIntRange(10000, 99999)
-	region := string(connectivity.Hangzhou)
+	region := string(config.Hangzhou)
 	// OSS bucket and access point names only accept lowercase letters, digits
 	// and hyphens, and the access point name is capped in length.
 	name := fmt.Sprintf("tf-testacc%sossappol%d", region, rand)
@@ -73,7 +74,7 @@ func TestAccAliCloudOssAccessPointPolicy_basic(t *testing.T) {
 func TestAccAliCloudOssAccessPointPolicy_twin(t *testing.T) {
 	resourceId := "alicloud_oss_access_point_policy.default"
 	rand := tfacctest.RandIntRange(10000, 99999)
-	region := string(connectivity.Hangzhou)
+	region := string(config.Hangzhou)
 	// OSS bucket and access point names only accept lowercase letters, digits
 	// and hyphens, and the access point name is capped in length.
 	name := fmt.Sprintf("tf-testacc%sossappol%d", region, rand)
@@ -116,7 +117,7 @@ func testAccPreCheckOssAccessPointPolicy(t *testing.T) {
 	// Access points and their policies are served from cn-hangzhou; the
 	// flat-suite gate this case was migrated from converged to cn-hangzhou for
 	// every configured region, so pin it here instead of skipping the case.
-	os.Setenv("ALICLOUD_REGION", string(connectivity.Hangzhou))
+	os.Setenv("ALICLOUD_REGION", string(config.Hangzhou))
 }
 
 func testAccCheckOssAccessPointPolicyDestroy(s *terraform.State) error {
@@ -128,7 +129,7 @@ func testAccCheckOssAccessPointPolicyDestroy(s *terraform.State) error {
 		if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
 			return fmt.Errorf("invalid resource id %s: expected bucket:access_point_name", rs.Primary.ID)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		var response map[string]interface{}
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err := retry.Retry(1*time.Minute, func() *retry.RetryError {

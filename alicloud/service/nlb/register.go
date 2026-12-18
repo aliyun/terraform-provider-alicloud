@@ -10,7 +10,8 @@ import (
 // previously maintained inline in alicloud/provider.go.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Nlb",
+		Name:     "Nlb",
+		Category: "Network Load Balancer (NLB)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_nlb_load_balancer",

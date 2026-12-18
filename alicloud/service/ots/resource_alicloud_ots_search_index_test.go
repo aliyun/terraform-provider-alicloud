@@ -18,7 +18,8 @@ import (
 	"github.com/aliyun/aliyun-tablestore-go-sdk/tablestore/otsprotocol"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ots"
 	"github.com/golang/protobuf/proto"
 	"github.com/hashicorp/go-cty/cty"
@@ -35,7 +36,7 @@ func TestAccAliCloudOtsSearchIndex_basic(t *testing.T) {
 	resourceId := "alicloud_ots_search_index.default"
 	ra := acctest.ResourceAttrInit(resourceId, searchIndexBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -51,7 +52,7 @@ func TestAccAliCloudOtsSearchIndex_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.OtsCapacityNoSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -181,7 +182,7 @@ func TestAccAliCloudOtsSearchIndex_ttl(t *testing.T) {
 	resourceId := "alicloud_ots_search_index.default"
 	ra := acctest.ResourceAttrInit(resourceId, searchIndexBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -196,7 +197,7 @@ func TestAccAliCloudOtsSearchIndex_ttl(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.OtsCapacityNoSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -309,7 +310,7 @@ func TestAccAliCloudOtsSearchIndex_complete(t *testing.T) {
 	resourceId := "alicloud_ots_search_index.default"
 	ra := acctest.ResourceAttrInit(resourceId, searchIndexBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -323,7 +324,7 @@ func TestAccAliCloudOtsSearchIndex_complete(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.OtsCapacityNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -527,7 +528,7 @@ func checkSearchIndexSchemaFields() resource.TestCheckFunc {
 			return fmt.Errorf("can not find alicloud_ots_search_index.default in state")
 		}
 
-		otsService := ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		otsService := ots.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 		resp, err := otsService.DescribeOtsSearchIndex(rs.Primary.ID)
 		if err != nil {
 			return err
@@ -698,7 +699,7 @@ func TestAccAliCloudOtsSearchIndex_fieldOrder(t *testing.T) {
 	resourceId := "alicloud_ots_search_index.default"
 	ra := acctest.ResourceAttrInit(resourceId, searchIndexBasicMap)
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -711,7 +712,7 @@ func TestAccAliCloudOtsSearchIndex_fieldOrder(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.OtsCapacityNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -856,7 +857,7 @@ func TestAccAliCloudOtsSearchIndex_invalidSchema(t *testing.T) {
 
 	resourceId := "alicloud_ots_search_index.default"
 	serviceFunc := func() interface{} {
-		return ots.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ots.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -867,7 +868,7 @@ func TestAccAliCloudOtsSearchIndex_invalidSchema(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.OtsCapacityNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.OtsCapacityNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rc.CheckResourceDestroy(),
@@ -1665,7 +1666,7 @@ type searchIndexFixtureOptions struct {
 type searchIndexFixture struct {
 	t              *testing.T
 	server         *httptest.Server
-	client         *connectivity.AliyunClient
+	client         *client.AliyunClient
 	mutex          sync.Mutex
 	instanceName   string
 	tableName      string
@@ -1698,10 +1699,10 @@ func newSearchIndexFixture(t *testing.T, instanceName, tableName, indexName stri
 	}
 	endpoints := &sync.Map{}
 	endpoints.Store("tablestore", strings.TrimPrefix(fixture.server.URL, "http://"))
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := client.NewClient(&config.Config{
 		AccessKey:            "test-access-key",
 		SecretKey:            "test-secret-key",
-		Region:               connectivity.Region("cn-beijing"),
+		Region:               config.Region("cn-beijing"),
 		RegionId:             "cn-beijing",
 		AccountType:          "Domestic",
 		Protocol:             "HTTP",

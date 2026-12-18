@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the TAG service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Tag",
+		Name:     "Tag",
+		Category: "TAG",
 		Resources: []conns.Resource{
 			{
 				TypeName: "alicloud_tag_created_by",

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -47,7 +47,7 @@ func ResourceAliCloudVpcGatewayEndpointRouteTableAttachment() *schema.Resource {
 }
 
 func resourceAliCloudVpcGatewayEndpointRouteTableAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AssociateRouteTablesWithVpcGatewayEndpoint"
 	var request map[string]interface{}
@@ -91,7 +91,7 @@ func resourceAliCloudVpcGatewayEndpointRouteTableAttachmentCreate(d *schema.Reso
 }
 
 func resourceAliCloudVpcGatewayEndpointRouteTableAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcGatewayEndpointRouteTableAttachment(d.Id())
@@ -119,7 +119,7 @@ func resourceAliCloudVpcGatewayEndpointRouteTableAttachmentUpdate(d *schema.Reso
 
 func resourceAliCloudVpcGatewayEndpointRouteTableAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DissociateRouteTablesFromVpcGatewayEndpoint"
 	var request map[string]interface{}

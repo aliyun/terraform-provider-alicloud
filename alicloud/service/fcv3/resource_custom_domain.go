@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -287,7 +287,7 @@ func ResourceCustomDomain() *schema.Resource {
 
 func resourceCustomDomainCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/2023-03-30/custom-domains")
 	var request map[string]interface{}
@@ -530,7 +530,7 @@ func resourceCustomDomainCreate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceCustomDomainRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	service := NewService(client)
 
 	objectRaw, err := service.DescribeCustomDomain(d.Id())
@@ -745,7 +745,7 @@ func resourceCustomDomainRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceCustomDomainUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var header map[string]*string
@@ -1012,7 +1012,7 @@ func resourceCustomDomainUpdate(d *schema.ResourceData, meta interface{}) error 
 
 func resourceCustomDomainDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	domainName := d.Id()
 	action := fmt.Sprintf("/2023-03-30/custom-domains/%s", domainName)
 	var request map[string]interface{}

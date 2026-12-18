@@ -11,7 +11,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -127,7 +127,7 @@ func routeMapAssociationCreateOutcomeUnknown(err error) bool {
 	if err == nil {
 		return false
 	}
-	if routeMapAssociationErrorIs(err, connectivity.ErrRpcRejectedResponse) {
+	if routeMapAssociationErrorIs(err, tfclient.ErrRpcRejectedResponse) {
 		return false
 	}
 	if routeMapAssociationHasErrorCode(err, "ResourceAlreadyExist.AssociationId") || routeMapAssociationHasErrorCode(err, routeMapAssociationTransientErrors...) {
@@ -151,7 +151,7 @@ func routeMapAssociationCreateOutcomeUnknown(err error) bool {
 			// proves the request was not applied.
 			return true
 		}
-		if routeMapAssociationErrorIs(err, connectivity.ErrUnreadableResponse) {
+		if routeMapAssociationErrorIs(err, tfclient.ErrUnreadableResponse) {
 			// The request reached the service but its body could not be
 			// decoded, so the caller cannot tell whether it was applied.
 			return true
@@ -184,7 +184,7 @@ func routeMapAssociationErrorIs(err, target error) bool {
 	return false
 }
 
-func routeMapAssociationRpcPost(ctx context.Context, client *connectivity.AliyunClient, action string, request map[string]interface{}, timeout time.Duration, allowedCodes ...string) (map[string]interface{}, error) {
+func routeMapAssociationRpcPost(ctx context.Context, client *tfclient.AliyunClient, action string, request map[string]interface{}, timeout time.Duration, allowedCodes ...string) (map[string]interface{}, error) {
 	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
 		response, err := client.RpcPostWithContext(ctx, "ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request)
 		if err != nil {

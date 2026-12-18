@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -92,7 +92,7 @@ func ResourceParameterGroup() *schema.Resource {
 
 func resourceParameterGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateParameterGroup"
 	var request map[string]interface{}
@@ -156,7 +156,7 @@ func resourceParameterGroupCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceParameterGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDbServiceV2 := PolarDbServiceV2{client}
 
 	objectRaw, err := polarDbServiceV2.DescribePolarDbParameterGroup(d.Id())
@@ -197,7 +197,7 @@ func resourceParameterGroupRead(d *schema.ResourceData, meta interface{}) error 
 
 func resourceParameterGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteParameterGroup"
 	var request map[string]interface{}
 	var response map[string]interface{}

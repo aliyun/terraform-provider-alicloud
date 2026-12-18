@@ -9,7 +9,7 @@ import (
 
 	ali_mns "github.com/aliyun/aliyun-mns-go-sdk"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/mns"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -28,7 +28,7 @@ func testSweepMnsQueues(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -85,7 +85,7 @@ func TestAccAliCloudMnsQueue_basic(t *testing.T) {
 	resourceId := "alicloud_mns_queue.default"
 	ra := acctest.ResourceAttrInit(resourceId, mnsQueueMap)
 	serviceFunc := func() interface{} {
-		return mns.NewMnsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mns.NewMnsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -193,7 +193,7 @@ func TestAccAliCloudMnsQueue_multi(t *testing.T) {
 	resourceId := "alicloud_mns_queue.default.4"
 	ra := acctest.ResourceAttrInit(resourceId, mnsQueueMap)
 	serviceFunc := func() interface{} {
-		return mns.NewMnsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return mns.NewMnsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

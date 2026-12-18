@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -51,7 +51,7 @@ func ResourceRolePolicyAttachment() *schema.Resource {
 
 func ResourceRolePolicyAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AttachPolicyToRole"
 	var request map[string]interface{}
@@ -89,7 +89,7 @@ func ResourceRolePolicyAttachmentCreate(d *schema.ResourceData, meta interface{}
 }
 
 func ResourceRolePolicyAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ramServiceV2 := RamServiceV2{client}
 
 	if split := strings.Split(d.Id(), ":"); len(split) != 4 {
@@ -122,7 +122,7 @@ func ResourceRolePolicyAttachmentRead(d *schema.ResourceData, meta interface{}) 
 
 func ResourceRolePolicyAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DetachPolicyFromRole"
 	var request map[string]interface{}
 	var response map[string]interface{}

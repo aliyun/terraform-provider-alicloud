@@ -17,7 +17,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rds"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -107,7 +108,7 @@ func performanceKeysFromState(t *testing.T, value types.List) []map[string]inter
 // transport is pointed at an in-process httptest server, mirroring the
 // ecs-snapshot unit-test construction. This avoids gomonkey binary patching
 // (which the macOS arm64 kernel refuses) and runs under a plain `go test`.
-func rdsPerformanceTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func rdsPerformanceTestClient(t *testing.T, handler http.HandlerFunc) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -124,12 +125,12 @@ func rdsPerformanceTestClient(t *testing.T, handler http.HandlerFunc) *connectiv
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +150,7 @@ func rdsPerformanceWriteError(t *testing.T, w http.ResponseWriter, status int, c
 // rdsPerformanceRead drives one data source Read against the mock client and
 // decodes the resulting state. It returns a nil state when the Read reported
 // an error diagnostic.
-func rdsPerformanceRead(ctx context.Context, t *testing.T, client *connectivity.AliyunClient, config map[string]string) (*datasource.ReadResponse, *performanceStateModel) {
+func rdsPerformanceRead(ctx context.Context, t *testing.T, client *tfclient.AliyunClient, config map[string]string) (*datasource.ReadResponse, *performanceStateModel) {
 	t.Helper()
 	ds := rds.NewDbInstancePerformanceDataSource()
 

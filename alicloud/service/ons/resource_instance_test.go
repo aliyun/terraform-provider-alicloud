@@ -8,7 +8,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	ons "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ons"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -32,7 +32,7 @@ func testSweepOnsInstance(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "error getting Alicloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -93,7 +93,7 @@ func TestAccAliCloudOnsInstance_basic(t *testing.T) {
 	resourceId := "alicloud_ons_instance.default"
 	ra := resourceAttrInit(resourceId, OnsInstanceMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ons.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ons.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOnsInstance")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()

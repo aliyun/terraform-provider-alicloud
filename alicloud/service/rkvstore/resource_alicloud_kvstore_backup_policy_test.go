@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rkvstore"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -13,11 +14,11 @@ import (
 
 func TestAccAliCloudKvstoreBackupPolicy_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.KvStoreSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.KvStoreSupportRegions)
 	resourceId := "alicloud_kvstore_backup_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKvStoreBackupPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewKvstoreService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewKvstoreService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKVstoreBackupPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -74,11 +75,11 @@ func TestAccAliCloudKvstoreBackupPolicy_basic0(t *testing.T) {
 
 func TestAccAliCloudKvstoreBackupPolicy_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.KvStoreSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.KvStoreSupportRegions)
 	resourceId := "alicloud_kvstore_backup_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudKvStoreBackupPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return rkvstore.NewKvstoreService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return rkvstore.NewKvstoreService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKVstoreBackupPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

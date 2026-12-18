@@ -13,7 +13,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	r_kvstore "github.com/aliyun/alibaba-cloud-sdk-go/services/r-kvstore"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -527,7 +527,7 @@ func ResourceAliCloudKvstoreInstance() *schema.Resource {
 }
 
 func ResourceAliCloudKvstoreInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	r_kvstoreService := R_kvstoreService{client}
 	var response map[string]interface{}
 	var err error
@@ -754,7 +754,7 @@ func kvstorePrivateEndpoint(netInfoList []interface{}) (connectionString string,
 }
 
 func ResourceAliCloudKvstoreInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	r_kvstoreService := R_kvstoreService{client}
 	object, err := r_kvstoreService.DescribeKvstoreInstance(d.Id())
 	if err != nil {
@@ -963,7 +963,7 @@ func ResourceAliCloudKvstoreInstanceRead(d *schema.ResourceData, meta interface{
 }
 
 func ResourceAliCloudKvstoreInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	r_kvstoreService := R_kvstoreService{client}
 	var response map[string]interface{}
 	var err error
@@ -1483,7 +1483,7 @@ func ResourceAliCloudKvstoreInstanceUpdate(d *schema.ResourceData, meta interfac
 		if password != "" {
 			modifyInstanceAttributeReq.NewPassword = password
 		} else {
-			kmsService := KmsService{meta.(*connectivity.AliyunClient)}
+			kmsService := KmsService{meta.(*tfclient.AliyunClient)}
 			decryptResp, err := kmsService.Decrypt(kmsPassword, d.Get("kms_encryption_context").(map[string]interface{}))
 			if err != nil {
 				return errs.WrapError(err)
@@ -2249,7 +2249,7 @@ func ResourceAliCloudKvstoreInstanceUpdate(d *schema.ResourceData, meta interfac
 }
 
 func ResourceAliCloudKvstoreInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	r_kvstoreService := R_kvstoreService{client}
 	instance, err := r_kvstoreService.DescribeKvstoreInstance(d.Id())
@@ -2302,7 +2302,7 @@ func ResourceAliCloudKvstoreInstanceDelete(d *schema.ResourceData, meta interfac
 }
 
 func refreshParameters(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	r_kvstoreService := R_kvstoreService{client}
 
 	var param []map[string]interface{}

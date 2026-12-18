@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -49,7 +49,7 @@ func resourceAliCloudThreatDetectionAssetBind() *schema.Resource {
 
 func resourceAliCloudThreatDetectionAssetBindCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "UpdatePostPaidBindRel"
 	var request map[string]interface{}
@@ -101,7 +101,7 @@ func resourceAliCloudThreatDetectionAssetBindCreate(d *schema.ResourceData, meta
 }
 
 func resourceAliCloudThreatDetectionAssetBindRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
 	objectRaw, err := threatDetectionServiceV2.DescribeThreatDetectionAssetBind(d.Id())
@@ -123,7 +123,7 @@ func resourceAliCloudThreatDetectionAssetBindRead(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudThreatDetectionAssetBindUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

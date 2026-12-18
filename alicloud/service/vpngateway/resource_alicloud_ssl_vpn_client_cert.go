@@ -8,7 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -65,7 +65,7 @@ func resourceAliyunSslVpnClientCert() *schema.Resource {
 }
 
 func resourceAliyunSslVpnClientCertCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpnGatewayService := VpnGatewayService{client}
 	request := vpc.CreateCreateSslVpnClientCertRequest()
 	request.RegionId = string(client.Region)
@@ -106,7 +106,7 @@ func resourceAliyunSslVpnClientCertCreate(d *schema.ResourceData, meta interface
 
 func resourceAliyunSslVpnClientCertRead(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpnGatewayService := VpnGatewayService{client}
 
 	object, err := vpnGatewayService.DescribeSslVpnClientCert(d.Id())
@@ -131,7 +131,7 @@ func resourceAliyunSslVpnClientCertRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliyunSslVpnClientCertUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := vpc.CreateModifySslVpnClientCertRequest()
 	request.RegionId = client.RegionId
 	request.SslVpnClientCertId = d.Id()
@@ -147,7 +147,7 @@ func resourceAliyunSslVpnClientCertUpdate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliyunSslVpnClientCertDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpnGatewayService := VpnGatewayService{client}
 	request := vpc.CreateDeleteSslVpnClientCertRequest()
 	request.RegionId = client.RegionId

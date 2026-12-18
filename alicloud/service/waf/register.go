@@ -5,7 +5,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // ServicePackage registers the waf service's SDK v2 resources and data sources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Waf",
+		Name:     "Waf",
+		Category: "Web Application Firewall (WAF)",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_waf_certificate", Factory: ResourceCertificate},
 			{TypeName: "alicloud_waf_domain", Factory: ResourceDomain},

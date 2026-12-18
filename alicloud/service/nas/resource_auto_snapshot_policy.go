@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -75,7 +75,7 @@ func resourceAliCloudNasAutoSnapshotPolicy() *schema.Resource {
 
 func resourceAliCloudNasAutoSnapshotPolicyCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAutoSnapshotPolicy"
 	var request map[string]interface{}
@@ -134,7 +134,7 @@ func resourceAliCloudNasAutoSnapshotPolicyCreate(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudNasAutoSnapshotPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nasServiceV2 := NasServiceV2{client}
 
 	objectRaw, err := nasServiceV2.DescribeNasAutoSnapshotPolicy(d.Id())
@@ -164,7 +164,7 @@ func resourceAliCloudNasAutoSnapshotPolicyRead(d *schema.ResourceData, meta inte
 }
 
 func resourceAliCloudNasAutoSnapshotPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -229,7 +229,7 @@ func resourceAliCloudNasAutoSnapshotPolicyUpdate(d *schema.ResourceData, meta in
 
 func resourceAliCloudNasAutoSnapshotPolicyDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAutoSnapshotPolicy"
 	var request map[string]interface{}
 	var response map[string]interface{}

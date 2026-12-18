@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -82,7 +82,7 @@ func mongodbShardingAuditFilterServiceTypeDiffSuppress(k, old, new string, d *sc
 }
 
 func resourceAliCloudMongodbShardingAuditFilterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	// 1. ModifyAuditPolicy — audit_status / storage_period / hot_storage_period / service_type.
 	action := "ModifyAuditPolicy"
@@ -167,7 +167,7 @@ func resourceAliCloudMongodbShardingAuditFilterCreate(d *schema.ResourceData, me
 }
 
 func resourceAliCloudMongodbShardingAuditFilterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mongodbServiceV2 := NewMongodbServiceV2(client)
 
 	objectRaw, err := mongodbServiceV2.DescribeMongodbAuditPolicy(d.Id())
@@ -278,7 +278,7 @@ func parseMongodbShardingAuditFilter(filter, roleType string) string {
 }
 
 func resourceAliCloudMongodbShardingAuditFilterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mongodbServiceV2 := NewMongodbServiceV2(client)
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -16,7 +16,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sandbox"
@@ -450,7 +451,7 @@ func testAccCheckSandboxTeamExists(resourceName string) resource.TestCheckFunc {
 		if rs.Primary.ID == "" {
 			return fmt.Errorf("sandbox team id is empty")
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		_, err := sandbox.NewService(client).DescribeTeam(context.Background(), rs.Primary.ID)
 		if err != nil {
 			if errs.NotFoundError(err) {
@@ -467,7 +468,7 @@ func testAccCheckSandboxTeamDestroy(s *terraform.State) error {
 		if rs.Type != "alicloud_sandbox_team" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		_, err := sandbox.NewService(client).DescribeTeam(context.Background(), rs.Primary.ID)
 		if err != nil {
 			if errs.NotFoundError(err) {
@@ -520,7 +521,7 @@ var uncertainImportGuidance = regexp.MustCompile(`(?s)result\s+is\s+uncertain.*t
 
 // sandboxTeamMockClient builds a real connectivity.AliyunClient whose ROA
 // requests for product "sandbox" are served by the given httptest handler.
-func sandboxTeamMockClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func sandboxTeamMockClient(t *testing.T, handler http.HandlerFunc) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -533,13 +534,13 @@ func sandboxTeamMockClient(t *testing.T, handler http.HandlerFunc) *connectivity
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	endpoints.Store("sandbox", endpoint)
 	t.Setenv("NO_PROXY", "127.0.0.1,localhost")
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "unit-test-access-key", SecretKey: "unit-test-secret-key", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: &sync.Map{}, SkipRegionValidation: true,
 		ClientReadTimeout: 20000, ClientConnectTimeout: 5000,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatalf("building the local sandbox client failed: %s", err)
 	}
@@ -873,7 +874,7 @@ resource "alicloud_sandbox_team" "default" {
 }
 `
 
-func sandboxTeamCoreProviderFactories(t *testing.T, client *connectivity.AliyunClient) map[string]func() (tfprotov5.ProviderServer, error) {
+func sandboxTeamCoreProviderFactories(t *testing.T, client *tfclient.AliyunClient) map[string]func() (tfprotov5.ProviderServer, error) {
 	t.Helper()
 	primary := &sdkschema.Provider{}
 	primary.SetMeta(client)

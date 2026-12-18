@@ -10,7 +10,8 @@ import (
 // SDKv2 (SDKResources). The mux server serves both in one protocol v5 server.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "ExpressConnectRouter",
+		Name:     "ExpressConnectRouter",
+		Category: "Express Connect Router",
 		Resources: []conns.Resource{
 			{TypeName: "alicloud_express_connect_router_route_map_association", Factory: NewRouteMapAssociationResource},
 		},

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/polardb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -68,7 +68,7 @@ func ResourceEndpointAddress() *schema.Resource {
 }
 
 func resourceEndpointAddressCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 	clusterId := d.Get("db_cluster_id").(string)
 	dbEndpointId := d.Get("db_endpoint_id").(string)
@@ -117,7 +117,7 @@ func resourceEndpointAddressCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceEndpointAddressRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 	object, err := polarDBService.DescribePolarDBConnectionV2(d.Id(), "Public")
 
@@ -145,7 +145,7 @@ func resourceEndpointAddressRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceEndpointAddressUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 
 	parts, err := helper.ParseResourceId(d.Id(), 2)
@@ -234,7 +234,7 @@ func resourceEndpointAddressUpdate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceEndpointAddressDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	polarDBService := Service{client}
 
 	parts, errParse := helper.ParseResourceId(d.Id(), 2)

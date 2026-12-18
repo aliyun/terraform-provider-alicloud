@@ -15,7 +15,8 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/vod"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -28,10 +29,10 @@ import (
 func TestAccAlicloudVODEditingProject_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_vod_editing_project.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VODSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VODSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVODEditingProjectMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vod.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vod.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEditingProject")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -89,10 +90,10 @@ variable "name" {
 func TestAccAlicloudVODEditingProject_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_vod_editing_project.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VODSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VODSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVODEditingProjectMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return vod.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return vod.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEditingProject")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -245,7 +246,7 @@ func TestUnitAccAlicloudVodEditingProject(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -295,7 +296,7 @@ func TestUnitAccAlicloudVodEditingProject(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -392,7 +393,7 @@ func TestUnitAccAlicloudVodEditingProject(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -456,7 +457,7 @@ func mapMerge(dst map[string]interface{}, src map[string]interface{}) {
 var vodTestEndpoints sync.Map
 var vodTestSignVersion sync.Map
 
-func vodTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func vodTestClientForRegion(region string) (*tfclient.AliyunClient, error) {
 	var accessKey, secretKey string
 	if accessKey = os.Getenv("ALICLOUD_ACCESS_KEY"); accessKey == "" {
 		return nil, fmt.Errorf("empty ALICLOUD_ACCESS_KEY")
@@ -465,8 +466,8 @@ func vodTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
 		return nil, fmt.Errorf("empty ALICLOUD_SECRET_KEY")
 	}
 	securityToken := os.Getenv("ALICLOUD_SECURITY_TOKEN")
-	conf := connectivity.Config{
-		Region:      connectivity.Region(region),
+	conf := config.Config{
+		Region:      config.Region(region),
 		RegionId:    region,
 		AccessKey:   accessKey,
 		SecretKey:   secretKey,
@@ -486,5 +487,5 @@ func vodTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
 		return nil, err
 	}
 	conf.Credential = credential
-	return connectivity.NewClient(&conf)
+	return tfclient.NewClient(&conf)
 }

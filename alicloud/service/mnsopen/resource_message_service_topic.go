@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tflogs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -92,7 +92,7 @@ func resourceAliCloudMessageServiceTopic() *schema.Resource {
 
 func ResourceAliCloudMessageServiceTopicCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateTopic"
 	var request map[string]interface{}
@@ -157,7 +157,7 @@ func ResourceAliCloudMessageServiceTopicCreate(d *schema.ResourceData, meta inte
 }
 
 func ResourceAliCloudMessageServiceTopicRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	messageServiceServiceV2 := MessageServiceServiceV2{client}
 
 	objectRaw, err := messageServiceServiceV2.DescribeMessageServiceTopic(d.Id())
@@ -188,7 +188,7 @@ func ResourceAliCloudMessageServiceTopicRead(d *schema.ResourceData, meta interf
 }
 
 func ResourceAliCloudMessageServiceTopicUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -277,7 +277,7 @@ func ResourceAliCloudMessageServiceTopicUpdate(d *schema.ResourceData, meta inte
 
 func ResourceAliCloudMessageServiceTopicDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteTopic"
 	var request map[string]interface{}
 	var response map[string]interface{}

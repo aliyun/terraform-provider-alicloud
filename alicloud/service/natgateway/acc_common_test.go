@@ -6,7 +6,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 )
 
 // The flat-layout generic acceptance-test engine (resourceCheck / resourceAttr /
@@ -23,7 +24,7 @@ import (
 // test-environment fixture only; it does not change production Schema/CRUD/defaults.
 func natGatewayDataSourcePreCheck(t *testing.T) func() {
 	return func() {
-		acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+		acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 		acctest.PreCheck(t)
 	}
 }
@@ -33,7 +34,7 @@ func natGatewayDataSourcePreCheck(t *testing.T) func() {
 // so loadApiEndpoint never triggers describeEndpointForService, and skips region
 // validation. The TestUnit subtests patch client.Client.DoRequest to drive
 // deterministic responses through the same rpcRequest path used by production CRUD.
-func unitTestMockClient(t *testing.T) *connectivity.AliyunClient {
+func unitTestMockClient(t *testing.T) *client.AliyunClient {
 	credential, err := credentials.NewCredential(new(credentials.Config).
 		SetType("access_key").
 		SetAccessKeyId("test-key").
@@ -43,7 +44,7 @@ func unitTestMockClient(t *testing.T) *connectivity.AliyunClient {
 	}
 	endpoints := new(sync.Map)
 	endpoints.Store("vpc", "vpc.test-endpoint.example.com")
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey:            "test-key",
 		SecretKey:            "test-secret",
 		Credential:           credential,
@@ -54,7 +55,7 @@ func unitTestMockClient(t *testing.T) *connectivity.AliyunClient {
 		SignVersion:          new(sync.Map),
 		SkipRegionValidation: true,
 	}
-	meta, err := connectivity.NewClient(config)
+	meta, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

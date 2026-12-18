@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/oss"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +19,7 @@ func TestAccAliCloudOssBucketTransferAcceleration_basic6439(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_transfer_acceleration.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketTransferAccelerationMap6439)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketTransferAcceleration")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -113,7 +113,7 @@ func TestAccAliCloudOssBucketTransferAcceleration_basic6439_twin(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_transfer_acceleration.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketTransferAccelerationMap6439)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketTransferAcceleration")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -154,7 +154,7 @@ func TestAccAliCloudOssBucketTransferAcceleration_basic6439_raw(t *testing.T) {
 	resourceId := "alicloud_oss_bucket_transfer_acceleration.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudOssBucketTransferAccelerationMap6439)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return oss.NewOssServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return oss.NewOssServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeOssBucketTransferAcceleration")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

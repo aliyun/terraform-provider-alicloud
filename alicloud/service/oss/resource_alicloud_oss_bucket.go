@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -498,7 +498,7 @@ func ResourceAlicloudOssBucket() *schema.Resource {
 }
 
 func resourceAlicloudOssBucketCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var bucketName string
 	if v, ok := d.GetOk("bucket"); ok && v != "" {
 		bucketName = v.(string)
@@ -599,7 +599,7 @@ func resourceAlicloudOssBucketCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAlicloudOssBucketRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ossService := OssService{client}
 	object, err := ossService.DescribeOssBucket(d.Id())
 	if err != nil {
@@ -994,7 +994,7 @@ func resourceAlicloudOssBucketRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAlicloudOssBucketUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	if d.HasChange("acl") && !d.IsNewResource() {
 		request := map[string]string{"bucketName": d.Id(), "bucketACL": d.Get("acl").(string)}
 		var requestInfo *oss.Client
@@ -1104,7 +1104,7 @@ func resourceAlicloudOssBucketUpdate(d *schema.ResourceData, meta interface{}) e
 	return resourceAlicloudOssBucketRead(d, meta)
 }
 
-func resourceAlicloudOssBucketCorsUpdate(client *connectivity.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketCorsUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	cors := d.Get("cors_rule").([]interface{})
 	var requestInfo *oss.Client
 	if cors == nil || len(cors) == 0 {
@@ -1167,7 +1167,7 @@ func resourceAlicloudOssBucketCorsUpdate(client *connectivity.AliyunClient, d *s
 	})
 	return nil
 }
-func resourceAlicloudOssBucketWebsiteUpdate(client *connectivity.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketWebsiteUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	ws := d.Get("website").([]interface{})
 	var requestInfo *oss.Client
 	if ws == nil || len(ws) == 0 {
@@ -1206,7 +1206,7 @@ func resourceAlicloudOssBucketWebsiteUpdate(client *connectivity.AliyunClient, d
 	return nil
 }
 
-func resourceAlicloudOssBucketLoggingUpdate(client *connectivity.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketLoggingUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	logging := d.Get("logging").([]interface{})
 	var requestInfo *oss.Client
 	if logging == nil || len(logging) == 0 {
@@ -1245,7 +1245,7 @@ func resourceAlicloudOssBucketLoggingUpdate(client *connectivity.AliyunClient, d
 	return nil
 }
 
-func resourceAlicloudOssBucketRefererUpdate(client *connectivity.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketRefererUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	config := d.Get("referer_config").([]interface{})
 	var requestInfo *oss.Client
 	if config == nil || len(config) < 1 {
@@ -1291,7 +1291,7 @@ func resourceAlicloudOssBucketRefererUpdate(client *connectivity.AliyunClient, d
 	return nil
 }
 
-func resourceAlicloudOssBucketLifecycleRuleUpdate(client *connectivity.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketLifecycleRuleUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	bucket := d.Id()
 	lifecycleRules := d.Get("lifecycle_rule").([]interface{})
 	var requestInfo *oss.Client
@@ -1525,7 +1525,7 @@ func resourceAlicloudOssBucketLifecycleRuleUpdate(client *connectivity.AliyunCli
 	return nil
 }
 
-func resourceAlicloudOssBucketPolicyUpdate(client *connectivity.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketPolicyUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	bucket := d.Id()
 	policy := d.Get("policy").(string)
 	var requestInfo *oss.Client
@@ -1557,7 +1557,7 @@ func resourceAlicloudOssBucketPolicyUpdate(client *connectivity.AliyunClient, d 
 	return nil
 }
 
-func resourceAlicloudOssBucketEncryptionUpdate(client *connectivity.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketEncryptionUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	encryption_rule := d.Get("server_side_encryption_rule").([]interface{})
 	var requestInfo *oss.Client
 	if encryption_rule == nil || len(encryption_rule) == 0 {
@@ -1600,7 +1600,7 @@ func resourceAlicloudOssBucketEncryptionUpdate(client *connectivity.AliyunClient
 	return nil
 }
 
-func resourceAlicloudOssBucketTaggingUpdate(client *connectivity.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketTaggingUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	tagsMap := d.Get("tags").(map[string]interface{})
 	var requestInfo *oss.Client
 	if tagsMap == nil || len(tagsMap) == 0 {
@@ -1637,7 +1637,7 @@ func resourceAlicloudOssBucketTaggingUpdate(client *connectivity.AliyunClient, d
 	return nil
 }
 
-func resourceAlicloudOssBucketVersioningUpdate(client *connectivity.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketVersioningUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	versioning := d.Get("versioning").([]interface{})
 	if len(versioning) == 1 {
 		var status string
@@ -1666,7 +1666,7 @@ func resourceAlicloudOssBucketVersioningUpdate(client *connectivity.AliyunClient
 	return nil
 }
 
-func resourceAlicloudOssBucketTransferAccUpdate(client *connectivity.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketTransferAccUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	acc := d.Get("transfer_acceleration").([]interface{})
 	if len(acc) == 1 {
 		var requestInfo *oss.Client
@@ -1692,7 +1692,7 @@ func resourceAlicloudOssBucketTransferAccUpdate(client *connectivity.AliyunClien
 	return nil
 }
 
-func resourceAlicloudOssBucketAccessMonitorUpdate(client *connectivity.AliyunClient, d *schema.ResourceData, flag bool) error {
+func resourceAlicloudOssBucketAccessMonitorUpdate(client *tfclient.AliyunClient, d *schema.ResourceData, flag bool) error {
 	am := d.Get("access_monitor").([]interface{})
 	if len(am) == 1 {
 		var requestInfo *oss.Client
@@ -1721,7 +1721,7 @@ func resourceAlicloudOssBucketAccessMonitorUpdate(client *connectivity.AliyunCli
 }
 
 func resourceAlicloudOssBucketDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ossService := OssService{client}
 	var requestInfo *oss.Client
 	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {

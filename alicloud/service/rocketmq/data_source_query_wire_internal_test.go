@@ -13,7 +13,8 @@ import (
 	"testing"
 
 	credentials "github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -24,7 +25,7 @@ import (
 // rocketmqWireClient points the provider's ROA client at an isolated test
 // server so the query string that actually leaves the data sources can be
 // inspected instead of inferring it from the request map.
-func rocketmqWireClient(t *testing.T, endpoint string) *connectivity.AliyunClient {
+func rocketmqWireClient(t *testing.T, endpoint string) *client.AliyunClient {
 	t.Helper()
 	credential, err := credentials.NewCredential(new(credentials.Config).
 		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
@@ -33,12 +34,12 @@ func rocketmqWireClient(t *testing.T, endpoint string) *connectivity.AliyunClien
 	}
 	endpoints := new(sync.Map)
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatalf("build client: %v", err)
 	}

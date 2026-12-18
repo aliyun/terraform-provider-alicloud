@@ -15,7 +15,8 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/wafopenapi"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -33,12 +34,12 @@ import (
 
 // Case 1
 func TestAccAliCloudWafv3Domain_basic2308(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.WAFSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.WAFSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_wafv3_domain.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudWafv3DomainMap2308)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafOpenapiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafOpenapiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3Domain")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -50,7 +51,7 @@ func TestAccAliCloudWafv3Domain_basic2308(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
 			acctest.PreCheck(t)
-			testAccPreCheckForCleanUpInstances(t, string(connectivity.APSouthEast1), "waf", "waf", "waf", "waf")
+			testAccPreCheckForCleanUpInstances(t, string(config.APSouthEast1), "waf", "waf", "waf", "waf")
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -408,7 +409,7 @@ func TestAccAliCloudWafv3Domain_basic7652(t *testing.T) {
 	resourceId := "alicloud_wafv3_domain.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DomainMap7652)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3Domain")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -418,7 +419,7 @@ func TestAccAliCloudWafv3Domain_basic7652(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -535,7 +536,7 @@ func TestAccAliCloudWafv3Domain_basic9852(t *testing.T) {
 	resourceId := "alicloud_wafv3_domain.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DomainMap9852)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3Domain")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -545,7 +546,7 @@ func TestAccAliCloudWafv3Domain_basic9852(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -661,7 +662,7 @@ func TestAccAliCloudWafv3Domain_basic11009(t *testing.T) {
 	resourceId := "alicloud_wafv3_domain.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudWafv3DomainMap11009)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafv3ServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3Domain")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -671,7 +672,7 @@ func TestAccAliCloudWafv3Domain_basic11009(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -845,12 +846,12 @@ data "alicloud_wafv3_instances" "default" {
 
 // Case: redirect.backend_ports regression for Waf.Pullin.BackendPortIncompatible.
 func TestAccAliCloudWafv3DomainBackendPorts(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.WAFSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.WAFSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_wafv3_domain.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudWafv3DomainMap2308)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return wafopenapi.NewWafOpenapiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return wafopenapi.NewWafOpenapiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeWafv3Domain")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandString(10)
@@ -859,9 +860,9 @@ func TestAccAliCloudWafv3DomainBackendPorts(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.APSouthEast1})
 			acctest.PreCheck(t)
-			testAccPreCheckForCleanUpInstances(t, string(connectivity.APSouthEast1), "waf", "waf", "waf", "waf")
+			testAccPreCheckForCleanUpInstances(t, string(config.APSouthEast1), "waf", "waf", "waf", "waf")
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1201,7 +1202,7 @@ func TestUnitWafv3DomainBackendPortsWire(t *testing.T) {
 	})
 }
 
-func newWafv3WireClient(t *testing.T, endpoint string) *connectivity.AliyunClient {
+func newWafv3WireClient(t *testing.T, endpoint string) *client.AliyunClient {
 	t.Helper()
 	cred, err := credentials.NewCredential(&credentials.Config{
 		Type:            tea.String("access_key"),
@@ -1214,10 +1215,10 @@ func newWafv3WireClient(t *testing.T, endpoint string) *connectivity.AliyunClien
 	endpoints := &sync.Map{}
 	endpoints.Store("waf", endpoint)
 	endpoints.Store("waf_openapi", endpoint)
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := client.NewClient(&config.Config{
 		AccessKey:            "wire-test-ak",
 		SecretKey:            "wire-test-sk",
-		Region:               connectivity.Hangzhou,
+		Region:               config.Hangzhou,
 		RegionId:             "cn-hangzhou",
 		Protocol:             "HTTP",
 		AccountType:          "Domestic",

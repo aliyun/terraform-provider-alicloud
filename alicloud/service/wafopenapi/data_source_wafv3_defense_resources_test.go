@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/wafopenapi"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -654,7 +654,7 @@ func testAccWafv3DefenseResourcesAlbFieldCheck(dataSourceId string) resource.Tes
 			return err
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		query, err := json.Marshal(map[string]string{"product": "alb", "resourceLike": resourceName})
 		if err != nil {
 			return fmt.Errorf("encoding the ALB protection object query: %w", err)

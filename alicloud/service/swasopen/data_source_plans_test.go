@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -102,7 +102,7 @@ func TestAccAlicloudSimpleApplicationServerPlansDataSource(t *testing.T) {
 		FakeMapFunc:  fakeSimpleApplicationServerPlansMapFunc,
 	}
 	var preCheck = func() {
-		acctest.PreCheckWithRegions(t, false, connectivity.SimpleApplicationServerNotSupportRegions)
+		acctest.PreCheckWithRegions(t, false, config.SimpleApplicationServerNotSupportRegions)
 	}
 	simpleApplicationServerPlansCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, bandwidhthConf, memoryConf, diskSizeConf, flowConf, coreConf, platformConf, allConf)
 }

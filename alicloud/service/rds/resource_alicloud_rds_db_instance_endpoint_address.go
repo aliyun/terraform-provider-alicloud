@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -65,7 +65,7 @@ func resourceAlicloudRdsDBInstanceEndpointAddress() *schema.Resource {
 }
 
 func resourceAlicloudRdsDBInstanceEndpointAddressCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	var response map[string]interface{}
 	action := "CreateDBInstanceEndpointAddress"
@@ -111,7 +111,7 @@ func resourceAlicloudRdsDBInstanceEndpointAddressCreate(d *schema.ResourceData, 
 }
 
 func resourceAlicloudRdsDBInstanceEndpointAddressUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -159,7 +159,7 @@ func resourceAlicloudRdsDBInstanceEndpointAddressUpdate(d *schema.ResourceData, 
 }
 
 func resourceAlicloudRdsDBInstanceEndpointAddressRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	object, err := rdsService.DescribeDBInstanceEndpointPublicAddress(d.Id())
 	if err != nil {
@@ -181,7 +181,7 @@ func resourceAlicloudRdsDBInstanceEndpointAddressRead(d *schema.ResourceData, me
 }
 
 func resourceAlicloudRdsDBInstanceEndpointAddressDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

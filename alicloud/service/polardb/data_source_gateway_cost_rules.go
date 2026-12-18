@@ -3,7 +3,7 @@ package polardb
 import (
 	"fmt"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -70,7 +70,7 @@ func DataSourceGatewayCostRules() *schema.Resource {
 }
 
 func dataSourceGatewayCostRulesRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := map[string]interface{}{"GwClusterId": d.Get("gateway_id")}
 	copyPolarDBGatewayAIFilters(d, request, map[string]string{"model_name": "ModelName", "model_service_id": "ModelServiceId"})
 	objects, err := listPolarDBGatewayAI(client, "DescribeCostRules", request)

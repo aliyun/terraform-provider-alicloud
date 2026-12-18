@@ -8,7 +8,7 @@ import (
 	"time"
 
 	slsPop "github.com/aliyun/alibaba-cloud-sdk-go/services/sls"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -64,7 +64,7 @@ func resourceAlicloudLogAuditCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAlicloudLogAuditUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := slsPop.CreateAnalyzeAppLogRequest()
 	request.AppType = "audit"
 	request.DisplayName = d.Id()
@@ -134,7 +134,7 @@ func resourceAlicloudLogAuditUpdate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAlicloudLogAuditRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	logService := Service{client}
 	body, err := logService.DescribeLogAudit(d.Id())
 	if err != nil {

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -49,7 +49,7 @@ func resourceAliCloudMaxComputeTenantRoleUserAttachment() *schema.Resource {
 
 func resourceAliCloudMaxComputeTenantRoleUserAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/api/v1/tenants/user/roles/new")
 	var request map[string]interface{}
@@ -92,7 +92,7 @@ func resourceAliCloudMaxComputeTenantRoleUserAttachmentCreate(d *schema.Resource
 }
 
 func resourceAliCloudMaxComputeTenantRoleUserAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	maxComputeServiceV2 := MaxComputeServiceV2{client}
 
 	_, err := maxComputeServiceV2.DescribeMaxComputeTenantRoleUserAttachment(d.Id())
@@ -114,7 +114,7 @@ func resourceAliCloudMaxComputeTenantRoleUserAttachmentRead(d *schema.ResourceDa
 
 func resourceAliCloudMaxComputeTenantRoleUserAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := fmt.Sprintf("/api/v1/tenants/user/roles/new")
 	var request map[string]interface{}

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -40,7 +40,7 @@ func resourceAliCloudRdsWhitelistTemplate() *schema.Resource {
 }
 
 func resourceAliCloudWhitelistTemplateCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	action := "ModifyWhitelistTemplate"
 	request := map[string]interface{}{
@@ -76,7 +76,7 @@ func resourceAliCloudWhitelistTemplateCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudWhitelistTemplateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rdsService := RdsService{client}
 	template, templateErr := rdsService.DescribeWhitelistTemplate(d.Id())
 	if templateErr != nil {
@@ -92,7 +92,7 @@ func resourceAliCloudWhitelistTemplateRead(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudWhitelistTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if d.HasChanges("ip_white_list", "template_name") {
 		action := "ModifyWhitelistTemplate"
 		request := map[string]interface{}{
@@ -127,7 +127,7 @@ func resourceAliCloudWhitelistTemplateUpdate(d *schema.ResourceData, meta interf
 	return resourceAliCloudWhitelistTemplateRead(d, meta)
 }
 func resourceAliCloudWhitelistTemplateDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if d.Id() == "" {
 		return nil
 	}

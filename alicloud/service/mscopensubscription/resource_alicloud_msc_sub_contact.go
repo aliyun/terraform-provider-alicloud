@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -52,7 +52,7 @@ func ResourceContact() *schema.Resource {
 }
 
 func resourceContactCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := make(map[string]interface{})
 	request["ContactName"] = d.Get("contact_name")
 	request["Email"] = d.Get("email")
@@ -89,7 +89,7 @@ func resourceContactCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceContactRead(d, meta)
 }
 func resourceContactRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	mscOpenSubscriptionService := NewService(client)
 	object, err := mscOpenSubscriptionService.DescribeContact(d.Id())
 	if err != nil {
@@ -107,7 +107,7 @@ func resourceContactRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceContactUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 
@@ -150,7 +150,7 @@ func resourceContactUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceContactRead(d, meta)
 }
 func resourceContactDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	request := map[string]interface{}{

@@ -16,7 +16,8 @@ import (
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnectrouter"
 	"github.com/hashicorp/go-cty/cty"
@@ -35,7 +36,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_basic6
 	resourceId := "alicloud_express_connect_router_tr_association.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterTrAssociationMap6355)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouterTrAssociation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -185,7 +186,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_basic6
 	resourceId := "alicloud_express_connect_router_tr_association.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterTrAssociationMap6355)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouterTrAssociation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -236,7 +237,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_basic6
 	resourceId := "alicloud_express_connect_router_tr_association.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterTrAssociationMap6355)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouterTrAssociation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -308,7 +309,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_allowe
 	resourceId := "alicloud_express_connect_router_tr_association.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterTrAssociationMap6355)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouterTrAssociation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -378,7 +379,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_attrEx
 	resourceId := "alicloud_express_connect_router_tr_association.default"
 	ra := acctest.ResourceAttrInit(resourceId, TRAssociationAttrExtendMap6355)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouterTrAssociation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -494,7 +495,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_clearA
 	resourceId := "alicloud_express_connect_router_tr_association.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterTrAssociationMap6355)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectRouterExpressConnectRouterTrAssociation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -658,7 +659,7 @@ func checkTRAssociationDestroyWithParent(fallback resource.TestCheckFunc) resour
 			if len(parts) != 3 {
 				return fmt.Errorf("invalid TR association ID %q", rs.Primary.ID)
 			}
-			service := expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+			service := expressconnectrouter.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 			_, err := service.DescribeExpressConnectRouterExpressConnectRouter(parts[0])
 			if errs.NotFoundError(err) {
 				return nil
@@ -1648,7 +1649,7 @@ func TestUnitTRAssociationDeleteRefreshTreatsMissingParentAsNotFound(t *testing.
 	}
 }
 
-func prepareTRAssociationCreate(t *testing.T, serverURL string, timeout time.Duration) (*schema.Resource, *sdktf.InstanceDiff, *connectivity.AliyunClient) {
+func prepareTRAssociationCreate(t *testing.T, serverURL string, timeout time.Duration) (*schema.Resource, *sdktf.InstanceDiff, *client.AliyunClient) {
 	t.Helper()
 	resourceSchema := expressconnectrouter.ResourceTRAssociation()
 	attrs := map[string]cty.Value{}
@@ -2141,7 +2142,7 @@ func importedTRAssociationState() *sdktf.InstanceState {
 	}
 }
 
-func unitTestClient(t *testing.T, serverURL string) *connectivity.AliyunClient {
+func unitTestClient(t *testing.T, serverURL string) *client.AliyunClient {
 	t.Helper()
 	credential, err := credentials.NewCredential(new(credentials.Config).
 		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
@@ -2151,12 +2152,12 @@ func unitTestClient(t *testing.T, serverURL string) *connectivity.AliyunClient {
 	endpoint := strings.TrimPrefix(serverURL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

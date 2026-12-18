@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -113,7 +113,7 @@ func ResourceAliCloudVpcVswitch() *schema.Resource {
 }
 
 func resourceAliCloudVpcVswitchCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	isDefault := false
 	if v, ok := d.GetOkExists("is_default"); ok {
@@ -230,7 +230,7 @@ func resourceAliCloudVpcVswitchCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudVpcVswitchRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcVswitch(d.Id())
@@ -267,7 +267,7 @@ func resourceAliCloudVpcVswitchRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudVpcVswitchUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	update := false
@@ -369,7 +369,7 @@ func resourceAliCloudVpcVswitchUpdate(d *schema.ResourceData, meta interface{}) 
 
 func resourceAliCloudVpcVswitchDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "DeleteVSwitch"
 	var request map[string]interface{}
@@ -429,7 +429,7 @@ func GetIPv6SubnetAddr(ipAddr string) (string, int) {
 
 func CancelIpv6(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 	object, _ := vpcServiceV2.DescribeVpcVswitch(d.Id())
 

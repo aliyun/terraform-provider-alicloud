@@ -23,7 +23,8 @@ import (
 	pop "github.com/alibabacloud-go/alibabacloud-gateway-pop/client"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ots"
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -49,7 +50,7 @@ const (
 type v4SigningFixture struct {
 	t             *testing.T
 	server        *httptest.Server
-	client        *connectivity.AliyunClient
+	client        *client.AliyunClient
 	mutex         sync.Mutex
 	bound         bool
 	bindQuery     url.Values
@@ -100,10 +101,10 @@ func newV4SigningFixtureWithHandler(t *testing.T, otsOverride string, handler ht
 	if otsOverride != "" {
 		signVersion.Store("ots", otsOverride)
 	}
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := client.NewClient(&config.Config{
 		AccessKey:            v4TestAccessKey,
 		SecretKey:            v4TestSecretKey,
-		Region:               connectivity.Region(v4TestRegion),
+		Region:               config.Region(v4TestRegion),
 		RegionId:             v4TestRegion,
 		AccountType:          "Domestic",
 		Protocol:             "HTTP",

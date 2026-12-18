@@ -7,7 +7,8 @@ import (
 // ServicePackage declares the resources and data sources owned by this package.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Mns-open",
+		Name:     "Mns-open",
+		Category: "Message Service",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_message_service_topic", Factory: resourceAliCloudMessageServiceTopic},
 			{TypeName: "alicloud_message_service_account_logging", Factory: resourceAliCloudMessageServiceAccountLogging},

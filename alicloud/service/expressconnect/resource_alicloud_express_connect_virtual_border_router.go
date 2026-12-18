@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -145,7 +145,7 @@ func resourceAliCloudExpressConnectVirtualBorderRouter() *schema.Resource {
 
 func resourceAliCloudExpressConnectVirtualBorderRouterCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateVirtualBorderRouter"
 	var request map[string]interface{}
@@ -226,7 +226,7 @@ func resourceAliCloudExpressConnectVirtualBorderRouterCreate(d *schema.ResourceD
 }
 
 func resourceAliCloudExpressConnectVirtualBorderRouterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	expressConnectServiceV2 := ExpressConnectServiceV2{client}
 
 	objectRaw, err := expressConnectServiceV2.DescribeExpressConnectVirtualBorderRouter(d.Id())
@@ -295,7 +295,7 @@ func resourceAliCloudExpressConnectVirtualBorderRouterRead(d *schema.ResourceDat
 }
 
 func resourceAliCloudExpressConnectVirtualBorderRouterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -552,7 +552,7 @@ func resourceAliCloudExpressConnectVirtualBorderRouterUpdate(d *schema.ResourceD
 
 func resourceAliCloudExpressConnectVirtualBorderRouterDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteVirtualBorderRouter"
 	var request map[string]interface{}
 	var response map[string]interface{}

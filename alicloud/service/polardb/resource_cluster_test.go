@@ -11,7 +11,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	sdkpolardb "github.com/aliyun/alibaba-cloud-sdk-go/services/polardb"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -58,7 +59,7 @@ func TestAccAliCloudPolarDBCluster_Distributed(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -68,7 +69,7 @@ func TestAccAliCloudPolarDBCluster_Distributed(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -189,7 +190,7 @@ func testSweepPolarDBClusters(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -286,7 +287,7 @@ func TestAccAliCloudPolarDBCluster_Update(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -302,7 +303,7 @@ func TestAccAliCloudPolarDBCluster_Update(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 
 		// module name
@@ -614,7 +615,7 @@ func TestAccAliCloudPolarDBCluster_TDEAutomaticRotationIncremental(t *testing.T)
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -625,7 +626,7 @@ func TestAccAliCloudPolarDBCluster_TDEAutomaticRotationIncremental(t *testing.T)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -734,7 +735,7 @@ func TestAccAliCloudPolarDBCluster_TDEAutomaticRotationOracle(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -745,7 +746,7 @@ func TestAccAliCloudPolarDBCluster_TDEAutomaticRotationOracle(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -846,7 +847,7 @@ func TestAccAliCloudPolarDBCluster_UpdatePrePaid(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -857,7 +858,7 @@ func TestAccAliCloudPolarDBCluster_UpdatePrePaid(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 
 		// module name
@@ -962,7 +963,7 @@ func TestAccAliCloudPolarDBCluster_Multi(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -973,7 +974,7 @@ func TestAccAliCloudPolarDBCluster_Multi(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 
 		// module name
@@ -1013,7 +1014,7 @@ func TestAccAliCloudPolarDBCluster_CreateGDN(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1023,7 +1024,7 @@ func TestAccAliCloudPolarDBCluster_CreateGDN(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 
 		// module name
@@ -1077,7 +1078,7 @@ func TestAccAliCloudPolarDBCluster_CreateNormal(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1088,7 +1089,7 @@ func TestAccAliCloudPolarDBCluster_CreateNormal(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 
 		// module name
@@ -1273,7 +1274,7 @@ func TestAccAliCloudPolarDBCluster_GlobalSecurityGroupOnCreate(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1284,7 +1285,7 @@ func TestAccAliCloudPolarDBCluster_GlobalSecurityGroupOnCreate(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1353,7 +1354,7 @@ func TestAccAliCloudPolarDBCluster_CreateCloneFromPolarDB(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1364,7 +1365,7 @@ func TestAccAliCloudPolarDBCluster_CreateCloneFromPolarDB(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 
 		// module name
@@ -1430,7 +1431,7 @@ func TestAccAliCloudPolarDBCluster_CreateCloneFromRDS(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1441,7 +1442,7 @@ func TestAccAliCloudPolarDBCluster_CreateCloneFromRDS(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 
 		// module name
@@ -1504,7 +1505,7 @@ func TestAccAliCloudPolarDBCluster_CreateMigrationFromRDS(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1515,7 +1516,7 @@ func TestAccAliCloudPolarDBCluster_CreateMigrationFromRDS(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 
 		// module name
@@ -1579,7 +1580,7 @@ func TestAccAliCloudPolarDBCluster_VpcId(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1590,7 +1591,7 @@ func TestAccAliCloudPolarDBCluster_VpcId(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 
 		// module name
@@ -1666,7 +1667,7 @@ func TestAccAliCloudPolarDBCluster_NormalMultimaster(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1677,7 +1678,7 @@ func TestAccAliCloudPolarDBCluster_NormalMultimaster(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.PolarDBCloneFromRdsSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.PolarDBCloneFromRdsSupportRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1721,7 +1722,7 @@ func TestAccAliCloudPolarDBClusterSENormalCreate(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1732,7 +1733,7 @@ func TestAccAliCloudPolarDBClusterSENormalCreate(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.SENormalPolarDBSupportRegions)
+			acctest.PreCheckWithRegions(t, false, config.SENormalPolarDBSupportRegions)
 		},
 
 		// module name
@@ -1812,7 +1813,7 @@ func TestAccAliCloudPolarDBClusterSENormalEqualCreateWithStandbyAz(t *testing.T)
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1823,7 +1824,7 @@ func TestAccAliCloudPolarDBClusterSENormalEqualCreateWithStandbyAz(t *testing.T)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SENormalPolarDBEqualTestRegions)
+			acctest.PreCheckWithRegions(t, true, config.SENormalPolarDBEqualTestRegions)
 		},
 
 		// module name
@@ -1881,7 +1882,7 @@ func TestAccAliCloudPolarDBClusterSENormalEqualCreate(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1892,7 +1893,7 @@ func TestAccAliCloudPolarDBClusterSENormalEqualCreate(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.SENormalPolarDBEqualTestRegions)
+			acctest.PreCheckWithRegions(t, true, config.SENormalPolarDBEqualTestRegions)
 		},
 
 		// module name
@@ -1969,7 +1970,7 @@ func TestAccAliCloudPolarDBCluster_Serverless(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -2109,7 +2110,7 @@ func TestAccAliCloudPolarDBCluster_SteadyServerless(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -2326,7 +2327,7 @@ func TestAccAliCloudPolarDBCluster_CreateDBCluster(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -2437,7 +2438,7 @@ func TestAccAliCloudPolarDBCluster_EnableDynamoDB(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -2519,7 +2520,7 @@ func TestAccAliCloudPolarDBCluster_TargetMinorVersion(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -2570,7 +2571,7 @@ func TestAccAliCloudPolarDBCluster_Xengine(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -2633,7 +2634,7 @@ func TestAccAliCloudPolarDBCluster_3AZ(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -2644,7 +2645,7 @@ func TestAccAliCloudPolarDBCluster_3AZ(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.Cluster3AZPolarDBSupportRegions)
+			acctest.PreCheckWithRegions(t, false, config.Cluster3AZPolarDBSupportRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -2693,7 +2694,7 @@ func TestAccAliCloudPolarDBCluster_hotStandbyClusterInPlaceUpgrade(t *testing.T)
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -2706,7 +2707,7 @@ func TestAccAliCloudPolarDBCluster_hotStandbyClusterInPlaceUpgrade(t *testing.T)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.Cluster3AZPolarDBSupportRegions)
+			acctest.PreCheckWithRegions(t, false, config.Cluster3AZPolarDBSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -3495,7 +3496,7 @@ func resourceRecoverFromRecyclebinClusterConfigDependence(name string) string {
 // logs.) that the adjacent deleteRamRole in this file already uses after the
 // split. DetachPolicy is a generic ResourceManager OpenAPI call, not PolarDB.
 func resourceAlicloudResourceManagerPolicyAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if len(strings.Split(d.Id(), ":")) != 5 {
 		d.SetId(fmt.Sprintf("%v:%v", d.Id(), d.Get("resource_group_id").(string)))
 	}
@@ -3544,7 +3545,7 @@ func deleteTDEPolicyAndRole() error {
 	if err != nil {
 		return err
 	}
-	accountId, err := rawClient.(*connectivity.AliyunClient).AccountId()
+	accountId, err := rawClient.(*client.AliyunClient).AccountId()
 	policyId := fmt.Sprintf("AliyunRDSInstanceEncryptionRolePolicy:System:AliyunRDSInstanceEncryptionDefaultRole@role.%s.onaliyunservice.com:ServiceRole:%s", accountId, accountId)
 	ramPolicyExisted.SetId(policyId)
 	err = resourcemanager.ResourcePolicyAttachmentDelete(ramPolicyExisted, rawClient)
@@ -3560,7 +3561,7 @@ func deleteTDEPolicyAndRole() error {
 	return nil
 }
 func deleteRamRole(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteRole"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -3610,7 +3611,7 @@ func TestAccAliCloudPolarDBCluster_TDEOnCreateAndUpdateEncryptNewTables(t *testi
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return polardb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribePolarDBClusterAttribute")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -3621,7 +3622,7 @@ func TestAccAliCloudPolarDBCluster_TDEOnCreateAndUpdateEncryptNewTables(t *testi
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

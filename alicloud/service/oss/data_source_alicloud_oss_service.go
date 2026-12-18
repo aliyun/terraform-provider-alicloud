@@ -4,7 +4,8 @@ import (
 	"fmt"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -37,7 +38,7 @@ func dataSourceAlicloudOssServiceRead(d *schema.ResourceData, meta interface{}) 
 		return nil
 	}
 
-	conn, err := meta.(*connectivity.AliyunClient).NewTeaCommonClient(connectivity.OpenOssService)
+	conn, err := meta.(*client.AliyunClient).NewTeaCommonClient(config.OpenOssService)
 	if err != nil {
 		return errs.WrapError(err)
 	}

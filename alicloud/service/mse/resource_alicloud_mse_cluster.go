@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -157,7 +157,7 @@ func ResourceMseCluster() *schema.Resource {
 }
 
 func resourceAlicloudMseClusterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	mseService := NewService(client)
 	var response map[string]interface{}
 	action := "CreateCluster"
@@ -242,7 +242,7 @@ func resourceAlicloudMseClusterCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAlicloudMseClusterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	mseService := NewService(client)
 	object, err := mseService.DescribeMseCluster(d.Id())
 	if err != nil {
@@ -282,7 +282,7 @@ func resourceAlicloudMseClusterRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAlicloudMseClusterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	mseService := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -561,7 +561,7 @@ func resourceAlicloudMseClusterDelete(d *schema.ResourceData, meta interface{}) 
 		}
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	mseService := NewService(client)
 	action := "DeleteCluster"
 	var response map[string]interface{}
@@ -602,7 +602,7 @@ func customizeMseClusterDiff(ctx context.Context, d *schema.ResourceDiff, meta i
 		return nil
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	queryClusterInfoRequest := map[string]interface{}{
 		"InstanceId": d.Id(),
@@ -628,7 +628,7 @@ func customizeMseClusterDiff(ctx context.Context, d *schema.ResourceDiff, meta i
 	}
 
 	if d.Id() != "" && (d.HasChange("version_code") || d.Get("version_code").(string) == "LATEST") {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*tfclient.AliyunClient)
 		mseService := NewService(client)
 
 		object, err := mseService.DescribeMseCluster(d.Id())

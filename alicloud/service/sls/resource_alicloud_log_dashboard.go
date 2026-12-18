@@ -8,7 +8,7 @@ import (
 	"time"
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -63,7 +63,7 @@ func resourceAlicloudLogDashboard() *schema.Resource {
 }
 
 func resourceAlicloudLogDashboardCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var requestInfo *sls.Client
 
 	dashboard := map[string]interface{}{
@@ -114,7 +114,7 @@ func resourceAlicloudLogDashboardCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAlicloudLogDashboardRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	logService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -178,7 +178,7 @@ func resourceAlicloudLogDashboardUpdate(d *schema.ResourceData, meta interface{}
 	}
 
 	if update {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		dashboard := map[string]interface{}{
 			"dashboardName": parts[1],
 			"displayName":   d.Get("display_name").(string),
@@ -213,7 +213,7 @@ func resourceAlicloudLogDashboardUpdate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAlicloudLogDashboardDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	logService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

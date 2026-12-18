@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rkvstore"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -33,9 +33,9 @@ func testSweepRedisTairAIGatewayInstance(region string) error {
 	if err != nil {
 		return fmt.Errorf("getting Alicloud client: %s", err)
 	}
-	client, ok := rawClient.(*connectivity.AliyunClient)
+	client, ok := rawClient.(*client.AliyunClient)
 	if !ok {
-		return fmt.Errorf("getting Alicloud client: got %T, want *connectivity.AliyunClient", rawClient)
+		return fmt.Errorf("getting Alicloud client: got %T, want *client.AliyunClient", rawClient)
 	}
 	redisService := rkvstore.NewRedisServiceV2(client)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
@@ -202,7 +202,7 @@ func TestAccAliCloudRedisTairAIGatewayInstance_complete(t *testing.T) {
 // testAccCheckRedisTairAIGatewayInstanceDestroy accepts only the provider not-found that
 // DescribeTairAIGatewayInstance constructs itself.
 func testAccCheckRedisTairAIGatewayInstanceDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	redisService := rkvstore.NewRedisServiceV2(client)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_redis_tair_ai_gateway_instance" {

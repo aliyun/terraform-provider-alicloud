@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudMongodbServerlessInstancesDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MongoDBServerlessSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MongoDBServerlessSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudMongodbServerlessInstancesDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_mongodb_serverless_instance.default.id}"]`,
@@ -202,7 +202,7 @@ func TestAccAliCloudMongodbServerlessInstancesDataSource(t *testing.T) {
 	preCheck := func() {
 		acctest.PreCheck(t)
 		acctest.PreCheckPrePaidResources(t)
-		acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+		acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 	}
 	alicloudMongodbServerlessInstancesCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, dBInstanceClassConf, dBInstanceDescriptionConf, networkTypeConf, resourceGroupIdConf, tagsConf, vSwitchIdConf, vpcIdConf, zoneIdConf, statusConf, allConf)
 }

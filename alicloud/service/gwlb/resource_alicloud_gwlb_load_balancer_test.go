@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/gwlb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudGwlbLoadBalancer_basic7994(t *testing.T) {
 	resourceId := "alicloud_gwlb_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGwlbLoadBalancerMap7994)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gwlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gwlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudGwlbLoadBalancer_basic7994(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudGwlbLoadBalancerBasicDependence7994)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-wulanchabu"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-wulanchabu"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -193,7 +194,7 @@ func TestAccAliCloudGwlbLoadBalancer_basic8565(t *testing.T) {
 	resourceId := "alicloud_gwlb_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGwlbLoadBalancerMap8565)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return gwlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return gwlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -202,7 +203,7 @@ func TestAccAliCloudGwlbLoadBalancer_basic8565(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudGwlbLoadBalancerBasicDependence8565)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-wulanchabu"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-wulanchabu"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

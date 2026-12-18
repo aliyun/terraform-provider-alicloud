@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the ExpressConnect service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "ExpressConnect",
+		Name:     "ExpressConnect",
+		Category: "Express Connect",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_express_connect_traffic_qos_rule", Factory: resourceAliCloudExpressConnectTrafficQosRule},
 			{TypeName: "alicloud_express_connect_traffic_qos_queue", Factory: resourceAliCloudExpressConnectTrafficQosQueue},

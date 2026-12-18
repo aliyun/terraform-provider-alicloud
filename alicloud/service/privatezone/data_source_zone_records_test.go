@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudPvtzZoneRecordsDataSource_basic0(t *testing.T) {
 	rand := tfacctest.RandIntRange(1000000, 9999999)
-	acctest.PreCheckWithRegions(t, true, connectivity.TestPvtzRegions)
+	acctest.PreCheckWithRegions(t, true, config.TestPvtzRegions)
 
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAliCloudPvtzZoneRecordsDataSourceName(rand, map[string]string{

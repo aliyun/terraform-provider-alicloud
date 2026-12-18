@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -46,7 +46,7 @@ func ResourceTlsCipherPolicy() *schema.Resource {
 }
 
 func resourceTlsCipherPolicyCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateTLSCipherPolicy"
 	request := make(map[string]interface{})
@@ -77,7 +77,7 @@ func resourceTlsCipherPolicyCreate(d *schema.ResourceData, meta interface{}) err
 	return resourceTlsCipherPolicyRead(d, meta)
 }
 func resourceTlsCipherPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	slbService := NewService(client)
 	object, err := slbService.DescribeSlbTlsCipherPolicy(d.Id())
 	if err != nil {
@@ -95,7 +95,7 @@ func resourceTlsCipherPolicyRead(d *schema.ResourceData, meta interface{}) error
 	return nil
 }
 func resourceTlsCipherPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	update := false
@@ -137,7 +137,7 @@ func resourceTlsCipherPolicyUpdate(d *schema.ResourceData, meta interface{}) err
 	return resourceTlsCipherPolicyRead(d, meta)
 }
 func resourceTlsCipherPolicyDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteTLSCipherPolicy"
 	var response map[string]interface{}
 	var err error

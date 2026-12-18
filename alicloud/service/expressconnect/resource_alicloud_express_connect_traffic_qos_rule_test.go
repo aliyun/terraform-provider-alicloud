@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnect"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -55,7 +55,7 @@ func TestAccAliCloudExpressConnectTrafficQosRule_basic6834(t *testing.T) {
 	resourceId := "alicloud_express_connect_traffic_qos_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectTrafficQosRuleMap6834)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectTrafficQosRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -322,7 +322,7 @@ func TestAccAliCloudExpressConnectTrafficQosRule_basic6833_twin(t *testing.T) {
 	resourceId := "alicloud_express_connect_traffic_qos_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectTrafficQosRuleMap6833)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectTrafficQosRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -385,7 +385,7 @@ func TestAccAliCloudExpressConnectTrafficQosRule_basic6834_twin(t *testing.T) {
 	resourceId := "alicloud_express_connect_traffic_qos_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectTrafficQosRuleMap6834)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectTrafficQosRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -448,7 +448,7 @@ func TestAccAliCloudExpressConnectTrafficQosRule_basic6833_raw(t *testing.T) {
 	resourceId := "alicloud_express_connect_traffic_qos_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectTrafficQosRuleMap6833)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectTrafficQosRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -717,7 +717,7 @@ func TestAccAliCloudExpressConnectTrafficQosRule_basic6834_raw(t *testing.T) {
 	resourceId := "alicloud_express_connect_traffic_qos_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectTrafficQosRuleMap6834)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return expressconnect.NewExpressConnectServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeExpressConnectTrafficQosRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

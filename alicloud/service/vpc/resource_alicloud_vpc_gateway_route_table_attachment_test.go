@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -13,11 +14,11 @@ import (
 func TestAccAliCloudVPCVpcGatewayRouteTableAttachment_basic0(t *testing.T) {
 	t.Skip("Skipping: depends on pre-existing default VPC (default-NODELETING) which may not exist in all test regions")
 	var v map[string]interface{}
-	checkoutSupportedRegions(t, true, connectivity.VPCSupportRegions)
+	checkoutSupportedRegions(t, true, config.VPCSupportRegions)
 	resourceId := "alicloud_vpc_gateway_route_table_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcGatewayRouteTableAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*connectivity.AliyunClient))
+		return NewVpcServiceV2(testAccProvider.Meta().(*client.AliyunClient))
 	}, "DescribeVpcGatewayRouteTableAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -54,7 +54,7 @@ func ResourceLindormPublicNetwork() *schema.Resource {
 
 func resourceLindormPublicNetworkCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "SwitchInstancePublicNetwork"
 	var request map[string]interface{}
@@ -99,7 +99,7 @@ func resourceLindormPublicNetworkCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceLindormPublicNetworkRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	lindormService := NewService(client)
 
 	objectRaw, err := lindormService.DescribeLindormPublicNetwork(d.Id())

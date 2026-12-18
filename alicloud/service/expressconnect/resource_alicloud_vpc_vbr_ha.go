@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -71,7 +71,7 @@ func resourceAliCloudExpressConnectVbrHa() *schema.Resource {
 
 func resourceAliCloudExpressConnectVbrHaCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateVbrHa"
 	var request map[string]interface{}
@@ -123,7 +123,7 @@ func resourceAliCloudExpressConnectVbrHaCreate(d *schema.ResourceData, meta inte
 }
 
 func resourceAliCloudExpressConnectVbrHaRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	expressConnectServiceV2 := ExpressConnectServiceV2{client}
 
 	objectRaw, err := expressConnectServiceV2.DescribeExpressConnectVbrHa(d.Id())
@@ -154,7 +154,7 @@ func resourceAliCloudExpressConnectVbrHaUpdate(d *schema.ResourceData, meta inte
 
 func resourceAliCloudExpressConnectVbrHaDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteVbrHa"
 	var request map[string]interface{}
 	var response map[string]interface{}

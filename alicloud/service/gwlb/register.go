@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Gwlb service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Gwlb",
+		Name:     "Gwlb",
+		Category: "GWLB",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_gwlb_load_balancer",

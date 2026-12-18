@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nlb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudNlbServerGroup_basic0(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNLBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -248,7 +248,7 @@ func TestAccAliCloudNlbServerGroup_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNLBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -354,7 +354,7 @@ func TestAccAliCloudNlbServerGroup_basic1(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNLBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -492,7 +492,7 @@ func TestAccAliCloudNlbServerGroup_basic3734(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupMap3734)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -655,7 +655,7 @@ func TestAccAliCloudNlbServerGroup_basic4668(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupMap4668)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -931,7 +931,7 @@ func TestAccAliCloudNlbServerGroup_basic4639(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupMap4639)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1211,7 +1211,7 @@ func TestAccAliCloudNlbServerGroup_basic4662(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupMap4662)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1487,7 +1487,7 @@ func TestAccAliCloudNlbServerGroup_basic5353(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupMap5353)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1679,7 +1679,7 @@ func TestAccAliCloudNlbServerGroup_basic3734_twin(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupMap3734)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1735,7 +1735,7 @@ func TestAccAliCloudNlbServerGroup_basic4668_twin(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupMap4668)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1816,7 +1816,7 @@ func TestAccAliCloudNlbServerGroup_basic4639_twin(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupMap4639)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1896,7 +1896,7 @@ func TestAccAliCloudNlbServerGroup_basic4662_twin(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupMap4662)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1978,7 +1978,7 @@ func TestAccAliCloudNlbServerGroup_basic5353_twin(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupMap5353)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2083,7 +2083,7 @@ func TestAccAliCloudNlbServerGroup_basicIpVersionAffinityMode(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupMapIpVersionAffinityMode)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2150,7 +2150,7 @@ func TestAccAliCloudNlbServerGroup_basicIpVersionAffinityMode_twin(t *testing.T)
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupMapIpVersionAffinityMode)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2266,7 +2266,7 @@ func TestAccAliCloudNlbServerGroup_healthCheckHttpCodeOrder(t *testing.T) {
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNLBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2381,7 +2381,7 @@ func TestAccAliCloudNlbServerGroup_healthCheckHttpCodeOrderCreation(t *testing.T
 	resourceId := "alicloud_nlb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudNLBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

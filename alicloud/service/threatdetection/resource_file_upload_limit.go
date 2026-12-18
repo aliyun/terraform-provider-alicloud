@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -41,7 +41,7 @@ func resourceAliCloudThreatDetectionFileUploadLimit() *schema.Resource {
 
 func resourceAliCloudThreatDetectionFileUploadLimitCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "CreateFileUploadLimit"
 	var request map[string]interface{}
@@ -70,14 +70,14 @@ func resourceAliCloudThreatDetectionFileUploadLimitCreate(d *schema.ResourceData
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_threat_detection_file_upload_limit", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	accountId, err := meta.(*connectivity.AliyunClient).AccountId()
+	accountId, err := meta.(*tfclient.AliyunClient).AccountId()
 	d.SetId(fmt.Sprint(accountId))
 
 	return resourceAliCloudThreatDetectionFileUploadLimitRead(d, meta)
 }
 
 func resourceAliCloudThreatDetectionFileUploadLimitRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
 	objectRaw, err := threatDetectionServiceV2.DescribeThreatDetectionFileUploadLimit(d.Id())
@@ -96,7 +96,7 @@ func resourceAliCloudThreatDetectionFileUploadLimitRead(d *schema.ResourceData, 
 }
 
 func resourceAliCloudThreatDetectionFileUploadLimitUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -164,7 +164,7 @@ func ResourceElasticInstance() *schema.Resource {
 }
 
 func resourceElasticInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gpdbService := NewService(client)
 	var response map[string]interface{}
 	action := "CreateECSDBInstance"
@@ -238,7 +238,7 @@ func resourceElasticInstanceCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceElasticInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gpdbService := NewService(client)
 	instance, err := gpdbService.DescribeElasticInstance(d.Id())
 	if err != nil {
@@ -287,7 +287,7 @@ func resourceElasticInstanceRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceElasticInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gpdbService := NewService(client)
 	d.Partial(true)
 	var err error
@@ -337,7 +337,7 @@ func resourceElasticInstanceUpdate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceElasticInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDBInstance"
 	var response map[string]interface{}
 	var err error

@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nlb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +18,7 @@ func TestAccAliCloudNlbListener_basic0(t *testing.T) {
 	resourceId := "alicloud_nlb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNlbListenerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -104,7 +105,7 @@ func TestAccAliCloudNlbListener_TCPSSL(t *testing.T) {
 	resourceId := "alicloud_nlb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNlbListenerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -114,7 +115,7 @@ func TestAccAliCloudNlbListener_TCPSSL(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.NLBSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.NLBSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -468,7 +469,7 @@ func TestAccAliCloudNlbListener_basic1(t *testing.T) {
 	resourceId := "alicloud_nlb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNlbListenerMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -711,7 +712,7 @@ func TestAccAliCloudNlbListener_basic4673(t *testing.T) {
 	resourceId := "alicloud_nlb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNlbListenerMap4673)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -975,7 +976,7 @@ func TestAccAliCloudNlbListener_basic4675(t *testing.T) {
 	resourceId := "alicloud_nlb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNlbListenerMap4675)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1380,7 +1381,7 @@ func TestAccAliCloudNlbListener_basic4683(t *testing.T) {
 	resourceId := "alicloud_nlb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNlbListenerMap4683)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1945,7 +1946,7 @@ func TestAccAliCloudNlbListener_basic4673_twin(t *testing.T) {
 	resourceId := "alicloud_nlb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNlbListenerMap4673)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2009,7 +2010,7 @@ func TestAccAliCloudNlbListener_basic4675_twin(t *testing.T) {
 	resourceId := "alicloud_nlb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNlbListenerMap4675)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2081,7 +2082,7 @@ func TestAccAliCloudNlbListener_basic4683_twin(t *testing.T) {
 	resourceId := "alicloud_nlb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudNlbListenerMap4683)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return nlb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeNlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2165,7 +2166,7 @@ func TestAccAliCloudNlbListener_emptyStringInList(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.NLBSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.NLBSupportRegions)
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: nil,

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	sdkacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -17,7 +17,7 @@ func TestAccAliCloudRdsPostgresExtensions_basic(t *testing.T) {
 	password := "Tf0!" + sdkacctest.RandString(16)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 			acctest.PreCheck(t)
 		},
 		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
@@ -49,7 +49,7 @@ func TestAccAliCloudRdsPostgresExtensions_update(t *testing.T) {
 	password := "Tf0!" + sdkacctest.RandString(16)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 			acctest.PreCheck(t)
 		},
 		TerraformVersionChecks: []tfversion.TerraformVersionCheck{

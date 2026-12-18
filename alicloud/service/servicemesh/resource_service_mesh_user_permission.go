@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -75,7 +75,7 @@ func ResourceServiceMeshUserPermission() *schema.Resource {
 }
 
 func resourceServiceMeshUserPermissionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "GrantUserPermissions"
 	request := make(map[string]interface{})
@@ -130,7 +130,7 @@ func resourceServiceMeshUserPermissionCreate(d *schema.ResourceData, meta interf
 	return resourceServiceMeshUserPermissionRead(d, meta)
 }
 func resourceServiceMeshUserPermissionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	servicemeshService := ServicemeshService{client}
 	object, err := servicemeshService.DescribeUserPermissions(d.Id())
 	if err != nil {
@@ -173,7 +173,7 @@ func resourceServiceMeshUserPermissionRead(d *schema.ResourceData, meta interfac
 	return nil
 }
 func resourceServiceMeshUserPermissionUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	d.Partial(true)
 	var err error
@@ -236,7 +236,7 @@ func resourceServiceMeshUserPermissionUpdate(d *schema.ResourceData, meta interf
 	return resourceServiceMeshUserPermissionRead(d, meta)
 }
 func resourceServiceMeshUserPermissionDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 

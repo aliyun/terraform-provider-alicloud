@@ -13,7 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -484,7 +484,7 @@ func ResourceAliCloudVpnGatewayVpnAttachment() *schema.Resource {
 
 func ResourceAliCloudVpnGatewayVpnAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateVpnAttachment"
 	var request map[string]interface{}
@@ -761,7 +761,7 @@ func ResourceAliCloudVpnGatewayVpnAttachmentCreate(d *schema.ResourceData, meta 
 }
 
 func ResourceAliCloudVpnGatewayVpnAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vPNGatewayServiceV2 := VPNGatewayServiceV2{client}
 
 	objectRaw, err := vPNGatewayServiceV2.DescribeVpnGatewayVpnAttachment(d.Id())
@@ -1012,7 +1012,7 @@ func ResourceAliCloudVpnGatewayVpnAttachmentRead(d *schema.ResourceData, meta in
 }
 
 func ResourceAliCloudVpnGatewayVpnAttachmentUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -1285,7 +1285,7 @@ func ResourceAliCloudVpnGatewayVpnAttachmentUpdate(d *schema.ResourceData, meta 
 
 func ResourceAliCloudVpnGatewayVpnAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteVpnAttachment"
 	var request map[string]interface{}
 	var response map[string]interface{}

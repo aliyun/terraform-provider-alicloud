@@ -8,7 +8,7 @@ import (
 	"time"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -77,7 +77,7 @@ func resourceAliCloudNATGatewaySnatEntry() *schema.Resource {
 
 func resourceAliCloudNATGatewaySnatEntryCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateSnatEntry"
 	var request map[string]interface{}
@@ -132,7 +132,7 @@ func resourceAliCloudNATGatewaySnatEntryCreate(d *schema.ResourceData, meta inte
 }
 
 func resourceAliCloudNATGatewaySnatEntryRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	nATGatewayServiceV2 := NATGatewayServiceV2{client}
 
 	// compatible with previous id which in under 1.37.0
@@ -183,7 +183,7 @@ func resourceAliCloudNATGatewaySnatEntryRead(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudNATGatewaySnatEntryUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -256,7 +256,7 @@ func resourceAliCloudNATGatewaySnatEntryUpdate(d *schema.ResourceData, meta inte
 
 func resourceAliCloudNATGatewaySnatEntryDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	// compatible with previous id which in under 1.37.0
 	if strings.HasPrefix(d.Id(), "snat-") {

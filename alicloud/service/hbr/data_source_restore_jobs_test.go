@@ -11,7 +11,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/hbr"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -86,7 +87,7 @@ func TestAccAliCloudHbrRestoreJobsDataSource(t *testing.T) {
 	}
 
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.HbrSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.HbrSupportRegions)
 	}
 	HbrRestoreJobCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, ecsBackupConf, ossBackupConf, nasBackupConf, statusBackupConf, restoreBackupConf)
 }
@@ -301,7 +302,7 @@ func TestUnitAliCloudHbrRestoreJobsDataSourceResponseParsing(t *testing.T) {
 	}
 }
 
-func newHbrRestoreJobReadTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func newHbrRestoreJobReadTestClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -315,12 +316,12 @@ func newHbrRestoreJobReadTestClient(t *testing.T, handler http.HandlerFunc) *con
 	}
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-beijing", AccountType: "test", Protocol: "http",
 		Endpoints: new(sync.Map), SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -55,7 +55,7 @@ func ResourceAliCloudVpcIpv6CidrBlock() *schema.Resource {
 
 func resourceAliCloudVpcIpv6CidrBlockCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AssociateVpcCidrBlock"
 	var request map[string]interface{}
@@ -102,7 +102,7 @@ func resourceAliCloudVpcIpv6CidrBlockCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudVpcIpv6CidrBlockRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
 	objectRaw, err := vpcServiceV2.DescribeVpcIpv6CidrBlock(d.Id())
@@ -130,7 +130,7 @@ func resourceAliCloudVpcIpv6CidrBlockUpdate(d *schema.ResourceData, meta interfa
 
 func resourceAliCloudVpcIpv6CidrBlockDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), "#")
 	action := "UnassociateVpcCidrBlock"
 	var request map[string]interface{}

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -413,7 +413,7 @@ func ResourceInstance() *schema.Resource {
 }
 
 func resourceDbInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	gpdbService := NewService(client)
 	var response map[string]interface{}
 	action := "CreateDBInstance"
@@ -612,7 +612,7 @@ func resourceDbInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDbInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	gpdbService := NewService(client)
 	object, err := gpdbService.DescribeDbInstance(d.Id())
 	if err != nil {
@@ -804,7 +804,7 @@ func resourceDbInstanceRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDbInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	gpdbService := NewService(client)
 	var err error
 	var response map[string]interface{}
@@ -1791,7 +1791,7 @@ func resourceDbInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 // desired status ("Stopped" or "Running") and waits until the instance status
 // converges. The API call is skipped when the instance is already in the
 // desired state or is transitioning to it, so the operation is idempotent.
-func gpdbDbInstancePauseOrResume(client *connectivity.AliyunClient, gpdbService *Service, id, desiredStatus string, timeout time.Duration) error {
+func gpdbDbInstancePauseOrResume(client *tfclient.AliyunClient, gpdbService *Service, id, desiredStatus string, timeout time.Duration) error {
 	object, err := gpdbService.DescribeDbInstance(id)
 	if err != nil {
 		return errs.WrapError(err)
@@ -1848,7 +1848,7 @@ func gpdbDbInstancePauseOrResume(client *connectivity.AliyunClient, gpdbService 
 }
 
 func resourceDbInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "DeleteDBInstance"
 	var response map[string]interface{}
 	var err error

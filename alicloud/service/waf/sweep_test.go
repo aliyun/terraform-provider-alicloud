@@ -16,7 +16,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -85,7 +86,7 @@ func wafPreCheckForCleanUpInstances(t *testing.T, instanceRegion, productCode, p
 	if err != nil {
 		t.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	accountId, err := client.AccountId()
 	if err != nil {
 		t.Errorf("error getting AliCloud client: %s", err)
@@ -135,7 +136,7 @@ Time: %s
 // against BssOpenApi 2017-12-14, retrying throttling, and falls back to the
 // international endpoint / product codes for a domestic account encountering
 // NotApplicable, exactly as the root implementation does.
-func wafQueryAvailableInstanceList(client *connectivity.AliyunClient, instanceRegion, productCode, productType, productCodeIntl, productTypeIntl string) ([]interface{}, error) {
+func wafQueryAvailableInstanceList(client *tfclient.AliyunClient, instanceRegion, productCode, productType, productCodeIntl, productTypeIntl string) ([]interface{}, error) {
 	var response map[string]interface{}
 	var endpoint string
 	action := "QueryAvailableInstances"
@@ -166,7 +167,7 @@ func wafQueryAvailableInstanceList(client *connectivity.AliyunClient, instanceRe
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductType"] = productTypeIntl
 				request["ProductCode"] = productCodeIntl
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

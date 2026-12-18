@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 )
 
 // SetTRAssociationStateDelayForTest shortens the initial status-poll delay so
@@ -42,6 +42,6 @@ func SetVpcAssociationStateWaitDelayForTest(delay time.Duration) func() {
 	return func() { vpcAssociationStateWaitDelay = previous }
 }
 
-func TRAssociationRPCPostForTest(ctx context.Context, client *connectivity.AliyunClient, product, version, action string, query, body map[string]interface{}) (map[string]interface{}, error) {
+func TRAssociationRPCPostForTest(ctx context.Context, client *tfclient.AliyunClient, product, version, action string, query, body map[string]interface{}) (map[string]interface{}, error) {
 	return trAssociationRpcPost(ctx, client, product, version, action, query, body)
 }

@@ -15,7 +15,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -56,7 +57,7 @@ const (
 
 // KmsService is a local copy of the root KmsService providing the Decrypt method.
 type KmsService struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 // Decrypt mirrors alicloud/service_alicloud_kms.go KmsService.Decrypt.
@@ -100,7 +101,7 @@ func (s *KmsService) Decrypt(ciphertextBlob string, encryptionContext map[string
 
 // VpcService is a local copy of the root VpcService providing the DescribeVSwitch method.
 type VpcService struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 // DescribeVSwitch mirrors alicloud/service_alicloud_vpc.go VpcService.DescribeVSwitch.
@@ -131,7 +132,7 @@ func (s *VpcService) DescribeVSwitch(id string) (v vpc.DescribeVSwitchAttributes
 
 // BssOpenApiService is a local copy of the root BssOpenApiService providing GetInstanceTypePrice.
 type BssOpenApiService struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 // GetInstanceTypePrice mirrors alicloud/service_alicloud_bss_open_api.go BssOpenApiService.GetInstanceTypePrice.
@@ -183,7 +184,7 @@ func (s *BssOpenApiService) GetInstanceTypePrice(productCode, productType, payme
 					return retry.RetryableError(err)
 				}
 				if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)

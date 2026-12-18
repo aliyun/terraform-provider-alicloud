@@ -5,14 +5,14 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudVPCTrafficMirrorSessionsDataSource(t *testing.T) {
 	resourceId := "data.alicloud_vpc_traffic_mirror_sessions.default"
 	rand := tfacctest.RandIntRange(1000000, 9999999)
-	checkoutSupportedRegions(t, true, connectivity.VpcTrafficMirrorSupportRegions)
+	checkoutSupportedRegions(t, true, config.VpcTrafficMirrorSupportRegions)
 	name := fmt.Sprintf("tf-testacc-vpctrafficmirrorsession-%d", rand)
 	testAccConfig := acctest.DataSourceTestAccConfigFunc(resourceId, name, dataSourceVpcTrafficMirrorSessionsDependence)
 

@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -122,7 +122,7 @@ func ResourceServerBackupPlan() *schema.Resource {
 }
 
 func ResourceServerBackupPlanCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	hbrService := HbrService{client}
 	var response map[string]interface{}
 	action := "CreateBackupPlan"
@@ -181,7 +181,7 @@ func ResourceServerBackupPlanCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func ResourceServerBackupPlanRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	hbrService := HbrService{client}
 	object, err := hbrService.DescribeHbrServerBackupPlan(d.Id())
 	if err != nil {
@@ -238,7 +238,7 @@ func ResourceServerBackupPlanRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func ResourceServerBackupPlanUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	hbrService := HbrService{client}
 	var err error
 	var response map[string]interface{}
@@ -339,7 +339,7 @@ func ResourceServerBackupPlanUpdate(d *schema.ResourceData, meta interface{}) er
 }
 
 func ResourceServerBackupPlanDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteBackupPlan"
 	var response map[string]interface{}
 	var err error

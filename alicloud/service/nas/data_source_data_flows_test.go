@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudNASDataFlowsDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(100, 999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.NASCPFSSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.NASCPFSSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudNasDataFlowsDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_nas_data_flow.default.id}"]`,

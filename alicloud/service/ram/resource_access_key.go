@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -72,7 +72,7 @@ func ResourceAccessKey() *schema.Resource {
 
 func ResourceAccessKeyCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAccessKey"
 	var request map[string]interface{}
@@ -140,7 +140,7 @@ func ResourceAccessKeyCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAccessKeyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ramServiceV2 := RamServiceV2{client}
 	userName := ""
 	if v, ok := d.GetOk("user_name"); ok && v.(string) != "" {
@@ -164,7 +164,7 @@ func ResourceAccessKeyRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAccessKeyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -211,7 +211,7 @@ func ResourceAccessKeyUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func ResourceAccessKeyDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAccessKey"
 	var request map[string]interface{}
 	var response map[string]interface{}

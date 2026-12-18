@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
@@ -94,7 +94,7 @@ func ResourceGatewayModelService() *schema.Resource {
 }
 
 func resourceGatewayModelServiceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "CreateModelService"
 	request := polarDBGatewayModelServiceRequest(d, client.RegionId)
 	response, err := callPolarDBGatewayAI(client, action, request, d.Timeout(schema.TimeoutCreate))
@@ -110,7 +110,7 @@ func resourceGatewayModelServiceCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceGatewayModelServiceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gatewayID, modelServiceID, err := ParsePolarDBGatewayAIChildID(d.Id())
 	if err != nil {
 		return errs.WrapError(err)
@@ -176,7 +176,7 @@ func resourceGatewayModelServiceRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceGatewayModelServiceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gatewayID, modelServiceID, err := ParsePolarDBGatewayAIChildID(d.Id())
 	if err != nil {
 		return errs.WrapError(err)
@@ -209,7 +209,7 @@ func resourceGatewayModelServiceUpdate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceGatewayModelServiceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gatewayID, _, err := ParsePolarDBGatewayAIChildID(d.Id())
 	if err != nil {
 		return errs.WrapError(err)

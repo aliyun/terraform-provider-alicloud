@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Kvcachestore service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Kvcachestore",
+		Name:     "Kvcachestore",
+		Category: "Kvcachestore",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_kvcachestore_kv_cache_store",

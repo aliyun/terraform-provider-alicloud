@@ -12,7 +12,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // 255-char limit the title_check gate enforces per new entity.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Sandbox",
+		Name:     "Sandbox",
+		Category: "Agent Sandbox",
 
 		Resources: []conns.Resource{
 			{TypeName: "alicloud_sandbox_team", Factory: NewSandboxTeamResource},

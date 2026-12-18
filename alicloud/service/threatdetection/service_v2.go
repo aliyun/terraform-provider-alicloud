@@ -7,7 +7,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -16,10 +17,10 @@ import (
 )
 
 type ServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewServiceV2(client *connectivity.AliyunClient) *ServiceV2 {
+func NewServiceV2(client *tfclient.AliyunClient) *ServiceV2 {
 	return &ServiceV2{client: client}
 }
 
@@ -46,7 +47,7 @@ func (s *ServiceV2) DescribeThreatDetectionInstance(id string) (object map[strin
 				return retry.RetryableError(err)
 			}
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NODATA"}) {
-				endpoint = connectivity.SaSOpenAPIEndpointInternational
+				endpoint = config.SaSOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -111,7 +112,7 @@ func (s *ServiceV2) DescribeInstanceQueryAvailableInstances(d *schema.ResourceDa
 					request["ProductCode"] = "sas"
 					request["ProductType"] = "sas_postpaid_public_intl"
 				}
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper/wire"
@@ -29,7 +29,7 @@ import (
 // Terraform lifecycle aborts the backoff instead of continuing to send requests. Each attempt sends
 // the lifecycle context into the HTTP request itself, so cancellation also ends the socket in
 // flight; this wrapper is the only retry owner, so no later retry or duplicate write is sent either.
-func retryRpcPost(ctx context.Context, client *connectivity.AliyunClient, product, version, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
+func retryRpcPost(ctx context.Context, client *tfclient.AliyunClient, product, version, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
 	response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraRetryable(vvpNamespaceRetryableDomain), func() (map[string]interface{}, error) {
 		return client.RpcPostWithContext(ctx, product, version, action, nil, request)
 	})
@@ -45,14 +45,14 @@ func retryRpcPost(ctx context.Context, client *connectivity.AliyunClient, produc
 // exists" from the retry: the create would be reported as a deterministic failure while the
 // namespace stays untracked. A single attempt keeps classification in one place - transport
 // failures and 5xx go through vvpNamespaceRecoverCreate, product answers are reported as they are.
-func vvpNamespaceCreate(ctx context.Context, client *connectivity.AliyunClient, request map[string]interface{}) (map[string]interface{}, error) {
+func vvpNamespaceCreate(ctx context.Context, client *tfclient.AliyunClient, request map[string]interface{}) (map[string]interface{}, error) {
 	return client.RpcPostWithContext(ctx, "foasconsole", "2021-10-28", "CreateNamespace", nil, request)
 }
 
 // retryRpcGet keeps RPC APIs whose metadata only permits GET on the same shared retry path, so a
 // read shares the lifecycle cancellation, the in-flight deadline and the transient classification
 // with the write calls.
-func retryRpcGet(ctx context.Context, client *connectivity.AliyunClient, product, version, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
+func retryRpcGet(ctx context.Context, client *tfclient.AliyunClient, product, version, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
 	response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultReadPolicy().WithExtraRetryable(vvpNamespaceRetryableDomain), func() (map[string]interface{}, error) {
 		return client.RpcGetWithContext(ctx, product, version, action, request, nil)
 	})
@@ -118,10 +118,10 @@ func vvpNamespaceCreateResultUncertainDepth(err error, depth int) bool {
 	if errors.Is(err, context.Canceled) {
 		return true
 	}
-	if errors.Is(err, connectivity.ErrRpcRejectedResponse) {
+	if errors.Is(err, tfclient.ErrRpcRejectedResponse) {
 		return false
 	}
-	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, connectivity.ErrUnreadableResponse) {
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, tfclient.ErrUnreadableResponse) {
 		return true
 	}
 	var netErr net.Error
@@ -148,7 +148,7 @@ func vvpNamespaceCreateResultUncertainDepth(err error, depth int) bool {
 // An immediate empty read cannot prove the write was rejected, so the same bounded visibility
 // confirmation used after a successful write is applied here. Existence still does not prove this
 // request created the object: the caller preserves the identity and reports the ownership uncertainty.
-func vvpNamespaceRecoverCreate(callerCtx, operationCtx context.Context, client *connectivity.AliyunClient, id string, cause error) (map[string]interface{}, error) {
+func vvpNamespaceRecoverCreate(callerCtx, operationCtx context.Context, client *tfclient.AliyunClient, id string, cause error) (map[string]interface{}, error) {
 	if !vvpNamespaceCreateResultUncertain(cause) {
 		return nil, nil
 	}
@@ -188,7 +188,7 @@ func vvpNamespaceBudgetForCall(remaining func() time.Duration) (time.Duration, e
 
 // vvpNamespaceGet describes the resource by id. Returns (nil, nil) when it is gone, mirroring
 // v1 GwlbServiceV2.DescribeGwlbListener (Get RPC + retry + ResourceNotFound -> not found).
-func vvpNamespaceGet(ctx context.Context, client *connectivity.AliyunClient, id string) (map[string]interface{}, error) {
+func vvpNamespaceGet(ctx context.Context, client *tfclient.AliyunClient, id string) (map[string]interface{}, error) {
 	return vvpNamespaceGetWithTimeout(ctx, client, id, 1*time.Minute)
 }
 
@@ -240,7 +240,7 @@ func vvpNamespaceIsParentWorkspaceNotFoundError(err error, instanceId string) bo
 // allowed to take. The context still carries the caller's cancellation. The walk covers the
 // documented pagination of the collection and only accepts a row whose parent is the requested
 // instance, so a same-name namespace under another workspace is never mistaken for this one.
-func vvpNamespaceGetWithTimeout(ctx context.Context, client *connectivity.AliyunClient, id string, readTimeout time.Duration) (map[string]interface{}, error) {
+func vvpNamespaceGetWithTimeout(ctx context.Context, client *tfclient.AliyunClient, id string, readTimeout time.Duration) (map[string]interface{}, error) {
 	parts, identityPartsErr := wire.GetIdentityParts(id, ":", 2, map[int]string{}, []int{0, 1})
 	if identityPartsErr != nil {
 		return nil, fmt.Errorf("reading alicloud_realtime_compute_vvp_namespace: %w", identityPartsErr)
@@ -567,7 +567,7 @@ func vvpNamespaceReadMappings() []wire.Mapping {
 	}
 }
 
-func vvpNamespaceCompleteRead(client *connectivity.AliyunClient, object map[string]interface{}, id string) (map[string]interface{}, error) {
+func vvpNamespaceCompleteRead(client *tfclient.AliyunClient, object map[string]interface{}, id string) (map[string]interface{}, error) {
 	object = wire.NormalizeResponse(object, vvpNamespaceReadMappings())
 	identityParts := strings.Split(id, ":")
 	if len(identityParts) > 0 {
@@ -582,7 +582,7 @@ func vvpNamespaceCompleteRead(client *connectivity.AliyunClient, object map[stri
 // vvpNamespaceStateRefreshFunc polls the status field; mirrors v1 GwlbListenerStateRefreshFunc.
 // A not-found resource reports state "" so an empty-target delete wait (no target statuses)
 // converges; a non-empty target such as [""] would instead fail with a NotFoundError.
-func vvpNamespaceStateRefreshFunc(ctx context.Context, client *connectivity.AliyunClient, id, field string, failStates []string, expectedSpec *types.List) retry.StateRefreshFunc {
+func vvpNamespaceStateRefreshFunc(ctx context.Context, client *tfclient.AliyunClient, id, field string, failStates []string, expectedSpec *types.List) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
 		object, err := vvpNamespaceGet(ctx, client, id)
 		if err != nil {
@@ -624,17 +624,17 @@ func vvpNamespaceStateRefreshFunc(ctx context.Context, client *connectivity.Aliy
 // Returns the last polled object (nil once the resource disappears).
 // DescribeVvpNamespace returns the namespace object for the <instance_id>:<namespace> identity,
 // or nil when DescribeNamespaces no longer returns it.
-func DescribeVvpNamespace(client *connectivity.AliyunClient, id string) (map[string]interface{}, error) {
+func DescribeVvpNamespace(client *tfclient.AliyunClient, id string) (map[string]interface{}, error) {
 	return vvpNamespaceGet(context.Background(), client, id)
 }
 
-func vvpNamespaceWaitForState(ctx context.Context, client *connectivity.AliyunClient, id, field string, target, failStates []string, expectedSpec *types.List, timeout time.Duration) (map[string]interface{}, error) {
+func vvpNamespaceWaitForState(ctx context.Context, client *tfclient.AliyunClient, id, field string, target, failStates []string, expectedSpec *types.List, timeout time.Duration) (map[string]interface{}, error) {
 	return vvpNamespaceWaitForStateWithIntervals(ctx, client, id, field, target, failStates, expectedSpec, timeout, 5*time.Second, 3*time.Second)
 }
 
 // vvpNamespaceWaitForDeleteGone retries only the observed post-delete count/row mismatch; every
 // other error, including an unreadable or contradictory page, still preserves state.
-func vvpNamespaceWaitForDeleteGone(ctx context.Context, client *connectivity.AliyunClient, id string, timeout time.Duration) (map[string]interface{}, error) {
+func vvpNamespaceWaitForDeleteGone(ctx context.Context, client *tfclient.AliyunClient, id string, timeout time.Duration) (map[string]interface{}, error) {
 	var lastIncomplete error
 	for {
 		object, err := vvpNamespaceWaitForState(ctx, client, id, "Namespace", []string{}, nil, nil, timeout)
@@ -654,7 +654,7 @@ func vvpNamespaceWaitForDeleteGone(ctx context.Context, client *connectivity.Ali
 	}
 }
 
-func vvpNamespaceWaitForStateWithIntervals(ctx context.Context, client *connectivity.AliyunClient, id, field string, target, failStates []string, expectedSpec *types.List, timeout, delay, minTimeout time.Duration) (map[string]interface{}, error) {
+func vvpNamespaceWaitForStateWithIntervals(ctx context.Context, client *tfclient.AliyunClient, id, field string, target, failStates []string, expectedSpec *types.List, timeout, delay, minTimeout time.Duration) (map[string]interface{}, error) {
 	refresh := vvpNamespaceStateRefreshFunc(ctx, client, id, field, failStates, expectedSpec)
 	var pending []string
 	if len(target) == 0 {

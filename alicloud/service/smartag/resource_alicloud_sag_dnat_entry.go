@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	smartagsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/smartag"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func resourceAlicloudSagDnatEntry() *schema.Resource {
 }
 
 func resourceAlicloudSagDnatCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := smartagsdk.CreateAddDnatEntryRequest()
 
 	request.SagId = d.Get("sag_id").(string)
@@ -93,7 +93,7 @@ func resourceAlicloudSagDnatCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAlicloudSagDnatRead(d *schema.ResourceData, meta interface{}) error {
-	sagService := Service{meta.(*connectivity.AliyunClient)}
+	sagService := Service{meta.(*client.AliyunClient)}
 	object, err := sagService.DescribeSagDnatEntry(d.Id())
 	if err != nil {
 		if errs.NotFoundError(err) {
@@ -115,7 +115,7 @@ func resourceAlicloudSagDnatRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceAlicloudSagDnatDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sagService := Service{client}
 	request := smartagsdk.CreateDeleteDnatEntryRequest()
 	parts, err := helper.ParseResourceId(d.Id(), 2)

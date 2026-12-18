@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -121,7 +121,7 @@ func resourceAliCloudSslCertificatesServicePcaCertificate() *schema.Resource {
 
 func resourceAliCloudSslCertificatesServicePcaCertificateCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if v, ok := d.GetOk("certificate_type"); ok && helper.InArray(fmt.Sprint(v), []string{"SUB_ROOT"}) {
 		action := "CreateSubCACertificate"
 		var request map[string]interface{}
@@ -243,7 +243,7 @@ func resourceAliCloudSslCertificatesServicePcaCertificateCreate(d *schema.Resour
 }
 
 func resourceAliCloudSslCertificatesServicePcaCertificateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sslCertificatesServiceServiceV2 := SslCertificatesServiceServiceV2{client}
 
 	objectRaw, err := sslCertificatesServiceServiceV2.DescribeSslCertificatesServicePcaCertificate(d.Id())
@@ -277,7 +277,7 @@ func resourceAliCloudSslCertificatesServicePcaCertificateRead(d *schema.Resource
 }
 
 func resourceAliCloudSslCertificatesServicePcaCertificateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -357,7 +357,7 @@ func resourceAliCloudSslCertificatesServicePcaCertificateUpdate(d *schema.Resour
 
 func resourceAliCloudSslCertificatesServicePcaCertificateDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteClientCertificate"
 	var request map[string]interface{}
 	var response map[string]interface{}

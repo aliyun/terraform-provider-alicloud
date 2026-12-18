@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Sae service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Sae",
+		Name:     "Sae",
+		Category: "Serverless App Engine (SAE)",
 		Resources: []conns.Resource{
 			{
 				TypeName: "alicloud_sae_load_balancer_nlb",
