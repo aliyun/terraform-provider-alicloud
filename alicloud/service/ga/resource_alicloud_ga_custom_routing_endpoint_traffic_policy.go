@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -78,7 +78,7 @@ func ResourceAliCloudGaCustomRoutingEndpointTrafficPolicy() *schema.Resource {
 }
 
 func resourceAliCloudGaCustomRoutingEndpointTrafficPolicyCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "CreateCustomRoutingEndpointTrafficPolicies"
@@ -150,7 +150,7 @@ func resourceAliCloudGaCustomRoutingEndpointTrafficPolicyCreate(d *schema.Resour
 }
 
 func resourceAliCloudGaCustomRoutingEndpointTrafficPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 
 	object, err := gaService.DescribeGaCustomRoutingEndpointTrafficPolicy(d.Id())
@@ -195,7 +195,7 @@ func resourceAliCloudGaCustomRoutingEndpointTrafficPolicyRead(d *schema.Resource
 }
 
 func resourceAliCloudGaCustomRoutingEndpointTrafficPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	update := false
@@ -278,7 +278,7 @@ func resourceAliCloudGaCustomRoutingEndpointTrafficPolicyUpdate(d *schema.Resour
 }
 
 func resourceAliCloudGaCustomRoutingEndpointTrafficPolicyDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	action := "DeleteCustomRoutingEndpointTrafficPolicies"
 	var response map[string]interface{}

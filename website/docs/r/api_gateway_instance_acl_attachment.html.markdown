@@ -1,5 +1,5 @@
 ---
-subcategory: "Api Gateway"
+subcategory: "API Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_api_gateway_instance_acl_attachment"
 sidebar_current: "docs-alicloud-resource-api-gateway-instance-acl-attachment"

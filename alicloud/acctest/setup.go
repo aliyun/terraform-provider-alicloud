@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctestcredentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -40,7 +40,7 @@ var SDKProviderFactories = map[string]func() (*schema.Provider, error){
 // If supported is true, the regions should a list of supporting the service regions.
 // If supported is false, the regions should a list of unsupporting the service regions.
 // If the region is unsupported and has backend region, the backend region will instead
-func PreCheckWithRegions(t *testing.T, supported bool, regions []connectivity.Region) {
+func PreCheckWithRegions(t *testing.T, supported bool, regions []config.Region) {
 	if v := os.Getenv("ALICLOUD_ACCESS_KEY"); v == "" {
 		t.Fatal("ALICLOUD_ACCESS_KEY must be set for acceptance tests")
 	}
@@ -55,18 +55,18 @@ func PreCheckWithRegions(t *testing.T, supported bool, regions []connectivity.Re
 	DefaultRegionToTest = os.Getenv("ALICLOUD_REGION")
 }
 
-func CheckoutSupportedRegions(t *testing.T, supported bool, regions []connectivity.Region) {
+func CheckoutSupportedRegions(t *testing.T, supported bool, regions []config.Region) {
 	region := os.Getenv("ALICLOUD_REGION")
 	find := false
-	backupRegion := string(connectivity.APSouthEast1)
-	if region == string(connectivity.APSouthEast1) {
-		backupRegion = string(connectivity.EUCentral1)
+	backupRegion := string(config.APSouthEast1)
+	if region == string(config.APSouthEast1) {
+		backupRegion = string(config.EUCentral1)
 	}
 
 	checkoutRegion := os.Getenv("CHECKOUT_REGION")
 	if checkoutRegion == "true" {
-		if region == string(connectivity.Hangzhou) {
-			region = string(connectivity.EUCentral1)
+		if region == string(config.Hangzhou) {
+			region = string(config.EUCentral1)
 			os.Setenv("ALICLOUD_REGION", region)
 		}
 	}
@@ -79,7 +79,7 @@ func CheckoutSupportedRegions(t *testing.T, supported bool, regions []connectivi
 		if string(r) == backupRegion {
 			backupRegionFind = true
 		}
-		if string(connectivity.Hangzhou) == string(r) {
+		if string(config.Hangzhou) == string(r) {
 			hangzhouRegionFind = true
 		}
 	}
@@ -95,9 +95,9 @@ func CheckoutSupportedRegions(t *testing.T, supported bool, regions []connectivi
 			}
 			// Try to use Hangzhou region
 			if hangzhouRegionFind {
-				t.Logf("Skipping unsupported region %s. Supported regions: %s. Using %s as this test region", region, regions, connectivity.Hangzhou)
-				os.Setenv("ALICLOUD_REGION", string(connectivity.Hangzhou))
-				DefaultRegionToTest = string(connectivity.Hangzhou)
+				t.Logf("Skipping unsupported region %s. Supported regions: %s. Using %s as this test region", region, regions, config.Hangzhou)
+				os.Setenv("ALICLOUD_REGION", string(config.Hangzhou))
+				DefaultRegionToTest = string(config.Hangzhou)
 				return
 			}
 			// If neither backup region nor Hangzhou region is available, use the first supported region
@@ -117,9 +117,9 @@ func CheckoutSupportedRegions(t *testing.T, supported bool, regions []connectivi
 				return
 			}
 			if !hangzhouRegionFind {
-				t.Logf("Skipping unsupported region %s. Supported regions: %s. Using %s as this test region", region, regions, connectivity.Hangzhou)
-				os.Setenv("ALICLOUD_REGION", string(connectivity.Hangzhou))
-				DefaultRegionToTest = string(connectivity.Hangzhou)
+				t.Logf("Skipping unsupported region %s. Supported regions: %s. Using %s as this test region", region, regions, config.Hangzhou)
+				os.Setenv("ALICLOUD_REGION", string(config.Hangzhou))
+				DefaultRegionToTest = string(config.Hangzhou)
 				return
 			}
 			t.Skipf("Skipping unsupported region %s. Unsupported regions: %s.", region, regions)

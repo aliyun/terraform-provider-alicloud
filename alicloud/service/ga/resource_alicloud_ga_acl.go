@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -82,7 +82,7 @@ func ResourceAliCloudGaAcl() *schema.Resource {
 }
 
 func resourceAliCloudGaAclCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "CreateAcl"
@@ -142,7 +142,7 @@ func resourceAliCloudGaAclCreate(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceAliCloudGaAclRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	object, err := gaService.DescribeGaAcl(d.Id())
 	if err != nil {
@@ -185,7 +185,7 @@ func resourceAliCloudGaAclRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAliCloudGaAclUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	d.Partial(true)
@@ -376,7 +376,7 @@ func resourceAliCloudGaAclUpdate(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceAliCloudGaAclDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	action := "DeleteAcl"
 	var response map[string]interface{}

@@ -87,7 +87,6 @@ check_file() {
 	[[ "$file" != *_test.go ]] || return 0
 	[[ "$file" != "alicloud/helper/retry.go" ]] || return 0
 	[[ "$file" != "alicloud/client/client.go" ]] || return 0
-	[[ "$file" != "alicloud/connectivity/client.go" ]] || return 0
 	[[ -f "$file" ]] || return 0
 
 	added_lines="$(git diff --unified=0 "$diff_base" "$diff_head" -- "$file" |

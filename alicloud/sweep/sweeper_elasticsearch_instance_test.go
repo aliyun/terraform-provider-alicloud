@@ -10,7 +10,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/elasticsearch"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tfsweep "github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -30,7 +30,7 @@ func testSweepElasticsearch(region string) error {
 		return fmt.Errorf("Error getting Alicloud client: %s", err)
 	}
 
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"",
 		"tf-testAcc",

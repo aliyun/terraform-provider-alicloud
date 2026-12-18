@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -74,7 +74,7 @@ func ResourceAliCloudGaBasicEndpointGroup() *schema.Resource {
 }
 
 func resourceAliCloudGaBasicEndpointGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "CreateBasicEndpointGroup"
@@ -135,7 +135,7 @@ func resourceAliCloudGaBasicEndpointGroupCreate(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudGaBasicEndpointGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 
 	object, err := gaService.DescribeGaBasicEndpointGroup(d.Id())
@@ -160,7 +160,7 @@ func resourceAliCloudGaBasicEndpointGroupRead(d *schema.ResourceData, meta inter
 }
 
 func resourceAliCloudGaBasicEndpointGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	update := false
@@ -224,7 +224,7 @@ func resourceAliCloudGaBasicEndpointGroupUpdate(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudGaBasicEndpointGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	action := "DeleteBasicEndpointGroup"
 	var response map[string]interface{}

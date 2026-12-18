@@ -22,7 +22,7 @@ const (
 type Call struct {
 	Name string // Terraform type name, e.g. "alicloud_vpc"
 	Op   Op
-	Meta interface{} // *connectivity.AliyunClient on both stacks
+	Meta interface{} // *client.AliyunClient on both stacks
 }
 
 type ContextBootstrap func(context.Context, Call) context.Context

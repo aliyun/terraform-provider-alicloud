@@ -1,5 +1,5 @@
 ---
-subcategory: "Dms"
+subcategory: "DMS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dms_airflow"
 description: |-

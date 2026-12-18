@@ -1,5 +1,5 @@
 ---
-subcategory: "Threat Detection"
+subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_web_lock_configs"
 sidebar_current: "docs-alicloud-datasource-threat_detection-web-lock-configs"

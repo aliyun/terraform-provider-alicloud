@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
@@ -174,18 +174,18 @@ func Test_PreCheckWithRegionsCheckoutOverride(t *testing.T) {
 	t.Setenv("ALICLOUD_ACCESS_KEY", "test-access-key")
 	t.Setenv("ALICLOUD_SECRET_KEY", "test-secret-key")
 	t.Setenv("CHECKOUT_REGION", "true")
-	t.Setenv("ALICLOUD_REGION", string(connectivity.Hangzhou))
+	t.Setenv("ALICLOUD_REGION", string(config.Hangzhou))
 
 	original := DefaultRegionToTest
 	t.Cleanup(func() { DefaultRegionToTest = original })
 
-	PreCheckWithRegions(t, true, []connectivity.Region{connectivity.EUCentral1})
+	PreCheckWithRegions(t, true, []config.Region{config.EUCentral1})
 
-	if got := os.Getenv("ALICLOUD_REGION"); got != string(connectivity.EUCentral1) {
-		t.Fatalf("ALICLOUD_REGION = %q, want %q", got, connectivity.EUCentral1)
+	if got := os.Getenv("ALICLOUD_REGION"); got != string(config.EUCentral1) {
+		t.Fatalf("ALICLOUD_REGION = %q, want %q", got, config.EUCentral1)
 	}
-	if DefaultRegionToTest != string(connectivity.EUCentral1) {
-		t.Fatalf("DefaultRegionToTest = %q, want %q", DefaultRegionToTest, connectivity.EUCentral1)
+	if DefaultRegionToTest != string(config.EUCentral1) {
+		t.Fatalf("DefaultRegionToTest = %q, want %q", DefaultRegionToTest, config.EUCentral1)
 	}
 }
 
@@ -196,13 +196,13 @@ func Test_CheckoutSupportedRegionsFallsBackToHangzhou(t *testing.T) {
 	original := DefaultRegionToTest
 	t.Cleanup(func() { DefaultRegionToTest = original })
 
-	CheckoutSupportedRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+	CheckoutSupportedRegions(t, true, []config.Region{config.Hangzhou})
 
-	if got := os.Getenv("ALICLOUD_REGION"); got != string(connectivity.Hangzhou) {
-		t.Fatalf("ALICLOUD_REGION = %q, want %q", got, connectivity.Hangzhou)
+	if got := os.Getenv("ALICLOUD_REGION"); got != string(config.Hangzhou) {
+		t.Fatalf("ALICLOUD_REGION = %q, want %q", got, config.Hangzhou)
 	}
-	if DefaultRegionToTest != string(connectivity.Hangzhou) {
-		t.Fatalf("DefaultRegionToTest = %q, want %q", DefaultRegionToTest, connectivity.Hangzhou)
+	if DefaultRegionToTest != string(config.Hangzhou) {
+		t.Fatalf("DefaultRegionToTest = %q, want %q", DefaultRegionToTest, config.Hangzhou)
 	}
 }
 

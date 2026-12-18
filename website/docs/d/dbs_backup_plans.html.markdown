@@ -1,5 +1,5 @@
 ---
-subcategory: "Database Backup(DBS)"
+subcategory: "Database Backup (DBS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dbs_backup_plans"
 sidebar_current: "docs-alicloud-datasource-dbs-backup-plans"

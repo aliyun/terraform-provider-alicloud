@@ -196,7 +196,7 @@ jobs:
         fi
     - uses: setup-env
       inputs:
-        go-version: 1.25.8
+        go-version: 1.26.10
     - name: terrafmt
       run: |
         set -euo pipefail
@@ -397,7 +397,7 @@ jobs:
     - name: Setup Go
       uses: setup-env
       inputs:
-        go-version: 1.25.8
+        go-version: 1.26.10
     - name: Checking the docs content
       run: |
         set -euo pipefail
@@ -443,7 +443,9 @@ jobs:
         set -euo pipefail
         range=$(python3 .git/provider-checker/scripts/ci/aone-range.py)
         eval "$range"
-        go test ./scripts/document/...
+        # The subcategories generator owns website/allowed-subcategories.txt;
+        # its test fails when that mirror lags the package declarations.
+        go test ./scripts/document/... ./alicloud/provider/registry/cmd/subcategories
         export TF_DOC_TOOLS_DIR
         TF_DOC_TOOLS_DIR=$(mktemp -d)
         trap 'rm -rf "$TF_DOC_TOOLS_DIR"' EXIT
@@ -458,7 +460,7 @@ jobs:
     - name: Setup Go
       uses: setup-env
       inputs:
-        go-version: 1.25.8
+        go-version: 1.26.10
     - uses: checkout
       inputs:
         fetch-depth: '32'

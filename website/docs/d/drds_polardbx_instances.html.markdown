@@ -1,5 +1,5 @@
 ---
-subcategory: "Distributed Relational Database Service (DRDS)"
+subcategory: "PolarDB-X"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_drds_polardbx_instances"
 description: |-

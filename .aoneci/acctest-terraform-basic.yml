@@ -76,7 +76,7 @@ jobs:
       # without Node the suite cannot even install its tools.
       - uses: setup-env
         inputs:
-          go-version: '1.25.8'
+          go-version: '1.26.10'
           node-version: '20'
       - name: Range and release reconciliation regression
         run: |
@@ -105,7 +105,8 @@ jobs:
           set -euo pipefail
           range=$(python3 scripts/ci/aone-range.py)
           eval "$range"
-          changes=$(git diff --name-only "$DIFF_BASE" "$DIFF_HEAD" -- .aoneci ci/provider-gates 'ci/templates/provider-*.yaml')
+          # The template pin check also covers toolchain drift, so .go-version and go.mod are in scope.
+          changes=$(git diff --name-only "$DIFF_BASE" "$DIFF_HEAD" -- .aoneci ci/provider-gates 'ci/templates/provider-*.yaml' .go-version go.mod go.sum)
           if [[ -z "$changes" ]]; then exit 0; fi
           if [[ ! -f ci/provider-gates/render.py ]]; then
             if git cat-file -e "$DIFF_BASE:ci/provider-gates/render.py" 2>/dev/null; then
@@ -134,7 +135,7 @@ jobs:
           fetch-depth: '32'
       - uses: setup-env
         inputs:
-          go-version: '1.25.8'
+          go-version: '1.26.10'
       - name: Check new service file layout
         run: |
           set -euo pipefail
@@ -149,7 +150,7 @@ jobs:
       - name: Setup Go
         uses: setup-env
         inputs:
-          go-version: '1.25.8'
+          go-version: '1.26.10'
       - uses: checkout
         inputs:
           fetch-depth: '32'
@@ -167,7 +168,7 @@ jobs:
       - name: Setup Go
         uses: setup-env
         inputs:
-          go-version: '1.25.8'
+          go-version: '1.26.10'
       - uses: checkout
         inputs:
           # Checkout as many commits as needed for the diff
@@ -193,7 +194,7 @@ jobs:
       - name: Setup Go
         uses: setup-env
         inputs:
-          go-version: '1.25.8'
+          go-version: '1.26.10'
       - uses: checkout
         inputs:
           fetch-depth: '32'
@@ -213,7 +214,7 @@ jobs:
     steps:
       - uses: setup-env
         inputs:
-          go-version: '1.25.8'
+          go-version: '1.26.10'
       - uses: checkout
         inputs:
           fetch-depth: '1'
@@ -233,7 +234,7 @@ jobs:
     steps:
       - uses: setup-env
         inputs:
-          go-version: '1.25.8'
+          go-version: '1.26.10'
       - uses: checkout
         inputs:
           fetch-depth: '0'

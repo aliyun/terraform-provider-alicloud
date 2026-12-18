@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -50,7 +50,7 @@ func ResourceAlicloudGaAcceleratorSpareIpAttachment() *schema.Resource {
 }
 
 func resourceAlicloudGaAcceleratorSpareIpAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateSpareIps"
 	request := make(map[string]interface{})
@@ -89,7 +89,7 @@ func resourceAlicloudGaAcceleratorSpareIpAttachmentCreate(d *schema.ResourceData
 	return resourceAlicloudGaAcceleratorSpareIpAttachmentRead(d, meta)
 }
 func resourceAlicloudGaAcceleratorSpareIpAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	object, err := gaService.DescribeGaAcceleratorSpareIpAttachment(d.Id())
 	if err != nil {
@@ -114,7 +114,7 @@ func resourceAlicloudGaAcceleratorSpareIpAttachmentUpdate(d *schema.ResourceData
 	return resourceAlicloudGaAcceleratorSpareIpAttachmentRead(d, meta)
 }
 func resourceAlicloudGaAcceleratorSpareIpAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

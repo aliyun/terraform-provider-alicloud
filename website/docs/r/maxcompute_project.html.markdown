@@ -1,5 +1,5 @@
 ---
-subcategory: "Max Compute"
+subcategory: "MaxCompute"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_maxcompute_project"
 description: |-

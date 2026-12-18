@@ -1,5 +1,5 @@
 ---
-subcategory: "Market Place"
+subcategory: "Marketplace"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_market_product"
 sidebar_current: "docs-alicloud-datasource-market-product"

@@ -1,5 +1,5 @@
 ---
-subcategory: "Elastic Block Storage(EBS)"
+subcategory: "Elastic Block Storage (EBS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ebs_solution_instance"
 description: |-

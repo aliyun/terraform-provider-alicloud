@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -214,7 +214,7 @@ func TagIgnored(tagKey string, tagValue interface{}) bool {
 
 // SetTags is a helper to set the tags for a resource. It expects the
 // tags field to be named "tags"
-func SetTags(client *connectivity.AliyunClient, resourceType TagResourceType, d *schema.ResourceData) error {
+func SetTags(client *tfclient.AliyunClient, resourceType TagResourceType, d *schema.ResourceData) error {
 	if d.HasChange("tags") {
 		oraw, nraw := d.GetChange("tags")
 		return UpdateTags(client, []string{d.Id()}, resourceType, oraw, nraw)
@@ -223,7 +223,7 @@ func SetTags(client *connectivity.AliyunClient, resourceType TagResourceType, d 
 	return nil
 }
 
-func UpdateTags(client *connectivity.AliyunClient, ids []string, resourceType TagResourceType, oraw, nraw interface{}) error {
+func UpdateTags(client *tfclient.AliyunClient, ids []string, resourceType TagResourceType, oraw, nraw interface{}) error {
 	o := oraw.(map[string]interface{})
 	n := nraw.(map[string]interface{})
 	create, remove := DiffTags(TagsFromMap(o), TagsFromMap(n))

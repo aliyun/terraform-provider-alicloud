@@ -38,7 +38,7 @@ resource "alicloud_vpc" "example" {
 
 ## Developing the Provider
 
-If you wish to work on the provider, you'll first need [Go](https://go.dev/doc/install) (version 1.25.8+ is *required*) installed on your machine.
+If you wish to work on the provider, you'll first need [Go](https://go.dev/doc/install) (version 1.26.10+ is *required*) installed on your machine.
 
 ```sh
 $ git clone https://github.com/aliyun/terraform-provider-alicloud

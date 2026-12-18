@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -52,7 +52,7 @@ func ResourceAliCloudGaAdditionalCertificate() *schema.Resource {
 }
 
 func resourceAliCloudGaAdditionalCertificateCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "AssociateAdditionalCertificatesWithListener"
@@ -100,7 +100,7 @@ func resourceAliCloudGaAdditionalCertificateCreate(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudGaAdditionalCertificateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 
 	object, err := gaService.DescribeGaAdditionalCertificate(d.Id())
@@ -127,7 +127,7 @@ func resourceAliCloudGaAdditionalCertificateRead(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudGaAdditionalCertificateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	update := false
@@ -186,7 +186,7 @@ func resourceAliCloudGaAdditionalCertificateUpdate(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudGaAdditionalCertificateDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	action := "DissociateAdditionalCertificatesFromListener"
 	var response map[string]interface{}

@@ -18,7 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/intercept"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -51,14 +52,14 @@ func providerResourceData(t *testing.T, raw map[string]interface{}) (*schema.Pro
 	return provider, schema.TestResourceDataRaw(t, provider.Schema, raw)
 }
 
-func configureProvider(t *testing.T, raw map[string]interface{}) *connectivity.AliyunClient {
+func configureProvider(t *testing.T, raw map[string]interface{}) *client.AliyunClient {
 	t.Helper()
 	provider, resourceData := providerResourceData(t, raw)
 	configured, diags := providerConfigure(context.Background(), resourceData, provider)
 	if diags.HasError() {
 		t.Fatalf("providerConfigure failed: %v", diags)
 	}
-	client, ok := configured.(*connectivity.AliyunClient)
+	client, ok := configured.(*client.AliyunClient)
 	if !ok || client == nil {
 		t.Fatalf("expected an AliyunClient, got %#v", configured)
 	}
@@ -564,12 +565,12 @@ func assumeRoleRawConfig(blocks ...map[string]cty.Value) cty.Value {
 // applyPrimaryAssumeRoleConfigForTest runs applyPrimaryAssumeRoleConfig with a
 // configuration-backed ResourceData, the same source providerConfigure sees in
 // production (raw config plus the legacy config map).
-func applyPrimaryAssumeRoleConfigForTest(t *testing.T, rawConfig cty.Value, initial *connectivity.Config) (*connectivity.Config, error) {
+func applyPrimaryAssumeRoleConfigForTest(t *testing.T, rawConfig cty.Value, initial *config.Config) (*config.Config, error) {
 	t.Helper()
 	provider := &schema.Provider{Schema: map[string]*schema.Schema{"assume_role": assumeRoleSchema()}}
 	target := initial
 	if target == nil {
-		target = &connectivity.Config{}
+		target = &config.Config{}
 	}
 	var applyErr error
 	provider.ConfigureContextFunc = func(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
@@ -688,7 +689,7 @@ func TestUnitProviderConfigure_PrimaryAssumeRoleExplicitEmpty(t *testing.T) {
 	config, err := applyPrimaryAssumeRoleConfigForTest(t, assumeRoleRawConfig(map[string]cty.Value{
 		"role_arn":     cty.StringVal(""),
 		"session_name": cty.StringVal(""),
-	}), &connectivity.Config{
+	}), &config.Config{
 		RamRoleArn:         "acs:ram::123456789012:role/profile-role",
 		RamRoleSessionName: "profile-session",
 	})
@@ -710,7 +711,7 @@ func TestUnitProviderConfigure_PrimaryAssumeRoleKeepsProfileSessionName(t *testi
 	clearCredentialEnv(t)
 	config, err := applyPrimaryAssumeRoleConfigForTest(t, assumeRoleRawConfig(map[string]cty.Value{
 		"role_arn": cty.StringVal("acs:ram::123456789012:role/first-role"),
-	}), &connectivity.Config{RamRoleSessionName: "profile-session"})
+	}), &config.Config{RamRoleSessionName: "profile-session"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -725,7 +726,7 @@ func TestUnitProviderConfigure_SingleAssumeRoleUnknownRoleArn(t *testing.T) {
 	for _, profileRole := range []string{"", "acs:ram::123456789012:role/profile-role"} {
 		config, err := applyPrimaryAssumeRoleConfigForTest(t, assumeRoleRawConfig(map[string]cty.Value{
 			"role_arn": cty.UnknownVal(cty.String),
-		}), &connectivity.Config{RamRoleArn: profileRole})
+		}), &config.Config{RamRoleArn: profileRole})
 		if err != nil {
 			t.Fatal(err)
 		}

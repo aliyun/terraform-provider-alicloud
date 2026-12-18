@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 )
 
 const fcEndpointTestRegion = "cn-hangzhou"
@@ -63,7 +63,7 @@ func prepareFcProviderEnv(t *testing.T) {
 // configureFcProvider runs providerConfigure with the given endpoints block
 // and returns the configured client. account_id keeps endpoint prefix
 // resolution off the network.
-func configureFcProvider(t *testing.T, endpoints map[string]string) *connectivity.AliyunClient {
+func configureFcProvider(t *testing.T, endpoints map[string]string) *client.AliyunClient {
 	t.Helper()
 	block := make(map[string]interface{}, len(endpoints))
 	for key, val := range endpoints {
@@ -84,7 +84,7 @@ func configureFcProvider(t *testing.T, endpoints map[string]string) *connectivit
 // alicloud_fc_layer_version and the fcv2 resources do: through the
 // "FC-Open" ROA product code, which resolves the endpoint under the
 // "fc_open" key.
-func callFcOpenChannel(client *connectivity.AliyunClient) error {
+func callFcOpenChannel(client *client.AliyunClient) error {
 	_, err := client.RoaPost("FC-Open", "2021-04-06", "/2021-04-06/layers/fc-endpoint-wiring", nil, nil, nil, false)
 	return err
 }

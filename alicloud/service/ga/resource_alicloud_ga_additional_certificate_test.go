@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ga"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -14,10 +15,10 @@ import (
 func TestAccAliCloudGaAdditionalCertificate_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ga_additional_certificate.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaAdditionalCertificateMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaAdditionalCertificate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

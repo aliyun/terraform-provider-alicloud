@@ -1,5 +1,5 @@
 ---
-subcategory: "Threat Detection"
+subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_attack_path_whitelists"
 sidebar_current: "docs-alicloud-datasource-threat-detection-attack-path-whitelists"

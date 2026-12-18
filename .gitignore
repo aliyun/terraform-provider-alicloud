@@ -42,6 +42,10 @@ scan.py
 coverage.html
 coverage.out
 
+# Python bytecode from the CI policy suites
+__pycache__/
+*.pyc
+
 .qwenignore
 .qoder/
 .terraflow/

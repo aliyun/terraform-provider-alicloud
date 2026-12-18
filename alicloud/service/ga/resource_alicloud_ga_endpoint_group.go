@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -180,7 +180,7 @@ func ResourceAliCloudGaEndpointGroup() *schema.Resource {
 }
 
 func resourceAliCloudGaEndpointGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "CreateEndpointGroup"
@@ -325,7 +325,7 @@ func resourceAliCloudGaEndpointGroupCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudGaEndpointGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 
 	object, err := gaService.DescribeGaEndpointGroup(d.Id())
@@ -452,7 +452,7 @@ func resourceAliCloudGaEndpointGroupRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudGaEndpointGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	d.Partial(true)
@@ -648,7 +648,7 @@ func resourceAliCloudGaEndpointGroupUpdate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudGaEndpointGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	action := "DeleteEndpointGroup"
 	var response map[string]interface{}

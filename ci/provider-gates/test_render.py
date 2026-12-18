@@ -159,12 +159,12 @@ class NodeToolchainTest(unittest.TestCase):
     def test_the_suite_job_installs_node_next_to_its_toolchain(self):
         job = {'steps': [
             {'uses': 'checkout'},
-            {'uses': 'setup-env', 'inputs': {'go-version': '1.25.8'}},
+            {'uses': 'setup-env', 'inputs': {'go-version': '1.26.10'}},
             {'run': 'python3 -m unittest discover -s scripts/ci -p test_document_checks.py'},
         ]}
         ensure_node('PipelineSafety', job)
         self.assertEqual(job['steps'][1]['inputs'],
-                         {'go-version': '1.25.8', 'node-version': NODE_VERSION})
+                         {'go-version': '1.26.10', 'node-version': NODE_VERSION})
 
     def test_an_explicit_node_pin_is_preserved(self):
         job = {'steps': [
@@ -176,11 +176,11 @@ class NodeToolchainTest(unittest.TestCase):
 
     def test_jobs_without_the_suite_are_untouched(self):
         job = {'steps': [
-            {'uses': 'setup-env', 'inputs': {'go-version': '1.25.8'}},
+            {'uses': 'setup-env', 'inputs': {'go-version': '1.26.10'}},
             {'run': 'python3 -m unittest discover -s scripts/ci -p test_check_scope.py'},
         ]}
         ensure_node('CheckScope', job)
-        self.assertEqual(job['steps'][0]['inputs'], {'go-version': '1.25.8'})
+        self.assertEqual(job['steps'][0]['inputs'], {'go-version': '1.26.10'})
 
     def test_a_job_running_the_suite_without_setup_env_fails_the_render(self):
         job = {'steps': [
@@ -214,7 +214,7 @@ class PipelineSafetyNodeDeclarationTest(unittest.TestCase):
 
     def test_the_source_declares_node_for_the_document_checks_suite(self):
         self.assertEqual(self.setup_env_inputs(self.source_job),
-                         {'go-version': '1.25.8', 'node-version': '20'})
+                         {'go-version': '1.26.10', 'node-version': '20'})
 
     def test_the_rendered_template_keeps_the_declared_node_toolchain(self):
         self.assertEqual(self.setup_env_inputs(self.template_job).get('node-version'), '20')

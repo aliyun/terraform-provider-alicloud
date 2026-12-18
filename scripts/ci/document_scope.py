@@ -12,7 +12,18 @@ def select(paths, full):
                          'scripts/collection-order/'))
         for p in paths
     )
-    docs = shared or any(
+    # A service package declares the sidebar group its pages carry, and the
+    # generated mirror beside the docs restates the groups in use: a change to
+    # either side leaves the pages owing a matching frontmatter line, so both
+    # select the documentation checks. The generator that writes the mirror
+    # counts as the same contract.
+    grouping = any(
+        p == 'website/allowed-subcategories.txt'
+        or p.startswith('alicloud/provider/registry/cmd/subcategories/')
+        or (p.startswith('alicloud/service/') and p.endswith('/register.go'))
+        for p in paths
+    )
+    docs = shared or grouping or any(
         p.startswith(('website/docs/', 'scripts/document/', '.github/markdownlint/'))
         or p == '.markdown-link-check.json' for p in paths
     )

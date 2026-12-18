@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 )
 
 type stubResourceEmbeddingBase struct{ ResourceBase }
@@ -19,7 +19,7 @@ type stubDataSourceEmbeddingBase struct{ DataSourceBase }
 
 func TestResourceBaseConfigureInjectsMeta(t *testing.T) {
 	r := &stubResourceEmbeddingBase{}
-	client := &connectivity.AliyunClient{}
+	client := &client.AliyunClient{}
 
 	var resp resource.ConfigureResponse
 	r.Configure(context.Background(), resource.ConfigureRequest{ProviderData: client}, &resp)
@@ -34,7 +34,7 @@ func TestResourceBaseConfigureInjectsMeta(t *testing.T) {
 
 func TestDataSourceBaseConfigureInjectsMeta(t *testing.T) {
 	ds := &stubDataSourceEmbeddingBase{}
-	client := &connectivity.AliyunClient{}
+	client := &client.AliyunClient{}
 
 	var resp datasource.ConfigureResponse
 	ds.Configure(context.Background(), datasource.ConfigureRequest{ProviderData: client}, &resp)
@@ -105,11 +105,11 @@ type stubActionEmbeddingBase struct{ ActionBase }
 func TestRemainingBasesConfigure(t *testing.T) {
 	cases := []struct {
 		name      string
-		configure func(providerData interface{}) (*connectivity.AliyunClient, diag.Diagnostics)
+		configure func(providerData interface{}) (*client.AliyunClient, diag.Diagnostics)
 	}{
 		{
 			name: "ephemeral resource",
-			configure: func(providerData interface{}) (*connectivity.AliyunClient, diag.Diagnostics) {
+			configure: func(providerData interface{}) (*client.AliyunClient, diag.Diagnostics) {
 				e := &stubEphemeralEmbeddingBase{}
 				var resp ephemeral.ConfigureResponse
 				e.Configure(context.Background(), ephemeral.ConfigureRequest{ProviderData: providerData}, &resp)
@@ -118,7 +118,7 @@ func TestRemainingBasesConfigure(t *testing.T) {
 		},
 		{
 			name: "list resource",
-			configure: func(providerData interface{}) (*connectivity.AliyunClient, diag.Diagnostics) {
+			configure: func(providerData interface{}) (*client.AliyunClient, diag.Diagnostics) {
 				l := &stubListEmbeddingBase{}
 				var resp resource.ConfigureResponse
 				l.Configure(context.Background(), resource.ConfigureRequest{ProviderData: providerData}, &resp)
@@ -127,7 +127,7 @@ func TestRemainingBasesConfigure(t *testing.T) {
 		},
 		{
 			name: "action",
-			configure: func(providerData interface{}) (*connectivity.AliyunClient, diag.Diagnostics) {
+			configure: func(providerData interface{}) (*client.AliyunClient, diag.Diagnostics) {
 				a := &stubActionEmbeddingBase{}
 				var resp action.ConfigureResponse
 				a.Configure(context.Background(), action.ConfigureRequest{ProviderData: providerData}, &resp)
@@ -136,7 +136,7 @@ func TestRemainingBasesConfigure(t *testing.T) {
 		},
 	}
 
-	client := &connectivity.AliyunClient{}
+	client := &client.AliyunClient{}
 	for _, tc := range cases {
 		t.Run(tc.name+" injects the meta", func(t *testing.T) {
 			got, diags := tc.configure(client)
@@ -173,7 +173,7 @@ func TestRemainingBasesConfigure(t *testing.T) {
 type notACarrier struct{}
 
 func TestMetaNotInjected(t *testing.T) {
-	client := &connectivity.AliyunClient{}
+	client := &client.AliyunClient{}
 	injected := &stubResourceEmbeddingBase{}
 	injected.meta = client
 

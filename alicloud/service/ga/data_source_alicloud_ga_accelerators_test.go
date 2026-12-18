@@ -5,13 +5,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudGaAcceleratorsDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	resourceId := "data.alicloud_ga_accelerators.default"
 	name := fmt.Sprintf("tf-testAccelerators_datasource-%d", rand)
 	testAccConfig := acctest.DataSourceTestAccConfigFunc(resourceId, name, dataSourceGaAcceleratorsConfigDependence)
@@ -84,7 +84,7 @@ func TestAccAliCloudGaAcceleratorsDataSource(t *testing.T) {
 
 func TestAccAliCloudGaAcceleratorsDataSource_withAnycast(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	resourceId := "data.alicloud_ga_accelerators.default"
 	name := fmt.Sprintf("tf-testAccelerators-anycast-%d", rand)
 	testAccConfig := acctest.DataSourceTestAccConfigFunc(resourceId, name, dataSourceGaAcceleratorsConfigDependenceWithAnycast)

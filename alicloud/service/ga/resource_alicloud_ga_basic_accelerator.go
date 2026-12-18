@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -99,7 +99,7 @@ func ResourceAliCloudGaBasicAccelerator() *schema.Resource {
 }
 
 func resourceAliCloudGaBasicAcceleratorCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "CreateBasicAccelerator"
@@ -178,7 +178,7 @@ func resourceAliCloudGaBasicAcceleratorCreate(d *schema.ResourceData, meta inter
 }
 
 func resourceAliCloudGaBasicAcceleratorRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 
 	object, err := gaService.DescribeGaBasicAccelerator(d.Id())
@@ -209,7 +209,7 @@ func resourceAliCloudGaBasicAcceleratorRead(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudGaBasicAcceleratorUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	d.Partial(true)
@@ -360,7 +360,7 @@ func resourceAliCloudGaBasicAcceleratorUpdate(d *schema.ResourceData, meta inter
 }
 
 func resourceAliCloudGaBasicAcceleratorDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	action := "DeleteBasicAccelerator"
 	var response map[string]interface{}

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -64,7 +64,7 @@ func ResourceAlicloudGaAccessLog() *schema.Resource {
 }
 
 func resourceAlicloudGaAccessLogCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "AttachLogStoreToEndpointGroup"
@@ -108,7 +108,7 @@ func resourceAlicloudGaAccessLogCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAlicloudGaAccessLogRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	object, err := gaService.DescribeGaAccessLog(d.Id())
 	if err != nil {
@@ -131,7 +131,7 @@ func resourceAlicloudGaAccessLogRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAlicloudGaAccessLogDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "DetachLogStoreFromEndpointGroup"

@@ -1,5 +1,5 @@
 ---
-subcategory: "Hologres (Hologram)"
+subcategory: "Hologres"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hologram_instance"
 description: |-

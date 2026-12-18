@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -70,7 +70,7 @@ func ResourceAliCloudGaCustomRoutingEndpointGroupDestination() *schema.Resource 
 }
 
 func resourceAliCloudGaCustomRoutingEndpointGroupDestinationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "CreateCustomRoutingEndpointGroupDestinations"
@@ -123,7 +123,7 @@ func resourceAliCloudGaCustomRoutingEndpointGroupDestinationCreate(d *schema.Res
 }
 
 func resourceAliCloudGaCustomRoutingEndpointGroupDestinationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 
 	object, err := gaService.DescribeGaCustomRoutingEndpointGroupDestination(d.Id())
@@ -148,7 +148,7 @@ func resourceAliCloudGaCustomRoutingEndpointGroupDestinationRead(d *schema.Resou
 }
 
 func resourceAliCloudGaCustomRoutingEndpointGroupDestinationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	update := false
@@ -218,7 +218,7 @@ func resourceAliCloudGaCustomRoutingEndpointGroupDestinationUpdate(d *schema.Res
 }
 
 func resourceAliCloudGaCustomRoutingEndpointGroupDestinationDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	action := "DeleteCustomRoutingEndpointGroupDestinations"
 	var response map[string]interface{}

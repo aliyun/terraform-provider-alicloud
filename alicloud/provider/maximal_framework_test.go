@@ -18,7 +18,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/intercept"
 )
@@ -493,7 +493,7 @@ func TestUnitProviderMaximalFrameworkWrapRunsChainOnlyOnCRUD(t *testing.T) {
 	ctx := context.Background()
 	log := &hookLog{}
 	rec := &chainRecorder{}
-	client := &connectivity.AliyunClient{}
+	client := &client.AliyunClient{}
 	wrapped := fwadapt.WrapResource(maximalFrameworkName, newMaximalFrameworkResource(log), []intercept.Interceptor{rec}, nil)
 
 	var configureResp resource.ConfigureResponse
@@ -570,7 +570,7 @@ func TestUnitProviderMaximalFrameworkDataSourceWrap(t *testing.T) {
 	ctx := context.Background()
 	log := &hookLog{}
 	rec := &chainRecorder{}
-	client := &connectivity.AliyunClient{}
+	client := &client.AliyunClient{}
 	wrapped := fwadapt.WrapDataSource(maximalFrameworkDataSourceName, newMaximalFrameworkDataSource(log), []intercept.Interceptor{rec}, nil)
 
 	var metadataResp datasource.MetadataResponse

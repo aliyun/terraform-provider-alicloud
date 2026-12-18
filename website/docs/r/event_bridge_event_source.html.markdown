@@ -1,5 +1,5 @@
 ---
-subcategory: "Event Bridge"
+subcategory: "EventBridge"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_event_bridge_event_source"
 sidebar_current: "docs-alicloud-resource-event-bridge-event-source"

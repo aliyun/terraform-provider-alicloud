@@ -1,5 +1,5 @@
 ---
-subcategory: "Event Bridge"
+subcategory: "EventBridge"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_event_bridge_service_linked_role"
 sidebar_current: "docs-alicloud-resource-event-bridge-service-linked-role"

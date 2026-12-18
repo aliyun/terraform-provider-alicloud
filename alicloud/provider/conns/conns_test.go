@@ -10,6 +10,7 @@ import (
 
 var consumers = map[string]string{
 	"Name":               "registry.ServicePackages, for the duplicate-name error messages",
+	"Category":           "alicloud/provider/registry/cmd/subcategories, which writes website/allowed-subcategories.txt",
 	"SDKResources":       "alicloud.assembleProvider, which rewrites Provider.ResourcesMap",
 	"SDKDataSources":     "alicloud.assembleProvider, which rewrites Provider.DataSourcesMap",
 	"Resources":          "framework.(*alicloudProvider).Resources",

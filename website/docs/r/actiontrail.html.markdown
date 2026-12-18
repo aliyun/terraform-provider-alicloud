@@ -1,5 +1,5 @@
 ---
-subcategory: "Actiontrail"
+subcategory: "ActionTrail"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_actiontrail"
 sidebar_current: "docs-alicloud-resource-actiontrail"

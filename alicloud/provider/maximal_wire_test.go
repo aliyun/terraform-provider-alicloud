@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/intercept"
 )
@@ -64,7 +64,7 @@ var wantCRUDOps = []string{"Create", "Read", "Update", "Delete"}
 type maximalFrameworkTestProvider struct {
 	log    *hookLog
 	chain  []intercept.Interceptor
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 var _ fwprovider.Provider = (*maximalFrameworkTestProvider)(nil)
@@ -100,7 +100,7 @@ func (p *maximalFrameworkTestProvider) DataSources(ctx context.Context) []func()
 
 func TestUnitProviderMaximalWireSDKv2(t *testing.T) {
 	ctx := context.Background()
-	log, chain, client := &hookLog{}, &chainRecorder{}, &connectivity.AliyunClient{}
+	log, chain, client := &hookLog{}, &chainRecorder{}, &tfclient.AliyunClient{}
 	server := newMaximalSDKv2Server(t, log, chain, client)
 
 	t.Run("GetProviderSchema", func(t *testing.T) {
@@ -388,7 +388,7 @@ func TestUnitProviderMaximalWireSDKv2(t *testing.T) {
 
 func TestUnitProviderMaximalWireFramework(t *testing.T) {
 	ctx := context.Background()
-	log, chain, client := &hookLog{}, &chainRecorder{}, &connectivity.AliyunClient{}
+	log, chain, client := &hookLog{}, &chainRecorder{}, &tfclient.AliyunClient{}
 	server := newMaximalFrameworkServer(t, log, chain, client)
 
 	t.Run("GetProviderSchema", func(t *testing.T) {
@@ -641,7 +641,7 @@ func TestUnitProviderMaximalWireFramework(t *testing.T) {
 
 func TestUnitProviderMaximalWireOneInterceptorBothStacks(t *testing.T) {
 	chain := &chainRecorder{}
-	client := &connectivity.AliyunClient{}
+	client := &tfclient.AliyunClient{}
 
 	sdkServer := newMaximalSDKv2Server(t, &hookLog{}, chain, client)
 	fwServer := newMaximalFrameworkServer(t, &hookLog{}, chain, client)
@@ -672,7 +672,7 @@ func TestUnitProviderMaximalWireOneInterceptorBothStacks(t *testing.T) {
 	}
 }
 
-func newMaximalSDKv2Server(t *testing.T, log *hookLog, chain *chainRecorder, client *connectivity.AliyunClient) tfprotov5.ProviderServer {
+func newMaximalSDKv2Server(t *testing.T, log *hookLog, chain *chainRecorder, client *tfclient.AliyunClient) tfprotov5.ProviderServer {
 	t.Helper()
 
 	p := maximalSDKv2Provider(log, []intercept.Interceptor{chain})
@@ -681,7 +681,7 @@ func newMaximalSDKv2Server(t *testing.T, log *hookLog, chain *chainRecorder, cli
 	return p.GRPCProvider()
 }
 
-func newMaximalFrameworkServer(t *testing.T, log *hookLog, chain *chainRecorder, client *connectivity.AliyunClient) tfprotov5.ProviderServer {
+func newMaximalFrameworkServer(t *testing.T, log *hookLog, chain *chainRecorder, client *tfclient.AliyunClient) tfprotov5.ProviderServer {
 	t.Helper()
 
 	server := providerserver.NewProtocol5(&maximalFrameworkTestProvider{
@@ -975,7 +975,7 @@ func runMaximalFrameworkLifecycle(t *testing.T, server tfprotov5.ProviderServer)
 	assertStateIsNull(t, maximalFrameworkType, destroyed.NewState)
 }
 
-func assertChainSawLifecycle(t *testing.T, chain *chainRecorder, name string, client *connectivity.AliyunClient) {
+func assertChainSawLifecycle(t *testing.T, chain *chainRecorder, name string, client *tfclient.AliyunClient) {
 	t.Helper()
 
 	if got := chain.beforeOps(); !slices.Equal(got, wantCRUDOps) {

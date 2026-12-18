@@ -1,5 +1,5 @@
 ---
-subcategory: "Cloud Monitor (CMS)"
+subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_contact_groups"
 description: |-

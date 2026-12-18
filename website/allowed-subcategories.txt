@@ -1,0 +1,157 @@
+# Generated from conns.ServicePackage.Category by alicloud/provider/registry/cmd/subcategories.
+# Do not edit by hand: run go generate and commit the result.
+# An empty Category renders the pages before any group heading.
+
+ACK One
+ActionTrail
+Agent Sandbox
+AgentLoop
+Alidns
+Aligreen
+AliKafka
+AnalyticDB for MySQL (ADB)
+AnalyticDB for PostgreSQL (GPDB)
+Anti-DDoS Basic
+Anti-DDoS Pro (DdosBgp)
+Anti-DDoS Pro (DdosCoo)
+Anycast Elastic IP Address (Eipanycast)
+API Gateway
+Application Load Balancer (ALB)
+Application Real-Time Monitoring Service (ARMS)
+Apsara Agile Live (IMP)
+Apsara Devops (RDC)
+Apsara File Storage for HDFS (DFS)
+ApsaraDB for MyBase (CDDC)
+ApsaraVideo VoD (VOD)
+Auto Scaling
+Bailian (Model Studio)
+Bastion Host
+Brain Industrial
+BSS OpenAPI
+Cassandra
+CDN
+Certificate Management Service (Original SSL Certificate)
+Chatbot
+Classic Load Balancer (SLB)
+ClickHouse
+Cloud Architect Design Tools (BPStudio)
+Cloud Config (Config)
+Cloud Control
+Cloud DBAudit (DBAudit)
+Cloud Enterprise Network (CEN)
+Cloud Firewall
+Cloud Monitor Service
+Cloud Native API Gateway (APIG)
+Cloud Phone
+Cloud SSO
+Cloud Storage Gateway
+Cloudauth
+Compute Nest
+Container Registry (CR)
+Container Service for Kubernetes (ACK)
+DAS
+Data Lake Formation (DLF)
+Data Security Center (SDDP)
+Data Transmission Service (DTS)
+Database Backup (DBS)
+Database File System (DBFS)
+Database Gateway
+Datahub Service (DataHub)
+DataWorks
+DCDN
+Direct Mail
+Distributed Relational Database Service (DRDS)
+DMS
+DMS Enterprise
+E-MapReduce (EMR)
+ECS
+EDAS
+Eflo
+EIP Bandwidth Plan (CBWP)
+Elastic Accelerated Computing Instances (EAIS)
+Elastic Block Storage (EBS)
+Elastic Cloud Phone (ECP)
+Elastic Container Instance (ECI)
+Elastic Desktop Service (ECD)
+Elastic High Performance Computing (EHPC)
+Elastic IP Address (EIP)
+Elasticsearch
+EMR Serverless Spark
+ENS
+Enterprise Mobile Application Studio (MHUB)
+ESA
+EventBridge
+Express Connect
+Express Connect Router
+File Storage (NAS)
+Function Compute Service (FC)
+Function Compute Service V3 (FCV3)
+Global Accelerator (GA)
+Governance
+Graph Database
+GWLB
+HBase
+Hologres
+HSM
+Hybrid Backup Recovery (HBR)
+IMS
+Intelligent Media Management (IMM)
+Internet of Things (IoT)
+KMS
+Kvcachestore
+Lindorm
+Live
+Log Service (SLS)
+Marketplace
+MaxCompute
+Message Center (MscSub)
+Message Service
+Microservice Engine (MSE)
+Milvus
+MongoDB
+NAT Gateway
+Network Load Balancer (NLB)
+OceanBase
+OpenAPI Explorer
+OpenSearch
+Operation Orchestration Service (OOS)
+OSS
+PAI
+PAI Flow
+PAI Workspace
+PolarDB
+PolarDB-X
+PrivateLink
+PrivateZone
+Quick BI
+Quotas
+RabbitMQ (AMQP)
+RAM
+RDS
+RDS AI
+Realtime Compute
+Resource Manager
+RocketMQ
+RocketMQ (Ons)
+ROS
+SCDN
+SchedulerX
+Security Center
+SelectDB
+Serverless App Engine (SAE)
+Serverless Workflow (FnF)
+Service Catalog
+Service Mesh
+Short Message Service (SMS)
+Simple Application Server
+Smart Access Gateway (SAG)
+StarRocks
+Tablestore
+TAG
+Tair (Redis OSS-Compatible) and Memcache (KVStore)
+Time Series Database (TSDB)
+Video Surveillance System
+VPC
+VPC IPAM
+VPN Gateway
+Web Application Firewall (WAF)

@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -33,7 +34,7 @@ func testSweepGaAcl(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -111,10 +112,10 @@ func testSweepGaAcl(region string) error {
 func TestAccAliCloudGaAcl_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ga_acl.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaAclMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -246,10 +247,10 @@ func TestAccAliCloudGaAcl_basic0(t *testing.T) {
 func TestAccAliCloudGaAcl_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ga_acl.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaAclMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -307,10 +308,10 @@ func TestAccAliCloudGaAcl_basic0_twin(t *testing.T) {
 func TestAccAliCloudGaAcl_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ga_acl.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaAclMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -442,10 +443,10 @@ func TestAccAliCloudGaAcl_basic1(t *testing.T) {
 func TestAccAliCloudGaAcl_basic1_twin(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ga_acl.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaAclMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -507,10 +508,10 @@ func TestAccAliCloudGaAcl_basic1_twin(t *testing.T) {
 func TestAccAliCloudGaAcl_basic2(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ga_acl.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaAclMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -669,10 +670,10 @@ func TestAccAliCloudGaAcl_basic2(t *testing.T) {
 func TestAccAliCloudGaAcl_basic2_twin(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ga_acl.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaAclMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaAcl")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -1,5 +1,5 @@
 ---
-subcategory: "Ocean Base"
+subcategory: "OceanBase"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ocean_base_instance"
 description: |-

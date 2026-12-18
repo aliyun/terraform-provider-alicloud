@@ -6,7 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 )
 
 func TestSharedEndpointCacheForRegion(t *testing.T) {
@@ -97,11 +98,11 @@ func TestSharedClientForRegion(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			client, ok := raw.(*connectivity.AliyunClient)
+			client, ok := raw.(*client.AliyunClient)
 			if !ok || client == nil {
 				t.Fatalf("unexpected client type %T", raw)
 			}
-			if client.RegionId != "cn-hangzhou" || client.Region != connectivity.Hangzhou {
+			if client.RegionId != "cn-hangzhou" || client.Region != config.Hangzhou {
 				t.Fatalf("unexpected client region: %s / %s", client.RegionId, client.Region)
 			}
 			if client.AccessKey != "test-access" || client.SecretKey != "test-secret" || client.SecurityToken != tc.token {
@@ -138,18 +139,18 @@ func TestSharedClientForRegionWithBackendRegions(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		supported bool
-		regions   []connectivity.Region
+		regions   []config.Region
 		want      string
 	}{
-		{"supported_region", true, []connectivity.Region{connectivity.Hangzhou}, "cn-hangzhou"},
-		{"prefer_backup", true, []connectivity.Region{connectivity.Beijing, connectivity.APSouthEast1}, "ap-southeast-1"},
-		{"first_supported", true, []connectivity.Region{connectivity.Beijing}, "cn-beijing"},
+		{"supported_region", true, []config.Region{config.Hangzhou}, "cn-hangzhou"},
+		{"prefer_backup", true, []config.Region{config.Beijing, config.APSouthEast1}, "ap-southeast-1"},
+		{"first_supported", true, []config.Region{config.Beijing}, "cn-beijing"},
 		{"empty_supported", true, nil, "cn-hangzhou"},
-		{"not_excluded", false, []connectivity.Region{connectivity.Beijing}, "cn-hangzhou"},
-		{"excluded_region", false, []connectivity.Region{connectivity.Hangzhou}, "ap-southeast-1"},
-		{"excluded_backup_seen", false, []connectivity.Region{connectivity.APSouthEast1, connectivity.Hangzhou}, "cn-hangzhou"},
+		{"not_excluded", false, []config.Region{config.Beijing}, "cn-hangzhou"},
+		{"excluded_region", false, []config.Region{config.Hangzhou}, "ap-southeast-1"},
+		{"excluded_backup_seen", false, []config.Region{config.APSouthEast1, config.Hangzhou}, "cn-hangzhou"},
 		// Preserve the legacy early break: later entries are not examined.
-		{"excluded_backup_after_match", false, []connectivity.Region{connectivity.Hangzhou, connectivity.APSouthEast1}, "ap-southeast-1"},
+		{"excluded_backup_after_match", false, []config.Region{config.Hangzhou, config.APSouthEast1}, "ap-southeast-1"},
 		{"empty_excluded", false, nil, "cn-hangzhou"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -158,7 +159,7 @@ func TestSharedClientForRegionWithBackendRegions(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			client, ok := raw.(*connectivity.AliyunClient)
+			client, ok := raw.(*client.AliyunClient)
 			if !ok || client == nil {
 				t.Fatalf("unexpected client type %T", raw)
 			}
@@ -169,7 +170,7 @@ func TestSharedClientForRegionWithBackendRegions(t *testing.T) {
 	}
 	t.Run("client_error", func(t *testing.T) {
 		t.Setenv("ALICLOUD_ACCESS_KEY", "")
-		raw, err := SharedClientForRegionWithBackendRegions("cn-hangzhou", true, []connectivity.Region{connectivity.Beijing})
+		raw, err := SharedClientForRegionWithBackendRegions("cn-hangzhou", true, []config.Region{config.Beijing})
 		if raw != nil || err == nil || err.Error() != "empty ALICLOUD_ACCESS_KEY" {
 			t.Fatalf("unexpected client type %T and error %v", raw, err)
 		}

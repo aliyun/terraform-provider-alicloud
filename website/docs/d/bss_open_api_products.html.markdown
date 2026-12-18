@@ -1,5 +1,5 @@
 ---
-subcategory: "Bss Open Api"
+subcategory: "BSS OpenAPI"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_bss_open_api_products"
 sidebar_current: "docs-alicloud-datasource-bss-openapi-products"

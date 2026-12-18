@@ -1,5 +1,5 @@
 ---
-subcategory: "unreleased"
+subcategory: "ESA"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_esa_error_pages_redirect_rule"
 description: |-

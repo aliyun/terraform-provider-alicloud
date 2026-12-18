@@ -4618,6 +4618,11 @@ func (p *ossV2CredentialsProvider) GetCredentials(_ context.Context) (ossv2cred.
 
 func (client *AliyunClient) GetRetryTimeout(defaultTimeout time.Duration) time.Duration {
 
+	// Without config there is no global override.
+	if client.config == nil {
+		return defaultTimeout
+	}
+
 	maxRetryTimeout := client.config.MaxRetryTimeout
 	if maxRetryTimeout != 0 {
 		return time.Duration(maxRetryTimeout) * time.Second

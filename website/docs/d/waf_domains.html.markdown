@@ -1,5 +1,5 @@
 ---
-subcategory: "Web Application Firewall(WAF)"
+subcategory: "Web Application Firewall (WAF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_waf_domains"
 sidebar_current: "docs-alicloud-datasource-waf-domains"

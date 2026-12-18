@@ -47,11 +47,11 @@ type registeredType struct {
 
 // docKind identifies which provider form a document describes. The docs
 // directory decides it: r/ pages document resources, d/ pages data sources,
-// e/ or ephemeral-resources/ pages ephemeral resources. The kind selects
-// which registration sections may match, so a TypeName registered both as a
-// resource and as a data source (about 20 names today) reconciles against
-// the form the page actually documents instead of the first registration
-// found.
+// ephemeral-resources/ pages ephemeral resources, list-resources/ pages list
+// resources and actions/ pages actions. The kind selects which registration
+// sections may match, so a TypeName registered both as a resource and as a
+// data source (about 20 names today) reconciles against the form the page
+// actually documents instead of the first registration found.
 type docKind int
 
 const (
@@ -61,6 +61,8 @@ const (
 	kindResource
 	kindDataSource
 	kindEphemeral
+	kindList
+	kindAction
 )
 
 // sectionsForKind returns the register.go section names matching the kind,
@@ -73,6 +75,10 @@ func sectionsForKind(kind docKind) map[string]bool {
 		return map[string]bool{"SDKDataSources": true, "DataSources": true}
 	case kindEphemeral:
 		return map[string]bool{"EphemeralResources": true}
+	case kindList:
+		return map[string]bool{"ListResources": true}
+	case kindAction:
+		return map[string]bool{"Actions": true}
 	}
 	return nil
 }
@@ -84,6 +90,11 @@ var registerEntryPattern = regexp.MustCompile(`TypeName:\s*"([^"]+)"\s*,\s*Facto
 // not swallow SDKResources.
 var registerSectionPattern = regexp.MustCompile(`(?m)^[ \t]*(SDKResources|SDKDataSources|EphemeralResources|Resources|DataSources|Functions|ListResources|Actions)[ \t]*:`)
 
+// registerCategoryPattern matches the Category field of a conns.ServicePackage
+// literal. A package that registers no type omits the field entirely, so a
+// missing match means "declares no Category" rather than an empty one.
+var registerCategoryPattern = regexp.MustCompile(`(?m)^[ \t]*Category:[ \t]*"([^"]*)"`)
+
 // registrationIndex maps a TypeName to all of its registrations in the
 // service packages. One WalkDir of alicloud/service (about 170 register.go
 // files) fills it, so checking a batch of documents rescans the tree once
@@ -93,6 +104,10 @@ var registerSectionPattern = regexp.MustCompile(`(?m)^[ \t]*(SDKResources|SDKDat
 var (
 	registrationIndex     map[string][]registeredType
 	registrationIndexRoot string
+	// categoryIndex maps a service package directory name to the sidebar group
+	// its register.go declares. Packages absent from the map declare none, which
+	// only the stubs that register no type do in the real tree.
+	categoryIndex map[string]string
 )
 
 // buildRegistrationIndex walks every register.go under alicloud/service once
@@ -101,6 +116,7 @@ var (
 // in registrationIndex for reuse.
 func buildRegistrationIndex() map[string][]registeredType {
 	registrationIndex = map[string][]registeredType{}
+	categoryIndex = map[string]string{}
 	registrationIndexRoot = providerRoot
 	serviceRoot := filepath.Join(providerRoot, "alicloud", "service")
 	if info, err := os.Stat(serviceRoot); err != nil || !info.IsDir() {
@@ -113,6 +129,9 @@ func buildRegistrationIndex() map[string][]registeredType {
 		content, err := os.ReadFile(path)
 		if err != nil {
 			return nil
+		}
+		if match := registerCategoryPattern.FindStringSubmatch(string(content)); match != nil {
+			categoryIndex[filepath.Base(filepath.Dir(path))] = match[1]
 		}
 		headerIndexes := registerSectionPattern.FindAllStringSubmatchIndex(string(content), -1)
 		sectionAt := func(offset int) string {
@@ -358,6 +377,46 @@ func classifyPage(docsFileName string) (pageCategory, string) {
 	}
 }
 
+// checkSubcategory reconciles the page subcategory against the Category its
+// owning service package declares in its own register.go. The declaration, not
+// the page, owns the value: one package may only ever produce one sidebar group,
+// so a page carrying a different heading for the same product is a defect even
+// when the heading itself looks plausible.
+//
+// Pages that document no registered type (guides, the provider index, helper
+// pages) are skipped, as the checker cannot attribute them to a package.
+func checkSubcategory(resourceName string, kind docKind, seen bool, value string) int {
+	switch kind {
+	case kindResource, kindDataSource, kindEphemeral, kindList, kindAction:
+	default:
+		return 0
+	}
+	registered := findRegisteredType(resourceName, kind)
+	if registered == nil {
+		return 0
+	}
+	owner := filepath.Base(registered.definitionDir)
+	expected, declared := categoryIndex[owner]
+	if !declared {
+		// Declaration completeness is asserted once against the real tree by
+		// TestServicePackagesDeclareCategory; unit fixtures use throwaway
+		// package names that must not fail a page check.
+		return 0
+	}
+	switch {
+	case expected == "" && seen:
+		fmt.Printf("\n[Error] Expected: no subcategory line for %s (package %q is grouped with the global pages). Got: subcategory: %q.", resourceName, owner, value)
+		return 1
+	case expected != "" && !seen:
+		fmt.Printf("\n[Error] Expected: subcategory: %q for %s (package %q). Got: missing.", expected, resourceName, owner)
+		return 1
+	case expected != "" && value != expected:
+		fmt.Printf("\n[Error] Expected: subcategory: %q for %s (package %q). Got: subcategory: %q.", expected, resourceName, owner, value)
+		return 1
+	}
+	return 0
+}
+
 func checkDocument(docsFileName string) int {
 	docsFile, err := os.OpenFile(docsFileName, os.O_RDONLY, 0644)
 	if err != nil {
@@ -389,8 +448,9 @@ func checkDocument(docsFileName string) int {
 		expectedTitle = ""
 		pageTitleExpected = ""
 	default:
-		// Object pages document a Terraform type: r/ pages resources and
-		// d/ pages data sources; other object directories stay unknown.
+		// Object pages document a Terraform type: r/ pages resources, d/
+		// pages data sources, list-resources/ pages list resources and
+		// actions/ pages actions; other object directories stay unknown.
 		// classifyPage only returns the object category for paths with an
 		// owning directory, so the index below is always valid.
 		docsFileNameParts := strings.Split(docsFileName, "/")
@@ -399,6 +459,10 @@ func checkDocument(docsFileName string) int {
 			kind = kindResource
 		case "d":
 			kind = kindDataSource
+		case "list-resources":
+			kind = kindList
+		case "actions":
+			kind = kindAction
 		}
 	}
 	exitCode := 0
@@ -415,6 +479,8 @@ func checkDocument(docsFileName string) int {
 	importCheck := false
 	importBlockOpen := false
 	timeoutCheck := false
+	subcategorySeen := false
+	subcategoryValue := ""
 	line := 0
 	for scanner.Scan() {
 		line += 1
@@ -451,6 +517,11 @@ func checkDocument(docsFileName string) int {
 				}
 				continue
 			}
+			if strings.HasPrefix(text, "subcategory:") {
+				subcategorySeen = true
+				subcategoryValue = strings.Trim(strings.TrimSpace(strings.TrimPrefix(text, "subcategory:")), "\"")
+				continue
+			}
 			if strings.HasPrefix(text, "description:") {
 				titleDescriptionCheck = true
 				if text != "description: |-" {
@@ -470,6 +541,9 @@ func checkDocument(docsFileName string) int {
 			if text == "---" {
 				titleCheck = false
 				descriptionCheck = true
+				if code := checkSubcategory(resourceName, kind, subcategorySeen, subcategoryValue); code != 0 {
+					exitCode = code
+				}
 				continue
 			}
 		}

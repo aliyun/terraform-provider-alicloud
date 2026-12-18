@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -139,7 +139,7 @@ func ResourceAliCloudGaBandwidthPackage() *schema.Resource {
 }
 
 func resourceAliCloudGaBandwidthPackageCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "CreateBandwidthPackage"
@@ -228,7 +228,7 @@ func resourceAliCloudGaBandwidthPackageCreate(d *schema.ResourceData, meta inter
 }
 
 func resourceAliCloudGaBandwidthPackageRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 
 	object, err := gaService.DescribeGaBandwidthPackage(d.Id())
@@ -288,7 +288,7 @@ func resourceAliCloudGaBandwidthPackageRead(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudGaBandwidthPackageUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	d.Partial(true)
@@ -456,7 +456,7 @@ func resourceAliCloudGaBandwidthPackageDelete(d *schema.ResourceData, meta inter
 		return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	action := "DeleteBandwidthPackage"
 	var response map[string]interface{}

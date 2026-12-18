@@ -8,7 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/intercept"
@@ -23,8 +24,8 @@ import (
 )
 
 func TestProviderConfigureContext(t *testing.T) {
-	meta, err := connectivity.NewClient(&connectivity.Config{
-		RegionId: "cn-hangzhou", Region: connectivity.Region("cn-hangzhou"),
+	meta, err := client.NewClient(&config.Config{
+		RegionId: "cn-hangzhou", Region: config.Region("cn-hangzhou"),
 		AccountType: "Domestic", AccessKey: "test-ak", SecretKey: "test-sk", TerraformTraceId: "provider-1",
 	})
 	if err != nil {
@@ -89,8 +90,8 @@ func TestNewProviderRegistryRequestContext(t *testing.T) {
 		packages[0], packages[1] = saved[0], saved[1]
 	})
 	var seen context.Context
-	meta := &connectivity.AliyunClient{}
-	observe := func(ctx context.Context, gotMeta *connectivity.AliyunClient, fixture string) {
+	meta := &client.AliyunClient{}
+	observe := func(ctx context.Context, gotMeta *client.AliyunClient, fixture string) {
 		if gotMeta != meta {
 			t.Fatal("Configure 注入的 meta 未原样到达操作回调")
 		}
@@ -196,7 +197,7 @@ func TestNewProviderRegistryRequestContext(t *testing.T) {
 type registryContextResource struct {
 	fwadapt.ResourceBase
 	name    string
-	observe func(context.Context, *connectivity.AliyunClient, string)
+	observe func(context.Context, *client.AliyunClient, string)
 }
 
 func (r *registryContextResource) Metadata(_ context.Context, _ resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -225,7 +226,7 @@ func (r *registryContextResource) Delete(ctx context.Context, _ resource.DeleteR
 type registryContextDataSource struct {
 	fwadapt.DataSourceBase
 	name    string
-	observe func(context.Context, *connectivity.AliyunClient, string)
+	observe func(context.Context, *client.AliyunClient, string)
 }
 
 func (ds *registryContextDataSource) Metadata(_ context.Context, _ datasource.MetadataRequest, resp *datasource.MetadataResponse) {
